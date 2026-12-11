@@ -196,7 +196,8 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         self.only_asm = {"func_%s_%s" % (key, r[0][len("func_"):]): r[3] for r in rows}
 
     def deps(self, src):
-        return super().deps(src) + [paths.ASM / self.key / "text.s", paths.table(self.key, "original_asm.tsv")]
+        return super().deps(src) + [paths.ASM / self.key / "text.s", paths.table(self.key, "original_asm.tsv"),
+                                    paths.table(self.key, "map.tsv")]
 
     def us_names(self):
         """{(kind, the version's address): a US name the source gives it}, the inverse of
@@ -219,9 +220,9 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         if version_units.only_of(src):
             text = version_units.only_text(src, self.key, markers=True)
         else:
-            text = version_units.unit_text(src, self.own.get(src, {}), self.key, markers=True)
+            text = version_units.unit_text(src, self.key, markers=True)
         included = {}
-        address, _before = version_units.version_layout(self.key)
+        address = version_units.version_layout(self.key)
 
         def mark(m):
             name = m.group(2)
@@ -242,7 +243,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         """The primary's original assembly the version has (its map.tsv pairs it) and the
         version's own, under the version's names."""
         import version_units
-        address, _before = version_units.version_layout(self.key)
+        address = version_units.version_layout(self.key)
         table = layout_tables.read_original_asm(layout_tables.layout_dir(versions.primary()) / "original_asm.tsv")
         out = {"func_%08X" % address[n]: kind for n, kind in table.items() if n in address}
         out.update({self.version_name(n): kind for n, kind in self.only_asm.items()})

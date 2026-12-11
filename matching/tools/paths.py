@@ -3,7 +3,7 @@
 
 Everything the matching build reads or makes lives under matching/: your discs (baserom/), splat's
 output (asm/, assets/), what it builds (build/), its tables (config/) and the near misses
-(nonmatching/). It shares the source (src/, PAL's own definitions in src/eu/ among it), the
+(nonmatching/). It shares the source (src/, PAL's code under VERSION_EU and src/eu/only/ among it), the
 headers (include/), the build's configuration (config/) and retail's link layout
 (layout/<version>/) with the build of the game, and the shared tools of tools/ (versions.py and
 the others), which the matching tools import.

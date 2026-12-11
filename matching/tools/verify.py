@@ -50,7 +50,7 @@ def asm_functions(key):
     if key == versions.primary():
         return set(classify_asm.read_table()) | included_asm()
     import version_units
-    address, _before = version_units.version_layout(key)
+    address = version_units.version_layout(key)
     return set(rebuild.flow_of(key).original_asm()) | {"func_%08X" % address[n] for n in included_asm() if n in address}
 
 

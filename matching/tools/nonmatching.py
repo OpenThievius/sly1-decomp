@@ -10,8 +10,9 @@ one per function is kept, so everyone can see what is open and how close it is, 
 instead of starting over. Nothing builds these files into the game.
 
 - matching/nonmatching/func_XXXXXXXX.cpp: a US function, checked as matching/tools/check.py checks it.
-- matching/nonmatching/eu/FUNC.cpp: PAL's own definition (matching/docs/VERSIONS.md), checked in the shared file
-  its header names (`--unit src/game/....cpp`).
+- matching/nonmatching/eu/FUNC.cpp: PAL's code of a function (matching/docs/VERSIONS.md): a copy of
+  the file that holds it, with PAL's attempt written in it, built as PAL's unit of that file, as
+  `matching/tools/check.py FILE FUNC --version eu` builds a candidate.
 
 Each file's second line is its verdict, written by `check`:
 
@@ -48,7 +49,6 @@ DIR = paths.NONMATCHING
 INDEX = DIR / "README.md"
 SPDX = "// SPDX-License-Identifier: CC0-1.0"
 VERDICT = re.compile(r"^// (?:BYTES (\d+)/(\d+) \([\d.]+%\)|SIZE (\d+)/(\d+)|(BROKEN)), checked (\d{4}-\d{2}-\d{2})$")
-UNIT = re.compile(r"--unit (\S+\.cpp)")
 
 
 def staged():
@@ -79,29 +79,22 @@ def share(path):
     return min(100.0 * v[0] / v[1], 99.99)
 
 
-def unit_of(path):
-    """The shared file a PAL definition is built in, from its header."""
-    m = UNIT.search(Path(path).read_text())
-    if not m:
-        raise SystemExit("%s: no `--unit src/....cpp` in its header" % Path(path).relative_to(ROOT))
-    return ROOT / m.group(1)
-
-
 def score(path, key, func):
     """(status, matching bytes, our size, retail's size) of an attempt, compiled as it would land."""
     import check
     import compile as cc
     import elf
-    import version_src
+    import version_units
     with tempfile.TemporaryDirectory(prefix="sly1-nm-") as tmp:
         obj_path = Path(tmp) / "unit.o"
+        source = check.source_for(path, func)
+        unit = path
+        if key != versions.primary():
+            # built as that version's unit of the file that holds the function (VERSION_EU defined)
+            unit = Path(tmp) / ("candidate" + Path(path).suffix)
+            unit.write_text(version_units.candidate_text(Path(path).read_text(), source, key))
         try:
-            if key == "us":
-                asm_func.compile_file(path, obj_path, source=check.source_for(path, func))
-            else:
-                shared = unit_of(path)
-                unit, _ = version_src.unit(shared, key, {func: Path(path).resolve()})
-                asm_func.compile_file(unit, obj_path, flags=cc.flags_for(shared))
+            asm_func.compile_file(unit, obj_path, source=source)
         except cc.CompileError:
             return "ERROR", 0, 0, 0
         obj = elf.Elf(obj_path.read_bytes())

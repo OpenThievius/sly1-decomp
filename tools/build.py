@@ -16,8 +16,8 @@ checksums are computed again, so the executable runs either way. It ends with
 `built: build/SCUS_971.98`.
 
 Another version (PAL, `eu`) builds the same source in its own units, with
-VERSION_EU defined (and the definition files of src/eu/ that remain,
-tools/version_units.py), in its own layout (layout/eu/), into build/eu/
+VERSION_EU defined (tools/version_units.py), and the whole files only it links
+(src/eu/only/), in its own layout (layout/eu/), into build/eu/
 (c_layout.VersionFlow).
 
 Needs the compiler (python3 tools/toolchain.py finds it) and GNU binutils for

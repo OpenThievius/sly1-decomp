@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: CC0-1.0
 """Unit tests for the matching build's tools (matching/tools/). They need no disc and no compiler."""
 
+import contextlib
 import hashlib
+import io
 import os
 import re
 import struct
@@ -160,57 +162,17 @@ class TranslationTest(unittest.TestCase):
 
 
 class VersionSourceTest(unittest.TestCase):
-    """A version's own definition takes the shared one's place in the shared file's unit."""
-
-    SHARED = (
-        '#include "common.h"\n'
-        "void func_00100010(s32* p);\n"
-        "void func_00100010(s32* p)\n"
-        "{\n"
-        '    const char* s = "}"; /* } */\n'
-        "    if (p) { *p = 1; }\n"
-        "}\n"
-        "s32 func_00100020(void) { return 2; }\n"
-    )
-
-    def test_the_definition_is_replaced_and_the_rest_kept(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            shared, own = Path(tmp) / "shared.cpp", Path(tmp) / "func_00100010.cpp"
-            shared.write_text(self.SHARED)
-            own.write_text("void func_00100010(s32* p)\n{\n    *p = 3;\n}\n")
-            text = version_units.unit_text(shared, {"func_00100010": own})
-        self.assertIn("*p = 3;", text)
-        self.assertNotIn("*p = 1;", text)
-        self.assertIn("void func_00100010(s32* p);", text)
-        self.assertIn("s32 func_00100020(void) { return 2; }", text)
-
-    def test_a_function_only_the_version_has_is_added_at_the_end(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            shared, own = Path(tmp) / "shared.cpp", Path(tmp) / "func_eu_00100030.cpp"
-            shared.write_text(self.SHARED)
-            own.write_text("void func_eu_00100030(void)\n{\n}\n")
-            text = version_units.unit_text(shared, {"func_eu_00100030": own})
-        self.assertTrue(text.startswith("#define VERSION_EU 1\n" + self.SHARED.rstrip("\n")))
-        self.assertTrue(text.rstrip().endswith("void func_eu_00100030(void)\n{\n}"))
-
-    def test_a_version_file_names_its_version_and_shared_file(self):
-        path = version_units.VERSIONS / "eu" / "game" / "00140000" / "func_00142F10.cpp"
-        self.assertEqual(version_units.version_of(path),
-                         ("eu", versions.ROOT / "src" / "game" / "00140000.cpp"))
-        self.assertIsNone(version_units.version_of(versions.ROOT / "src" / "game" / "00140000.cpp"))
+    """The whole files only a version links (src/<version>/only/), apart from the shared sources."""
 
     def test_the_shared_sources_leave_the_versions_out(self):
         own = [version_units.VERSIONS / k for k in version_units.version_keys()]
         self.assertFalse(any(d in p.parents for d in own for p in versions.sources()))
 
-    def test_a_file_only_the_version_links_is_no_definition_of_a_shared_file(self):
+    def test_a_file_only_the_version_links_is_known_by_its_folder(self):
         path = version_units.VERSIONS / "eu" / version_units.ONLY / "sdk" / "system_configuration.c"
-        self.assertIsNone(version_units.version_of(path))
         self.assertEqual(version_units.only_of(path), "eu")
         self.assertIsNone(version_units.only_of(versions.ROOT / "src" / "sdk" / "pad.c"))
-        self.assertIsNone(version_units.only_of(version_units.VERSIONS / "eu" / "sdk" / "pad" / "func_00100000.cpp"))
-        only = version_units.VERSIONS / "eu" / version_units.ONLY
-        self.assertFalse([p for p in version_units.overrides("eu").values() if only in p.parents])
+        self.assertIsNone(version_units.only_of(version_units.VERSIONS / "eu" / "game" / "font.cpp"))
 
     def test_each_section_of_a_file_only_the_version_links_is_named_by_its_start(self):
         files = {"src/eu/only/sdk/x.c": {"text": 0x20A730, "end": 0x20A8B8, "rodata": 0x251270,
@@ -417,10 +379,23 @@ class VersionInlineTest(unittest.TestCase):
             shared.write_text(self.SHARED)
             candidate = self.SHARED.replace("return 3;", "return 33;")
             self.assertEqual(version_units.candidate_text(candidate, shared, "us"), candidate)
-            with mock.patch.dict(version_units._LAYOUTS, {"eu": ({"func_00100010": 1, "func_00100020": 2,
-                                                                 "func_00100030": 3}, {})}):
-                unit = version_units.candidate_text(candidate, shared, "eu", ("func_00100030",))
+            unit = version_units.candidate_text(candidate, shared, "eu")
         self.assertEqual(unit, "#define VERSION_EU 1\n" + candidate)
+
+    def test_a_copy_of_a_pal_only_function_is_built_as_its_file(self):
+        # A worker's copy (or a near miss) of a file is built with the flags, compiler and method
+        # names of the src/ file that writes the PAL-only function: a free function of Sony's
+        # library code, and a constructor (layout/us/generated.tsv).
+        root = versions.ROOT
+        for rel, func in (("src/sdk/iop_file_client.cpp", "func_eu_001F9538"), ("src/game/font.cpp", "func_eu_0015DC58")):
+            with tempfile.TemporaryDirectory() as tmp:
+                copy = Path(tmp) / Path(rel).name
+                copy.write_text((root / rel).read_text())
+                self.assertEqual(check.source_for(copy, func), root / rel)
+                with mock.patch.object(check.asm_func, "compile_file", side_effect=check.cc.CompileError("stop")) as cc, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(check.main([str(copy), func, "--version", "eu"]), 2)
+                self.assertEqual(cc.call_args.kwargs["source"], root / rel)
 
     def test_a_definition_is_found_where_the_version_compiles_it(self):
         for key, value in (("eu", 2), ("us", 1)):
@@ -442,7 +417,7 @@ class VersionInlineTest(unittest.TestCase):
         import version_check
         us = {n: (a, 4, "code") for n, a in (("func_00100010", 0x100010), ("func_00100020", 0x100020),
                                               ("func_00100030", 0x100030))}
-        layouts = {"eu": ({"func_00100010": 0x100010, "func_00100020": 0x100020}, {})}
+        layouts = {"eu": {"func_00100010": 0x100010, "func_00100020": 0x100020}}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, layouts), \
                 mock.patch.object(layout_tables, "read_functions", return_value=us), \
                 mock.patch.object(version_units, "members", return_value={}):
@@ -463,7 +438,7 @@ class VersionInlineTest(unittest.TestCase):
         text = ("s32 Font::Width(s32 key)\n{\n    return key;\n}\n"
                 "WorldLoadRequest::WorldLoadRequest(void)\n{\n}\n")
         us = {"func_0015CA60": (0x15CA60, 8, "code"), "func_001E4E38": (0x1E4E38, 8, "code")}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, {"eu": ({}, {})}), \
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, {"eu": {}}), \
                 mock.patch.object(layout_tables, "read_functions", return_value=us):
             shared = Path(tmp) / "shared.cpp"
             shared.write_text(text)
@@ -476,24 +451,19 @@ class VersionInlineTest(unittest.TestCase):
         self.assertIn("PAL lacks func_001E4E38", problems[1])
         self.assertEqual(left_out, [])
 
-    def test_the_unit_keeps_the_conditionals_and_puts_the_older_form_in_the_versions_code(self):
-        layouts = {"eu": ({"func_00100010": 0x100010, "func_eu_00100018": 0x100018, "func_00100020": 0x100030,
-                           "func_00100030": 0x100040, "func_eu_00100100": 0x100100},
-                          {"func_eu_00100018": "func_00100010", "func_eu_00100100": "func_00100020"})}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, layouts):
+    def test_the_unit_is_the_file_with_the_versions_macro_and_its_markers_left_out(self):
+        text = self.SHARED + "INCLUDE_ASM(func_00100040);\n" + "s32 func_00100050(void) { return 5; }\n"
+        with tempfile.TemporaryDirectory() as tmp:
             shared = Path(tmp) / "shared.cpp"
-            shared.write_text(self.SHARED)
-            after, replaced = Path(tmp) / "func_eu_00100018.cpp", Path(tmp) / "func_00100030.cpp"
-            after.write_text("void func_eu_00100018(void)\n{\n}\n")
-            replaced.write_text("s32 func_00100030(void) { return 30; }\n")
-            text = version_units.unit_text(shared, {"func_eu_00100018": after, "func_00100030": replaced})
-        self.assertTrue(text.startswith("#define VERSION_EU 1\n" + self.SHARED[:self.SHARED.index("#else")]))
-        self.assertIn("#else\ns32 func_00100010(void)\n{\n    return 1;\n}\n#endif\n", text)
-        # the function only the version has goes after the version's definition of the one before it
-        self.assertLess(text.index("return 2;"), text.index("func_eu_00100018"))
-        self.assertLess(text.index("func_eu_00100018"), text.index("#else"))
-        self.assertIn("return 30;", text)
-        self.assertNotIn("return 3;", text)
+            shared.write_text(text)
+            unit = version_units.unit_text(shared)
+            matching_unit = version_units.unit_text(shared, markers=True)
+            lined = version_units.unit_text(shared, lines_root=Path(tmp))
+        self.assertEqual(unit, "#define VERSION_EU 1\n" + text.replace("INCLUDE_ASM(func_00100040);\n", ""))
+        self.assertEqual(matching_unit, "#define VERSION_EU 1\n" + text)
+        # with a line directive, the line left out stays empty, so the lines after it keep their numbers
+        self.assertEqual(lined, '#define VERSION_EU 1\n#line 1 "shared.cpp"\n'
+                         + text.replace("INCLUDE_ASM(func_00100040);\n", "\n"))
 
 
 class BlockerTest(unittest.TestCase):

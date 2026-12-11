@@ -84,7 +84,6 @@ class SeparationTest(unittest.TestCase):
                 layout_tables.select(key)
                 flow = c_layout.VersionFlow(key)
                 files = list(flow.sources()) + [f for row in flow.hand_written() for f in row]
-                files += [p for own in flow.own.values() for p in own.values()]
                 files += [layout_tables.LAYOUT / name for name in ("script.ld", "files.tsv", "names.tsv", "map.tsv")]
                 outside = sorted(str(f) for f in files if ROOT / "matching" in Path(f).resolve().parents)
                 self.assertEqual(outside, [], "the %s build reads files of matching/" % key)

@@ -3480,7 +3480,7 @@ class Scorer:
         src = self.work / ("%s%s" % (tag, self.suffix))
         obj = self.work / ("%s.o" % tag)
         # in another version, the candidate is built as that version's unit (VERSION_EU defined)
-        src.write_text(version_units.candidate_text(text, self.source, self.key, (self.func,)))
+        src.write_text(version_units.candidate_text(text, self.source, self.key))
         try:
             asm_func.compile_file(src, obj, source=self.source)
             r = self.check.check_function(elf.Elf(obj.read_bytes()), self.func, self.key, self.resolver, self.image)

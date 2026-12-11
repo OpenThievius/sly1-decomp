@@ -4,8 +4,8 @@
     python3 matching/tools/data_check.py [--check]
 
 matching/tools/version_check.py calls this (this file also runs on its own). For each
-global of matching/config/us/c_data.tsv the source file is compiled as the US build
-compiles it, the global's bytes are taken from the object's section (every
+global of matching/config/us/c_data.tsv the source file is compiled as PAL's unit (whole
+when the US build compiles it whole), the global's bytes are taken from the object's section (every
 relocation in it resolved to the PAL address of its target, as matching/tools/check.py
 resolves code relocations), and they are compared with PAL's retail bytes at
 the global's PAL address. The address is the translation of the US one
@@ -42,7 +42,6 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 import layout_tables  # noqa: E402
 import version_src  # noqa: E402
-import version_units  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -304,30 +303,6 @@ def write(rows):
     print("wrote %s: %s" % (STATUS.relative_to(ROOT) if ROOT in STATUS.parents else STATUS, ", ".join("%d %s" % (v, k) for k, v in sorted(counts.items()))))
 
 
-def rel(path):
-    return str(path.relative_to(ROOT)) if ROOT in path.parents else str(path)
-
-
-def own_problems():
-    """The files of src/eu/ named for a global (D_XXXXXXXX.cpp) that do not define it, or
-    whose shared file does not (they replace its definition: matching/docs/VERSIONS.md)."""
-    problems = []
-    for name, path in version_units.data_overrides("eu").items():
-        shared = version_units.version_of(path)[1]
-        if not shared.exists():
-            problems.append("%s: its shared file %s does not exist" % (rel(path), rel(shared)))
-            continue
-        try:
-            version_units.data_span(shared.read_text(), name)
-        except version_units.VersionSourceError:
-            problems.append("%s defines %s, which its shared file does not" % (rel(path), name))
-        try:
-            version_units.data_span(path.read_text(), name)
-        except version_units.VersionSourceError:
-            problems.append("%s does not define %s" % (rel(path), name))
-    return problems
-
-
 def overlaps(rows):
     """Problems for matching rows whose PAL bytes overlap: one row's section built larger than PAL's
     and compared into the next file's bytes, which counts those bytes twice."""
@@ -349,7 +324,6 @@ def check_current():
     problems += ["matching/config/eu/c_data_status.tsv places %s at %s, matching/config/eu/files_only.tsv at %08X" % (n, rows[n][0], only[n])
                  for n in sorted(set(rows) & set(only)) if rows[n][0] != "%08X" % only[n]]
     problems += overlaps(rows)
-    problems += own_problems()
     for p in problems:
         print("stale: " + p)
     return 1 if problems else 0

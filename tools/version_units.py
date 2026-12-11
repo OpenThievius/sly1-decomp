@@ -7,25 +7,10 @@ differ, the shared file says so under the version's macro, at the smallest unit 
 type's fields in its header, a constant, a few lines of a body, or a whole definition
 (`#ifdef VERSION_EU` / `#else` / `#endif`, the version's text first). A function or a global only
 the version has is written at its place in the file under `#ifdef VERSION_EU`, one only the
-primary has under `#ifndef VERSION_EU`. The version's unit for such a file is the file itself, with
-`#define VERSION_<KEY> 1` before it; the tools read either version's view of it with active().
-
-The older form, being retired file by file, gives a function or global whose bytes differ a
-definition file of its own:
-
-    src/<version>/<path of the shared file without .cpp>/<function>.cpp
-
-holding the function alone (with any declaration only it needs), under its US name. It is built in
-the shared file's translation unit, in place of the shared definition, with the shared file's
-flags (unit_text): the version never builds a function with options or a context its object did
-not have. A global the version holds differently is defined the same way (D_XXXXXXXX.cpp). The US
-build never sees these files (versions.sources()). Both forms may be in one unit while a file
-moves from the one to the other.
-
-Code and data only a version has are named with its key, func_eu_XXXXXXXX and D_eu_XXXXXXXX. A
-function only the version has, in the older form, is defined in the shared file whose code it sits
-among; having no shared definition to replace, it goes after the function the version puts before
-it.
+primary has under `#ifndef VERSION_EU`. The version's unit for a file is the file itself, with
+`#define VERSION_<KEY> 1` before it, built with the file's flags (unit_text); the tools read either
+version's view of it with active(). Code and data only a version has are named with its key,
+func_eu_XXXXXXXX and D_eu_XXXXXXXX.
 
 A whole object only one version links (a library the other does not) is a source file of its own:
 
@@ -44,10 +29,10 @@ import symbols
 import versions
 
 ROOT = versions.ROOT
-# A version's own definitions: src/<version>/.
+# Each version's own files are in src/<version>/: the whole files only it links, under only/.
 VERSIONS = ROOT / "src"
 OWN_NAME = re.compile(r"^func_([a-z]+)_([0-9A-F]{8})$")  # a function only that version has: func_eu_001387C8
-DATA_NAME = re.compile(r"^D_[0-9A-F]{8}$")  # a global both versions have: the version's own definition of it
+DATA_NAME = re.compile(r"^D_[0-9A-F]{8}$")  # a global both versions have
 OWN_DATA = re.compile(r"^D_([a-z]+)_([0-9A-F]{8})$")  # a global only that version has: D_eu_00263710
 ONLY = "only"   # src/<version>/only/: the whole files only that version links
 MARKER = re.compile(r"^(INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?)\((\w+)\);", re.M)
@@ -81,35 +66,6 @@ def linked(source, key):
 def linked_sources(key):
     """The shared files of src/ the version links (linked())."""
     return [s for s in versions.sources() if linked(s, key)]
-
-
-def overrides(key):
-    """{function: its definition file} for the version (the whole files only it links aside)."""
-    base = VERSIONS / key
-    if not base.exists():
-        return {}
-    return {p.stem: p for p in sorted(base.rglob("*.cpp")) if (base / ONLY) not in p.parents}
-
-
-def version_of(path):
-    """(version key, shared file) for a definition of src/<version>/, or None for any other file (a
-    shared file, or a whole file only one version links: only_of())."""
-    path = Path(path).resolve()
-    if VERSIONS not in path.parents or only_of(path):
-        return None
-    rel = path.relative_to(VERSIONS)
-    if rel.parts[0] not in version_keys():
-        return None
-    if len(rel.parts) < 3:
-        raise VersionSourceError("%s is not src/<version>/<shared file>/<function>.cpp" % path)
-    return rel.parts[0], ROOT / "src" / Path(*rel.parts[1:-1]).with_suffix(".cpp")
-
-
-def unit_of(path):
-    """The shared file a version's own definition is built in: its own file's shared file (src/<key>/),
-    or the file itself where the shared file writes it (own_inline)."""
-    own = version_of(path)
-    return own[1] if own else Path(path).resolve()
 
 
 def only_of(path):
@@ -409,121 +365,36 @@ def definition_span(text, name, key=None):
 
 
 def version_layout(key):
-    """({function: its address in the version}, {own function: the shared function just before it}).
-
-    Both from layout/<key>/map.tsv: a function both versions have under its US name, one only the
-    version has under its own name (func_eu_XXXXXXXX), with the closest function before it that both
-    versions have."""
-    if key in _LAYOUTS:
-        return _LAYOUTS[key]
-    rows = layout_tables.read_map(layout_tables.layout_dir(key) / "map.tsv")
-    address, before, last = {}, {}, None
-    for _name, a, _size, us_name, _us_addr, _how in sorted(rows, key=lambda r: r[1]):
-        if us_name is not None:
-            address[us_name] = a
-            last = us_name
-        else:
-            own = "func_%s_%08X" % (key, a)
-            address[own] = a
-            before[own] = last
-    _LAYOUTS[key] = address, before
+    """{function: its address in the version}, from layout/<key>/map.tsv: a function both versions
+    have under its US name, one only the version has under its own name (func_eu_XXXXXXXX)."""
+    if key not in _LAYOUTS:
+        rows = layout_tables.read_map(layout_tables.layout_dir(key) / "map.tsv")
+        _LAYOUTS[key] = {us_name if us_name is not None else "func_%s_%08X" % (key, a): a
+                         for _name, a, _size, us_name, _us_addr, _how in rows}
     return _LAYOUTS[key]
 
 
 _LAYOUTS = {}
 
 
-def only_comments(text):
-    """Whether text holds nothing but whitespace and comments."""
-    i = 0
-    while i < len(text):
-        j = skip(text, i)
-        if j != i and text[i] == "/":
-            i = j
-        elif text[i].isspace():
-            i += 1
-        else:
-            return False
-    return True
-
-
-def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, markers=False, text=None):
+def unit_text(shared, key="eu", keep_data=False, lines_root=None, markers=False, text=None):
     """The version's unit for a shared file: the file with VERSION_<KEY> defined before it (VERSION_EU),
-    which selects the version's code where the file writes it under that macro, and each function or
-    global of `definitions` ({name: file}: the version's files of src/<key>/, the older form) defined
-    by its file. The file is scanned as the version compiles it (active()), so a definition it replaces
-    or places code after is the version's own, and the text keeps every conditional for the compiler.
-
-    The version's code decides the order of its own definitions where it differs from the shared
-    file's: a run of definitions the version replaces, with nothing else between them, holds them in
-    the order of their addresses in the version, and a function only the version has (OWN_NAME), which
-    replaces nothing, goes right after the shared function just before it in the version
-    (layout/<key>/map.tsv; several there in address order), or at the end when that function is
-    not in this file. GCC writes a function's literals in the order it compiles them, so the
-    version's .rodata follows its code only if its unit does. (A file written for both versions puts
-    each function where the version has it, and needs none of this.) A function the version does
-    not have is one the file leaves out under `#ifndef VERSION_<KEY>`.
+    which selects the version's code where the file writes it under that macro. The text keeps every
+    conditional for the compiler.
 
     text: the text to build in place of the shared file's own (a candidate of a search tool, a
-    worker's copy), built with the shared file's definitions and checks.
+    worker's copy).
 
-    lines_root: a directory the files lie in; when given, `#line` directives name each part's own
-    file (relative to it) and line, so a compiler's messages point at the files (tools/modern_check.py).
-    The units the builds compile have none.
+    lines_root: a directory the file lies in; when given, a `#line` directive names the file
+    (relative to it), so a compiler's messages point at its lines (tools/modern_check.py). The units
+    the builds compile have none.
 
     markers: keep the whole file's assembly markers (include/asm_func.h), for the matching build of
     the version, which includes the version's own assembly (a linker's leftover only the version has
     is a marker the file writes under VERSION_<KEY>, where the version has it).
     """
-    def mark(path, line):
-        return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
-
-    text = "#define VERSION_%s 1\n" % key.upper() + mark(shared, 1) + (Path(shared).read_text() if text is None else text)
-    # Every position is found in the version's view, whose offsets are the text's; the edits are
-    # made to the text, conditionals and all.
-    seen = view(text, key)
-    # the line of the shared file a position of `text` is on, past the lines added before it
-    added = 1 + bool(lines_root)
-    address, before = version_layout(key)
-    own = sorted(n for n in definitions if OWN_NAME.match(n))
-    spans = sorted((definition_span(seen, name), name) for name in definitions if name not in own)
-    # each run of replaced functions with nothing between them gets its pieces in the version's order
-    sources, run = {}, []
-    for i, (span, name) in enumerate(spans + [((None, None), None)]):
-        joined = run and name is not None and not DATA_NAME.match(name) \
-            and only_comments(seen[spans[i - 1][0][1]:span[0]])
-        if not joined:
-            names = [n for _s, n in run]
-            order = sorted(names, key=lambda n: address.get(n, -1)) \
-                if len(names) > 1 and all(n in address for n in names) else names
-            sources.update({slot: definitions[n] for slot, n in zip(names, order)})
-            run = []
-        if name is not None and not DATA_NAME.match(name):
-            run.append((span, name))
-        elif name is not None:
-            sources[name] = definitions[name]
-    edits = [(start, end, 0, sources[name], True) for (start, end), name in spans]
-    for name in own:
-        try:
-            at = definition_span(seen, before.get(name))[1] if before.get(name) else None
-        except VersionSourceError:
-            at = None       # the function before it is in another file
-        if at is not None:
-            edits.append((at, at, address.get(name, 0), definitions[name], False))
-    for start, end, _addr, path, replaces in sorted(edits, key=lambda e: (e[0], e[2]), reverse=True):
-        piece = Path(path).read_text().rstrip() + "\n"
-        if not replaces:
-            piece = "\n\n" + mark(path, 1) + piece
-            if lines_root:
-                piece += mark(shared, text.count("\n", 0, end) + 1 - added)
-        elif lines_root:
-            piece = ("" if text[start - 1] == "\n" else "\n") + mark(path, 1) + piece \
-                + mark(shared, text.count("\n", 0, end) + 1 - added)
-        text = text[:start] + piece + text[end:]
-    placed = {e[3] for e in edits if e[4] is False}
-    for name in own:
-        if definitions[name] not in placed:
-            text = text.rstrip("\n") + "\n\n" + mark(definitions[name], 1) + Path(definitions[name]).read_text().rstrip() + "\n"
+    mark = '#line 1 "%s"\n' % Path(shared).relative_to(lines_root).as_posix() if lines_root else ""
+    text = "#define VERSION_%s 1\n" % key.upper() + mark + (Path(shared).read_text() if text is None else text)
     # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
@@ -533,30 +404,15 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     kinds = "INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
     if not keep_data:
         kinds = "INCLUDE_(?:ASM|RODATA|DATA)|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
-    # with line directives, a line left out stays as an empty line, so the lines after it keep their numbers
+    # with a line directive, a line left out stays as an empty line, so the lines after it keep their numbers
     return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
 
 
-def candidate_text(text, shared, key, funcs=()):
+def candidate_text(text, shared, key):
     """The version's unit of a candidate text of a shared file (a worker's copy, a near miss, a
-    search tool's rewrite): unit_text with the candidate in the shared file's place and the
-    shared file's definition files of src/<key>/, but those of `funcs`, which the candidate holds.
-    The primary's unit is the text itself."""
-    if key == versions.primary():
-        return text
-    own = {n: p for n, p in mine(shared, key).items() if n not in funcs}
-    return unit_text(shared, own, key, text=text)
-
-
-def data_overrides(key):
-    """{global: its definition file} of the version's own data (D_XXXXXXXX.cpp)."""
-    return {n: p for n, p in overrides(key).items() if DATA_NAME.match(n)}
-
-
-def mine(shared, key):
-    """{name: definition file} of the version's own definitions built in a shared file's unit."""
-    shared = Path(shared).resolve()
-    return {n: p for n, p in overrides(key).items() if version_of(p)[1] == shared}
+    search tool's rewrite): unit_text with the candidate in the shared file's place. The primary's
+    unit is the text itself."""
+    return text if key == versions.primary() else unit_text(shared, key, text=text)
 
 
 # A global's address name, one only a version has among them (D_eu_00263710), or a readable one.
@@ -603,10 +459,8 @@ def own_inline(shared, key):
 
 
 def own_definitions(key):
-    """{name: file} of everything the version defines for itself in the shared files' units: its own
-    files of src/<key>/ (overrides()) and what the shared files write for it alone (own_inline())."""
+    """{name: shared file} of everything the shared files write for the version alone (own_inline())."""
     out = {}
     for shared in versions.sources():
         out.update(own_inline(shared, key))
-    out.update(overrides(key))
     return out

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Try every order of some statements of a near miss, and keep the closest.
 
-    python3 matching/tools/permute.py FILE FUNC [--auto] [--version eu] [--unit SHARED.cpp] [--write OUT]
+    python3 matching/tools/permute.py FILE FUNC [--auto] [--version eu] [--write OUT]
 
 The compiler schedules independent statements (a run of stores, say) in an order that follows
 the source only loosely: retail's order is often one particular order of the same lines, and
@@ -14,10 +14,10 @@ instead, and then permutes one run at a time, keeping the best order of each bef
 run with more orders than --limit is taken in overlapping windows that fit it.
 
 Each candidate is compiled the way the function lands (its src/ file's compiler and flags,
-check.source_for(); with --unit, in that shared file's unit as PAL's own definitions are) and
-compared with retail as matching/tools/check.py compares it. The score is the number of bytes that differ
-(another size counts every byte). It stops at the first EXACT order and prints it; --write saves
-the best candidate. Nothing it finds counts until matching/tools/check.py says EXACT in the build.
+check.source_for(); with --version eu, as PAL's unit of that file) and compared with retail as
+matching/tools/check.py compares it. The score is the number of bytes that differ (another size
+counts every byte). It stops at the first EXACT order and prints it; --write saves the best
+candidate. Nothing it finds counts until matching/tools/check.py says EXACT in the build.
 """
 
 import argparse
@@ -77,12 +77,12 @@ def groups(lines, auto, within=None):
 
 
 class Scorer:
-    def __init__(self, func, key, unit, source_path):
+    def __init__(self, func, key, source_path):
         import check
         import compile as cc
         self.check, self.cc = check, cc
-        self.func, self.key, self.unit = func, key, Path(unit).resolve() if unit else None
-        self.source = check.source_for(source_path, func) if not unit else self.unit
+        self.func, self.key = func, key
+        self.source = check.source_for(source_path, func)
         self.resolver = check.Resolver(key)
         self.image = check.retail_image(key)
         _, self.size = check.target_of(key, func)
@@ -94,17 +94,8 @@ class Scorer:
         # A C file (Sony's libraries) is compiled as C: compile.py goes by the suffix.
         src = WORK / ("%s_%s%s" % (self.func, tag, ".c" if self.source.suffix == ".c" else ".cpp"))
         obj = WORK / ("%s_%s.o" % (self.func, tag))
-        if self.unit:
-            import version_units
-            mine = {n: p for n, p in version_units.overrides(self.key).items()
-                    if version_units.version_of(p)[1] == self.unit}
-            body = WORK / ("%s_%s_def.cpp" % (self.func, tag))
-            body.write_text(text)
-            mine[self.func] = body
-            src.write_text(version_units.unit_text(self.unit, mine, self.key))
-        else:
-            import version_units
-            src.write_text(version_units.candidate_text(text, self.source, self.key, (self.func,)))
+        import version_units
+        src.write_text(version_units.candidate_text(text, self.source, self.key))
         try:
             asm_func.compile_file(src, obj, source=self.source)
             r = self.check.check_function(elf.Elf(obj.read_bytes()), self.func, self.key, self.resolver, self.image)
@@ -166,19 +157,17 @@ def main(argv=None):
     parser.add_argument("func")
     parser.add_argument("--auto", action="store_true", help="permute every run of simple statements, one at a time")
     parser.add_argument("--version", default="us", choices=["us", "eu"])
-    parser.add_argument("--unit", metavar="SHARED.cpp", help="FILE is a version's own definition in that unit")
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--limit", type=int, default=5040)
     parser.add_argument("--write", metavar="OUT", help="save the best candidate here")
     args = parser.parse_args(argv)
     args.func = symbols.canonical(args.func)    # either name (tools/symbols.py)
-    key = "eu" if args.unit and args.version == "us" else args.version
     lines = Path(args.file).read_text().rstrip("\n").split("\n")
-    runs = groups(lines, args.auto, function_lines(lines, args.func, key) if args.auto else None)
+    runs = groups(lines, args.auto, function_lines(lines, args.func, args.version) if args.auto else None)
     if not runs:
         print("nothing to permute: mark lines with %s, or use --auto" % MARK)
         return 2
-    scorer = Scorer(args.func, key, args.unit, args.file)
+    scorer = Scorer(args.func, args.version, args.file)
     start = scorer.score("\n".join(lines) + "\n", "start")
     print("%s: start %s bytes differ; %d run(s) of %s lines" % (
         args.func, "?" if start is None else start, len(runs), "/".join(str(len(r)) for r in runs)))

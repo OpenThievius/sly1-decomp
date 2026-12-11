@@ -154,7 +154,7 @@ def signatures_ex(text, types=None):
 
 
 def version_dirs():
-    """The folders of the versions' own definitions (src/<version>/)."""
+    """The folders of the versions' own whole files (src/<version>/, which holds only/)."""
     return [d for d in (version_units.VERSIONS / k for k in version_units.version_keys()) if d.exists()]
 
 

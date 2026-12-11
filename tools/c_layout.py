@@ -166,23 +166,16 @@ GLOBAL_SECTION = re.compile(r"^(\.(?:data|rodata|bss|sdata|sbss))\.(D_[0-9A-F]{8
 
 class VersionFlow(Flow):
     """The build of the game for a version other than the primary (layout/<key>/): the shared C,
-    each file in the version's unit (tools/version_units.py: the file with VERSION_<KEY> defined,
-    and any definition files of src/<key>/ in place of the shared ones), the whole files only the
-    version links
-    (src/<key>/only/), and the hand-written files of src/asm/. The source names everything by its
-    US address; each object is renamed to the version's addresses as it is built (names.tsv), so
-    that the link places it in the version's layout as the primary's build places its own. It
-    builds into build/<key>/."""
+    each file in the version's unit (tools/version_units.py: the file with VERSION_<KEY> defined),
+    the whole files only the version links (src/<key>/only/), and the hand-written files of
+    src/asm/. The source names everything by its US address; each object is renamed to the
+    version's addresses as it is built (names.tsv), so that the link places it in the version's
+    layout as the primary's build places its own. It builds into build/<key>/."""
 
     def __init__(self, key):
-        import version_units
         super().__init__(ROOT, ROOT / "build" / key)
         self.key = key
         self._names = None
-        # {shared file: {name: the version's own definition built in its unit}}
-        self.own = {}
-        for name, path in version_units.overrides(key).items():
-            self.own.setdefault(version_units.version_of(path)[1], {})[name] = path
 
     def linked(self, src):
         """Whether the version links a shared file (tools/version_units.py linked)."""
@@ -197,14 +190,8 @@ class VersionFlow(Flow):
         return [row for row in super().hand_written() if self.linked(row[1])]
 
     def deps(self, src):
-        """The version's own definitions in src's unit, the tables the unit is made from (names.tsv,
-        and map.tsv, which places the definitions: tools/version_units.py), and a list of those
-        definitions that changes when one is added or removed (a removed one leaves no file newer
-        than the object)."""
-        own = sorted(str(p.relative_to(ROOT)) for p in self.own.get(src, {}).values())
-        stamp = self.out / "units" / (str(src.relative_to(ROOT)) + ".own")
-        write_if_changed(stamp, "".join(p + "\n" for p in own))
-        return [ROOT / p for p in own] + [layout_tables.LAYOUT / "names.tsv", layout_tables.LAYOUT / "map.tsv", stamp]
+        """The table each object is renamed by (names.tsv)."""
+        return [layout_tables.LAYOUT / "names.tsv"]
 
     def compile(self, src, obj, **kw):
         """Compile the version's unit for a file: every shared file it links is built as the version's
@@ -214,7 +201,7 @@ class VersionFlow(Flow):
         if version_units.only_of(src):
             text = version_units.only_text(src, self.key)
         else:
-            text = version_units.unit_text(src, self.own.get(src, {}), self.key)
+            text = version_units.unit_text(src, self.key)
         unit = self.out / "units" / src.relative_to(ROOT / "src")
         write_if_changed(unit, text)
         cc.compile_file(unit, obj, source=src, **kw)

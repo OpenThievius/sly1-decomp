@@ -18,10 +18,10 @@ Prints EXACT, or DIFFER with both disassemblies side by side (--diff shows
 them for EXACT too). With --version eu the function is checked at its PAL
 counterpart (layout/eu/map.tsv), with every address translated to PAL's: a
 file of src/ is built as PAL's unit for it (tools/version_units.py: VERSION_EU
-defined, which selects what the file writes for PAL). A file of src/eu/ is
-checked in PAL, built in its shared file's unit; --unit SHARED.cpp does the
-same for a definition kept anywhere else (a worker's folder). A whole file
-only PAL links (src/eu/only/) is checked in PAL too, built as its own unit.
+defined, which selects what the file writes for PAL), and so is any other file
+(a worker's copy, a near miss) as a candidate of the file that holds the
+function. A whole file only PAL links (src/eu/only/) is checked in PAL too,
+built as its own unit.
 
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
@@ -263,10 +263,22 @@ def operand_symbols(key):
 def source_for(path, name):
     """The file whose config/cflags.tsv row builds `path`: itself inside src/, or else (a worker's
     copy, a near miss) the src/ file that holds the function, so that Sony's library code is built
-    with Sony's compiler wherever its C is kept."""
+    with Sony's compiler wherever its C is kept, and a class's method is named as its file names it
+    (layout/us/generated.tsv). A function only one version has is held by the file that writes it
+    for that version (version_units.own_inline, a method or constructor too), or a whole file only
+    that version links, or, not written yet, by the file PAL has it among (version_src.own_files)."""
     path = Path(path).resolve()
     if (ROOT / "src") in path.parents:
         return path
+    name = symbols.canonical(name)
+    m = re.match(r"^func_([a-z]+)_[0-9A-F]{8}$", name)
+    if m and m.group(1) != versions.primary():
+        held = version_units.own_definitions(m.group(1)).get(name) \
+            or version_src.only_definitions(m.group(1)).get(name)
+        if held is None:
+            files = version_src.own_files(m.group(1)).get(name, ())
+            held = next(iter(files)) if len(files) == 1 else None
+        return Path(held) if held is not None else path
     try:
         addr = target_of("us", name)[0]
     except KeyError:
@@ -566,39 +578,29 @@ def main(argv=None):
     parser.add_argument("--version", default="us", choices=["us", "eu"])
     parser.add_argument("--flags", help="override the file's flags (to explore only: matches count with its own)")
     parser.add_argument("--diff", action="store_true", help="show the disassembly for EXACT too")
-    parser.add_argument("--unit", metavar="SHARED.cpp",
-                        help="FILE is a version's own definition of FUNC, kept elsewhere: build it in SHARED's unit")
     args = parser.parse_args(argv)
     args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (tools/symbols.py)
 
-    own = version_units.version_of(args.src)
-    if args.unit:
-        own = (args.version if args.version != "us" else "eu", Path(args.unit).resolve())
-    elif own is None and args.version != versions.primary() and \
-            Path(args.src).resolve() in {p.resolve() for p in versions.sources()}:
-        own = (args.version, Path(args.src).resolve())     # a shared file, in the version's unit
     # A file that still includes the function's assembly holds retail's bytes under its name:
     # the C would be scored against itself and read EXACT whatever it is.
-    unit_src = Path(own[1]) if own else Path(args.src)
-    text = unit_src.read_text(errors="replace")
+    text = Path(args.src).read_text(errors="replace")
     for name in args.funcs:
         if re.search(r"^\s*INCLUDE_ASM\(\s*%s\s*\)" % re.escape(name), text, re.M):
             print("ERROR: %s still includes %s's assembly (INCLUDE_ASM): replace that line with the C "
-                  "before checking it" % (unit_src.name, name))
+                  "before checking it" % (Path(args.src).name, name))
             return 2
-    only = None if args.unit else version_units.only_of(args.src)
-    if own and args.version == "us":
-        args.version = own[0]       # a version's own definition is checked in that version
-    elif only and args.version == "us":
-        args.version = only         # and so is a whole file only that version links
+    shared = Path(args.src).resolve() in {p.resolve() for p in versions.sources()}
+    only = version_units.only_of(args.src)
+    if only and args.version == "us":
+        args.version = only         # a whole file only one version links is checked in that version
     with tempfile.TemporaryDirectory(prefix="sly1-check-") as tmp:
         out = Path(tmp) / "unit.o"
         try:
-            if own:
-                # Built in its shared file's unit, in place of the shared definition.
-                trying = {f: Path(args.src).resolve() for f in args.funcs} if args.unit else None
-                path, _ = version_src.unit(own[1], own[0], trying)
-                asm_func.compile_file(path, out, args.flags.split() if args.flags else None, source=own[1])
+            if shared and args.version != versions.primary():
+                # A shared file, in the version's unit.
+                path, _ = version_src.unit(args.src, args.version)
+                asm_func.compile_file(path, out, args.flags.split() if args.flags else None,
+                                      source=Path(args.src).resolve())
             elif only:
                 # Built as its own unit, with its own flags.
                 asm_func.compile_file(version_src.only_unit(args.src, only), out,
@@ -610,8 +612,7 @@ def main(argv=None):
                 path = args.src
                 if args.version != versions.primary():
                     path = Path(tmp) / ("candidate" + Path(args.src).suffix)
-                    path.write_text(version_units.candidate_text(Path(args.src).read_text(), source,
-                                                                 args.version, args.funcs))
+                    path.write_text(version_units.candidate_text(text, source, args.version))
                 asm_func.compile_file(path, out, args.flags.split() if args.flags else None, source=source)
         except cc.CompileError as e:
             print("ERROR: does not compile:\n%s" % e)

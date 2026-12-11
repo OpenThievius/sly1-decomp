@@ -20,9 +20,8 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-Every file is checked a second time in each other version's unit for it (VERSION_EU defined, the
-version's own definitions of src/<version>/ in place, matching/docs/VERSIONS.md); `#line` directives
-point each error at its own file.
+Every file another version links is checked a second time in that version's unit for it
+(VERSION_EU defined, matching/docs/VERSIONS.md); a `#line` directive points each error at its file.
 
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
@@ -77,15 +76,10 @@ def own_units(tmp):
     import version_units
     out = []
     for key in version_units.built_keys():
-        mine = {}
-        for name, path in version_units.overrides(key).items():
-            shared = version_units.version_of(path)[1]
-            mine.setdefault(shared, {})[name] = Path(tmp) / path.relative_to(ROOT)
         for unit in units():
-            shared = ROOT / unit
-            if not version_units.linked(shared, key):
+            if not version_units.linked(ROOT / unit, key):
                 continue
-            text = version_units.unit_text(Path(tmp) / unit, mine.get(shared, {}), key, lines_root=Path(tmp))
+            text = version_units.unit_text(Path(tmp) / unit, key, lines_root=Path(tmp))
             dst = Path("versions") / key / unit
             (Path(tmp) / dst).parent.mkdir(parents=True, exist_ok=True)
             (Path(tmp) / dst).write_text(text)
@@ -165,15 +159,6 @@ FILE_INLINE = re.compile(r"^inline\b[^;{(]*?\b(?:(?P<cls>\w+)::)?(?P<name>\w+)\s
 DEFINE = re.compile(r"^#define\s+(\w+)\s+(\w+)\s*$", re.M)
 
 
-def unit_of(rel):
-    """The unit a file of src/ is compiled in: a version's own definitions
-    (src/<version>/<dir>/<file>/) join their shared file's unit; anything else is its own."""
-    parts = rel.parts
-    if len(parts) > 3 and parts[0] == "eu" and parts[1] != "only":
-        return "/".join(parts[1:-1])
-    return rel.with_suffix("").as_posix()
-
-
 def shared_inlines():
     """[(path, line, name)] of the functions a file of src/ defines `inline` at its top level that
     another unit calls: a member of a class a header of include/ declares, or a function another
@@ -188,7 +173,6 @@ def shared_inlines():
         alias[readable], alias[address] = address, readable
     found = []
     for rel, text in sorted(texts.items()):
-        unit = unit_of(rel)
         for m in FILE_INLINE.finditer(text):
             cls, name = m.group("cls"), m.group("name")
             if cls:
@@ -196,7 +180,7 @@ def shared_inlines():
                 used = any(declared.search(h) for h in headers)
             else:
                 word = re.compile(r"\b(?:%s)\b" % "|".join(filter(None, (name, alias.get(name)))))
-                used = any(unit_of(r) != unit and word.search(t) for r, t in texts.items())
+                used = any(r != rel and word.search(t) for r, t in texts.items())
             if used:
                 found.append(("src/" + rel.as_posix(), text.count("\n", 0, m.start()) + 1,
                               "%s::%s" % (cls, name) if cls else name))

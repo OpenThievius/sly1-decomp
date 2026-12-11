@@ -14,8 +14,8 @@ name (tools/symbols.py).
 
 A function's row is in the table of the source file that holds it (layout/us/files.tsv):
 src/game/value.cpp's in config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
-in the table of the shared file that defines it (under VERSION_EU, or in a file of src/eu/ built in
-its unit). A global's
+in the table of the file that defines it (a shared file, under VERSION_EU, or a whole file only PAL
+links, src/eu/only/). A global's
 row is in config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
 which no US global is the counterpart of).
 `header` moves each row to its table and sorts every table by symbol, so a row may be added to any
@@ -54,8 +54,8 @@ HEADER = ROOT / "include" / "names.h"
 COLUMNS = ["symbol", "name", "evidence"]
 
 SYMBOL = re.compile(r"^(func|D)(_[a-z]+)?_[0-9A-F]{8}$")
-# A function only one version has (func_eu_XXXXXXXX, tools/version_units.py): its table is the shared
-# file's its own definition is built in, or the one of the closest function before it both have.
+# A function only one version has (func_eu_XXXXXXXX, tools/version_units.py): its table is that of
+# the file that defines it, or of the one that holds the closest function before it both have.
 OWN = re.compile(r"^func_([a-z]+)_([0-9A-F]{8})$")
 # A global only one version has (D_eu_XXXXXXXX): its address is the version's, and its row is in
 # data.tsv with the others.
@@ -149,10 +149,9 @@ def own_functions():
 
 def own_tables(files):
     """{func_<key>_XXXXXXXX: table} of the functions only a version has: the table of the shared file
-    that defines it under the version's macro or builds its definition file
-    (src/<key>/<shared file>/<function>.cpp) in its unit, or of the
-    whole file only the version links that defines it (src/<key>/only/), or, with no
-    definition, of the file that holds the closest function before it that both versions have."""
+    that defines it under the version's macro, or of the whole file only the version links that
+    defines it (src/<key>/only/), or, with no definition, of the file that holds the closest
+    function before it that both versions have."""
     import version_units
     out, defined = {}, {}
     for key, name, before in own_functions():
@@ -162,8 +161,7 @@ def own_tables(files):
                                for m in version_units.definitions(p.read_text())}}
         definition = defined[key].get(name)
         if definition is not None:
-            shared = version_units.version_of(definition)
-            out[name] = source_table(shared[1] if shared else definition)
+            out[name] = source_table(definition)
         elif before is not None:
             out[name] = table_for("func_%08X" % before, files)
     return out
@@ -310,12 +308,6 @@ SCAN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'
                   r"""|\b[A-Za-z_]\w*\b""" % "|".join(symbols.MARKERS), re.S)
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 SOURCE_SUFFIXES = (".c", ".cpp", ".h")
-# Units the builds assemble from several files (a version's own definitions, src/eu/ but its whole
-# files of only/, and matching/nonmatching/eu/): names.h comes from the shared file, so these files
-# have it from their first line.
-SPLICED = ("src/eu/", "matching/nonmatching/eu/")
-
-
 def include_target(name, home):
     """The file a quoted #include names: next to the includer, in include/, or from the root."""
     for base in (Path(home), ROOT / "include", ROOT):
@@ -354,9 +346,6 @@ def _reaches(path, seen):
 
 def names_from(path, text):
     """The offset from which `text` (the file at `path`) has names.h in effect, or None."""
-    rel = _relative(path)
-    if rel.startswith(SPLICED):
-        return 0
     for m in INCLUDE.finditer(text):
         target = include_target(m.group(1), Path(path).parent)
         if target and reaches_names(target):
