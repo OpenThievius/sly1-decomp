@@ -1277,8 +1277,8 @@
 #define g_screenAdjustY                                   D_0026A704
 #define g_screenAdjustSavedX                              D_0026A708
 #define g_screenAdjustSavedY                              D_0026A70C
-#define g_swampSkiffNoticeTopSpeed                        D_0026A710
-#define g_swampSkiffNoticePushStrength                    D_0026A714
+#define g_swampSkiffAfloatTopSpeed                        D_0026A710
+#define g_swampSkiffAfloatPushStrength                    D_0026A714
 #define g_swampSkiffFloorTopSpeed                         D_0026A718
 #define g_swampSkiffFloorPushStrength                     D_0026A71C
 #define g_swampSkiffMaxFuelShots                          D_0026A720

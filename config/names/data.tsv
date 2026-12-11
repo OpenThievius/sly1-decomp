@@ -1268,8 +1268,8 @@ D_0026A700	g_screenAdjustX	the screen position's x being adjusted: set from the 
 D_0026A704	g_screenAdjustY	the screen position's y being adjusted: set from the display register on page 24, moved and clamped to 10..90 by UpdatePauseMenu
 D_0026A708	g_screenAdjustSavedX	the x read from the display register when page 24 opens; CancelPauseMenuPage writes it back
 D_0026A70C	g_screenAdjustSavedY	the y read from the display register when page 24 opens; CancelPauseMenuPage writes it back
-D_0026A710	g_swampSkiffNoticeTopSpeed	2200: topSpeed while the collider has no floor contact but noticeValue is set
-D_0026A714	g_swampSkiffNoticePushStrength	4000: pushStrength in the same case
+D_0026A710	g_swampSkiffAfloatTopSpeed	2200: topSpeed while the skiff has no floor contact but rides an attached set (ridingSet, UpdateSwampSkiff) [inference: afloat on the water]; 2000 on a floor
+D_0026A714	g_swampSkiffAfloatPushStrength	4000: pushStrength in the same case (UpdateSwampSkiff)
 D_0026A718	g_swampSkiffFloorTopSpeed	2000: topSpeed set at init and while the collider has floor contact
 D_0026A71C	g_swampSkiffFloorPushStrength	4000: pushStrength set at init and while the collider has floor contact
 D_0026A720	g_swampSkiffMaxFuelShots	5: the most UpdatePiranha lets the gauge collider's count at 0x67C reach

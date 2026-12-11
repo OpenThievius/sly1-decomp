@@ -79,10 +79,12 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // The id that names no object in the level stream.
 #define OBJECT_ID_NONE -1
 
-// Notifications 10 and 11 (SWAMP_SKIFF_NOTICE_CONTACT_*): a value and the agent they are for.
-struct AgentValueNotice {
-    s32 value;
-    s32 target;              // the agent the notification is for
+// The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that an attached set sends a collider
+// whose riding on it changed (UpdateAttachedSet's DetachMsg, attached_set.cpp): the set and the
+// rider.
+struct RidingChangeNotice {
+    AttachedSet* set;
+    s32 rider;              // the collider the notification is for
 };
 
 // The flamethrower's carry walker keys (SwampSkiff::carryWalker).
@@ -122,14 +124,14 @@ void StartPiranha(Piranha* self);
 s32 ChoosePiranhaState(Piranha* self);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
 
 // The file's .data, in retail's order.
-f32 g_swampSkiffNoticeTopSpeed = 2200.0f;
-f32 g_swampSkiffNoticePushStrength = 4000.0f;
+f32 g_swampSkiffAfloatTopSpeed = 2200.0f;
+f32 g_swampSkiffAfloatPushStrength = 4000.0f;
 f32 g_swampSkiffFloorTopSpeed = 2000.0f;
 f32 g_swampSkiffFloorPushStrength = 4000.0f;
 s32 g_swampSkiffMaxFuelShots = 5;
@@ -492,7 +494,7 @@ s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
 }
 
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength
-// by whether it is on the floor (or a notice value is set), and averages the surface normals under
+// by whether it is on the floor or else afloat (riding an attached set), and averages the surface normals under
 // its four probe points into groundNormal (the old one where a hit is steeper than 0.7 in z).
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
 {
@@ -511,10 +513,10 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffFloorTopSpeed;
         self->pushStrength = g_swampSkiffFloorPushStrength;
-    } else if (self->noticeValue != 0) {
+    } else if (self->ridingSet != 0) {
         self->lastGroundTime = g_gameClock.time;
-        self->topSpeed = g_swampSkiffNoticeTopSpeed;
-        self->pushStrength = g_swampSkiffNoticePushStrength;
+        self->topSpeed = g_swampSkiffAfloatTopSpeed;
+        self->pushStrength = g_swampSkiffAfloatPushStrength;
     }
     // The ground normal: the mean of the surface normals under the four probes (a moving
     // surface's moved by its oscillator); a hit steeper than 0.7 keeps the old normal
@@ -869,8 +871,8 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     }
 }
 
-// Handles notifications after the base handler: a contact's end clears the notice value, its
-// beginning sets it, and an edge of the stage walker reacts to its key. At
+// Handles notifications after the base handler: getting off an attached set (the water) clears
+// ridingSet, getting on sets it, and an edge of the stage walker reacts to its key. At
 // SWAMP_SKIFF_STAGE_PLAYING the game starts (caption targets, the world's active follower and the
 // timer with its limit, calling EndSwampSkiffOnTimeout); its end (won or timed out) stops the
 // timer, hides the captions and the timer and releases the active follower.
@@ -880,10 +882,10 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     HandleSwitchedColliderNotification(self, kind, rec);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
-        self->noticeValue = 0;
+        self->ridingSet = 0;
         return;
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        self->noticeValue = *(s32*)rec;
+        self->ridingSet = ((RidingChangeNotice*)rec)->set;
         return;
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
@@ -922,13 +924,13 @@ void StartPiranha(Piranha* self)
     StartAgent(self);
 }
 
-// Physics step of a piranha: once it is in the water (a notice value) and its leap has landed, it
+// Physics step of a piranha: once it is in the water (ridingSet) and its leap has landed, it
 // applies the turning collider's drive, an acceleration toward the heading velocity (limited by a
 // curve of the turn angle), gravity if it has no parent and gravity is on, and the force steps
 // of the attached objects; otherwise it steps as a plain agent.
 void StepPiranha(Piranha* self, f32 dt)
 {
-    if (self->noticeValue != 0 && self->arrivalTime <= g_gameClock.time) {
+    if (self->ridingSet != 0 && self->arrivalTime <= g_gameClock.time) {
         Vec4 accel;
         Vec4 targetVel;
         ApplyTurningColliderDrive(self);
@@ -954,7 +956,7 @@ void StepPiranha(Piranha* self, f32 dt)
 }
 
 // A piranha's next state: idle it returns once its squad is calm; at its spawn node it waits for
-// the water (a notice value), then decides; other cases take the ordinary agent choice.
+// the water (ridingSet), then decides; other cases take the ordinary agent choice.
 s32 ChoosePiranhaState(Piranha* self)
 {
     s32 next;
@@ -969,7 +971,7 @@ s32 ChoosePiranhaState(Piranha* self)
         break;
     case PIRANHA_STATE_AT_SPAWN_NODE:
         next = PIRANHA_STATE_AT_SPAWN_NODE;
-        if (self->noticeValue != 0) {
+        if (self->ridingSet != 0) {
             next = AGENT_STATE_DECIDE;
         }
         break;
@@ -1076,17 +1078,17 @@ void UpdatePiranhaState(Piranha* self)
     SetAnimationPlayerSpeed(self->statePlayer, speed);
 }
 
-// Handles the agent notification and tracks a notice value: a contact beginning aimed at this
-// piranha stores the message's value, its end aimed at it clears it.
-void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
+// Handles the agent notification and tracks the attached set it rides [inference: the lake's
+// water]: getting on stores the set, getting off clears it.
+void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
-        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->target == (s32)self) {
-            self->noticeValue = 0;
+        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->rider == (s32)self) {
+            self->ridingSet = 0;
         }
-    } else if (req->target == (s32)self) {
-        self->noticeValue = req->value;
+    } else if (req->rider == (s32)self) {
+        self->ridingSet = req->set;
     }
 }
 
@@ -1098,9 +1100,9 @@ void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
 
-    if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) != 0 && skiff->dropZone != 0
-        && IsObjectAttached(skiff->dropZone) != 0
-        && TestPointAgainstObjectShape(skiff->dropZone, &self->worldPos) != 0) {
+    if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) != 0 && skiff->runOverZone != 0
+        && IsObjectAttached(skiff->runOverZone) != 0
+        && TestPointAgainstObjectShape(skiff->runOverZone, &self->worldPos) != 0) {
         ObjectEvent ev;
         ev.source = self;
         ev.attackMask = ATTACK_KIND_CANE;

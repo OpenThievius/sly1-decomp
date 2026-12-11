@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct AgentValueNotice;
 struct Animation;
 struct AttachedSet;
 struct BodyContact;
@@ -16,6 +15,7 @@ struct LoadStream;
 struct ObjectGroup;
 struct PadRecord;
 struct Piranha;
+struct RidingChangeNotice;
 struct SwampSkiff;
 struct TikiTorch;
 
@@ -47,7 +47,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
 void UpdatePiranhaState(Piranha* self);
-void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 s32 CanPiranhaSeeTarget(Piranha* self);

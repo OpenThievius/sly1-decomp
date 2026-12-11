@@ -66,6 +66,7 @@ struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
 struct IdLinkedObject;   // id_linked_object.h
 struct ObjectGatherer;   // object_gatherer.h
+struct AttachedSet;      // attached_set.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
@@ -912,7 +913,8 @@ struct SeekingAgent : Agent {
 // 0x0F, a piranha of Piranha Lake [inference: from its timer, its count of torches and its fleeing
 // the boat (UpdatePiranhaGoal)].
 struct Piranha : Agent {
-    s32 noticeValue;        // 0xC10
+    AttachedSet* ridingSet; // 0xC10: the attached set it rides [inference: the lake's water], from
+                            // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
     SoundStateObject* node; // 0xC14: the node it holds from the gauge collider
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
     u8 padC1C[0xC20 - 0xC1C];
@@ -1121,13 +1123,15 @@ struct SwampSkiff : SwitchedCollider {
     StateWalker* carryWalker; // 0x614: a handle (CreateStateWalker)
     f32 heading;            // 0x618: the heading it is driven along
     f32 lastGroundTime;     // 0x61C: the clock when it last had a floor contact
-    f32 push;               // 0x620: the stick's push times f624 (ControlSwampSkiff)
+    f32 push;               // 0x620: the stick's push times pushStrength (ControlSwampSkiff)
     f32 pushStrength;       // 0x624
     f32 topSpeed;           // 0x628
     u8 pad62C[0x630 - 0x62C];
     Vec4 groundNormal;      // 0x630
-    ObjectGatherer* dropZone; // 0x640: an object UpdatePiranha tests and hands on
-    s32 noticeValue;        // 0x644
+    ObjectGatherer* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
+                            //       is run over and gives a fuel shot (UpdatePiranha)
+    AttachedSet* ridingSet; // 0x644: the attached set it floats on [inference: the lake's water],
+                            //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds
     u8 pad648[0x64C - 0x648];
     BaseObject* groundProbes[4]; // 0x64C: the four objects whose floor UpdateSwampSkiff samples
     PlacedObject* poseObject; // 0x65C
