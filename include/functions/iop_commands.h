@@ -54,4 +54,9 @@ void UpdateIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 word3, s32 
 s32 GetIopRingPosition();
 s32 ConvertSpeedToPitchOffset(s32 speed);
 
+#ifdef VERSION_EU
+void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
+s32 GetIopRingBlockIndex(void);
+#endif
+
 #endif

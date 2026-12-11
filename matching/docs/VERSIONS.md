@@ -64,7 +64,11 @@ the difference:
    folds to exactly the literal's float; an EXACT in both versions proves it.
 3. **A few lines.** `#ifdef VERSION_EU` / `#else` / `#endif` inside the body, around whole
    statements (a loop, an `if` with its block), PAL's lines first: SetupBinocucomScreen's compass
-   loop, SetArcTarget's call.
+   loop, SetArcTarget's call. A statement that differs between the versions the same way at many
+   sites may instead be a function-like macro defined once per version, which expands to exactly
+   that version's statement (iop_commands.cpp's `PRINT_IOP_DEBUG`: PAL prints only while its debug
+   prints are on): never a loop, a block or a `do`-`while`, and no `else` may follow a use, since
+   the unbraced `if` of PAL's expansion would take it.
 4. **A whole function.** Where the two differ throughout (other locals, other calls every few
    lines): `#ifdef VERSION_EU`, PAL's definition, `#else`, US's, `#endif`. The comment saying what
    the function does stays above the conditional; PAL's comment, saying what differs, and the

@@ -250,7 +250,9 @@ PAL's code is written in the shared file, under `VERSION_EU`, at the smallest un
 difference (matching/docs/VERSIONS.md, "PAL's own C"): a type laid out per version in its header,
 then a constant named per version (in a shared header only by the owner the migration plan names
 for it, and only where every PAL reader already builds PAL's value; anyone else at the top of their
-own file), then a few whole statements of a body, then a whole definition
+own file), then a few whole statements of a body (or, for a statement that differs the same way at
+many sites, a function-like macro defined once per version that expands to exactly that version's
+statement: never a loop, block or `do`-`while`, and no `else` after a use), then a whole definition
 (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`); what only one version has goes under
 `#ifdef` or `#ifndef VERSION_EU` where that version has it, and a run PAL orders differently is
 written in each version's order. A declaration of a function only PAL has agrees with its

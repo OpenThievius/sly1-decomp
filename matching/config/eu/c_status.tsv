@@ -458,10 +458,10 @@ func_0011CA90	func_0011CA90	match
 func_0011CBB0	func_0011CBB0	match	
 func_0011CBB8	func_0011CBB8	match	version-specific
 func_0011CE30	func_0011CE30	match	
-func_0011D078	func_0011D078	match	version-specific
+func_0011D078	func_0011D078	match	
 func_0011D110	func_0011D120	match	
-func_0011D140	func_0011D150	match	version-specific
-func_0011D2A8	func_0011D2F8	match	version-specific
+func_0011D140	func_0011D150	match	
+func_0011D2A8	func_0011D2F8	match	
 func_0011D420	func_0011D480	match	
 func_0011D450	func_0011D4B0	match	
 func_0011D480	func_0011D4E0	match	
@@ -485,10 +485,10 @@ func_0011D860	func_0011D8D0	match
 func_0011D8B0	func_0011D920	match	
 func_0011D8F0	func_0011D960	match	
 func_0011D928	func_0011D998	match	
-func_0011D968	func_0011D9D8	match	version-specific
-func_0011DB00	func_0011DB80	match	version-specific
+func_0011D968	func_0011D9D8	match	
+func_0011DB00	func_0011DB80	match	
 func_0011DDD8	func_0011DE80	match	
-func_0011DE18	func_0011DEC0	match	version-specific
+func_0011DE18	func_0011DEC0	match	
 func_0011DF58	func_0011E008	match	
 func_0011E010	func_0011E0D0	match	
 func_0011E048	func_0011E108	match	version-specific
