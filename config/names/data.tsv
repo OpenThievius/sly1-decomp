@@ -1472,7 +1472,7 @@ D_002744AC	g_cyclingGlyphElementScale	InitCyclingGlyphElement passes it to SetSc
 D_002744B0	g_cyclingGlyphSet	GlyphCycleTable whose string ("ab") DrawCyclingGlyphElement takes the length of as the glyph count and cycles through
 D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveObjectLinks: a laser's beam objects for idle mode (+0xAE4, id 0x28A) and alarm mode (+0xAE8, id 0x28B), which DrawLaser picks by state
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only timed_object.cpp uses it
-D_002744D8	g_sequencedObjectLinks	the ObjectLink table SetupSequencedObject passes to ResolveObjectLinks
+D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
 D_002744F0	g_rangeRecordClipMargin	50.0: BuildRangeRecordPacket subtracts it from the record's near distance for the clip z (clipZ)
 D_002744F8	g_animRecordCount	func_001B3040 sets it from func_00137BE0 and sizes the record array by it; FindAnimRecord bounds its index by it
 D_002744FC	g_animRecords	the array of 0x28-byte AnimRecords func_001B3040 allocates; FindAnimRecord indexes it

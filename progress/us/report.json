@@ -32792,7 +32792,7 @@
      "address": "6128",
      "metadata": {
       "virtual_address": "1770656",
-      "demangled_name": "InitSequencedObject"
+      "demangled_name": "InitSearchlight"
      }
     },
     {
@@ -32802,7 +32802,7 @@
      "address": "6176",
      "metadata": {
       "virtual_address": "1770704",
-      "demangled_name": "SetupSequencedObject"
+      "demangled_name": "StartSearchlight"
      }
     },
     {
@@ -32812,7 +32812,7 @@
      "address": "6344",
      "metadata": {
       "virtual_address": "1770872",
-      "demangled_name": "UpdateSequencedObject"
+      "demangled_name": "UpdateSearchlight"
      }
     },
     {
@@ -32822,7 +32822,7 @@
      "address": "7048",
      "metadata": {
       "virtual_address": "1771576",
-      "demangled_name": "DrawSequencedObject"
+      "demangled_name": "DrawSearchlight"
      }
     },
     {
@@ -32832,7 +32832,7 @@
      "address": "7976",
      "metadata": {
       "virtual_address": "1772504",
-      "demangled_name": "TestSequencedObjectIgnoresContact"
+      "demangled_name": "TestSearchlightIgnoresContact"
      }
     },
     {
@@ -32842,7 +32842,7 @@
      "address": "7984",
      "metadata": {
       "virtual_address": "1772512",
-      "demangled_name": "IsSequencedObjectCandidate"
+      "demangled_name": "CanColliderBlockSearchlight"
      }
     },
     {
@@ -32852,7 +32852,7 @@
      "address": "8120",
      "metadata": {
       "virtual_address": "1772648",
-      "demangled_name": "ChooseSequencedObjectState"
+      "demangled_name": "SpotPlayerInSearchlight"
      }
     },
     {
@@ -32862,7 +32862,7 @@
      "address": "8696",
      "metadata": {
       "virtual_address": "1773224",
-      "demangled_name": "SetSequencedObjectMode"
+      "demangled_name": "SetSearchlightAlarmMode"
      }
     },
     {
@@ -32872,7 +32872,7 @@
      "address": "8752",
      "metadata": {
       "virtual_address": "1773280",
-      "demangled_name": "RequestSequencedObjectEnd"
+      "demangled_name": "ShutDownSearchlight"
      }
     },
     {
@@ -32882,7 +32882,7 @@
      "address": "8896",
      "metadata": {
       "virtual_address": "1773424",
-      "demangled_name": "FinishSequencedObject"
+      "demangled_name": "SwitchSearchlightToAlarm"
      }
     },
     {
@@ -32892,7 +32892,7 @@
      "address": "8976",
      "metadata": {
       "virtual_address": "1773504",
-      "demangled_name": "EnterSequencedObjectState"
+      "demangled_name": "EnterSearchlightState"
      }
     },
     {
@@ -32902,7 +32902,7 @@
      "address": "9152",
      "metadata": {
       "virtual_address": "1773680",
-      "demangled_name": "EnterSequencedSubstate"
+      "demangled_name": "EnterSearchlightZapStep"
      }
     },
     {

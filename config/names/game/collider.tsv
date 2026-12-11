@@ -49,7 +49,7 @@ func_001BA5B0	ApplyColliderAttachedSetContact	slot 0x128 of class 0x03: measures
 func_001BAC28	IgnoreColliderAttachmentStep	slot 51 of class 0x03 (0xDC, called by what the object is attached to with the frame time): does nothing
 func_001BAC30	LoadCollider	slot 10 of class 0x03: reads the collision prefix from the stream: two meshes, mass, inertia, offset, the group, node-group and face-reference tables, then the common block (func_001289C0)
 func_001BAFE0	SetColliderOverrideRadius	sets bit 40 of the flags at 0x538 and stores the radius at 0x3CC
-func_001BB000	ResetColliderAnchors	runs SetColliderAnchors(self, 3, 0, 3, 0), the anchors SetupSequencedObject also gives
+func_001BB000	ResetColliderAnchors	runs SetColliderAnchors(self, 3, 0, 3, 0), the anchors StartSearchlight also gives
 func_001BB028	GetAnchorPreset	copies the value and the vector at the index of the 8-entry table D_002746E0 into the two outputs
 func_001BB058	SetColliderLinearAnchorPreset	property setter: sets the first (linear) anchor (0x440, its mode 0x450) to an entry of the preset table (GetAnchorPreset) with its axis turned by the rotation (0xD0), keeping the second (0x460, mode 0x470 passed through to SetColliderAnchors)
 func_001BB0C8	SetColliderAngularAnchorPreset	property setter: sets the second (angular) anchor (0x460, its mode 0x470) to an entry of the preset table (GetAnchorPreset) with its axis turned by the rotation (0xD0), keeping the first (0x440, mode 0x450 passed through to SetColliderAnchors)
@@ -80,7 +80,7 @@ func_001BC260	ComputeColliderJumpVelocity	the launch velocity that carries the b
 func_001BC320	HandleObjectEvent	slot of class 3: when eventFlags has 8 it calls func_001BC0E0 with the event's strength, position and velocity, and returns whether eventFlags is non-zero; the overrides call it as their base
 func_001BC368	CopyColliderMeshesInFrame	slot 52 of class 0x03: takes another object's meshes, finds the largest vertex radius, copies them through the relative transform func_00188B08 into its own and copies the BSP trees
 func_001BC4D8	ExtractContactsByPartMode	for a root collider walks its contact rows: by the mode at +0x4E0 of the other end's part, mode 1 copies the contact to the output list, mode 3 drops it to a free list, mode 4 moves it to the output list; frees the dropped ones with func_001861E8
-func_001BC670	IsPointInsideCollider	with the override radius (bit 40 of 0x538, SetColliderOverrideRadius) tests the point's distance from 0x140 against 0x3CC, else tests the tree at 0x3F8 (func_0013E658); ChooseSequencedObjectState calls it
+func_001BC670	IsPointInsideCollider	with the override radius (bit 40 of 0x538, SetColliderOverrideRadius) tests the point's distance from 0x140 against 0x3CC, else tests the tree at 0x3F8 (func_0013E658); SpotPlayerInSearchlight calls it
 func_001BC710	SetColliderSkipsTargetMemo	stores the low bit of its argument in bit 52 of the flags at 0x538, which RecordPlayerTargetMemo tests on the player's ground collider to leave the place out of his memo (as skipsTargetMemo does for target curves and points); GetColliderSkipsTargetMemo reads it back; a property setter and load
 func_001BC748	GetColliderSkipsTargetMemo	writes bit 52 of the flags at 0x538 (SetColliderSkipsTargetMemo sets it) through its out pointer; a property getter
 func_001BC760	NumberColliderParts	slot 53 of class 0x03: stores the running index at 0x4C0, writes itself into the list at that index and recurses into the children whose descriptor has flag 2

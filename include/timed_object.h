@@ -56,19 +56,20 @@ enum SecurityDeviceState {
     SECURITY_DEVICE_STATE_OFF = 8,
 };
 
-// SequencedObject::substate, the steps of its repeat-tripped state: the object shrinks, its beam
-// reaches the player (who is burnt), then it grows back.
-enum SequencedSubstate {
-    SEQUENCED_SUBSTATE_NONE = -1,
-    SEQUENCED_SUBSTATE_SHRINK = 0,
-    SEQUENCED_SUBSTATE_BEAM = 1,
-    SEQUENCED_SUBSTATE_GROW = 2,
+// SequencedObject::zapStep, the steps of a searchlight's alarm-tripped state: the light shrinks
+// to its thinnest, its beam reaches out to Sly (who is burned as it starts), then the light grows
+// back and the searchlight is alarm-armed again.
+enum SearchlightZapStep {
+    SEARCHLIGHT_ZAP_STEP_NONE = -1,
+    SEARCHLIGHT_ZAP_STEP_SHRINK = 0,
+    SEARCHLIGHT_ZAP_STEP_BEAM = 1,
+    SEARCHLIGHT_ZAP_STEP_GROW = 2,
 };
 
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
 // 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
 struct TimedObjectDescriptor : ColliderDescriptor {
-    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, ChooseSequencedObjectState, ChooseBlinkObjectState)
+    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, ChooseBlinkObjectState)
     void (*setAlarmMode)(TimedObject* self, s32 alarmMode);  // 0x134: slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
     void (*shutDown)(TimedObject* self);                     // 0x138: slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
     void (*switchToAlarm)(TimedObject* self);                // 0x13C: slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
@@ -137,16 +138,17 @@ struct TimedGroup : TimedObject {
     u8 padB0C[0xB10 - 0xB0C];
 };
 
-// 0x32: two object ids it resolves at load (g_sequencedObjectLinks: +0x5D0 and +0x5D4), a state of its own
-// at +0x5D8 (EnterSequencedSubstate) and three times.
+// 0x32, the searchlight: its light is the collider, a shape along its x axis scaled across (y and z) as it
+// comes on, goes out and zaps. Two objects it resolves at start (g_searchlightLinks: +0x5D0 and
+// +0x5D4), the zap's step at +0x5D8 (EnterSearchlightZapStep) and the steps' three times.
 struct SequencedObject : TimedObject {
-    Collider* phaseObject;  // 0x5D0
-    PlacedObject* beamObject; // 0x5D4: the object the beam to the player is drawn with (DrawBeamBetweenPoints); the world's keyed object 11 by default
-    s32 substate;           // 0x5D8: -1 at set-up
-    f32 substateStartTime;  // 0x5DC: the time it was entered
-    f32 substate0Duration;  // 0x5E0
-    f32 substate1Duration;  // 0x5E4
-    f32 substate2Duration;  // 0x5E8
+    Collider* alarmModel;   // 0x5D0: the object drawn in alarm mode (link 0x28C); the searchlight itself by default
+    PlacedObject* zapBeamObject; // 0x5D4: the object the zap's beam to the player is drawn with (DrawBeamBetweenPoints, link 0x28D); the world's keyed object 11 by default
+    s32 zapStep;            // 0x5D8: a SearchlightZapStep, -1 at set-up
+    f32 zapStepStartTime;   // 0x5DC: the time it was entered
+    f32 shrinkDuration;     // 0x5E0: how long the light takes to shrink to its thinnest
+    f32 beamDuration;       // 0x5E4: how long the beam takes to reach Sly
+    f32 growDuration;       // 0x5E8: how long the light takes to grow back
     u8 pad5EC[0x5F0 - 0x5EC];
 };
 
@@ -195,14 +197,14 @@ void SetLaserAlarmMode(TimedGroup* self, s32 flag);                 // 0x31 slot
 void ShutDownLaser(TimedGroup* self);                        // 0x31 slot 74
 void SwitchLaserToAlarm(TimedGroup* self);                            // 0x31 slot 75
 void EnterLaserState(TimedGroup* self, s32 state);             // 0x31 slot 77
-void InitSequencedObject(SequencedObject* self);                    // 0x32 slot 0
-void SetupSequencedObject(SequencedObject* self);                   // 0x32 slot 16
-void UpdateSequencedObject(SequencedObject* self, f32 dt);          // 0x32 slot 17
-s32 TestSequencedObjectIgnoresContact();                            // 0x32 slot 56
-void SetSequencedObjectMode(SequencedObject* self, s32 flag);       // 0x32 slot 73
-void RequestSequencedObjectEnd(SequencedObject* self);              // 0x32 slot 74
-void FinishSequencedObject(SequencedObject* self);                  // 0x32 slot 75
-void EnterSequencedObjectState(SequencedObject* self, s32 state);   // 0x32 slot 77
+void InitSearchlight(SequencedObject* self);                    // 0x32 slot 0
+void StartSearchlight(SequencedObject* self);                   // 0x32 slot 16
+void UpdateSearchlight(SequencedObject* self, f32 dt);          // 0x32 slot 17
+s32 TestSearchlightIgnoresContact();                            // 0x32 slot 56
+void SetSearchlightAlarmMode(SequencedObject* self, s32 flag);       // 0x32 slot 73
+void ShutDownSearchlight(SequencedObject* self);              // 0x32 slot 74
+void SwitchSearchlightToAlarm(SequencedObject* self);                  // 0x32 slot 75
+void EnterSearchlightState(SequencedObject* self, s32 state);   // 0x32 slot 77
 void InitBlinkObject(BlinkObject* self);                            // 0x33 slot 0
 void SetupBlinkObject(BlinkObject* self);                           // 0x33 slot 16
 void UpdateBlinkObject(BlinkObject* self, f32 dt);                  // 0x33 slot 17

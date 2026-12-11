@@ -149,7 +149,7 @@ struct World : BaseObject {
     ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
-                                   //         [11] is class 0x32's default for its +0x5D4 (SetupSequencedObject),
+                                   //         [11] is class 0x32's default for its +0x5D4 (StartSearchlight),
                                    //         [30] is told (slot 27) when a 0x55-family object ends
     union {
         struct {

@@ -295,7 +295,7 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u32 flagsLo;    // 0x2C8
-            u32 flagsHi;    // 0x2CC: bits 32 up, read as a word (CanColliderCutLaser, IsSequencedObjectCandidate)
+            u32 flagsHi;    // 0x2CC: bits 32 up, read as a word (CanColliderCutLaser, CanColliderBlockSearchlight)
         };
     };
 

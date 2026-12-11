@@ -47,7 +47,7 @@
 
 // The sounds the devices start (StartSoundEffect ids).
 #define LASER_HUM_SOUND 0x1A
-#define TIMED_SOUND_SEQUENCED_BEAM 0x1B
+#define SEARCHLIGHT_ZAP_SOUND 0x1B
 #define TIMED_SOUND_BLINK_ARMED 15
 #define TIMED_SOUND_BLINK_REPEAT_ARMED 27
 
@@ -59,19 +59,19 @@
 #define KEYED_BEAM_OBJECT 11
 
 // SetColliderAnchors' mode for an anchor that allows no motion (collider.cpp's ANCHOR_LOCKED).
-#define TIMED_ANCHOR_LOCKED 3
+#define SEARCHLIGHT_ANCHOR_LOCKED 3
 
 // A sequenced object's thinnest cross-section (its scale) and the width of its beam.
-#define SEQUENCED_THINNEST 0.1f
-#define SEQUENCED_BEAM_WIDTH 10.0f
+#define SEARCHLIGHT_THINNEST 0.1f
+#define SEARCHLIGHT_ZAP_WIDTH 10.0f
 
 // FrameRange::mode: how a blink object's frame range is stepped through.
 #define FRAME_RANGE_LOOP 0
 #define FRAME_RANGE_PING_PONG 1
 
-// The record at PlacedObject::aimAttachment of these objects (an AimAttachment): its near key is
+// The record at a searchlight's PlacedObject::aimAttachment (an AimAttachment): its near key is
 // cleared at start, set to 4 as the shrink begins and cleared again as the object grows back.
-struct TimedAimRecord {
+struct SearchlightAimRecord {
     u8 pad0[0x44];
     s32 nearKey;            // 0x44: AimAttachment::nearKey
 };
@@ -89,7 +89,7 @@ struct DrawPoints {
     Vec4* points;
 };
 
-struct SequencedTransform {
+struct SearchlightTransform {
     Quad16 rows[4];
     f32 outerFade;
     f32 innerFade;
@@ -104,9 +104,9 @@ ObjectLink g_laserLinks[2] = {
 
 s32 g_laserStaggerDirty = 0;   // the world's lasers are re-staggered (StaggerLaserSteps) at the next update
 
-ObjectLink g_sequencedObjectLinks[2] = {
-    { 2, 0x28C, offsetof(SequencedObject, phaseObject) },
-    { 2, 0x28D, offsetof(SequencedObject, beamObject) },
+ObjectLink g_searchlightLinks[2] = {
+    { 2, 0x28C, offsetof(SequencedObject, alarmModel) },
+    { 2, 0x28D, offsetof(SequencedObject, zapBeamObject) },
 };
 
 // Initializer of the security device: a collider in idle mode, with no state yet.
@@ -844,44 +844,45 @@ void SetLaserFadeOutTime(TimedGroup* self, f32 seconds)
 // Sets the fade rate so that the laser's beams fade in in the given number of seconds.
 void SetLaserFadeInTime(TimedGroup* self, f32 seconds) { self->fadeRate = 1.0f / seconds; }
 
-// Initializer of the sequenced object: the timed object's, with no substate yet.
-void InitSequencedObject(SequencedObject* self)
+// Initializer of the searchlight: the security device's, with no zap step yet.
+void InitSearchlight(SequencedObject* self)
 {
     InitSecurityDevice(self);
-    self->substate = SEQUENCED_SUBSTATE_NONE;
+    self->zapStep = SEARCHLIGHT_ZAP_STEP_NONE;
 }
 
-// Slot 16 of class 0x32, at start: resolves its two links, draws itself in the repeating states
-// unless a phase object was named and its beam with the world's default unless one was, clears
-// its aim attachment's key, leaves its parts out of collider queries, holds still (both anchors
-// locked) and enters its initial state.
-void SetupSequencedObject(SequencedObject* self)
+// Slot 16 of class 0x32, at start: resolves its two links, draws itself in alarm mode unless an
+// alarm model was named and its zap beam with the world's default unless one was, clears its aim
+// attachment's key, leaves its parts out of collider queries (the light is not solid), holds
+// still (both anchors locked) and enters its initial state.
+void StartSearchlight(SequencedObject* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 2, g_sequencedObjectLinks);
-    if (self->phaseObject == 0) {
-        self->phaseObject = self;
+    ResolveObjectLinks(self, 2, g_searchlightLinks);
+    if (self->alarmModel == 0) {
+        self->alarmModel = self;
     }
-    if (self->beamObject == 0) {
-        self->beamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
+    if (self->zapBeamObject == 0) {
+        self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
     }
     if (self->aimAttachment != 0) {
-        ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
+        ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 0;
     }
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, TIMED_ANCHOR_LOCKED, 0, TIMED_ANCHOR_LOCKED, 0);
+    SetColliderAnchors(self, SEARCHLIGHT_ANCHOR_LOCKED, 0, SEARCHLIGHT_ANCHOR_LOCKED, 0);
     self->desc30()->enterState(self, self->initialState);
 }
 
 // Slot 17 of class 0x32, every frame: steps the state machine. Begin turns armed after
 // beginDuration, tripped turns ending at once, the endings turn off after endDuration; the
-// armed states ask the class (ChooseSequencedObjectState); off begins again once the trigger is
-// not held. The repeat-tripped state runs its substates: shrink, then burn the player (straight
-// to growing back when he is immune), the beam, growing back, then repeat-armed again.
-void UpdateSequencedObject(SequencedObject* self, f32 dt)
+// armed states look for the player (SpotPlayerInSearchlight); off begins again (in the current
+// mode) unless the alarm's disabling keeps it off. Alarm-tripped runs the zap: the light
+// shrinks, then the player is burned (straight to growing back when he is immune) and the beam
+// reaches him, the light grows back, then alarm-armed again.
+void UpdateSearchlight(SequencedObject* self, f32 dt)
 {
     s32 state;
-    s32 substate;
+    s32 step;
     UpdateSecurityDevice(self, dt);
     state = self->state;
     switch (self->state) {
@@ -904,35 +905,35 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-        substate = self->substate;
-        switch (substate) {
-        case SEQUENCED_SUBSTATE_SHRINK:
+        step = self->zapStep;
+        switch (step) {
+        case SEARCHLIGHT_ZAP_STEP_SHRINK:
             if (g_player && g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
-                substate = SEQUENCED_SUBSTATE_GROW;
-            } else if (self->substate0Duration < g_gameClock.time - self->substateStartTime) {
+                step = SEARCHLIGHT_ZAP_STEP_GROW;
+            } else if (self->shrinkDuration < g_gameClock.time - self->zapStepStartTime) {
                 if (g_player) {
                     HitRequest burn;
                     InitHitRequest(&burn, HIT_KIND_BURN, self);
                     if (g_player->desc06()->applyHit(g_player, &burn)) {
-                        substate = SEQUENCED_SUBSTATE_BEAM;
+                        step = SEARCHLIGHT_ZAP_STEP_BEAM;
                         StopTrackPlayer(self);
                     }
                 } else {
-                    substate = SEQUENCED_SUBSTATE_BEAM;
+                    step = SEARCHLIGHT_ZAP_STEP_BEAM;
                 }
             }
             break;
-        case SEQUENCED_SUBSTATE_BEAM:
-            if (self->substate1Duration < g_gameClock.time - self->substateStartTime) substate = SEQUENCED_SUBSTATE_GROW;
+        case SEARCHLIGHT_ZAP_STEP_BEAM:
+            if (self->beamDuration < g_gameClock.time - self->zapStepStartTime) step = SEARCHLIGHT_ZAP_STEP_GROW;
             break;
-        case SEQUENCED_SUBSTATE_GROW:
-            if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
-                substate = SEQUENCED_SUBSTATE_NONE;
+        case SEARCHLIGHT_ZAP_STEP_GROW:
+            if (self->growDuration < g_gameClock.time - self->zapStepStartTime) {
+                step = SEARCHLIGHT_ZAP_STEP_NONE;
                 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
             }
             break;
         }
-        EnterSequencedSubstate(self, substate);
+        EnterSearchlightZapStep(self, step);
         break;
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_OFF;
@@ -949,15 +950,15 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 37 of class 0x32, when drawn (not when off): the object, or in the repeating states its
-// phase object, drawn at its place with its cross-section (y and z) scaled by state: growing
-// from 0 over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In
-// the repeat-tripped substates it shrinks to its thinnest, sends its beam out to the player
-// over substate1Duration while thin, then grows back.
-void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
+// Slot 37 of class 0x32, when drawn (not when off): the searchlight, or in alarm mode its alarm
+// model, drawn at its place with its cross-section (y and z) scaled by state: growing from 0
+// over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In the
+// zap it shrinks to its thinnest, sends its beam out to the player over beamDuration while
+// thin, then grows back.
+void DrawSearchlight(SequencedObject* self, void* camera, Quad16* transform)
 {
     Vec4 scale;
-    SequencedTransform drawTransform;
+    SearchlightTransform drawTransform;
     Collider* drawn;
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
         BuildPlacedObjectTransform(self, transform, (ScaledTransform*)&drawTransform);
@@ -994,44 +995,44 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
         case SECURITY_DEVICE_STATE_ALARM_TRIPPED: {
             f32 width;
             scale.x = 1.0f;
-            switch (self->substate) {
-            case SEQUENCED_SUBSTATE_SHRINK:
-                if (self->substate0Duration == 0.0f) {
-                    width = SEQUENCED_THINNEST;
+            switch (self->zapStep) {
+            case SEARCHLIGHT_ZAP_STEP_SHRINK:
+                if (self->shrinkDuration == 0.0f) {
+                    width = SEARCHLIGHT_THINNEST;
                 } else {
-                    width = 1.0f - (g_gameClock.time - self->substateStartTime) / self->substate0Duration;
+                    width = 1.0f - (g_gameClock.time - self->zapStepStartTime) / self->shrinkDuration;
                     // below the thinnest the object stays at it
-                    if (width < SEQUENCED_THINNEST) {
-                        width = SEQUENCED_THINNEST;
+                    if (width < SEARCHLIGHT_THINNEST) {
+                        width = SEARCHLIGHT_THINNEST;
                         scale.z = scale.y = width;
                         break;
                     }
-                    width = ClampRange(width, SEQUENCED_THINNEST, 1.0f);
+                    width = ClampRange(width, SEARCHLIGHT_THINNEST, 1.0f);
                 }
                 scale.z = scale.y = width;
                 break;
-            case SEQUENCED_SUBSTATE_BEAM:
-                if (g_player != 0 && self->beamObject != 0) {
+            case SEARCHLIGHT_ZAP_STEP_BEAM:
+                if (g_player != 0 && self->zapBeamObject != 0) {
                     // The beam's tail runs from the object to the player
                     f32 reached;
-                    if (self->substate1Duration == 0.0f) {
+                    if (self->beamDuration == 0.0f) {
                         reached = 1.0f;
                     } else {
-                        reached = ClampRange((g_gameClock.time - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
+                        reached = ClampRange((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
                     }
                     Vec4 tail;
                     Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
-                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)camera, &tail, &(g_player)->worldPos, SEQUENCED_BEAM_WIDTH, drawTransform.outerFade);
+                    DrawBeamBetweenPoints(self->zapBeamObject, (PlacedObject*)camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }
-                width = SEQUENCED_THINNEST;
+                width = SEARCHLIGHT_THINNEST;
                 scale.z = scale.y = width;
                 break;
-            case SEQUENCED_SUBSTATE_GROW:
-                if (self->substate2Duration == 0.0f) {
+            case SEARCHLIGHT_ZAP_STEP_GROW:
+                if (self->growDuration == 0.0f) {
                     width = 1.0f;
                 } else {
-                    width = (g_gameClock.time - self->substateStartTime) / self->substate2Duration;
-                    width = ClampRange(width, SEQUENCED_THINNEST, 1.0f);
+                    width = (g_gameClock.time - self->zapStepStartTime) / self->growDuration;
+                    width = ClampRange(width, SEARCHLIGHT_THINNEST, 1.0f);
                 }
                 scale.z = scale.y = width;
                 break;
@@ -1043,7 +1044,7 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
             if (self->state < SECURITY_DEVICE_STATE_ALARM_BEGIN) {
                 drawn = self;
             } else if (self->state < SECURITY_DEVICE_STATE_OFF) {
-                drawn = self->phaseObject;
+                drawn = self->alarmModel;
             }
         }
         BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&drawTransform);
@@ -1051,13 +1052,13 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
     }
 }
 
-// Slot 56 of class 0x32: a sequenced object ignores everything.
-s32 TestSequencedObjectIgnoresContact() { return 1; }
+// Slot 56 of class 0x32: a searchlight's light touches nothing.
+s32 TestSearchlightIgnoresContact() { return 1; }
 
-// The filter of a sequenced object's box query: whether a collider stands between it and the
-// player. Not a part left out of queries, the body the player switched into, the object's own
-// body or one it ignores; and only with bit 32 of its flags clear.
-s32 IsSequencedObjectCandidate(TimedObject* self, Collider* collider)
+// The filter of a searchlight's box query: whether a collider stands between it and the player.
+// Not a part left out of queries, the body the player switched into, the searchlight's own body
+// or one it ignores; and only with bit 32 of its flags clear.
+s32 CanColliderBlockSearchlight(TimedObject* self, Collider* collider)
 {
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
@@ -1066,11 +1067,11 @@ s32 IsSequencedObjectCandidate(TimedObject* self, Collider* collider)
     return ((s32)highFlags & 1) == 0;
 }
 
-// Slot 72 of class 0x32, from the armed states: trips the object when it sees the player inside
-// it with nothing standing between them. A player immune to burns is ignored; invisible Sly is
-// never seen, a sneaking one only from behind his back (by which way the sneak faces), and one
-// in a barrel only while it moves.
-void ChooseSequencedObjectState(TimedObject* self, s32* state)
+// Slot 72 of class 0x32, from the armed states: trips the searchlight when the player stands
+// inside its light with nothing between them. A player immune to burns is ignored; invisible Sly
+// is never seen, a sneaking one (pressed to a wall) only when he faces the light, and one in a
+// barrel only while it moves.
+void SpotPlayerInSearchlight(TimedObject* self, s32* state)
 {
     Vec4 toPlayer;
     Collider** list;
@@ -1113,27 +1114,27 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
     // Trip when nothing stands between the object and the player
     PushBackMemoryMark();
     Vec4* playerPos = &player->worldPos;
-    GatherCollidersInBox(self->world, 0, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
+    GatherCollidersInBox(self->world, 0, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))CanColliderBlockSearchlight, self, &count, &list);
     if (FindNearestSpanObject(1, &self->worldPos, playerPos, count, list, 0) == 0) {
         *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();
 }
 
-// Slot 73 of class 0x32: sets whether the object repeats and arms it (repeat-armed when it does).
-void SetSequencedObjectMode(SequencedObject* self, s32 repeating)
+// Slot 73 of class 0x32: sets the searchlight's alarm mode and arms it (alarm-armed in alarm mode).
+void SetSearchlightAlarmMode(SequencedObject* self, s32 alarmMode)
 {
     s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
-    self->alarmMode = repeating;
-    if (!repeating) {
+    self->alarmMode = alarmMode;
+    if (!alarmMode) {
         state = SECURITY_DEVICE_STATE_ARMED;
     }
     self->desc30()->enterState(self, state);
 }
 
-// Slot 74 of class 0x32: an object that is not off ends (repeat-ending when it repeats); a
-// alarm that fired just now keeps it off until the alarm lets go.
-void RequestSequencedObjectEnd(SequencedObject* self)
+// Slot 74 of class 0x32: a searchlight that is not off goes out (alarm-ending in alarm mode). When
+// its alarm was disabled (alarm state 1) just now, it is kept off: it does not come on again.
+void ShutDownSearchlight(SequencedObject* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
         self->desc30()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
@@ -1148,8 +1149,9 @@ void RequestSequencedObjectEnd(SequencedObject* self)
     }
 }
 
-// Slot 75 of class 0x32: the first time, the object turns repeating and ends (unless off).
-void FinishSequencedObject(SequencedObject* self)
+// Slot 75 of class 0x32, when its alarm sounds: the first time, the searchlight goes out (unless
+// off), to come back in alarm mode.
+void SwitchSearchlightToAlarm(SequencedObject* self)
 {
     if (self->alarmMode == 0) {
         self->alarmMode = 1;
@@ -1159,9 +1161,9 @@ void FinishSequencedObject(SequencedObject* self)
     }
 }
 
-// Slot 77 of class 0x32: leaving repeat-tripped ends its substates, leaving off lets go of the
-// held trigger, entering repeat-tripped starts the shrink; then the common state change.
-void EnterSequencedObjectState(SequencedObject* self, s32 state)
+// Slot 77 of class 0x32: leaving alarm-tripped ends the zap, leaving off clears keptOff,
+// entering alarm-tripped starts the zap's shrink; then the common state change.
+void EnterSearchlightState(SequencedObject* self, s32 state)
 {
     if (self->state != state) {
         switch (self->state) {
@@ -1169,7 +1171,7 @@ void EnterSequencedObjectState(SequencedObject* self, s32 state)
         case SECURITY_DEVICE_STATE_ENDING: case SECURITY_DEVICE_STATE_ALARM_BEGIN: case SECURITY_DEVICE_STATE_ALARM_ARMED: case SECURITY_DEVICE_STATE_ALARM_ENDING:
             break;
         case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-            EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_NONE);
+            EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_NONE);
             break;
         case SECURITY_DEVICE_STATE_OFF:
             self->keptOff = 0;
@@ -1177,7 +1179,7 @@ void EnterSequencedObjectState(SequencedObject* self, s32 state)
         }
         switch (state) {
         case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-            EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_SHRINK);
+            EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_SHRINK);
             break;
         case SECURITY_DEVICE_STATE_BEGIN: case SECURITY_DEVICE_STATE_ARMED: case SECURITY_DEVICE_STATE_TRIPPED: case SECURITY_DEVICE_STATE_ENDING:
         case SECURITY_DEVICE_STATE_ALARM_BEGIN: case SECURITY_DEVICE_STATE_ALARM_ARMED: case SECURITY_DEVICE_STATE_ALARM_ENDING: case SECURITY_DEVICE_STATE_OFF:
@@ -1187,42 +1189,42 @@ void EnterSequencedObjectState(SequencedObject* self, s32 state)
     }
 }
 
-// Switches the sequenced object's substate and records when: the beam's sound stops when the
-// beam ends and starts with it; the shrink sets the aim attachment's near key to 4 and growing
-// back clears it [inference: the object turns to aim at the player while it fires].
-void EnterSequencedSubstate(SequencedObject* self, s32 substate)
+// Switches the searchlight's zap step and records when: the beam's sound stops when the beam
+// ends and starts with it; the shrink sets the aim attachment's near key to 4 and growing back
+// clears it [inference: the light turns to aim at the player while it zaps].
+void EnterSearchlightZapStep(SequencedObject* self, s32 step)
 {
-    if (self->substate == substate) return;
-    switch (self->substate) {
-    case SEQUENCED_SUBSTATE_NONE:
+    if (self->zapStep == step) return;
+    switch (self->zapStep) {
+    case SEARCHLIGHT_ZAP_STEP_NONE:
         break;
-    case SEQUENCED_SUBSTATE_SHRINK:
+    case SEARCHLIGHT_ZAP_STEP_SHRINK:
         break;
-    case SEQUENCED_SUBSTATE_BEAM:
+    case SEARCHLIGHT_ZAP_STEP_BEAM:
         StopSoundRecord(self->sound, 0);
         break;
-    case SEQUENCED_SUBSTATE_GROW:
+    case SEARCHLIGHT_ZAP_STEP_GROW:
         break;
     }
-    switch (substate) {
-    case SEQUENCED_SUBSTATE_NONE:
+    switch (step) {
+    case SEARCHLIGHT_ZAP_STEP_NONE:
         break;
-    case SEQUENCED_SUBSTATE_SHRINK:
+    case SEARCHLIGHT_ZAP_STEP_SHRINK:
         if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->nearKey = 4;
+            ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 4;
         }
         break;
-    case SEQUENCED_SUBSTATE_BEAM:
-        StartSoundEffect(TIMED_SOUND_SEQUENCED_BEAM, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case SEARCHLIGHT_ZAP_STEP_BEAM:
+        StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
-    case SEQUENCED_SUBSTATE_GROW:
+    case SEARCHLIGHT_ZAP_STEP_GROW:
         if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
+            ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 0;
         }
         break;
     }
-    self->substate = substate;
-    self->substateStartTime = g_gameClock.time;
+    self->zapStep = step;
+    self->zapStepStartTime = g_gameClock.time;
 }
 
 // Initializer of the blink object: the timed object's, with its three frame ranges and its
@@ -1379,13 +1381,13 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* state)
 }
 
 // Slot 73 of class 0x33: sets whether the object repeats and arms it (repeat-armed when it does).
-void SetBlinkObjectMode(BlinkObject* self, s32 repeating)
+void SetBlinkObjectMode(BlinkObject* self, s32 alarmMode)
 {
-    self->alarmMode = repeating;
-    self->desc30()->enterState(self, repeating == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    self->alarmMode = alarmMode;
+    self->desc30()->enterState(self, alarmMode == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
-// Slot 74 of class 0x33: the same as RequestSequencedObjectEnd, for a blink object.
+// Slot 74 of class 0x33: the same as ShutDownSearchlight, for a blink object.
 void RequestBlinkObjectEnd(BlinkObject* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {

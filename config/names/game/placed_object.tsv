@@ -9,9 +9,9 @@ func_001236C8	ResolveStateTriggerObjects	queued by StartStateTrigger: looks up t
 func_00123888	SetStateTriggerState	stores the state 0, 1 or 2 and its time; leaving state 2 stops its sounds, and each state runs its own arm (handle sounds, tells its objects, plays effects, table D_00261420)
 func_00123AB0	SetStateTriggerStateFromMessage	maps a message mode 0, 1, 2 to the state 2, 0, 1 and calls SetStateTriggerState
 func_00123B18	CountStateTriggerDone	adds one to the state trigger's done counter
-func_00123B28	ResetStateTriggerOutputModes	for each output object whose word at +0x560 is -1, calls its slot 73 (+0x134: SetLaserAlarmMode, SetSequencedObjectMode) with mode 0, when present
-func_00123BB0	EndStateTriggerOutputs	calls slot 74 (+0x138: ShutDownLaser, RequestSequencedObjectEnd) of each output object, when present
-func_00123C20	FinishStateTriggerOutputs	calls slot 75 (+0x13C: SwitchLaserToAlarm, FinishSequencedObject) of each output object of outItems, when present; the StateTrigger's state 2 handling runs it before TriggerScriptEvent
+func_00123B28	ResetStateTriggerOutputModes	for each output object whose word at +0x560 is -1, calls its slot 73 (+0x134: SetLaserAlarmMode, SetSearchlightAlarmMode) with mode 0, when present
+func_00123BB0	EndStateTriggerOutputs	calls slot 74 (+0x138: ShutDownLaser, ShutDownSearchlight) of each output object, when present
+func_00123C20	FinishStateTriggerOutputs	calls slot 75 (+0x13C: SwitchLaserToAlarm, SwitchSearchlightToAlarm) of each output object of outItems, when present; the StateTrigger's state 2 handling runs it before TriggerScriptEvent
 func_00123C90	AddStateTriggerCountedId	appends an id to the first list (up to 4), whose objects of kind 0x22 are counted
 func_00123CB8	AddStateTriggerItemId	appends an id to the second list (up to 16), whose objects of kind 0x30 become found items
 func_00123CE0	AddStateTriggerAgentId	appends an id to the third list (up to 6), whose objects of kind 8 are told func_001CAD40
