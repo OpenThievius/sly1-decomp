@@ -3165,10 +3165,10 @@
 #define ReadBufferedMatrix4                               func_00137F08
 #define ReadMeshFromStream                                func_00137FB0
 #define ReadFaceTree                                      func_00138278
-#define ReadLinkedItemArray                               func_00138398
+#define ReadPlaneTree                                     func_00138398
 #define ReadBufferedString                                func_001384A0
 #define SkipBufferedBlock                                 func_00138518
-#define ReadOptionalBufferedBlock                         func_00138550
+#define ReadOptionalKeyRecord                             func_00138550
 #define SetContactPairFlags                               func_001385A0
 #define PushContactRow                                    func_00138738
 #define UnlinkContactRow                                  func_00138788

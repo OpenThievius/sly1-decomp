@@ -10,8 +10,8 @@ struct BufferedStream;
 struct CollisionMesh;
 struct FileStreamState;
 struct KeyId;
-struct LinkedItem;
 struct MeshTree;
+struct PlaneNode;
 struct SectorStreamState;
 
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags);
@@ -40,10 +40,10 @@ void ReadBufferedRotation3(BufferedStream* self, void* out);
 void ReadBufferedMatrix4(BufferedStream* self, void* out);
 void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh);
 void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out);
-void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out);
+void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out);
 void ReadBufferedString(BufferedStream* self, u8** out);
 void SkipBufferedBlock(BufferedStream* self);
-void ReadOptionalBufferedBlock(BufferedStream* self, u8** out);
+void ReadOptionalKeyRecord(BufferedStream* self, u8** out);
 
 #ifdef VERSION_EU
 void ReadBufferedWideString(BufferedStream* self, void** out);

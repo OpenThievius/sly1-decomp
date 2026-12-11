@@ -4349,7 +4349,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         switch (event->kind) {
         case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
-            ReadOptionalBufferedBlock(stream, (u8**)&event->firstArg.i);
+            ReadOptionalKeyRecord(stream, (u8**)&event->firstArg.i);
             break;
         case ANIM_EVENT_PLAY_SOUND: {
             SoundChoice choice;

@@ -31,6 +31,8 @@
 #include "object_finder.h"
 #include "mesh_collision.h"
 #include "min_of.h"
+#include "plane_node.h"
+#include "key_record.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/collider.h"
@@ -77,21 +79,6 @@ typedef char check_SectorStreamState[sizeof(SectorStreamState) == 0x5C ? 1 : -1]
 // A BufferedStream as RefillBufferedStreamFromFile reads it (fileLeft is the stream's bytesToRead,
 // fillPtr and fillCount its nextPtr and nextCount).
 struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
-
-// A plane of a tree read from the stream (the value list's, PlaneNode in value_list_object.cpp): its
-// normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).
-struct LinkedItem {
-    u8 pad0[0x10];
-    f32 offset;             // 0x10: the plane's offset along its normal (PlaneNode::offset)
-    s32 linkA;
-    s32 linkB;
-    u8 pad1[0x20 - 0x1C];
-};
-
-// The 0x20-byte block ReadOptionalBufferedBlock reads.
-struct OptionalBlock {
-    s32 w[8];
-};
 
 extern "C" s32 StopDiscRead();
 extern "C" s32 GetDiscReadPosition();
@@ -725,31 +712,31 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
     }
 }
 
-// Reads an array of plane nodes (32 bytes each) from the stream: a count, then each one's normal,
-// offset and two link words; a link with PLANE_LINK_LEAF set is kept as a leaf mask, otherwise it
-// is an index turned into a pointer into the same array.
-void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out)
+// Reads a plane tree (the value list's, LoadValueList) from the stream: a count of nodes, then each
+// one's normal, offset and two link words; a link with PLANE_LINK_LEAF set is kept as a leaf mask,
+// otherwise it is a node index turned into a pointer into the same array.
+void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out)
 {
-    s32 itemCount = ReadBufferedU16(src);
-    *count = itemCount;
-    *out = (LinkedItem*)AllocateZeroedFrontMemory(itemCount * sizeof(LinkedItem));
+    s32 nodeCount = ReadBufferedU16(src);
+    *count = nodeCount;
+    *out = (PlaneNode*)AllocateZeroedFrontMemory(nodeCount * sizeof(PlaneNode));
 
     for (s32 i = 0; i < *count; i++) {
-        LinkedItem* item = &(*out)[i];
-        ReadBufferedVector3(src, item);
-        item->offset = ReadBufferedFloat(src);
+        PlaneNode* node = &(*out)[i];
+        ReadBufferedVector3(src, node);
+        node->offset = ReadBufferedFloat(src);
 
         s32 link = ReadBufferedU32(src);
         if ((link & PLANE_LINK_LEAF) != 0) {
-            item->linkA = link;
+            node->below = link;
         } else {
-            item->linkA = (s32)((*out) + link);
+            node->below = (sptr)((*out) + link);
         }
         link = ReadBufferedU32(src);
         if ((link & PLANE_LINK_LEAF) != 0) {
-            item->linkB = link;
+            node->above = link;
         } else {
-            item->linkB = (s32)((*out) + link);
+            node->above = (sptr)((*out) + link);
         }
     }
 }
@@ -789,14 +776,15 @@ void ReadBufferedWideString(BufferedStream* self, void** out)
 LINKER_REMNANT(func_eu_00138840);
 #endif
 
-// Reads a 0x20-byte block and gives a copy of it in front memory through *out, or 0 when its
-// two key words (1 and 7) are equal, which marks it as absent.
-void ReadOptionalBufferedBlock(BufferedStream* self, u8** out)
+// Reads a 32-byte key record (include/key_record.h: the disc data a level names, such as its
+// commentary, its music or an event's voice) and gives a copy of it in front memory through *out,
+// or 0 when wordB ^ maskB, the size of the data it names, is 0.
+void ReadOptionalKeyRecord(BufferedStream* self, u8** out)
 {
-    OptionalBlock block;
-    ReadBufferedStreamBytes(self, sizeof(block), &block);
-    if (block.w[1] != block.w[7]) {
-        *out = (u8*)CopyToFrontMemory(sizeof(block), &block);
+    KeyRecord record;
+    ReadBufferedStreamBytes(self, sizeof(record), &record);
+    if (record.wordB != record.maskB) {
+        *out = (u8*)CopyToFrontMemory(sizeof(record), &record);
     } else {
         *out = 0;
     }

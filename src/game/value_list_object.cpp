@@ -28,7 +28,7 @@ void InitValueListObject(ValueListObject* self)
 // values, then the property records.
 void LoadValueList(ValueListObject* self, BufferedStream* stream)
 {
-    ReadLinkedItemArray(stream, &self->itemCount, (LinkedItem**)&self->items);
+    ReadPlaneTree(stream, &self->itemCount, (PlaneNode**)&self->items);
     s32 n = ReadBufferedU16(stream);
     self->valueCount = n;
     self->values = (s32*)AllocateFrontMemory(n * sizeof(s32));

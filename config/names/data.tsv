@@ -2164,7 +2164,7 @@ D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per
 D_eu_0027ED80	g_textTableEntries	PAL only: the text table, one word per entry allocated by LoadTextTable and filled with the entries' wide strings; GetTextTableEntry returns entry i
 D_eu_0027EDF8	g_emptyKeyRecord	PAL only: the zero key record GetLoadedKeyRecord returns for an id of 14 or more
 D_eu_0027EE8C	g_textTableCount	PAL only: the number of text table entries LoadTextTable reads from the world's stream; GetTextTableEntry returns an entry only below it
-D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalBufferedBlock) after the level music; GetLoadedKeyRecord returns record i
+D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalKeyRecord) after the level music; GetLoadedKeyRecord returns record i
 D_eu_0027F0B0	g_emptyText	PAL only: the empty string GetTextTableEntry returns for an entry out of range, GetLevelName for a missing level and GetMovieTitle for a movie out of range
 D_eu_00284638	g_systemConfigLibraryVersion	PAL only: the 16-byte string "PsIIlibscf  2400" that begins the .data of PAL's own system_configuration.c (GetSystemLanguage, ReadRomVersion); no code reads it, it names the library's version
 D_eu_0028464C	g_toolRomLanguage	PAL only: the byte GetSystemLanguage returns as the console's language when IsRomVersionRegionT finds a tool's ROM, instead of reading the system configuration
