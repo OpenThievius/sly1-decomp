@@ -116,11 +116,15 @@ void ConvertPointObjectPosition(PointObject* self, void* other)
     TransformPointBetweenFrames((PlacedObject*)other, 0, pos, pos);
 }
 
-// Loads the point and then reads its text string from the stream.
+// Loads the point and then reads its text string from the stream (a 16-bit string in PAL).
 void LoadTextPointObject(TextPointObject* self, void* other)
 {
     LoadPointObject(self, other);
+#ifdef VERSION_EU
+    ReadBufferedWideString((BufferedStream*)other, (void**)&self->text);
+#else
     ReadBufferedString((BufferedStream*)other, &self->text);
+#endif
 }
 
 // Sets the text point's label alpha and label scale (0x54, 0x58) to 0.5.
