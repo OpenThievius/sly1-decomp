@@ -54,6 +54,7 @@
 #include "sound_volume_channel.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
+#include "pal_text.h"
 #endif
 
 // A transfer to the IOP's memory, as StartIopDma takes it.
@@ -274,26 +275,26 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
 
 ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
 f32 g_movieFrameLookahead = 0.5f;
-// Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the string ids
-// (0xAD to 0xBC) of the titles in the text table.
+// Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
+// the titles in the text table.
 #ifdef VERSION_EU
 const char* g_movieTitles[16] = {
-    (const char*)0xAD,
-    (const char*)0xAE,
-    (const char*)0xAF,
-    (const char*)0xB0,
-    (const char*)0xB1,
-    (const char*)0xB2,
-    (const char*)0xB3,
-    (const char*)0xB4,
-    (const char*)0xB5,
-    (const char*)0xB6,
-    (const char*)0xB7,
-    (const char*)0xB8,
-    (const char*)0xB9,
-    (const char*)0xBA,
-    (const char*)0xBB,
-    (const char*)0xBC
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SECRET_POLICE_FILE),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TOKYO_POLICE_FILE),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_MAKING_OF),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_COMMERCIALS_AND_OUTTAKES),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TIDE_OF_TERROR),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_RALEIGH_HUNG_OUT_TO_DRY),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SUNSET_SNAKE_EYES),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_MUGGSHOT_BUSTED),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_VICIOUS_VOODOO),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_MZ_RUBY_VEXED),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_FIRE_IN_THE_SKY),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_PANDA_KING_ON_ICE),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_COLD_HEART_OF_HATE),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TEN_SECONDS),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_THIEVIUS_RACCOONUS),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_CREDITS)
 };
 #else
 const char* g_movieTitles[MOVIE_COUNT] = {

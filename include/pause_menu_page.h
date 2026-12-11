@@ -3,10 +3,10 @@
 // page's title in US's table. SetPauseMenuLayerPage takes one, or PAUSE_MENU_PAGE_NONE to close
 // a layer. Written for this project from retail's data (docs/NAMING.md).
 //
-// PAL's titles are not in its executable (they come from the disc), so PAL's table could not be
-// read the same way. PAL opens these pages from the same code with the same numbers and has two
-// pages more (its table has 35 rows); that the shared numbers name the same pages is an
-// inference.
+// PAL's titles are not in its executable: its table holds text ids, page n's title being text
+// PAL_TEXT_PAGE_TITLES + n of the text table each PAL world holds (pal_text.h). Read from PAL's
+// disc, those strings are the same messages as US's titles (with the game's PAL name, and
+// "console" for "system"), so the shared numbers name the same pages in both versions. PAL has two pages more (its table has 35 rows).
 #ifndef PAUSE_MENU_PAGE_H
 #define PAUSE_MENU_PAGE_H
 
@@ -46,7 +46,10 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_CONTROLS = 31,              // "Controls"
     PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE = 32, // "Please insert a Memory Card (PS2) ... that contains a Sly Cooper Save File"
 #ifdef VERSION_EU
-    PAUSE_MENU_PAGE_LANGUAGE = 33,              // PAL's own: the languages on offer, then "Back" (BuildPauseMenuPage)
+    PAUSE_MENU_PAGE_LANGUAGE = 33,              // PAL's own, "Language...": the languages on offer, then "Back" (BuildPauseMenuPage)
+    PAUSE_MENU_PAGE_BOOT_SWAP_WARNING = 34,     // PAL's own: "Sly Raccoon has been compromised. ... an unauthorized boot-swap disk."
+                                                // No PAL code opens it by this number; scripts open pages by
+                                                // number through ShowPauseMenuPageWith [inference]
 #endif
 };
 

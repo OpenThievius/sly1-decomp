@@ -32,6 +32,7 @@
 #include "functions/font.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
+#include "pal_text.h"
 #endif
 
 // The buffer the best time is written into.
@@ -176,7 +177,7 @@ void InitCommentaryPromptElement(SprintCaption* self)
     if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
 #ifdef VERSION_EU
-            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xAA));
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
             self->vt->setText(self, "Press &2L&. for Bonus Commentary");
 #endif
@@ -299,7 +300,7 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
         LevelRecord* level = g_currentLevel;
 #ifdef VERSION_EU
         if (level->flags & LEVEL_FLAG_SPRINT) {
-            // PAL: a translated label (text id 0xAB), then the time, built in a 16-bit string on
+            // PAL: a translated label (PAL_TEXT_BEST_TIME), then the time, built in a 16-bit string on
             // the stack.
             char time[32];
             u16 text[128];
@@ -312,13 +313,13 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
                 s32 seconds = wholeSeconds % 60;
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
-            CopyWideString(text, (const u16*)GetTextTableEntry(0xAB));
+            CopyWideString(text, (const u16*)GetTextTableEntry(PAL_TEXT_BEST_TIME));
             AppendStringToWide(text, (u8*)time);
             SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText((ScreenElement*)self, (const char*)text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xA9));
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_SPRINT_BEGINNING));
         }
 #else
         if (level->flags & LEVEL_FLAG_SPRINT) {

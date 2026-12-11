@@ -140,7 +140,7 @@ void UpdateElementStack(ElementStack* self)
 #ifdef VERSION_EU
         else if (g_languageCount >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_LANGUAGE);
             nextState = self->state;
         }
 #endif

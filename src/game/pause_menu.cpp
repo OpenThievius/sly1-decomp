@@ -52,30 +52,20 @@
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
+#include "pal_text.h"
 
 // PAL hands the layout's word at 0x14 the lines it wraps where US passes flags (DrawPauseMenu): the
 // layout's horizontal alignment setter, declared as the free function on that word.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);
 
 // PAL's own data: the 16-bit escape keys of the font (font.cpp's g_fontEscapeKeys in 16 bits) and
-// a flag PAL's page 34 sets (what it gates is not known).
+// a flag PAL's page 34, the boot-swap warning, sets (what it gates is not known).
 extern s8 g_fontEscapeKeys[];
 extern u16 g_fontEscapeWideKeys[];
 extern s32 D_eu_00263624;
 
-// The text ids of PAL's button hints (UpdatePauseMenu) and of a free save slot's label
-// (GetMenuChoiceLabel).
-#define PAL_TEXT_HINT_ERASE 157       // "Square: Erase Game"
-#define PAL_TEXT_HINT_NEW 158         // "Cross: New Game"
-#define PAL_TEXT_HINT_LOAD 159        // "Cross: Load Game"
-#define PAL_TEXT_HINT_OVERWRITE 160   // "Cross: Overwrite Game / Square: Erase Game"
-#define PAL_TEXT_HINT_SAVE 161        // "Cross: Save Game"
-#define PAL_TEXT_NEW_GAME_SLOT 0x86   // "New Game"
-#define PAL_TEXT_EMPTY_SLOT 0x87      // "Empty"
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
 #define PAL_AUTOSAVE_VOICE_RECORD 6
-// The language choices that follow US's choices [inference] (ActivatePauseMenuSelection).
-#define PAL_LANGUAGE_CHOICE_COUNT 7
 #endif
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
@@ -318,44 +308,46 @@ s32 g_optionsMenuCandidates[10] = { 6, 7, 8, 15, 16, 13, 14, 23, 17, 0 };
 s32 g_controlsMenuItems[4] = { 24, 25, 26, 17 };
 #ifdef VERSION_EU
 // PAL: 35 pages, their titles text ids (0x53 to 0x74, then 0xBD), where US has 33 with pointers
-// to the strings. Page 0x21 lists the languages (D_eu_0026B510, filled by PAL's
-// BuildPauseMenuPage, 0x1943D8) and page 0x22 is a message page of PAL's own.
+// to the strings: page n's title is PAL_TEXT_PAGE_TITLES + n, the same message as US's title (with
+// the game's PAL name, and "console" for "system"), up to page 0x21, which lists the languages
+// (D_eu_0026B510, filled by PAL's BuildPauseMenuPage, 0x1943D8) under "Language...", and page 0x22
+// is PAL's boot-swap warning.
 MenuPage g_pauseMenuPages[35] = {
-    { 0x53, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
-    { 0x54, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Game Over. Try again?"
-    { 0x55, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
-    { 0x56, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "There is no Memory Card (PS2) inserted in Mem..."
-    { 0x57, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 i..."
-    { 0x58, 0.7f, 1.0f, 1, 0, 0 },  // US: "Formatting the Memory Card (PS2) in Memory Ca..."
-    { 0x59, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while formatting the Memory..."
-    { 0x5A, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "No Sly Cooper Save File on the Memory Card (P..."
-    { 0x5B, 0.7f, 1.0f, 1, 0, 0 },  // US: "Creating the Sly Cooper Save File on the Memo..."
-    { 0x5C, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while creating the Sly Coop..."
-    { 0x5D, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) inserted in Memory Card..."
-    { 0x5E, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Save Game"
-    { 0x5F, 0.7f, 1.0f, 1, 0, 0 },  // US: "Saving...  Please do not turn off your system..."
-    { 0x60, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Game Saved"
-    { 0x61, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to overwrite this game?"
-    { 0x62, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while writing to the Sly Co..."
-    { 0x63, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "New Game"
-    { 0x64, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Load Game"
-    { 0x65, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to erase this game?"
-    { 0x66, 0.7f, 1.0f, 1, 0, 0 },  // US: "Erasing...  Please do not turn off your syste..."
-    { 0x67, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "When the following icon appears, your progres..."
-    { 0x68, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 w..."
-    { 0x69, 0.8f, 1.0f, 1, 0, 0 },  // US: "The disc was removed  Please insert the Sly C..."
-    { 0x6A, 1.0f, 1.0f, 1, 9, g_optionsMenuItems },  // US: "Options"
-    { 0x6B, 0.8f, 1.0f, 1, 0, 0 },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
-    { 0x6C, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
-    { 0x6D, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
-    { 0x6E, 0.8f, 1.0f, 0, 1, g_messagePageItems },  // US: "CONGRATULATIONS!  You have beaten the Master..."
-    { 0x6F, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "TIME EXPIRED  Would you like to retry the Mas..."
-    { 0x70, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "CONGRATULATIONS!  You beat your best Master T..."
-    { 0x71, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "You didn't beat your best Master Thief Sprint..."
-    { 0x72, 1.0f, 0.8f, 1, 4, g_controlsMenuItems },  // US: "Controls"
-    { 0x73, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Please insert a Memory Card (PS2) in Memory C..."
-    { 0x74, 1.0f, 1.0f, 1, 8, D_eu_0026B510 },
-    { 0xBD, 1.0f, 1.0f, 1, 1, g_messagePageItems },
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_PAUSED, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_GAME_OVER, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Game Over. Try again?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_QUIT, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NO_MEMORY_CARD, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "There is no Memory Card (PS2) inserted in Mem..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_UNFORMATTED, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 i..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_FORMATTING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Formatting the Memory Card (PS2) in Memory Ca..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_FORMAT_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while formatting the Memory..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NO_SAVE_FILE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "No Sly Cooper Save File on the Memory Card (P..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CREATING_SAVE_FILE, 0.7f, 1.0f, 1, 0, 0 },  // US: "Creating the Sly Cooper Save File on the Memo..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CREATE_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while creating the Sly Coop..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_FULL, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) inserted in Memory Card..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVE_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Save Game"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Saving...  Please do not turn off your system..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_GAME_SAVED, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Game Saved"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_OVERWRITE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to overwrite this game?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVE_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while writing to the Sly Co..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NEW_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "New Game"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_LOAD_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Load Game"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_ERASE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to erase this game?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_ERASING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Erasing...  Please do not turn off your syste..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_AUTOSAVE_NOTICE, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "When the following icon appears, your progres..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_REMOVED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 w..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_DISC_REMOVED, 0.8f, 1.0f, 1, 0, 0 },  // US: "The disc was removed  Please insert the Sly C..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_OPTIONS, 1.0f, 1.0f, 1, 9, g_optionsMenuItems },  // US: "Options"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SCREEN_POSITION, 0.8f, 1.0f, 1, 0, 0 },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_TRY_AGAIN_2, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_BEATEN, 0.8f, 1.0f, 0, 1, g_messagePageItems },  // US: "CONGRATULATIONS!  You have beaten the Master..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "TIME EXPIRED  Would you like to retry the Mas..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_NEW_BEST, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "CONGRATULATIONS!  You beat your best Master T..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_NOT_BEST, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "You didn't beat your best Master Thief Sprint..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONTROLS, 1.0f, 0.8f, 1, 4, g_controlsMenuItems },  // US: "Controls"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Please insert a Memory Card (PS2) in Memory C..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_LANGUAGE, 1.0f, 1.0f, 1, 8, D_eu_0026B510 },
+    { PAL_TEXT_BOOT_SWAP_WARNING, 1.0f, 1.0f, 1, 1, g_messagePageItems },
 };
 // PAL only, after the pages where US has its labels' pointers: by pause menu choice, how many text
 // ids it has and the ids. 0 ids: a save slot's summary; 1: that text; 2: one of the two, by a
@@ -392,13 +384,14 @@ MenuChoiceTexts g_choiceTextIds[34] = {
     { 2, { 0x90, 0x91 } },  // US: Binoc-u-com: look up or down
     { 2, { 0x92, 0x93 } },  // US: Turrets: aim up or down
     { 2, { 0x94, 0x95 } },  // US: Jet Pack: fly up or down
-    { 1, { 0x96, 0x0 } },  // a language [inference]
-    { 1, { 0x97, 0x0 } },  // a language [inference]
-    { 1, { 0x98, 0x0 } },  // a language [inference]
-    { 1, { 0x99, 0x0 } },  // a language [inference]
-    { 1, { 0x9A, 0x0 } },  // a language [inference]
-    { 1, { 0x9B, 0x0 } },  // a language [inference]
-    { 1, { 0x9C, 0x0 } },  // a language [inference]
+    // The languages, by PalLanguageId: each one's own name
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_ENGLISH, 0x0 } },  // English
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_FRENCH, 0x0 } },  // French
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_ITALIAN, 0x0 } },  // Italian
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_GERMAN, 0x0 } },  // German
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_SPANISH, 0x0 } },  // Spanish
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_JAPANESE, 0x0 } },  // Japanese, named in English; not offered
+    { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_KOREAN, 0x0 } },  // Korean, named in English; not offered
 };
 #else
 MenuPage g_pauseMenuPages[33] = {
@@ -2290,10 +2283,11 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
 #ifdef VERSION_EU
     // PAL's language page: a language choice (numbered after US's choices) switches the language
-    // and reloads through level info 3.
+    // and fades to level 3 ("Paris, France") in the new language: the world of that language is
+    // loaded, and with it its text table and voices.
     case PAUSE_MENU_PAGE_LANGUAGE:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-        if (choice >= PAUSE_MENU_CHOICE_COUNT + PAL_LANGUAGE_CHOICE_COUNT) {
+        if (choice >= PAUSE_MENU_CHOICE_COUNT + PAL_LANGUAGE_ID_COUNT) {
             break;
         }
         if (choice < PAUSE_MENU_CHOICE_COUNT) {
@@ -2302,8 +2296,8 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
         StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
         return;
-    // PAL's page 34: closes and sets D_eu_00263624 (what that flag gates is not known).
-    case 34:
+    // PAL's boot-swap warning: closes and sets D_eu_00263624 (what that flag gates is not known).
+    case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         D_eu_00263624 = 1;
         return;

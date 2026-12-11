@@ -54,6 +54,7 @@
 #include "functions/movie_player.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
+#include "pal_text.h"
 #endif
 
 // The hideout's choices: 0 is Bentley's movie selector, 1 to 5 the five episodes.
@@ -368,7 +369,7 @@ void StartHideout(Hideout* self)
 // the episode's counts for one entered, "Murray" for Murray's choice, otherwise empty), and the
 // hideout caption shows "Press X to Start Mission!" for an episode not yet entered, or is hidden.
 #ifdef VERSION_EU
-// PAL: the names come from the text table (GetTextTableEntry ids 0x16, 0x18, 0x17), and the empty
+// PAL: the names and the prompt come from the text table (GetTextTableEntry), and the empty
 // label and the done episode go through PAL's own SetScreenElementByteText and
 // SetEpisodeSummaryWideText.
 void ShowHideoutCaptions(Hideout* self)
@@ -380,13 +381,13 @@ void ShowHideoutCaptions(Hideout* self)
     if (walker->currentEntry != walker->index) {
         SetScreenElementByteText(&g_copiedTextCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
-        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x16));
+        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(PAL_TEXT_BENTLEY));
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
             SetEpisodeSummaryWideText(&g_copiedTextCaption, self->choice);
         } else if (self->choice == self->murrayChoice) {
-            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
+            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(PAL_TEXT_MURRAY));
         } else {
             canStart = 1;
             SetScreenElementByteText(&g_copiedTextCaption, "");
@@ -399,7 +400,7 @@ void ShowHideoutCaptions(Hideout* self)
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
-        g_hideoutCaption.vt->setText(&g_hideoutCaption, GetTextTableEntry(0x17));
+        g_hideoutCaption.vt->setText(&g_hideoutCaption, GetTextTableEntry(PAL_TEXT_START_MISSION));
         g_hideoutCaption.vt->show(&g_hideoutCaption);
     } else {
         g_hideoutCaption.vt->hide(&g_hideoutCaption);
@@ -973,7 +974,7 @@ inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s);
 // title.
 #ifdef VERSION_EU
 // PAL: the alignment flags are (0, 1) and PAL's third flag (SetTextLayoutVerticalPlacement) is
-// cleared; the default title is text 0xAC (GetTextTableEntry), drawn through a text reader
+// cleared; the default title is PAL_TEXT_LOCKED_MOVIE_TITLE ("???"), drawn through a text reader
 // (DrawWrappedAlignedText); the grid's letters are centered through the vertical alignment and
 // placement (PAL's layout words).
 void DrawMovieSelector(MovieSelector* self)
@@ -1007,7 +1008,7 @@ void DrawMovieSelector(MovieSelector* self)
         }
     }
     // The title, then the grid of cells with the cursor's pulsing.
-    const char* title = GetTextTableEntry(0xAC);
+    const char* title = GetTextTableEntry(PAL_TEXT_LOCKED_MOVIE_TITLE);
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     PalTextReader reader((u16*)title, self->font, 0);

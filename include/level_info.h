@@ -23,7 +23,8 @@ struct LevelInfo {
         IdentityKey key;    // 0x00: the first language's key
     };
     s32 id;                 // 0xA0: (episode << 8) | level
-    s32 nameId;             // 0xA4: the level's name, as a text id (GetLevelName)
+    s32 nameId;             // 0xA4: the level's name, as a text id (GetLevelName): PAL_TEXT_LEVEL_NAMES
+                            // plus the entry's index in g_levelInfos (pal_text.h)
 #else
     IdentityKey key;        // 0x00: the world's key; FindLevelInfoByKey compares its words 2 and 6
     s32 id;                 // 0x20: (episode << 8) | level

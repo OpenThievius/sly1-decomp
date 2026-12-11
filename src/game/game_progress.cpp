@@ -333,10 +333,13 @@ struct PercentClampS32 {
 #ifdef VERSION_EU
 #include "pal_language.h"
 // PAL only: the file's .data begins with the languages its menus offer, before the game progress
-// pointers. The language page lists g_languageIds (the game's language ids, in the order offered),
-// SelectLanguage and SelectLanguageFromSystem (func_eu_00160568) search it, and g_languageCount
-// (read at 0x18FFC0, 0x1946A4, 0x1AEDF4) says how many it holds.
-s32 g_languageIds[PAL_LANGUAGE_COUNT] = { 0, 1, 3, 4, 2 };
+// pointers. The language page lists g_languageIds (the game's language ids, in the order offered:
+// English, French, German, Spanish, Italian, the order of each level's keys), SelectLanguage and
+// SelectLanguageFromSystem (func_eu_00160568) search it, and g_languageCount (read at 0x18FFC0,
+// 0x1946A4, 0x1AEDF4) says how many it holds.
+s32 g_languageIds[PAL_LANGUAGE_COUNT] = {
+    PAL_LANGUAGE_ID_ENGLISH, PAL_LANGUAGE_ID_FRENCH, PAL_LANGUAGE_ID_GERMAN, PAL_LANGUAGE_ID_SPANISH, PAL_LANGUAGE_ID_ITALIAN
+};
 s32 g_languageCount = PAL_LANGUAGE_COUNT;
 #endif
 
@@ -408,9 +411,12 @@ extern const char g_levelNameAStrangeReunion[24] = "A Strange Reunion";
 // PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it
 // stands for, which SelectLanguageFromSystem (func_eu_00160568) copies to its stack.
 struct PalSystemLanguageCodes {
-    s32 codes[7];
+    s32 codes[PAL_LANGUAGE_ID_COUNT];
 };
-extern const PalSystemLanguageCodes g_systemLanguageCodes = { { 1, 2, 5, 4, 3, 0, 100 } };
+extern const PalSystemLanguageCodes g_systemLanguageCodes = { {
+    SYSTEM_LANGUAGE_ENGLISH, SYSTEM_LANGUAGE_FRENCH, SYSTEM_LANGUAGE_ITALIAN, SYSTEM_LANGUAGE_GERMAN,
+    SYSTEM_LANGUAGE_SPANISH, SYSTEM_LANGUAGE_JAPANESE, SYSTEM_LANGUAGE_NONE
+} };
 #endif
 
 // Adds the object to the world's regroup queue (drained by RegroupQueuedObjects each frame), once:
@@ -713,7 +719,8 @@ void ResolveLookupIds(IdLookupObject* self)
 void AddLookupId(IdLookupObject* obj, s32 value) { obj->ids[obj->idCount++] = value; }
 
 // Resets the game session, then starts the session object fade (the fade that follows a reset).
-// PAL first clears the language being played and sets it from the system's language setting.
+// PAL first clears the language being played and sets it from the system's language setting: the
+// first language offered (English) unless the console's setting is one of the others.
 void RunResetGameSession()
 {
 #ifdef VERSION_EU
@@ -727,7 +734,8 @@ LINKER_REMNANT(func_00160090);
 
 #ifdef VERSION_EU
 // PAL only: picks the language that matches the system's language setting key, storing its index
-// among the languages offered in g_languageIndex; the table of codes is copied to the stack first.
+// among the languages offered in g_languageIndex (left as it is when none matches); the table of
+// codes is copied to the stack first.
 void SelectLanguageFromSystem(s32 key)
 {
     PalSystemLanguageCodes t = g_systemLanguageCodes;

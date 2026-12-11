@@ -59,6 +59,8 @@
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
+#include "pal_text.h"
+#include "movie.h"
 
 // world.cpp's text lookup, only in PAL, declared here: world.cpp's header forward-declares its own
 // PackedColor, a struct, where this file's is a union.
@@ -2103,8 +2105,16 @@ void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 
 // The names the level picker shows, by level (the first, empty, for none).
 #ifdef VERSION_EU
-// PAL: the entries are string ids (and -1 for the first), where US has pointers to the strings.
-const char* g_episodeTitles[6] = { (const char*)-1, (const char*)0xB1, (const char*)0xB3, (const char*)0xB5, (const char*)0xB7, (const char*)0xB9 };
+// PAL: the entries are text ids (and -1 for the first), where US has pointers to the strings: each
+// episode's title is its first movie's.
+const char* g_episodeTitles[6] = {
+    (const char*)-1,
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TIDE_OF_TERROR),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SUNSET_SNAKE_EYES),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_VICIOUS_VOODOO),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_FIRE_IN_THE_SKY),
+    (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_COLD_HEART_OF_HATE)
+};
 #else
 const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
 #endif
@@ -2531,7 +2541,7 @@ void InitTitleElement(TitleElement* self)
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
 #ifdef VERSION_EU
-        const char* text = GetTextTableEntry(0xB);     // the game's title
+        const char* text = GetTextTableEntry(PAL_TEXT_GAME_TITLE);
         self->vt->setText(self, text);
 #else
         self->vt->setText(self, "Sly Cooper\nand the Thievius Raccoonus");
@@ -2572,9 +2582,10 @@ void DrawTitleElement(TitleElement* self)
 f32 g_promptFontScaleX = 0.7f;
 f32 g_promptFontScaleY[2] = { 0.6f, 0.0f };
 #ifdef VERSION_EU
-// PAL: the three entries are string ids (0, 1, 3), where US has pointers to the strings.
-const char* g_promptTexts[3] = { (const char*)0x0, (const char*)0x1, (const char*)0x3 };
-// PAL: a string id (0), where US has a pointer to a string.
+// PAL: the three entries are text ids, where US has pointers to the strings.
+const char* g_promptTexts[3] = { (const char*)PAL_TEXT_PROMPT_NEW_GAME, (const char*)PAL_TEXT_PROMPT_RESUME_GAME, (const char*)PAL_TEXT_PROMPT_MENU };
+// PAL: 0, where US has a pointer to the string; no PAL code reads it (RebuildPromptWideText names
+// PAL_TEXT_NO_CONTROLLER itself).
 const char* g_noControllerText = (const char*)0x0;
 #else
 const char* g_promptTexts[3] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
@@ -2680,7 +2691,7 @@ void RebuildPromptWideText(PromptElement* self)
         AppendWideString(text, (u16*)GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
         if (g_languageCount >= 2) {
             AppendStringToWide(text, (const u8*)"\n");
-            AppendWideString(text, (u16*)GetTextTableEntry(5));
+            AppendWideString(text, (u16*)GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
         c.r = 0x6F;
@@ -2688,7 +2699,7 @@ void RebuildPromptWideText(PromptElement* self)
         c.b = 0x1F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(text, (const u16*)GetTextTableEntry(4));     // "No Controller" [inference]
+        CopyWideString(text, (const u16*)GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
     }
     self->vt->setText(self, (const char*)text);
 }

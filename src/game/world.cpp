@@ -1672,7 +1672,11 @@ void SkipBufferedBlocks(BufferedStream* self)
 
 #ifdef VERSION_EU
 // PAL only: reads the text table (LoadWorld, after SkipBufferedBlocks): a count from the stream, a
-// word per entry allocated, and each entry read as a wide string (ReadBufferedWideString).
+// word per entry allocated, and each entry read as a wide string (ReadBufferedWideString). Every
+// PAL world holds the whole table of its language (190 strings, the same in every world of that
+// language, its characters 16-bit Unicode code points), so loading a world of another language is
+// what changes the language of the game's text; the table is allocated in front memory as the
+// world loads. pal_text.h names the ids the code uses.
 void LoadTextTable(void* stream)
 {
     g_textTableCount = ReadBufferedU16((BufferedStream*)stream);

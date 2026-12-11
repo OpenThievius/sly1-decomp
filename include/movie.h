@@ -11,7 +11,8 @@ enum Movie {
     MOVIE_SECRET_POLICE_FILE = 0,       // "The Secret Police File"
     MOVIE_TOKYO_POLICE_FILE = 1,        // "The Tokyo Police File": unlocked with the story's end
     MOVIE_MAKING_OF = 2,                // "The Making Of Sly Cooper": unlocked by every sprint
-    MOVIE_COMMERCIALS_AND_OUTTAKES = 3, // "Commercials & Outtakes": unlocked by every sprint
+    MOVIE_COMMERCIALS_AND_OUTTAKES = 3, // "Commercials & Outtakes": unlocked by every sprint; PAL's
+                                        // title for it is "Tokyo Ending" (pal_text.h)
     MOVIE_TIDE_OF_TERROR = 4,           // episode 1's movie, then its boss's: 5
     MOVIE_RALEIGH_HUNG_OUT_TO_DRY = 5,
     MOVIE_SUNSET_SNAKE_EYES = 6,        // episode 2

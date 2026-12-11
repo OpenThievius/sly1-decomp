@@ -62,6 +62,7 @@
 #ifdef VERSION_EU
 #include "debug_assert.h"
 #include "pal_text_reader.h"
+#include "pal_text.h"
 #endif
 
 // A parabola across the screen: At(u) = constant + u * (linear + u * quadratic), u running from 0
@@ -258,8 +259,11 @@ s32 g_binocucomMarkerRewardMasks[2] = {
 };
 // The eight compass points, read by SetupBinocucomScreen and DrawBinocucomCompass.
 #ifdef VERSION_EU
-// PAL: the eight entries are string ids (0x47 to 0x4E), where US has pointers to the strings.
-const char* g_binocucomCompassPoints[8] = { (const char*)0x47, (const char*)0x48, (const char*)0x49, (const char*)0x4A, (const char*)0x4B, (const char*)0x4C, (const char*)0x4D, (const char*)0x4E };
+// PAL: the eight entries are text ids, where US has pointers to the strings.
+const char* g_binocucomCompassPoints[8] = {
+    (const char*)PAL_TEXT_COMPASS_N, (const char*)PAL_TEXT_COMPASS_NW, (const char*)PAL_TEXT_COMPASS_W, (const char*)PAL_TEXT_COMPASS_SW,
+    (const char*)PAL_TEXT_COMPASS_S, (const char*)PAL_TEXT_COMPASS_SE, (const char*)PAL_TEXT_COMPASS_E, (const char*)PAL_TEXT_COMPASS_NE
+};
 #else
 const char* g_binocucomCompassPoints[8] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
 #endif
@@ -709,7 +713,7 @@ extern const char g_characterFormat[4] = "%c";
 extern const char g_characterFormat[8] = "%c";
 #endif
 #ifndef VERSION_EU
-// PAL reads Move and Zoom as text ids 0x4F and 0x50.
+// PAL reads Move and Zoom as text ids (PAL_TEXT_BINOCUCOM_MOVE, PAL_TEXT_BINOCUCOM_ZOOM).
 extern const char g_moveLabel[8] = "Move";
 extern const char g_zoomLabel[8] = "Zoom";
 #endif
@@ -808,7 +812,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
         return;
     }
     // The two stick glyphs and the "Move" and "Zoom" labels, as US's, the labels read from the
-    // text table (ids 0x4F and 0x50).
+    // text table.
     char glyph[16];
     TextBoxLayout layout;
     f32 rowY = 366.610168f;
@@ -847,12 +851,12 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
-    PalTextReader moveText(0x4F, textFont, 0);
+    PalTextReader moveText(PAL_TEXT_BINOCUCOM_MOVE, textFont, 0);
     DrawWrappedAlignedText(&moveText, &layout, 0, gs);
     layout.verticalAlign = TEXT_ALIGN_START;
     layout.x = (f32)(g_binocucomStickLabelOffset[0] + 320);
     layout.y = rowY;
-    PalTextReader zoomText(0x50, textFont, 0);
+    PalTextReader zoomText(PAL_TEXT_BINOCUCOM_ZOOM, textFont, 0);
     DrawWrappedAlignedText(&zoomText, &layout, 0, gs);
     PopFontScale(textFont);
 }

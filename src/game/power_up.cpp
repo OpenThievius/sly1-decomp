@@ -36,6 +36,9 @@
 #include "functions/math_helpers.h"
 #include "functions/collider.h"
 #include "functions/world.h"
+#ifdef VERSION_EU
+#include "pal_text.h"
+#endif
 
 extern f32 g_stepScale;
 extern f32 g_frameStep;
@@ -60,8 +63,16 @@ s32 g_powerUpRewards[8] = {
     0,
 };
 #ifdef VERSION_EU
-// PAL: the seven labels are string ids (0xA2 to 0xA8), where US has pointers to the strings.
-const char* g_powerUpLabels[7] = { (const char*)0xA2, (const char*)0xA3, (const char*)0xA4, (const char*)0xA5, (const char*)0xA6, (const char*)0xA7, (const char*)0xA8 };
+// PAL: the seven labels are text ids, where US has pointers to the strings.
+const char* g_powerUpLabels[7] = {
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_DIVE),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_ROLL),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_SLOW),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_MINE),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_FAST),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_DECOY),
+    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN)
+};
 #else
 const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
 #endif
