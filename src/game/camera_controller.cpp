@@ -50,7 +50,7 @@
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "sin_cos_pair.h"
 
 #include "playing_sound.h"

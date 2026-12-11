@@ -44,6 +44,7 @@
 #include "functions/turning_collider.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
+#include "functions/vector_math.h"
 #include "functions/warp_menu.h"
 
 #include "list_iter.h"

@@ -45,7 +45,7 @@
 #include "functions/object_list.h"
 #include "functions/game_progress.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "gs_display.h"
 #include "texture_upload_packet.h"
 #include "gathered_event_object.h"

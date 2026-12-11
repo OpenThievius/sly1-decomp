@@ -17,7 +17,7 @@
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "functions/zone_collider.h"
 #include "functions/heap.h"
 #include "math_constants.h"

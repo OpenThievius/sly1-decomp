@@ -10,7 +10,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "math_constants.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the

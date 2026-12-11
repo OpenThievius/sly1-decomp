@@ -56,7 +56,7 @@
 #include "functions/switched_collider.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "functions/world.h"
 #include "sin_cos_pair.h"
 #include "agent_state.h"

@@ -46,6 +46,7 @@
 #include "functions/object_list.h"
 #include "functions/state_walker.h"
 #include "functions/math_helpers.h"
+#include "functions/vector_math.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/world.h"

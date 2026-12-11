@@ -56,6 +56,7 @@
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
+#include "functions/vector_math.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/collider_span.h"

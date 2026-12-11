@@ -46,6 +46,7 @@
 #include "functions/ring_buffer.h"
 #include "functions/sound_system.h"
 #include "functions/text_format.h"
+#include "functions/vector_math.h"
 #include "functions/warp_menu.h"
 #include "functions/game_progress.h"
 

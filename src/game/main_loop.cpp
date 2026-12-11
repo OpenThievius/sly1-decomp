@@ -53,6 +53,7 @@
 #include "list_iter.h"
 #include "vu0.h"
 #include "functions/element_stack.h"
+#include "functions/vector_math.h"
 #include "functions/warp_menu.h"
 #include "ee_registers.h"
 #include "load_progress.h"

@@ -51,7 +51,7 @@
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its

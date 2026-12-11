@@ -19,7 +19,7 @@
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vector_math.h"
 #include "math_constants.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
