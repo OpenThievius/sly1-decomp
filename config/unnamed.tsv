@@ -42,7 +42,7 @@ D_00274B7C	no reader	the float 1/30; defined, no code of US or PAL reads it)
 D_00274F10	no reader	the float 10.0 among player_path.cpp's margins; defined, no code of US or PAL reads it)
 D_00275068	value only	a literal constant or table with no role the uses show)
 D_00275250	value only	a literal constant or table with no role the uses show)
-D_00275BF4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
+D_00275BF4	no reader	a zero word after g_elementStack; defined in element_stack.cpp, no code of US or PAL reads it
 D_00275BF8	no reader	eight words (3, 10, 6, 63, 3, 11, 5, 31) after D_00275BF4; defined, no code of US or PAL reads it)
 D_00275DB4	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_00275DC0	no reader	four words (1, 2, 0, 0) after g_mzRubyPendingMusicSection; defined, no code of US or PAL reads it)

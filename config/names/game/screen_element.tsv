@@ -22,24 +22,24 @@ func_001AAEC0	PlaceAnchoredScreenElements	for each of the 37 placement records a
 func_001AAF58	SetScreenElementClock	slot 17: switches the clock pointer (default D_00261868) and restarts the mode time when the clock changes
 func_001AAF88	InitCounterCaption	slot 1 of the sixteen caption tables: sets text setup, font 2, shown -1, rate 6000 and by element index the counter it follows (game state fields or its own shown value)
 func_001AB058	UpdateCounterCaption	slot 2 of the caption tables: slides, counts the shown value towards its counter at the rate, runs the done callback once, rebuilds the text and resizes the element
-func_001AB198	DrawCounterCaption	slot 9 of the caption tables: draws the text with its alpha scaled by the screen fade
+func_001AB198	DrawCounterCaption	slot 9 of the counter caption tables: draws the text with its alpha set by the pause menu's fade (PauseMenu::fade) while that menu is not hidden, else opaque
 func_001AB2B8	FormatCounterCaption	by element index formats the shown value (and limit) with a per-caption format string into the text, then substitutes glyphs
 func_001AB5D8	GetCaptionHoldTime	slot 12 of the caption tables: returns 2.5 while D_00261858 is running, else 0
-func_001AB600	InitTimerElement	slot 1 of the timer table D_00218510: text setup, font 2, last second and tenth -1, no warning time, f290 set, state 0
+func_001AB600	InitTimerElement	slot 1 of the timer table D_00218510: text setup, font 2, lastSecond and lastTenth -1, no warning time (FLT_MAX), hideWhenStopped set, state 0
 func_001AB660	UpdateTimerElement	slot 2 of the timer table: slides, and when its mode is 1 or 2 hides itself after a second in state 0, else steps the timer
 func_001AB710	DrawTimerElement	slot 9 of the timer table: draws the frame, then the glyph T and the time text, in the warning color once warned
 func_001AB890	StartTimer	clears the callbacks and warning, sets the time to the argument, rate -1 and state 1, steps once and shows the element
 func_001AB920	SetTimerRate	stores the rate (seconds per second) at +0x26C
 func_001AB928	SetTimerLimit	stores the end callback and the limit time
 func_001AB938	StartTimerCounting	sets the timer state to 2
-func_001AB958	StopTimer	sets the f290 flag and the timer state to 0
+func_001AB958	StopTimer	sets hideWhenStopped and the timer state to 0 (TIMER_STATE_STOPPED); UpdateTimerElement then hides the element
 func_001AB980	StepTimer	reads the time, plays the tick sounds, advances it by dt times the rate while counting, fires the warning and end callbacks, and rebuilds the minutes:seconds or tenths text
 func_001ABE20	SetTimerState	stores the timer state and the clock time of the change when it differs
 func_001ABE40	GetChestCountCaptionHoldTime	slot 12 (the hold time) of D_00217F70, the table of the caption D_0026D0C8 that ShowChestHuntCount shows: returns 0, where GetScreenElementHoldTime returns +0x244
 func_001ABE50	GetMinigameCountCaptionHoldTime	slot 12 (the hold time) of D_00217FC0, the table of g_minigameCountCaption: returns 0, where GetScreenElementHoldTime returns +0x244
 func_001ABE60	GetSwampSkiffFuelCaptionHoldTime	slot 12 (the hold time) of D_002181A0, the table of the caption D_0026E4E0 that ShowSwampSkiffDisplays and HandleSwampSkiffNotification show and hide: returns 0, where GetScreenElementHoldTime returns +0x244
 func_001ABE70	InitGauge	slot 1 of the gauge element's table D_002182E0 (whose slot 9 is DrawGauge): SetupScreenElementText, font 4, and the gauge's segment layout chosen by the save's value (g_saveData)
-func_001AC060	DecrementGaugeCount	counts the gauge's 0x270 down by one, rolling it over to 0x264 and decrementing 0x26C, then sets fillTarget from (rows - 1) times 0x264 plus 0x270 over 0x268 and stamps changedAt
+func_001AC060	DecrementGaugeCount	takes one cell off the gauge: cellsLeft (0x270) down by one, at 0 the next segment (segmentsLeft, 0x26C, down by one, cellsLeft back to cellsPerSegment, 0x264); then fillTarget = ((segmentsLeft - 1) * cellsPerSegment + cellsLeft) / cellCount and changedAt the clock; each boss calls it when hit
 func_001AC0E8	DrawGauge	slot 9 of the gauge element: eases fill toward fillTarget (func_001EA4B8), draws the dark bar and the lit part with a color interpolated by the time since changedAt (func_0019DDA0) and the letter glyph, shaking it for 0.75 seconds after a change
 func_001AC5C0	InitFramedElement	slot 1 of the plain framed element's table D_00218330: SetupScreenElementText, its font cloned at 1.25 scale and, when font 2 is loaded, the frame D_002743D0 drawn with it
 func_001AC638	SetCaptionTextAndSize	slot 8 of the screen-element table D_00218330: copies the string into the element's text (or clears it), measures it with MeasureText at the element's scale and sets the element's size from it
@@ -69,10 +69,10 @@ func_001AD970	SetElementModeFollowingFade	slot 16 of D_002721D0's table: while t
 func_001ADB00	DrawLetterboxElement	slot 9 of the table D_00218560: draws two black sprites across the screen, at the top and the bottom, each 66.4 times its blend high
 func_001ADC60	InitTitleElement	slot 1 of the screen-element table D_00218470: SetupScreenElementText, its font cloned at D_00274448/D_0027444C, the frame D_00274450 with font 2 and the image record 0x493 sized 366.75 by 165.75, or else the game's title as text
 func_001ADD28	DrawTitleElement	slot 9 of the table D_00218470: draws the image record when it has one, else DrawScreenElementText
-func_001ADF28	InitPromptElement	slot 1 of the prompt element's table D_002184C0 (whose slot 2 is UpdatePromptElement): SetupScreenElementText, its font scaled by D_0027446C, the frame D_00274488, the two flags UpdatePromptElement recomputes, then RebuildPromptText
-func_001ADFF0	RebuildPromptText	for the prompt element: when flagA is set picks one of three strings by flagB (plus a shared line) in a gray color, otherwise the fourth string in red, then resizes the element to the measured text
-func_001AE130	SetElementModeRebuildingText	slot 16 of the prompt element: when a rebuild is pending and the force argument is 0 clears the wait, runs RebuildPromptText and forces the mode change
-func_001AE178	UpdatePromptElement	slot 2 of the prompt element: while D_00275BF0 is 1 recomputes flagA (D_00262C84 equals 3) and flagB (D_00269988's float is nonzero), rebuilds the text with RebuildPromptText when either changed, then runs the slide update
+func_001ADF28	InitPromptElement	slot 1 of the prompt element's table D_002184C0 (whose slot 2 is UpdatePromptElement): SetupScreenElementText, its font scaled by g_promptFontScaleX/Y, the frame g_promptStyle, controllerConnected (g_padConnectionMode is 3) and offersResume (the newest card slot has time played), then RebuildPromptText
+func_001ADFF0	RebuildPromptText	for the title screen's prompt: with a controller, "Press START button for New Game" or "... to Resume Game" (offersResume) over "Press SELECT button for Menu" in gray, otherwise "No Controller" in red, then resizes the element to the measured text
+func_001AE130	SetElementModeRebuildingText	slot 16 of the prompt element: when a rebuild is pending and the mode asked is 0 (hidden), clears the wait, runs RebuildPromptText and slides in instead; then SetScreenElementMode
+func_001AE178	UpdatePromptElement	slot 2 of the prompt element: while g_elementStack.resumeState is ELEMENT_STACK_TITLE recomputes controllerConnected (g_padConnectionMode equals 3) and offersResume (the newest card slot's time played is nonzero), rebuilds the text with RebuildPromptText when either changed, then runs the slide update
 func_001AE220	DrawPromptElement	slot 9 of the prompt element's table D_002184C0: draws its text (DrawAlignedText) at its font scale, pulsing by a sine of the elapsed time
 func_001AE3B8	DrawLineSegment	draws a line between two screen points as a GS packet with the color bytes of rgba (alpha scaled), alpha blend when alpha is below 0xFF; DrawProjectedLine ends with it
 func_001AE510	InitLetterGlyphElement	slot 1 of the screen-element table D_002185B0: SetupScreenElementText, font 2 and the one-letter text "L" for D_00273C50 or "K" for D_002739F0, measured at the scale D_002744A8

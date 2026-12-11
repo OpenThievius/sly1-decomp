@@ -121,17 +121,18 @@ void* FindLevelEntry(s32 levelKey)
     return 0;
 }
 
-// The record a level entry keeps at +8 (World::commentaryRecord points to it; UpdateBestTimeState streams it):
-// its two words at +4 and +0x1C differ while there is commentary to play.
+// The commentary's voice key a level entry keeps at +8 (World::commentaryRecord points to it;
+// UpdateBestTimeState streams it with StartLockedStreamVoice): a KeyRecord, whose wordB and maskB
+// (+4 and +0x1C) differ while it names a stream, as StartStreamVoice tests their XOR.
 struct CommentaryRecord {
     u8 pad0[4];
-    s32 word04;             // 0x04
+    s32 wordB;              // 0x04: KeyRecord::wordB
     u8 pad1[0x1C - 8];
-    s32 word1C;             // 0x1C
-    static s32 differs(CommentaryRecord* record)
+    s32 maskB;              // 0x1C: KeyRecord::maskB
+    static s32 HasVoice(CommentaryRecord* record)
     {
         if (record == 0) return 0;
-        return record->word04 != record->word1C;
+        return record->wordB != record->maskB;
     }
 };
 
@@ -153,7 +154,7 @@ void InitCommentaryPromptElement(SprintCaption* self)
         }
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
-        if (!CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
+        if (!CommentaryRecord::HasVoice((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->commentary;
         }
 #endif
@@ -175,7 +176,7 @@ void InitCommentaryPromptElement(SprintCaption* self)
         SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
-        if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
+        if (CommentaryRecord::HasVoice((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
 #ifdef VERSION_EU
             self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else

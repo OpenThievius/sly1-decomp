@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// Kind t217d: the static screen elements of the game's on-screen interface (a message line, a
-// timer, a gauge, a caption): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
-// g_screenElements), each with a 20-slot table of functions (g_livesCaptionMethods ... g_timerCaptionMethods).
-// InstallScreenElements installs the tables and calls slot 0 on each; the frame code calls slot 5 (reset),
-// slot 9 (draw), and slots 14 and 15 (show, hide) from many files. Written for this project from
-// what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
+// The screen elements: every piece of the game's on-screen interface (the HUD's counters, the
+// timer, the boss gauge, captions and prompts, the title screen's logo and prompt, the pause menu,
+// the map list, the hideout's choice and movie selector, the Binocucom, the letterbox, the saving
+// icon): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
+// g_screenElements in ScreenElementIndex order), each with a 20-slot table of functions
+// (ScreenElementMethods; g_livesCaptionMethods ... g_timerCaptionMethods). Written for this
+// project from what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
 //
-// ScreenElement is the base: the fields the generic slots (InitScreenElement ... SetScreenElementClock) use, up to
-// 0x260; the derived elements add their own from 0x260 on. Fields are named for what the code
-// does with them; a later step may
-// rename them. The globals' sizes are not known (the labels in .data are 0x23C to 0x298 apart,
-// and some labels sit inside an object): no sizeof check is made for the variants.
-// Three tables of the later segment end in the same three digits as one of the first
-// (g_hideoutCaptionMethods and g_gaugeBarElementMethods, g_movieSelectorMethods and g_buttonHintElementMethods, g_timerCaptionMethods and g_pointerTextCaptionMethods): their
-// variants take four digits (HideoutCaption, the movie selector, SprintCaption).
+// How they run (screen_element_set.cpp, element_stack.cpp):
+// - InstallScreenElements, once at start-up, installs the tables and calls slot 0 (init) on each;
+//   InitScreenElements calls slot 1 (setUp) on each as a level starts.
+// - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (slot 4)
+//   and then UpdateScreenElements calls slot 2 (updateSlide) on all 37 and steps g_screenFade.
+// - QueueScreenElementDraws (slot 10) runs before the world is drawn, DrawAllScreenElements
+//   (slot 9 of each element not hidden, then the fade and the saving icon) after it.
+// - Owners show and hide them through slots 14 and 15; an element slides in from a screen edge
+//   (ScreenElementMode), stays its hold time (0: until hidden) and slides out, its place worked
+//   out from its ElementPlace record against the screen or another element.
+//
+// ScreenElement is the base: the fields the generic slots (InitScreenElement ...
+// SetScreenElementClock) use, up to 0x260; the derived elements add their own from 0x260 on. The
+// globals' sizes are not all known (the labels in .data are 0x23C to 0x298 apart, and some labels
+// sit inside an object): no sizeof check is made for most variants.
 #ifndef SCREEN_ELEMENT_H
 #define SCREEN_ELEMENT_H
 
@@ -67,9 +75,9 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_BUTTON_HINT = 18,
     SCREEN_ELEMENT_POINTER_TEXT = 19,
     SCREEN_ELEMENT_COPIED_TEXT = 20,
-    SCREEN_ELEMENT_HINT_GLYPH = 21,
+    SCREEN_ELEMENT_REPLAY_PROMPT = 21,
     SCREEN_ELEMENT_MAP_SCREEN = 22,
-    SCREEN_ELEMENT_SELECTION = 23,
+    SCREEN_ELEMENT_HIDEOUT_CAPTION = 23,
     SCREEN_ELEMENT_MOVIE_SELECTOR = 24,
     SCREEN_ELEMENT_PAUSE_MENU = 25,
     SCREEN_ELEMENT_LEFT_ARC = 26,
@@ -97,6 +105,8 @@ enum ScreenElementMode {
 
 // The screen edge an element slides in from (ElementPlace::from).
 enum ScreenEdge {
+    SCREEN_EDGE_NONE = -1,      // no slide: the hidden place is the shown place (the letterbox, the Binocucom, the menus and the
+                                // others that draw their own entrance by the blend)
     SCREEN_EDGE_LEFT = 0,
     SCREEN_EDGE_RIGHT = 1,
     SCREEN_EDGE_TOP = 2,
@@ -105,6 +115,7 @@ enum ScreenEdge {
 
 // Where an element sits against its anchor (ElementPlace::relation).
 enum ElementRelation {
+    ELEMENT_RELATION_NONE = -1,
     ELEMENT_RELATION_RIGHT_OF = 0,
     ELEMENT_RELATION_LEFT_OF = 1,
     ELEMENT_RELATION_BELOW = 2,
@@ -112,13 +123,17 @@ enum ElementRelation {
 };
 
 // Where an element goes: one 20-byte record of g_elementPlaces per element, in the order of
-// g_screenElements (PlaceScreenElement reads them, InitScreenElement picks the element's).
+// g_screenElements (PlaceScreenElement reads them, InitScreenElement picks the element's). The
+// free area is the screen, less the first element along the anchor chain that is on screen with
+// this one (AreScreenElementsTogether): an anchored element moves aside while its anchor shows
+// (the keys below the clue bottles) and takes the place back when the anchor goes.
 struct ElementPlace {
-    f32 dx;         // 0x00: distance from the edge (0 centered, > 0 from the left or top, < 0 from the right or bottom)
-    f32 dy;         // 0x04
+    f32 dx;         // 0x00: distance from the free area's edge: > 0 from the left, < 0 from the right; 0 puts the
+                    //       element at (right - left - w) / 2, the center of the screen when nothing narrows it
+    f32 dy;         // 0x04: the same from the top (> 0) or the bottom (< 0)
     s32 from;       // 0x08: the side the element slides in from (ScreenEdge)
     s32 anchor;     // 0x0C: the index of the element it is placed against, SCREEN_ELEMENT_NONE for the screen
-    s32 relation;   // 0x10: which side of that element (ElementRelation), -1 for none
+    s32 relation;   // 0x10: which side of that element (ElementRelation)
 };
 
 typedef char check_ElementPlace[sizeof(ElementPlace) == 20 ? 1 : -1];   // InitScreenElement steps 20 bytes
@@ -171,7 +186,7 @@ typedef f32 (*ElementTimeFn)(ScreenElement* self);
 typedef void (*ElementClockFn)(ScreenElement* self, f32* clock);
 typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 
-// The base element, 0x260 bytes (the four sub-elements of g_stackedCaptionGroupMethods's object are this big).
+// The base element, 0x260 bytes (the four items of g_stackedCaptionGroup are this big).
 struct ScreenElement {
     const ScreenElementMethods* vt;         // 0x00
     Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
@@ -211,8 +226,9 @@ struct ScreenElement {
     s32 open;                   // 0x25C: 1 while the menu screen is open (the menus' show and hide set it; the other elements leave it 0)
 };
 
-// The sixteen plain captions (g_livesCaptionMethods ... g_secondTallyCaptionMethods, one table shape): a text that follows
-// a counter in the game's state, f214 telling which one (FormatCounterCaption), and counts to it.
+// The sixteen counter captions (g_livesCaptionMethods ... g_completionPercentCaptionMethods, one table
+// shape): a text that follows a counter, `index` telling which one (FormatCounterCaption), and counts
+// to it.
 struct CounterCaption : ScreenElement {
     s32 shown;                  // 0x260: the value on the display, -1 before the first update
     s32* target;                // 0x264: the counter it follows
@@ -254,37 +270,41 @@ struct TimerElement : ScreenElement {
     f32 stateSince;             // 0x264: the clock when the state began
     f32 time;                   // 0x268: seconds on the timer
     f32 rate;                   // 0x26C: seconds per second, negative to count down
-    s32 lastSecond;             // 0x270
-    s32 lastTenth;              // 0x274
+    s32 lastSecond;             // 0x270: the whole second StepTimer last saw (a tick plays when it changes), -1 at the start
+    s32 lastTenth;              // 0x274: the tenth of that second last seen (the countdown's two ticks a second), -1 at the start
     f32 warnAt;                 // 0x278: the time to warn at, FLT_MAX for none
     S32P warnColor;             // 0x27C: the color shown once warned
-    TimerElementFn onWarn;      // 0x280
-    s32 warned;                 // 0x284
+    TimerElementFn onWarn;      // 0x280: called once (with 0) when the time passes warnAt
+    s32 warned;                 // 0x284: 1 once warnAt is passed: the time is drawn in warnColor
     f32 limit;                  // 0x288: the time it stops at
-    TimerElementFn onEnd;       // 0x28C
+    TimerElementFn onEnd;       // 0x28C: called (with 1) when the time reaches the limit
     s32 hideWhenStopped;        // 0x290: set by InitTimerElement and StopTimer, 0 by StartTimer
 };
 
 void SetTimerState(TimerElement* self, s32 state);
 
-// The gauge (g_gaugeBarElementMethods): a filled bar that follows a value and flashes a letter.
+// The bosses' health gauge (g_gaugeBarElementMethods, g_gaugeBarElement): a vertical bar at the left
+// edge, the icon 'z' above it and a glyph for the segments left below the icon, that each boss
+// (raleigh_boss.cpp, muggshot_boss.cpp, mz_ruby_boss.cpp, panda_king_boss.cpp, clockwerk_boss.cpp)
+// shows and takes a cell off with DecrementGaugeCount. InitGauge picks the segments by episode:
+// 4 x 1 (episode 1), 3 x 1 and 4 x 1 starting full (2 and 3), 5 x 10 (4), 4 x 5 (5).
 struct GaugeBar : ScreenElement {
-    s32 segmentCount;       // 0x260: copied into f26C when a gauge mode starts (SetClockwerkBossMode)
-    s32 cellsPerSegment;    // 0x264: copied into f270 then
+    s32 segmentCount;       // 0x260: segments of the whole bar; copied into segmentsLeft when a count starts (InitGauge, SetClockwerkBossMode)
+    s32 cellsPerSegment;    // 0x264: copied into cellsLeft then
     s32 cellCount;          // 0x268: the cells of the whole bar
     union {
-        u8 letter;          // 0x26C: the glyph to show, from 'r'
+        u8 letter;          // 0x26C: segmentsLeft's low byte: DrawGauge draws the glyph 'r' + letter
         s32 segmentsLeft;   // 0x26C: counted down by DecrementGaugeCount
     };
     s32 cellsLeft;          // 0x270: the cells left of the current segment
     f32 fill;               // 0x274: the filled part of the bar
-    f32 fillTarget;         // 0x278
+    f32 fillTarget;         // 0x278: the cells left over cellCount (DecrementGaugeCount); `fill` eases toward it
     f32 changedAt;          // 0x27C: the clock when the value last changed, 0 for never
     f32 barX;               // 0x280: the bar's place inside the element
     f32 barY;               // 0x284
     f32 barW;               // 0x288
     f32 barH;               // 0x28C
-    f32 letterX;            // 0x290
+    f32 letterX;            // 0x290: the segment glyph's center inside the element
     f32 letterY;            // 0x294
 };
 
@@ -293,7 +313,7 @@ struct ButtonHintElement : ScreenElement {
 };
 
 // A caption that can be told a new text while it is on screen (g_pointerTextCaptionMethods): the new one waits
-// in f264 until the element has slid out.
+// in `pendingText` until the element has slid out.
 struct PointerTextCaption : ScreenElement {
     s32 pending;                // 0x260: a new text waits
 #ifdef VERSION_EU
@@ -318,28 +338,31 @@ struct CopiedTextCaption : ScreenElement {
 // "B" and a pulsing "L" glyph, DrawReplayPromptElement); L1 replays the owner (ControlPlayer). The
 // manual's bottom-left icon of a repeatable Bentley report [inference: the glyphs' look].
 struct ReplayPromptElement : ScreenElement {
-    union {
-        s32 flag;               // 0x260: nonzero, the element shows (UpdateReplayPromptElement)
-        StepSequence* owner;    // 0x260: the sequence in SEQUENCE_STATE_REPLAY_OFFERED it offers (SetStepSequenceState;
-                                //        its label is g_replayPromptSequence)
-    };
+    StepSequence* owner;        // 0x260: the sequence in SEQUENCE_STATE_REPLAY_OFFERED it offers, 0 for none: the prompt shows while
+                                //        there is one (UpdateReplayPromptElement; SetStepSequenceState sets it, its label is
+                                //        g_replayPromptSequence)
 };
 
-// g_titleElementMethods: an element with an icon table.
+// g_titleElementMethods (g_titleElement): the title screen's logo, or the game's name as text
+// without it.
 struct TitleElement : ScreenElement {
-    AnimRecord* icon;           // 0x260: the icon's record (FindAnimRecord), or 0
+    AnimRecord* icon;           // 0x260: the logo's record (FindAnimRecord), or 0
 };
 
-// g_promptElementMethods.
+// g_promptElementMethods (g_promptElement): the title screen's prompt under the logo ("Press START
+// button for New Game" or "... to Resume Game", "Press SELECT button for Menu"; "No Controller").
 struct PromptElement : ScreenElement {
     s32 controllerConnected;                  // 0x260: g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
     s32 offersResume;                         // 0x264: the newest save slot has time played (g_memoryCardNewestSlot); RebuildPromptText then offers Resume Game rather than New Game
 #ifndef VERSION_EU
-    s32 pending;                              // 0x268 (PAL has no such word: its g_promptElement is 0x578 bytes, from PAL's labels 0x27A458 and 0x27A9D0)
+    s32 pending;                              // 0x268: a rebuild waits for the slide out (SetElementModeRebuildingText reads and clears it; no code sets it)
+                                              // (PAL has no such word: its g_promptElement is 0x578 bytes, from PAL's labels 0x27A458 and 0x27A9D0)
 #endif
 };
 
-// g_letterboxElementMethods and g_letterGlyphElementMethods have no field of their own.
+// g_letterboxElementMethods (the cutscene bars) and g_letterGlyphElementMethods (the two glyphs of
+// the Mz. Ruby beat game, g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement) have no field
+// of their own.
 struct LetterboxElement : ScreenElement {
 };
 
@@ -489,8 +512,9 @@ typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x6E8 ? 1 : -1];
 typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 #endif
 
-// The pause menu (g_pauseMenuElementMethods, g_pauseMenuElement): three layers each ask for a screen, the lowest answer
-// shown (SetPauseMenuLayerPage); it slides in and out like the other elements.
+// The pause menu (g_pauseMenuElementMethods, g_pauseMenuElement): a box of pages (PauseMenuPage,
+// pause_menu_page.h). Three layers each ask for a page, the highest one asking shows its page
+// (SetPauseMenuLayerPage); it grows from its center as it slides in and out.
 struct PauseMenu : ScreenElement {
     s32 page;                   // 0x260: the screen on view, -1 for none (InitPauseMenu starts it at -1)
     s32 cursor;                 // 0x264: the highlighted row of that screen
@@ -500,8 +524,10 @@ struct PauseMenu : ScreenElement {
     s32 savePage;               // 0x27C: the page whose choice started a save (PAUSE_MENU_PAGE_CONFIRM_QUIT, which leaves
                                 // the game once saved, or PAUSE_MENU_PAGE_SAVE_GAME); PAUSE_MENU_PAGE_NONE for the autosave
                                 // (StartMemoryCardSave). The autosave notice saves for it (ActivatePauseMenuSelection)
-    s32 walker;                 // 0x280: set by ShowPauseMenuPageWith, cleared by ActivatePauseMenuSelection
-    f32 fade;                   // 0x284: the alpha of the captions drawn over it, 1.0 at the start
+    s32 walker;                 // 0x280: the state walker a script passed with the page (ShowPauseMenuPageWith): the race's
+                                //        "Try again?" sends it to its answer's key and clears it (ActivatePauseMenuSelection)
+    f32 fade;                   // 0x284: 0 to 1, the alpha of the menu and of the counter captions over it (DrawCounterCaption);
+                                //        on the main page it eases toward 1 - the right stick's push (DrawPauseMenu)
     s32 sound;                  // 0x288: the sound handle HasStreamVoice gave, 0 for none
 };
 
@@ -533,17 +559,19 @@ struct MovieSelector : ScreenElement {
 enum SprintCaptionState {
     SPRINT_CAPTION_STATE_OFF = 0,
     SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes IsSprintUnlocked: the sprint can be started [inference]
-    SPRINT_CAPTION_STATE_RUNNING = 2,       // "Beginning Master Thief Sprint!": the timer counts down (SetBestTimeState)
-    SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped: the result page is opened (SetBestTimeState)
-    SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // set when the level is left while the state is 2 or more (oscillator.cpp)
+    SPRINT_CAPTION_STATE_RUNNING = 2,       // the sprint's hourglass was collected (SetSprintHourglassState): the timer counts down
+    SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped or a finishing exit was reached (StartLevelExitFinish): the result page opens
+    SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // the level was left another way while the state was 2 or more (StartLevelExitFinish)
 };
 
-// g_timerCaptionMethods (g_timerCaption): the caption of the timed sprint.
+// g_timerCaptionMethods (g_timerCaption): the caption above the timer: the bonus commentary's
+// prompt and credits as a level starts, and during the Master Thief Sprint its start message or
+// the best time (commentary_best_time.cpp).
 struct SprintCaption : ScreenElement {
     s32 state;                  // 0x260: a SprintCaptionState (SetBestTimeState)
     f32 stateSince;             // 0x264: the clock when `state` was set
     s32 active;                 // 0x268: state != 0
-    s32 pressed;                // 0x26C: 1 while "Press L for Bonus Commentary" is up (InitCommentaryPromptElement)
+    s32 pressed;                // 0x26C: 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateBestTimeState)
     s32 f270;                   // 0x270: cleared by InitCommentaryPromptElement
 };
 
@@ -558,9 +586,11 @@ struct AimReticle : ScreenElement {
     f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };
 
-// g_stackedCaptionGroupMethods (g_stackedCaptionGroup): four sub-elements of the same kind (g_buttonHintElementMethods) stacked, drawn together.
+// g_stackedCaptionGroupMethods (g_stackedCaptionGroup): the item column, up to four lines of text
+// an animation posts and stacks downward (ANIM_EVENT_RESIZE_CAPTIONS, ANIM_EVENT_POST_CAPTION;
+// item_column.cpp), each its own base element sliding in and out on the animation's clock.
 struct StackedCaptionGroup : ScreenElement {
-    s32 count;                  // 0x260: how many of `items` are in use (DrawItemColumn)
+    s32 count;                  // 0x260: how many of `items` are in use (ResizeItemColumn)
     ButtonHintElement items[4]; // 0x264: 0x260 bytes each (InitItemColumn)
 };
 
@@ -611,7 +641,7 @@ extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
 extern ReplayPromptElement g_replayPromptElement; // g_replayPromptElementMethods
 extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
 extern HideoutCaption g_hideoutCaption; // g_hideoutCaptionMethods
-extern MovieSelector g_movieSelector;        // g_movieSelector
+extern MovieSelector g_movieSelector;        // g_movieSelectorMethods
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
 extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
 extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
@@ -632,11 +662,11 @@ extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionM
 // PAL's base is 0x570 bytes: every PAL element object is
 // 0x310 bytes longer than US's (PAL's labels), and g_stackedCaptionGroup's sub-elements with it.
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x570 ? 1 : -1];
-typedef char check_T217D_330[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];
+typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];
 #else
 // The base is the stride of g_stackedCaptionGroupMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
-typedef char check_T217D_330[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
+typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
 #endif
 
 #include "element_stack.h"

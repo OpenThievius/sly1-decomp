@@ -2377,7 +2377,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 #else
     self->vt->setText(self, "B");
 #endif
-    self->flag = 0;
+    self->owner = 0;
 }
 
 // Per-frame update of the replay prompt: shown while a played step sequence owns it (offering its
@@ -2386,7 +2386,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
-    if (self->flag != 0 && (g_player == 0 || g_player->state != PLAYER_STATE_CONTEXT)
+    if (self->owner != 0 && (g_player == 0 || g_player->state != PLAYER_STATE_CONTEXT)
         && g_elementStack.state == ELEMENT_STACK_PLAY && g_elementStack.count < 2) {
         self->vt->show(self);
         return;
