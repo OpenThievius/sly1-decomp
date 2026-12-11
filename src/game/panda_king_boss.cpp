@@ -45,10 +45,11 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 }
 
 // Slot 94 of the Panda King: the agent's goal and, while hurt (state 16), the position of the
-// target his slot 98 (AgentDescriptor::selectTarget) picks.
-void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
+// target his slot 98 (AgentDescriptor::selectTarget) picks, so that he faces it
+// (UpdatePandaKingBossState).
+void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
 {
-    UpdateAgentGoal(self, flag);
+    UpdateAgentGoal(self, onEntry);
     if (self->state == AGENT_STATE_HURT) {
         void* target = self->desc08()->selectTarget(self);
         if (target != 0)
@@ -102,7 +103,9 @@ void ShowPandaKingBossBar(void)
 // counts the hit, lowers his gauge, sends the hit message (where and which way) to his member
 // group and plays one of three hit animations, chosen by the attack (the cane's, by Sly's cane
 // mode, or the jump attack's), and takes the damage flag off the event; then he handles it as
-// any agent.
+// any agent. With the flag gone, the agent's handler (HandleAgentObjectEvent) sees no damage, so
+// such a hit changes neither his state nor his hits left: only a hit taken while he has no hit
+// animations makes him hurt (AGENT_STATE_HURT) or, with no hits left, defeated.
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
     if (self->hitAnimation != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {

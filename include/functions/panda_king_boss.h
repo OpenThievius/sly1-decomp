@@ -12,7 +12,7 @@ struct PandaKingBoss;
 
 void StartPandaKingBoss(PandaKingBoss* self);
 s32 CanPandaKingBossSeeTarget(PandaKingBoss* self);
-void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag);
+void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry);
 void UpdatePandaKingBossState(PandaKingBoss* self);
 void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim);
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt);

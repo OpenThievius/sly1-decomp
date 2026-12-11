@@ -879,14 +879,17 @@ struct MuggshotBoss : Agent {
 };
 
 // 0x0D, the Panda King, the boss of episode 4 (MarkBossBeaten(4)): each hit lowers his power meter;
-// his attacks are not in this class [inference: the level's scripts run them].
+// none of his attacks is in this class's code [inference: the agent's attack state with the clips
+// the level gives it, and the level's script]. While the script has given him hit animations, a
+// hit only counts, lowers the meter and plays one (HandlePandaKingBossObjectEvent); without them a
+// hit goes the agent's way (hurt, or defeated at no hits left).
 struct PandaKingBoss : Agent {
-    s32 hitCount;           // 0xC10
-    Animation* hitAnimation; // 0xC14: the animations the script gives (SetPandaKingBossValues)
-    Animation* altHitAnimation; // 0xC18
-    Animation* thirdHitAnimation; // 0xC1C
-    AnimationPlayer* hitPlayer; // 0xC20: the animation player of the hit it plays
-    s32 seesTarget;         // 0xC24: set by the level's script; his sight test (CanPandaKingBossSeeTarget) gives it
+    s32 hitCount;           // 0xC10: one more for each hit he takes with hit animations set; no C reads it, but it is script property 0x18E (read and set), so the level script can
+    Animation* hitAnimation; // 0xC14: the hit animations the script gives (SetPandaKingBossValues): the default, and a cane hit's in an A swing (PLAYER_CANE_MODE_ATTACK_A, _A_STANDING) or with no player
+    Animation* altHitAnimation; // 0xC18: a cane hit's in any other cane mode (the B swings)
+    Animation* thirdHitAnimation; // 0xC1C: the jump attack's
+    AnimationPlayer* hitPlayer; // 0xC20: the animation player of the hit it plays, stopped and cleared once its speed is 0 (UpdatePandaKingBoss)
+    s32 seesTarget;         // 0xC24: set by the level's script (property 0x48E); his sight test (CanPandaKingBossSeeTarget) gives it
     u8 padC28[0xC30 - 0xC28];
 };
 
