@@ -1346,3 +1346,7 @@ void ReloadLevel(s32 mode)
     }
     QueueWorldLoad(&g_worldLoadRequest, &g_worldLoadRequest.current, -1, -1, loadFlags);
 }
+
+#ifdef VERSION_EU
+LINKER_REMNANT(func_eu_001E6350);
+#endif

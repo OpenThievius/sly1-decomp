@@ -181,11 +181,10 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
     """The matching build's rebuild of another version's executable (PAL): the version's unit of
     each shared file and its own whole files, as the build of the game composes them
     (tools/c_layout.py VersionFlow), compiled with SLY1_MATCHING=<version> so that each assembly
-    marker includes the version's own function from its disassembly; the linker's leftovers only
-    the version has (matching/config/<version>/original_asm.tsv) get a marker where the version's
-    own functions go (tools/version_units.py). The objects are renamed to the version's addresses,
-    and linked with what is left of its disassembly in splat's script, into
-    matching/build/<version>/."""
+    marker includes the version's own function from its disassembly (a linker's leftover only the
+    version has, matching/config/<version>/original_asm.tsv, is a marker its file writes under the
+    version's macro). The objects are renamed to the version's addresses, and linked with what is
+    left of its disassembly in splat's script, into matching/build/<version>/."""
 
     def __init__(self, key):
         c_layout.VersionFlow.__init__(self, key)
@@ -220,8 +219,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         if version_units.only_of(src):
             text = version_units.only_text(src, self.key, markers=True)
         else:
-            remnants = [n for n, (_a, shared) in self.own_remnants().items() if shared == src]
-            text = version_units.unit_text(src, self.own.get(src, {}), self.key, markers=True, remnants=remnants)
+            text = version_units.unit_text(src, self.own.get(src, {}), self.key, markers=True)
         included = {}
         address, _before = version_units.version_layout(self.key)
 
@@ -239,25 +237,6 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         unit = self.out / "units" / src.relative_to(ROOT / "src")
         c_layout.write_if_changed(unit, text)
         cc.compile_file(unit, obj, source=src, defines=[asm_func.MATCHING % self.key], **kw)
-
-    def own_remnants(self):
-        """{func_eu_XXXXXXXX: (address, the shared file whose unit holds it)} of the linker's
-        leftovers only the version has inside a shared whole file: in the unit of the file that
-        holds the function the version puts before it (tools/version_units.py version_layout)."""
-        import version_units
-        address, before = version_units.version_layout(self.key)
-        us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")
-        files = layout_tables.read_whole_files(layout_tables.layout_dir(versions.primary()) / "files.tsv")
-        out = {}
-        for name, kind in self.only_asm.items():
-            prev = before.get(name)
-            if kind != "remnant" or prev not in us:
-                continue
-            at = us[prev][0]
-            for path, w in files.items():
-                if w["text"] <= at < w["end"]:
-                    out[name] = (address[name], ROOT / path)
-        return out
 
     def original_asm(self):
         """The primary's original assembly the version has (its map.tsv pairs it) and the

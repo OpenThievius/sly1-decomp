@@ -457,35 +457,6 @@ class VersionInlineTest(unittest.TestCase):
         self.assertIn("return 30;", text)
         self.assertNotIn("return 3;", text)
 
-    def test_a_remnant_the_file_writes_for_the_version_is_not_placed_again(self):
-        shared_text = (
-            "s32 func_00100020(void) { return 2; }\n"
-            "\n"
-            "#ifdef VERSION_EU\n"
-            "void func_eu_00100028(void)\n"
-            "{\n"
-            "}\n"
-            "\n"
-            "LINKER_REMNANT(func_eu_00100040);\n"
-            "#endif\n"
-            "\n"
-            "s32 func_00100050(void) { return 5; }\n"
-        )
-        layouts = {"eu": ({"func_00100020": 0x100020, "func_eu_00100028": 0x100028, "func_eu_00100040": 0x100040,
-                           "func_00100050": 0x100050, "func_eu_00100060": 0x100060},
-                          {"func_eu_00100028": "func_00100020", "func_eu_00100040": "func_00100020",
-                           "func_eu_00100060": "func_00100050"})}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, layouts):
-            shared = Path(tmp) / "shared.cpp"
-            shared.write_text(shared_text)
-            text = version_units.unit_text(shared, {}, markers=True, remnants=["func_eu_00100040", "func_eu_00100060"])
-        # the one written inline stays after the version's own function, once
-        self.assertEqual(text.count("LINKER_REMNANT(func_eu_00100040);"), 1)
-        self.assertLess(text.index("func_eu_00100028"), text.index("LINKER_REMNANT(func_eu_00100040);"))
-        # one the file does not write is placed after the function before it, as before
-        self.assertEqual(text.count("LINKER_REMNANT(func_eu_00100060);"), 1)
-        self.assertLess(text.index("return 5;"), text.index("LINKER_REMNANT(func_eu_00100060);"))
-
 
 class BlockerTest(unittest.TestCase):
     def test_permanent_blockers_come_first(self):
