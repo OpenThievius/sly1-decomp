@@ -79,7 +79,8 @@ D_0024DCB0	0024DCB0	1287	.rodata	src/game/commentary_best_time.cpp
 D_0024E1C0	0024E1C0	1072	.rodata	src/game/text_format.cpp
 D_0024E5F0	0024E5F0	4	.rodata	src/game/on_off_object.cpp
 D_0024E600	0024E600	112	.rodata	src/game/raleigh_boss.cpp
-D_0024E670	0024E670	458	.rodata	src/game/warp_menu.cpp
+D_0024E670	0024E670	84	.rodata	src/game/element_stack.cpp
+D_0024E6D0	0024E6D0	362	.rodata	src/game/warp_menu.cpp
 D_0024E840	0024E840	56	.rodata	src/game/oscillator.cpp
 D_0024E878	0024E878	257	.rodata	src/sdk/char_class_table.c
 D_0024E980	0024E980	2	.rodata	src/sdk/library_state.c
@@ -225,7 +226,9 @@ D_00275970	00275970	436	.data	src/game/on_off_object.cpp
 D_00275B28	00275B28	36	.data	src/game/turret.cpp
 D_00275B50	00275B50	16	.data	src/game/portrait_arc.cpp
 D_00275B60	00275B60	96	.data	src/game/raleigh_boss.cpp
-D_00275BC0	00275BC0	2748	.data	src/game/warp_menu.cpp
+D_00275BC0	00275BC0	88	.data	src/game/element_stack.cpp
+D_00275C18	00275C18	32	.data	src/game/world_update.cpp
+D_00275C40	00275C40	2620	.data	src/game/warp_menu.cpp
 D_00276680	00276680	752	.data	src/sdk/library_state.c
 D_00276970	00276970	16	.data	src/sdk/system_calls.cpp
 D_00276980	00276980	1960	.data	src/sdk/patch_installer_1.cpp

@@ -41,6 +41,7 @@
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"

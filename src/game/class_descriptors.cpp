@@ -81,6 +81,7 @@
 #include "functions/tint_blend_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/raleigh_boss.h"
+#include "functions/world_update.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/muggshot_boss.h"

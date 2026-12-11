@@ -9,7 +9,7 @@
 
 struct ScreenElement;
 
-// ElementStack::state, set by SetElementStackState (warp_menu.cpp).
+// ElementStack::state, set by SetElementStackState (element_stack.cpp).
 enum ElementStackState {
     ELEMENT_STACK_NO_RESUME = -1,       // resumeState: state 3 stands for itself
     ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check: the front end's level enters it at boot (ANIM_EVENT_ENTER_MEMORY_CARD_CHECK)
@@ -25,7 +25,7 @@ enum ElementStackState {
 
 // The stack of screen elements the menus push and pop (g_elementStack): its state
 // (SetElementStackState), and the elements, whose top gets the pad each frame
-// (UpdateElementStack, warp_menu.cpp).
+// (UpdateElementStack, element_stack.cpp).
 struct ElementStack {
     u8 pad00[4];
     s32 state;              // 0x04: 0 .. 8 (SetElementStackState)
@@ -35,7 +35,7 @@ struct ElementStack {
     s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
 };
 
-// The one stack, g_elementStack to D_00275BF4, defined whole in warp_menu.cpp.
+// The one stack, g_elementStack to D_00275BF4, defined whole in element_stack.cpp.
 extern ElementStack g_elementStack;
 
 #endif

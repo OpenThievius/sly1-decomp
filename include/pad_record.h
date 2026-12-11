@@ -154,7 +154,7 @@ enum PadSelectFlag {
     PAD_SELECT_SCENE = 0x2,       // a scene holds the player (AcquirePadSelectFlag: an in-engine cutscene, a scripted path or
                                   // animation): only the screens read the pad, and play is not paused from it (UpdateElementStack)
     PAD_SELECT_ENTRY_QUEUE = 0x4, // an entry queue that takes the pad holds the player
-    PAD_SELECT_LEVEL_LOAD = 0x80, // a level is loading (cleared 0.1 s into it, warp_menu.cpp)
+    PAD_SELECT_LEVEL_LOAD = 0x80, // a level is loading (cleared 0.1 s into it, element_stack.cpp)
     PAD_SELECT_NONE_MASK = PAD_SELECT_ENTRY_QUEUE | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
 };
 

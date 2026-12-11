@@ -1,25 +1,4 @@
 symbol	name	evidence
-func_001E9088	InitGlobalElementStack	runs InitElementStack on the global D_00275BC0, the stack object the pause and map code push to and pop from
-func_001E90A8	InitElementStack	sets the saved state at +0x30 and the pending state at +4 to -1, enters state 3 with func_001E96F8, then zeroes +0xC and sets the count at +0x2C to 1
-func_001E90E8	ResumeElementStackState	calls func_001E96F8 with state 3, which uses the saved state at +0x30 when it is not -1
-func_001E9108	UpdateElementStack	per-frame step of the element stack: reads the pad record's button flags, advances the state timers (states 4 and 6 ramp the time scale over 0.2 s and 0.5 s), handles pad flags 0x800 and 0x100, then calls vt slot 4 of the top element
-func_001E9498	PushStackElement	appends a screen element to the stack at +0xC (count at +0x2C, at most 8), telling the previous top (vt slot 3, 0) it is no longer on top and the new one (slot 3, 1) that it is, then calls the new element's slot 6; func_0016B580 pushes D_0026F808 and D_0026FD00 through it
-func_001E9570	PopStackElement	removes the top element of the same stack, calls its vt slot 3 with 0 and slot 7, then tells the new top (slot 3, 1) it is on top; func_0016BBA8 pops D_00275BC0 with it
-func_001E9648	DrawAllScreenElements	calls DrawScreenElements; RunMainLoop calls it once a frame
-func_001E9668	QueueScreenElementDraws	calls func_001AA110, which runs slot 10 (the slot QueueArcDraw fills for the arc) of each of the 37 screen elements of D_002486B0 that is shown (+0x250); RunMainLoop calls it before the world draw, as it calls DrawAllScreenElements after
-func_001E9688	ResetElementStack	pops elements until fewer than two remain, sets the saved state to -1 and the count to 1, then calls func_001A7D98 and ResetScreenElements
-func_001E96F8	SetElementStackState	leaves the old state (state 1 hides the elements D_00272930 and D_00272B98 and calls func_001DDA50), stores the new one and the clock time, and per state fades the screen, shows or hides elements or sets the time scale with func_001E98E8
-func_001E98E8	ApplyStackTimeScale	when D_0026185C[0] is positive, passes a blend of its argument toward 1 (factor 0.6) to func_001C06A0 twice, then always calls SetGameClockScale with the argument; SetElementStackState calls it with 1.0 or 0.0
-func_001E9970	AreMenusAndFadeClear	returns 0 when the screen fade D_00275F84 is on, the world is busy (func_001DDA80), the pause menu D_0026FF68 is open on a page, the map list D_0026F808 is open or has a mode, or g_binocucomScreenState is 1, 2 or 4 (the Binocucom's view or a cutscene caption up)
-func_001E9A10	AreMenusClosed	returns 1 only when the screen fade D_00275F84 is off and neither the pause menu D_0026FF68 nor the map list D_0026F808 is open or has a mode
-func_001E9A68	IsArcDrawAllowed	DrawArc's test: as AreMenusClosed (fade off, pause menu and map list closed with no mode) and g_binocucomScreenState neither 1 nor 4 (BINOCUCOM_STATE_LOOK, BINOCUCOM_STATE_CUTSCENE_CAPTION)
-func_001E9AD8	AreArcMenusClosed	the same test as AreMenusClosed, a separate copy that func_001E7C60 (beside the arc's functions) calls
-func_001E9B30	StepMemoryChecksum	runs a table-driven CRC (table D_002476A0) over up to 32 words of memory per call, starting at 0x100004, keeping pointer, remaining count and running value in globals, and sets D_00275C34 once the count reaches 0 with a nonzero value
-func_001E9C78	UpdateWorldDeltaLists	runs StepMemoryChecksum, calls slot 77 of the object func_001925F0 returns with the pad record, then runs func_00124EE8, func_0012EBD8 and func_00159AD0 over the lists at +0x60, +0x1B64 and +0x1C24 with the delta; UpdateWorld calls it with the clock delta
-func_001E9E30	UpdateUnflaggedParts	for each object of list +0x6C and each part of its list, calls slot 17 of the part unless bit 53 of its flags is set, then clears that bit
-func_001E9EE8	UpdateWorldStepLists	returns on a zero step, else runs func_00124EE8, func_0012EBD8 and func_00159AD0 over three of the world's lists and slot 31 of each object of list +0x78, then func_001DBE48; UpdateWorld calls it with the clock step
-func_001EA0A8	StepWorldValueTowardTarget	moves the world's f234C toward f2350 with ApproachValueWithRamp, using the profile D_00275C18 when it is above the target and D_00275C28 when below
-func_001EA118	UpdateWorld	slot 17 (update) of class 0x6C: runs the step lists with the clock's step, and when the clock's delta is nonzero the delta lists, the update and post slots of the list at +0x6C, the retry loop over list +0x60 and the animator step; then updates list +0x1B7C and StepWorldValueTowardTarget
 func_001EA408	WrapAngle	brings an angle outside -pi .. pi back into it by WrapModulo of (a + pi) by 2 pi, minus pi
 func_001EA480	ClampToMagnitude	limits a to the range -b .. b
 func_001EA4B8	ApproachValueWithRamp	moves a value toward a target within a time step using a profile of three floats (top speed, end speed, acceleration), writes the new speed through the out pointer and returns the new value; callers pass a profile table, the current value, the target and the clock step

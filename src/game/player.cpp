@@ -110,6 +110,7 @@
 #include "functions/target_arc.h"
 #include "functions/trail_ribbon.h"
 #include "functions/turning_collider.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/clockwerk_boss.h"
 #include "functions/world_contacts.h"

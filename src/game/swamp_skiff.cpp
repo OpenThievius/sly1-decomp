@@ -42,6 +42,7 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 
 #include "list_iter.h"

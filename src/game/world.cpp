@@ -88,6 +88,7 @@
 #include "functions/game_progress.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "quadratic_curve.h"
 #include "path_race.h"

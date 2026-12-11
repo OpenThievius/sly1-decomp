@@ -46,6 +46,7 @@
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/font.h"

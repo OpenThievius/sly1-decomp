@@ -36,7 +36,7 @@
 #include "movie_player.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
-#include "functions/warp_menu.h"
+#include "functions/element_stack.h"
 #include "functions/world.h"
 
 // The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence, +0x324), stored

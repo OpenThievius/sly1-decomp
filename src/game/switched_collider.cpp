@@ -40,6 +40,7 @@
 #include "functions/placed_object.h"
 #include "functions/step_sequence.h"
 #include "functions/sound_system.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/effect.h"

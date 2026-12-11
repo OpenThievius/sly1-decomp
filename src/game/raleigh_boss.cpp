@@ -29,7 +29,7 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/raleigh_boss.h"
-#include "functions/warp_menu.h"
+#include "functions/element_stack.h"
 #include "math_constants.h"
 
 // Other files' data.

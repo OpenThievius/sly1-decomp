@@ -27,7 +27,7 @@
 #include "functions/sound_system.h"
 #include "functions/pickup.h"
 #include "functions/text_format.h"
-#include "functions/warp_menu.h"
+#include "functions/element_stack.h"
 #include "functions/world.h"
 #include "functions/font.h"
 

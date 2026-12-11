@@ -29,6 +29,7 @@
 #include "functions/packet_writer.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
 #include "gs_registers.h"

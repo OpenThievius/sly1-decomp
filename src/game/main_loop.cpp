@@ -52,6 +52,7 @@
 #include "word_copy.h"
 #include "list_iter.h"
 #include "vu0.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "ee_registers.h"
 #include "load_progress.h"

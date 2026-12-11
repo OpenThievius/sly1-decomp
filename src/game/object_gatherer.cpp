@@ -67,6 +67,7 @@
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
 #include "power_up.h"

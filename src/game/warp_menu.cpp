@@ -1,26 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E9088 to 0x1F2758 (its .rodata from 0x24E670, its .data from 0x275BC0, its
-// .bss from 0x6256E0): the element stack, the memory checksum and the world's update, the scalar
-// math helpers, Mz. Ruby's fight, the vector helpers, the packet writer's VIF codes, the value-list
-// object, the attached set, the patrol stops and their groups, the screen fade, and the warp page
-// (class 0x67) and the warp menu, with the static initializer that builds the menu's text style and
-// circle scales. Its end is an edge retail proves: its own _GLOBAL_$I$
-// (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor list g_constructorList). Its
-// .data ends with a build stamp no code reads; the C library's state record after it is
-// src/sdk/library_state.c's (that file says why). Its start is a choice: it is what is left of the
-// range 0x1E88D0 to 0x1F2758 after the cuts by role before it (raleigh_boss.cpp says why the range
-// is cut), and it could itself be several files. Its name is ours, after the warp menu, whose
-// static initializer ends it.
+// The file from 0x1EA408 to 0x1F2758 (its .rodata from 0x24E6D0, its .data from 0x275C40, its
+// .bss from 0x6256E0): the scalar math helpers, Mz. Ruby's fight, the vector helpers, the packet
+// writer's VIF codes, the value-list object, the attached set, the patrol stops and their groups,
+// the screen fade, and the warp page (class 0x67) and the warp menu, with the static initializer
+// that builds the menu's text style and circle scales. Its end is an edge retail proves: its own
+// _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor list
+// g_constructorList). Its .data ends with a build stamp no code reads; the C library's state record
+// after it is src/sdk/library_state.c's (that file says why). Its start is a choice: it is what is
+// left of the range 0x1E88D0 to 0x1F2758 after the cuts by role before it (raleigh_boss.cpp says
+// why the range is cut), and it could itself be several files. Its name is ours, after the warp
+// menu, whose static initializer ends it.
 #include "common.h"
 #include "world_load_request.h"
 #include "class_id.h"
-#include "crc32.h"
 #include "agent_state.h"
 #include "boss_stage.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "button_code.h"
-#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "list_iter.h"
 #include "fpu.h"
@@ -34,7 +31,6 @@
 #include "value_list_object.h"
 #include "patrol_stop.h"
 #include "attached_set.h"
-#include "sound_level.h"
 #include "screen_fade.h"
 #include "transform_object.h"
 #include "oscillator.h"
@@ -56,11 +52,9 @@
 #include "functions/camera.h"
 #include "functions/collider.h"
 #include "functions/colored_triangle_set.h"
-#include "functions/disc_access.h"
 #include "functions/display.h"
 #include "functions/effect_spawner.h"
 #include "functions/entry_queue.h"
-#include "functions/game_clock.h"
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -69,7 +63,6 @@
 #include "functions/screen_element_set.h"
 #include "functions/on_off_object.h"
 #include "functions/pad_input.h"
-#include "functions/pair_controller.h"
 #include "functions/path_follower.h"
 #include "functions/player.h"
 #include "functions/pose_source.h"
@@ -78,7 +71,6 @@
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/turning_collider.h"
-#include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
 #include "functions/agent.h"
 #include "functions/font.h"
@@ -90,6 +82,7 @@
 #include "functions/random.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "double_bits.h"
 #include "gs_registers.h"
@@ -128,24 +121,12 @@ struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 
 // The type HandleAttachedSetNotification calls an attached object's contact slot as.
 typedef void (*AttachNotifyFn)(void* self, void* arg);
-extern s32 g_binocucomScreenState;
-extern s32 g_pauseMenuMode;
-extern u32* g_memoryChecksumCursor;
-extern s32 g_memoryChecksumRemaining;
-extern u32 g_memoryChecksumValue;
-extern u8 g_memoryChecksumLength[];
-extern u32 g_crc32Table[];
 extern void* g_patrolStopGroupMethods[6];
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern u8 g_packetWriterVtable[];
 extern u8 g_mzRubySpareTimelineEntry[];
 extern s32 g_previousEpisodeIndex;
 extern f32 g_ringSevenPoints[14];
-
-// The background memory checksum (StepMemoryChecksum): each pass starts one word past 0x100000,
-// where the executable is loaded, and takes this many words a frame.
-#define MEMORY_CHECKSUM_START ((u32*)(CODE_START_ADDRESS + 4))
-#define MEMORY_CHECKSUM_WORDS_PER_FRAME 32
 
 // Defined after DrawMzRubyBossHurtRing, with the data that follows its static's guard
 // (D_00275DB4); declared here for the functions above that.
@@ -160,94 +141,7 @@ extern "C" f32 Arccosine(f32 x);
 extern "C" f32 Sine(f32 x);
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Tangent(f32 x);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void UpdateColliderBounds(Collider* self);
-
-// One byte of the memory checksum's CRC-32 through g_crc32Table.
-struct Crc32 {
-    static u32 Step(u32 h, u8 b) { return g_crc32Table[(h ^ b) & 0xFF] ^ (h >> 8); }
-};
-
-// An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as UpdateWorldStepLists walks them: the
-// slot at 0x7C of the first list's objects is called with the frame time.
-struct ListedObject;
-struct ListedObjectVt {
-    u8 pad0[0x7C];
-    void (*update)(ListedObject*, s32, f32);
-};
-struct ListedObject { ListedObjectVt* vtbl; };
-
-struct BeginNodeWalk {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        ListFrame* prev = g_activeListFrames;
-        g_activeListFrames = it;
-        it->prev = prev;
-    }
-};
-
-struct NextNode {
-    static ListedObject* Of(ListFrame* it)
-    {
-        ListedObject* obj = *(ListedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct EndNodeWalk {
-    static void Of(ListFrame* it) { g_activeListFrames = it->prev; }
-};
-
-struct BeginByteWalk {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
-
-struct NextByte {
-    static u8* Of(ListFrame* it)
-    {
-        u8* obj = *(u8**)it->link;
-        it->link = obj + it->offset;
-        return obj;
-    }
-};
-
-struct EndByteWalk {
-    static void Of(ListFrame* it)
-    {
-        g_activeListFrames = it->prev;
-    }
-};
-
-struct NextActor {
-    static UpdatedObject* Of(ListFrame* it)
-    {
-        UpdatedObject* obj = *(UpdatedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct BeginActorWalk {
-    static void Of(ListFrame* it, UpdatedObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
 
 // The ListFrame of StartAttachedSet's walk of its children, opened and closed by its lifetime.
 struct ChildWalkFrame {
@@ -312,17 +206,6 @@ struct BeginPageWalk {
     }
 };
 
-// The whole element stack (0x34 bytes, to D_00275BF4): its first word is padding, the rest are the
-// state, the elements, their count and the resume state that the readers name by field.
-ElementStack g_elementStack = {0};
-// Unread and unexplained: a zero word and a table, up to g_worldValueFallRamp, which nothing
-// reads either. The table is its own array: GCC puts an array of 8 bytes or more at a multiple
-// of 8, and the word starts 4 bytes after one.
-s32 D_00275BF4 = 0;
-s32 D_00275BF8[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
-RampProfile g_worldValueFallRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
-f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
-s32 g_memoryChecksumFailed = 0;
 // size: GetAimYawCurve/GetAimPitchCurve copy it as a 16-byte vector
 Quad16 g_zeroQuad = {0};
 f32 g_unitXQuad[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
@@ -348,545 +231,6 @@ TempoObjectRef g_mzRubyBossObjectRefs[9] = {
     { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }, { 0x52, 80.0f, 0 }, { 0x53, 80.0f, 0 },
     { 0x54, 80.0f, 0 }
 };
-
-// Initializes the global element stack that the pause and map screens push to and pop from.
-void InitGlobalElementStack(void)
-{
-    InitElementStack(&g_elementStack);
-}
-
-// Clears the saved and pending states, enters play and leaves the stack holding only its empty
-// base slot.
-void InitElementStack(ElementStack* self)
-{
-    self->resumeState = ELEMENT_STACK_NO_RESUME;
-    self->state = -1;
-    SetElementStackState(self, ELEMENT_STACK_PLAY);
-    self->items[0] = 0;
-    self->count = 1;
-}
-
-// Enters play, which resumes the saved state when there is one.
-void ResumeElementStackState(void* self)
-{
-    SetElementStackState((ElementStack*)self, ELEMENT_STACK_PLAY);
-}
-
-// Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit
-// 4 lets the menus have it) and reacts by its state, then hands the pad to the top element. On the
-// title screen Start resumes the newest save (or starts a new game) and Select opens the options;
-// in play Start (or a pulled-out pad) pauses and Select opens the map. The pause eases the game
-// clock down and back up; a paused state with nothing left on the stack resumes play.
-void UpdateElementStack(ElementStack* self)
-{
-    f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
-    s32 nextState = self->state;
-    PadRecord* pad;
-    s32 resumeWhenEmpty;
-    if (g_padRouting & PAD_ROUTING_SCREENS) {
-        pad = &g_padRecord;
-    } else {
-        pad = &g_blankPadRecord;
-    }
-    resumeWhenEmpty = 0;
-    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
-        if (0.1f < g_gameClock.time) {
-            ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-        }
-    }
-    switch (self->state) {
-    // Once the memory card dialog comes up, the active level exit finishes.
-    case ELEMENT_STACK_MEMORY_CARD: {
-        s32 cardDialogShown = 0;
-        if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
-            s32 cardDisplay = g_memoryCard.displayMode;
-            if (cardDisplay == 2 || (cardDisplay == 1 && g_memoryCard.state == 5)) {
-                cardDialogShown = 1;
-            }
-        }
-        if (cardDialogShown) {
-            StartLevelExitFinish((LevelExit*)FindActiveLevelExit());
-        }
-        break;
-    }
-    // The title screen: Start resumes the newest save (or a new game), Select opens the options.
-    case ELEMENT_STACK_TITLE: {
-        u32 pressed = pad->flags;
-        if (pressed & PAD_BUTTON_START) {
-            s32 newestSlots;
-            ClearPadPressedBits(pad, PAD_BUTTON_START);
-            newestSlots = g_memoryCard.newestSlotBits;
-            g_memoryCard.saveSlotBits = newestSlots;
-            if (newestSlots) {
-                ApplyMemoryCardImage(&g_memoryCard);
-            } else {
-                ResetGameProgress(g_saveData);
-            }
-            ResumeAtSavedLevel();
-            nextState = self->state;
-        } else if (pressed & PAD_BUTTON_SELECT) {
-            ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
-            nextState = self->state;
-        }
-        break;
-    }
-    // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
-    // once there is one.
-    case ELEMENT_STACK_PLAY: {
-        if (g_padSelectFlags & PAD_SELECT_SCENE) break;
-        if (g_screenFade.mode) break;
-        {
-            u32 pressed = pad->flags;
-            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_START);
-            } else if ((pressed = pad->flags) & PAD_BUTTON_SELECT) {
-                WarpPageList* map = &g_mapScreenList;
-                WarpPage* page = map->current;
-                if (page == 0) break;
-                if (page->mode) break;
-                PushStackElement(self, map);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            }
-        }
-        break;
-    }
-    // The game slows to a stop over 0.2 seconds, then stays paused.
-    case ELEMENT_STACK_PAUSING:
-        if (sinceStateSet <= 0.2f) {
-            ApplyStackTimeScale(self, (0.2f - sinceStateSet) * 5.0f);
-        } else {
-            nextState = ELEMENT_STACK_PAUSED;
-        }
-        break;
-    // The game speeds back up over 0.5 seconds after the pause menu closes.
-    case ELEMENT_STACK_UNPAUSING:
-        if (sinceStateSet <= 0.5f) {
-            ApplyStackTimeScale(self, sinceStateSet + sinceStateSet);
-        } else {
-            nextState = ELEMENT_STACK_PLAY;
-        }
-        break;
-    // Play resumes once every element is off the stack.
-    case ELEMENT_STACK_HIDEOUT:
-    case ELEMENT_STACK_PAUSED:
-    case ELEMENT_STACK_WARP_MENU:
-        resumeWhenEmpty = 1;
-        break;
-    case ELEMENT_STACK_SCREEN_FADE:
-    default:
-        break;
-    }
-    SetElementStackState(self, nextState);
-    {
-        ScreenElement* top = self->items[self->count - 1];
-        if (top) {
-            if (top->vt->handlePad) {
-                top->vt->handlePad(top, pad);
-            }
-        } else if (resumeWhenEmpty) {
-            SetElementStackState(self, ELEMENT_STACK_PLAY);
-        }
-    }
-    StepDiscSectorCheck();
-    UpdateScreenElements();
-}
-
-// Pushes a screen element onto the element stack: the stream voice pauses when the first element
-// goes on above the base slot, the old top hears it is no longer on top and the new one that it is,
-// then the new one runs its pushed slot.
-void PushStackElement(ElementStack* self, ScreenElement* element)
-{
-    if (IsStreamVoiceLocked() && self->count == 1) {
-        PauseStreamVoice();
-    }
-    if (self->count >= 2) {
-        ScreenElement* oldTop = self->items[self->count - 1];
-        if (oldTop->vt->setTopOfStack) {
-            oldTop->vt->setTopOfStack(oldTop, 0);
-        }
-    }
-    if (element->vt->setTopOfStack) {
-        element->vt->setTopOfStack(element, 1);
-    }
-    s32 index = self->count;
-    self->items[index] = element;
-    self->count = index + 1;
-    if (element->vt->pushed) {
-        element->vt->pushed(element);
-    }
-}
-
-// Pops the top screen element off the stack: it hears it is no longer on top and runs its popped
-// slot, the element below hears it is on top again, and the stream voice resumes once only the base
-// slot is left.
-void PopStackElement(ElementStack* self)
-{
-    ScreenElement* popped = self->items[--self->count];
-    if (popped->vt->setTopOfStack) popped->vt->setTopOfStack(popped, 0);
-    if (popped->vt->popped) popped->vt->popped(popped);
-    if (self->count >= 2) {
-        ScreenElement* newTop = self->items[self->count - 1];
-        if (newTop->vt->setTopOfStack) newTop->vt->setTopOfStack(newTop, 1);
-    }
-    if (IsStreamVoiceLocked()) {
-        if (self->count == 1) ResumeStreamVoice();
-    }
-}
-
-// Draws the screen elements; the main loop calls it once a frame after the world draw.
-void DrawAllScreenElements(ElementStack* stack)
-{
-    DrawScreenElements();
-}
-
-// Lets each shown screen element queue its draw (slot 10); the main loop calls it before the world
-// is drawn.
-void QueueScreenElementDraws(ElementStack* stack)
-{
-    QueueEachScreenElementDraw();
-}
-
-// Pops every element above the base slot, forgets the resume state, puts the pad's pattern player
-// in its state 3 and resets the screen elements.
-void ResetElementStack(ElementStack* self)
-{
-    while (self->count >= 2) {
-        PopStackElement(self);
-    }
-    s32 baseCount = 1;
-    self->resumeState = ELEMENT_STACK_NO_RESUME;
-    PadRecord* pad = &g_padRecord;
-    self->count = baseCount;
-    self->items[0] = 0;
-    SetPadPatternState(pad->patternPlayer, 3);
-    ResetScreenElements();
-}
-
-// Switches the stack's state (play stands for the resume state when one is set). Leaving the title
-// screen hides its title and prompt and gives the pad select flag back. Entering a state sets the
-// game clock's scale (stopped while paused or in the warp menu, else normal) and does the state's
-// set-up: the memory card display and a clear fade, the title screen's title, prompt and select
-// flag, a fresh sound level for play, the counter captions hidden for a level fade.
-void SetElementStackState(ElementStack* self, s32 state)
-{
-    if (state == ELEMENT_STACK_PLAY) {
-        s32 resume = self->resumeState;
-        if (resume != ELEMENT_STACK_NO_RESUME) state = resume;
-    }
-    if (self->state != state) {
-        if (self->state != ELEMENT_STACK_MEMORY_CARD) {
-            if (self->state == ELEMENT_STACK_TITLE) {
-                g_titleElement.vt->hide(&g_titleElement);
-                g_promptElement.vt->hide(&g_promptElement);
-                ReleasePadSelectFlag(g_currentWorld);
-            }
-        }
-        self->state = state;
-        self->stateTime = g_gameClock.elapsed;
-        switch (state) {
-        case ELEMENT_STACK_MEMORY_CARD:
-            if (g_memoryCard.displayMode == 0) SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_IDLE);
-            ApplyStackTimeScale(self, 1.0f);
-            break;
-        case ELEMENT_STACK_TITLE:
-            ApplyStackTimeScale(self, 1.0f);
-            g_titleElement.vt->show(&g_titleElement);
-            g_promptElement.vt->show(&g_promptElement);
-            AcquirePadSelectFlag(g_currentWorld);
-            InitPadPatternSetting();
-            break;
-        case ELEMENT_STACK_HIDEOUT:
-            ApplyStackTimeScale(self, 1.0f);
-            break;
-        case ELEMENT_STACK_PLAY:
-            ApplyStackTimeScale(self, 1.0f);
-            g_previousSoundLevel = -100;    // none
-            break;
-        case ELEMENT_STACK_PAUSED:
-        case ELEMENT_STACK_WARP_MENU:
-            ApplyStackTimeScale(self, 0.0f);
-            break;
-        case ELEMENT_STACK_SCREEN_FADE:
-            g_livesCaption.vt->hide(&g_livesCaption);
-            g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
-            g_keyCountCaption.vt->hide(&g_keyCountCaption);
-            g_coinCountCaption.vt->hide(&g_coinCountCaption);
-            break;
-        }
-    }
-}
-
-// Scales the game clock and, while game time runs, the volume of channel 4's two factors with it,
-// but only down to 60% (the volume is the scale lifted 0.6 of the way to 1), so that sound dims as
-// the game slows to a pause.
-void ApplyStackTimeScale(ElementStack* self, f32 scale)
-{
-    if (0.0f < g_gameClock.time) {
-        float volume = (1.0f - scale) * 0.6f + scale;
-        SetVolumeChannelFactor(4, 1, volume);
-        SetVolumeChannelFactor(4, 0, volume);
-    }
-    SetGameClockScale(scale);
-}
-
-// True when nothing is covering the game: no screen fade, no pad-select hold, no pause menu page,
-// the map list closed and idle, and the Binocucom screen in neither state 1, 2 nor 4 (its view, a
-// conversation in it, or a cutscene caption; g_binocucomScreenState).
-s32 AreMenusAndFadeClear(void)
-{
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld) != 0
-        || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != 0)
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0
-        || g_binocucomScreenState == 2 || g_binocucomScreenState == 1 || g_binocucomScreenState == 4) {
-        return 0;
-    }
-    return 1;
-}
-
-// True when no screen fade is on and neither the pause menu nor the map list is open or in a mode.
-s32 AreMenusClosed(void)
-{
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != 0
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0) {
-        return 0;
-    }
-    return 1;
-}
-
-// True when the portrait arc may be drawn: no screen fade, the pause menu and map list closed and
-// idle, and the Binocucom screen in neither state 1 (its view) nor 4 (a cutscene caption).
-s32 IsArcDrawAllowed(void)
-{
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != 0
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0
-        || g_binocucomScreenState == 4 || g_binocucomScreenState == 1) {
-        return 0;
-    }
-    return 1;
-}
-
-// The same test as AreMenusClosed, a separate copy used beside the arc functions.
-s32 AreArcMenusClosed(void)
-{
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != 0
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0) {
-        return 0;
-    }
-    return 1;
-}
-
-// Once a frame (from UpdateWorldDeltaLists): a little more of a background CRC-32 check of the
-// game's code in main memory. Each pass starts at MEMORY_CHECKSUM_START (unless an earlier pass has
-// failed) and covers g_memoryChecksumLength bytes, MEMORY_CHECKSUM_WORDS_PER_FRAME words a frame; a
-// pass that ends with a non-zero CRC marks the check failed [inference: the image carries the
-// value that brings an untouched CRC to 0].
-void StepMemoryChecksum(void)
-{
-    if (g_memoryChecksumFailed == 0) {
-        if (g_memoryChecksumRemaining == 0) {
-            g_memoryChecksumCursor = MEMORY_CHECKSUM_START;
-            g_memoryChecksumRemaining = (s32)g_memoryChecksumLength;   // a linker symbol whose address is the byte count
-            g_memoryChecksumValue = CRC32_INITIAL;
-        }
-    }
-    if (g_memoryChecksumRemaining == 0) {
-        return;
-    }
-    u32* cursor = g_memoryChecksumCursor;
-    s32 bytesLeft = g_memoryChecksumRemaining;
-    u32 crc = g_memoryChecksumValue;
-    // Fold this frame's words into the running CRC, low byte first.
-    for (s32 i = 0; i < MEMORY_CHECKSUM_WORDS_PER_FRAME && bytesLeft > 0; i++) {
-        u32 word = *cursor;
-        bytesLeft -= 4;
-        cursor++;
-        crc = Crc32::Step(crc, word);
-        crc = Crc32::Step(crc, word >> 8);
-        crc = Crc32::Step(crc, word >> 16);
-        crc = Crc32::Step(crc, word >> 24);
-    }
-    g_memoryChecksumCursor = cursor;
-    g_memoryChecksumValue = crc;
-    g_memoryChecksumRemaining = bytesLeft;
-    if (bytesLeft == 0 && crc != 0) {
-        g_memoryChecksumFailed = 1;
-    }
-}
-
-// The world update's frame-time half (UpdateWorld, when the frame has time): the memory checksum
-// step, the controlled object's control slot (with the real pad when routing bit 2 gives it the
-// pad), the world's object lists, then the object trees, animation players and level ramps that
-// run on frame time, then the delayed messages, the sound emitters and the queued calls.
-void UpdateWorldDeltaLists(World* self, f32 dt)
-{
-    StepMemoryChecksum();
-    SwitchedCollider* controlled = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (controlled != 0) {
-        const SwitchedColliderDescriptor* desc = controlled->desc05();
-        if (desc->control != 0) {
-            PadRecord* pad;
-            if (g_padRouting & PAD_ROUTING_PLAYER)
-                pad = &g_padRecord;
-            else
-                pad = &g_blankPadRecord;
-            desc->control(controlled, dt, pad);
-        }
-    }
-    UpdateWorldObjectLists(self);
-    {
-        ListFrame walk;
-        BeginByteWalk::Of(&walk, (ObjectList*)&self->pendingStarts);
-        for (u8* tree = NextByte::Of(&walk); tree != 0; tree = NextByte::Of(&walk)) {
-            UpdateObjectTree(tree, dt);
-        }
-        EndByteWalk::Of(&walk);
-    }
-    {
-        ListFrame walk;
-        BeginByteWalk::Of(&walk, &self->animationPlayers);
-        for (u8* player = NextByte::Of(&walk); player != 0; player = NextByte::Of(&walk)) {
-            UpdateAnimationPlayer((AnimationPlayer*)player, dt);
-        }
-        EndByteWalk::Of(&walk);
-    }
-    {
-        ListFrame walk;
-        BeginByteWalk::Of(&walk, &self->worldClockNodes);
-        for (u8* node = NextByte::Of(&walk); node != 0; node = NextByte::Of(&walk)) {
-            StepObjectLevelRamp((WorldObjectNode*)node, dt);
-        }
-        EndByteWalk::Of(&walk);
-    }
-    DispatchDelayedMessages(self);
-    UpdateSoundEmitters();
-    RunQueuedCalls(self);
-}
-
-// Once a frame, after UpdateWorldDeltaLists: every part of every updated object saves its position
-// as its previous one (descriptor slot 17), except a part whose swept contact hit last frame
-// (collider flag bit 53, set by the contact sweep), which keeps the position it was swept from;
-// the bit is cleared either way.
-void UpdateUnflaggedParts(World* self)
-{
-    ListFrame unused;
-    Collider* object = (Collider*)self->updatedObjects.head;
-    if (object != 0) {
-        do {
-            Collider* part = (Collider*)object->parts.head;
-            if (part != 0) {
-                do {
-                    if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
-                        ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
-                    }
-                    part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
-                    part = (Collider*)part->partLink.next;
-                } while (part != 0);
-            }
-            object = (Collider*)object->updatedLink.next;
-        } while (object != 0);
-    }
-}
-
-// The world update's step-clock half (UpdateWorld, first; nothing when the step is 0): the object
-// trees, animation players and level ramps that run on the step clock, then each stepped root
-// object's update slot, then the queued calls.
-void UpdateWorldStepLists(World* self, f32 dt)
-{
-    if (dt == 0.0f) return;
-    ListFrame walk;
-    BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateObjectTree(obj, dt);
-    EndNodeWalk::Of(&walk);
-    BeginNodeWalk::Of(&walk, &self->listedAnimationPlayers);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateAnimationPlayer((AnimationPlayer*)obj, dt);
-    EndNodeWalk::Of(&walk);
-    BeginNodeWalk::Of(&walk, &self->stepClockNodes);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) StepObjectLevelRamp((WorldObjectNode*)obj, dt);
-    EndNodeWalk::Of(&walk);
-    BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) obj->vtbl->update(obj, 0, dt);
-    EndNodeWalk::Of(&walk);
-    RunQueuedCalls(self);
-}
-
-// Once a frame (UpdateWorld, on the step clock): eases the world's value toward its target, with
-// the falling ramp profile on the way down and the rising one on the way up.
-void StepWorldValueTowardTarget(World* self, f32 dt)
-{
-    f32 value = self->value;
-    f32 target = self->valueTarget;
-    if (target < value) {
-        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueFallRamp, 0);
-    } else if (value < target) {
-        self->value = ApproachValueWithRamp(value, target, dt, (RampProfile*)g_worldValueRiseRamp, 0);
-    }
-}
-
-// Once a frame, from the main loop: the world's update. The step-clock lists run first; then, when
-// the frame has time, the frame-time lists, the parts' previous positions, the first contact pass
-// and collider groups, each object's update and the second contact pass, the at-rest count of the
-// pending object trees, each object's post-update, the delayed script calls, queued calls and
-// animators. Every frame, paused or not, the active follower hears of it, the ended animation
-// players are released, the camera updates and the world's value eases toward its target.
-void UpdateWorld(World* self, f32 dt)
-{
-    ListFrame walk;
-    UpdateWorldStepLists(self, g_gameClock.step);
-    if (g_gameClock.dt != 0.0f) {
-        UpdateWorldDeltaLists(self, g_gameClock.dt);
-        UpdateUnflaggedParts(self);
-        UpdateWorldContacts(self, 0);
-        ProcessColliderGroups(self, 1, g_gameClock.dt);
-        // Each object's update, then the contacts it causes.
-        BeginActorWalk::Of(&walk, &self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
-            if (obj->vtable->update != 0) {
-                obj->vtable->update(obj, g_gameClock.dt);
-            }
-        }
-        g_activeListFrames = walk.prev;
-        UpdateWorldContacts(self, 1);
-        ProcessColliderGroups(self, 6, g_gameClock.dt);
-        // Count up to two frames that each pending object tree spends at rest; motion resets it.
-        BeginActorWalk::Of(&walk, &self->pendingStarts);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
-            if (obj->tries < 2) {
-                if (IsObjectTreeAtRest(obj) != 0) {
-                    obj->tries++;
-                } else {
-                    ClearRootTries((PlacedObject*)obj);
-                }
-            }
-        }
-        g_activeListFrames = walk.prev;
-        // Each object's post-update, and its touching parts when it tracks them (top flag bit).
-        BeginActorWalk::Of(&walk, &self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
-            obj->vtable->post(obj);
-            if (obj->flags & COLLIDER_FLAG_TRACKS_TOUCHING) {
-                UpdateTouchingParts((Collider*)obj);
-            }
-        }
-        g_activeListFrames = walk.prev;
-        RunDueDelayedScriptCalls(self, g_gameClock.dt);
-        RunQueuedCalls(self);
-        StepAnimators(g_gameClock.dt);
-    }
-    NotifyWorldActiveFollower(self);
-    // Release the animation players that ended this frame.
-    BeginActorWalk::Of(&walk, &self->endedAnimationPlayers);
-    for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
-        ReleaseWorldListEntry(obj);
-    }
-    g_activeListFrames = walk.prev;
-    UpdateCamera(g_camera, 1, g_gameClock.dt);
-    StepWorldValueTowardTarget(self, g_gameClock.step);
-}
 
 // Brings an angle into -pi..pi (unchanged when already inside).
 f32 WrapAngle(f32 angle)

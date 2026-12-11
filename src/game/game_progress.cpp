@@ -61,6 +61,7 @@
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
+#include "functions/element_stack.h"
 #include "functions/warp_menu.h"
 #include "placed_model_parts.h"
 #include "gs_registers.h"

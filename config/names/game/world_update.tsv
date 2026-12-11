@@ -1,0 +1,7 @@
+symbol	name	evidence
+func_001E9B30	StepMemoryChecksum	runs a table-driven CRC (table D_002476A0) over up to 32 words of memory per call, starting at 0x100004, keeping pointer, remaining count and running value in globals, and sets D_00275C34 once the count reaches 0 with a nonzero value
+func_001E9C78	UpdateWorldDeltaLists	runs StepMemoryChecksum, calls slot 77 of the object func_001925F0 returns with the pad record, then runs func_00124EE8, func_0012EBD8 and func_00159AD0 over the lists at +0x60, +0x1B64 and +0x1C24 with the delta; UpdateWorld calls it with the clock delta
+func_001E9E30	UpdateUnflaggedParts	for each object of list +0x6C and each part of its list, calls slot 17 of the part unless bit 53 of its flags is set, then clears that bit
+func_001E9EE8	UpdateWorldStepLists	returns on a zero step, else runs func_00124EE8, func_0012EBD8 and func_00159AD0 over three of the world's lists and slot 31 of each object of list +0x78, then func_001DBE48; UpdateWorld calls it with the clock step
+func_001EA0A8	StepWorldValueTowardTarget	moves the world's f234C toward f2350 with ApproachValueWithRamp, using the profile D_00275C18 when it is above the target and D_00275C28 when below
+func_001EA118	UpdateWorld	slot 17 (update) of class 0x6C: runs the step lists with the clock's step, and when the clock's delta is nonzero the delta lists, the update and post slots of the list at +0x6C, the retry loop over list +0x60 and the animator step; then updates list +0x1B7C and StepWorldValueTowardTarget
