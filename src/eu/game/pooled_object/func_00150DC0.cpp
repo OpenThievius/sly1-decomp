@@ -12,7 +12,7 @@ void SetBinocucomSubject(PalBinocucomScreen* a, BaseObject* b);
 #define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
 
 // Starts one step of a step sequence; see the US definition for what each step type does.
-void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
+void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
 {
     IdLinkedObject* speaker;
     IdLinkedObject* partner;
@@ -145,11 +145,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
-    case STEP_SHOW_COUNTER:
-        ShowCountedScreenElement(self->world);
+    case STEP_SHOW_LETTERBOX:
+        ShowLetterbox(self->world);
         break;
-    case STEP_HIDE_COUNTER:
-        HideCountedScreenElement(self->world);
+    case STEP_HIDE_LETTERBOX:
+        HideLetterbox(self->world);
         break;
     case STEP_MOVIE:
         QueueMovie(&g_moviePlayer, msg->arg1.p);

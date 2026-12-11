@@ -29,7 +29,7 @@ void ResetWorldSubsystems(s32 world)
         g_stepScale = 1.0f;
         ((PackedWord*)&coinCaption->onDone)->v = 0;
         ((PackedWord*)&timer->onWarn)->v = 0;
-        g_controlBlockingElementCount = 0;
+        g_waitingSequenceCount = 0;
         coinCaption->doneArg = 0;
         timer->onEnd = 0;
     }

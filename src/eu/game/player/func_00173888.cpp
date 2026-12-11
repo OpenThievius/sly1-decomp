@@ -19,9 +19,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         ReleaseAnimationDrivenAttachments(self);
     }
     PadRecord blank;
-    // Control blocked (an element holds it, or an activation is queued): cancel the states that
-    // need the pad and read a cleared pad record instead.
-    if (g_controlBlockingElementCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
+    // Control blocked (a triggered sequence waits to show, or an activation is queued): cancel the
+    // states that need the pad and read a cleared pad record instead.
+    if (g_waitingSequenceCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
             if (self->pendingCaption == 0) {
@@ -86,7 +86,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     }
     // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
     // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
-    s32 skipStep = 0;
+    s32 toggleBinocucom = 0;
     s32 noFloor = 0;
     s32 moving;
     s32 falling = 0;
@@ -169,28 +169,29 @@ held:
         divePressed = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
+    // The skip, the replay and the Binocucom toggle on L1/R1; see the US definition.
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
-        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence;
-        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
+        if (seq != 0 && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
-                skipStep = 1;
+                toggleBinocucom = 1;
             }
             SkipRemainingSteps((StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence);
             ClearPadPressedBits(routedPad, PAD_BUTTON_L1 | PAD_BUTTON_R1);
-        } else if (self->f2BD4 != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
+        } else if (self->binocucomBlocked != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
                     self->pendingCaption = 0;
-                    skipStep = 1;
+                    toggleBinocucom = 1;
                 }
             } else if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
-                if ((pad->flags & PAD_BUTTON_L1) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
-                    SetStepSequenceState(g_playerStepSequence, 1);
-                } else if (self->f2BD4 == 0) {
+                if ((pad->flags & PAD_BUTTON_L1) && g_replayPromptSequence != 0 && (self->binocucomBlocked == 0 || g_replayPromptSequence->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
+                    SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
+                } else if (self->binocucomBlocked == 0) {
                     self->pendingCaption = 0;
-                    skipStep = 1;
+                    toggleBinocucom = 1;
                 }
             }
         }
@@ -248,7 +249,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -287,7 +288,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -320,7 +321,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -423,7 +424,7 @@ held:
             break;
         // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
         case PLAYER_STATE_BINOCUCOM:
-            if (skipStep) {
+            if (toggleBinocucom) {
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                     sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     PopStackElement(&g_elementStack);
@@ -466,7 +467,7 @@ held:
             break;
         }
         SetPlayerState(self, state, sub);
-        skipStep = 0;
+        toggleBinocucom = 0;
         jump = 0;
         falling = 0;
     }

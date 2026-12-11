@@ -207,7 +207,9 @@ struct PlayerNoticePlayer {
 struct PushRecord { u8 pad00[0x30]; f32 heading; s32 weight; };
 
 // The objects the player is told about (GetPlayerInteractFlags, ReceivePlayerNode and the two
-// activation queues): each reads only the word at 0x2D0, a mode (1 and 2 are captions).
+// activation queues): each reads only the word at 0x2D0. GetPlayerInteractFlags and
+// ReceivePlayerNode read it as a step sequence's mode (SEQUENCE_MODE_); the two activation queues
+// as a pickup's state (PickupState, 0 = not started; RunPlayerQueuedActivations).
 struct InteractTarget {
     u8 pad0[0x2D0];
     s32 mode;               // 0x2D0
@@ -219,7 +221,7 @@ extern u8 g_childSumPoseSourceMethods[];
 extern u8 g_snapshotPoseSourceMethods[];
 extern f32 g_contactSideSigns[];
 extern s32 g_selectedPowerUp;
-extern s32 g_controlBlockingElementCount;
+extern s32 g_waitingSequenceCount;
 extern s32 g_screenFadeMode;
 extern f32 g_phaseTimeOffset;
 extern f32 g_pathFinishMargin;
@@ -2395,9 +2397,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         ReleaseAnimationDrivenAttachments(self);
     }
     PadRecord blank;
-    // Control blocked (an element holds it, or an activation is queued): cancel the states that
-    // need the pad and read a cleared pad record instead.
-    if (g_controlBlockingElementCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
+    // Control blocked (a triggered sequence waits to show, or an activation is queued): cancel the
+    // states that need the pad and read a cleared pad record instead.
+    if (g_waitingSequenceCount > 0 || self->walkerActivation != 0 || self->firstActivation != 0 || self->secondActivation != 0) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
             if (self->pendingCaption == 0) {
@@ -2463,7 +2465,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     }
     // Decide whether X (0x40) jumps from here: a floor just below, a hang, a swing or a context
     // move allow it; a press that cannot jump yet is remembered for 0.1 s (jump buffering).
-    s32 skipStep = 0;
+    s32 toggleBinocucom = 0;
     s32 noFloor = 0;
     s32 moving;
     s32 falling = 0;
@@ -2547,30 +2549,32 @@ held:
         divePressed = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
-    // L1/R1 (0xC) skips the current caption, opens the pending step sequence, or asks to
-    // close the Binocucom.
+    // L1/R1 (0xC) skips the running sequence the Binocucom screen shows (once played and not
+    // blocked), otherwise L1 starts the sequence the replay prompt offers, or L1/R1 raises or
+    // lowers the Binocucom; with binocucomBlocked the Binocucom is lowered and only a framed
+    // caption may be replayed.
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
-        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = g_binocucomScreen.sequence;
-        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
+        if (seq != 0 && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
-                skipStep = 1;
+                toggleBinocucom = 1;
             }
             SkipRemainingSteps(g_binocucomScreen.sequence);
             ClearPadPressedBits(routedPad, PAD_BUTTON_L1 | PAD_BUTTON_R1);
-        } else if (self->f2BD4 != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
+        } else if (self->binocucomBlocked != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 if (g_binocucomScreen.sequence == 0) {
                     self->pendingCaption = 0;
-                    skipStep = 1;
+                    toggleBinocucom = 1;
                 }
             } else if (g_binocucomScreen.sequence == 0) {
-                if ((pad->flags & PAD_BUTTON_L1) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
-                    SetStepSequenceState(g_playerStepSequence, 1);
-                } else if (self->f2BD4 == 0) {
+                if ((pad->flags & PAD_BUTTON_L1) && g_replayPromptSequence != 0 && (self->binocucomBlocked == 0 || g_replayPromptSequence->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
+                    SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
+                } else if (self->binocucomBlocked == 0) {
                     self->pendingCaption = 0;
-                    skipStep = 1;
+                    toggleBinocucom = 1;
                 }
             }
         }
@@ -2627,7 +2631,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -2666,7 +2670,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -2699,7 +2703,7 @@ held:
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
-            if (skipStep) {
+            if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
                 sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
@@ -2802,7 +2806,7 @@ held:
             break;
         // Binocucom: look once raised, lower when the caption ends or is skipped, then stand.
         case PLAYER_STATE_BINOCUCOM:
-            if (skipStep) {
+            if (toggleBinocucom) {
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                     sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     PopStackElement(&g_elementStack);
@@ -2845,7 +2849,7 @@ held:
             break;
         }
         SetPlayerState(self, state, sub);
-        skipStep = 0;
+        toggleBinocucom = 0;
         jump = 0;
         falling = 0;
     }
@@ -4840,9 +4844,10 @@ void StartPlayerEffect(Player* self, s32 mode, PlacedObject* other)
     }
 }
 
-// Says what the player can do with an interact target, by state: out[0] (can start it) and out[1]
-// (can take it), mostly depending on the target's mode being 1. Nothing can be started while the
-// element stack is not in its playing state (3, the state the pause menu resumes to).
+// What the player allows a step sequence (UpdateStepSequence) by his state: out[0] (its replay may
+// be offered) and out[1] (it may start). On the ground any may; in the air, hurt or busy mostly a
+// framed caption only; scripted (a cutscene's Sly) every one may start; in the Binocucom only the
+// conversation he raised it for. No replay is offered while the element stack does not play.
 void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
 {
     s32 flag;
@@ -4860,12 +4865,12 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
         out[0] = 1;
-        out[1] = other->mode == 1;
+        out[1] = other->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SWING:
     case PLAYER_STATE_CONTEXT:
     case PLAYER_STATE_CLIMB:
-        flag = other->mode == 1;
+        flag = other->mode == SEQUENCE_MODE_FRAMED_CAPTION;
     both:
         out[0] = flag;
         out[1] = flag;
@@ -4877,7 +4882,7 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_KEY_SCENE:
         out[0] = 0;
-        out[1] = other->mode == 1;
+        out[1] = other->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SCRIPTED:
         out[0] = 0;
@@ -4888,12 +4893,14 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
         out[0] = 0;
 }
 
-// For an interact target of mode 1 or 2 shows it in the Binocucom screen. Otherwise, unless
-// already looking through the Binocucom, requests raising it with the target as its caption; the
-// request is carried out by ApplyPendingPlayerStateRequest (pending flag 1, a state change).
+// The player's receiveNode (ShowStepSequenceText): a framed caption or a cutscene goes straight
+// into the Binocucom screen, pushed at once. A conversation is shown through the Binocucom: unless
+// already looking through it, Sly is asked to raise it with the sequence as its caption (pushed in
+// PLAYER_SUBSTATE_BINOCUCOM_LOOK); the request is carried out by ApplyPendingPlayerStateRequest
+// (pending flag 1, a state change).
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
-    if (node->mode == 1 || node->mode == 2) {
+    if (node->mode == SEQUENCE_MODE_FRAMED_CAPTION || node->mode == SEQUENCE_MODE_CUTSCENE) {
         g_binocucomScreen.sequence = (StepSequence*)node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
@@ -4998,8 +5005,8 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
     }
 }
 
-// Remembers an interact target of mode 0 as the first pending activation (not during the key
-// scene); RunPlayerQueuedActivations starts it.
+// Remembers a pickup not yet started (its state at 0x2D0 is 0) as the first pending activation
+// (not during the key scene); RunPlayerQueuedActivations starts it.
 void QueuePlayerFirstActivation(Player* self, InteractTarget* target)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {
@@ -5007,8 +5014,8 @@ void QueuePlayerFirstActivation(Player* self, InteractTarget* target)
     }
 }
 
-// Remembers an interact target of mode 0 as the second pending activation (not during the key
-// scene); RunPlayerQueuedActivations starts it when there is no first one.
+// Remembers a pickup not yet started (its state 0) as the second pending activation (not during
+// the key scene); RunPlayerQueuedActivations starts it when there is no first one.
 void QueuePlayerSecondActivation(Player* self, InteractTarget* target)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {

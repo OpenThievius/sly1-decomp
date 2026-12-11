@@ -214,7 +214,7 @@ void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
 void SetLuckyCharms(s32 value);
 s32 HasLuckyCharm();
-void* GetIndexedTargetSlot(void* self, s32 index);
+void* GetSequencePlayedSlot(void* self, s32 index);
 void ClearTwoWords(void* p);
 void ResetCounter(Counter* c);
 s32 IncrementCounter(Counter* c);
@@ -1121,18 +1121,18 @@ s32 HasLuckyCharm()
 
 LINKER_REMNANT(func_00160C90);
 
-// The script-visible ids GetIndexedTargetSlot maps onto a table of 12 words, and where that table
-// sits in the object.
-#define TARGET_SLOT_FIRST_ID 0x33B
-#define TARGET_SLOT_COUNT 12
-#define TARGET_SLOT_TABLE_OFFSET 0x14
+// The step sequences whose played flag the level record keeps (ids 0x33B to 0x346, the sequences'
+// object ids), and where that table of 12 words sits in the record (LevelRecord, from +0x14).
+#define PLAYED_FLAG_FIRST_ID 0x33B
+#define PLAYED_FLAG_COUNT 12
+#define PLAYED_FLAG_TABLE_OFFSET 0x14
 
-// Gives the address of the word for id (0x33B to 0x346) in the object's table of 12 words, or 0
-// outside it.
-void* GetIndexedTargetSlot(void* self, s32 id)
+// Gives the address of the played flag of the step sequence with id (0x33B to 0x346) in a level
+// record, or 0 outside that range (the sequence then keeps its own word, StartStepSequence).
+void* GetSequencePlayedSlot(void* self, s32 id)
 {
-    if ((u32)(id - TARGET_SLOT_FIRST_ID) >= TARGET_SLOT_COUNT) return 0;
-    return &((s32*)((u8*)self + TARGET_SLOT_TABLE_OFFSET))[id - TARGET_SLOT_FIRST_ID];
+    if ((u32)(id - PLAYED_FLAG_FIRST_ID) >= PLAYED_FLAG_COUNT) return 0;
+    return &((s32*)((u8*)self + PLAYED_FLAG_TABLE_OFFSET))[id - PLAYED_FLAG_FIRST_ID];
 }
 
 // Zeroes 8 bytes.

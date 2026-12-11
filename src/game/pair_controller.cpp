@@ -135,7 +135,6 @@ enum PairControllerState {
 #define PAIR_SEQUENCE_INTRO 0x33B
 #define PAIR_SEQUENCE_SUCCESS 0x33D
 #define PAIR_SEQUENCE_FAILURE 0x33E
-#define STEP_SEQUENCE_PLAYING 3   // StepSequence::state while it plays
 
 // The paired object's states (PairedObject::state): ChoosePairedObjectState picks them,
 // SetPairedState enters them. A paired object leaves its attachment, finds a partner (a hit
@@ -930,7 +929,7 @@ void UpdatePairController(PairController* self, f32 dt)
         if (creator) {
             if (creator->state == CREATOR_WAITING) {
                 StepSequence* sequence = self->link;
-                if (sequence == 0 || sequence->state != STEP_SEQUENCE_PLAYING) {
+                if (sequence == 0 || sequence->state != SEQUENCE_STATE_RUNNING) {
                     SetObjectCreatorState(creator, CREATOR_OPENING);
                 }
             }
@@ -967,20 +966,20 @@ s32 ChoosePairControllerState(PairController* self)
         if ((u32)(self->watchedObject)->state <= WALKER_STATE_MOVING) next = PAIR_STATE_INTRO;
         break;
     case PAIR_STATE_INTRO:
-        if (!self->link || self->link->state != STEP_SEQUENCE_PLAYING) next = PAIR_STATE_PLAYING;
+        if (!self->link || self->link->state != SEQUENCE_STATE_RUNNING) next = PAIR_STATE_PLAYING;
         break;
     case PAIR_STATE_PLAYING:
         if (self->transitionCount) { next = PAIR_STATE_FAILED; break; }
         if (self->finishedCount == self->spawnLimit) next = PAIR_STATE_SUCCEEDED;
         break;
     case PAIR_STATE_FAILED:
-        if (self->link->state != STEP_SEQUENCE_PLAYING) next = PAIR_STATE_TRY_AGAIN;
+        if (self->link->state != SEQUENCE_STATE_RUNNING) next = PAIR_STATE_TRY_AGAIN;
         break;
     case PAIR_STATE_SUCCEEDED:
         if (self->target) {
             if (self->target->state == CREATOR_DONE && self->target->stateTime + 3.0f < g_gameClock.time) next = PAIR_STATE_DONE;
         } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
-            if (!self->link || self->link->state != STEP_SEQUENCE_PLAYING) next = PAIR_STATE_DONE;
+            if (!self->link || self->link->state != SEQUENCE_STATE_RUNNING) next = PAIR_STATE_DONE;
         }
         break;
     case PAIR_STATE_TRY_AGAIN:
@@ -1024,7 +1023,7 @@ void SetPairControllerState(PairController* self, s32 state)
     case PAIR_STATE_INTRO: {
         if (self->entryVariant < 3) {
             if (self->entryVariant >= 0) {
-                if (g_currentLevel->skipsPairIntro) {
+                if (g_currentLevel->pairIntroPlayed) {
                     self->link = 0;
                 } else {
                     self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PAIR_SEQUENCE_INTRO, 0);

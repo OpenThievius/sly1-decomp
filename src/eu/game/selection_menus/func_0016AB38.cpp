@@ -31,7 +31,7 @@ void SetupHideoutChoices(Hideout* self)
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
-        if (sequence && *sequence->flagp == 0) {
+        if (sequence && *sequence->playedSlot == 0) {
             s32 holds = 0;
             switch (i) {
             case 0: holds = 1; break;

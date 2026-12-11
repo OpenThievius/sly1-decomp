@@ -94,7 +94,7 @@ extern const ScreenElementMethods g_secondTallyCaptionMethods;
 extern const ScreenElementMethods g_gaugeBarElementMethods;
 extern const ScreenElementMethods g_pointerTextCaptionMethods;
 extern const ScreenElementMethods g_copiedTextCaptionMethods;
-extern const ScreenElementMethods g_hintGlyphElementMethods;
+extern const ScreenElementMethods g_replayPromptElementMethods;
 extern const ScreenElementMethods g_titleElementMethods;
 extern const ScreenElementMethods g_promptElementMethods;
 extern const ScreenElementMethods g_timerElementMethods;
@@ -192,7 +192,7 @@ SprintCaption g_timerCaption;
 ButtonHintElement g_buttonHintElement;
 PointerTextCaption g_pointerTextCaption;
 CopiedTextCaption g_copiedTextCaption;
-HintGlyphElement g_hintGlyphElement;
+ReplayPromptElement g_replayPromptElement;
 WarpPageList g_mapScreenList;
 HideoutCaption g_hideoutCaption;
 MovieSelector g_movieSelector;
@@ -1108,7 +1108,7 @@ void InstallScreenElements()
     g_buttonHintElement.vt = &g_buttonHintElementMethods;
     g_pointerTextCaption.vt = &g_pointerTextCaptionMethods;
     g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
-    g_hintGlyphElement.vt = &g_hintGlyphElementMethods;
+    g_replayPromptElement.vt = &g_replayPromptElementMethods;
     g_mapScreenList.vt = &g_mapScreenListMethods;
     g_hideoutCaption.vt = &g_hideoutCaptionMethods;
     g_movieSelector.vt = &g_movieSelectorMethods;
@@ -1152,7 +1152,7 @@ void UpdateScreenElements(void)
     }
     ScreenFade* fade = &g_screenFade;
     PadRecord* pad;
-    if (g_padRouting & PAD_ROUTING_CONTROLS) {
+    if (g_padRouting & PAD_ROUTING_SCREENS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;

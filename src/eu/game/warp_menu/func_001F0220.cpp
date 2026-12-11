@@ -45,7 +45,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
                 s32 cursor = WARP_ENTRY_HIDEOUT;
                 if (episode != 0) cursor = level;
                 SetWarpCursor(g_currentWarpPage, cursor, WARP_OPEN_FROM_FADE);
-                ShowCountedScreenElement(g_currentWorld);
+                ShowLetterbox(g_currentWorld);
             } else {
                 self->style = SCREEN_FADE_STYLE_QUICK;
             }

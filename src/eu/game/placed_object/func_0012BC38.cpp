@@ -117,7 +117,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             event->firstArg.i = ReadBufferedS16(stream);
             event->secondArg.i = ReadBufferedS16(stream);
             break;
-        case ANIM_EVENT_CHOOSE_STEP_STATE:
+        case ANIM_EVENT_TRIGGER_STEP_SEQUENCE:
         case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
         case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
         case ANIM_EVENT_FREEZE_ATTACHMENT:

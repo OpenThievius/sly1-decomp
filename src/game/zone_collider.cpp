@@ -1268,7 +1268,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
             }
             return;
         }
-        ChooseStepSequenceState((StepSequence*)sequence);
+        TriggerStepSequence((StepSequence*)sequence);
     }
 }
 

@@ -173,7 +173,7 @@ extern u8 g_markStacks[];
 extern s32 g_switchedColliderCount;
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern f32 g_stepScale;
-extern s32 g_controlBlockingElementCount;
+extern s32 g_waitingSequenceCount;
 extern SegmentEnd g_projectionScale;
 extern SegmentEnd g_projectionOffset;
 extern s32 g_movieChecksumFailed;
@@ -1046,7 +1046,7 @@ void ResetWorldSubsystems(World* world)
         g_stepScale = 1.0f;
         ((PackedWord*)&coinCaption->onDone)->v = 0;
         ((PackedWord*)&timer->onWarn)->v = 0;
-        g_controlBlockingElementCount = 0;
+        g_waitingSequenceCount = 0;
         coinCaption->doneArg = 0;
         timer->onEnd = 0;
     }
@@ -2063,24 +2063,25 @@ void GetScriptExtraLifeMeter(void* unused, f32* out)
     *out = g_currentLevel->extraLifeMeter;
 }
 
-// Counts one more hold on the pad-select flag; the first hold sets pad select flag 2.
+// Counts one more hold on the scene pad flag; the first hold sets PAD_SELECT_SCENE, which takes the
+// pad from the controlled object, the camera and the pause (an in-engine cutscene holds it).
 void AcquirePadSelectFlag(World* self)
 {
     if (++self->padSelectHolds == 1) {
-        SetPadSelectFlags(PAD_SELECT_CONTROLS_ONLY);
+        SetPadSelectFlags(PAD_SELECT_SCENE);
     }
 }
 
-// Drops one hold on the pad-select flag; when the count reaches 0, pad select flag 2 is
-// cleared.
+// Drops one hold on the scene pad flag; when the count reaches 0, PAD_SELECT_SCENE is cleared.
 void ReleasePadSelectFlag(World* self)
 {
     if (--self->padSelectHolds == 0) {
-        ClearPadSelectFlags(PAD_SELECT_CONTROLS_ONLY);
+        ClearPadSelectFlags(PAD_SELECT_SCENE);
     }
 }
 
-// Whether anything holds the pad-select flag (AcquirePadSelectFlag).
+// Whether anything holds the scene pad flag (AcquirePadSelectFlag): guards then do not see Sly and
+// hits do not count.
 s32 IsPadSelectFlagHeld(World* self) { return self->padSelectHolds > 0; }
 
 // For the script built-ins: whether there is a streamed voice (HasStreamVoice).
@@ -2099,13 +2100,14 @@ void SetWorldValueAndTarget(World* self, f32 value)
 // Sets the target the world's value moves toward (StepWorldValueTowardTarget).
 void SetWorldValueTarget(World* self, f32 value) { self->valueTarget = value; }
 
-// Pops the element stack when the active step sequence is a free or Binocucom one and not
-// closing.
+// Ends the active step sequence when it is a framed caption or a cutscene not yet closing, by
+// popping its Binocucom screen (EndBinocucomScreen closes it); a conversation's screen is popped by
+// the player's own Binocucom state (ControlPlayer).
 void PopActiveSequenceElement(World* world)
 {
     StepSequence* sequence = g_activeStepSequence;
     if (sequence != 0 && sequence->state != SEQUENCE_STATE_CLOSING) {
-        if (sequence->mode == SEQUENCE_MODE_FREE || sequence->mode == SEQUENCE_MODE_BINOCUCOM) PopStackElement(&g_elementStack);
+        if (sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION || sequence->mode == SEQUENCE_MODE_CUTSCENE) PopStackElement(&g_elementStack);
     }
 }
 
@@ -2119,18 +2121,18 @@ void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
 }
 
 // Counts one more hold on the letterbox element; the first hold shows it with a hold time of 0.
-void ShowCountedScreenElement(World* self)
+void ShowLetterbox(World* self)
 {
-    if (++self->elementHolds == 1) {
+    if (++self->letterboxHolds == 1) {
         SetScreenElementHoldTime(&g_letterboxElement, 0.0f);
         g_letterboxElement.vt->show(&g_letterboxElement);
     }
 }
 
 // Drops one hold on the letterbox element; when the count reaches 0 it is hidden.
-void HideCountedScreenElement(World* self)
+void HideLetterbox(World* self)
 {
-    if (--self->elementHolds == 0) {
+    if (--self->letterboxHolds == 0) {
         g_letterboxElement.vt->hide(&g_letterboxElement);
     }
 }

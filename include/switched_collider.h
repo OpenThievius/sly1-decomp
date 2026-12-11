@@ -649,7 +649,7 @@ struct Player : TurningCollider {
     Vec4 savedVelocity;     // 0x2BB0: the velocity put aside by a request
     Vec4 savedSpin;         // 0x2BC0: the spin put aside by a request
     void* pendingCaption;   // 0x2BD0: the caption element waiting to be shown
-    s32 f2BD4;              // 0x2BD4: ControlPlayer's step-sequence skip reads it with the pad's 0xC bits
+    s32 binocucomBlocked;   // 0x2BD4: a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
     BaseObject* penalizedTarget; // 0x2BDC: AddRepeatTargetPenalty adds a cost to this candidate
     StateWalkerGroup* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations

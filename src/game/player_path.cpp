@@ -516,18 +516,18 @@ void PinPlayerToPath(Player* self)
 }
 
 // Changes the player's path move mode; leaving PATH_MOVE_STICK takes a pad-select hold and shows
-// the counted screen element, and going back to it releases and hides them.
+// the letterbox bars, and going back to it releases and hides them.
 void SetPlayerPadSelectMode(Player* self, s32 mode)
 {
     if (self->padSelectMode != mode) {
         if (self->padSelectMode == PATH_MOVE_STICK) {
             AcquirePadSelectFlag(self->world);
-            ShowCountedScreenElement(self->world);
+            ShowLetterbox(self->world);
         }
         self->padSelectMode = mode;
         if (mode == PATH_MOVE_STICK) {
             ReleasePadSelectFlag(self->world);
-            HideCountedScreenElement(self->world);
+            HideLetterbox(self->world);
         }
     }
 }

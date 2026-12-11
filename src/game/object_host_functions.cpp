@@ -1258,22 +1258,22 @@ ScriptValue ShowScriptPauseMenuPageWith(World* obj, s32 count, ScriptValue* args
 
 // Script function: adds one hold on the letterbox screen element, which is shown by the first
 // hold.
-ScriptValue ShowScriptCountedScreenElement(World* obj, s32 count, ScriptValue* args)
+ScriptValue ShowScriptLetterbox(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    ShowCountedScreenElement(obj);
+    ShowLetterbox(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script function: removes one hold on the letterbox screen element, which is hidden when none is
 // left.
-ScriptValue HideScriptCountedScreenElement(World* obj, s32 count, ScriptValue* args)
+ScriptValue HideScriptLetterbox(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    HideCountedScreenElement(obj);
+    HideLetterbox(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2057,29 +2057,29 @@ ScriptValue ClearScriptObjectPoolHeading(ObjectPool* obj, s32 count, ScriptValue
     return result;
 }
 
-// Script function: sets the step sequence's mode to 1.
-ScriptValue SetScriptStepSequenceModeOne(StepSequence* obj, s32 count, ScriptValue* args)
+// Script function: makes the step sequence a framed caption (SEQUENCE_MODE_FRAMED_CAPTION).
+ScriptValue SetScriptStepSequenceFramedCaptionMode(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    SetStepSequenceModeOne(obj);
+    SetStepSequenceFramedCaptionMode(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets the step sequence's mode to 2 (the one with the camera).
-ScriptValue SetScriptStepSequenceCameraMode(StepSequence* obj, s32 count, ScriptValue* args)
+// Script function: makes the step sequence an in-engine cutscene (SEQUENCE_MODE_CUTSCENE).
+ScriptValue SetScriptStepSequenceCutsceneMode(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    SetStepSequenceCameraMode(obj);
+    SetStepSequenceCutsceneMode(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: adds a target (level entry key, kind) to the step sequence, which holds up to
-// four.
-ScriptValue AddScriptSequenceExtraTarget(StepSequence* obj, s32 count, ScriptValue* args)
+// Script function: adds the played flag `kind` of the level `key` to the step sequence's extra
+// played slots (at most four), any of which counts it as played.
+ScriptValue AddScriptStepSequencePlayedSlot(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -2087,22 +2087,22 @@ ScriptValue AddScriptSequenceExtraTarget(StepSequence* obj, s32 count, ScriptVal
     u32 kind;
     kinds = g_getScriptEntrySlotValueArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &key, &kind);
-    AddSequenceExtraTarget(obj, key, kind);
+    AddStepSequencePlayedSlot(obj, key, kind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: has the step sequence choose the state it starts in (ChooseStepSequenceState).
-ScriptValue ChooseScriptStepSequenceState(StepSequence* obj, s32 count, ScriptValue* args)
+// Script function: triggers the step sequence (TriggerStepSequence).
+ScriptValue TriggerScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    ChooseStepSequenceState(obj);
+    TriggerStepSequence(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets the step sequence back to state 0 unless it is in state 1 or 3.
+// Script function: puts the step sequence back to idle unless it is waiting or running.
 ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -3389,8 +3389,8 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetHasStreamVoice; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PopScriptActiveSequenceElement; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ShowScriptPauseMenuPageWith; p->putter = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ShowScriptCountedScreenElement; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)HideScriptCountedScreenElement; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ShowScriptLetterbox; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)HideScriptLetterbox; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 9044; p->putter = 9044; p->offset = 9044; p++;
     p->type = ARG_INT; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptSoundLevel; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptSoundLevel; p->putter = 1; p++;
@@ -3802,13 +3802,13 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 804; p->putter = 804; p->offset = 804; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 808; p->putter = 808; p->offset = 808; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 812; p->putter = 812; p->offset = 812; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptStepSequenceModeOne; p->method = 0; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptStepSequenceCameraMode; p->method = 0; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptSequenceExtraTarget; p->method = 0; p->putter = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ChooseScriptStepSequenceState; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptStepSequenceFramedCaptionMode; p->method = 0; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptStepSequenceCutsceneMode; p->method = 0; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptStepSequencePlayedSlot; p->method = 0; p->putter = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TriggerScriptStepSequence; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptStepSequence; p->putter = 0; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 780; p->putter = 780; p->offset = 780; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION; p->getter = (sptr)ReadSequenceTarget; p->putter = (sptr)WriteSequenceTarget; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION; p->getter = (sptr)GetStepSequencePlayed; p->putter = (sptr)SetStepSequencePlayed; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 816; p->offset = 816; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 732; p->putter = 732; p->offset = 732; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 736; p->putter = 736; p->offset = 736; p++;

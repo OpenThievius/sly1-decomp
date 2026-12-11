@@ -189,7 +189,7 @@ struct World : BaseObject {
     void* creditsText;      // 0x2314
     f32 soundLevel;         // 0x2318
     s32 padSelectHolds;     // 0x231C: how many holds of the pad select flag
-    s32 elementHolds;       // 0x2320: how many holds of the counted screen element
+    s32 letterboxHolds;     // 0x2320: how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
     void* activeFollower;   // 0x2324
     IopChannelSetting channel2[4]; // 0x2328: the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
     s32 channel2Count;      // 0x2348

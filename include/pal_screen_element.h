@@ -140,8 +140,8 @@ struct PalGaugeBar : PalScreenElement {
     f32 letterY;                // 0x5A4
 };
 
-// US HintGlyphElement.
-struct PalHintGlyphElement : PalScreenElement {
+// US ReplayPromptElement.
+struct PalReplayPromptElement : PalScreenElement {
     union {
         s32 flag;               // 0x570
         StepSequence* owner;    // 0x570

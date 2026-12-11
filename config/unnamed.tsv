@@ -127,7 +127,6 @@ include/switched_collider.h:EffectSpawnData.v50	role not shown	set only by the t
 include/switched_collider.h:EffectSpawnData.v70	role not shown	set only by the two brace initializers and copied with the block
 include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
 include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
-include/switched_collider.h:Player.f2BD4	role not shown	ControlPlayer's step-sequence skip reads it with the pad's 0xC bits; no writer by name
 include/switched_collider.h:TurningCollider.f698	role not shown	read in a few places, none shows what it holds
 include/target_follower.h:FollowerStateGraph.f38	no reader	
 include/target_follower.h:TargetFollower.f57C	no reader	loaded by id only)

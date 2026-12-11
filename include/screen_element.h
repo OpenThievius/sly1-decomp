@@ -315,11 +315,14 @@ struct CopiedTextCaption : ScreenElement {
     s32 announce;               // 0x464: 1 while the announcement is shown in the middle
 };
 
-// g_hintGlyphElementMethods.
-struct HintGlyphElement : ScreenElement {
+// g_replayPromptElementMethods: the prompt that a played step sequence may be replayed (its text
+// "B" and a pulsing "L" glyph, DrawReplayPromptElement); L1 replays the owner (ControlPlayer). The
+// manual's bottom-left icon of a repeatable Bentley report [inference: the glyphs' look].
+struct ReplayPromptElement : ScreenElement {
     union {
-        s32 flag;               // 0x260: nonzero, the element shows (UpdateHintGlyphElement)
-        StepSequence* owner;    // 0x260: the step sequence in state 5 that shows it (SetStepSequenceState)
+        s32 flag;               // 0x260: nonzero, the element shows (UpdateReplayPromptElement)
+        StepSequence* owner;    // 0x260: the sequence in SEQUENCE_STATE_REPLAY_OFFERED it offers (SetStepSequenceState;
+                                //        its label is g_replayPromptSequence)
     };
 };
 
@@ -445,8 +448,8 @@ struct BinocucomScreen : ScreenElement {
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
 #endif
-    f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (HandleStepSequenceMessage)
-    u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
+    f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
+    u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
     u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the object a line names as its subject (SetBinocucomSubject), which the target camera
@@ -462,6 +465,7 @@ struct BinocucomScreen : ScreenElement {
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
     s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at); while it is 1 the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
+                                //        (its label g_activeStepSequence)
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
     s32 arrowWanted[4];         // 0x330: 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
@@ -596,7 +600,7 @@ extern SprintCaption g_timerCaption;         // g_timerCaptionMethods
 extern ButtonHintElement g_buttonHintElement; // g_buttonHintElementMethods
 extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
 extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
-extern HintGlyphElement g_hintGlyphElement;  // g_hintGlyphElementMethods
+extern ReplayPromptElement g_replayPromptElement; // g_replayPromptElementMethods
 extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
 extern HideoutCaption g_hideoutCaption; // g_hideoutCaptionMethods
 extern MovieSelector g_movieSelector;        // g_movieSelector

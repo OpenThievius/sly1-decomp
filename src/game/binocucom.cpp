@@ -617,7 +617,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     TextBoxLayout layout;
     f32 rowY = 390.800018f;
     ScreenLayout::Reset(&layout, 0xFF808080);
-    PadRecord* pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
@@ -683,7 +683,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 3, 169));
 
     // The color wave turns faster while the right stick is pushed up or down (backward when down).
-    pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
+    pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     phaseSpeed = 3.0f;
     if (0.0f < pad->secondStickY) {
         phaseSpeed = 6.0f;
@@ -1911,16 +1911,9 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y)
     *y = self->aimY + RETICLE_CENTER_Y;
 }
 
-// A StepSequence's modes (StepSequence::mode): how its text is shown.
-enum {
-    SEQUENCE_MODE_CONVERSATION = 0,     // in the Binocucom's view (state 2)
-    SEQUENCE_MODE_FRAMED_CAPTION = 1,   // in the framed text box (state 3)
-    SEQUENCE_MODE_CUTSCENE = 2,         // in the cutscene's lower text box (state 4)
-};
-
 // Slot 6 (pushed) of the Binocucom screen: with a step sequence, takes the state that shows the
-// sequence's text as its mode asks and starts the sequence running; without one Sly looks through
-// the Binocucom.
+// sequence's text as its mode (step_sequence.h) asks and starts the sequence running; without one
+// Sly looks through the Binocucom.
 void StartBinocucomScreen(BinocucomScreen* self)
 {
     if (self->sequence != 0) {

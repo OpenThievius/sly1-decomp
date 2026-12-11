@@ -4441,7 +4441,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             event->firstArg.h.lo = ReadBufferedS16(stream);
             event->firstArg.h.hi = ReadBufferedS16(stream);
             break;
-        case ANIM_EVENT_CHOOSE_STEP_STATE:
+        case ANIM_EVENT_TRIGGER_STEP_SEQUENCE:
         case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
         case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
         case ANIM_EVENT_FREEZE_ATTACHMENT:
@@ -5133,7 +5133,7 @@ LINKER_REMNANT(func_0012D5C8);
 // the streamed voice; 44 opens a key record; 45 selects a value entry by key; 46 / 47 create /
 // destroy a state walker between two objects; 48 starts a request on an object (anchored to an
 // owner or a world position, with optional extra object and scale, method 0x1B); 49 / 50 show /
-// hide the counted screen element; 51 queues a movie; 52 to 54 resize, clear, or post to the
+// hide the letterbox bars (ShowLetterbox); 51 queues a movie; 52 to 54 resize, clear, or post to the
 // stacked caption group; 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
 // with / without its target; 59 binds an entry queue to the player.
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
@@ -5224,10 +5224,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_SET_SPEED:
         SetAnimationPlayerSpeed(self, event->firstArg.f);
         break;
-    case ANIM_EVENT_CHOOSE_STEP_STATE: {
+    case ANIM_EVENT_TRIGGER_STEP_SEQUENCE: {
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : (void*)anim);
         if (target != 0) {
-            ChooseStepSequenceState((StepSequence*)target);
+            TriggerStepSequence((StepSequence*)target);
         }
         break;
     }
@@ -5584,11 +5584,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         target->desc->receiveMessage(target, &scratch.req);
         break;
     }
-    case ANIM_EVENT_SHOW_COUNTED_ELEMENT:
-        ShowCountedScreenElement(world);
+    case ANIM_EVENT_SHOW_LETTERBOX:
+        ShowLetterbox(world);
         break;
-    case ANIM_EVENT_HIDE_COUNTED_ELEMENT:
-        HideCountedScreenElement(world);
+    case ANIM_EVENT_HIDE_LETTERBOX:
+        HideLetterbox(world);
         break;
     case ANIM_EVENT_QUEUE_MOVIE:
         QueueMovie(&g_moviePlayer, event->firstArg.p);

@@ -90,7 +90,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     // Perpetual Slow Motion page, and with it the slow lasts past the landing while Triangle is held
     case POWER_UP_SLOW:
         // Not while a menu or a scene has the pad
-        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_CONTROLS_ONLY)) {
+        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_SCENE)) {
             self->slowMotionOn = 0;
         } else if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowMotionOn = 0;

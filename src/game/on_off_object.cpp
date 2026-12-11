@@ -1028,7 +1028,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     OnOffCameraController* controller = (OnOffCameraController*)self;
     Camera* cam = (Camera*)self->owner;
     Collider* target = cam->stack[0].target;
-    if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) {
+    if (g_padSelectFlags & PAD_SELECT_SCENE) {
         controller->lastMoveTime = g_gameTime;
         return;
     }

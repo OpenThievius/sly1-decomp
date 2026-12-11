@@ -659,7 +659,7 @@ void RecordClueBottleFound(ClueBottle* self)
     g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP, sequenceId, 0);
     if (scene != 0) {
-        ChooseStepSequenceState(scene);
+        TriggerStepSequence(scene);
     }
 }
 
@@ -1188,7 +1188,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         }
     }
     if (self->queueCount > 0 && g_activeStepSequence == 0) {
-        ChooseStepSequenceState(self->queue[0]);
+        TriggerStepSequence(self->queue[0]);
         self->queueCount--;
         CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
     }
@@ -1238,7 +1238,7 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
             if (reaction != VAULT_REACTION_NONE) {
                 VaultReactionGroup* group = &self->reactionGroups[reaction];
                 *group->list[group->pick]->playedSlot = 0;
-                ChooseStepSequenceState(group->list[group->pick]);
+                TriggerStepSequence(group->list[group->pick]);
                 group->pick = (group->pick + 1) % group->n;
             }
         }

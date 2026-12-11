@@ -646,7 +646,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_buttonHintElement,
     (void*)&g_pointerTextCaption,
     (void*)&g_copiedTextCaption,
-    (void*)&g_hintGlyphElement,
+    (void*)&g_replayPromptElement,
     (void*)&g_mapScreenList,
     (void*)&g_hideoutCaption,
     (void*)&g_movieSelector,

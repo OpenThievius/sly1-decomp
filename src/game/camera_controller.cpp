@@ -574,7 +574,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 tilt;
         f32 length;
         ConvertOffsetToSpherical(&target, &pos, &heading, &tilt, &length);
-        // Face back at the speaker, turned so it sits at its close-up place on screen.
+        // Face back at the framed object, turned so it sits at the speaker's close-up place on screen.
         f32 viewZoom = cam->zoom;
         f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectScale * 0.5f;
         f32 pitchAngle = -tilt - sy * viewZoom * 0.5f;

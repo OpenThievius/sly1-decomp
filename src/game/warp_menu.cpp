@@ -702,7 +702,7 @@ void UpdateElementStack(ElementStack* self)
     s32 nextState = self->state;
     PadRecord* pad;
     s32 resumeWhenEmpty;
-    if (g_padRouting & PAD_ROUTING_CONTROLS) {
+    if (g_padRouting & PAD_ROUTING_SCREENS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;
@@ -753,7 +753,7 @@ void UpdateElementStack(ElementStack* self)
     // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
     // once there is one.
     case ELEMENT_STACK_PLAY: {
-        if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) break;
+        if (g_padSelectFlags & PAD_SELECT_SCENE) break;
         if (g_screenFade.mode) break;
         {
             u32 pressed = pad->flags;
@@ -1049,7 +1049,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
         const SwitchedColliderDescriptor* desc = controlled->desc05();
         if (desc->control != 0) {
             PadRecord* pad;
-            if (g_padRouting & PAD_ROUTING_HUD)
+            if (g_padRouting & PAD_ROUTING_PLAYER)
                 pad = &g_padRecord;
             else
                 pad = &g_blankPadRecord;
@@ -4197,14 +4197,14 @@ void DrawScreenFade(ScreenFade* self)
 }
 
 // Starts a screen fade to the request (a level to load) in a style, only if no fade is running:
-// pops an active step sequence element unless it is in its state 2, flags whether the request
-// reloads the level just played, and begins FADING_OUT when a world exists, or LOADING straight
-// away.
+// ends an active framed caption (PopActiveSequenceElement; a conversation ends on the fade-out in
+// UpdateStepSequence, a cutscene keeps running), flags whether the request reloads the level just
+// played, and begins FADING_OUT when a world exists, or LOADING straight away.
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
         if (g_activeStepSequence != 0) {
-            if (g_activeStepSequence->mode != 2) {
+            if (g_activeStepSequence->mode != SEQUENCE_MODE_CUTSCENE) {
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
@@ -4298,7 +4298,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
                 s32 cursor = WARP_ENTRY_HIDEOUT;
                 if (episode != 0) cursor = level;
                 SetWarpCursor(g_currentWarpPage, cursor, WARP_OPEN_FROM_FADE);
-                ShowCountedScreenElement(g_currentWorld);
+                ShowLetterbox(g_currentWorld);
             } else {
                 self->style = SCREEN_FADE_STYLE_QUICK;
             }

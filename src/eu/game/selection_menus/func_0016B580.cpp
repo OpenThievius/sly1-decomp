@@ -32,7 +32,7 @@ void HandleHideoutCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
         if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
-        ChooseStepSequenceState((StepSequence*)hideout->pendingSequence);
+        TriggerStepSequence((StepSequence*)hideout->pendingSequence);
         hideout->pendingSequence = 0;
     }
     ShowHideoutCaptions(hideout);

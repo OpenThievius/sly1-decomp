@@ -21,11 +21,11 @@ struct ChoiceWalker {
     StateWalker* walker;    // 0x04
 };
 
-// An object SetupHideoutChoices can offer as the pending choice: one whose flag word (through
-// 0x304) is clear; HandleHideoutCaptionInput chooses its state (ChooseStepSequenceState).
+// A step sequence as SetupHideoutChoices sees it: one not yet played (its played flag, playedSlot,
+// clear) may become the pending sequence; HandleHideoutCaptionInput triggers it (TriggerStepSequence).
 struct ChoiceSequence {
     u8 pad[0x304];
-    s32* flagp;             // 0x304
+    s32* playedSlot;        // 0x304: StepSequence::playedSlot
 };
 
 // 0x69: after loading (slot 16) it sets two bits of the parent's doubleword at 0x2C8, sets

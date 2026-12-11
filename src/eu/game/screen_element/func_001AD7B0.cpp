@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's DrawHintGlyphElement: the element's text plus the glyph "L" of font 1 on top, its size
+// PAL's DrawReplayPromptElement: the element's text plus the glyph "L" of font 1 on top, its size
 // pulsing with the elapsed time; the layout has a fourth word (func_eu_001374E0).
 void DrawScreenElementText(PalScreenElement* self);
 f32 WrapAngle(f32 x);
@@ -9,7 +9,7 @@ f32 MeasureFontString(Font* self, const char* s);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
-void DrawHintGlyphElement(PalHintGlyphElement* self)
+void DrawReplayPromptElement(PalReplayPromptElement* self)
 {
     PalTextBoxLayout layout;
     Quad4 color;

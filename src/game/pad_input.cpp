@@ -198,8 +198,9 @@ void ClearPadSelectFlags(u32 mask)
 }
 
 // Chooses which readers see the live pad (g_padRouting) from the pad-select flags: none while an
-// entry queue holds it or a level loads, the camera and the player's controls while a menu is
-// open, only the controls when they alone are selected, otherwise everyone.
+// entry queue holds it or a level loads, the camera and the screens while a menu is open, only the
+// screens (the element stack, the fade, a sequence's skip) while a scene holds the player,
+// otherwise everyone.
 void UpdatePadRouting()
 {
     s32 flags = g_padSelectFlags;
@@ -208,11 +209,11 @@ void UpdatePadRouting()
         return;
     }
     if ((flags & PAD_SELECT_MENU) != 0) {
-        g_padRouting = PAD_ROUTING_CAMERA | PAD_ROUTING_CONTROLS;
+        g_padRouting = PAD_ROUTING_CAMERA | PAD_ROUTING_SCREENS;
         return;
     }
-    if ((flags & PAD_SELECT_CONTROLS_ONLY) != 0) {
-        g_padRouting = PAD_ROUTING_CONTROLS;
+    if ((flags & PAD_SELECT_SCENE) != 0) {
+        g_padRouting = PAD_ROUTING_SCREENS;
         return;
     }
     g_padRouting = PAD_ROUTING_ALL;

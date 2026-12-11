@@ -86,7 +86,7 @@ enum AnimEventKind {
     ANIM_EVENT_SILENCE_VOLUME_CHANNEL_2 = 3,
     ANIM_EVENT_SET_TIME_AND_SPEED = 4,      // firstArg: time, secondArg: speed
     ANIM_EVENT_SET_SPEED = 5,
-    ANIM_EVENT_CHOOSE_STEP_STATE = 6,
+    ANIM_EVENT_TRIGGER_STEP_SEQUENCE = 6,
     ANIM_EVENT_SET_TIME_AND_SPEED_2 = 7,    // as 4
     ANIM_EVENT_STOP_PLAYER = 8,
     ANIM_EVENT_SHOW_OBJECT = 9,             // secondArg: a fade time, or 0
@@ -129,8 +129,8 @@ enum AnimEventKind {
     ANIM_EVENT_CREATE_STATE_WALKER = 46,
     ANIM_EVENT_DESTROY_STATE_WALKER = 47,
     ANIM_EVENT_SEND_REQUEST = 48,           // firstArg: an EventObjectPair
-    ANIM_EVENT_SHOW_COUNTED_ELEMENT = 49,
-    ANIM_EVENT_HIDE_COUNTED_ELEMENT = 50,
+    ANIM_EVENT_SHOW_LETTERBOX = 49,         // ShowLetterbox
+    ANIM_EVENT_HIDE_LETTERBOX = 50,         // HideLetterbox
     ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a block read from the stream
     ANIM_EVENT_RESIZE_CAPTIONS = 52,
     ANIM_EVENT_CLEAR_CAPTIONS = 53,

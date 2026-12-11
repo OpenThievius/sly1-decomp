@@ -5,7 +5,7 @@
 // The Binocucom screen in its PAL layout.
 #define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
 
-// Opens the sequence's text box; see the US definition.
+// Shows a waiting sequence; see the US definition.
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
     if (host != 0) {

@@ -108,10 +108,10 @@ struct ListLink { void* next; void* prev; };
 struct KeyRecord;
 union MessageWord { s32 i; f32 f; KeyRecord* key; void* p; };
 
-// The message HandleStepSequenceMessage takes.
+// The message StartSequenceStep takes.
 struct SequenceMessage {
     u32 type;
-    MessageWord arg1, arg2; // 0x04, 0x08: the step's arguments, by type (HandleStepSequenceMessage)
+    MessageWord arg1, arg2; // 0x04, 0x08: the step's arguments, by type (StartSequenceStep)
     s32 waitsForKey;        // 0x0C: type 3: nonzero waits for waitKey
     s32 waitKey;            // 0x10
     s8* text;
@@ -123,14 +123,14 @@ struct SequenceMessage {
 
 // What a step does (SequenceStep::type, SequenceMessage::type).
 enum SequenceStepType {
-    STEP_OPEN_KEY_RECORD = 0,   // open a key record (a voice line) and wait for it
+    STEP_OPEN_KEY_RECORD = 0,   // open a key record (a streamed voice line) and wait for it to start
     STEP_LEFT_SPEAKER = 1,      // set the left portrait arc's speaker
     STEP_RIGHT_SPEAKER = 2,     // set the right portrait arc's speaker
     STEP_LINE = 3,              // a spoken line: clip, typed caption, zoom, camera, waits
     STEP_SCRIPT_EVENT = 4,      // trigger the step script event with the step's payload
-    STEP_SHOW_COUNTER = 5,      // show the world's counted screen element
-    STEP_HIDE_COUNTER = 6,      // hide it
-    STEP_MOVIE = 7              // queue a movie
+    STEP_SHOW_LETTERBOX = 5,    // one more hold on the letterbox bars (ShowLetterbox)
+    STEP_HIDE_LETTERBOX = 6,    // one less (HideLetterbox)
+    STEP_MOVIE = 7              // queue a pre-rendered movie, which the main loop plays
 };
 
 // What the current step still waits for (StepSequence::waitFlags).
@@ -174,10 +174,12 @@ enum {
 #define POOLED_MAX_LEAD_TIME 0.25f  // a thrown object aims at most this far ahead of its target
 #define HOLDER_AIMED_THROW_HEIGHT 15.0f // the height above an aimed item a throw goes to
 #define HOLDER_MAX_ITEMS 8              // itemIds, items and collected hold at most this many
-#define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting or hinting sequence lasts before going idle
-// The volume row a Binocucom sequence with dimsVolume dips (both columns) while it runs, and how far.
+#define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting sequence or an offered replay lasts before going idle
+// The volume row a cutscene with dimsVolume dips (both columns) while it runs, and how far.
 #define SEQUENCE_DIMMED_VOLUME_ROW 9
 #define SEQUENCE_DIMMED_VOLUME 0.6f
+// The key a cutscene pushes the target camera controller with, as the Binocucom and the turrets do.
+#define CAMERA_KEY_TARGET 6
 
 // Other files' data, and this file's, defined at its end.
 extern s32 g_screenFadeMode;
@@ -190,7 +192,7 @@ extern f32 g_launchHorizontalSpeed;
 extern f32 g_launchLiftSpeed;
 extern u16 g_stepWaitButtonMasks[16];
 extern u8 g_stepWaitButtonGlyphs[16];
-extern s32 g_controlBlockingElementCount;
+extern s32 g_waitingSequenceCount;
 extern AssistTuning g_assistTuningNormal[2];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
@@ -217,12 +219,12 @@ void SelectEarliestPooledObject(PooledHolder* self);
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
 void SetStepSequenceState(StepSequence* self, s32 next);
-void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg);
+void StartSequenceStep(StepSequence* self, SequenceMessage* msg);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
-void ChooseStepSequenceState(StepSequence* self);
+void TriggerStepSequence(StepSequence* self);
 void SetAssistLevel(AssistController* self, f32 level);
 void AppendToList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
@@ -933,31 +935,33 @@ void StartStepSequence(StepSequence* self)
     if (self->playedSlotIndex == -1) {
         self->playedSlotIndex = self->id;
     }
-    s32* slot = (s32*)GetIndexedTargetSlot(g_currentLevel, self->playedSlotIndex);
+    s32* slot = (s32*)GetSequencePlayedSlot(g_currentLevel, self->playedSlotIndex);
     self->playedSlot = slot;
     if (!slot) {
         self->playedSlot = &self->ownPlayedSlot;
     }
 }
 
-void SetStepSequenceModeOne(StepSequence* self)
+// Makes the sequence a framed caption (a script property at load).
+void SetStepSequenceFramedCaptionMode(StepSequence* self)
 {
-    self->mode = SEQUENCE_MODE_FREE;
+    self->mode = SEQUENCE_MODE_FRAMED_CAPTION;
 }
 
-void SetStepSequenceCameraMode(StepSequence* self)
+// Makes the sequence an in-engine cutscene (a script property at load).
+void SetStepSequenceCutsceneMode(StepSequence* self)
 {
-    self->mode = SEQUENCE_MODE_BINOCUCOM;
+    self->mode = SEQUENCE_MODE_CUTSCENE;
 }
 
-// Reads whether the sequence has been played.
-void ReadSequenceTarget(StepSequence* self, s32* value)
+// Reads whether the sequence has been played (a script property).
+void GetStepSequencePlayed(StepSequence* self, s32* value)
 {
     *value = *self->playedSlot;
 }
 
-// Records whether the sequence has been played.
-void WriteSequenceTarget(StepSequence* self, s32 value)
+// Records whether the sequence has been played (a script property).
+void SetStepSequencePlayed(StepSequence* self, s32 value)
 {
     *self->playedSlot = value;
 }
@@ -971,68 +975,69 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         return;
     }
     switch (previous) {
-    case SEQUENCE_STATE_HINT_SHOWN:
-        // Give up the hint glyph.
-        if (g_hintGlyphElement.owner == self) {
-            g_hintGlyphElement.owner = 0;
+    case SEQUENCE_STATE_REPLAY_OFFERED:
+        // Give up the replay prompt.
+        if (g_replayPromptElement.owner == self) {
+            g_replayPromptElement.owner = 0;
         }
         break;
     case SEQUENCE_STATE_WAITING:
         // Give Sly his control back.
-        if (self->mode != SEQUENCE_MODE_FREE) {
-            g_controlBlockingElementCount--;
+        if (self->mode != SEQUENCE_MODE_FRAMED_CAPTION) {
+            g_waitingSequenceCount--;
         }
         break;
     case SEQUENCE_STATE_RUNNING:
         // Record it as played, stop the voice, tell the script (event 0x15) and give back the
-        // camera, the pad's select flag, the clip and the volume.
+        // camera, the scene pad flag, the clip and the volume.
         *self->playedSlot = 1;
         StopStreamVoice();
         TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
-        if (self->mode == SEQUENCE_MODE_BINOCUCOM) {
-            RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, 0, 0);
+        if (self->mode == SEQUENCE_MODE_CUTSCENE) {
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
             ReleasePadSelectFlag(g_currentWorld);
         }
         PopStackValue(&g_camera->targetController);
         if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer != 0) {
             StopAnimationPlayer(self->animationPlayer);
         }
-        if (self->mode == SEQUENCE_MODE_BINOCUCOM && self->dimsVolume != 0) {
+        if (self->mode == SEQUENCE_MODE_CUTSCENE && self->dimsVolume != 0) {
             SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, 1.0f);
             SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, 1.0f);
         }
         break;
     case SEQUENCE_STATE_CLOSING:
-        // The caption is gone: the Binocucom screen forgets the sequence and turns off.
+        // The portraits are gone: the Binocucom screen forgets the sequence and turns off.
         ((BinocucomScreenPacked*)&g_binocucomScreen)->sequence = 0;
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
         break;
     }
     switch (next) {
-    case SEQUENCE_STATE_HINT_SHOWN:
-        // Take the hint glyph from the sequence that shows it.
-        if (g_hintGlyphElement.owner != 0) {
-            SetStepSequenceState(g_hintGlyphElement.owner, SEQUENCE_STATE_IDLE);
+    case SEQUENCE_STATE_REPLAY_OFFERED:
+        // Take the replay prompt from the sequence it offers.
+        if (g_replayPromptElement.owner != 0) {
+            SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_IDLE);
         }
-        g_hintGlyphElement.owner = self;
+        g_replayPromptElement.owner = self;
         self->state = next;
         break;
     case SEQUENCE_STATE_WAITING:
         // Hold Sly's control.
-        if (self->mode != SEQUENCE_MODE_FREE) {
-            g_controlBlockingElementCount++;
+        if (self->mode != SEQUENCE_MODE_FRAMED_CAPTION) {
+            g_waitingSequenceCount++;
         }
         self->state = next;
         break;
     case SEQUENCE_STATE_RUNNING:
-        // From before the first step. On the Binocucom: its camera controller, the pad's select
-        // flag, no subject yet and the volume dipped; otherwise the target camera, anchored on
-        // cameraAnchorId in SEQUENCE_MODE_NORMAL.
+        // From before the first step. A cutscene takes the camera (the target controller in its
+        // close-up mode), holds the player (the scene pad flag), has no subject yet and dips the
+        // volume; the others leave the target camera in its look-at mode, which a conversation
+        // anchors on cameraAnchorId (Sly looks through the Binocucom).
         self->stepIndex = -1;
         self->waitFlags = 0;
-        if (self->mode == SEQUENCE_MODE_BINOCUCOM) {
-            PushStackValue(&g_camera->targetController, 4);
-            PushCameraController(g_camera, 6, &g_camera->targetController, 0, 0);
+        if (self->mode == SEQUENCE_MODE_CUTSCENE) {
+            PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_CLOSE_UP);
+            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
             AcquirePadSelectFlag(g_currentWorld);
             SetBinocucomSubject(&g_binocucomScreen, 0);
             if (self->dimsVolume != 0) {
@@ -1040,8 +1045,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
                 SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, SEQUENCE_DIMMED_VOLUME);
             }
         } else {
-            PushStackValue(&g_camera->targetController, 3);
-            if (self->mode == SEQUENCE_MODE_NORMAL) {
+            PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
+            if (self->mode == SEQUENCE_MODE_CONVERSATION) {
                 if (self->cameraAnchorId != -1) {
                     g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, self->cameraAnchorId, 0);
                 } else {
@@ -1067,11 +1072,12 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 }
 
 // Class 0x65 slot 17, every frame: moves the sequence through its states by what Sly (the active
-// switched collider) allows, then runs its steps while it is running. A caption on screen, a
-// locked voice or a fade-out sends a waiting or hinting sequence back to idle.
+// switched collider) allows, then runs its steps while it is running. A Master Thief Sprint under
+// way (the sprint caption's state 2 or more, or its press), a locked voice or a fade-out sends a
+// waiting sequence or an offered replay back to idle.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 interact[2]; // what Sly allows: [0] showing the hint, [1] starting it
+    s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
     s32 nextState;
     SwitchedCollider* host;
 
@@ -1080,8 +1086,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
-        case SEQUENCE_STATE_HINT_SHOWN:
-        case SEQUENCE_STATE_HINT_HIDDEN:
+        case SEQUENCE_STATE_REPLAY_OFFERED:
+        case SEQUENCE_STATE_REPLAY_HIDDEN:
             SetStepSequenceState(self, SEQUENCE_STATE_IDLE);
             return;
         }
@@ -1104,21 +1110,21 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         if (self->startPending != 0) {
             if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
                 self->startPending = 0;
-                ChooseStepSequenceState(self);
+                TriggerStepSequence(self);
                 nextState = self->state;
             }
         }
         break;
-    // The hint glyph shown or hidden as Sly allows; both time out.
-    case SEQUENCE_STATE_HINT_SHOWN:
+    // The replay prompt shown or hidden as Sly allows; both time out.
+    case SEQUENCE_STATE_REPLAY_OFFERED:
         if (interact[0] == 0) {
-            nextState = SEQUENCE_STATE_HINT_HIDDEN;
+            nextState = SEQUENCE_STATE_REPLAY_HIDDEN;
             break;
         }
         goto timeout;
-    case SEQUENCE_STATE_HINT_HIDDEN:
+    case SEQUENCE_STATE_REPLAY_HIDDEN:
         if (interact[0] != 0) {
-            nextState = SEQUENCE_STATE_HINT_SHOWN;
+            nextState = SEQUENCE_STATE_REPLAY_OFFERED;
             break;
         }
         goto timeout;
@@ -1131,7 +1137,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
             } else if (active != self) {
-                if (active->otherSkipBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
+                if (active->interruptBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
                     SkipRemainingSteps(active);
                 }
             }
@@ -1141,8 +1147,9 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) nextState = SEQUENCE_STATE_IDLE;
         break;
     case SEQUENCE_STATE_RUNNING:
-        // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it).
-        if (self->mode != SEQUENCE_MODE_BINOCUCOM) {
+        // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it);
+        // a cutscene's is popped by SkipRemainingSteps at its end instead, and a fade does not end it.
+        if (self->mode != SEQUENCE_MODE_CUTSCENE) {
             if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 nextState = self->state;
@@ -1162,8 +1169,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     case SEQUENCE_STATE_WAITING:
     case SEQUENCE_STATE_STOPPED:
     case SEQUENCE_STATE_CLOSING:
-    case SEQUENCE_STATE_HINT_SHOWN:
-    case SEQUENCE_STATE_HINT_HIDDEN:
+    case SEQUENCE_STATE_REPLAY_OFFERED:
+    case SEQUENCE_STATE_REPLAY_HIDDEN:
         break;
     case SEQUENCE_STATE_RUNNING:
         RunStepSequence(self);
@@ -1201,24 +1208,27 @@ static inline void* StepSearchScope(StepSequence* self)
 }
 
 // Starts one step of a step sequence (a scripted run that shows portraits and captions, plays
-// voice lines and clips and starts movies), by the step's type; RunStepSequence calls it as the
+// voice lines and clips and queues movies), by the step's type; RunStepSequence calls it as the
 // previous step's waits end. self->waitFlags collects what the step must wait for
 // (TestStepWaitConditions clears each as it ends).
-//  STEP_OPEN_KEY_RECORD: opens the key record in arg1 (a voice line) and waits for it to start.
+//  STEP_OPEN_KEY_RECORD: opens the key record in arg1 (a streamed voice line) and waits for it to
+//     start.
 //  STEP_LEFT_SPEAKER, STEP_RIGHT_SPEAKER: look up the speaker (id arg1) and a partner (id arg2;
 //     -1 means none), send the speaker's state walker to its portrait state, make them the target
 //     and the special object of the left or right portrait arc and wait for the arc to show it.
-//  STEP_LINE: fades in the arc of the stored speaker the message names and the other out; plays
-//     the message's animation (waited for) or else the speaker's own talking animation; types the
-//     text in the Binocucom screen in the speaker's color, at a speed that ends it with the
-//     clip (or the duration arg2; 15 chars/s without one); zooms to arg1 percent (arg1 >= 0); waits
-//     until arg2 seconds from now (arg2 >= 0); sets the Binocucom subject and the camera's anchor
-//     (the message's, else the sequence's default, else none); waits for a key if asked, and
-//     always for the voice.
+//  STEP_LINE: fades in the arc of the stored speaker the message names and the other out (the
+//     talking arc, which a cutscene's close-up camera frames); plays the message's animation
+//     (waited for) or else the speaker's own talking animation; types the text in the Binocucom
+//     screen in the speaker's color, at a speed that ends it with the clip (or the duration arg2;
+//     15 chars/s without one); zooms to arg1 percent (arg1 >= 0); waits until arg2 seconds from
+//     now (arg2 >= 0); sets the Binocucom subject (what the camera looks at) and the camera's
+//     anchor (the message's, else the sequence's default, else none); waits for a key if asked,
+//     and always for the voice.
 //  STEP_SCRIPT_EVENT: triggers the step script event with the payload at arg1;
-//  STEP_SHOW_COUNTER, STEP_HIDE_COUNTER: show and hide the world's counted screen element;
-//  STEP_MOVIE: queues the movie arg1 on the movie player.
-void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
+//  STEP_SHOW_LETTERBOX, STEP_HIDE_LETTERBOX: take and drop a hold on the letterbox bars;
+//  STEP_MOVIE: queues the pre-rendered movie arg1 (a movie key) on the movie player, which the
+//     main loop plays between frames (PlayQueuedMovies).
+void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
 {
     IdLinkedObject* speaker;
     IdLinkedObject* partner;
@@ -1353,11 +1363,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
-    case STEP_SHOW_COUNTER:
-        ShowCountedScreenElement(self->world);
+    case STEP_SHOW_LETTERBOX:
+        ShowLetterbox(self->world);
         break;
-    case STEP_HIDE_COUNTER:
-        HideCountedScreenElement(self->world);
+    case STEP_HIDE_LETTERBOX:
+        HideLetterbox(self->world);
         break;
     case STEP_MOVIE:
         QueueMovie(&g_moviePlayer, msg->arg1.p);
@@ -1424,7 +1434,7 @@ s32 TestStepWaitConditions(StepSequence* self)
     g_binocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
         s32 done;
-        PadRecord* pad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         s32 key = self->waitKey;
         done = 0;
         switch (key) {
@@ -1464,10 +1474,11 @@ s32 TestStepWaitConditions(StepSequence* self)
     return flags != 0;
 }
 
-// Ends the sequence early (the player skipped it): plays the lasting effects of every step not yet
-// started (its script events and the counted screen element shown or hidden), leaving out the
-// portraits, lines, voices and movies, and takes the Binocucom screen off the element stack in
-// its Binocucom mode. Does nothing once the sequence is closing.
+// Ends the sequence early (L1/R1 on a played one, another sequence interrupting it, or its own
+// end through RunStepSequence): plays the lasting effects of every step not yet started (its
+// script events and the letterbox holds), leaving out the portraits, lines, voices and movies, and
+// for a cutscene pops its Binocucom screen, which closes it (UpdateStepSequence pops the others').
+// Does nothing once the sequence is closing.
 void SkipRemainingSteps(StepSequence* self)
 {
     if (self->state != SEQUENCE_STATE_CLOSING) {
@@ -1483,16 +1494,16 @@ void SkipRemainingSteps(StepSequence* self)
                     TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
                     break;
                 }
-                case STEP_SHOW_COUNTER:
-                    ShowCountedScreenElement(self->world);
+                case STEP_SHOW_LETTERBOX:
+                    ShowLetterbox(self->world);
                     break;
-                case STEP_HIDE_COUNTER:
-                    HideCountedScreenElement(self->world);
+                case STEP_HIDE_LETTERBOX:
+                    HideLetterbox(self->world);
                     break;
                 }
             }
         }
-        if (self->mode == SEQUENCE_MODE_BINOCUCOM)
+        if (self->mode == SEQUENCE_MODE_CUTSCENE)
             PopStackElement(&g_elementStack);
     }
 }
@@ -1515,15 +1526,16 @@ void RunStepSequence(StepSequence* self)
             if (!(index < self->stepCount)) {
                 break;
             }
-            HandleStepSequenceMessage(self, (SequenceMessage*)&self->steps[index]);
+            StartSequenceStep(self, (SequenceMessage*)&self->steps[index]);
         }
         SkipRemainingSteps(self);
     }
 }
 
-// Opens the sequence's text box when SetStepSequenceState starts it running: the given host
-// object takes the sequence (its receiveNode method) if there is one, else the Binocucom screen
-// is given the sequence and pushed on the element stack.
+// Shows a waiting sequence (UpdateStepSequence, once no other sequence shows its text): the active
+// switched collider takes it (its receiveNode method: Sly raises the Binocucom for a conversation,
+// ReceivePlayerNode) if there is one, else the Binocucom screen is given the sequence and pushed on
+// the element stack. Pushing the screen starts the sequence running (StartBinocucomScreen).
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
     if (host != 0) {
@@ -1534,11 +1546,13 @@ void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
     }
 }
 
-// Triggers a step sequence (scripts, gatherers and touched objects call it): not while the sprint
-// timer caption is up or pressed, a voice is locked, the screen fades out or it already runs.
-// A sequence not played yet starts waiting; one already played (its own slot, or one of its extra
-// target slots, set) only shows its hint glyph, and a Binocucom one keeps its state.
-void ChooseStepSequenceState(StepSequence* self)
+// Triggers a step sequence (scripts, gatherers, zones and touched objects call it): not during a
+// Master Thief Sprint (the sprint caption's state 2 or more, or its press), while a voice is
+// locked, while the screen fades out or while it shows its text already. A sequence not played yet
+// starts waiting; one played before is offered as a replay (the replay prompt), except that a
+// cutscene whose own played flag is set keeps its state and so never plays again; one of the
+// extra played flags set offers the replay too.
+void TriggerStepSequence(StepSequence* self)
 {
     if (g_timerCaption.state >= 2 || g_timerCaption.pressed != 0)
         return;
@@ -1550,13 +1564,13 @@ void ChooseStepSequenceState(StepSequence* self)
         return;
     s32 state = SEQUENCE_STATE_WAITING;
     if (*self->playedSlot != 0) {
-        state = (self->mode == SEQUENCE_MODE_BINOCUCOM) ? self->state : SEQUENCE_STATE_HINT_SHOWN;
+        state = (self->mode == SEQUENCE_MODE_CUTSCENE) ? self->state : SEQUENCE_STATE_REPLAY_OFFERED;
     } else {
-        s32 count = self->extraTargetCount;
+        s32 count = self->extraPlayedSlotCount;
         if (count > 0) {
             for (s32 i = 0; i < count; i++) {
-                if (*self->extraTargets[i] != 0) {
-                    state = SEQUENCE_STATE_HINT_SHOWN;
+                if (*self->extraPlayedSlots[i] != 0) {
+                    state = SEQUENCE_STATE_REPLAY_OFFERED;
                     break;
                 }
             }
@@ -1573,18 +1587,18 @@ void ResetStepSequence(StepSequence* self)
     }
 }
 
-// A script function: adds the target slot `kind` of level `key` to the slots that count the
-// sequence as played (ChooseStepSequenceState), at most four.
-void AddSequenceExtraTarget(StepSequence* self, s32 key, u32 kind)
+// A script function: adds the played flag `kind` (an id 0x33B..0x346) of the level `key` to the
+// sequence's extra played slots, at most four; any set counts it as played (TriggerStepSequence).
+void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 {
-    if ((u32)self->extraTargetCount >= sizeof(self->extraTargets) / sizeof(self->extraTargets[0])) return;
+    if ((u32)self->extraPlayedSlotCount >= sizeof(self->extraPlayedSlots) / sizeof(self->extraPlayedSlots[0])) return;
     void* level = GetLevelRecord(key);
     if (!level) return;
-    s32* slot = (s32*)GetIndexedTargetSlot(level, kind);
+    s32* slot = (s32*)GetSequencePlayedSlot(level, kind);
     if (!slot) return;
-    u32 count = self->extraTargetCount;
-    self->extraTargets[count] = slot;
-    self->extraTargetCount = count + 1;
+    u32 count = self->extraPlayedSlotCount;
+    self->extraPlayedSlots[count] = slot;
+    self->extraPlayedSlotCount = count + 1;
 }
 
 // The game's single assist controller.
@@ -2312,8 +2326,9 @@ f32 g_launchLiftSpeed = 800.0f;
 ObjectLink g_takerLinks[3] = { { 4, 0x2B4, offsetof(PooledHolder, aimPart) }, { 4, 0x2B5, offsetof(PooledHolder, aimPartMount) }, { 0, 0x2B6, offsetof(PooledHolder, stateGraph) } };
 u16 g_stepWaitButtonMasks[16] = {0x40,0x40,0x80,0x20,0x10,4,1,8,2,0,0,0,0,0,0,0};
 u8 g_stepWaitButtonGlyphs[16] = {0x58,0x58,0x53,0x4F,0x54,0x4C,0x6C,0x52,0x72,0x28,0x29,0x28,0x28,0x58,0,0};
-// The screen elements that hold Sly's control (SetStepSequenceState).
-s32 g_controlBlockingElementCount = 0;
+// The number of step sequences other than framed captions waiting to show (SetStepSequenceState);
+// ControlPlayer blanks Sly's pad while it is above 0.
+s32 g_waitingSequenceCount = 0;
 ThresholdRange g_extraLifeIntervals[4] = {
     { 0.8f, 2, 5 }, { 0.4f, 6, 10 }, { 0.2f, 15, 25 }, { 0.0f, 50, 100 }
 };

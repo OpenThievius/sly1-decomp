@@ -301,7 +301,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         }
     }
     // The aiming reticle shows while Sly flies the jetpack (and pad select bit 1 is clear).
-    if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) == 0) {
+    if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);

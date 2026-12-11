@@ -79,16 +79,16 @@ func_001DD9A0	SetScriptAssistLevel	passes its value to SetAssistLevel on g_assis
 func_001DD9C0	GetScriptAssistLevel	reads the level's assist level (LevelRecord::assistLevel) through its out pointer
 func_001DD9D8	SetScriptExtraLifeMeter	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentLevel's extra-life meter (+0x10), for the script built-ins
 func_001DDA08	GetScriptExtraLifeMeter	writes g_currentLevel's extra-life meter (+0x10) through its out pointer, for the script built-ins
-func_001DDA20	AcquirePadSelectFlag	increments a use count at +0x231C and on the 0 to 1 transition calls SetPadSelectFlags(2); its pair func_001DDA50 releases it
-func_001DDA50	ReleasePadSelectFlag	decrements the use count at +0x231C and on reaching 0 calls ClearPadSelectFlags(2)
-func_001DDA80	IsPadSelectFlagHeld	returns whether the world's use count at +0x231C, which AcquirePadSelectFlag raises and ReleasePadSelectFlag lowers, is above 0 (AreMenusAndFadeClear and the request-blocked tests call it)
+func_001DDA20	AcquirePadSelectFlag	increments the world's hold count at +0x231C and on the 0 to 1 transition sets PAD_SELECT_SCENE (SetPadSelectFlags(2)), which takes the pad from the player's control, the camera and the pause; an in-engine cutscene (SetStepSequenceState), paths, animation players and scripts take it; its pair is ReleasePadSelectFlag
+func_001DDA50	ReleasePadSelectFlag	decrements the hold count at +0x231C and on reaching 0 clears PAD_SELECT_SCENE (ClearPadSelectFlags(2))
+func_001DDA80	IsPadSelectFlagHeld	returns whether the world's hold count at +0x231C, which AcquirePadSelectFlag raises and ReleasePadSelectFlag lowers, is above 0: while held guards and chickens do not see Sly and he and others are immune to hits (CanConeGuardSeeTarget, IsHitCountColliderImmuneToHit, the player's hit handling)
 func_001DDA90	GetHasStreamVoice	the script built-in func_00109488 calls: stores HasStreamVoice's result in the out word
 func_001DDAB8	SetWorldValueAndTarget	stores a value both as the world's value at +0x234C and as its target at +0x2350, so StepWorldValueTowardTarget has nothing to do (RunAnimationEvent and the script built-ins)
 func_001DDAC8	SetWorldValueTarget	stores the target at +0x2350 that StepWorldValueTowardTarget moves the world's value at +0x234C towards (RunAnimationEvent and the script built-ins)
-func_001DDAD0	PopActiveSequenceElement	when the sequence D_0027051C exists, is not in state 4 (+0x2D4) and its mode at +0x2D0 is 1 or 2, pops the top of the element stack g_elementStack; the player's state changes and func_00160DA0 call it
+func_001DDAD0	PopActiveSequenceElement	when g_activeStepSequence exists, is not closing (SEQUENCE_STATE_CLOSING) and is a framed caption or a cutscene (SEQUENCE_MODE_FRAMED_CAPTION, SEQUENCE_MODE_CUTSCENE), pops its Binocucom screen off g_elementStack, which ends it; SetPlayerState (the key scene's sub-states), LoseLife, StartScreenFade (not for a cutscene), SetBestTimeState (the sprint caption) and the script builtin PopScriptActiveSequenceElement call it
 func_001DDB20	ShowPauseMenuPageWith	the script built-in func_00103EB0 calls: stores the value at +0x280 of the pause menu element and sets its layer page with SetPauseMenuLayerPage
-func_001DDB58	ShowCountedScreenElement	increments the counter at 0x2320 and, on reaching 1, sets the hold time of the screen element D_002721D0 to 0 and calls its slot 14
-func_001DDBB8	HideCountedScreenElement	decrements the counter at 0x2320 and, on reaching 0, calls slot 15 of the screen element D_002721D0
+func_001DDB58	ShowLetterbox	increments the world's letterbox hold count (+0x2320) and on reaching 1 shows g_letterboxElement, the letterbox bars, with a hold time of 0 (slot 14); a step sequence's STEP_SHOW_LETTERBOX step, the scene builtins and SetPlayerPadSelectMode call it
+func_001DDBB8	HideLetterbox	decrements the world's letterbox hold count (+0x2320) and on reaching 0 hides g_letterboxElement (slot 15); ShowLetterbox's pair (STEP_HIDE_LETTERBOX)
 func_001DDBF8	PushSoundLevelBuiltin	passes the record to PushSoundLevel, for the script built-ins
 func_001DDC18	RemoveSoundLevelBuiltin	calls RemoveSoundLevelAndRecompute on the record, for the script built-ins
 func_001DDC38	SetWorldActiveFollower	stores the object at +0x2324 of the world; HandlePathFollowerActivation passes the activated class 0x19 follower

@@ -4,7 +4,7 @@
 
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 interact[2]; // what Sly allows: [0] showing the hint, [1] starting it
+    s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
     s32 nextState;
     SwitchedCollider* host;
 
@@ -13,8 +13,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
-        case SEQUENCE_STATE_HINT_SHOWN:
-        case SEQUENCE_STATE_HINT_HIDDEN:
+        case SEQUENCE_STATE_REPLAY_OFFERED:
+        case SEQUENCE_STATE_REPLAY_HIDDEN:
             SetStepSequenceState(self, SEQUENCE_STATE_IDLE);
             return;
         }
@@ -37,21 +37,21 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         if (self->startPending != 0) {
             if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
                 self->startPending = 0;
-                ChooseStepSequenceState(self);
+                TriggerStepSequence(self);
                 nextState = self->state;
             }
         }
         break;
-    // The hint glyph shown or hidden as Sly allows; both time out.
-    case SEQUENCE_STATE_HINT_SHOWN:
+    // The replay prompt shown or hidden as Sly allows; both time out.
+    case SEQUENCE_STATE_REPLAY_OFFERED:
         if (interact[0] == 0) {
-            nextState = SEQUENCE_STATE_HINT_HIDDEN;
+            nextState = SEQUENCE_STATE_REPLAY_HIDDEN;
             break;
         }
         goto timeout;
-    case SEQUENCE_STATE_HINT_HIDDEN:
+    case SEQUENCE_STATE_REPLAY_HIDDEN:
         if (interact[0] != 0) {
-            nextState = SEQUENCE_STATE_HINT_SHOWN;
+            nextState = SEQUENCE_STATE_REPLAY_OFFERED;
             break;
         }
         goto timeout;
@@ -64,7 +64,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
             } else if (active != self) {
-                if (active->otherSkipBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
+                if (active->interruptBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
                     SkipRemainingSteps(active);
                 }
             }
@@ -74,8 +74,9 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) nextState = SEQUENCE_STATE_IDLE;
         break;
     case SEQUENCE_STATE_RUNNING:
-        // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it).
-        if (self->mode != SEQUENCE_MODE_BINOCUCOM) {
+        // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it);
+        // a cutscene's is popped by SkipRemainingSteps at its end instead, and a fade does not end it.
+        if (self->mode != SEQUENCE_MODE_CUTSCENE) {
             if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 nextState = self->state;
@@ -95,8 +96,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     case SEQUENCE_STATE_WAITING:
     case SEQUENCE_STATE_STOPPED:
     case SEQUENCE_STATE_CLOSING:
-    case SEQUENCE_STATE_HINT_SHOWN:
-    case SEQUENCE_STATE_HINT_HIDDEN:
+    case SEQUENCE_STATE_REPLAY_OFFERED:
+    case SEQUENCE_STATE_REPLAY_HIDDEN:
         break;
     case SEQUENCE_STATE_RUNNING:
         RunStepSequence(self);

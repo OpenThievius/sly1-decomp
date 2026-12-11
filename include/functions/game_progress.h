@@ -68,7 +68,7 @@ void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
 void SetLuckyCharms(s32 charms);
 s32 HasLuckyCharm();
-void* GetIndexedTargetSlot(void* self, s32 id);
+void* GetSequencePlayedSlot(void* self, s32 id);
 void ClearTwoWords(void* words);
 void ResetCounter(Counter* counter);
 s32 IncrementCounter(Counter* counter);

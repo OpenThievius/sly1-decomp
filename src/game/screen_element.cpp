@@ -982,7 +982,7 @@ void StepTimer(TimerElement* self, f32 dt)
     self->lastSecond = oldSecond;
 
     // Advance the time while the game runs; warn once at warnAt, and end at the limit
-    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_HUD))
+    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_PLAYER))
     {
         s32 warn = 0;
         s32 end = 0;
@@ -1720,12 +1720,13 @@ void DrawMessageElement(CopiedTextCaption* self)
     PopFontScale(self->font);
 }
 
-// The font of the hint's pulsing glyph and of the cycling glyphs [inference: the button and icon
-// glyphs].
+// The font of the replay prompt's pulsing glyph and of the cycling glyphs [inference: the button
+// and icon glyphs].
 #define FONT_ID_ICONS 1
 
-// Sets up the hint glyph with its own copy of the counters' font and the text "B", initially off.
-void InitHintGlyphElement(HintGlyphElement* self)
+// Sets up the replay prompt with its own copy of the counters' font and the text "B", with no
+// owner sequence yet.
+void InitReplayPromptElement(ReplayPromptElement* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(FONT_ID_COUNTER)->Clone(1.0f, 1.0f);
@@ -1733,9 +1734,10 @@ void InitHintGlyphElement(HintGlyphElement* self)
     self->flag = 0;
 }
 
-// Per-frame update of the hint glyph: shown while its flag is set, during play with no menu over
-// it, and while Sly is not in a Circle move on a target; hidden otherwise.
-void UpdateHintGlyphElement(HintGlyphElement* self)
+// Per-frame update of the replay prompt: shown while a played step sequence owns it (offering its
+// replay), during play with no menu over it, and while Sly is not in a Circle move on a target;
+// hidden otherwise.
+void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
     if (self->flag != 0 && (g_player == 0 || g_player->state != PLAYER_STATE_CONTEXT)
@@ -1746,9 +1748,10 @@ void UpdateHintGlyphElement(HintGlyphElement* self)
     self->vt->hide(self);
 }
 
-// Draws the element's text plus the glyph "L" of the icons' font centered on it (2 right, 14 down),
-// its size pulsing between 0.5 and 0.6 with the elapsed time.
-void DrawHintGlyphElement(HintGlyphElement* self)
+// Draws the element's text plus the glyph "L" (the L1 button that replays the sequence) of the
+// icons' font centered on it (2 right, 14 down), its size pulsing between 0.5 and 0.6 with the
+// elapsed time.
+void DrawReplayPromptElement(ReplayPromptElement* self)
 {
     TextBoxLayout layout;
     Quad4 color;
