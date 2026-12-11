@@ -37,14 +37,14 @@
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Cosine(f32 x);
 
-float g_markerRingTintCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
-float g_markerRingPulseCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
+float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
+float g_charmPulseWaveCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
 float g_hitRecoverHopSpeed = 650.0f;
-float g_groundProbeTopOffset = 100.0f;
-float g_groundProbeBottomOffset = -100.0f;
-float g_groundProbeLift = 50.0f;
-float g_attachedContactDamping[2] = {-10.0f, 0.0f};
-float g_attachedContactRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
+float g_waterProbeTop = 100.0f;
+float g_waterProbeBottom = -100.0f;
+float g_waterFeetLift = 50.0f;
+float g_swimDrag[2] = {-10.0f, 0.0f};
+float g_swimSurfaceRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
 
 // What QueuePlayerEffectRingDraw measures the ring's depth by [inference: the camera, whose
 // position is at 0x40 and first rotation row at 0x80 (camera.h)].
@@ -108,9 +108,9 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
                 fade = 0.0f;
             }
             f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-            f32 fadeCurve = g_markerRingTintCurve[0] + fade * (g_markerRingTintCurve[1] + fade * g_markerRingTintCurve[2]);
+            f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
             f32 fadeWeight = ClampFloat(fadeCurve, g_unitRange.lo, g_unitRange.hi);
-            f32 waveCurve = g_markerRingPulseCurve[0] + wave * (g_markerRingPulseCurve[1] + wave * g_markerRingPulseCurve[2]);
+            f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
             f32 waveWeight = ClampFloat(waveCurve, g_unitRange.lo, g_unitRange.hi);
             f32 pulseWeight = fadeWeight * waveWeight;
             f32 baseWeight = 1.0f - pulseWeight;
@@ -184,7 +184,7 @@ void NotifyPlayerGroundObject(Player* self)
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
-        feet.z = feet.z + g_groundProbeLift;
+        feet.z = feet.z + g_waterFeetLift;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
             feet.z = feet.z - 10.0f;
         }
@@ -206,7 +206,7 @@ void NotifyPlayerGroundObject(Player* self)
         }
     }
     Vec4 surface;
-    if (inWater == 0 || ProbeColliderBelowPoint(self, self->containingCollider, &surface) == 0) {
+    if (inWater == 0 || ProbeColliderSurfaceAtPlayer(self, self->containingCollider, &surface) == 0) {
         return;
     }
     // On the surface: each recently struck member whose height span holds the point is told,
@@ -267,7 +267,7 @@ void NotifyPlayerGroundObject(Player* self)
 
 // Casts a short vertical segment at the player's position (shifted back through the collider's
 // oscillator motion) against the collider's plane tree; gives 1 and the hit point when it hits.
-s32 ProbeColliderBelowPoint(Player* self, Collider* collider, Vec4* hitPoint)
+s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint)
 {
     Vec4 moved;
     Vec4 shift;
@@ -285,8 +285,8 @@ s32 ProbeColliderBelowPoint(Player* self, Collider* collider, Vec4* hitPoint)
     u128 base = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(shift));
     Vu0::Q(top) = base;
     Vu0::Q(bottom) = base;
-    top.z += g_groundProbeTopOffset;
-    bottom.z += g_groundProbeBottomOffset;
+    top.z += g_waterProbeTop;
+    bottom.z += g_waterProbeBottom;
     if (CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, 0, 1, &span) == 0) {
         return 0;
     }
@@ -317,16 +317,16 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
         Vec4 damping;
         f32 nextSpeedZ;
         // Swimming or drowning: float with the set's motion at the point below him.
-        if (ProbeColliderBelowPoint(self, other, &point) == 0) {
+        if (ProbeColliderSurfaceAtPlayer(self, other, &point) == 0) {
             return;
         }
         // Drag toward the set's velocity: -10 times his velocity (with his own motion) less the set's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
         GetAttachedSetPointMotion((AttachedSet*)other, &point, &setVelocity, &setOther);
-        Vu0::Q(damping) = Vu0::FromFloatAt(g_attachedContactDamping[0]);
+        Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(setVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
-        ApproachValueClampingVelocity(self->worldPos.z + g_groundProbeLift, self->velocity.z - setVelocity.z, point.z, dt, g_attachedContactRamp, &nextSpeedZ);
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - setVelocity.z, point.z, dt, g_swimSurfaceRamp, &nextSpeedZ);
         force.z = (nextSpeedZ - self->velocity.z) / dt - self->gravity.z >? force.z;
         AddColliderForce(self, &force);
         return;

@@ -38568,7 +38568,7 @@
      "address": "3648",
      "metadata": {
       "virtual_address": "1895928",
-      "demangled_name": "ScoreTargetPathAt"
+      "demangled_name": "ScoreLeapTimeToPoint"
      }
     },
     {
@@ -38578,7 +38578,7 @@
      "address": "3704",
      "metadata": {
       "virtual_address": "1895984",
-      "demangled_name": "ScoreTargetPathNearest"
+      "demangled_name": "ScoreClimbableAt"
      }
     },
     {
@@ -38588,7 +38588,7 @@
      "address": "3856",
      "metadata": {
       "virtual_address": "1896136",
-      "demangled_name": "AddTargetObstructionCost"
+      "demangled_name": "IsLeapArcBlocked"
      }
     },
     {
@@ -38628,7 +38628,7 @@
      "address": "11112",
      "metadata": {
       "virtual_address": "1903392",
-      "demangled_name": "CollectPlayerTargetSpans"
+      "demangled_name": "FitPlayerFootToRail"
      }
     },
     {
@@ -39318,7 +39318,7 @@
      "address": "1848",
      "metadata": {
       "virtual_address": "1927704",
-      "demangled_name": "ProbeColliderBelowPoint"
+      "demangled_name": "ProbeColliderSurfaceAtPlayer"
      }
     },
     {

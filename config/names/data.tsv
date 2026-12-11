@@ -1592,66 +1592,66 @@ D_00274D18	g_guardLoseTargetDelayRange	random range (seconds) after the squad's 
 D_00274D20	g_guardSquadSearchSpacing	700: arc length per member; AssignGuardSquadSearchSpots takes the ring radius as members * it / 2 pi
 D_00274D28	g_guardSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
 D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
-D_00274D40	g_linkAlongDrag	-0.25: PlacePlayerOnLinkedObject multiplies the part of the acceleration along the link axis by (this * dt + 1)
-D_00274D44	g_linkSwingAcrossDrag	-2.5: the rate PlacePlayerOnLinkedObject uses to damp the acceleration across the link axis in states 0x32 and 0x34
-D_00274D48	g_linkRestAcrossDrag	-1.0: the same rate for every other state
-D_00274D4C	g_linkKickDuration	0.25: PlacePlayerOnLinkedObject adds the extra push along the link axis only while less than this many seconds have passed since f222C, in states 0x32 and 0x34
-D_00274D50	g_linkKickAcceleration	first element 5.0 is the acceleration (times dt) of that push, negated in state 0x32 and when f22A8 is set; the other elements are zero
-D_00274D60	g_linkKickCurve	quadratic curve (0.5, -0.01, 0) evaluated at the swing's time estimate, limited to g_unitRange, that scales the kick
-D_00274D70	g_linkLengthRamp	ramp profile (1000, 0, 0.25, 5000) PlacePlayerOnLinkedObject passes to ApproachValueClampingVelocity for the link's length
-D_00274D80	g_linkLengthMin	75.0: the lower bound (>? operator) of the link length in the divisor of the acceleration scale in PlacePlayerOnLinkedObject
-D_00274D84	g_linkLengthMax	230.0: the upper bound (<? operator) of the link length there, and the length the ramp's target is measured from (minus the anchor's fB0)
-D_00274D88	g_linkTurnRamp	ramp profile (15, 0, 0.1) TurnPlayerTowardLinkedObject passes to TurnColliderTowardRotation
-D_00274D94	g_linkTowardHoldTime	1.4: ControlPlayerOnLinkedObject, in state 0x32 with the pad pushing toward, waits more than this long after f222C before going to state 0x33
-D_00274D98	g_linkAwayHoldTime	1.4: the same wait in state 0x34 with the pad pushing away
-D_00274D9C	g_linkIdleDelay	0.25: ControlPlayerOnLinkedObject goes to state 0x33 when neither direction is pushed for more than this long since f22A0 (states 0x32 and 0x34)
-D_00274DA0	g_linkAlignedAngle	0.1: ControlPlayerOnLinkedObject enters state 0x35 from 0x33 only while the angle is smaller than this
-D_00274DA4	g_linkMisalignedAngle	0.4: ControlPlayerOnLinkedObject leaves state 0x35 for 0x33 only when the angle exceeds this
-D_00274DA8	g_linkSlowSpeed	80.0: the speed below which ControlPlayerOnLinkedObject (state 0x33, aligned) goes on to state 0x35
-D_00274DAC	g_linkFastSpeed	120.0: the speed above which ControlPlayerOnLinkedObject (state 0x35, misaligned) goes back to state 0x33
-D_00274DB0	g_linkWeightRamp	ramp profile (1, 0, 0.1, 0) ControlPlayerOnLinkedObject uses to move the first blend weight f238C toward its target
-D_00274DC0	g_linkBlendRamp	ramp profile (4, 0, 0.1) ControlPlayerOnLinkedObject uses to move the second blend weight f2388 toward its target
-D_00274DCC	g_linkAngleScale	1.7: ControlPlayerOnLinkedObject divides the angle by it and clamps to -1..1 for the animation blend position
-D_00274DD0	g_linkAngleRateLimit	3.0: the largest rate (ClampToMagnitude) of the animation position ControlPlayerOnLinkedObject sets
-D_00274DD4	g_linkPoseTiltA	3.5: the angle ComputePlayerLinkPose turns the arc about the x axis by for rotA
-D_00274DD8	g_linkPoseTiltB	-1.7: the angle ComputePlayerLinkPose gives rotB as a rotation about the x axis
-D_00274DE0	g_linkPoseOffsetRamp	ramp profile (3000, 1000, 0.15) UpdatePlayerLinkPose uses to bring the pose offset back to zero
-D_00274DF0	g_linkPoseRotationRamp	ramp profile (30, 10, 0.15) UpdatePlayerLinkPose uses to bring both pose rotations back to the identity
-D_00274E00	g_targetSearchLimit	FindPlayerTarget's initial best distance when no target is forced
-D_00274E04	g_targetPathEdgeInset	the distance kept from both ends of a path shape when clamping and sampling the target position (player_target.cpp 382, 384, 824, 826)
-D_00274E08	g_targetReach	player target scoring: distance less this reach is the miss distance; used as the reach in the leap solver
-D_00274E0C	g_farTargetDistance	a target farther than this (compared as distance and as squared distance) from the player counts as far (player_target.cpp 871, 918)
-D_00274E10	g_targetCostWeight	the weight the target cost functions take as a const reference in the two curve-scoring paths (player_target.cpp 965, 1007)
-D_00274E14	g_leapGapCostWeight	ScorePlayerLeapToPoint's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time (player_target.cpp)
-D_00274E18	g_vaultUseDistance	how near Sly must be to the vault's use object for the vault to become his target (player_target.cpp)
-D_00274E1C	g_pathEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp the target path's edge limits are eased with (player_target.cpp, PlaceOnRail)
-D_00274E20	g_targetMaxCost	candidates whose cost reaches it are dropped (cost >= it, player_target.cpp 788, 829, 884, 930); also the maxCost of the scoring paths (966, 1008)
-D_00274E24	g_placementTargetBias	AddRepeatTargetPenalty bias for placement targets
-D_00274E28	g_railTargetBias	AddRepeatTargetPenalty bias for path targets
-D_00274E2C	g_hookTargetBias	AddRepeatTargetPenalty bias for the class 0x75 candidates (the LEAP_TO_HOOK kind) in ChoosePlayerTargetByCost
-D_00274E30	g_nearestPathTargetBias	AddRepeatTargetPenalty bias for targets scored by ScoreTargetPathNearest
-D_00274E34	g_curveTargetBias	AddRepeatTargetPenalty bias for ScoreTargetCurveAt targets
-D_00274E38	g_pointTargetBias	AddRepeatTargetPenalty bias for target points in ChoosePlayerTargetByCost
-D_00274E3C	g_repeatTargetPenalty	AddRepeatTargetPenalty adds it when the target is the one the player just used
-D_00274E40	g_pointSearchStep	FindLocalMinimum initial step for ScoreTargetPointAt in ChoosePlayerTargetByCost
-D_00274E44	g_curveSearchStep	FindLocalMinimum initial step for ScoreTargetCurveAt
-D_00274E48	g_sneakApproachRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp ControlPlayerOnTarget eases a sneak's edge limits with [inference: approaching the edge while sneaking]
-D_00274E4C	g_driveSpeedThreshold	player target drive length above which the sub state 0x11 is chosen
-D_00274E50	g_sneakStickGain	ControlPlayerOnTarget scales the cosine between the stick and the side with it before the clamp [inference: the sneak's stick gain]
-D_00274E54	g_contextEnterTurnLimit	ControlPlayerOnTarget picks PLAYER_SUBSTATE_CONTEXT_ENTER when the heading error is over it
-D_00274E58	g_invisibleMoveStickScale	ControlPlayerOnTarget scales the stick level by it under VAULT_REWARD_INVISIBLE_MOVE (invisible movement is slower)
-D_00274E5C	g_railEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp ControlPlayerOnTarget eases a rail's edge limits with
+D_00274D40	g_linkAlongDrag	-0.25: PlacePlayerOnLinkedObject damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
+D_00274D44	g_linkSwingAcrossDrag	-2.5: the same damping of the turning across the hook's y axis while pushing (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY)
+D_00274D48	g_linkRestAcrossDrag	-1.0: that damping in the other swing sub-states
+D_00274D4C	g_linkKickDuration	0.25: how long after a push sub-state starts PlacePlayerOnLinkedObject kicks the swing about the hook's y axis
+D_00274D50	g_linkKickAcceleration	{5, 0, 0, 0}: the first element times dt is the kick's turning rate, negated for PLAYER_SUBSTATE_SWING_PUSH_TOWARD and again when Player::linkReversed
+D_00274D60	g_linkKickCurve	the quadratic (0.5, -0.01, 0) PlacePlayerOnLinkedObject evaluates at an estimate of the swing's time to its top, limited to g_unitRange, that scales the kick
+D_00274D70	g_linkLengthRamp	the ramp profile (1000, 0, 0.25, 5000) PlacePlayerOnLinkedObject passes to ApproachValueClampingVelocity to ease the swing's length toward g_linkLengthMax less the hook's linkOffset
+D_00274D80	g_linkLengthMin	75.0: the shortest swing length PlacePlayerOnLinkedObject scales the turning rate by (rate times the old length over the new, the new at least this)
+D_00274D84	g_linkLengthMax	230.0: the length the swing eases to (less HookSpot::linkOffset), and the longest old length in that scaling
+D_00274D88	g_linkTurnRamp	the ramp profile (15, 0, 0.1) TurnPlayerTowardLinkedObject passes to TurnColliderTowardRotation to turn the swinging player toward the hook
+D_00274D94	g_linkTowardHoldTime	1.4: ControlPlayerOnLinkedObject leaves PLAYER_SUBSTATE_SWING_PUSH_TOWARD for PLAYER_SUBSTATE_SWING once the push toward has been held this long
+D_00274D98	g_linkAwayHoldTime	1.4: the same for PLAYER_SUBSTATE_SWING_PUSH_AWAY
+D_00274D9C	g_linkIdleDelay	0.25: ControlPlayerOnLinkedObject leaves a push sub-state for PLAYER_SUBSTATE_SWING once the stick has pushed neither way this long (Player::linkPushTime)
+D_00274DA0	g_linkAlignedAngle	0.1: ControlPlayerOnLinkedObject goes from PLAYER_SUBSTATE_SWING to _HANG_STILL only while the swing's angle from straight under the hook is below this
+D_00274DA4	g_linkMisalignedAngle	0.4: ControlPlayerOnLinkedObject leaves PLAYER_SUBSTATE_SWING_HANG_STILL for _SWING only when the swing's angle exceeds this
+D_00274DA8	g_linkSlowSpeed	80.0: the speed below which ControlPlayerOnLinkedObject lets a swing under the hook settle into PLAYER_SUBSTATE_SWING_HANG_STILL
+D_00274DAC	g_linkFastSpeed	120.0: the speed above which ControlPlayerOnLinkedObject takes PLAYER_SUBSTATE_SWING_HANG_STILL back to _SWING
+D_00274DB0	g_linkWeightRamp	the ramp profile (1, 0, 0.1, 0) ControlPlayerOnLinkedObject eases Player::linkMoveRamp (pushing or not) with
+D_00274DC0	g_linkBlendRamp	the ramp profile (4, 0, 0.1) ControlPlayerOnLinkedObject eases Player::linkTowardRamp (toward or away) with
+D_00274DCC	g_linkAngleScale	1.7: ControlPlayerOnLinkedObject divides the swing's angle by it and clamps to -1..1 for the place in the swing clip
+D_00274DD0	g_linkAngleRateLimit	3.0: the largest speed (ClampToMagnitude) ControlPlayerOnLinkedObject gives the swing clip to reach that place
+D_00274DD4	g_linkPoseTiltA	3.5: the angle about x ComputePlayerLinkPose turns the arm's rotation by after pointing it at the hook
+D_00274DD8	g_linkPoseTiltB	-1.7: the angle about x of the cane's rotation in ComputePlayerLinkPose
+D_00274DE0	g_linkPoseOffsetRamp	the ramp profile (3000, 1000, 0.15) UpdatePlayerLinkPose eases Player::linkPoseOffset to zero with
+D_00274DF0	g_linkPoseRotationRamp	the ramp profile (30, 10, 0.15) UpdatePlayerLinkPose eases Player::linkArmRotation and linkCaneRotation to the identity with
+D_00274E00	g_nearbyTargetRange	150.0: ChooseNearbyPlayerTarget's starting best distance with no target given, so a target curve, target point or part is taken (holding Circle on the ground) only within this distance of its line or ring
+D_00274E04	g_railEdgeInset	50.0: how far from each end of a rail the player is kept: the bounds of ChoosePlayerTargetByCost's search along a rail, the walk's end ramps of PlaceOnRail and ControlPlayerOnTarget, and PinPlayerToTarget's end contact
+D_00274E08	g_caneReach	250.0: the cane's reach at a hook or a climbable: ChooseNearbyPlayerTarget takes one only within it, and ScorePlayerLeapToPoint's cost is the distance less it (a fall ending within it costs nothing more)
+D_00274E0C	g_grabTargetMaxDistance	1000.0: ChoosePlayerTargetByCost skips a hook (by squared distance) or a climbable (by distance to its nearest point) farther than this from the player
+D_00274E10	g_sneakTargetCostWeight	1.25: ChoosePlayerTargetByCost multiplies the cost of a leap to a target point or a target curve (the sneak targets) by it before the limit test
+D_00274E14	g_leapGapCostWeight	2.0: ScorePlayerLeapToPoint's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time
+D_00274E18	g_vaultUseDistance	250.0: how near Sly must be to the vault's use object for ChooseNearbyPlayerTarget to make the vault his target
+D_00274E1C	g_railLandingRampTime	0.2: the ramp time of the end ramps PlaceOnRail limits a landing's walk along the rail with (ChoosePlayerTargetByCost's rail scoring)
+D_00274E20	g_targetMaxCost	2500.0: ChoosePlayerTargetByCost drops a candidate (other than the one to keep) whose cost reaches it, before the bias and the repeat penalty are added
+D_00274E24	g_spireTargetBias	-250.0: AddRepeatTargetPenalty's bias for a spire in ChoosePlayerTargetByCost, the only negative one: a spire wins over other kinds of target of equal cost
+D_00274E28	g_railTargetBias	0: AddRepeatTargetPenalty's bias for a rail in ChoosePlayerTargetByCost
+D_00274E2C	g_hookTargetBias	0: AddRepeatTargetPenalty's bias for a hook (class 0x76, PLAYER_SUBSTATE_LEAP_TO_HOOK) in ChoosePlayerTargetByCost
+D_00274E30	g_climbableTargetBias	1250.0: AddRepeatTargetPenalty's bias for a climbable (class 0x70, PLAYER_SUBSTATE_LEAP_TO_CLIMB, scored by ScoreClimbableAt) in ChoosePlayerTargetByCost
+D_00274E34	g_curveTargetBias	500.0: AddRepeatTargetPenalty's bias for a target curve (ScoreTargetCurveAt) in ChoosePlayerTargetByCost
+D_00274E38	g_pointTargetBias	500.0: AddRepeatTargetPenalty's bias for a target point (ScoreTargetPointAt) in ChoosePlayerTargetByCost
+D_00274E3C	g_repeatTargetPenalty	1000.0: AddRepeatTargetPenalty adds it when the candidate is Player::penalizedTarget
+D_00274E40	g_pointSearchStep	100.0: FindLocalMinimum's first step round a target point's circle for ScoreTargetPointAt in ChoosePlayerTargetByCost
+D_00274E44	g_curveSearchStep	100.0: FindLocalMinimum's first step along a target curve for ScoreTargetCurveAt in ChoosePlayerTargetByCost
+D_00274E48	g_sneakApproachRampTime	0.3: the ramp time ControlPlayerOnTarget eases a sneaking player onto his place on the target with, and the end ramps of an open target curve
+D_00274E4C	g_sneakMoveSpeed	25.0: ControlPlayerOnTarget picks PLAYER_SUBSTATE_CONTEXT_SNEAK when the sneak's drive is faster than this, and a push at an open curve end only past it
+D_00274E50	g_sneakStickGain	1.5: ControlPlayerOnTarget scales the cosine between the stick and the sneak's sideways direction with it before the clamp to -1..1
+D_00274E54	g_contextEnterTurnLimit	0.25: ControlPlayerOnTarget keeps PLAYER_SUBSTATE_CONTEXT_ENTER while the player's facing is farther than this (radians) from the sneak's heading
+D_00274E58	g_invisibleMoveStickScale	0.5: ControlPlayerOnTarget scales the stick level by it under VAULT_REWARD_INVISIBLE_MOVE (invisible movement is slower)
+D_00274E5C	g_railEdgeRampTime	0.2: the ramp time of the end ramps ControlPlayerOnTarget limits a walk along a rail with
 D_00274E60	g_onOffObjectDefaults	the 0x90-byte block ResetPlayerOnOffObject copies into the on-off object's +0x2F0: ranges at the float maximum and unit scales
-D_00274EF0	g_railSpeedRamp	the RampProfile {2500, 0, 1} StepPlayerAlongTarget eases the speed along an active rail with
-D_00274F00	g_pathFinishMargin	path clamp: the path position stays this far (35) from the far end of the path in the travel direction (UpdatePlayerPath and the Player path clamp)
-D_00274F04	g_pathStartMargin	path clamp: the margin (100) kept at the end the player starts from; swapped with g_pathFinishMargin when the path is reversed
-D_00274F08	g_steepSlopeThreshold	player_path.cpp and player.cpp compare the absolute z of the path direction with it (3799, 310) to decide the path is steep
-D_00274F0C	g_pathFlipDirectionLimit	a flipped path turns to state 0x1B when the direction z is past +/- this (0.3)
-D_00274F14	g_pathProbeDistance	distance ahead and behind the path position at which the shape is sampled (m2 at pos +/- it)
-D_00274F18	g_pathSpeedEaseRate	times dt gives the blend factor of pathSpeedEased toward the target speed
-D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerOnPath compares the stick turn f2418 with it (and its negative) before changing direction
-D_00274F20	g_pathPlaceStep	10: distance between the points PlaceOnPathAt samples, multiplied by (i+1) or -i
-D_00274F28	g_pathVelocityRamp	RampProfile ControlPlayerOnPath uses in ApproachPointWithRamp on v2400
+D_00274EF0	g_railSlideSpeedRamp	the RampProfile {2500, 0, 1} StepPlayerAlongTarget limits the push along a slick rail with, toward Rail::slideSpeedLimit either way
+D_00274F00	g_pathFinishMargin	35.0: how far from the climbable's end (its start when Player::pathFlipped) the climbing player's place is held: SetPlayerState's clamp on grabbing and ControlPlayerOnPath's stop ramp
+D_00274F04	g_pathStartMargin	100.0: the same margin at the climbable's start (its end when flipped)
+D_00274F08	g_steepSlopeThreshold	0.5: a climbable is steep where its direction's z is beyond it: SetPlayerState flips the climb where the path runs down that steeply, and ControlPlayerOnPath turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) where the flip no longer fits it
+D_00274F0C	g_pathFlipDirectionLimit	0.3: ControlPlayerOnPath turns a climbing player round when he moves against his facing (Player::pathSpeedEased past g_pathTurnThreshold) unless the path's z is beyond this the other way
+D_00274F14	g_pathProbeDistance	50.0: how far ahead and behind the player's place the climbable is sampled for its direction (PlaceOnPathAt, ControlPlayerOnPath, SetPlayerState), and how far from the ends of the guide curve the stick is read against
+D_00274F18	g_pathSpeedEaseRate	1.0: times dt gives the share ControlPlayerOnPath moves Player::pathSpeedEased toward the climb's speed each frame
+D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerOnPath turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) when Player::pathSpeedEased passes it against his facing
+D_00274F20	g_pathPlaceStep	{10, 0}: the step between the lengths PlaceOnPathAt probes for a direction not reversed from the start's, (i + 1) times it ahead or i times it behind
+D_00274F28	g_pathVelocityRamp	the RampProfile {1500, 0, 0.5} ControlPlayerOnPath eases Player::pathPoseOffset to zero with
 D_00274F38	g_powerUpRewards	the vault rewards each power-up needs, any of them (Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun), and an eighth word of 0 that no power-up reads: UpdatePowerUps and FindNextUsablePowerUp test them against GetUsableVaultRewards
 D_00274F58	g_powerUpLabels	the seven labels SelectPowerUp shows under Triangle ("Dive" ... "Stun")
 D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): SelectPowerUp sets it, UpdatePowerUps steps and runs it
@@ -1673,14 +1673,14 @@ D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gi
 D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
-D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
-D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring color toward 0x800000A0
+D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
+D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's tint toward red (0x800000A0)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
-D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
-D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two
-D_0027516C	g_groundProbeLift	50.0 added to the player's z before probing the ground object (NotifyPlayerGroundObject) and as the start of the contact ramp on the attached set (case 0x27/0x2F of the contact handler)
-D_00275170	g_attachedContactDamping	-10.0 as first element is the scalar the contact handler multiplies the relative velocity of the player and the attached set's point by to get the force (AddColliderForce); second element 0 unread
-D_00275178	g_attachedContactRamp	ramp profile (250, 0, 1, 4500) handed to ApproachValueClampingVelocity in the contact handler that keeps the player on the attached set
+D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts this far above the player's position (the water set's plane tree is searched for its surface between the two ends)
+D_00275168	g_waterProbeBottom	-100.0: and ends this far below it
+D_0027516C	g_waterFeetLift	50.0 added to the player's z for the point NotifyPlayerGroundObject tests against a water set's plane tree, and for his height in ApplyPlayerAttachedSetContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
+D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerAttachedSetContact multiplies the player's velocity less the water's at the point under him by for the drag force while swimming; the second is unread
+D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerAttachedSetContact passes to ApproachValueClampingVelocity to raise a swimming player to the water's surface
 D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
 D_0027518C	g_explosiveHatPushSpeed	StepExplosiveHat scales the explosive hat's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
 D_00275190	g_explosiveHatRotationPull	vector (0, 45, 0, 0) StepExplosiveHat scales by the age curve for the pull argument of SteerColliderTowardRotation

@@ -7,9 +7,9 @@
 #include "common.h"
 
 struct BaseObject;
+struct ClimbableScoreContext;
+struct LeapTimeScoreArgs;
 struct PadRecord;
-struct PathScoreArgs;
-struct PathScoreContext;
 struct Player;
 struct Rail;
 struct TargetCostContext;
@@ -23,13 +23,13 @@ f32 ScoreRailAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
-f32 ScoreTargetPathAt(PathScoreArgs* args, f32 t);
-f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t);
-s32 AddTargetObstructionCost(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint);
+f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t);
+f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t);
+s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
 void ControlPlayerOnTarget(Player* self, PadRecord* pad);
-void CollectPlayerTargetSpans(Player* self, TargetProbe* probe, u8* footPart);
+void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart);
 void UpdatePlayerTargetPhase(Player* self);
 void PinPlayerToTarget(Player* self);
 void SetPlayerOnOffPhase(Player* self, s32 phase);

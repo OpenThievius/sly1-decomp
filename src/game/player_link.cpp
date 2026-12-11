@@ -32,9 +32,8 @@
 
 typedef u64 Quad128 __attribute__((mode(TI)));
 
-// What the player's link system (Player::linkSystem) and its parts are read as.
-struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
-struct LinkedRootHolder { s32 pad0; void* root; };
+// What the swing reads of its blend (the length) and of the state's animation player (the time
+// and speed), to seek the swing clip.
 struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
 struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; }; // the state's animation player (AnimationPlayer::time, speed)
 
@@ -275,7 +274,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 springLinear;
     Vec4 springAngular;
     if (self->linkSystem != 0) {
-        PlacedObject* anchorBody = ((LinkSystem*)self->linkSystem)->object;
+        PlacedObject* anchorBody = self->linkSystem->target;
         Attachment* attachment = anchorBody->positionAttachment;
         if (attachment != 0 && attachment->positionMode == 1) {
             Vec4 springPos;
@@ -314,7 +313,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     *(u128*)&result = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(springAngular) = nextDir;
     if (self->linkSystem != 0) {
-        SolvePlayerLinkSystem(self, ((LinkSystem*)self->linkSystem)->object, &anchorPos, (const LinkVector*)&result, (LinkRow*)&self->linkAcceleration);
+        SolvePlayerLinkSystem(self, self->linkSystem->target, &anchorPos, (const LinkVector*)&result, (LinkRow*)&self->linkAcceleration);
     } else {
         Vu0::Q(self->linkAcceleration) = Vu0::Q(result);
     }
@@ -355,13 +354,12 @@ void TurnPlayerTowardLinkedObject(Player* self)
     TurnColliderTowardRotation(self, g_gameClock.dt, &target, g_linkTurnRamp);
 }
 
-struct LinkTargetHolder { s32 pad0; void* target; };
-
-// Passes the player's link force and torque on to its link target collider.
+// Passes the reaction of the hook's swing (Player::linkForce and linkTorque, from
+// SolvePlayerLinkSystem) on to the body the hook hangs from.
 void SyncPlayerTarget(Player* self)
 {
-    AddColliderForce((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkForce);
-    AddColliderTorque((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkTorque);
+    AddColliderForce(self->linkSystem->target, &self->linkForce);
+    AddColliderTorque(self->linkSystem->target, &self->linkTorque);
 }
 
 // v limited to lo..hi.
@@ -473,7 +471,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     SetPlayerState(self, PLAYER_STATE_SWING, subState);
     PlacePlayerOnLinkedObject(self);
     if (self->linkSystem != 0) {
-        ClearRootTries((PlacedObject*)(((LinkedRootHolder*)self->linkSystem)->root));
+        ClearRootTries(self->linkSystem->target);
     }
     // Blend the push and idle animations, and play the swing animation at the swing's angle.
     f32 moveTarget;
@@ -506,9 +504,9 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     ((LinkAimMessage*)self->stateAnimPlayer)->speed = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->length * (swingPhase + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
 
-// Forgets the last hook or climbing curve once the cane tip has got away from it (more than 50
-// from the hook, or from the curve's nearest point, kept as the cane moves), so it can be caught
-// again.
+// Forgets the hook just let go once the cane's tip is more than 50 from it, so that it can be
+// caught again; with no hook remembered, forgets the climbable just let go once its point nearest
+// the cane's tip lies more than 50 from the origin of its frame (no distance to the tip is taken).
 void ReleaseFarPlayerLinks(Player* self)
 {
     Vec4 hookPos;

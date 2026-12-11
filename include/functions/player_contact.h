@@ -15,7 +15,7 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused);
 s32 GetPlayerHurtPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void NotifyPlayerGroundObject(Player* self);
-s32 ProbeColliderBelowPoint(Player* self, Collider* collider, Vec4* hitPoint);
+s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);
 void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt);
 
 #endif

@@ -43,7 +43,7 @@ void ClearTargetVectorList(void)
 }
 
 // Initializes a target vector object: the unit x vector at 0x40, its grab and release sounds, the
-// climb's way chosen by the slope (-1), no height limit and no target id.
+// climb's way chosen by the slope (-1), no height limit and no steering guide.
 void InitTargetVector(TargetVector* self)
 {
     InitObject(self);
@@ -52,7 +52,7 @@ void InitTargetVector(TargetVector* self)
     self->grabSound = 8;
     self->climbFlip = -1;
     self->maxHeightAbove = F32_MAX;
-    self->targetId = -1;
+    self->steerGuideId = -1;
 }
 
 // Registers the object and appends it to the global target-vector list.
@@ -69,13 +69,13 @@ void UnregisterTargetVector(TargetVector* self)
     RemoveFromList(&g_targetVectors.list, self);
 }
 
-// Starts the object and, if it has a target id, finds the first object with that id (class 4) as
-// its target.
+// Starts the object and, if it names a steering guide, finds the nearest object with that id
+// (OBJECT_SEARCH_NEAREST) as its guide.
 void StartTargetVector(TargetVector* self)
 {
     StartObject(self);
-    if (self->targetId != -1) {
-        self->target = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->targetId, self);
+    if (self->steerGuideId != -1) {
+        self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
     }
 }
 

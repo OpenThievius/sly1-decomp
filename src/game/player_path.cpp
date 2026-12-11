@@ -49,9 +49,9 @@ enum PathStickSide {
 // The two clips of the path blend: slow and fast (CreatePlayerTwoEntryBlend).
 #define PATH_BLEND_CLIP_COUNT 2
 
-// The kind of the contacts that hold the player on the path (PinPlayerToPath) [inference: after
-// ContactKind's mesh and sphere kinds].
-#define CONTACT_KIND_PATH_PIN 11
+// The kind of the contacts that hold the player on the path (PinPlayerToPath): two-sided, holding
+// both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_link.cpp's LINK_CONTACT_TWO_SIDED).
+#define CONTACT_KIND_TWO_SIDED 11
 
 // The player's state animation player (+0x2230) as StepPlayerOnPath reads it while grabbing on
 // (PLAYER_SUBSTATE_CLIMB_GRAB) or turning round (PLAYER_SUBSTATE_CLIMB_TURN).
@@ -318,16 +318,16 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
             return;
         }
     }
-    // The path's direction on screen, from the path itself or its target's guide curve, to read the
-    // stick against.
-    if (path->target == 0) {
+    // The path's direction on screen, from the path itself or its steering guide's curve, to read
+    // the stick against.
+    if (path->steerGuide == 0) {
         ProjectPointToCamera(g_camera, &aheadPoint, (f32*)&aheadOnScreen);
         ProjectPointToCamera(g_camera, &behindPoint, (f32*)&behindOnScreen);
     } else {
         Vec4 guidePoint;
         Vec4 worldPoint;
-        BaseObject* frame = path->target->parent;
-        PathCurve* guide = path->target->curve;
+        BaseObject* frame = path->steerGuide->parent;
+        PathCurve* guide = path->steerGuide->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->worldPos, &guidePoint);
         if (guide->vt->findNearestPoint) {
             guide->vt->findNearestPoint(guide, &guidePoint, 0, 0, 0, 0, &guideLength);
@@ -468,11 +468,11 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
 // One pin contact along axis, as deep as offset reaches along it.
 static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
-    CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_PATH_PIN, 0, 0, list);
+    CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, 0, 0, list);
 }
 
 // Holds the player on its path through the frame's contacts: three contacts of
-// CONTACT_KIND_PATH_PIN at the player's hand point, along the two directions across the path and
+// CONTACT_KIND_TWO_SIDED at the player's hand point, along the two directions across the path and
 // along it, each as deep as the hand point (plus the pose offset) is off the path's point there.
 // They go to the player's contact row with the path's collider, or to its own list extraContacts
 // when the path is not on a collider.

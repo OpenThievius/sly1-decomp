@@ -4,7 +4,7 @@
 // a forward push until it touches something) and its stop; then InitHitRequest. Both edges are
 // choices: retail shows no file edge from player_contact.cpp's start (0x1D62E0) to
 // path_follower_helpers.cpp (0x1D8E40), whose .data runs on with no padding of a file's own and
-// no static initializer. The player's last data (g_attachedContactRamp) is read by
+// no static initializer. The player's last data (g_swimSurfaceRamp) is read by
 // ApplyPlayerAttachedSetContact, which ends at 0x1D6CB0, and this file's first
 // (g_explosiveHatSpinRate) by StepExplosiveHat at 0x1D6DD8, so the cut before it could lie at
 // 0x1D6CB0, 0x1D6DA0 or 0x1D6DD8; it is at 0x1D6CB0, DropPlayerExplosiveHat, where the hat's

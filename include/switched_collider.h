@@ -458,13 +458,13 @@ struct Player : TurningCollider {
     s32 boundsPointCount;   // 0x21CC: how many points boundsPoints holds
     Vec4 boundsPoints[3];   // 0x21D0: the points the player's bounds are expanded over
     AimSpot* aimTarget;     // 0x2200: the aim spot aimed at (a hook too)
-    HookSpot* boundObject;  // 0x2204: the hook aimed at or swung on (player_target.cpp)
-    TargetVector* aimCurve; // 0x2208: the climbable aimed at or ridden
-    f32 aimCurvePos;        // 0x220C: the time along the aim path (TrackAimTargetPoint)
-    HookSpot* previousBoundObject; // 0x2210: the last boundObject; cleared by PLAYER_CANE_MODE_REACH (SetPlayerCaneMode)
-    TargetVector* previousAimCurve; // 0x2214: the last aimCurve, the same
+    HookSpot* boundObject;  // 0x2204: the hook reached for (PLAYER_CONTEXT_MODE_REACH, PLAYER_SUBSTATE_LEAP_TO_HOOK) or swung on (PLAYER_STATE_SWING); set by ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost
+    TargetVector* aimCurve; // 0x2208: the climbable reached for (PLAYER_SUBSTATE_LEAP_TO_CLIMB) or climbed (PLAYER_STATE_CLIMB); set by the two target choosers and SetPlayerPath
+    f32 aimCurvePos;        // 0x220C: the length along aimCurve where the player takes hold, kept nearest the cane while reaching (TrackAimTargetPoint); pathPos starts from it
+    HookSpot* previousBoundObject; // 0x2210: the hook just let go: both target choosers skip it until the cane's tip is more than 50 from it (ReleaseFarPlayerLinks); cleared by PLAYER_CANE_MODE_REACH (SetPlayerCaneMode)
+    TargetVector* previousAimCurve; // 0x2214: the climbable just let go; ReleaseFarPlayerLinks clears it (when no hook is held in previousBoundObject) once its point nearest the cane's tip lies more than 50 from the origin of its frame; no chooser reads it; cleared by PLAYER_CANE_MODE_REACH
     f32 previousAimCurvePos; // 0x2218: the place on previousAimCurve, aimCurvePos on leaving PLAYER_STATE_CLIMB, then kept nearest the cane tip
-    s32 pathFlipped;        // 0x221C: set, the path's frame is turned about (PlaceOnPathAt)
+    s32 pathFlipped;        // 0x221C: set, the player climbs aimCurve against its direction and his frame on it is turned about (PlaceOnPathAt): TargetVector::climbFlip, or with none set where the climbable runs steeply down (SetPlayerState); PLAYER_SUBSTATE_CLIMB_TURN toggles it
     s32 state;              // 0x2220: its PlayerState (player_state.h)
     f32 stateStartTime;     // 0x2224: the time the state was entered
     s32 subState;           // 0x2228: its PlayerSubState
@@ -493,13 +493,13 @@ struct Player : TurningCollider {
     f32 jumpPressTime;      // 0x2284: when Cross was pressed without a jump; the press still jumps within 0.1 s
     u8 pad2288[0x2290 - 0x2288];
     Vec4 steerDirection;    // 0x2290: the steer direction ControlPlayerInAir keeps
-    f32 linkPushTime;       // 0x22A0: the time the stick last pushed along or against the link (ControlPlayerOnLinkedObject)
-    s32 linkReturnState;    // 0x22A4: the link state to go back to, -1 for none (ControlPlayerOnLinkedObject)
-    s32 linkReversed;       // 0x22A8: set when the link's heading is turned round (ControlPlayerOnLinkedObject)
-    void* linkSystem;       // 0x22AC: the link system the player is hanging on
-    Vec4 linkAcceleration;  // 0x22B0: the link's acceleration (PlacePlayerOnLinkedObject, or SolvePlayerLinkSystem)
+    f32 linkPushTime;       // 0x22A0: the time the stick last pushed toward or away from the hook (ControlPlayerOnLinkedObject)
+    s32 linkReturnState;    // 0x22A4: the push sub-state (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY) held long enough to fall back to PLAYER_SUBSTATE_SWING, not taken again until the stick is let go; -1 for none (ControlPlayerOnLinkedObject)
+    s32 linkReversed;       // 0x22A8: set when the player swings facing against the hook's x axis (HookSpot::swingFacing, SetPlayerState): the heading and the kick are turned round
+    ColliderAttachment* linkSystem; // 0x22AC: on catching a hook, SetPlayerState's attachment to the first collider above it that a spring moves: the body the hook hangs from, which the swing pulls (SolvePlayerLinkSystem, SyncPlayerTarget); 0 for a fixed hook
+    Vec4 linkAcceleration;  // 0x22B0: the swing's acceleration on the player (PlacePlayerOnLinkedObject, through SolvePlayerLinkSystem when linkSystem is set), applied by TurnPlayerTowardLinkedObject
     u8 pad22C0[0x22D0 - 0x22C0];
-    Vec4 linkForce;         // 0x22D0: handed to the link target's collider (SyncPlayerTarget)
+    Vec4 linkForce;         // 0x22D0: the force SyncPlayerTarget hands the body of linkSystem (SolvePlayerLinkSystem's second row, beside linkAcceleration)
     Vec4 linkTorque;        // 0x22E0: the torque handed with it
     Vec4 linkPoseOffset;    // 0x22F0: armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdatePlayerLinkPose)
     Mat3 linkArmRotation;   // 0x2300: armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
@@ -511,8 +511,8 @@ struct Player : TurningCollider {
     f32 linkIdleWeight;     // 0x2378: the blend weight of the idle animation
     u8 pad237C[0x2384 - 0x237C];
     RuntimeAnimation* linkBlend; // 0x2384: the blend those weights go to
-    f32 linkTowardRamp;     // 0x2388: ramped to 0 or 1 by the link state (ControlPlayerOnLinkedObject)
-    f32 linkMoveRamp;       // 0x238C: the same
+    f32 linkTowardRamp;     // 0x2388: eased to 1 pushing toward, 0 pushing away (ControlPlayerOnLinkedObject): splits the push weight between the toward and away clips
+    f32 linkMoveRamp;       // 0x238C: eased to 1 while pushing, 0 while swinging free: the weight of the push clips against the idle one
     u8 pad2390[0x239C - 0x2390];
     s32 contextMode;        // 0x239C: its PlayerContextMode, the Circle move it is doing (player_state.h)
     TargetCurve* targetCurve; // 0x23A0: the curve the player sneaks along (FillPlayerPushRecord); its revealsPlayer set keeps him seen by agents (IsPlayerHiddenFromAgent)
@@ -521,30 +521,30 @@ struct Player : TurningCollider {
     f32 targetPointPlace;   // 0x23AC: the place on the point at 0x23A8 (UpdatePlayerInAir)
     ListedCollisionPart* heldObject; // 0x23B0: the part the player holds (PrunePlayerContacts, TestListedCollisionPartIgnoresContact)
     TargetFindingPoint* leapTarget; // 0x23B4: the point object the player leaps to (ControlPlayerInAir)
-    ListedPointObject* targetNode; // 0x23B8: the point object it is bound to
-    Rail* targetTrack;      // 0x23BC: the rail it is bound to
-    f32 trackPos;           // 0x23C0: the place along the record at 0x23BC (DrivePlayerFromEntryQueue)
-    f32 trackDistance;      // 0x23C4: added to f23C0 with the speed along the record (PosePlayerTargetPart)
-    s32 trackReversed;      // 0x23C8: set, the turn is the other way (PosePlayerTargetPart)
-    Vault* targetSwitch;    // 0x23CC: the vault that set target mode 7 (HandleVaultNotification, ChooseNearbyPlayerTarget)
+    ListedPointObject* targetNode; // 0x23B8: the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
+    Rail* targetTrack;      // 0x23BC: the rail leapt to (PLAYER_SUBSTATE_LEAP_TO_RAIL) or ridden (PLAYER_CONTEXT_MODE_RAIL), set by ChoosePlayerTargetByCost
+    f32 trackPos;           // 0x23C0: the curve time of the player's place on targetTrack, kept nearest him (findNearestNearTime in ControlPlayerOnTarget and PinPlayerToTarget)
+    f32 trackDistance;      // 0x23C4: the same place as a length along the rail: the end ramps and the foot probes measure from it (FitPlayerFootToRail)
+    s32 trackReversed;      // 0x23C8: set while the player walks the rail against its direction (the stick's way, ControlPlayerOnTarget): his heading and the foot probes' offsets are turned round
+    Vault* targetSwitch;    // 0x23CC: the vault Sly opens in PLAYER_CONTEXT_MODE_VAULT (ChooseNearbyPlayerTarget, HandleVaultNotification)
     PlacedObject* cane;     // 0x23D0: the cane (link 0x16F): the trail follows it, the tip hangs from it
     PlacedObject* caneTip;  // 0x23D4: its tip (link 0x170): what reaches a hook and picks an attack's side
     PlacedObject* climbCane; // 0x23D8: the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
     s32 f23DC;              // 0x23DC
     Vec4 climbHandPoint;    // 0x23E0: armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerTwoEntryBlend): where the player holds the path
     Vec4 climbFootPoint;    // 0x23F0: linkPartB's point in the same, likewise
-    Vec4 pathPoseOffset;    // 0x2400: eased toward zero each frame on the path (ControlPlayerOnPath)
-    f32 pathPos;            // 0x2410: the length along the path (StepPlayerOnPath)
+    Vec4 pathPoseOffset;    // 0x2400: the hand point's gap from the climbable on grabbing (SetPlayerState), eased to zero each frame (ControlPlayerOnPath) so that the grab closes smoothly; PinPlayerToPath and AddPlayerObjectContacts add it
+    f32 pathPos;            // 0x2410: the length along aimCurve the player climbs at (ControlPlayerOnPath moves it, StepPlayerOnPath and PinPlayerToPath place him there)
     f32 pathSpeed;          // 0x2414: the speed along it (CapturePlayerPose scales the path's direction by it)
-    f32 pathSpeedEased;     // 0x2418: the eased speed the path's turn checks read (ControlPlayerOnPath)
-    s32 pathStickSide;      // 0x241C: -1, 0 or 1: which way the stick holds the player on the path
+    f32 pathSpeedEased;     // 0x2418: the climb's speed eased (g_pathSpeedEaseRate), signed by the way he faces; past g_pathTurnThreshold against it he turns round (ControlPlayerOnPath)
+    s32 pathStickSide;      // 0x241C: -1, 0 or 1: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerOnPath, ControlPlayerOnTarget)
     f32 boundsRadius;       // 0x2420: the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // 0x2424: the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
     u8 pad2428[0x242C - 0x2428];
     f32 spinTargetRate;     // 0x242C: the angular rate the spin approaches
     f32 spinRate;           // 0x2430: the angular rate
     f32 spinAngle;          // 0x2434: the spin angle
-    Collider* containingCollider; // 0x2438: the object it is aimed at (NotifyPlayerGroundObject)
+    Collider* containingCollider; // 0x2438: the attached set the player is in (message 10 names it, 11 releases it); NotifyPlayerGroundObject tests a water one
     TextureRenderObject* textureObject; // 0x243C
     Vec4U phaseSoundStates[5]; // 0x2440: g_phaseSoundInitial0 to g_phaseSoundInitial4 at set-up, copied whole (InitPlayer)
     ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
@@ -651,7 +651,7 @@ struct Player : TurningCollider {
     void* pendingCaption;   // 0x2BD0: the caption element waiting to be shown
     s32 binocucomBlocked;   // 0x2BD4: a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
-    BaseObject* penalizedTarget; // 0x2BDC: AddRepeatTargetPenalty adds a cost to this candidate
+    BaseObject* penalizedTarget; // 0x2BDC: the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
     StateWalkerGroup* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations
     PlacedObject* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
     PlacedObject* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
