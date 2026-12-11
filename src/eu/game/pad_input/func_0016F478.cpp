@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the message is set on the button hint as 8-bit text (SetScreenElementByteText) where US
 // calls the element's setText.
-void SetScreenElementByteText(void* self, const char* s);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
 
 // As US: the code ending in Square, Square, Square shows "The password is: chetkido" in A
 // Perilous Ascent (PASSWORD_LEVEL) once the story is done and every vault opened, with 99 coins

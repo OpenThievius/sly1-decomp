@@ -9,7 +9,7 @@
 // A page of the pause menu in PAL (g_pauseMenuPages): US MenuPage with its title a text id.
 struct PalMenuPage { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
 #define PAL_PAUSE_MENU_PAGE_LANGUAGE 0x21 // PAL's own page: the languages, then "Back"
-void BreakTextIntoLines(PalTextReader* buf, f32 w, PalTextLines* out);
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
 f32 SumTextWidth(PalTextReader* buf);
 void* GetMenuChoiceLabel(s32 page, s32 index);
 void SetScreenElementSize(PauseMenu* self, f32 w, f32 h);
@@ -153,7 +153,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     if (row->title != -1) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
         PalTextReader reader(row->title, self->font, 0);
-        BreakTextIntoLines(&reader, 500.0f, &self->lines);
+        BreakTextIntoLines(&reader, &self->lines, 500.0f);
         PopFontScale(self->font);
         height = self->lines.height;
         width = self->lines.width >? width;

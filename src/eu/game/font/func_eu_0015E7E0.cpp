@@ -8,7 +8,7 @@ void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color);
 void RewindTextReader(PalTextReader* self);
 s32 GetTextReaderOffset(PalTextReader* self);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
-s32 IsWideCharSpace(s32 ch);
+s32 IsWideCharSpace(s32 wide);
 
 void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
 {

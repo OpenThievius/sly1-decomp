@@ -5,7 +5,7 @@
 // the 16-bit text through PAL's reader and the line record at 0x408.
 
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 // The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
     TextBoxLayout box;       // 0x00
@@ -37,7 +37,7 @@ void DrawScreenElementText(ScreenElement* self)
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(self->wideText, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

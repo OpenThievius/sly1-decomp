@@ -5,8 +5,9 @@
 // The full-width (ideographic) space.
 #define WIDE_IDEOGRAPHIC_SPACE 0x3000
 
-s32 IsWideCharSpace(u16 c)
+s32 IsWideCharSpace(s32 wide)
 {
+    u16 c = (u16)wide;
     if (c < 0x80) {
         return g_charClassFlags[c] & CHAR_CLASS_SPACE;
     }

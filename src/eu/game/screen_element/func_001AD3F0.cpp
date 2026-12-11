@@ -12,7 +12,7 @@ struct PalMessageLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
 extern f32 g_letterboxBlend;
-void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, PacketWriter* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 void DrawMessageElement(CopiedTextCaption* self)
 {

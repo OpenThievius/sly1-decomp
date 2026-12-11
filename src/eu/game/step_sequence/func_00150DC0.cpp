@@ -4,7 +4,7 @@
 // PAL: the caption is a 16-bit string (measured by GetWideStringLength, func_eu_001E3018), and the
 // Binocucom screen's typing speed and text color sit at 0x57C/0x580 (its PAL layout).
 
-u32 GetWideStringLength(u16* a);
+u32 GetWideStringLength(const u16* s);
 void SetBinocucomTargetZoomPercent(BinocucomScreen* a, f32 b);
 void SetBinocucomSubject(BinocucomScreen* a, BaseObject* b);
 

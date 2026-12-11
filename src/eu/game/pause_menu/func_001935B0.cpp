@@ -5,7 +5,7 @@
 // PAL's GetMenuChoiceLabel, a text lookup that grew a switch): PAL's caller of func_00194190
 // calls this one.
 s32 FormatToString(char* dst, const char* fmt, ...);
-u16* CopyStringToWide(u16* dst, char* src);
+u16* CopyStringToWide(u16* dst, u8* src);
 u16* AppendWideString(u16* dst, u16* src);
 
 // Writes a save slot's summary in PAL as a 16-bit string: completion percent and level name.
@@ -14,6 +14,6 @@ void FormatGameSummary(GameProgress* self, u16* dst)
     char pct[16];
     s32 percent = ComputeCompletionPercent(self);
     FormatToString(pct, "%d%% - ", percent);
-    CopyStringToWide(dst, pct);
+    CopyStringToWide(dst, (u8*)pct);
     AppendWideString(dst, (u16*)GetLevelName((self->episodeIndex << 8) | self->levelIndex));
 }

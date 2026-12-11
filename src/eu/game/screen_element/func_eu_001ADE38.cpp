@@ -9,10 +9,10 @@ struct LevelEntryText {
     char glyphs[0x40];          // 0x100: the goals' glyphs (FormatFlagGlyphs)
 };
 
-void* CopyWideString(void* out, const void* v);
+void* CopyWideString(void* dst, const u16* src);
 void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas);
 extern "C" s32 GetStringLength(const char* s);
-void AppendStringToWide(void* dest, const void* src);
+u16* AppendStringToWide(u16* dst, const u8* src);
 
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
@@ -20,12 +20,12 @@ void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
     s32 levelId = (episode << 8) | level;
     LevelRecord* record = &g_saveData->episodes[episode].levels[level];
     u32 levelHas = GetLevelFlags(levelId);
-    CopyWideString(buffers.name, GetLevelName(levelId));
+    CopyWideString(buffers.name, (const u16*)GetLevelName(levelId));
     char* glyphs = buffers.glyphs;
     FormatFlagGlyphs(glyphs, record, levelHas);
     if (GetStringLength(glyphs) != 0) {
-        AppendStringToWide(buffers.name, " ");
-        AppendStringToWide(buffers.name, glyphs);
+        AppendStringToWide(buffers.name, (const u8*)" ");
+        AppendStringToWide(buffers.name, (const u8*)glyphs);
     }
     self->vt->setText((ScreenElement*)self, (const char*)buffers.name);
 }

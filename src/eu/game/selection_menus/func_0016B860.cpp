@@ -4,12 +4,12 @@
 // PAL's text reader and layout.
 f32 Sine(f32 x);
 
-void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 // PAL's layout (LayoutBuilder), with PAL's setter of its vertical alignment and its draw.
 struct PalCaptionLayout : LayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
-    void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, z, gs); }
+    void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, (Vec4U*)z, gs); }
 };
 
 void DrawHideoutCaption(HideoutCaption* self)

@@ -4,13 +4,13 @@
 // and a missing level gives PAL's empty string.
 extern char g_emptyText[];
 void* FindLevelInfo(s32 key);
-char* GetTextTableEntry(s32 id);
+const char* GetTextTableEntry(s32 i);
 
 char* GetLevelName(s32 id)
 {
     PalLevelInfo* level = (PalLevelInfo*)FindLevelInfo(id);
     if (level != 0) {
-        return GetTextTableEntry(level->nameId);
+        return (char*)GetTextTableEntry(level->nameId);
     }
     return g_emptyText;
 }

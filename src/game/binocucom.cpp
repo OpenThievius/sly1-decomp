@@ -69,13 +69,12 @@
 // layout is typed as each caller passes it.
 f32 SumTextWidth(PalTextReader* reader);
 void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
-void BreakTextIntoLines(void* buf, void* list, f32 lim);
-void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
-void DrawWrappedAlignedText(void* reader, TextBoxLayout* layout, TextBoxLayout* frame, PacketWriter* gs);
-s32 GetTextReaderLength(void* reader);
-s32 GetWideStringLength(const char* s);
-s32 CopyWideString(void* dst, const char* src);
-void AppendStringToWide(u16* dst, const u8* src);
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
+s32 GetTextReaderLength(PalTextReader* self);
+u32 GetWideStringLength(const u16* s);
+void* CopyWideString(void* dst, const u16* src);
+u16* AppendStringToWide(u16* dst, const u8* src);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 #endif
 
@@ -2014,8 +2013,8 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
     f32 scale;
     f32 width;
 
-    if (text != 0 && GetWideStringLength(text) != 0) {
-        CopyWideString(self->wideText, text);
+    if (text != 0 && GetWideStringLength((const u16*)text) != 0) {
+        CopyWideString(self->wideText, (const u16*)text);
         // Wrap it at the size it is drawn at, into the line record.
         scale = 1.0f;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;
@@ -2315,7 +2314,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
             shown = total;
         }
         f32 lineTyped = 0.0f;
-        CopyWideString(text, (const char*)self->wideText);
+        CopyWideString(text, self->wideText);
         PalTextReader typed(text, self->font, 0);
         SeekTextReader((TextReader*)&typed, shown);
         if (height < self->h) {
@@ -2353,7 +2352,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         f32 noScroll = 0.0f;
         PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - (noScroll >? (textHeight - height)),
                                    width, textHeight, *(s32*)&color, (s32)&lines);
-        DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&typed, &layout, (Vec4U*)&box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);
     // The button glyph, pulsing in size.

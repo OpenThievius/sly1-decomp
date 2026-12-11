@@ -12,7 +12,7 @@ struct PalFrameLayout : LayoutBuilder {
     void Lines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
     void SetVerticalPlacement(s32 flag) { SetTextLayoutVerticalPlacement(this, flag); }
 };
-void DrawWrappedAlignedText(PalTextReader* reader, PalFrameLayout* out, s32 c, PacketWriter* packet);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 // Draws the caption's 16-bit text in its frame, as US's DrawFramedText.
 void DrawFramedText(SprintCaption* self)

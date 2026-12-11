@@ -6,8 +6,8 @@
 // SetScreenElementByteText and SetEpisodeSummaryWideText. The caption's announce flag is at +0x974
 // (CopiedTextCaption).
 const char* GetTextTableEntry(s32 id);
-void SetScreenElementByteText(void* self, const char* s);
-void SetEpisodeSummaryWideText(void* self);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
+void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode);
 
 void ShowHideoutCaptions(Hideout* self)
 {
@@ -22,7 +22,7 @@ void ShowHideoutCaptions(Hideout* self)
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
-            SetEpisodeSummaryWideText((&g_copiedTextCaption));
+            SetEpisodeSummaryWideText(&g_copiedTextCaption, self->choice);
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
         } else {

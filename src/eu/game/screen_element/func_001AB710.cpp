@@ -4,7 +4,7 @@
 // the text after the first character drawn through InitWideTextReader and DrawWrappedAlignedText.
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 // Draws the timer: its frame box, the clock icon, then the time text after it,
 // in the warning color once the timer has warned.

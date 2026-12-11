@@ -4,7 +4,7 @@
 // selection_menus.cpp). PAL: picks a sound through GetLoadedKeyRecord, by the id g_hideoutChoiceSounds
 // holds (include/key_record.h), where US takes the record's address from that table.
 
-KeyRecord* GetLoadedKeyRecord(s32 id);
+const char* GetLoadedKeyRecord(u32 i);
 
 void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 {
@@ -14,13 +14,13 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         KeyRecord* line = 0;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
-                line = GetLoadedKeyRecord(5);
+                line = (KeyRecord*)GetLoadedKeyRecord(5);
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
             HideoutCaption* caption = (HideoutCaption*)&g_hideoutCaption;
             if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastAt) {
-                line = GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
+                line = (KeyRecord*)GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
                 caption->lastAt = g_gameClock.time;
             }
         }

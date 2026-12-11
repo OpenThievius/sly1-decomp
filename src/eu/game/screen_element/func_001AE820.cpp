@@ -6,7 +6,7 @@ extern s32 g_letterboxMode;
 // (func_eu_001374E0), builds PAL's byte-text reader (with its plain flag) and uses its own
 // func_eu_0015E7E0.
 void SetTextLayoutVerticalPlacement(void* out, s32 flag);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 // Draws the completion percent with the cycling glyph in front, dropped with the letterbox's bar
 // while its flag is set (US DrawCyclingGlyphElement).

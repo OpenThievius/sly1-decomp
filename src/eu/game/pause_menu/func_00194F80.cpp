@@ -8,7 +8,7 @@ void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 // the free function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);
 void BreakTextIntoLines(PalTextReader* buf, PalTextLines* lines, f32 w);
-void DrawWrappedAlignedText(PalTextReader* buf, TextBoxLayout* out, s32 zero, void* data);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 f32 SumTextWidth(PalTextReader* buf);
 void* GetMenuChoiceLabel(s32 menu, s32 id);
 

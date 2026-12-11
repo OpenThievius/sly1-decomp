@@ -5,7 +5,7 @@
 // extra func_eu_001374E0 call, and the text drawn through PAL's func_eu_0015DCB8 and
 // func_eu_0015E7E0.
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 void DrawPromptElement(PalPromptElement* self)
 {

@@ -5,9 +5,9 @@
 // controller, red without) and passes the text to the element's setText (slot 8).
 #include "pal_language.h"
 const char* GetTextTableEntry(s32 id);
-u16* CopyWideString(u16* dst, const char* src);
-u16* AppendStringToWide(u16* dst, const char* src);
-u16* AppendWideString(u16* dst, const char* src);
+void* CopyWideString(void* dst, const u16* src);
+u16* AppendStringToWide(u16* dst, const u8* src);
+u16* AppendWideString(u16* dst, u16* src);
 
 void RebuildPromptWideText(PalPromptElement* self)
 {
@@ -19,12 +19,12 @@ void RebuildPromptWideText(PalPromptElement* self)
         c.b = 0x6F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(text, GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
-        AppendStringToWide(text, "\n");
-        AppendWideString(text, GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
+        CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
+        AppendStringToWide(text, (const u8*)"\n");
+        AppendWideString(text, (u16*)GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
         if (g_languageCount >= 2) {
-            AppendStringToWide(text, "\n");
-            AppendWideString(text, GetTextTableEntry(5));
+            AppendStringToWide(text, (const u8*)"\n");
+            AppendWideString(text, (u16*)GetTextTableEntry(5));
         }
     } else {
         c.r = 0x6F;
@@ -32,7 +32,7 @@ void RebuildPromptWideText(PalPromptElement* self)
         c.b = 0x1F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(text, GetTextTableEntry(4));     // "No Controller" [inference]
+        CopyWideString(text, (const u16*)GetTextTableEntry(4));     // "No Controller" [inference]
     }
     self->vt->setText((ScreenElement*)self, (const char*)text);
 }

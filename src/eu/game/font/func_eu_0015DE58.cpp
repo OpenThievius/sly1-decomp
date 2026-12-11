@@ -2,7 +2,7 @@
 #include "pal_text_reader.h"
 // The length of the reader's text in characters, by its kind; 0 for other kinds.
 extern "C" s32 GetStringLength(const char* s);
-s32 GetWideStringLength(void* text);
+u32 GetWideStringLength(const u16* s);
 
 s32 GetTextReaderLength(PalTextReader* self)
 {
@@ -10,7 +10,7 @@ s32 GetTextReaderLength(PalTextReader* self)
     case 0:
         return GetStringLength((const char*)self->start);
     case 1:
-        return GetWideStringLength(self->start);
+        return GetWideStringLength((const u16*)self->start);
     }
     return 0;
 }

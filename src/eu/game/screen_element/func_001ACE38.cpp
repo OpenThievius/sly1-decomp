@@ -6,7 +6,7 @@
 // +0x570 and slides out first (setMode, 3).
 void SetScreenElementWideText(ScreenElement* self, u16* s);
 s32 CompareWideStrings(u16* a, u16* b);
-u16* CopyWideString(u16* dst, u16* src);
+void* CopyWideString(void* dst, const u16* src);
 
 void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text)
 {

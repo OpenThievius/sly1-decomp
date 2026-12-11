@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL: the fields sit 0x310 bytes later (0x570..0x57C), and the credits are set with
 // SetScreenElementByteText (func_eu_001AB238) where US calls the setText slot.
-void SetScreenElementByteText(ScreenElement* element, void* text);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
 void UpdateScreenElementSlide(ScreenElement* element);
 void SetScreenElementHoldTime(ScreenElement* element, f32 seconds);
 void SetBestTimeState(SprintCaption* self, s32 newState);
@@ -26,7 +26,7 @@ void UpdateBestTimeState(SprintCaption* self)
             StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {
                 SetScreenElementHoldTime(self, 15.0f);
-                SetScreenElementByteText(self, g_currentWorld->creditsText);
+                SetScreenElementByteText(self, (const char*)g_currentWorld->creditsText);
             } else {
                 self->vt->hide((ScreenElement*)self);
             }

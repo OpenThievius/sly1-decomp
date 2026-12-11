@@ -4,12 +4,12 @@
 // widened into the text at +0x8, otherwise the text is cleared; then the element's setText (slot 8)
 // is called with the 16-bit text.
 extern "C" s32 GetStringLength(const char* s);
-void CopyStringToWide(u16* dst, const char* s);
+u16* CopyStringToWide(u16* dst, u8* src);
 
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
     if (s != 0 && GetStringLength(s) != 0) {
-        CopyStringToWide(self->wideText, s);
+        CopyStringToWide(self->wideText, (u8*)s);
     } else {
         self->wideText[0] = 0;
     }

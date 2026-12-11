@@ -12,7 +12,7 @@ static inline void SkipTextChars(PalTextReader* self, s32 n)
 {
     ((void (*)(PalTextReader*, s32))AdvanceTextReader)(self, n);
 }
-s32 IsWideCharDigit(s32 c);
+u32 IsWideCharDigit(s32 wide);
 
 s32 ReadTextCharAnyWidth(PalTextReader* self)
 {

@@ -38,7 +38,7 @@
 #include "cone_volume.h"
 #include "id_linked_object.h"
 #ifdef VERSION_EU
-void SetScreenElementByteText(void* self, s32 v);
+void SetScreenElementByteText(ScreenElement* self, const char* s);
 #endif
 
 // The arc: 57 points down a half circle of radius 62.7 (PAL's 69, of radius 63.15). Its ticks reach

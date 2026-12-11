@@ -4,7 +4,7 @@
 // GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD) and stores HasStreamVoice().
 s32 HasStreamVoice(void);
 void OpenKeyRecord(KeyRecord* self);
-void* GetLoadedKeyRecord(s32 n);
+const char* GetLoadedKeyRecord(u32 i);
 #define PAL_AUTOSAVE_VOICE_RECORD 6   // the loaded key record of the autosave notice's voice line
 
 // Handles leaving page `from` for page `to`, as US's; PAL starts the autosave notice's voice

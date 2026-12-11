@@ -5,8 +5,8 @@
 // record at +0x408, and the size taken from the record; otherwise the text is cleared and the
 // size is zero.
 void SetScreenElementSize(ScreenElement* self, f32 x, f32 y);
-s32 GetWideStringLength(u16* s);
-u16* CopyWideString(u16* dst, u16* src);
+u32 GetWideStringLength(const u16* s);
+void* CopyWideString(void* dst, const u16* src);
 void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 width);
 
 void SetScreenElementWideText(ScreenElement* self, u16* s)

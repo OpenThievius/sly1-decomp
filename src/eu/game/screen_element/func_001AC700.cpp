@@ -23,7 +23,7 @@ struct PalFrameStyleDrawer {
         }
     }
 };
-void DrawWrappedAlignedText(PalTextReader* reader, PalFadedFrameLayout* out, s32 zero, PacketWriter* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 void DrawElementWithFadedFrame(ScreenElement* self)
 {

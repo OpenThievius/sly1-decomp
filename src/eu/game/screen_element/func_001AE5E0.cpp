@@ -5,7 +5,7 @@
 // SetTextLayoutSize: its two floats are read before they are written (they sit in $f20 and $f21).
 
 void SetTextLayoutVerticalPlacement(void* layout, s32 flag);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 // PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
 struct PalLetterGlyphLayout : LayoutBuilder {

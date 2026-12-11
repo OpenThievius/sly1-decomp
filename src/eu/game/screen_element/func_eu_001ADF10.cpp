@@ -7,7 +7,7 @@
 void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints);
 s32 FormatToString(char* dst, const char* fmt, ...);
 const char* GetTextTableEntry(s32 id);
-u16* CopyWideString(u16* dst, const char* src);
+void* CopyWideString(void* dst, const u16* src);
 
 void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 {
@@ -27,7 +27,7 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
     if (sprints != 0) {
         FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys != 0 || vaults != 0) ? " " : "", record->sprintsBeaten, sprints);
     }
-    CopyWideString(text, GetTextTableEntry((s32)g_episodeTitles[episode]));
-    AppendStringToWide(text, counts);
+    CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_episodeTitles[episode]));
+    AppendStringToWide(text, (const u8*)counts);
     self->vt->setText((ScreenElement*)self, (const char*)text);
 }

@@ -4,7 +4,7 @@
 // (text id 0xAB) followed by the formatted time, built in a 16-bit string on the stack, and the
 // opening line is text id 0xA9.
 const char* GetTextTableEntry(s32 id);
-u16* CopyWideString(u16* dst, const char* src);
+void* CopyWideString(void* dst, const u16* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
 void SetScreenElementHoldTime(ScreenElement* element, f32 seconds);
@@ -54,7 +54,7 @@ void SetBestTimeState(SprintCaption* self, s32 newState)
                 s32 seconds = wholeSeconds % 60;
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
-            CopyWideString(text, GetTextTableEntry(0xAB));
+            CopyWideString(text, (const u16*)GetTextTableEntry(0xAB));
             AppendStringToWide(text, (u8*)time);
             SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText((ScreenElement*)self, (const char*)text);

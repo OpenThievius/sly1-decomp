@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: a line's text is a 16-bit string (func_eu_001387C8) instead of ReadBufferedString's.
-void ReadBufferedWideString(BufferedStream* r, void* out);
+void ReadBufferedWideString(BufferedStream* self, void** out);
 
 // Reads a step list from the stream: a count byte, then each step's type byte and the fields
 // that type has (SequenceMessage names them).
@@ -31,7 +31,7 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
             step->animationId = ReadBufferedS16(stream);
             step->subjectId = ReadBufferedS16(stream);
             step->anchorId = ReadBufferedS16(stream);
-            ReadBufferedWideString(stream, &step->text);
+            ReadBufferedWideString(stream, (void**)&step->text);
             break;
         case STEP_SCRIPT_EVENT:
             // The event's payload.

@@ -3,7 +3,7 @@
 // PAL's DrawSlidingGlyphElement (US DrawSlidingGlyphElement): the fields moved (+0x310) for a 16-bit text at
 // +8, its length by func_eu_001E3018, and the extra func_eu_001374E0 call on the frame's layout.
 void DrawScreenElementText(ScreenElement* self);
-s32 GetWideStringLength(u16* text);
+u32 GetWideStringLength(const u16* s);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 
 // Draws a caption whose characters slide in one by one, each blended from its hidden x to its

@@ -10,7 +10,7 @@ s32 GetTextReaderOffset(PalTextReader* self);
 s32 PeekTextReaderChar(PalTextReader* self, s32 i);
 u8* AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
-s32 IsWideCharSpace(s32 ch);
+s32 IsWideCharSpace(s32 wide);
 
 void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
 {

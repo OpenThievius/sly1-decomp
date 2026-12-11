@@ -5,12 +5,12 @@
 // 0x574, and the text goes through a PAL-only lookup (GetTextTableEntry) in place of US's
 // underscore-to-space loop.
 
-char* GetTextTableEntry(char* text);
+const char* GetTextTableEntry(s32 i);
 
 void PostItemColumnEntry(PalStackedCaptionGroup* self, s32 index, char* text, f32 hold)
 {
     PalButtonHintElement* item = &self->items[index];
-    item->vt->setText((ScreenElement*)item, GetTextTableEntry(text));
+    item->vt->setText((ScreenElement*)item, GetTextTableEntry((s32)text));
     f32 width = 0.0f;
     for (s32 i = 0; i < self->count; i++) {
         width = self->items[i].w >? width;

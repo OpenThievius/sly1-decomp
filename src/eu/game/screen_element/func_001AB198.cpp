@@ -7,7 +7,7 @@ void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 flag);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* p);
-void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* out, s32 zero, PacketWriter* gs);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
 
 // Draws the counter caption's text, faded by the pause menu's fade when that is up.
 void DrawCounterCaption(CounterCaption* self)
