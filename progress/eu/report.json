@@ -35973,7 +35973,7 @@
      "address": "5120",
      "metadata": {
       "virtual_address": "1835736",
-      "demangled_name": "ComputeSoundListenerFactor"
+      "demangled_name": "MeasureSoundListenerDistance"
      }
     },
     {
@@ -36093,7 +36093,7 @@
      "address": "7656",
      "metadata": {
       "virtual_address": "1838272",
-      "demangled_name": "MarkSoundRecordIfIdMatches"
+      "demangled_name": "MarkSoundRecordFinished"
      }
     },
     {
@@ -36243,7 +36243,7 @@
      "address": "10456",
      "metadata": {
       "virtual_address": "1841072",
-      "demangled_name": "SetLastWorldSoundEntryFromPoint"
+      "demangled_name": "SetLastWorldSoundEntryDistance"
      }
     },
     {
@@ -36253,7 +36253,7 @@
      "address": "10536",
      "metadata": {
       "virtual_address": "1841152",
-      "demangled_name": "SetLastWorldSoundEntryValues"
+      "demangled_name": "SetLastWorldSoundEntryInterval"
      }
     },
     {

@@ -3378,8 +3378,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION; p->getter = (sptr)GetScriptAssistLevel; p->putter = (sptr)SetScriptAssistLevel; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION; p->getter = (sptr)GetScriptExtraLifeMeter; p->putter = (sptr)SetScriptExtraLifeMeter; p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)AddWorldSoundEntry; p->offset = (sptr)AddWorldSoundEntry; p++;
-    p->type = ARG_PAIR; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetLastWorldSoundEntryFromPoint; p->offset = (sptr)SetLastWorldSoundEntryFromPoint; p++;
-    p->type = ARG_PAIR; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetLastWorldSoundEntryValues; p->offset = (sptr)SetLastWorldSoundEntryValues; p++;
+    p->type = ARG_PAIR; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetLastWorldSoundEntryDistance; p->offset = (sptr)SetLastWorldSoundEntryDistance; p++;
+    p->type = ARG_PAIR; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetLastWorldSoundEntryInterval; p->offset = (sptr)SetLastWorldSoundEntryInterval; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptIopChannel2Setting; p->method = 0; p->putter = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptIopChannel2Setting; p->putter = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PopScriptIopChannel2Setting; p->putter = 0; p++;

@@ -870,7 +870,7 @@ ListenerDistanceFn ChooseSoundListenerFunction(void)
 }
 
 // The distance from the listener to position, by the function ChooseSoundListenerFunction picks.
-f32 ComputeSoundListenerFactor(void* position)
+f32 MeasureSoundListenerDistance(void* position)
 {
     void* listener = GetSoundListenerPosition();
     return ChooseSoundListenerFunction()(listener, position);
@@ -881,7 +881,7 @@ f32 ComputeSoundListenerFactor(void* position)
 void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
     if (position != 0) {
-        f32 distance = ComputeSoundListenerFactor(position);
+        f32 distance = MeasureSoundListenerDistance(position);
         ComputeSoundVolumeAndPan(distance, position, volume, pan, baseVolume, farRange, nearRange);
     } else {
         *volume = baseVolume;
@@ -1114,7 +1114,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
 // IOP reply callback (UpdateSoundEmitters' voice poll): on reply 0, the voice has ended, marks
 // the record finished if its serial still equals the one in the argument's high word (the low
 // word is the record's address).
-void MarkSoundRecordIfIdMatches(s32 reply, s64 callbackArg)
+void MarkSoundRecordFinished(s32 reply, s64 callbackArg)
 {
     if (reply == 0) {
         s32 serial = (s32)(callbackArg >> 32);
@@ -1235,7 +1235,7 @@ void UpdateSoundEmitters(void)
             }
             sound->pollTick = (sound->pollTick + 1) % 4;
             if (sound->pollTick == 0) {
-                RequestVoiceCallback(sound->voice, MarkSoundRecordIfIdMatches, ((s64)sound->serial << 32) | (s64)(s32)sound);
+                RequestVoiceCallback(sound->voice, MarkSoundRecordFinished, ((s64)sound->serial << 32) | (s64)(s32)sound);
             }
         }
         // A repeating sound plays again at its next time (silent ones at most one a second).
@@ -1420,7 +1420,7 @@ void AddWorldSoundEntry(World* self, s32 sound)
 
 // Sets the distance range of the world's last sound entry from the level's pair: low 8000 minus 50
 // times its y, high 8000 minus 50 times its x.
-void SetLastWorldSoundEntryFromPoint(World* self, Point2* point)
+void SetLastWorldSoundEntryDistance(World* self, Point2* point)
 {
     s32 count = self->soundCount;
     if (count != 0) {
@@ -1431,7 +1431,7 @@ void SetLastWorldSoundEntryFromPoint(World* self, Point2* point)
 }
 
 // Sets the interval (low and high seconds between plays) of the world's last sound entry.
-void SetLastWorldSoundEntryValues(World* self, U64P* interval)
+void SetLastWorldSoundEntryInterval(World* self, U64P* interval)
 {
     if (!self->soundCount) return;
     WorldSoundEntry* entry = &self->soundEntries[self->soundCount - 1];

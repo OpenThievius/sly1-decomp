@@ -75,8 +75,8 @@ struct WorldSoundEntry {
     union {
         U64P distance;      // 0x0C: the low and high distance from the listener it plays at (3000.0, 8000.0 at first)
         struct {
-            f32 distanceLow;  // 0x0C: SetLastWorldSoundEntryFromPoint sets 8000 - 50 y
-            f32 distanceHigh; // 0x10: SetLastWorldSoundEntryFromPoint sets 8000 - 50 x
+            f32 distanceLow;  // 0x0C: SetLastWorldSoundEntryDistance sets 8000 - 50 y
+            f32 distanceHigh; // 0x10: SetLastWorldSoundEntryDistance sets 8000 - 50 x
         };
     };
 };

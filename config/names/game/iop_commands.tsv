@@ -12,7 +12,7 @@ func_0011D4B8	GetIopVolumeChannel	sends command 10 with a channel number and ret
 func_0011D4E0	SetIopMonoOutput	queues IOP command 11 with one word, 1 for mono and 0 for stereo: its only caller ApplySpeakersOption passes whether the save data's GAME_OPTION_SPEAKERS_MONO (0x40) is set, the Speakers option of the pause menu (ActivatePauseMenuSelection)
 func_0011D520	QueueIopCommandD	queues IOP command 0xD with two words (8 bytes); the sound system's start-up sends it with 0 and 1
 func_0011D558	QueueIopChannelConfig	queues IOP command 0x4E with three words (a channel index and two values); the sound system's start-up sends it for channels 0 to 3 with 0x2F and 0 or 0x18
-func_0011D598	StartSoundVoice	sends command 0x11 with six words (bank handle, sound index and parameters) and returns the voice handle that StopSoundVoice, IsVoiceBusy and RequestVoiceCallback later take
+func_0011D598	StartSoundVoice	sends command 0x11 with six words (bank handle, sound index, volume in 1/1024ths, a word, pitch in 1524ths of an octave, a word: StartSoundEffect's bare voices pass volume * 1024 and pitch * 1524) and returns the voice handle that StopSoundVoice, IsVoiceBusy and RequestVoiceCallback later take
 func_0011D600	StopSoundVoice	sends command 0x15 with a voice handle; callers use it to stop the voice (or to cut it at once when the fade time is 0)
 func_0011D640	PauseIopVoice	queues IOP command 0x13 with a voice handle; the Binocucom screen, the pause and warp menus (through func_001BEA28, func_001BED48) and the camera's sounds call it on opening, and ResumeIopVoice on closing
 func_0011D670	ResumeIopVoice	queues IOP command 0x14 with a voice handle: the counterpart of PauseIopVoice, called by the same panels and menus (func_001BEA50, func_001BED70) when they close
@@ -34,7 +34,7 @@ func_0011DDD8	CommitQueuedIopCommand	adds one to the command count of the curren
 func_0011DE18	FlushIopCommandBuffer	sends the current command buffer as command 0x4D together with its callback table, then switches D_0025C380 to the other buffer and empties it
 func_0011DF58	EnableIopDiscAccess	sends command 0x2A with four words (sound_system.cpp passes 1, 0x2000, 1, 1 at start-up) and keeps the reply in D_0025C34C, which StartDiscRead, SyncDiscRead and GetDiscReadError test to choose the IOP path
 func_0011E010	StopAllIopSounds	queues IOP command 0x34 without data; StopAllSoundsAndWait and StartMovieStream call it before waiting on command 0x36
-func_0011E048	StartStreamedVoice	packs seven words (location, two packed halfword pairs and three flags) and sends command 0x2C, returning the voice handle; func_001BE728 and func_001BE5F8 keep it in D_0027472C
+func_0011E048	StartStreamedVoice	packs seven words (the disc location, a word, the volume (0x400) in the high half of word 2, a halfword pair, the volume channel 2 [inference: the voices' channel] and two words) and sends command 0x2C, returning the voice handle; StartStreamVoice and StartLockedStreamVoice keep it in g_streamVoice
 func_0011E0B0	QueryIopStreamVoice	queues IOP command 0x2E with one word; CheckStreamVoicePending sends it for g_streamVoice while no reply is pending
 func_0011E0E0	RequestStreamCallback	queues command 0x4F with a stream handle plus a callback function and 64-bit argument (func_001BE5F8 passes func_001BE5D8 and the handle)
 func_0011E110	WaitForIopSoundStop	sends IOP command 0x36 with one word and waits; StopAllSoundsAndWait and StartMovieStream pass 1 after StopAllIopSounds and draining PollIopCommands, before SyncDiscRead

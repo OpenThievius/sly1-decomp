@@ -5413,7 +5413,7 @@
 #define GetSoundListenerPosition                          func_001BF3D0
 #define ComputeSoundRecordDoppler                         func_001BF428
 #define ChooseSoundListenerFunction                       func_001BF578
-#define ComputeSoundListenerFactor                        func_001BF5E0
+#define MeasureSoundListenerDistance                      func_001BF5E0
 #define ComputeSoundAttenuation                           func_001BF620
 #define AllocateSoundRecord                               func_001BF6B8
 #define ClearSoundRecordHandle                            func_001BF718
@@ -5425,7 +5425,7 @@
 #define StartSoundRecordVoice                             func_001BFAF8
 #define ScheduleAmbientSoundRecord                        func_001BFBF8
 #define StartSoundEffect                                  func_001BFCD8
-#define MarkSoundRecordIfIdMatches                        func_001BFFC8
+#define MarkSoundRecordFinished                           func_001BFFC8
 #define SetWorldFadeVolume                                func_001C0000
 #define UpdateSoundEmitters                               func_001C0070
 #define SetMasterVolume                                   func_001C05D0
@@ -5440,8 +5440,8 @@
 #define PopIopChannel2Setting                             func_001C0950
 #define SetIopChannel2Setting                             func_001C09D8
 #define AddWorldSoundEntry                                func_001C0A50
-#define SetLastWorldSoundEntryFromPoint                   func_001C0AB8
-#define SetLastWorldSoundEntryValues                      func_001C0B08
+#define SetLastWorldSoundEntryDistance                    func_001C0AB8
+#define SetLastWorldSoundEntryInterval                    func_001C0B08
 #define StartWorldSoundEntries                            func_001C0B38
 #define SetMusicParam                                     func_001C0C08
 #define GetMusicParam                                     func_001C0C50
