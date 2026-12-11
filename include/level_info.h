@@ -23,15 +23,15 @@ struct LevelInfo {
         IdentityKey key;    // 0x00: the first language's key
     };
     s32 id;                 // 0xA0: (episode << 8) | level
-    const char* name;       // 0xA4: PAL holds the name's text id here (GetLevelName)
+    s32 nameId;             // 0xA4: the level's name, as a text id (GetLevelName)
 #else
     IdentityKey key;        // 0x00: the world's key; FindLevelInfoByKey compares its words 2 and 6
     s32 id;                 // 0x20: (episode << 8) | level
     const char* name;       // 0x24: "A Stealthy Approach", ...
 #endif
     union {
-        u32 flags;          // 0x28: LevelFlag bits: what the level has
-        s32 signedFlags;    // 0x28: the same, read signed (CountEpisodeLevelFlags)
+        u32 flags;          // 0x28 (PAL 0xA8): LevelFlag bits: what the level has
+        s32 signedFlags;    // 0x28 (PAL 0xA8): the same, read signed (CountEpisodeLevelFlags)
     };
 };
 
