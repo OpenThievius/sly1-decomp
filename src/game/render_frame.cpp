@@ -52,6 +52,7 @@
 #include "delayed_message_body.h"
 #include "gs_registers.h"
 #include "ee_registers.h"
+#include "screen_to_gs.h"
 
 // The two render frames: the game builds one while the render thread draws the other.
 #define RENDER_FRAME_COUNT 2
@@ -512,10 +513,10 @@ static inline u64 TextureFromFrame(const u64& frame)
     return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20) | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
 }
 
-// The picture the blit copies: 640 x 224 pixels in columns of 32, centered on the GS's primitive
-// coordinate 2048 (coordinates and texels in sixteenths).
-#define BLIT_WIDTH 640
-#define BLIT_HEIGHT 224
+// The picture the blit copies: the GS's field, 640 x 224 pixels (PAL's 640 x 256) in columns of
+// 32, centered on the GS's primitive coordinate 2048 (coordinates and texels in sixteenths).
+#define BLIT_WIDTH GS_FIELD_WIDTH
+#define BLIT_HEIGHT GS_FIELD_HEIGHT
 #define BLIT_COLUMN_WIDTH 32
 #define GS_XY_CENTER 2048
 #define GS_ZBUF_ZMSK ((u64)1 << 32)
@@ -530,8 +531,8 @@ static inline u64 TextureFromFrame(const u64& frame)
 #define BLIT_FIELD_HALF_LINE 8
 
 // Writes a GS packet that copies the finished frame buffer onto the displayed one, blended, as a
-// strip of 32-pixel-wide sprites over the whole 640 x 224 picture, sampling half a line down on
-// the even field, and waits for the DMA to send it. RunRenderThread runs it after each frame.
+// strip of 32-pixel-wide sprites over the whole picture, sampling half a line down on the even
+// field, and waits for the DMA to send it. RunRenderThread runs it after each frame.
 void BlitFrameToDisplay(void)
 {
     PacketWriter writer;
@@ -604,6 +605,12 @@ ObjectList g_deferredReleaseListB = {};
 ObjectList g_deferredReleaseListC = {};
 void* g_lastDmaRefStart = 0;
 s32 g_codeChecksumFailed = 0;
+#ifdef VERSION_EU
+// A flag only PAL has (PAL's ActivatePauseMenuSelection at 0x196618 sets it at 0x196B6C, on its
+// page 34; what it gates is not known), which moves the rest of the file's .data 4 bytes on, and
+// 8 with the frames' alignment.
+s32 D_eu_00263624 = 0;
+#endif
 u32 g_renderFrameIndex = 0;
 s32 g_nextBuildFrameIndex = 0;
 RenderFrame* g_drawingFrame = 0;
