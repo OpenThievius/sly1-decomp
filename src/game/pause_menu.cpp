@@ -1084,7 +1084,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
         if (HasStreamVoice() == 0) {
-            OpenKeyRecord((KeyRecord*)g_pauseStreamKey);
+            StartStreamVoice((KeyRecord*)g_pauseStreamKey);
             self->sound = HasStreamVoice();
         }
         break;
@@ -1199,7 +1199,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
         if (HasStreamVoice() != 0) {
             return;
         }
-        OpenKeyRecord((KeyRecord*)(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD)));
+        StartStreamVoice((KeyRecord*)(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD)));
         self->sound = HasStreamVoice();
         break;
 #endif

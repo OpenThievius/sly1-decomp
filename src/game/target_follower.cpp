@@ -473,22 +473,22 @@ void StartRandomStreamVoice(TargetFollower* self)
 #ifdef VERSION_EU
     const s32* voiceIds = g_streamVoiceKeys;
     roll = RandomIntInRange(0, 6);
-    OpenKeyRecord((KeyRecord*)GetLoadedKeyRecord(voiceIds[roll]));
+    StartStreamVoice((KeyRecord*)GetLoadedKeyRecord(voiceIds[roll]));
 #else
     roll = RandomIntInRange(0, 6);
-    OpenKeyRecord((KeyRecord*)&g_streamVoiceKeys[roll]);
+    StartStreamVoice((KeyRecord*)&g_streamVoiceKeys[roll]);
 #endif
     self->voicePending = 1;
 }
 
 // When a voice is pending and the stream voice has finished loading, clears the pending flag and
-// plays the sound with the follower's volume and pan.
+// places the stream voice at the follower with its far and near ranges.
 void PlayPendingFollowerSound(TargetFollower* self)
 {
     if (self->voicePending != 0) {
         if (CheckStreamVoicePending() == 0) {
             self->voicePending = 0;
-            PlaySoundAndApplyVolumePan(self, 0, self->soundFarRange, self->soundNearRange);
+            PlaceStreamVoiceAtObject(self, 0, self->soundFarRange, self->soundNearRange);
         }
     }
 }

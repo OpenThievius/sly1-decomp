@@ -877,7 +877,7 @@ LINKER_REMNANT(func_0011E040);
 // Starts a streamed voice (IOP command 0x2C) from a disc location and returns its voice handle.
 // Word 2 packs the volume (1/1024ths, its high half) with word2Low, word 3 two more halfwords;
 // volumeChannel is the IOP volume channel [inference: the game's callers pass 2, the voices'
-// channel]; the last word is 1 from OpenKeyRecord, which then asks for the stream's callback,
+// channel]; the last word is 1 from StartStreamVoice, which then asks for the stream's callback,
 // and 0 from StartLockedStreamVoice. PAL adds a word before it.
 #ifdef VERSION_EU
 s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 word7)

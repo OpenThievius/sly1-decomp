@@ -550,7 +550,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
             }
         }
         if (line) {
-            OpenKeyRecord(line);
+            StartStreamVoice(line);
             g_hideoutCaptionVoicePlaying = HasStreamVoice();
         }
     }
@@ -590,7 +590,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
             }
         }
         if (line) {
-            OpenKeyRecord(line);
+            StartStreamVoice(line);
             g_hideoutCaptionVoicePlaying = HasStreamVoice();
         }
     }

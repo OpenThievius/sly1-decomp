@@ -221,7 +221,7 @@ and 19/20 invert their on/off then. Role words marked (inf) are inference.
 | 0x29 | s16 object id | If the player has an object, finds the target and notifies callbacks with code 0x15. Also the producer of agent message 0x15: code 0x15 notified to the callbacks is what an agent's message handler takes as "play this class-0x62 slot object's animation in state 3" (see 0x62). | NotifyAnimationPlayerCallbacks |
 | 0x2A | none | While a streamed voice is pending, holds the player: resets time to the event time, steps the event counter back, sets *out = 1 | CheckStreamVoicePending |
 | 0x2B | none | Stops the streamed voice | StopStreamVoice |
-| 0x2C | optional 0x20-byte block (key record; stored as 0 when two key words equal) | Opens the key record: starts its stream voice (a streamed sound, DISC.md) | ReadOptionalBufferedBlock; OpenKeyRecord |
+| 0x2C | optional 0x20-byte block (key record; stored as 0 when two key words equal) | Starts the key record's stream voice, a spoken line (a streamed sound, DISC.md) | ReadOptionalBufferedBlock; StartStreamVoice |
 | 0x2D | s16 object id, s16 key | Selects a value entry by key on the object | SelectValueEntryByKey |
 | 0x2E | s16 id A, s16 id B, s16 value | Finds object A and B, finds or creates a state walker between them and sets its target to value | FindListNodeByKey; CreateStateWalker; SetStateWalkerTarget |
 | 0x2F | s16 id A, s16 id B | Finds the state walker of A for B and destroys it | DestroyStateWalker |

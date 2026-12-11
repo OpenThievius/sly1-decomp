@@ -5382,10 +5382,10 @@
 #define IsStreamVoiceLocked                               func_001BE5E8
 #define StartLockedStreamVoice                            func_001BE5F8
 #define StopLockedStreamVoice                             func_001BE708
-#define OpenKeyRecord                                     func_001BE728
+#define StartStreamVoice                                  func_001BE728
 #define CheckStreamVoicePending                           func_001BE810
 #define ApplySoundRecordVolumePan                         func_001BE860
-#define PlaySoundAndApplyVolumePan                        func_001BE8F8
+#define PlaceStreamVoiceAtObject                          func_001BE8F8
 #define HasStreamVoice                                    func_001BE980
 #define StopStreamVoice                                   func_001BE998
 #define PauseStreamVoice                                  func_001BEA28

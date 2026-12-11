@@ -124,7 +124,7 @@ enum AnimEventKind {
     ANIM_EVENT_OBJECT_CALLBACK = 41,        // firstArg: an object id; callbacks 0x15
     ANIM_EVENT_WAIT_FOR_VOICE = 42,
     ANIM_EVENT_STOP_VOICE = 43,
-    ANIM_EVENT_OPEN_KEY_RECORD = 44,        // firstArg: a block read from the stream
+    ANIM_EVENT_START_VOICE = 44,            // firstArg: a key record read from the stream, its voice line (StartStreamVoice)
     ANIM_EVENT_SELECT_VALUE_ENTRY = 45,
     ANIM_EVENT_CREATE_STATE_WALKER = 46,
     ANIM_EVENT_DESTROY_STATE_WALKER = 47,

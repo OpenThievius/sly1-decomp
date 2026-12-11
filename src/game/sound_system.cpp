@@ -28,7 +28,7 @@
 //   paused by the pause and warp menus in A Deadly Dance only (elsewhere it plays on, dimmed with
 //   the slowing clock), and steered through its parameters (SetMusicParam: Mz. Ruby's
 //   fight picks the section in parameter 0 and waits for parameter 1 to report it).
-// - Spoken lines are stream voices read from the disc (OpenKeyRecord), one at a time; a locked
+// - Spoken lines are stream voices read from the disc (StartStreamVoice), one at a time; a locked
 //   one (StartLockedStreamVoice, the level's bonus commentary) is not interrupted by another and
 //   ducks the other channels.
 // - The IOP mixes four volume channels (sound_volume_channel.h: effects, music, voices and a
@@ -88,7 +88,7 @@
 // Sound ids StartSoundEffect takes besides the indexes into g_soundEntries.
 enum SoundEffectId {
     SOUND_EFFECT_NONE = -1,         // plays nothing
-    SOUND_EFFECT_STREAM_VOICE = -2, // the stream voice already playing (OpenKeyRecord)
+    SOUND_EFFECT_STREAM_VOICE = -2, // the stream voice already playing (StartStreamVoice)
     SOUND_EFFECT_LOW_LEVEL_DRONE = 0x77, // PlaySoundWithWanderingPitch's sound below level 0 [inference]
 };
 
@@ -316,7 +316,7 @@ s32 IsSoundEntryLooping(s32 entry)
     return g_soundEntryLoops[entry];
 }
 
-// IOP reply callback (OpenKeyRecord): the stream voice has started, its request is no longer pending.
+// IOP reply callback (StartStreamVoice): the stream voice has started, its request is no longer pending.
 void ClearStreamVoicePending(s32 reply, s64 callbackArg)
 {
     g_streamVoicePending = 0;
@@ -369,10 +369,10 @@ void StopLockedStreamVoice(void)
     StopStreamVoice();
 }
 
-// Opens the streamed voice of a key record: unless one is locked, stops the current stream voice
-// and starts the record's stream, marking it pending until the stream reports its start
+// Starts a spoken line: the streamed voice at a key record's disc location. Unless a locked one
+// plays, it stops the current stream voice and starts the record's stream, marking it pending until the stream reports its start
 // (ClearStreamVoicePending). Does nothing for an empty key.
-void OpenKeyRecord(KeyRecord* self)
+void StartStreamVoice(KeyRecord* self)
 {
     if (g_streamVoiceLocked != 0) {
         return;
@@ -434,8 +434,8 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 
 // Gives the stream voice a playing-sound record placed at an object with the given ranges and
 // applies its volume and pan at once; the record is detached again (left to play out) when the
-// caller gave no slot for its handle.
-void PlaySoundAndApplyVolumePan(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
+// caller gave no slot for its handle. A target follower places its random voice line so.
+void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
 {
     s32 releaseHandle = 0;
     PlayingSound* ownHandle;

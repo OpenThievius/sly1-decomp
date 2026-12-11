@@ -4345,7 +4345,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         event->kind = ReadBufferedS8(stream);
         if (timed) event->time.f = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
         switch (event->kind) {
-        case ANIM_EVENT_OPEN_KEY_RECORD:
+        case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
             ReadOptionalBufferedBlock(stream, (u8**)&event->firstArg.i);
             break;
@@ -5161,8 +5161,8 @@ LINKER_REMNANT(func_0012D5C8);
 // or rotation at a time and apply it; 37 starts a pad record pattern; 38 to 41 send callbacks
 // (0x12, 0x13, 0x15) or script event 0xA to an object or the player's listeners; 42 holds the
 // player while a streamed voice is pending (time = event time, event cursor stepped back); 43 stops
-// the streamed voice; 44 opens a key record; 45 selects a value entry by key; 46 / 47 create /
-// destroy a state walker between two objects; 48 starts a request on an object (anchored to an
+// the streamed voice; 44 starts a voice line (a key record); 45 selects a value entry by key; 46 /
+// 47 create / destroy a state walker between two objects; 48 starts a request on an object (anchored to an
 // owner or a world position, with optional extra object and scale, method 0x1B); 49 / 50 show /
 // hide the letterbox bars (ShowLetterbox); 51 queues a movie; 52 to 54 resize, clear, or post to the
 // stacked caption group; 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
@@ -5185,8 +5185,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             *out = 1;
         }
         break;
-    case ANIM_EVENT_OPEN_KEY_RECORD:
-        OpenKeyRecord((KeyRecord*)event->firstArg.p);
+    case ANIM_EVENT_START_VOICE:
+        StartStreamVoice((KeyRecord*)event->firstArg.p);
         break;
     case ANIM_EVENT_STOP_VOICE:
         StopStreamVoice();

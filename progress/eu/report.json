@@ -35645,7 +35645,7 @@
      "address": "1352",
      "metadata": {
       "virtual_address": "1831968",
-      "demangled_name": "OpenKeyRecord"
+      "demangled_name": "StartStreamVoice"
      }
     },
     {
@@ -35675,7 +35675,7 @@
      "address": "1816",
      "metadata": {
       "virtual_address": "1832432",
-      "demangled_name": "PlaySoundAndApplyVolumePan"
+      "demangled_name": "PlaceStreamVoiceAtObject"
      }
     },
     {

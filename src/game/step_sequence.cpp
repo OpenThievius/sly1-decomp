@@ -75,7 +75,7 @@ struct SequenceMessage {
 
 // What a step does (SequenceStep::type, SequenceMessage::type).
 enum SequenceStepType {
-    STEP_OPEN_KEY_RECORD = 0,   // open a key record (a streamed voice line) and wait for it to start
+    STEP_START_VOICE = 0,       // start a streamed voice line (its key record) and wait for it to start
     STEP_LEFT_SPEAKER = 1,      // set the left portrait arc's speaker
     STEP_RIGHT_SPEAKER = 2,     // set the right portrait arc's speaker
     STEP_LINE = 3,              // a spoken line: clip, typed caption, zoom, camera, waits
@@ -152,7 +152,7 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
         SequenceMessage* step = &((SequenceMessage*)*outArr)[i];
         step->type = ReadBufferedS8(stream);
         switch (step->type) {
-        case STEP_OPEN_KEY_RECORD:
+        case STEP_START_VOICE:
         case STEP_MOVIE:
             ReadOptionalBufferedBlock(stream, (u8**)&step->arg1.p);
             break;
@@ -469,7 +469,7 @@ static inline void* StepSearchScope(StepSequence* self)
 // voice lines and clips and queues movies), by the step's type; RunStepSequence calls it as the
 // previous step's waits end. self->waitFlags collects what the step must wait for
 // (TestStepWaitConditions clears each as it ends).
-//  STEP_OPEN_KEY_RECORD: opens the key record in arg1 (a streamed voice line) and waits for it to
+//  STEP_START_VOICE: starts the streamed voice line of the key record in arg1 and waits for it to
 //     start.
 //  STEP_LEFT_SPEAKER, STEP_RIGHT_SPEAKER: look up the speaker (id arg1) and a partner (id arg2;
 //     -1 means none), send the speaker's state walker to its portrait state, make them the target
@@ -495,8 +495,8 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
     f32 duration;
     CaptionChar* caption;
     switch (msg->type) {
-    case STEP_OPEN_KEY_RECORD:
-        OpenKeyRecord(msg->arg1.key);
+    case STEP_START_VOICE:
+        StartStreamVoice(msg->arg1.key);
         self->waitFlags |= STEP_WAIT_VOICE_PENDING;
         break;
     case STEP_LEFT_SPEAKER:
@@ -753,7 +753,7 @@ void SkipRemainingSteps(StepSequence* self)
                 SequenceStep* step = &self->steps[self->stepIndex];
                 switch (step->type) {
                 // The steps without a lasting effect.
-                case STEP_OPEN_KEY_RECORD: case STEP_LEFT_SPEAKER: case STEP_RIGHT_SPEAKER: case STEP_LINE: case STEP_MOVIE:
+                case STEP_START_VOICE: case STEP_LEFT_SPEAKER: case STEP_RIGHT_SPEAKER: case STEP_LINE: case STEP_MOVIE:
                     break;
                 case STEP_SCRIPT_EVENT: {
                     s32* payload = &step->arg1;
