@@ -7,7 +7,7 @@
 // 0x1EE5C8 to 0x1EF868 (vif_writer.cpp says why). Its data is read only by StartPatrolStop, which
 // ends at 0x1EF8C0, and the screen fade's (g_screenFade) from 0x1EFEE0, so its end could lie from
 // 0x1EF8C0 to 0x1EFEE0; it is where the patrol stops' functions end. PAL's label runs 16 zero bytes
-// longer (src/eu/game/patrol_stop/). Its name is ours, after the class.
+// longer (PATROL_STOP_LINKS_WORDS). Its name is ours, after the class.
 #include "common.h"
 #include "asm_functions.h"
 #include "globals.h"
@@ -39,7 +39,14 @@ struct MoveItemsDown {
     }
 };
 
-s32 g_patrolStopLinks[92] = { 2, 0x2EB, 0x2DC };
+// The links StartPatrolStop resolves, one entry; the rest of the label, up to g_screenFade (the
+// next file's data), is zero words, 16 bytes more in PAL.
+#ifdef VERSION_EU
+#define PATROL_STOP_LINKS_WORDS 96
+#else
+#define PATROL_STOP_LINKS_WORDS 92
+#endif
+s32 g_patrolStopLinks[PATROL_STOP_LINKS_WORDS] = { 2, 0x2EB, 0x2DC };
 
 // Slot 0 of the patrol stop: base init, and its state and groupId set to -1.
 void InitPatrolStop(PatrolStop* self)
