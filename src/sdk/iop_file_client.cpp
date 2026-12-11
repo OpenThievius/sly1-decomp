@@ -17,6 +17,14 @@
 #include "semaphore_params.h"
 #include "asm_func.h"
 #include "system.h"
+#ifdef VERSION_EU
+#include "asm_functions.h"
+// What PAL's IsFileServiceVersionUnknown compares the file service's answer with: the kernel
+// library's version digits ("2430", the end of g_kernelLibraryId) and the string at the end of
+// this file.
+extern char g_kernelLibraryId[16];
+extern const char* g_fileClientAnyVersion;
+#endif
 
 #define UNCACHED(p) ((void*)((u32)(p) | 0x20000000))
 
@@ -191,6 +199,28 @@ void CreateFileTableLock(void)
         g_fileReplySemaphore = NewSemaphore(&params);
     }
 }
+
+#ifdef VERSION_EU
+// The mark of a handle claimed but not yet opened (OpenFile adds the open flags to it).
+#define FILE_HANDLE_CLAIMED 0x10000000
+
+// Only in PAL: claims the first free handle of the file table (marking it used) and returns it, or 0
+// when all 32 are in use.
+FileHandleEntry* ClaimFreeFileHandle(void)
+{
+    CreateFileTableLock();
+    AwaitSemaphore(g_fileHandleTableSemaphore);
+    for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + FILE_HANDLE_COUNT; entry++) {
+        if (entry->used == 0) {
+            entry->used = FILE_HANDLE_CLAIMED;
+            PostSemaphore(g_fileHandleTableSemaphore);
+            return entry;
+        }
+    }
+    PostSemaphore(g_fileHandleTableSemaphore);
+    return 0;
+}
+#endif
 
 // Returns the entry of the file client's table of 32 open handles for a handle, or 0.
 s32 FindFileHandle(s32 fd)
@@ -388,7 +418,27 @@ s32 OpenFileClient(void)
     return 0;
 }
 
+#ifdef VERSION_EU
+// Only in PAL; US keeps a word of it, the remnant below [inference]. True when the file service's
+// answer (g_fileClientResult, the word the client got from the IOP) differs from both words this
+// client knows: the kernel library's version digits and the string g_fileClientAnyVersion points
+// at, which also differ from each other, as IsModuleLoaderMismatched tests the module loader's.
+// CompareMemory returns 0 for equal words, so a known answer gives 0.
+s32 IsFileServiceVersionUnknown(void)
+{
+    const void* version = &g_kernelLibraryId[12];
+    const void* reply = &g_fileClientResult;
+    s32 ok = 0;
+    if (CompareMemory(reply, version, 4) != 0) {
+        if (CompareMemory(reply, g_fileClientAnyVersion, 4) != 0) {
+            ok = CompareMemory(version, g_fileClientAnyVersion, 4) != 0;
+        }
+    }
+    return ok;
+}
+#else
 LINKER_REMNANT(func_001F8BF0);
+#endif
 
 // Clears the file client's opened flag and its binding (LoadIopModules calls it before it resets
 // the IOP).
@@ -399,7 +449,105 @@ s32 ForgetFileClient(void)
     return 0;
 }
 
+#ifdef VERSION_EU
+// The bits of the open flags the IOP is sent: not the client's own claimed-handle bit (28) nor
+// the top bit.
+#define FILE_OPEN_FLAGS_SENT 0x6FFFFFFF
+#define FILE_NAME_SIZE 0x400         // the longest name sent, its terminator included
+#define FILE_ERROR_UNKNOWN_SERVICE 0xFFFEFFFC // the file service answered with a version this client does not know
+#define FILE_ERROR_NO_HANDLE (-0x13)   // all FILE_HANDLE_COUNT handles are in use [inference: errno]
+
+// The request OpenFile sends.
+struct FileOpenRequest {
+    s32 sema;
+    s32 result;
+    s32 resultSize;
+    s32 flags;
+    s32 mode;
+    char name[FILE_NAME_SIZE];
+    s32 index;
+};
+
+// Only in PAL; US keeps a word of it, the remnant below [inference]. Opens a file on the IOP:
+// claims a handle of the file table (ClaimFreeFileHandle), sends the open request (the flags
+// without their top bits, the mode, the name up to 0x400 bytes) and waits for the reply; the
+// handle's id and flags are set under the table's lock (g_fileHandleTableSemaphore, the one
+// ClaimFreeFileHandle takes). Returns the handle's index, or a negative error.
+s32 OpenFile(const char* name, u32 flags, ...)
+{
+    FileOpenRequest* request = (FileOpenRequest*)&g_fileRequestBuffer;
+    FileHandleEntry* entry;
+    s32 mode;
+    s32 sema;
+    s32 i;
+    s32 result;
+    s32 index;
+    s32 out;
+
+    // One request at a time, to a file service of a known version, with a free handle.
+    LockFileRequests(0);
+    if (g_fileClientOpen == 0) {
+        OpenFileClient();
+    }
+    if (IsFileServiceVersionUnknown() != 0) {
+        UnlockFileRequests();
+        return FILE_ERROR_UNKNOWN_SERVICE;
+    }
+    entry = ClaimFreeFileHandle();
+    if (entry == 0) {
+        UnlockFileRequests();
+        return FILE_ERROR_NO_HANDLE;
+    }
+    // The request: the name (cut at 0x400 bytes), the flags without their top bits, the mode and
+    // the handle's index, with a semaphore the reply posts.
+    mode = *(s32*)((char*)__builtin_next_arg(flags) - 48);
+    for (i = 0; i < FILE_NAME_SIZE; i++) {
+        if ((request->name[i] = name[i]) == 0) {
+            break;
+        }
+    }
+    if (i == FILE_NAME_SIZE) {
+        request->name[FILE_NAME_SIZE - 1] = 0;
+    }
+    index = entry - g_fileHandleTable;
+    request->flags = flags & FILE_OPEN_FLAGS_SENT;
+    request->mode = mode;
+    request->index = index;
+    sema = NewReplySemaphore();
+    request->result = (s32)&out;
+    request->sema = sema;
+    request->resultSize = 4;
+    // Send it; a refused call or a zero result fails, otherwise wait for the reply.
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, 0, &g_fileRequestBuffer, sizeof(FileOpenRequest), g_fileCallResult, 4, 0, 0) < 0) {
+        FreeSemaphore(sema);
+        UnlockFileRequests();
+        return FILE_ERROR_CALL_FAILED;
+    }
+    result = *(s32*)UNCACHED(g_fileCallResult);
+    UnlockFileRequests();
+    if (result == 0) {
+        FreeSemaphore(sema);
+        return FILE_ERROR_CALL_FAILED;
+    }
+    AwaitSemaphore(sema);
+    FreeSemaphore(sema);
+    // A failed open frees the handle; a good one records the IOP's file id and the flags.
+    if (out < 0) {
+        AwaitSemaphore(g_fileHandleTableSemaphore);
+        entry->used = 0;
+        PostSemaphore(g_fileHandleTableSemaphore);
+        return out;
+    }
+    result = index;
+    AwaitSemaphore(g_fileHandleTableSemaphore);
+    entry->id = out;
+    entry->used |= flags;
+    PostSemaphore(g_fileHandleTableSemaphore);
+    return result;
+}
+#else
 LINKER_REMNANT(func_001F8C30);
+#endif
 
 // The smaller of two values.
 static inline s32 MinS32(s32 a, s32 b) { return a < b ? a : b; }

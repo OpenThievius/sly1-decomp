@@ -22,4 +22,11 @@ s32 ReadFile(s32 fd, void* buf, s32 size);
 s32 WriteFile(s32 fd, void* buf, s32 size);
 s32 ControlFile(s32 fd, s32 mode, u32* out);
 
+#ifdef VERSION_EU
+struct FileHandleEntry;
+FileHandleEntry* ClaimFreeFileHandle(void);
+s32 IsFileServiceVersionUnknown(void);
+s32 OpenFile(const char* name, u32 flags, ...);
+#endif
+
 #endif
