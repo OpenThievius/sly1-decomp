@@ -1609,7 +1609,7 @@ ScriptValue AddScriptAgentExtraClip(Agent* obj, s32 count, ScriptValue* args)
     s32 id;
     kinds = g_setScriptAgentStateClipIdArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &mask, &id);
-    AddAgentExtraClip(obj, mask, id);
+    AddAgentHitClip(obj, mask, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

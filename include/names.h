@@ -5586,7 +5586,7 @@
 #define SetAgentStateClipId                               func_001CA608
 #define SetAgentStateClip                                 func_001CA658
 #define GetAgentStateClip                                 func_001CA6D0
-#define AddAgentExtraClip                                 func_001CA720
+#define AddAgentHitClip                                   func_001CA720
 #define ResolveAgentClip                                  func_001CA758
 #define ResolveAgentClips                                 func_001CA7C0
 #define SetAgentMemberGroupId                             func_001CA878

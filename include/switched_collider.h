@@ -233,7 +233,7 @@ struct PathMarker {
 };
 
 // Agent::hitClips: a clip that a hit of some attack kinds plays as the hurt or defeat clip
-// (AddAgentExtraClip adds one, ResolveAgentClips resolves its id into clip, HandleAgentObjectEvent
+// (AddAgentHitClip adds one, ResolveAgentClips resolves its id into clip, HandleAgentObjectEvent
 // picks the last entry whose mask meets the hit's attack mask).
 struct AgentHitClip {
     s32 attackMask;         // 0x00: the AttackKind bits it answers to
@@ -733,7 +733,7 @@ struct Agent : TurningCollider {
     Vec4 launchVelocity;    // 0xAB0: the velocity DeliverAgentAttackHits launches an object with
                             // (LaunchObjectWithAgentVelocity hands it on)
     s32 ignoresAttackGrace; // 0xAC0: set, its attack parts hit the player even in the first AGENT_PLAYER_ATTACK_GRACE of the player's attack on it (DeliverAgentAttackHits)
-    s32 hitClipCount;       // 0xAC4: the number of hitClips entries (AddAgentExtraClip)
+    s32 hitClipCount;       // 0xAC4: the number of hitClips entries (AddAgentHitClip)
     AgentHitClip hitClips[4]; // 0xAC8: the clips particular attacks play as the hurt or defeat clip (HandleAgentObjectEvent)
     s32 hasMemberGroupId;   // 0xAF8: set by SetAgentMemberGroupId: memberGroup is looked up by memberGroupId instead of gathered
     s32 memberGroupId;      // 0xAFC

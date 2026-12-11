@@ -45,7 +45,7 @@ func_001CA600	IsAgentSlotIndex	returns whether the index is below 17, the size o
 func_001CA608	SetAgentStateClipId	stores a value into the id word of entry index of the 17-entry table at 0x758 when the index passes IsAgentSlotIndex
 func_001CA658	SetAgentStateClip	stores the id into entry index of the table at 0x758 and resolves its object with ResolveAgentClip (0 for id -1), when the index passes IsAgentSlotIndex
 func_001CA6D0	GetAgentStateClip	returns the resolved object of entry index of the table at 0x758, 0 for an index not below 17
-func_001CA720	AddAgentExtraClip	appends an (f00, id) pair to the list at 0xAC8 while its count at 0xAC4 is below 4; ResolveAgentClips resolves their ids
+func_001CA720	AddAgentHitClip	appends an (attack mask, clip id) pair to Agent::hitClips (+0xAC8) while hitClipCount (+0xAC4) is below 4; ResolveAgentClips resolves the ids and HandleAgentObjectEvent plays the clip of the last entry whose mask meets a damaging hit's attack mask as the hurt or defeat clip
 func_001CA758	ResolveAgentClip	looks the id up with func_0015A418 in the world (kind 0x101), and for a hit zeroes its state at +0x48, links it to the agent with func_0012D398 and passes it to func_00182ED8
 func_001CA7C0	ResolveAgentClips	resolves every id of the 17-entry table at 0x758 and of Agent::hitClips (+0xAC8) with ResolveAgentClip and sets each id to -1
 func_001CA878	SetAgentMemberGroupId	script built-in: stores the id at 0xAFC and sets 0xAF8; PostLoadAgent looks the id up into the member group at 0xB00

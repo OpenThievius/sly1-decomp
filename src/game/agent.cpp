@@ -1978,7 +1978,7 @@ void* GetAgentStateClip(Agent* self, s32 index)
 
 // Script built-in: adds a hit clip (an attack mask and a clip id) to the agent's list of at most
 // 4; ResolveAgentClips resolves the ids.
-void AddAgentExtraClip(Agent* self, s32 attackMask, s32 id)
+void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
 {
     s32 n = self->hitClipCount;
     if ((u32)n < AGENT_SHORT_LIST_CAPACITY) {

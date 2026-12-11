@@ -65,7 +65,7 @@ s32 IsAgentSlotIndex(s32 index);
 void SetAgentStateClipId(Agent* self, s32 index, s32 value);
 void SetAgentStateClip(Agent* self, s32 index, s32 value);
 void* GetAgentStateClip(Agent* self, s32 index);
-void AddAgentExtraClip(Agent* self, s32 attackMask, s32 id);
+void AddAgentHitClip(Agent* self, s32 attackMask, s32 id);
 void* ResolveAgentClip(Agent* self, s32 id);
 void ResolveAgentClips(Agent* self);
 void SetAgentMemberGroupId(Agent* self, s32 id);
