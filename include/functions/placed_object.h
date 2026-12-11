@@ -280,7 +280,7 @@ void InitAnimation(Animation* self);
 void LoadAnimation(Animation* self, BufferedStream* stream);
 void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32* count, AnimEvent** out);
 void CopyAnimation(Animation* self, Animation* src);
-void StartClampedKinematicValue(Animation* self);
+void StartAnimation(Animation* self);
 void StartLinkedObjectAnimation(Animation* self);
 void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount, TargetBinding* bindings, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed);
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);

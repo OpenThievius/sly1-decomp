@@ -3025,7 +3025,7 @@
 #define LoadAnimation                                     func_0012B8C8
 #define ReadAnimationEvents                               func_0012BC38
 #define CopyAnimation                                     func_0012C140
-#define StartClampedKinematicValue                        func_0012C160
+#define StartAnimation                                    func_0012C160
 #define StartLinkedObjectAnimation                        func_0012C208
 #define CreateAnimationPlayer                             func_0012C288
 #define CreateAnimationPlayerWithoutPresetTargets         func_0012C7B0

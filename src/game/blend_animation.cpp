@@ -56,7 +56,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
 // from count items a stride apart, each holding a weight and a clip: it makes the key sequences
 // (sequenceCount of them, each with pairCounts[i] key ranges found at pairOffsets[i] in each item)
 // and, for each object any clip has a track for, one combined track whose position, rotation,
-// chain-angle and morph curves are blend curves (kind 2 position and rotation curves, kind 3 and 4
+// chain-twist and morph curves are blend curves (kind 2 position and rotation curves, kind 3 and 4
 // scalar curves) with slot i holding item i's curve, so the blend is evaluated per object at play
 // time rather than baked. It copies the first clip's end mode, key, speed scale and start and end
 // events (and its timed events when there are no key sequences). *out is null when no item has a
@@ -108,7 +108,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
         if (item->src == 0) continue;
         for (s32 j = 0; j < item->src->trackCount; j++) {
             AnimationTrack* source = &item->src->tracks[j];
-            if (source->pos == 0 && source->rot == 0 && source->weight == 0 && source->morph == 0) continue;
+            if (source->pos == 0 && source->rot == 0 && source->chainTwist == 0 && source->morph == 0) continue;
             // The combined track of the same target, or a new one.
             AnimationTrack* combined;
             for (s32 m = 0; m < usedTracks; m++) {
@@ -142,15 +142,15 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                 if (source->rot->closed == 0) combined->rot->closed = 0;
                 ((RotationCurveKind2*)combined->rot)->targets[i] = source->rot;
             }
-            if (source->weight != 0) {
-                if (combined->weight == 0) {
+            if (source->chainTwist != 0) {
+                if (combined->chainTwist == 0) {
                     AngleBlendWeightCurve* curve = (AngleBlendWeightCurve*)CreateWeightCurve(WEIGHT_CURVE_KIND_ANGLE_BLEND);
                     curve->blend = (BlendConfig*)blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (WeightCurve**)AllocateZeroedFrontMemory(count * sizeof(WeightCurve*));
-                    combined->weight = curve;
+                    combined->chainTwist = curve;
                 }
-                ((AngleBlendWeightCurve*)combined->weight)->targets[i] = source->weight;
+                ((AngleBlendWeightCurve*)combined->chainTwist)->targets[i] = source->chainTwist;
             }
             if (source->morph != 0) {
                 if (combined->morph == 0) {

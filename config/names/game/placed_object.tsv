@@ -228,10 +228,10 @@ func_0012B6B8	InitCodeChecksum	slot 0: sets range 0x100018 .. D_00148D64, crc to
 func_0012B760	UpdateCodeChecksum	slot 17: folds up to 64 words of the range into crc and flags a mismatch when the sum is nonzero at the end
 func_0012B868	InitPlacedObjectModule	the first entry of g_startupInitializers (D_002647C0[0]); its body is empty
 func_0012B870	InitAnimation	slot 0 of class 0x83: runs the base set-up, sets the property list's element size to 0x3C, and the value at +0x80 to 1.0, +0x84 and +0x88 to 0, +0x90 to 0, +0x94 and +0x98 to 1.0
-func_0012B8C8	LoadAnimation	slot 10 of class 0x83: reads id, length, the target ids, the tracks with their position, rotation, scale, weight and morph curves, and the start, timed and end event lists
+func_0012B8C8	LoadAnimation	slot 10 of class 0x83: reads the subject id, length, the target ids, the tracks with their position, rotation, scale, chain-twist and morph curves, and the start, timed and end event lists
 func_0012BC38	ReadAnimationEvents	reads a count and that many 16-byte events from the stream, each by its kind in a large switch, merging equal-time kind 0 events into one group
 func_0012C140	CopyAnimation	slot 9 of class 0x83: calls CopyObjectData
-func_0012C160	StartClampedKinematicValue	after StartObject computes pos + t*(vel + t*acc) with t from the current entry, clamps it to lo..hi into out, and schedules func_0012C208 with the world when enabled
+func_0012C160	StartAnimation	class 0x83 slot 16 (start): after StartObject evaluates the animation's assistSpeedCurve at the level's assistLevel (c0 + a*(c1 + a*c2), property 183 a quadratic), clamps it to assistSpeedMin..assistSpeedMax into assistSpeed (the factor SetAnimationPlayerSpeed multiplies every player's speed by) and queues StartLinkedObjectAnimation when autoStart (property 179) is set
 func_0012C208	StartLinkedObjectAnimation	looks up the object with its id (kind 4, then 0x104) on its host with FindFirstObjectById and calls CreateAnimationPlayerWithoutPresetTargets for it
 func_0012C288	CreateAnimationPlayer	takes a player from the world's pool, sets its time and speed, links it into the animation's list and the world's lists, binds each track to the object found for its target key, runs the start events and the seek
 func_0012C7B0	CreateAnimationPlayerWithoutPresetTargets	calls CreateAnimationPlayer with no preset target pairs and no flags
@@ -269,7 +269,7 @@ func_0012F0A0	SeekAnimationPlayer	sets the time (absolute, from the current time
 func_0012F190	ApplyListedPoseSources	walks the list at +0x44 and calls ApplyPoseSource on each item with the argument
 func_0012F1D8	SettleListedPoseSources	walks the list at +0x44 and calls SettlePoseSourceModes on each item
 func_0012F210	RefineNearestAnimationPathTime	from a starting time, searches the owner's track curve for the time nearest the point (bounded by end and radius) and returns the time, position and direction; called by FindNearestAnimationPathTime
-func_0012F6B0	SetAnimationPlayerSpeed	stores x times the speed scale (0x1C) times the animation's out value as the speed
+func_0012F6B0	SetAnimationPlayerSpeed	stores x times the speed scale (0x1C) times the animation's assistSpeed (0x98) as the speed
 func_0012F6D0	SetAnimationPlayerSpeedScale	stores a new speed scale at 0x1C and re-applies the old speed divided by the old scale through SetAnimationPlayerSpeed
 func_0012F718	SetAttachmentSortKeys	stores the value at +0x14 of each node of the owner's list and re-sorts each node's attachments (SortAttachments)
 func_0012F760	NotifyAnimationPlayerCallbacks	calls slot 18 of the player's object, then each callback record of the list at 0xE4 with the two arguments

@@ -240,13 +240,14 @@ objects) exactly as retail's loader does, read for read.
 ### Animations
 
 Classes 0x83 and 0x88 (20% of all level bytes) are animations. An animation (0x83,
-0x12B8C8) holds an s16 object id, its length (an s16 count of 1/60 s, the unit of every
-time below), a u16 count of target object ids, an s8 count of tracks, three event lists
-and a property list. A track is an s16 target and s8 flags selecting a position (0x1),
-a rotation in Euler angles (0x2), a scale (0x4), a weight (0x8) and a u8 count of morph
-channels (0x10), each a curve whose s8 kind chooses its reader. Flag 0x20 marks the track
-whose position moves the object itself: the loader keeps it apart from the others, and the
-characters' movement reads it.
+0x12B8C8) holds an s16 object id (its subject), its length (an s16 count of 1/60 s, the
+unit of every time below), a u16 count of target object ids, an s8 count of tracks, three
+event lists and a property list. A track is an s16 target and s8 flags selecting a
+position (0x1), a rotation in Euler angles (0x2), a scale (0x4), the twist of the target's
+two-segment chain about the line from its upper joint to the chain's target (0x8) and a u8
+count of morph channels (0x10), each a curve whose s8 kind chooses its reader. Flag 0x20
+marks the track whose position moves the object itself: the loader keeps it apart from the
+others, and the characters' movement reads it.
 
 | Curve | Reader | Format |
 | --- | --- | --- |

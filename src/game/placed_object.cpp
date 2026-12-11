@@ -1068,7 +1068,7 @@ void StartAnimationFromContext(PlacedObject* self)
     default:
         return;
     }
-    binding.key = anim->id;
+    binding.key = anim->subjectId;
     binding.object = self;
     CreateAnimationPlayer(anim, self, 1, &binding, 0, 0, binding.startTime, start->speedScale);
 }
@@ -4236,23 +4236,25 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
 void InitPlacedObjectModule(void) {}
 
 // Initializes an animation: the link offset of its player list (0x3C, AnimationPlayer::animNext)
-// and its kinematic value at 1 (velocity and acceleration 0), limits 0 and 1 and output 1.
+// and an assist speed of 1 at every assist level (the quadratic 1, 0, 0, clamped to 0..1).
 void InitAnimation(Animation* self)
 {
     InitObject(self);
     SetListLinkOffset(&self->players, offsetof(AnimationPlayer, animNext));
-    MotionState* kin = &self->kin;
-    kin->pos = 1.0f;
-    kin->vel = 0.0f;
-    kin->acc = 0.0f;
-    self->lo = 0.0f;
-    self->hi = 1.0f;
-    self->out = 1.0f;
+    QuadraticCurve* curve = &self->assistSpeedCurve;
+    curve->c[0] = 1.0f;
+    curve->c[1] = 0.0f;
+    curve->c[2] = 0.0f;
+    self->assistSpeedMin = 0.0f;
+    self->assistSpeedMax = 1.0f;
+    self->assistSpeed = 1.0f;
 }
 
-// Reads an animation from the stream: id, length (16-bit, 1/60 s ticks), the target ids, then each
-// track's target and flag bits that say which position, rotation, scale and weight curves it has.
-// Each curve is created by its type byte and reads its own keys.
+// Reads an animation from the stream: its subject's id (subjectId), its length (16-bit, 1/60 s
+// ticks), the target ids, then each track's target and flag bits that say which position,
+// rotation, scale, chain-twist and morph curves it has. Each curve is created by its type byte and
+// reads its own keys. The track flagged TRACK_STREAM_MOVE_TO_END is moved past the counted ones
+// (movedTrack: the root motion). Then the start, timed and end events and the properties.
 void LoadAnimation(Animation* self, BufferedStream* stream)
 {
     s32 k;
@@ -4268,7 +4270,7 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     s32 flags;
 
     // The id, the length and the target ids
-    self->id = ReadBufferedS16(stream);
+    self->subjectId = ReadBufferedS16(stream);
     self->length = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
     s32 targetCount = ReadBufferedU16(stream);
     self->targetCount = targetCount;
@@ -4300,9 +4302,9 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
             track->scale = scaleCurve;
             if (scaleCurve->vt->read) scaleCurve->vt->read(scaleCurve, stream);
         }
-        if (flags & TRACK_STREAM_WEIGHT) {
+        if (flags & TRACK_STREAM_CHAIN_TWIST) {
             weightCurve = CreateWeightCurve(ReadBufferedS8(stream));
-            track->weight = weightCurve;
+            track->chainTwist = weightCurve;
             if (weightCurve->vt->read) weightCurve->vt->read(weightCurve, stream);
         }
         if (flags & TRACK_STREAM_MORPHS) {
@@ -4531,38 +4533,40 @@ void CopyAnimation(Animation* self, Animation* src)
     CopyObjectData(self, src);
 }
 
-// Starts the object, then computes its output as position + t*(velocity + t*acceleration) at the
-// level's assist level, clamped to its low and high limits; when enabled, queues StartLinkedObjectAnimation
-// for it.
-void StartClampedKinematicValue(Animation* self)
+// The start method of an animation (class 0x83 slot 16): starts the object, then works out the
+// speed factor of its players for the level's assist level a (LevelRecord::assistLevel, raised as
+// the player fails): assistSpeed = c0 + a (c1 + a c2), clamped to assistSpeedMin..assistSpeedMax.
+// An animation marked autoStart then queues StartLinkedObjectAnimation, which plays it.
+void StartAnimation(Animation* self)
 {
     StartObject(self);
-    MotionState* kin = &self->kin;
+    QuadraticCurve* curve = &self->assistSpeedCurve;
     f32 assist = g_currentLevel->assistLevel;
-    f32 value = kin->pos + assist * (kin->vel + assist * kin->acc);
-    f32 lo = self->lo;
-    f32 hi = self->hi;
+    f32 value = curve->c[0] + assist * (curve->c[1] + assist * curve->c[2]);
+    f32 lo = self->assistSpeedMin;
+    f32 hi = self->assistSpeedMax;
     if (value < lo) {
         value = lo;
     } else if (hi < value) {
         value = hi;
     }
-    self->out = value;
-    if (self->enabled) {
+    self->assistSpeed = value;
+    if (self->autoStart) {
         AppendQueuedCallOnce(self->world, (void*)StartLinkedObjectAnimation, self, 0, 0);
     }
 }
 
-// Finds the object the animation names (an object with its id in class 4 or, failing that, 0x104)
-// and starts a player of the animation for it, without preset targets.
+// Plays an auto-started animation (queued by StartAnimation): finds its subject (by subjectId:
+// the nearest object with that id, or failing that the same search taking unattached objects too)
+// and starts a player of the animation for it from time 0 at speed 1, without preset targets.
 void StartLinkedObjectAnimation(Animation* self)
 {
     AnimationPlayer* player;
     BaseObject* object;
-    if (self->id != -1) {
-        object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->id, self);
+    if (self->subjectId != -1) {
+        object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
         if (object == 0) {
-            object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id, self);
+            object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
         }
     } else {
         object = 0;
@@ -4594,7 +4598,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     player->speedScale = self->speedScale;
     SetAnimationPlayerSpeed(player, speed);
     AppendToList(&self->players, player);
-    if (self->listedInWorld != 0) {
+    if (self->frameStepClock != 0) {
         AppendToList(&world->listedAnimationPlayers, player);
     } else {
         AppendToList(&world->animationPlayers, player);
@@ -4652,7 +4656,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
                 ChoosePoseSourceModes((Attachment*)follower);
             }
             if (track->pos == 0) follower->mode0 = -1;
-            if (track->rot == 0 && track->weight == 0) follower->mode1 = -1;
+            if (track->rot == 0 && track->chainTwist == 0) follower->mode1 = -1;
         }
         if (track->scale != 0) follower->mode2 = 2;
         if (track->morph != 0) follower->mode3 = 2;
@@ -4882,7 +4886,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
     Vec4 localSpin;
     Mat3 localRot;
     Mat3 nextRot;
-    f32 speed = scale * (self->speedScale * self->out);
+    f32 speed = scale * (self->speedScale * self->assistSpeed);
     // The chain from the object up to top, without the objects that follow others
     s32 depth = 0;
     while (object != top) {
@@ -5774,7 +5778,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     SetAnimationPlayerPadSelect(self, 0);
     RemoveQueuedCalls(world, 2, 0, self, -1, 0);
     RemoveFromList(&anim->players, self);
-    if (anim->listedInWorld != 0) {
+    if (anim->frameStepClock != 0) {
         RemoveFromList(&world->listedAnimationPlayers, self);
     } else {
         RemoveFromList(&world->animationPlayers, self);
@@ -5908,9 +5912,13 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
 // flag bit 38 set (and the world's beatBossLoaded is clear) the player only stops its sound. The
 // time advances by dt times the speed, weighted by how near the driven attachment's object is to
 // its track's position and orientation (the two falloff ranges), after the delay has used up its
-// part of dt; the events up to the new time run, the loop mode is applied (mode 0 ends the player,
-// mode 1 loops it), and the events run again. A looping player puts the followers whose curves do
-// not close back at their tracks' start.
+// part of dt; the events up to the new time run, the end mode is applied (ApplyAnimationLoopMode),
+// and the events run again. A held player that reached an end tells its object and callbacks
+// OBJECT_NOTIFY_ANIMATION_ENDED and stays there (speed 0) until StopAnimationPlayer; a looping one
+// rewinds its event cursor, puts the followers whose curves do not close back at their tracks'
+// start and sends OBJECT_NOTIFY_ANIMATION_LOOPED the same way; a ping-pong turns round silently.
+// The pose itself is not computed here: each follower's object reads its track at the new time
+// when it moves (GetTrackPosition and the rest, through MovePlacedObject).
 void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
 {
     ListFrame frame;
@@ -6201,17 +6209,17 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
     }
 }
 
-// Sets the playing speed to speed times the player's speed scale times the animation's output.
+// Sets the playing speed to speed times the player's speed scale times the animation's assistSpeed.
 void SetAnimationPlayerSpeed(AnimationPlayer* self, f32 speed)
 {
-    self->speed = speed * self->speedScale * self->anim->out;
+    self->speed = speed * self->speedScale * self->anim->assistSpeed;
 }
 
 // Changes the speed scale while keeping the playing speed in step: the speed is divided by the old
-// scale times the animation's output and set again through SetAnimationPlayerSpeed.
+// scale times the animation's assistSpeed and set again through SetAnimationPlayerSpeed.
 void SetAnimationPlayerSpeedScale(AnimationPlayer* self, f32 scale)
 {
-    f32 oldFactor = self->speedScale * self->anim->out;
+    f32 oldFactor = self->speedScale * self->anim->assistSpeed;
     f32 baseSpeed = self->speed;
     if (oldFactor != 0.0f) {
         baseSpeed = baseSpeed / oldFactor;

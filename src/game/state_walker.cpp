@@ -422,7 +422,7 @@ void StartStateGraph(StateGraph* self)
     }
 }
 
-// Finds the object of the first edge that has an animation (by that animation's id, lookup mode
+// Finds the object of the first edge that has an animation (by that animation's subjectId, lookup mode
 // 4) and creates the graph's first walker for it.
 void SpawnInitialStateWalker(StateGraph* self)
 {
@@ -431,8 +431,8 @@ void SpawnInitialStateWalker(StateGraph* self)
         anim = self->edges[i].anim;
     }
     BaseObject* object;
-    if (self->edgeCount > 0 && anim != 0 && anim->id != -1) {
-        object = FindFirstObjectByIdMode4(self->world, anim->id, self);
+    if (self->edgeCount > 0 && anim != 0 && anim->subjectId != -1) {
+        object = FindFirstObjectByIdMode4(self->world, anim->subjectId, self);
     } else {
         object = 0;
     }

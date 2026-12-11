@@ -1984,12 +1984,13 @@ void AddAgentExtraClip(Agent* self, s32 mask, s32 id)
 }
 
 // Finds the animation object with the id in the world (looked up from the agent's copy source)
-// and prepares it for this agent (disabled, tracks moved to the end, started); returns it or 0.
+// and prepares it for this agent: never auto-started, the agent's own track moved to the end
+// as the root motion (movedTrack), started; returns it or 0.
 void* ResolveAgentClip(Agent* self, s32 id)
 {
     Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self->copySource);
     if (clip != 0) {
-        clip->enabled = 0;
+        clip->autoStart = 0;
         MoveObjectAnimationTrackToEnd(clip, self);
         ResolveAndStartObject(clip);
     }

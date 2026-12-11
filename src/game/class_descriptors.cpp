@@ -655,7 +655,7 @@ extern const ClassDescriptor<28> g_animationClass = { &g_objectClass, CLASS_ANIM
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyAnimation, (Fn_Table)LoadAnimation, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
-    (Fn_Table)StartClampedKinematicValue, 0, 0, 0,
+    (Fn_Table)StartAnimation, 0, 0, 0,
     0, (Fn_Table)ReparentObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };

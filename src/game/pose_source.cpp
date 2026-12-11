@@ -8,7 +8,7 @@
 // A pose source is one of those attachments: a record in the owner's list (PlacedObject::attachments,
 // highest key first) that can give the owner's local pose (in its parent's frame) in parts, each
 // with a mode byte: the position and velocity (getPos, positionMode), the rotation and spin with
-// the chain angle of the owner's link record and its slope (getRot and getValue, rotationMode), a
+// the chain twist of the owner's link record and its slope (getRot and getValue, rotationMode), a
 // scale matrix (getMatrix, matrixMode) and the morph channel weights (getIndexed, valueMode). A
 // part whose mode is POSE_SOURCE_MODE_UNSET is left to the next source down the list;
 // ChooseActiveAttachments takes the first source that gives each part. Every frame
@@ -1308,8 +1308,8 @@ enum {
 // Below this length a vector (or angle) counts as zero.
 #define POSE_EPSILON 1e-4f
 
-// Evaluates a weighted blend of the tracks' chain-angle curves (kind 3, the curve a combined
-// track's chain angle gets) at the blend's time, each item's curve played at its own time as in
+// Evaluates a weighted blend of the tracks' chain-twist curves (kind 3, the curve a combined
+// track's chain twist gets) at the blend's time, each item's curve played at its own time as in
 // EvaluateBlendedPositionCurve: outAngle gets the blended angle and outSlope the weighted sum of
 // the slopes; either may be null. The angle is a running weighted mean on the circle: item k moves
 // the mean toward its own angle by w_k / (W + w_k) of the wrapped difference (W the weights before
@@ -1668,7 +1668,7 @@ void GetOwnerRotation(Attachment* self, Mat3* outRotation, Vec4* outSpin)
     ((FrameOutToldFn)self->owner->desc02()->applyFrameOffsetToPose)(self->owner, outRotation, outSpin);
 }
 
-// Gives the owner's link record chain angle and a slope of 0.
+// Gives the owner's link record chain twist and a slope of 0.
 void GetOwnerValue(Attachment* self, f32* outValue, f32* outSlope)
 {
     LinkRecord* link = (LinkRecord*)self->owner->linkRecord;
@@ -1924,7 +1924,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
 }
 
 // Moves the owner's rotation toward the pose source's orientation and spin (and its link record's
-// chain angle toward the source's value) once per frame, by the rotation mode: snap and settled
+// chain twist toward the source's value) once per frame, by the rotation mode: snap and settled
 // copy; spring integrates a spring acceleration; the ramp modes turn at a rate limited by the
 // rotation ramp (ramp-by-end must arrive by the end time) and settle once there; the timed blend
 // ends exactly at the end time.
@@ -1938,7 +1938,7 @@ void ApplyPoseSourceRotation(Attachment* self)
     f32 value;
     f32 slope;
     s32 hasValue;
-    // The owner's clock, the source's rotation and spin, and the source's chain angle when the
+    // The owner's clock, the source's rotation and spin, and the source's chain twist when the
     // owner's link record poses a two-segment chain.
     if (owner->frameStepClock != 0) {
         dt = g_gameClock.step;
@@ -1988,7 +1988,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         break;
     }
     // Turn at a ramped rate (ramp-by-end keeps pace to arrive by the end time); settle once both
-    // the rotation and the chain angle arrive.
+    // the rotation and the chain twist arrive.
     case POSE_SOURCE_MODE_RAMP:
     case POSE_SOURCE_MODE_RAMP_BY_END:
     case POSE_SOURCE_MODE_RAMP_HOLD: {
@@ -2199,7 +2199,7 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* self, Mat3* outRotation, Vec4*
     fn(owner, outRotation, outSpin);
 }
 
-// Gives the chain angle and slope saved in the snapshot.
+// Gives the chain twist and slope saved in the snapshot.
 void GetSnapshotValue(OwnerSnapshotAttachment* self, f32* outValue, f32* outSlope)
 {
     *outValue = self->value;
@@ -2219,7 +2219,7 @@ f32 GetSnapshotIndexedValue(OwnerSnapshotAttachment* self, s32 index)
 }
 
 // Sets the pose source up to point at the owner's own position, orientation and animation values
-// (and its link record's chain angle, with a zero slope, when it poses a two-segment chain)
+// (and its link record's chain twist, with a zero slope, when it poses a two-segment chain)
 // instead of copying them.
 void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
 {
@@ -2260,7 +2260,7 @@ void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* outRotation, Vec4* ou
     self->owner->desc02()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
 }
 
-// Gives the chain angle and slope, read through the linked pointers.
+// Gives the chain twist and slope, read through the linked pointers.
 void GetLinkedValue(OwnerPointerAttachment* self, f32* outValue, f32* outSlope)
 {
     *outValue = *self->value;
@@ -2491,14 +2491,16 @@ void GetTrackRotation(TrackFollowAttachment* self, Mat3* outRotation, Vec4* outS
     GetOwnerRotation(self, outRotation, outSpin);
 }
 
-// Gives the value of the animation track's weight curve at the player's time, or the owner's own
-// value when the track has no weight curve.
+// Gives the track's chain twist and its slope at the player's time (the twist of the owner's
+// two-segment chain about the line from its upper joint to the target, LinkRecord::angle, which
+// ApplyPoseSourceRotation moves toward it), or the owner's own initialAngle when the track has no
+// chain-twist curve.
 void GetTrackValue(TrackFollowAttachment* self, f32* outValue, f32* outSlope)
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
-    WeightCurve* curve = track->weight;
+    WeightCurve* curve = track->chainTwist;
     if (curve) {
         curve->vt->eval(curve, owner, player->time, player->speed, 0, outValue, outSlope);
     } else {
