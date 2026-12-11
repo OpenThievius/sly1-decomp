@@ -48,6 +48,50 @@
 #include "functions/game_progress.h"
 #include "path_race.h"
 #include "screen_to_gs.h"
+#ifdef VERSION_EU
+#include "pal_text_reader.h"
+#include "pal_language.h"
+
+// The functions PAL's code below calls that are not declared for it elsewhere yet (here until their
+// files declare them in their headers): those only PAL has (the text table and the loaded key
+// records, world.cpp; the language's choice, game_progress.cpp; the wide string helpers,
+// text_format.cpp; the wrapped text's draw, font.cpp), PAL's own versions of shared functions
+// (BreakTextIntoLines and SumTextWidth on PAL's text reader, font.cpp), and the layout's setters
+// PAL calls out of line (binocucom.cpp's inline vertical placement, and the horizontal alignment
+// below). A reader is typed as each caller passes it.
+const char* GetTextTableEntry(s32 id);
+const char* GetLoadedKeyRecord(u32 i);
+void SelectLanguage(s32 p);
+u16* CopyStringToWide(u16* dst, u8* src);
+u16* AppendWideString(u16* dst, u16* src);
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
+f32 SumTextWidth(PalTextReader* self);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
+// PAL hands the layout's word at 0x14 the lines it wraps where US passes flags (DrawPauseMenu): the
+// layout's horizontal alignment setter, declared as the free function on that word.
+void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);
+
+// PAL's own data: the 16-bit escape keys of the font (font.cpp's g_fontEscapeKeys in 16 bits) and
+// a flag PAL's page 34 sets (what it gates is not known).
+extern s8 g_fontEscapeKeys[];
+extern u16 g_fontEscapeWideKeys[];
+extern s32 D_eu_00263624;
+
+// The text ids of PAL's button hints (UpdatePauseMenu) and of a free save slot's label
+// (GetMenuChoiceLabel).
+#define PAL_TEXT_HINT_ERASE 157       // "Square: Erase Game"
+#define PAL_TEXT_HINT_NEW 158         // "Cross: New Game"
+#define PAL_TEXT_HINT_LOAD 159        // "Cross: Load Game"
+#define PAL_TEXT_HINT_OVERWRITE 160   // "Cross: Overwrite Game / Square: Erase Game"
+#define PAL_TEXT_HINT_SAVE 161        // "Cross: Save Game"
+#define PAL_TEXT_NEW_GAME_SLOT 0x86   // "New Game"
+#define PAL_TEXT_EMPTY_SLOT 0x87      // "Empty"
+// The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
+#define PAL_AUTOSAVE_VOICE_RECORD 6
+// The language choices that follow US's choices [inference] (ActivatePauseMenuSelection).
+#define PAL_LANGUAGE_CHOICE_COUNT 7
+#endif
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
 // 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones.
@@ -73,9 +117,17 @@ struct GlyphMark {
 // second word is never read.
 struct ScreenAdjustRate { f32 verticalRate; f32 unused; };
 
-// A page of the pause menu (g_pauseMenuPages): its title, the scales of the title and the items,
-// whether the items stand in a column, and the items (indices of choice labels).
-struct MenuPage { char* title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
+// A page of the pause menu (g_pauseMenuPages): its title (PAL's a text id), the scales of the
+// title and the items, whether the items stand in a column, and the items (indices of choice
+// labels).
+struct MenuPage {
+#ifdef VERSION_EU
+    s32 title;
+#else
+    char* title;
+#endif
+    f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items;
+};
 
 // A choice's labels, one per state (g_menuChoiceStates).
 struct ChoiceLabels { s32 count; char** labels; };
@@ -134,10 +186,17 @@ enum PauseMenuLayer {
 #define PAIR_EXIT_CONTROLLER_STATE 6
 
 // The limits of the screen-position page, in DISPLAY's DX and DY units.
+#ifdef VERSION_EU
+#define SCREEN_ADJUST_MIN_X 438.0f
+#define SCREEN_ADJUST_MAX_X 874.0f
+#define SCREEN_ADJUST_MIN_Y 15.0f
+#define SCREEN_ADJUST_MAX_Y 129.0f
+#else
 #define SCREEN_ADJUST_MIN_X 424.0f
 #define SCREEN_ADJUST_MAX_X 848.0f
 #define SCREEN_ADJUST_MIN_Y 10.0f
 #define SCREEN_ADJUST_MAX_Y 90.0f
+#endif
 
 // The number of entries of an array.
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
@@ -155,6 +214,9 @@ extern s32 g_showSaveAndQuit;
 // This file's buffers, defined after the tables that point to them.
 extern s32 g_pauseMenuItems[];
 extern s32 g_optionsMenuItems[];
+#ifdef VERSION_EU
+extern s32 D_eu_0026B510[];
+#endif
 extern char g_saveSlotLabel0[];
 extern char g_saveSlotLabel1[];
 extern char g_saveSlotLabel2[];
@@ -177,8 +239,13 @@ void BeginLoadProgress(LoadProgress* progress);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
 void EndLoadProgress(LoadProgress* progress);
 void DrawLoadProgressBar(LoadProgress* progress);
+#ifdef VERSION_EU
+void FormatGameSummary(GameProgress* self, u16* dst);
+void* GetMenuChoiceLabel(s32 page, s32 choice);
+#else
 char* GetMenuChoiceLabel(s32 index);
 void FormatGameSummary(GameProgress* self, char* dst);
+#endif
 StateWalker* FindRaceStateWalker(void);
 void BuildPauseMenuPage(PauseMenu* self);
 void InitPauseMenu(PauseMenu* self);
@@ -245,9 +312,15 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 #define LOAD_BAR_LEFT_PIXEL 10
 #define LOAD_BAR_LEFT 10.0f
 #define LOAD_BAR_FULL_WIDTH 620.0f
+#ifdef VERSION_EU
+#define LOAD_BAR_ROW 471.037048f            // the bar's row before the row scale
+#define LOAD_BAR_ROW_SCALE 0.915254235f     // PAL's row scale (54/59)
+#define LOAD_BAR_HEIGHT 5.49152565f         // 6 rows at that scale
+#else
 #define LOAD_BAR_ROW 412.909088f            // the bar's row before the row scale
 #define LOAD_BAR_ROW_SCALE 1.1f             // NTSC's row scale
 #define LOAD_BAR_HEIGHT 6.6000004f          // 6 rows at that scale
+#endif
 
 // The loading bar's row on screen: its row before the row scale, truncated, then scaled.
 #define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * LOAD_BAR_ROW_SCALE)
@@ -261,6 +334,91 @@ s32 g_messagePageItems[2] = { 2, 0 };
 s32 g_cardSlotItems[4] = { 10, 11, 12, 17 };
 s32 g_optionsMenuCandidates[10] = { 6, 7, 8, 15, 16, 13, 14, 23, 17, 0 };
 s32 g_controlsMenuItems[4] = { 24, 25, 26, 17 };
+#ifdef VERSION_EU
+// PAL: 35 pages, their titles text ids (0x53 to 0x74, then 0xBD), where US has 33 with pointers
+// to the strings. Page 0x21 lists the languages (D_eu_0026B510, filled by PAL's
+// BuildPauseMenuPage, 0x1943D8) and page 0x22 is a message page of PAL's own.
+MenuPage g_pauseMenuPages[35] = {
+    { 0x53, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
+    { 0x54, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Game Over. Try again?"
+    { 0x55, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
+    { 0x56, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "There is no Memory Card (PS2) inserted in Mem..."
+    { 0x57, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 i..."
+    { 0x58, 0.7f, 1.0f, 1, 0, 0 },  // US: "Formatting the Memory Card (PS2) in Memory Ca..."
+    { 0x59, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while formatting the Memory..."
+    { 0x5A, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "No Sly Cooper Save File on the Memory Card (P..."
+    { 0x5B, 0.7f, 1.0f, 1, 0, 0 },  // US: "Creating the Sly Cooper Save File on the Memo..."
+    { 0x5C, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while creating the Sly Coop..."
+    { 0x5D, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) inserted in Memory Card..."
+    { 0x5E, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Save Game"
+    { 0x5F, 0.7f, 1.0f, 1, 0, 0 },  // US: "Saving...  Please do not turn off your system..."
+    { 0x60, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Game Saved"
+    { 0x61, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to overwrite this game?"
+    { 0x62, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while writing to the Sly Co..."
+    { 0x63, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "New Game"
+    { 0x64, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Load Game"
+    { 0x65, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to erase this game?"
+    { 0x66, 0.7f, 1.0f, 1, 0, 0 },  // US: "Erasing...  Please do not turn off your syste..."
+    { 0x67, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "When the following icon appears, your progres..."
+    { 0x68, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 w..."
+    { 0x69, 0.8f, 1.0f, 1, 0, 0 },  // US: "The disc was removed  Please insert the Sly C..."
+    { 0x6A, 1.0f, 1.0f, 1, 9, g_optionsMenuItems },  // US: "Options"
+    { 0x6B, 0.8f, 1.0f, 1, 0, 0 },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
+    { 0x6C, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { 0x6D, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { 0x6E, 0.8f, 1.0f, 0, 1, g_messagePageItems },  // US: "CONGRATULATIONS!  You have beaten the Master..."
+    { 0x6F, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "TIME EXPIRED  Would you like to retry the Mas..."
+    { 0x70, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "CONGRATULATIONS!  You beat your best Master T..."
+    { 0x71, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "You didn't beat your best Master Thief Sprint..."
+    { 0x72, 1.0f, 0.8f, 1, 4, g_controlsMenuItems },  // US: "Controls"
+    { 0x73, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Please insert a Memory Card (PS2) in Memory C..."
+    { 0x74, 1.0f, 1.0f, 1, 8, D_eu_0026B510 },
+    { 0xBD, 1.0f, 1.0f, 1, 1, g_messagePageItems },
+};
+// PAL only, after the pages where US has its labels' pointers: by pause menu choice, how many text
+// ids it has and the ids. 0 ids: a save slot's summary; 1: that text; 2: one of the two, by a
+// setting. PAL's GetMenuChoiceLabel (0x194190) and BuildPauseMenuPage (0x1943D8) read it.
+struct MenuChoiceTexts {
+    s32 count;
+    s32 textIds[2];
+};
+MenuChoiceTexts g_choiceTextIds[34] = {
+    { 1, { 0x75, 0x0 } },  // US: Yes
+    { 1, { 0x76, 0x0 } },  // US: No
+    { 1, { 0x77, 0x0 } },  // US: Continue
+    { 1, { 0x78, 0x0 } },  // US: Return to Game
+    { 1, { 0x79, 0x0 } },  // US: View Map
+    { 1, { 0x7A, 0x0 } },  // US: Options...
+    { 1, { 0x7B, 0x0 } },  // US: New Game...
+    { 1, { 0x7C, 0x0 } },  // US: Load Game...
+    { 1, { 0x7D, 0x0 } },  // US: Save Game...
+    { 2, { 0x88, 0x89 } },  // US: Quit Game / Save and Quit
+    { 0, { 0x0, 0x0 } },  // US: save slot 0: its summary
+    { 0, { 0x0, 0x0 } },  // US: save slot 1
+    { 0, { 0x0, 0x0 } },  // US: save slot 2
+    { 2, { 0x8A, 0x8B } },  // US: Vibrations: On / Off
+    { 1, { 0x7E, 0x0 } },  // US: Center Screen...
+    { 2, { 0x8C, 0x8D } },  // US: Music: On / Off
+    { 2, { 0x8E, 0x8F } },  // US: Speakers: Stereo / Mono
+    { 1, { 0x7F, 0x0 } },  // US: Back
+    { 1, { 0x80, 0x0 } },  // US: Restart Race
+    { 1, { 0x81, 0x0 } },  // US: Restart Sprint
+    { 1, { 0x82, 0x0 } },  // US: Restart Level
+    { 1, { 0x83, 0x0 } },  // US: Exit Level
+    { 1, { 0x84, 0x0 } },  // US: Exit to Hideout
+    { 1, { 0x85, 0x0 } },  // US: Controls...
+    { 2, { 0x90, 0x91 } },  // US: Binoc-u-com: look up or down
+    { 2, { 0x92, 0x93 } },  // US: Turrets: aim up or down
+    { 2, { 0x94, 0x95 } },  // US: Jet Pack: fly up or down
+    { 1, { 0x96, 0x0 } },  // a language [inference]
+    { 1, { 0x97, 0x0 } },  // a language [inference]
+    { 1, { 0x98, 0x0 } },  // a language [inference]
+    { 1, { 0x99, 0x0 } },  // a language [inference]
+    { 1, { 0x9A, 0x0 } },  // a language [inference]
+    { 1, { 0x9B, 0x0 } },  // a language [inference]
+    { 1, { 0x9C, 0x0 } },  // a language [inference]
+};
+#else
 MenuPage g_pauseMenuPages[33] = {
     { "Paused", 1.0f, 1.0f, 1, 8, g_pauseMenuItems },
     { "Game Over. Try again?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
@@ -296,6 +454,7 @@ MenuPage g_pauseMenuPages[33] = {
     { "Controls", 1.0f, 0.8f, 1, 4, g_controlsMenuItems },
     { "\nPlease insert a Memory Card (PS2) in Memory Card Slot 1 that contains a Sly Cooper Save File\n", 1.0f, 1.0f, 1, 1, g_messagePageItems },
 };
+#endif
 #ifndef VERSION_EU
 // PAL has none of these: its choices' labels are text ids (g_choiceTextIds, PAL's own after the
 // pages) and PAL's BuildPauseMenuPage starts no voice from a key of the file's.
@@ -374,7 +533,18 @@ BuiltFrameStyle g_pauseMenuBoxStyle(FRAME_LINE_SINGLE, 15, 0.6f);
 f32 g_screenAdjustRateX = 5.0f;
 ScreenAdjustRate g_screenAdjustRateY = { 2.0f, 0.0f };
 s32 g_pauseMenuItems[8] = { 0 };
+#ifdef VERSION_EU
+// PAL: the options page's items run 10 words, to PAL's next label (0x26B510), where US's run 138.
+s32 g_optionsMenuItems[10] = { 0 };
+// PAL only: the items of the language page (page 0x21 of g_pauseMenuPages, 8 words to the next
+// label): PAL's BuildPauseMenuPage (0x1943D8) writes a choice per language on offer, then Back.
+s32 D_eu_0026B510[8] = { 0 };
+// PAL only, where US has its label buffers: a 16-bit summary per save slot, 0x200 bytes apart,
+// that PAL's GetMenuChoiceLabel (0x194190) fills (FormatGameSummary) and returns.
+u16 g_wideSaveSlotLabels[3][0x100] = { 0 };
+#else
 s32 g_optionsMenuItems[138] = { 0 };
+#endif
 #ifndef VERSION_EU
 // PAL has a 16-bit summary per save slot here (g_wideSaveSlotLabels) and no other label buffer.
 char g_saveSlotLabel0[64] = { 0 };
@@ -484,6 +654,88 @@ void DrawLoadProgressBar(LoadProgress* progress)
     SendPacketToBothBuffers(&packet);
 }
 
+#ifdef VERSION_EU
+// PAL orders these two the other way round (0x194120, then 0x194190), and writes each function's
+// literals as it compiles it, so each version's run is written in its own order.
+
+// Writes a save slot's summary in PAL as a 16-bit string: completion percent and level name.
+// PAL: the line is built as a 16-bit string: the percentage formatted as "%d%% - " on the stack,
+// widened into dst, then the translated name of the level key appended; PAL drops the time.
+void FormatGameSummary(GameProgress* self, u16* dst)
+{
+    char pct[16];
+    s32 percent = ComputeCompletionPercent(self);
+    FormatToString(pct, "%d%% - ", percent);
+    CopyStringToWide(dst, (u8*)pct);
+    AppendWideString(dst, (u16*)GetLevelName((self->episodeIndex << 8) | self->levelIndex));
+}
+
+// The label of a menu choice in PAL: its text id, or one of two by the setting it shows, from
+// the language's text table; a save slot's choice gets its summary (or "New Game"/"Empty").
+// PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a count and two text
+// ids, and a count of 2 picks one by the setting the choice shows before the id is turned into
+// text.
+void* GetMenuChoiceLabel(s32 page, s32 choice)
+{
+    s32 textId = -1;
+    MenuChoiceTexts* texts;
+    void* label = 0;
+    texts = &g_choiceTextIds[choice];
+
+    switch (texts->count) {
+    case 1:
+        textId = texts->textIds[0];
+        break;
+    case 2:
+        switch (choice) {
+        case PAUSE_MENU_CHOICE_QUIT:
+            textId = g_showSaveAndQuit != 0 ? texts->textIds[1] : texts->textIds[0];
+            break;
+        case PAUSE_MENU_CHOICE_VIBRATION:
+            textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
+            break;
+        case PAUSE_MENU_CHOICE_MUSIC:
+            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF) != 0];
+            break;
+        case PAUSE_MENU_CHOICE_SPEAKERS:
+            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO) != 0];
+            break;
+        case PAUSE_MENU_CHOICE_LOOK_CONTROL:
+            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_LOOK) != 0];
+            break;
+        case PAUSE_MENU_CHOICE_TURRET_CONTROL:
+            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_TURRET) != 0];
+            break;
+        case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
+            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_JET_PACK) != 0];
+            break;
+        }
+        break;
+    // A save slot: its summary when used; when free "New Game" on the new and load pages
+    // (PAL text ids PAL_TEXT_NEW_GAME_SLOT, PAL_TEXT_EMPTY_SLOT), "Empty" elsewhere.
+    case 0: {
+        s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
+        CardSlot* slot = &g_memoryCard.slots[slotIndex];
+        if (slot->totalTime != 0.0f) {
+            label = g_wideSaveSlotLabels[slotIndex];
+            FormatGameSummary(&slot->data, (u16*)label);
+        } else {
+            textId = PAL_TEXT_EMPTY_SLOT;
+            if (page <= PAUSE_MENU_PAGE_LOAD_GAME) {
+                if (page >= PAUSE_MENU_PAGE_NEW_GAME) {
+                    textId = PAL_TEXT_NEW_GAME_SLOT;
+                }
+            }
+        }
+        break;
+    }
+    }
+    if (textId != -1) {
+        label = (void*)GetTextTableEntry(textId);
+    }
+    return label;
+}
+#else
 // The label of a menu choice (g_menuChoiceLabels), by its index.
 char* GetMenuChoiceLabel(s32 index)
 {
@@ -500,6 +752,7 @@ void FormatGameSummary(GameProgress* self, char* dst)
     s32 shownMinutes = minutes > 0 ? minutes : 1;
     FormatToString(dst, "%d%% - %s - %d:%02d", percent, levelName, shownMinutes / 60, shownMinutes % 60);
 }
+#endif
 
 // The walker of the race's state graph (id RACE_GRAPH_ID), or 0 outside a race level.
 StateWalker* FindRaceStateWalker(void)
@@ -514,6 +767,173 @@ StateWalker* FindRaceStateWalker(void)
 // Builds the page on view (from SetPauseMenuLayerPage and SetPauseMenuMode): the items of the
 // main and options pages as the game's state allows, the labels that depend on the state, the row
 // first highlighted, and the box's size.
+#ifdef VERSION_EU
+// PAL: titles and labels as text ids (rows of g_choiceTextIds by item), a language page
+// (PAUSE_MENU_PAGE_LANGUAGE) listing the languages offered, the cursor of that page on the
+// language being played, no labels written ahead and no sound for the autosave notice, and the
+// title measured into the element's line record.
+void BuildPauseMenuPage(PauseMenu* self)
+{
+    s32 page = self->page;
+    MenuPage* row = &g_pauseMenuPages[page];
+    // The main and options pages hold only the choices the current game allows, as in US.
+    switch (page) {
+    case PAUSE_MENU_PAGE_PAUSED:
+        row->count = 0;
+        for (u32 i = 0; i < ARRAY_COUNT(g_pauseMenuCandidates); i++) {
+            s32 choice = g_pauseMenuCandidates[i];
+            s32 show = 1;
+            switch (choice) {
+            case PAUSE_MENU_CHOICE_VIEW_MAP:
+                if (g_currentWarpPage == 0) {
+                    show = 0;
+                }
+                break;
+            case PAUSE_MENU_CHOICE_OPTIONS:
+                show = 1;
+                break;
+            case PAUSE_MENU_CHOICE_RESTART_RACE: {
+                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+                if (levelKey != LEVEL_KEY_RACE_A && levelKey != LEVEL_KEY_RACE_B) {
+                    show = 0;
+                    break;
+                }
+                show = 0;
+                StateWalker* walker = FindRaceStateWalker();
+                if (walker != 0) {
+                    s32 raceState;
+                    GetStateWalkerCurrentKey(walker, &raceState);
+                    if (raceState < RACE_KEY_LOST) {
+                        show = raceState >= RACE_KEY_RACING;
+                    }
+                }
+                break;
+            }
+            case PAUSE_MENU_CHOICE_RESTART_SPRINT:
+                show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
+                break;
+            case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
+                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+                show = 0;
+                if (levelKey == LEVEL_KEY(3, 4) || levelKey == LEVEL_KEY(3, 7) || levelKey == LEVEL_KEY(5, 2)) {
+                    show = 1;
+                }
+                break;
+            }
+            case PAUSE_MENU_CHOICE_EXIT_LEVEL:
+                if (g_saveData->episodeIndex == 0) {
+                    show = 0;
+                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
+                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
+                    choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
+                }
+                break;
+            }
+            if (show != 0) {
+                row->items[row->count++] = choice;
+            }
+        }
+        break;
+    case PAUSE_MENU_PAGE_OPTIONS:
+        row->count = 0;
+        for (u32 i = 0; i < ARRAY_COUNT(g_optionsMenuCandidates) - 1; i++) {
+            s32 choice = g_optionsMenuCandidates[i];
+            s32 show = 1;
+            switch (choice) {
+            case PAUSE_MENU_CHOICE_NEW_GAME:
+                show = g_elementStack.resumeState == ELEMENT_STACK_TITLE;
+                break;
+            case PAUSE_MENU_CHOICE_LOAD_GAME:
+                break;
+            case PAUSE_MENU_CHOICE_SAVE_GAME:
+                show = g_elementStack.resumeState != ELEMENT_STACK_TITLE;
+                break;
+            }
+            if (show != 0) {
+                row->items[row->count++] = choice;
+            }
+        }
+        break;
+    // The language page: one choice per language on offer (PAL's choices after US's), then "Back".
+    case PAUSE_MENU_PAGE_LANGUAGE:
+        row->count = 0;
+        for (s32 i = 0; i < g_languageCount; i++) {
+            row->items[row->count++] = g_languageIds[i] + PAUSE_MENU_CHOICE_COUNT;
+        }
+        row->items[row->count++] = PAUSE_MENU_CHOICE_BACK;
+        break;
+    }
+    // The row first highlighted: the first free slot for a new game, the slot in use for save and
+    // load, "No" on the yes/no questions, the current language on the language page.
+    self->cursor = 0;
+    switch (page) {
+    case PAUSE_MENU_PAGE_NEW_GAME:
+        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
+             self->cursor++) {
+        }
+        break;
+    case PAUSE_MENU_PAGE_SAVE_GAME:
+    case PAUSE_MENU_PAGE_LOAD_GAME:
+        if (g_memoryCard.saveSlot != 0) {
+            self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
+        }
+        break;
+    case PAUSE_MENU_PAGE_CONFIRM_QUIT:
+    case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
+    case PAUSE_MENU_PAGE_NO_SAVE_FILE:
+    case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
+    case PAUSE_MENU_PAGE_CONFIRM_ERASE:
+        self->cursor = PAUSE_MENU_CHOICE_NO;
+        break;
+    case PAUSE_MENU_PAGE_LANGUAGE:
+        self->cursor = g_languageIndex;
+        break;
+    }
+    // Size the box: the title wrapped into the element's lines over the item rows, as wide as the
+    // widest label or the row of labels with their gaps.
+    f32 width = 0.0f;
+    f32 itemsWidth = 0.0f;
+    f32 height = 0.0f;
+    if (row->title != -1) {
+        PushFontScale(self->font, row->titleScale, row->titleScale);
+        PalTextReader reader(row->title, self->font, 0);
+        BreakTextIntoLines(&reader, &self->lines, 500.0f);
+        PopFontScale(self->font);
+        height = self->lines.height;
+        width = self->lines.width >? width;
+    }
+    PushFontScale(self->font, row->itemScale, row->itemScale);
+    if (row->vertical != 0) {
+        height += (f32)self->font->height * self->font->sy * (f32)row->count;
+    } else {
+        height += (f32)self->font->height * self->font->sy;
+    }
+    for (s32 i = 0; i < row->count && row->items[i] != -1; i++) {
+        MenuChoiceTexts* texts = &g_choiceTextIds[row->items[i]];
+        f32 labelWidth = 0.0f;
+        if (texts->count != 0) {
+            for (s32 j = 0; j < texts->count; j++) {
+                PalTextReader reader(texts->textIds[j], self->font, 0);
+                labelWidth = SumTextWidth(&reader) >? labelWidth;
+            }
+        } else {
+            PalTextReader reader((u16*)GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
+            labelWidth = SumTextWidth(&reader);
+        }
+        if (row->vertical != 0) {
+            itemsWidth = itemsWidth >? labelWidth;
+        } else {
+            if (i != 0) {
+                itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
+            }
+            itemsWidth += labelWidth;
+        }
+    }
+    PopFontScale(self->font);
+    width = itemsWidth >? width;
+    SetScreenElementSize(self, width + 10.0f, height);
+}
+#else
 void BuildPauseMenuPage(PauseMenu* self)
 {
     s32 page = self->page;
@@ -751,6 +1171,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     width = itemsWidth >? width;
     SetScreenElementSize(self, width + 10.0f, height);
 }
+#endif
 
 // Slot 1 of the pause menu's methods (g_pauseMenuElement): installs the menu's box style when its
 // font is loaded and starts with no page and no layer asking for one.
@@ -797,6 +1218,16 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
         SetScreenElementHoldTime(&g_buttonHintElement, 0.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
         break;
+#ifdef VERSION_EU
+    // PAL starts the autosave notice's voice line here, from loaded key record 6.
+    case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
+        if (HasStreamVoice() != 0) {
+            return;
+        }
+        OpenKeyRecord((KeyRecord*)(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD)));
+        self->sound = HasStreamVoice();
+        break;
+#endif
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         // The picture's position now (DISPLAY's DX and DY), to move from and to go back to.
         g_screenAdjustX = g_screenAdjustSavedX = (f32)g_displayRegisters.displayRegA.x;
@@ -891,12 +1322,18 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
     }
 }
 
-// Fades out to the front end's level, starting a new session (Quit Game, and Save and Quit once saved).
+// Fades out to the front end's level, starting a new session (Quit Game, and Save and Quit once
+// saved). PAL's front end level is the one of the language being played, among the keys at
+// g_frontEndLevelKey.
 void StartPauseMenuExitFade(void)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+#ifdef VERSION_EU
+    request.key = (IdentityKey*)&g_frontEndLevelKey + g_languageIndex;
+#else
     request.key = (IdentityKey*)&g_frontEndLevelKey;
+#endif
     request.arrivalKeyA = -1;
     request.arrivalKeyB = -1;
     request.flags = WORLD_LOAD_FLAG_NEW_SESSION;
@@ -1048,6 +1485,28 @@ void UpdatePauseMenu(PauseMenu* self)
             s32 choice = row->items[self->cursor];
             if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
                 CardSlot* slot = &g_cardSlots[choice];
+#ifdef VERSION_EU
+                // PAL: the hint's texts from the text table.
+                if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
+                    if (slot->totalTime != 0.0f) {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_ERASE));
+                    } else {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
+                    }
+                } else if (self->page == PAUSE_MENU_PAGE_LOAD_GAME) {
+                    if (slot->totalTime != 0.0f) {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_LOAD));
+                    } else {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
+                    }
+                } else {
+                    if (slot->totalTime != 0.0f) {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
+                    } else {
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
+                    }
+                }
+#else
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
                     if (slot->totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2S&. : Erase Game");
@@ -1067,6 +1526,7 @@ void UpdatePauseMenu(PauseMenu* self)
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
                     }
                 }
+#endif
                 g_buttonHintElement.vt->show(&g_buttonHintElement);
             } else {
                 g_buttonHintElement.vt->hide(&g_buttonHintElement);
@@ -1078,8 +1538,37 @@ void UpdatePauseMenu(PauseMenu* self)
             CancelPauseMenuPage(self);
         }
         break;
-    // The autosave notice: its title's save icon cycles through its glyphs.
+    // The autosave notice: its title's save icon cycles through its glyphs. PAL finds the icon's
+    // glyph code ("&" and the font mark of either table) in the 16-bit title itself.
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
+#ifdef VERSION_EU
+        u16* scan;
+        s32 found;
+        if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
+            CancelPauseMenuPage(self);
+        }
+        found = 0;
+        scan = (u16*)GetTextTableEntry(row->title);
+        for (;;) {
+            u16 c = scan[0];
+            u16 next;
+            if (c == 0) {
+                break;
+            }
+            next = scan[1];
+            if (next == 0) {
+                break;
+            }
+            if (c == '&' && (next == g_fontEscapeWideKeys[1] || next == (u8)g_fontEscapeKeys[1])) {
+                found = 1;
+                break;
+            }
+            scan++;
+        }
+        if (found) {
+            scan[2] = GetCyclingGlyph();
+        }
+#else
         GlyphMark* icon;
         if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
@@ -1088,6 +1577,7 @@ void UpdatePauseMenu(PauseMenu* self)
         if (icon != 0) {
             icon->glyph = GetCyclingGlyph();
         }
+#endif
         break;
     }
     // The card notices close themselves once the card's save slots are read.
@@ -1265,6 +1755,199 @@ struct PauseMenuLineHeight { template <class F> static f32 Of(F* font)
 
 // Slot 9 (draw): the box, grown from its center by the slide, the title, the items (the cursor's
 // pulsing and slightly larger) and a rule under the title.
+#ifdef VERSION_EU
+// PAL: the title wrapped into the element's line record and the labels as 16-bit text, through
+// PAL's layout, a word longer (TextBoxLayout): the base's horizontal alignment is PAL's line
+// record, its vertical alignment PAL's horizontal one, and the word added PAL's vertical one.
+
+// SetupLayout on PAL's layout, its line record handed on. PAL hands the layout's word at 0x14 the
+// lines it wraps where US passes flags: left as the free function it was on that word (a 64-bit
+// hazard for a port), not a cast to the method's s32.
+struct PalSetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
+{
+    out->Pos(x, y);
+    out->Size(w, h);
+    LayoutRgba tmp;
+    tmp.value = color;
+    out->Color((s32*)&tmp);
+    SetTextLayoutHorizontalAlign(out, lines);
+    out->SetVerticalAlign(flag);
+    SetTextLayoutVerticalPlacement(out, 0);
+} };
+
+void DrawPauseMenu(PauseMenu* self)
+{
+    f32 boxX;
+    f32 boxY;
+    f32 boxHeight;
+    f32 boxWidth;
+    f32 pulse;
+    f32 targetFade;
+    s32 alpha;
+    MenuPage* menu;
+    f32 lineHeight;
+    f32 ruleY;
+    f32 itemX;
+    s32 i;
+    s32 page;
+
+    if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+        return;
+    }
+    // The box at the slide's blend: from a point at its center to its full size.
+    {
+        f32 fullWidth = self->w;
+        f32 fullHeight = self->h;
+        f32 slide = self->blend;
+        f32 centerX = self->shownX + fullWidth * 0.5f;
+        f32 centerY = self->shownY + fullHeight * 0.5f;
+        boxWidth = fullWidth * slide;
+        boxX = self->shownX * slide + centerX * (1.0f - slide);
+        boxY = self->shownY * slide + centerY * (1.0f - slide);
+        boxHeight = fullHeight * slide;
+    }
+    // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
+    // second stick is pushed (g_padSecondStickMagnitude).
+    pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
+    page = self->page;
+    menu = &g_pauseMenuPages[page];
+    targetFade = 1.0f;
+    if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
+        targetFade = 1.0f - g_padSecondStickMagnitude;
+    }
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
+    alpha = (u8)(s32)(self->fade * 255.0f);
+    // The box, pulsing toward gray on pages without choices (the "please wait" pages).
+    if (self->frame != 0) {
+        TextBoxLayout layout;
+        s32 backColor = 0xFF808080;
+        layout.Pos(boxX, boxY);
+        layout.Size(boxWidth, boxHeight);
+        {
+            LayoutRgba colorWords;
+            colorWords.value = backColor;
+            layout.Color((s32*)&colorWords);
+        }
+        layout.SetHorizontalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        SetTextLayoutVerticalPlacement(&layout, 0);
+        Rgba4 savedColor = *(Rgba4*)&self->frame->color;
+        {
+            Rgba4 faded = savedColor;
+            faded.a = alpha;
+            *(Rgba4*)&self->frame->color = faded;
+        }
+        if (menu->count == 0) {
+            FrameStyle* frame = self->frame;
+            Rgba4 waitGray;
+            waitGray.r = PAUSE_MENU_WAIT_GRAY;
+            waitGray.g = PAUSE_MENU_WAIT_GRAY;
+            waitGray.b = PAUSE_MENU_WAIT_GRAY;
+            waitGray.a = alpha;
+            Rgba4 pulsed;
+            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
+            *(Rgba4*)&frame->color = pulsed;
+        }
+        DrawBoxWithFont::Do(self->frame, &layout, &g_gsPacketWriter);
+        *(Rgba4*)&self->frame->color = savedColor;
+    }
+    // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
+    // top; the items start under it.
+    if (menu->title != -1) {
+        TextBoxLayout layout;
+        Rgba4 titleColor;
+        f32 scale = menu->titleScale * self->blend;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(menu->title, self->font, 0);
+        BreakTextIntoLines(&reader, &self->lines, self->blend * 500.0f);
+        titleColor.r = PAUSE_MENU_TITLE_GRAY;
+        titleColor.g = PAUSE_MENU_TITLE_GRAY;
+        titleColor.b = PAUSE_MENU_TITLE_GRAY;
+        titleColor.a = alpha;
+        PalSetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        boxY += self->lines.height;
+        PopFontScale(self->font);
+    }
+    // The items: a horizontal row is centered as a whole (two spaces between items), a column item
+    // by item. boxY is now the top of the current item.
+    ruleY = boxY + -1.0f;
+    {
+        f32 scale = menu->itemScale * self->blend;
+        PushFontScale(self->font, scale, scale);
+    }
+    lineHeight = PauseMenuLineHeight::Of(self->font);
+    if (menu->vertical == 0) {
+        f32 rowWidth = 0.0f;
+        for (s32 item = 0; item < menu->count; item++) {
+            if (item != 0) {
+                rowWidth += PauseMenuItemGap::Of(self->font);
+            }
+            void* label = GetMenuChoiceLabel(page, menu->items[item]);
+            PalTextReader reader((u16*)label, self->font, 0);
+            rowWidth += SumTextWidth(&reader);
+        }
+        itemX = boxX + (boxWidth - rowWidth) * 0.5f;
+    }
+    for (i = 0; i < menu->count; i++) {
+        Rgba4 itemColor;
+        f32 grow;
+        f32 width;
+        void* label;
+        f32 grownHeight;
+        if (i == self->cursor) {
+            Rgba4 c;
+            c.r = PAUSE_MENU_CURSOR_GRAY;
+            c.g = PAUSE_MENU_CURSOR_GRAY;
+            c.b = (s32)(pulse * 64.0f) + 0x2F;
+            c.a = alpha;
+            itemColor = c;
+            grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
+        } else {
+            Rgba4 c;
+            c.r = PAUSE_MENU_ITEM_GRAY;
+            c.g = PAUSE_MENU_ITEM_GRAY;
+            c.b = PAUSE_MENU_ITEM_GRAY;
+            c.a = alpha;
+            itemColor = c;
+            grow = 1.0f;
+        }
+        // The label's width at the items' scale places it; grown, it stays centered on that place.
+        label = GetMenuChoiceLabel(page, menu->items[i]);
+        {
+            PalTextReader reader((u16*)label, self->font, 0);
+            width = SumTextWidth(&reader);
+        }
+        if (menu->vertical != 0) {
+            itemX = boxX + (boxWidth - width) * 0.5f;
+        }
+        {
+            f32 scale = menu->itemScale * self->blend * grow;
+            PushFontScale(self->font, scale, scale);
+        }
+        PalTextReader reader((u16*)label, self->font, 0);
+        f32 grownWidth = SumTextWidth(&reader);
+        grownHeight = PauseMenuLineHeight::Of(self->font);
+        TextBoxLayout layout;
+        PalSetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, 0, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+        if (menu->vertical != 0) {
+            boxY += PauseMenuLineHeight::Of(self->font);
+        } else {
+            itemX += width + PauseMenuItemGap::Of(self->font);
+        }
+    }
+    PopFontScale(self->font);
+    // The rule between the title and the choices, across the box, in the menu style's color.
+    if (menu->title != -1 && menu->count != 0) {
+        Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
+        ruleColor.a = alpha;
+        s32 gsY = ScreenToGs::Y(ruleY);
+        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
+    }
+}
+#else
 void DrawPauseMenu(PauseMenu* self)
 {
     f32 boxX;
@@ -1431,6 +2114,7 @@ void DrawPauseMenu(PauseMenu* self)
         DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, (u8*)&ruleColor, 0);
     }
 }
+#endif
 
 // Shows `page` and builds it (PAUSE_MENU_PAGE_NONE shows none). SetPauseMenuLayerPage and
 // SetPauseMenuMode call it.
@@ -1507,7 +2191,11 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+#ifdef VERSION_EU
+            StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
+#else
             StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
+#endif
             return;
         case PAUSE_MENU_CHOICE_QUIT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONFIRM_QUIT);
@@ -1618,6 +2306,26 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         return;
+#ifdef VERSION_EU
+    // PAL's language page: a language choice (numbered after US's choices) switches the language
+    // and reloads through level info 3.
+    case PAUSE_MENU_PAGE_LANGUAGE:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+        if (choice >= PAUSE_MENU_CHOICE_COUNT + PAL_LANGUAGE_CHOICE_COUNT) {
+            break;
+        }
+        if (choice < PAUSE_MENU_CHOICE_COUNT) {
+            return;
+        }
+        SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
+        StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
+        return;
+    // PAL's page 34: closes and sets D_eu_00263624 (what that flag gates is not known).
+    case 34:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+        D_eu_00263624 = 1;
+        return;
+#endif
     // Overwrite? Yes saves to the picked slot, as the save page does for a free one.
     case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
@@ -1647,6 +2355,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_FORMAT_FAILED:
     case PAUSE_MENU_PAGE_CREATE_FAILED:
     case PAUSE_MENU_PAGE_CARD_FULL:
+#ifdef VERSION_EU
+    case PAUSE_MENU_PAGE_SAVE_FAILED:   // PAL's "save failed" notice closes like the others
+#endif
     case PAUSE_MENU_PAGE_CARD_REMOVED:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
     closeCardDialog: {
@@ -1782,6 +2493,12 @@ void CancelPauseMenuPage(PauseMenu* self)
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
         break;
+#ifdef VERSION_EU
+    // The language page closes the menu.
+    case PAUSE_MENU_PAGE_LANGUAGE:
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
+        break;
+#endif
     case PAUSE_MENU_PAGE_GAME_SAVED:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         break;

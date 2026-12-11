@@ -4,9 +4,9 @@
 // a layer. Written for this project from retail's data (docs/NAMING.md).
 //
 // PAL's titles are not in its executable (they come from the disc), so PAL's table could not be
-// read the same way. PAL opens these pages from the same code with the same numbers and has at
-// least one page more (0x21, opened by its warp menu); that the shared numbers name the same pages
-// is an inference.
+// read the same way. PAL opens these pages from the same code with the same numbers and has two
+// pages more (its table has 35 rows); that the shared numbers name the same pages is an
+// inference.
 #ifndef PAUSE_MENU_PAGE_H
 #define PAUSE_MENU_PAGE_H
 
@@ -45,6 +45,9 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_SPRINT_NOT_BEST = 30,       // "You didn't beat your best Master Thief Sprint time ..."
     PAUSE_MENU_PAGE_CONTROLS = 31,              // "Controls"
     PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE = 32, // "Please insert a Memory Card (PS2) ... that contains a Sly Cooper Save File"
+#ifdef VERSION_EU
+    PAUSE_MENU_PAGE_LANGUAGE = 33,              // PAL's own: the languages on offer, then "Back" (BuildPauseMenuPage)
+#endif
 };
 
 #endif
