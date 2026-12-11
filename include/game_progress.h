@@ -61,8 +61,8 @@ enum VaultReward {
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_STUN = 0x8000,             // the last page
     VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten); Circle with nothing to act on (PLAYER_CONTEXT_MODE_INVISIBLE)
-    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // a clue bottle near Sly and not moving away is collected, as Coin Magnet does for coins (UpdateClueBottle); outside VAULT_REWARD_ALL and given by no code, so never had in retail
-    VAULT_REWARD_BLUEPRINTS_4 = 0x10000000, // an episode's blueprints, from its third vault
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // a clue bottle near Sly and not moving away is collected, as Coin Magnet does for coins (UpdateClueBottle); outside VAULT_REWARD_ALL and given by no code, so never had in retail, though g_vaultRewardTable keeps a row and a sequence link for it
+    VAULT_REWARD_BLUEPRINTS_4 = 0x10000000, // an episode's blueprints, from its third vault: in that episode the Binocucom marks the nearest clue bottles and breakables (UpdateBinocucomMarkers) and points toward them (DrawBinocucomRewardOverlays)
     VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
     VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,
     VAULT_REWARD_BLUEPRINTS_3 = (s32)0x80000000,

@@ -250,7 +250,12 @@ BinocucomColor g_binocucomReticleDarkYellow(0x28, 0x28, 0x00, 0x80);
 BinocucomColor g_binocucomReticleWhite(0xFF, 0xFF, 0xFF, 0x80);
 BinocucomColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
 BinocucomColor D_00261118(0x2F, 0x72, 0x3E, 0x80);
-s32 g_binocucomMarkerRewardMasks[2] = { -268435456, -268435456 };
+// By savedMarkersOn, the vault rewards that bring the markers back on opening: any episode's
+// blueprints, either way.
+s32 g_binocucomMarkerRewardMasks[2] = {
+    VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
+    VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
+};
 // The eight compass points, read by SetupBinocucomScreen and DrawBinocucomCompass.
 #ifdef VERSION_EU
 // PAL: the eight entries are string ids (0x47 to 0x4E), where US has pointers to the strings.

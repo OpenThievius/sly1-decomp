@@ -26,14 +26,14 @@ func_001993F0	InitClueBottle	slot 0 of class 0x2E (a clue bottle): InitObjectSet
 func_00199428	LoadClueBottle	slot 10 of class 0x2E: LoadObjectSet, its links, and up to 0x20 keyframe objects (ids 0x318..0x337) for its bob
 func_001994C8	CopyClueBottle	slot 9 of class 0x2E: CopyCollider keeping its own bottleNumber
 func_00199500	StartClueBottle	slot 16 of class 0x2E: random spin and bob; turns itself off when its bit in the level's clueBottleBits is already set; while g_memoryChecksumFailed is set, one chance in five to lose it again
-func_00199698	UpdateClueBottle	slot 0x54 of class 0x2E: UpdateObjectSet, then collects itself when Sly comes within g_clueBottleReachRadius moving toward it, while vault reward bit 0x20000 is usable (meaning unknown)
+func_00199698	UpdateClueBottle	slot 17 (0x54) of class 0x2E: UpdateObjectSet, then, with VAULT_REWARD_CLUE_BOTTLE_MAGNET usable and the bottle active (OBJECT_SET_ACTIVE), collects it when the active collider's reach object is within g_clueBottleReachRadius and the bottle is not moving away from it faster than 50, as CollectPickupNearPlayer does for coins under Coin Magnet
 func_00199850	RecordClueBottleFound	the end callback of a bottle's collect effect (g_clueBottleEffectParams): sets its bit and count in the level record, plays the first-bottle and the last-bottle sequences once (GameProgress::optionFlags 1 and 4 [inference: Bentley's lines]) and sound 0x6A on the last
 func_001999D0	CollectClueBottle	slot 73 of class 0x2E: shows the bottle counter and starts the collect effect (sound 0x21 on the last bottle) that ends in RecordClueBottleFound, or calls it when no effect is free
 func_00199AF0	CallCollectClueBottle	calls the bottle's collect slot (73); the script built-in CollectScriptClueBottle calls it
 func_00199B18	MarkClueBottleFound	turns the bottle off, sets its bit and count in the level record and starts its found animations: CollectAllClueBottles's step
 func_00199C10	GetClueBottleFound	writes 1 when the bottle's bit is set in the level record, else 0
 func_00199C58	ApplyClueBottlePendingImpulse	slot 0xD0 of class 0x2E: applies the impulse it was given
-func_00199C78	HandleClueBottleObjectEvent	the bottle's event handler: an event with flag 0x10 collects it [inference: a swing of the cane]
+func_00199C78	HandleClueBottleObjectEvent	slot 45 (0xC4) of class 0x2E: a knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose, then HandleObjectEvent, and a strike (OBJECT_EVENT_FLAG_STRIKE) collects it
 func_00199D08	SpinClueBottleTransform	the bottle's draw transform: its spin about z and its bob between its keyframes
 func_00199F38	CollectAllClueBottles	the button code ending in Up (players' "Collect All Clue Bottles in Current Level"): runs MarkClueBottleFound on every class 0x2E object of the level (the bottles: each sets its bit in the level's bits68 and counts count64, the "found of total" g_clueBottleCaption shows) and on a class 0x20 parent, then shows that caption
 func_00199FF0	SetVaultRewards	stores GameProgress::vaultRewards; the code ending in Down ("Unlock All Thievius Raccoonus Pages") stores VAULT_REWARD_ALL

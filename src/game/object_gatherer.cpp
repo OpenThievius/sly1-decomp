@@ -208,7 +208,19 @@ f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;
 T219C_Params g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
-s32 g_vaultRewardTable[28] = { 2, 4, 8, 16, 65536, 32, 64, 128, 256, 512, 131072, 1024, 2048, 8192, 4096, 16384, 32768, 0, 0, 0, 0, 0, 0, 268435456, 536870912, 1073741824, (-2147483647 - 1), 1 };
+// The vault rewards in the order of Vault::rewardSequences (g_vaultLinks gives each row's sequence
+// link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is
+// VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no vault gives (it is outside VAULT_REWARD_ALL), with
+// a link of its own (0x3AD).
+s32 g_vaultRewardTable[28] = {
+    VAULT_REWARD_DIVE, VAULT_REWARD_ROLL, VAULT_REWARD_SLOW_MOTION, VAULT_REWARD_DIVE_COLLECTION,
+    VAULT_REWARD_INVISIBILITY, VAULT_REWARD_COIN_MAGNET, VAULT_REWARD_MINE, VAULT_REWARD_FAST,
+    VAULT_REWARD_WATER_SAFETY, VAULT_REWARD_DECOY, VAULT_REWARD_CLUE_BOTTLE_MAGNET, VAULT_REWARD_ELECTRIC_ROLL,
+    VAULT_REWARD_COMPUTER_HACKING, VAULT_REWARD_INVISIBLE_MOVE, VAULT_REWARD_PERPETUAL_SLOW, VAULT_REWARD_DEFY_GRAVITY,
+    VAULT_REWARD_STUN, 0, 0, 0, 0, 0, 0,
+    VAULT_REWARD_BLUEPRINTS_4, VAULT_REWARD_BLUEPRINTS_1, VAULT_REWARD_BLUEPRINTS_2, VAULT_REWARD_BLUEPRINTS_3,
+    VAULT_REWARD_POLICE_FILE,
+};
 // The links StartVault resolves for a Vault, and two zero words after them that nothing reads.
 struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
 VaultLinkTable g_vaultLinks = { {
@@ -667,9 +679,10 @@ void RecordClueBottleFound(ClueBottle* self)
     }
 }
 
-// Slot 77: collects a clue bottle: shows the bottle counter and starts the collect effect at the
-// bottle's anchor (with its sound for the level's last bottle), which ends in
-// RecordClueBottleFound, or records it at once when no effect is free; then collects the set.
+// Slot 73 (descriptor word OBJECT_SET_SLOT_COLLECT): collects a clue bottle: shows the bottle
+// counter and starts the collect effect at the bottle's anchor (with its sound for the level's last
+// bottle), which ends in RecordClueBottleFound, or records it at once when no effect is free; then
+// collects the set.
 void CollectClueBottle(ClueBottle* self)
 {
     Quad16 effectPos;
@@ -690,7 +703,7 @@ void CollectClueBottle(ClueBottle* self)
     CollectObjectSet(self);
 }
 
-// Collects the clue bottle through its slot 77 (a script function).
+// Collects the clue bottle through its slot 73 (a script function).
 void CallCollectClueBottle(ClueBottle* self)
 {
     ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
