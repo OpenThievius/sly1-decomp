@@ -37,7 +37,7 @@
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/explosive_hat.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/step_sequence.h"
 #include "functions/assist_controller.h"
 #include "functions/sound_system.h"

@@ -7,7 +7,7 @@
 // list head of 0xC bytes like every other (include/globals.h), so g_followZRamp (f32[3], aligned to
 // 8) would follow it at 0x269BB8 in one file; retail has 8 more bytes of zeros and puts it on 16,
 // the linker's padding before a new file's .data (aligned to 16 by EffectSpawnData's vectors). Its start in
-// the code is a choice: any function start from 0x191FD8 to 0x192380 (target_vector.cpp says why);
+// the code is a choice: any function start from 0x191FD8 to 0x192380 (climbable.cpp says why);
 // the cut is at 0x1921A8, the first switched collider function. Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"

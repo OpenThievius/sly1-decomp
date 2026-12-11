@@ -72,7 +72,7 @@ src/game/movie_player.cpp	0018DF70	00190510	0024D878	0026AC10	-	-
 src/game/model_part_collider.cpp	00190510	00190A80	0024D8C0	0026ADC0	-	-
 src/game/seeking_agent.cpp	00190A80	00191368	0024D8F0	0026ADD0	-	-
 src/game/point_graph.cpp	00191368	00192A48	0024D92C	0026ADE8	-	-
-src/game/target_vector.cpp	00192A48	00192D30	0024D930	0026AE18	-	-
+src/game/climbable.cpp	00192A48	00192D30	0024D930	0026AE18	-	-
 src/game/switched_collider.cpp	00192D30	00193D98	-	0026AE30	0060DE80	-
 src/game/pause_menu.cpp	00193D98	00197120	0024D940	0026AF48	-	-
 src/game/swamp_skiff.cpp	00197120	001996C8	0024DD28	0026BB40	-	-

@@ -35,7 +35,7 @@
 #include "functions/target_arc.h"
 #include "functions/player_state2.h"
 #include "functions/player_target.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/object_list.h"
 #include "functions/target_lists.h"
 #include "functions/math_helpers.h"

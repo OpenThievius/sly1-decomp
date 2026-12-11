@@ -77,7 +77,7 @@
 #include "functions/pad_input.h"
 #include "functions/placed_object_model.h"
 #include "functions/player.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/step_sequence.h"
 #include "functions/object_list.h"
 #include "functions/texture_render_object.h"

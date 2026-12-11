@@ -67,7 +67,7 @@
 #include "functions/player_path.h"
 #include "functions/point_graph.h"
 #include "functions/seeking_agent.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/pooled_object.h"
 #include "functions/step_sequence.h"
 #include "functions/assist_controller.h"

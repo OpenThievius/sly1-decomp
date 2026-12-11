@@ -34,7 +34,7 @@
 #include "functions/pair_controller.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/pose_source.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"

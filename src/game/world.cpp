@@ -70,7 +70,7 @@
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
 #include "functions/player_state2.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/pickup.h"

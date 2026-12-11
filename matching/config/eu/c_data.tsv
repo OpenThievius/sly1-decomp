@@ -53,7 +53,7 @@ D_0024D878	0024D878	64	.rodata	src/game/movie_player.cpp
 D_0024D8C0	0024D8C0	44	.rodata	src/game/model_part_collider.cpp
 D_0024D8F0	0024D8F0	60	.rodata	src/game/seeking_agent.cpp
 D_0024D92C	0024D92C	4	.rodata	src/game/point_graph.cpp
-D_0024D930	0024D930	4	.rodata	src/game/target_vector.cpp
+D_0024D930	0024D930	4	.rodata	src/game/climbable.cpp
 D_0024D940	0024D940	1000	.rodata	src/game/pause_menu.cpp
 D_0024DD28	0024DD28	12	.rodata	src/game/swamp_skiff.cpp
 D_0024DD40	0024DD40	180	.rodata	src/game/object_gatherer.cpp
@@ -198,7 +198,7 @@ D_0026AC10	0026AC10	432	.data	src/game/movie_player.cpp
 D_0026ADC0	0026ADC0	16	.data	src/game/model_part_collider.cpp
 D_0026ADD0	0026ADD0	24	.data	src/game/seeking_agent.cpp
 D_0026ADE8	0026ADE8	48	.data	src/game/point_graph.cpp
-D_0026AE18	0026AE18	12	.data	src/game/target_vector.cpp
+D_0026AE18	0026AE18	12	.data	src/game/climbable.cpp
 D_0026AE30	0026AE30	280	.data	src/game/switched_collider.cpp
 D_0026AF48	0026AF48	3064	.data	src/game/pause_menu.cpp
 D_0026BB40	0026BB40	504	.data	src/game/swamp_skiff.cpp

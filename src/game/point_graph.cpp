@@ -3,8 +3,8 @@
 // point graph (class 0x8A), a plane tree over a walkable mesh's triangles with its point
 // searches, paths, snapping and random points, and the screen owner. Both edges are choices: the
 // cut after the seeking agent (seeking_agent.cpp) and the one before the climbables
-// (target_vector.cpp) are by role, and those files' heads give where each could lie. The screen
-// owner's word cannot start the climbables' unit (target_vector.cpp says why), so it and its
+// (climbable.cpp) are by role, and those files' heads give where each could lie. The screen
+// owner's word cannot start the climbables' unit (climbable.cpp says why), so it and its
 // two setters end this file. Its name is ours, after the point graph.
 #include "common.h"
 #include "hit_request.h"

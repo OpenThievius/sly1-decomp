@@ -63,7 +63,7 @@
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/sound_system.h"

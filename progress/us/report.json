@@ -26911,7 +26911,7 @@
    }
   },
   {
-   "name": "game/target_vector",
+   "name": "game/climbable",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "708",
@@ -27067,7 +27067,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/target_vector.cpp"
+    "source_path": "src/game/climbable.cpp"
    }
   },
   {

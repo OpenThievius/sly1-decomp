@@ -68,7 +68,7 @@
 #include "functions/point_graph.h"
 #include "functions/seeking_agent.h"
 #include "functions/model_part_collider.h"
-#include "functions/target_vector.h"
+#include "functions/climbable.h"
 #include "functions/pooled_object.h"
 #include "functions/step_sequence.h"
 #include "functions/texture_render_object.h"
