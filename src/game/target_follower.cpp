@@ -39,6 +39,9 @@
 #include "math_constants.h"
 
 #ifdef VERSION_EU
+// The function only PAL has that PAL's code below calls (world.cpp's PAL definition).
+const char* GetLoadedKeyRecord(u32 i);
+
 // PAL: the voices' key record ids, words 4 apart (StartRandomStreamVoice, PAL 0x16DFB4).
 extern const s32 g_streamVoiceKeys[7];
 #else
@@ -453,7 +456,8 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
 }
 
 // With a 20 in 100 chance, when voices are enabled and none is playing, opens one of six stream
-// voice keys at random and marks the voice pending.
+// voice keys at random and marks the voice pending (PAL: by its key record id, through
+// GetLoadedKeyRecord).
 void StartRandomStreamVoice(TargetFollower* self)
 {
     s32 roll;
@@ -468,8 +472,14 @@ void StartRandomStreamVoice(TargetFollower* self)
     if (roll >= 20) {
         return;
     }
+#ifdef VERSION_EU
+    const s32* voiceIds = g_streamVoiceKeys;
+    roll = RandomIntInRange(0, 6);
+    OpenKeyRecord((KeyRecord*)GetLoadedKeyRecord(voiceIds[roll]));
+#else
     roll = RandomIntInRange(0, 6);
     OpenKeyRecord((KeyRecord*)&g_streamVoiceKeys[roll]);
+#endif
     self->voicePending = 1;
 }
 
