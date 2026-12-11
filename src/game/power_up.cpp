@@ -35,6 +35,10 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/collider.h"
+#ifdef VERSION_EU
+// The function only PAL has that PAL's code below calls (world.cpp's PAL definition).
+const char* GetTextTableEntry(s32 i);
+#endif
 
 extern f32 g_stepScale;
 extern f32 g_frameStep;
@@ -58,7 +62,12 @@ s32 g_powerUpRewards[8] = {
     VAULT_REWARD_STUN,
     0,
 };
+#ifdef VERSION_EU
+// PAL: the seven labels are string ids (0xA2 to 0xA8), where US has pointers to the strings.
+const char* g_powerUpLabels[7] = { (const char*)0xA2, (const char*)0xA3, (const char*)0xA4, (const char*)0xA5, (const char*)0xA6, (const char*)0xA7, (const char*)0xA8 };
+#else
 const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+#endif
 s32 g_selectedPowerUp = POWER_UP_NONE;
 float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.100000001f};
 float g_fastTimeScale = 1.5f;
@@ -116,7 +125,12 @@ void SelectPowerUp(s32 powerUp)
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
         SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
+#ifdef VERSION_EU
+        // PAL's label is the text table's entry for the id g_powerUpLabels holds.
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_powerUpLabels[powerUp]));
+#else
         g_buttonHintElement.vt->setText(&g_buttonHintElement, g_powerUpLabels[powerUp]);
+#endif
         g_buttonHintElement.vt->show(&g_buttonHintElement);
         g_saveData->lastPowerUp = powerUp;
     }
