@@ -35,12 +35,21 @@
 #include "functions/pose_source.h"
 #include "functions/world.h"
 
-// The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget).
+// The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget):
+// the bottom level, the one the player's sneak moves push (sound_level.h) [inference: the sneaking
+// music players hear while Sly creeps up on a guard]. Nearness only drives this music: it does not
+// make the guard see.
 #define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL -20
 
 extern u8 g_aimSwitchPoseSourceMethods[];
 
-// The file's .data.
+// The file's .data. The sight points, four (x, y, z, w) points in the target's own frame: below
+// and above its center and to either side of it. A calm or searching guard tests a tight cross
+// (20 below to 70 above, 30 to either side), an alerted one a wider one (80 below to 100 above,
+// 70 to either side): any one of the four in clear view is enough, so once alerted the guard keeps
+// Sly in sight behind cover that would have hidden him. g_defaultLookPoint's first point is 1000
+// ahead of the guard, where the beam points when it has nothing to look at; no code reads the
+// rest of the label.
 f32 g_flashlightSightPointsAlerted[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
 f32 g_flashlightSightPointsCalm[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
 f32 g_defaultLookPoint[8] = { 1000.0f, 0.0f, 0.0f, 0.0f, 2.0f, -2.0f, 0.0f, 0.0f };
@@ -141,8 +150,9 @@ void StartFlashlightGuard(FlashlightGuard* self)
 }
 
 // Gather filter for the guard's sight lines: whether the collider counts as something that
-// blocks them: not a part left out of queries, not a root of kind 5 or 0x4C (the decoy), and not a
-// descendant of one of the agent's excluded objects.
+// blocks them: not a part left out of queries, not part of a switched collider (Sly, the guards
+// and the other characters) or of the decoy (class 0x4C), and not a descendant of one of the
+// guard's excluded objects.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
     if (ent->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
@@ -162,10 +172,13 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     return 1;
 }
 
-// Whether the guard sees its target (slot 0x16C of class 0x09): not while select is held or the
-// guard is blinded; the target must be near enough (or inside the beam), the player not hidden,
-// and a sight line from the guard to one of the four points around the target for the squad
-// state must be unblocked.
+// Whether the guard sees its target (slot 0x16C of class 0x09): not while the scene hold is set
+// (IsPadSelectFlagHeld) or the guard is blinded, hurt, defeated or without a beam. The point
+// looked at is the target's feet. It must be inside the beam's volume or within reachRadius
+// (horizontally) and reachHeight of the guard [inference: the close-range awareness that sees Sly
+// from any side]; while the squad is not alerted a hidden player (IsPlayerHiddenFromAgent) is not
+// seen; and a sight line from the guard (or its sightOrigin) to one of the four sight points
+// around the target for the squad state must be clear of blockers (IsFlashlightSightBlocker).
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
@@ -329,7 +342,7 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
     EnterAgentState(self, evt, arg);
     switch (self->state) {
     case AGENT_STATE_SEARCH:
-        self->searchClipCount = 0;
+        self->searchLoopCount = 0;
         break;
     case AGENT_STATE_DEFEATED: {
         BaseObject* beam = self->beam;
@@ -344,7 +357,8 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
     self->lookTarget = self->lookEntries[self->state].obj;
 }
 
-// Whether the target is in range by the base test and by the class's own method (slot 87).
+// Attacks only what the agent's test allows (CanAgentAttackTarget) and the guard also sees
+// (slot 87, CanFlashlightGuardSeeTarget): it does not fire at Sly behind cover.
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
     if (CanAgentAttackTarget(self) == 0) {
@@ -353,30 +367,31 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
     return self->desc08()->canSeeTarget(self);
 }
 
-// The agent's answer to a search poll: 1 when defeated; while searching, once a clip has ended,
-// 2 after more than 5 s in the state and 1 sooner; otherwise 0.
+// The guard's answer to its squad's search poll: done once defeated; while searching, once its
+// search clip has looped, done, and after more than 5 s in the state the search is over for the
+// whole squad; otherwise still searching.
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
     if (self->state == AGENT_STATE_DEFEATED) {
-        return 1;
+        return AGENT_SEARCH_DONE;
     }
-    if (self->state == AGENT_STATE_SEARCH && self->searchClipCount > 0) {
+    if (self->state == AGENT_STATE_SEARCH && self->searchLoopCount > 0) {
         if (5.0f < g_gameTime - self->stateTime) {
-            return 2;
+            return AGENT_SEARCH_OVER_NOW;
         }
-        return 1;
+        return AGENT_SEARCH_DONE;
     }
-    return 0;
+    return AGENT_SEARCH_GOING_ON;
 }
 
-// After the base handling, a clip end from the agent's state player counts one more search
-// clip.
+// After the base handling, a loop of the state clip (the state player's
+// OBJECT_NOTIFY_ANIMATION_LOOPED) counts in searchLoopCount.
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code == OBJECT_NOTIFY_ANIMATION_LOOPED) {
         if (req == self->statePlayer) {
-            self->searchClipCount++;
+            self->searchLoopCount++;
         }
     }
 }

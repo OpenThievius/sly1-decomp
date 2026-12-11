@@ -795,17 +795,17 @@ struct ObjectGatherer;
 struct FlashlightGuard : Agent {
     s32 beamId;             // 0xC10: the id of its beam
     ScalingVolume* beam;    // 0xC14: its beam, a class 0x60 volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
-    f32 reachRadius;        // 0xC18: the horizontal reach from the beam
-    f32 reachHeight;        // 0xC1C: the height reach from the beam
-    f32 closeRadius;        // 0xC20: the distance that counts as close
-    f32 closeHeight;        // 0xC24: the height difference that counts as close
-    s32 closeZoneId;        // 0xC28: the id of the zone that counts as close
+    f32 reachRadius;        // 0xC18: outside the beam, it sees a target no further than this horizontally (300 at set-up)
+    f32 reachHeight;        // 0xC1C: and no further than this above or below (300)
+    f32 closeRadius;        // 0xC20: the distance that counts as near, which only pushes the sneak sound level (2000)
+    f32 closeHeight;        // 0xC24: the height difference that counts as near (300)
+    s32 closeZoneId;        // 0xC28: the id of the zone that counts as near instead
     ObjectGatherer* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
-    BaseObject* lookTarget; // 0xC30: the object the beam looks at while the squad is not alerted
+    BaseObject* lookTarget; // 0xC30: the object of its look entry for the current state (EnterFlashlightGuardState), which the beam aims at while the squad is calm, searching or alerted (without a squad it aims ahead)
     AimAttachment* beamAim; // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
     SoundLevelEntry* soundLevel; // 0xCC0: a sound level (-0x14) pushed while the target is within closeRadius
-    s32 searchClipCount;    // 0xCC4: the search clips played (AnswerFlashlightGuardSearchPoll)
+    s32 searchLoopCount;    // 0xCC4: the state clip's loops since it entered AGENT_STATE_SEARCH (HandleFlashlightGuardNotification, AnswerFlashlightGuardSearchPoll)
     s32 alwaysSees;         // 0xCC8: set, CanFlashlightGuardSeeTarget reports the target seen at once
     s32 blinded;            // 0xCCC: set, CanFlashlightGuardSeeTarget reports nothing seen
     s32 sightFlags;         // 0xCD0: FlashlightSightFlag bits
