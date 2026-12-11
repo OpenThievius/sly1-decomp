@@ -54,7 +54,7 @@
 #include "vu0.h"
 #include "functions/element_stack.h"
 #include "functions/vector_math.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "ee_registers.h"
 #include "load_progress.h"
 #include "math_constants.h"

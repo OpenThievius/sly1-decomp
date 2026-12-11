@@ -26,6 +26,7 @@
 #include "functions/packet_writer.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/vif_writer.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"

@@ -23,7 +23,7 @@
 #include "gs_registers.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 
 // Other files' functions.
 extern "C" void* FillMemory(void* p, s32 value, s32 size);

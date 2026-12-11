@@ -1,0 +1,19 @@
+symbol	name	evidence
+func_001EE318	InitPacketWriter	runs func_00152888 on the writer, sets the closing-pad flag +0x10 to 1, installs the vtable D_0024A0E0 and clears +0x1C and +0x20
+func_001EE368	PadPacketToQuadSlot	zero-fills words from the cursor until its word index within the quadword (bits 2 and 3) equals the target
+func_001EE3B8	WriteVifBaseOffset	appends 0x03000000 or a then 0x02000000 or b (the double-buffer base and offset words)
+func_001EE3F0	WriteVifMscal	appends 0x14000000 or n / 8 (a microprogram call)
+func_001EE420	WriteVifMscalf	appends 0x15000000 or n / 8
+func_001EE450	WriteVifFlush	appends the word 0x11000000 to the writer
+func_001EE468	WriteVifFlushA	appends the word 0x13000000 to the writer
+func_001EE480	WriteVifFlushE	appends the word 0x10000000 to the writer
+func_001EE498	WriteVifStcycl	appends 0x01000000 or y or x << 8 (the cycle register word)
+func_001EE4C0	WriteVifStrow	appends 0x30000000 followed by the four words of the source (the row register)
+func_001EE528	WriteVifStmask	when the value is nonzero appends 0x20000000 and the value; always stores the value in +0x1C
+func_001EE560	WriteVifUnpackHeader	appends an unpack word (format in the top byte from a, count b, address c, flag bits 0x6000C000), ORs 0x10000000 when +0x1C is set, and returns the per-format size table D_00275DD0[a] times b
+func_001EE5C8	ReserveVifUnpack	writes a VIF unpack header (WriteVifUnpackHeader) and reserves its data in the packet, returning the data's start and size through the out pointers (0 for an empty unpack); the mesh packet builders call it
+func_001EE668	CopyWordsToWriter	reserves space with func_001EE5C8 and copies the source words there, the odd words first and then four at a time
+func_001EE718	WriteVifUnpack	when the count is nonzero pads to quad slot 3, writes the unpack header, closes the packet with func_00152B80 in quadwords and optionally returns the offset of the packet header
+func_001EE7D0	WriteVifDirect	pads the packet to the quadword slot, writes a VIF DIRECT code (0x50) with the quadword count and the interrupt bit, and appends that many quadwords (AppendPacketQuadwords)
+func_001EE850	WriteVifDirectRef	as WriteVifDirect, but adds a DMA reference tag to the data (AddDmaRefTag) instead of copying it (UploadImagesByMask)
+func_001EE8D0	WriteVifDirectFromWriter	writes a direct packet (WriteVifDirectFromBuffer) from the second writer's buffer, its byte span divided by 16

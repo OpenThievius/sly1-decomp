@@ -26,7 +26,7 @@
 #include "functions/main_loop.h"
 #include "functions/packet_writer.h"
 #include "functions/render_frame.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 

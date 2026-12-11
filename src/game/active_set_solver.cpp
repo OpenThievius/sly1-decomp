@@ -61,7 +61,7 @@
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
 #include "functions/symmetric_solve.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 
 // What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the object's
 // transform, the object, its record at +0x22C, the part, and the view matrix.

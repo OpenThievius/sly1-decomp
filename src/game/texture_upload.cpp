@@ -30,7 +30,7 @@
 #include "texture_upload_packet.h"
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "gs_registers.h"
 
 // The GS register TEX0 an image or palette record keeps (GsTex0, include/texture_upload_packet.h;

@@ -79,7 +79,7 @@
 #include "functions/packet_writer.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "delayed_message_body.h"
 #include "math_constants.h"
 

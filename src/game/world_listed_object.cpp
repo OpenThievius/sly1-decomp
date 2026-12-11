@@ -45,7 +45,7 @@
 #include "functions/placed_object_model.h"
 #include "functions/state_walker.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "functions/world_contacts.h"
 #include "functions/world_listed_object.h"
 #include "functions/game_progress.h"

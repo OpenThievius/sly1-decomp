@@ -42,7 +42,7 @@
 #include "functions/packet_writer.h"
 #include "functions/range_record.h"
 #include "functions/texture_upload.h"
-#include "functions/warp_menu.h"
+#include "functions/vif_writer.h"
 #include "functions/heap.h"
 #include "functions/anim_record.h"
 #include "placed_model_parts.h"
