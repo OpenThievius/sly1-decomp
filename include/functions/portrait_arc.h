@@ -7,28 +7,9 @@
 #include "common.h"
 
 struct ArcDrawRequest;
-struct Collider;
-struct MessageBody;
 struct PacketWriter;
-struct PlacedObject;
 struct PortraitArc;
-struct Turret;
-struct ZeroPair;
 
-void InitTurret(Turret* self);
-void AddTurretLinkedId(Turret* self, void* id);
-void StartTurret(Turret* self);
-void UpdateTurret(Turret* self, f32 dt);
-void ControlTurret(Turret* self, void* pad, f32 dt);
-void HandleTurretActivation(Turret* self, u8* on);
-s32 IsTurretSightCandidate(Turret* self, Collider* node);
-void AimTurret(Turret* self);
-void FireTurret(Turret* self);
-void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message);
-s32 TestTurretMayContact(Turret* self, void* other);
-void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other);
-void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out);
-void* GetTurretTarget(Turret* self);
 void InitArcPoints(PortraitArc* self, s32 kind);
 void CreateArcLight(PortraitArc* self);
 void GetArcVisibleRange(PortraitArc* self, s32* first, s32* last);

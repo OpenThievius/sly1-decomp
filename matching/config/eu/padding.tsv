@@ -98,7 +98,8 @@ address	size	align	before
 0027EC4C	4	16	src/game/path_follower_helpers.cpp .data
 0027ED4C	4	16	src/game/world.cpp .data
 0027EED8	8	16	src/game/tint_blend_collider.cpp .data
-0027F294	4	8	src/game/portrait_arc.cpp .data
+0027F294	4	8	src/game/turret.cpp .data
+0027F2BC	4	8	src/game/portrait_arc.cpp .data
 0027FDDC	4	8	src/sdk/library_state.c .data
 00280934	4	8	src/sdk/iop_reset.cpp .data
 0028094C	4	8	src/sdk/patch_installer_2.cpp .data

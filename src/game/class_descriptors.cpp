@@ -19,6 +19,7 @@
 #include "functions/agent_registration.h"
 #include "functions/anim_record.h"
 #include "functions/portrait_arc.h"
+#include "functions/turret.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/camera_controller.h"
