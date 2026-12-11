@@ -66,6 +66,7 @@
 #include "functions/player_request.h"
 #include "functions/player_state2.h"
 #include "functions/point_graph.h"
+#include "functions/model_part_collider.h"
 #include "functions/target_vector.h"
 #include "functions/pooled_object.h"
 #include "functions/step_sequence.h"

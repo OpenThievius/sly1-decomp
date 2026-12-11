@@ -2,7 +2,7 @@
 // A part of a placed object's model (drawParts, 0x70 bytes each), what it holds (its strips, its
 // morph targets and its link record) and its state (partStates, 0x28 bytes each).
 // ReadPlacedObjectModel reads them, the strip and morph builders fill their packets, the object's
-// draw (placed_object.cpp) and the point graph's batch of them (point_graph.cpp) queue each part,
+// draw (placed_object.cpp) and the model part collider's (model_part_collider.cpp) queue each part,
 // and DrawModelPart draws it.
 #ifndef MODEL_PART_H
 #define MODEL_PART_H

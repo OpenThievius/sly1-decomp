@@ -8,9 +8,7 @@
 
 struct Agent;
 struct Animation;
-struct Camera;
 struct ColliderSpan;
-struct ContactlessCollider;
 struct GraphPoint;
 struct HitRequest;
 struct ObjectEvent;
@@ -23,8 +21,6 @@ struct SourceNotice;
 struct Stream8A;
 struct Vec4;
 
-void InitContactlessCollider(ContactlessCollider* self);
-void QueueModelPartDraws(PlacedObject* self, Camera* cam);
 void InitSeekingAgent(SeekingAgent* self);
 void StartSeekingAgent(SeekingAgent* self);
 void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride);
