@@ -318,12 +318,16 @@ void PrepareAlternateBlockGroup(void)
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_alternateMicroprogram, g_alternateMicroprogramEnd);
 }
 
-// The zoom the last group's camera matrices are written at.
+// The zoom the last group's camera matrices are written at: 1.0 in US, 0.975 in PAL.
+#ifdef VERSION_EU
+#define UNZOOMED_GROUP_ZOOM 0.975f
+#else
 #define UNZOOMED_GROUP_ZOOM 1.0f
+#endif
 
 // Prepares the last draw group: sends the group's microprogram and projection constants, the mask
-// image upload when there is one, and the camera matrices with the zoom temporarily set to 1.0
-// (restored afterwards).
+// image upload when there is one, and the camera matrices with the zoom temporarily set to
+// UNZOOMED_GROUP_ZOOM (restored afterwards).
 void PrepareUnzoomedGroup(void)
 {
     PacketWriter* writer = &g_vifPacketWriter;
