@@ -42,13 +42,14 @@ SIMPLE = re.compile(r"^\s+(?!return\b|if\b|else\b|for\b|while\b|do\b|switch\b|ca
                     r"continue\b)[^{};]*;\s*(//.*|/\*.*\*/)?\s*$")
 
 
-def function_lines(lines, func):
-    """(first, end) line indices of FUNC's definition in a file, or None when it has none: a near
-    miss holds its whole unit, and statements outside the function only cost compiles."""
+def function_lines(lines, func, key):
+    """(first, end) line indices of FUNC's definition in a file, as the version compiles it, or None
+    when it has none: a near miss holds its whole unit, and statements outside the function only
+    cost compiles."""
     import version_units
     text = "\n".join(lines)
     try:
-        start, end = version_units.definition_span(text, func)
+        start, end = version_units.definition_span(text, func, key)
     except version_units.VersionSourceError:
         return None
     return text.count("\n", 0, start), text.count("\n", 0, end) + 1
@@ -100,9 +101,10 @@ class Scorer:
             body = WORK / ("%s_%s_def.cpp" % (self.func, tag))
             body.write_text(text)
             mine[self.func] = body
-            src.write_text(version_units.unit_text(self.unit, mine))
+            src.write_text(version_units.unit_text(self.unit, mine, self.key))
         else:
-            src.write_text(text)
+            import version_units
+            src.write_text(version_units.candidate_text(text, self.source, self.key, (self.func,)))
         try:
             asm_func.compile_file(src, obj, source=self.source)
             r = self.check.check_function(elf.Elf(obj.read_bytes()), self.func, self.key, self.resolver, self.image)
@@ -172,7 +174,7 @@ def main(argv=None):
     args.func = symbols.canonical(args.func)    # either name (tools/symbols.py)
     key = "eu" if args.unit and args.version == "us" else args.version
     lines = Path(args.file).read_text().rstrip("\n").split("\n")
-    runs = groups(lines, args.auto, function_lines(lines, args.func) if args.auto else None)
+    runs = groups(lines, args.auto, function_lines(lines, args.func, key) if args.auto else None)
     if not runs:
         print("nothing to permute: mark lines with %s, or use --auto" % MARK)
         return 2

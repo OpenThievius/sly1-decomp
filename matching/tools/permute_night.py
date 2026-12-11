@@ -55,8 +55,8 @@ def splice(near_miss, candidate, func):
         return None         # matched and removed while the run was on it
     text, cand = Path(near_miss).read_text(), Path(candidate).read_text()
     try:
-        s, e = version_units.definition_span(text, func)
-        cs, ce = version_units.definition_span(cand, func)
+        s, e = version_units.definition_span(text, func, versions.primary())
+        cs, ce = version_units.definition_span(cand, func, versions.primary())
     except version_units.VersionSourceError:
         return None
     import permuter_compile

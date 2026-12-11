@@ -166,8 +166,9 @@ GLOBAL_SECTION = re.compile(r"^(\.(?:data|rodata|bss|sdata|sbss))\.(D_[0-9A-F]{8
 
 class VersionFlow(Flow):
     """The build of the game for a version other than the primary (layout/<key>/): the shared C,
-    each file in the version's unit (tools/version_units.py: the version's own definitions of
-    src/<key>/ in place of the shared ones), the whole files only the version links
+    each file in the version's unit (tools/version_units.py: the file with VERSION_<KEY> defined,
+    and any definition files of src/<key>/ in place of the shared ones), the whole files only the
+    version links
     (src/<key>/only/), and the hand-written files of src/asm/. The source names everything by its
     US address; each object is renamed to the version's addresses as it is built (names.tsv), so
     that the link places it in the version's layout as the primary's build places its own. It
@@ -184,15 +185,13 @@ class VersionFlow(Flow):
             self.own.setdefault(version_units.version_of(path)[1], {})[name] = path
 
     def linked(self, src):
-        """Whether the version links a shared file: a whole file of US's that the version's
-        files.tsv lists, or a file with data alone (no row in either)."""
-        rel = str(src.relative_to(ROOT))
-        us = layout_tables.read_whole_files(layout_tables.layout_dir(versions.primary()) / "files.tsv")
-        return rel not in us or rel in layout_tables.whole_files()
+        """Whether the version links a shared file (tools/version_units.py linked)."""
+        import version_units
+        return version_units.linked(src, self.key)
 
     def sources(self):
         import version_units
-        return [s for s in versions.sources() if self.linked(s)] + version_units.only_sources(self.key)
+        return version_units.linked_sources(self.key) + version_units.only_sources(self.key)
 
     def hand_written(self):
         return [row for row in super().hand_written() if self.linked(row[1])]
@@ -210,15 +209,14 @@ class VersionFlow(Flow):
                                           primary / "functions.tsv", primary / "generated.tsv", stamp]
 
     def compile(self, src, obj, **kw):
-        """Compile the version's unit for a shared file: the file itself where the version has
-        nothing of its own in it."""
+        """Compile the version's unit for a file: every shared file it links is built as the version's
+        unit (VERSION_<KEY> defined), whether or not its text names the version, since a type or a
+        constant of a header may differ."""
         import version_units
         if version_units.only_of(src):
             text = version_units.only_text(src, self.key)
-        elif src in self.own or "VERSION_%s" % self.key.upper() in src.read_text():
-            text = version_units.unit_text(src, self.own.get(src, {}), self.key)
         else:
-            return cc.compile_file(src, obj, **kw)
+            text = version_units.unit_text(src, self.own.get(src, {}), self.key)
         unit = self.out / "units" / src.relative_to(ROOT / "src")
         write_if_changed(unit, text)
         cc.compile_file(unit, obj, source=src, **kw)

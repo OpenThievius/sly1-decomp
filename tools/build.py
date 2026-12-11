@@ -15,9 +15,10 @@ along, the program header takes the new sizes, and the game's four code
 checksums are computed again, so the executable runs either way. It ends with
 `built: build/SCUS_971.98`.
 
-Another version (PAL, `eu`) builds the same source in its own units, with its
-own definitions of src/eu/ (tools/version_units.py), in its own layout
-(layout/eu/), into build/eu/ (c_layout.VersionFlow).
+Another version (PAL, `eu`) builds the same source in its own units, with
+VERSION_EU defined (and the definition files of src/eu/ that remain,
+tools/version_units.py), in its own layout (layout/eu/), into build/eu/
+(c_layout.VersionFlow).
 
 Needs the compiler (python3 tools/toolchain.py finds it) and GNU binutils for
 mips (MIPS_PREFIX, default mips-linux-gnu-).

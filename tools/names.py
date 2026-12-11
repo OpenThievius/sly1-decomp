@@ -14,7 +14,8 @@ name (tools/symbols.py).
 
 A function's row is in the table of the source file that holds it (layout/us/files.tsv):
 src/game/value.cpp's in config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
-in the table of the shared file its own definition under src/eu/ is built in. A global's
+in the table of the shared file that defines it (under VERSION_EU, or in a file of src/eu/ built in
+its unit). A global's
 row is in config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
 which no US global is the counterpart of).
 `header` moves each row to its table and sorts every table by symbol, so a row may be added to any
@@ -148,14 +149,15 @@ def own_functions():
 
 def own_tables(files):
     """{func_<key>_XXXXXXXX: table} of the functions only a version has: the table of the shared file
-    that its own definition (src/<key>/<shared file>/<function>.cpp) is built in, or of the
+    that defines it under the version's macro or builds its definition file
+    (src/<key>/<shared file>/<function>.cpp) in its unit, or of the
     whole file only the version links that defines it (src/<key>/only/), or, with no
     definition, of the file that holds the closest function before it that both versions have."""
     import version_units
     out, defined = {}, {}
     for key, name, before in own_functions():
         if key not in defined:
-            defined[key] = {**version_units.overrides(key),
+            defined[key] = {**version_units.own_definitions(key),
                             **{m.group(1): p for p in version_units.only_sources(key)
                                for m in version_units.definitions(p.read_text())}}
         definition = defined[key].get(name)

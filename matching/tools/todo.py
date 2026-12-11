@@ -131,7 +131,7 @@ def finished():
     those the compiler makes for a file of src/."""
     names = set(generated())
     for path in versions.sources():
-        for m in version_units.definitions(path.read_text()):
+        for m in version_units.definitions(path.read_text(), versions.primary()):
             names.add(m.group(1))
     return names
 

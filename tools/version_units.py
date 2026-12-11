@@ -1,10 +1,17 @@
 # SPDX-License-Identifier: CC0-1.0
-"""A version's translation units: each shared file of src/ with the version's own definitions in
-the place of the shared ones (docs/BUILDING.md, "The PAL version").
+"""A version's translation units: each shared file of src/ compiled with the version's macro
+defined (docs/BUILDING.md, "The PAL version").
 
 Every function has one C source for every version, its file in src/. Where a version's bytes
-differ (a field offset, a constant, another callee, a byte read unsigned), that version gets a
-definition of its own:
+differ, the shared file says so under the version's macro, at the smallest unit that differs: a
+type's fields in its header, a constant, a few lines of a body, or a whole definition
+(`#ifdef VERSION_EU` / `#else` / `#endif`, the version's text first). A function or a global only
+the version has is written at its place in the file under `#ifdef VERSION_EU`, one only the
+primary has under `#ifndef VERSION_EU`. The version's unit for such a file is the file itself, with
+`#define VERSION_<KEY> 1` before it; the tools read either version's view of it with active().
+
+The older form, being retired file by file, gives a function or global whose bytes differ a
+definition file of its own:
 
     src/<version>/<path of the shared file without .cpp>/<function>.cpp
 
@@ -12,11 +19,13 @@ holding the function alone (with any declaration only it needs), under its US na
 the shared file's translation unit, in place of the shared definition, with the shared file's
 flags (unit_text): the version never builds a function with options or a context its object did
 not have. A global the version holds differently is defined the same way (D_XXXXXXXX.cpp). The US
-build never sees these files (versions.sources()).
+build never sees these files (versions.sources()). Both forms may be in one unit while a file
+moves from the one to the other.
 
 Code and data only a version has are named with its key, func_eu_XXXXXXXX and D_eu_XXXXXXXX. A
-function only the version has is defined the same way, in the shared file whose code it sits among;
-having no shared definition to replace, it goes after the function the version puts before it.
+function only the version has, in the older form, is defined in the shared file whose code it sits
+among; having no shared definition to replace, it goes after the function the version puts before
+it.
 
 A whole object only one version links (a library the other does not) is a source file of its own:
 
@@ -39,6 +48,7 @@ ROOT = versions.ROOT
 VERSIONS = ROOT / "src"
 OWN_NAME = re.compile(r"^func_([a-z]+)_([0-9A-F]{8})$")  # a function only that version has: func_eu_001387C8
 DATA_NAME = re.compile(r"^D_[0-9A-F]{8}$")  # a global both versions have: the version's own definition of it
+OWN_DATA = re.compile(r"^D_([a-z]+)_([0-9A-F]{8})$")  # a global only that version has: D_eu_00263710
 ONLY = "only"   # src/<version>/only/: the whole files only that version links
 MARKER = re.compile(r"^(INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?)\((\w+)\);", re.M)
 
@@ -50,6 +60,27 @@ class VersionSourceError(Exception):
 def version_keys():
     """The versions that can have definitions of their own: every one but the primary."""
     return [k for k in versions.versions() if k != versions.primary()]
+
+
+def built_keys():
+    """The versions other than the primary that have a layout of their own (layout/<key>/), and so a
+    build: PAL, not the prototype."""
+    return [k for k in version_keys() if (layout_tables.layout_dir(k) / "files.tsv").exists()]
+
+
+def linked(source, key):
+    """Whether the version links a shared file of src/: a whole file of the primary's that the
+    version's files.tsv lists too, or a file with data alone (no row in either). Every such file is
+    built as the version's unit (unit_text), whether or not its text names the version: a type or a
+    constant of a header may differ."""
+    rel = str(Path(source).resolve().relative_to(ROOT))
+    primary = layout_tables.read_whole_files(layout_tables.layout_dir(versions.primary()) / "files.tsv")
+    return rel not in primary or rel in layout_tables.read_whole_files(layout_tables.layout_dir(key) / "files.tsv")
+
+
+def linked_sources(key):
+    """The shared files of src/ the version links (linked())."""
+    return [s for s in versions.sources() if linked(s, key)]
 
 
 def overrides(key):
@@ -72,6 +103,13 @@ def version_of(path):
     if len(rel.parts) < 3:
         raise VersionSourceError("%s is not src/<version>/<shared file>/<function>.cpp" % path)
     return rel.parts[0], ROOT / "src" / Path(*rel.parts[1:-1]).with_suffix(".cpp")
+
+
+def unit_of(path):
+    """The shared file a version's own definition is built in: its own file's shared file (src/<key>/),
+    or the file itself where the shared file writes it (own_inline)."""
+    own = version_of(path)
+    return own[1] if own else Path(path).resolve()
 
 
 def only_of(path):
@@ -97,6 +135,101 @@ def only_text(path, key, markers=False):
     return "#define VERSION_%s 1\n" % key.upper() + (text if markers else MARKER.sub("", text))
 
 
+# A preprocessor conditional, and the macro a version's code is written under (VERSION_EU).
+DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(ifdef|ifndef|if|elif|else|endif)\b([^\n]*)")
+VERSION_MACRO = re.compile(r"^VERSION_[A-Z0-9_]+$")
+
+
+def version_condition(kind, rest):
+    """(macro, whether the branch is taken when it is defined) of a directive that tests a version's
+    macro alone (`#ifdef VERSION_EU`, `#ifndef VERSION_EU`, `#if defined(VERSION_EU)`, `#if
+    !defined VERSION_EU`), or None for any other."""
+    rest = re.sub(r"//.*|/\*.*?\*/", "", rest).strip()
+    if kind in ("ifdef", "ifndef"):
+        return (rest, kind == "ifdef") if VERSION_MACRO.match(rest) else None
+    m = re.match(r"^(!?)\s*defined\s*(?:\(\s*(\w+)\s*\)|(\w+))$", rest)
+    if kind == "if" and m and VERSION_MACRO.match(m.group(2) or m.group(3)):
+        return m.group(2) or m.group(3), not m.group(1)
+    return None
+
+
+def comment_after(line, inside):
+    """Whether a `/* */` comment is open at the end of `line`, given whether one was at its start
+    (strings, characters and `//` comments skipped)."""
+    i = 0
+    while i < len(line):
+        if inside:
+            end = line.find("*/", i)
+            if end < 0:
+                return True
+            inside, i = False, end + 2
+        elif line.startswith("//", i):
+            return False
+        elif line.startswith("/*", i):
+            inside, i = True, i + 2
+        elif line[i] in "\"'":
+            j = i + 1
+            while j < len(line) and line[j] not in (line[i], "\n"):
+                j += 2 if line[j] == "\\" else 1
+            i = j + 1
+        else:
+            i += 1
+    return inside
+
+
+def active(text, key):
+    """The text as the version's compiler sees it, at the same offsets: every line of a branch a
+    version conditional leaves out for the version, and the conditional's own directives, are
+    blanked (each character but the newline turned to a space). The version's macro is defined in
+    every version but the primary (VERSION_EU in PAL's units). Any other conditional is kept with
+    both its branches, and a line inside a `/* */` comment is no directive. A version conditional
+    is written with #ifdef, #ifndef or #if defined() of the macro alone, on one line, and an
+    optional #else; anything else naming a version's macro is an error."""
+    defined = None if key == versions.primary() else "VERSION_%s" % key.upper()
+    out, stack, live, inside = [], [], True, False
+    lines = text.splitlines(True)
+    for number, line in enumerate(lines, 1):
+        m = None if inside else DIRECTIVE.match(line)
+        inside = comment_after(line, inside)
+        keep = live
+        if m:
+            kind, rest = m.groups()
+            whole, at = line.rstrip("\n"), number
+            while whole.endswith("\\") and at < len(lines):
+                whole, at = whole[:-1] + lines[at].rstrip("\n"), at + 1
+            if at != number and "VERSION_" in whole:
+                raise VersionSourceError("line %d: write a version conditional on one line, without a "
+                                         "backslash: %s" % (number, line.strip()))
+            cond = version_condition(kind, rest) if kind in ("if", "ifdef", "ifndef") else None
+            if cond is None and "VERSION_" in re.sub(r"//.*|/\*.*?\*/", "", rest):
+                raise VersionSourceError("line %d: test a version's macro alone, with #ifdef, #ifndef or "
+                                         "#if defined(), and #else: %s" % (number, line.strip()))
+            if kind in ("if", "ifdef", "ifndef"):
+                stack.append((cond, live))
+                if cond:
+                    live = live and (cond[0] == defined) == cond[1]
+            elif not stack:
+                raise VersionSourceError("line %d: #%s without #if" % (number, kind))
+            elif kind == "endif":
+                cond, live = stack.pop()
+            elif stack[-1][0]:
+                if kind == "elif":
+                    raise VersionSourceError("line %d: a version conditional takes #else, not #elif" % number)
+                cond, outer = stack[-1]
+                live = outer and (cond[0] == defined) != cond[1]
+            if cond:
+                keep = False
+        out.append(line if keep else re.sub(r"[^\n]", " ", line))
+    if stack:
+        raise VersionSourceError("an #if without #endif")
+    return "".join(out)
+
+
+def view(text, key):
+    """active(text, key), or the text itself where it holds no version conditional or no key is given."""
+    return active(text, key) if key is not None and "VERSION_" in text else text
+
+
 DEFINITION = re.compile(r"^(?!\s)(?!.*;\s*$)(?:extern \"C\" )?[A-Za-z_][\w \t\*&:<>,]*?\b(\w+)\s*\((?:[^;\n]*$|[^;\n]*\)\s*\{.*$)", re.M)
 TYPE_LINE = re.compile(r"(?:struct|union|class|enum|typedef)\b")
 
@@ -116,9 +249,11 @@ class Definition:
         return getattr(self.match, attr)
 
 
-def definitions(text):
+def definitions(text, key=None):
     """The DEFINITION matches of `text` that open a body: a signature that runs over several
-    lines is a definition only if a `{` comes before any `;` (else it is a declaration)."""
+    lines is a definition only if a `{` comes before any `;` (else it is a declaration). With a
+    version key, only those the version compiles (active())."""
+    text = view(text, key)
     for m in DEFINITION.finditer(text):
         d = Definition(m)
         address = d.name.startswith("func_")
@@ -160,11 +295,13 @@ def skip(text, i):
     return i
 
 
-def data_span(text, name):
+def data_span(text, name, key=None):
     """(start, end) of the definition of the global `name` in a file's text: its first line to its
     closing `;`. A declaration (`extern` with no initial value) is not one, and neither is anything
     indented: only a definition at the file's top level, written under either of the global's names
-    (`extern const char D_X[4] = "ab";` defines it, as C++ says)."""
+    (`extern const char D_X[4] = "ab";` defines it, as C++ says). With a version key, only one the
+    version compiles (active())."""
+    text = view(text, key)
     names = {name, symbols.canonical(name), symbols.readable(name)}
     pattern = re.compile(r"^(?!//|#|\s|/\*)(extern\b)?[^\n;(){}=]*?[\s*&](?:%s)\s*(?:\[[^\]\n]*\]\s*)*(=|;)"
                          % "|".join(re.escape(n) for n in sorted(names)), re.M)
@@ -193,17 +330,36 @@ def data_span(text, name):
 MEMBER_SYMBOL = re.compile(r"^(\w*?)__(\d+)([A-Za-z_]\w*)$")
 
 
+def members():
+    """{function: (class, method)} of the functions layout/us/generated.tsv names by the compiler's
+    symbol of a class's method or constructor (a constructor's method is its class)."""
+    global _MEMBERS
+    if _MEMBERS is None:
+        _MEMBERS = {}
+        rows = layout_tables.read_generated(layout_tables.layout_dir(versions.primary()) / "generated.tsv")
+        for _file, sym, func in rows:
+            m = MEMBER_SYMBOL.match(sym)
+            if m and len(m.group(3)) >= int(m.group(2)) and func not in _MEMBERS:
+                cls = m.group(3)[:int(m.group(2))]
+                _MEMBERS[func] = cls, m.group(1) or cls
+    return _MEMBERS
+
+
+_MEMBERS = None
+
+
 def member_of(name):
     """(class, method) of a function that layout/us/generated.tsv names by the compiler's symbol
     of a class's method or constructor (a constructor's method is its class), or None."""
-    rows = layout_tables.read_generated(layout_tables.layout_dir(versions.primary()) / "generated.tsv")
-    for _file, sym, func in rows:
-        m = MEMBER_SYMBOL.match(sym)
-        if func != name or not m or len(m.group(3)) < int(m.group(2)):
-            continue
-        cls = m.group(3)[:int(m.group(2))]
-        return cls, m.group(1) or cls
-    return None
+    return members().get(name)
+
+
+def member_spans(text, member):
+    """[(start, end)] of the definitions of a class's method (or constructor) in a file's text,
+    `Class::Method(` at a line's start, each overload one."""
+    pattern = re.compile(r"^(?!\s|//|#)[^;\n{}]*?\b%s::%s\s*\(" % tuple(re.escape(n) for n in member), re.M)
+    spans = [(m.start(), body_end(text, m.start())) for m in pattern.finditer(text)]
+    return [s for s in spans if s[1] is not None]
 
 
 def body_end(text, start):
@@ -227,11 +383,13 @@ def body_end(text, start):
     return None
 
 
-def definition_span(text, name):
+def definition_span(text, name, key=None):
     """(start, end) of the definition of `name` in a file's text: a function's first line to its
     closing brace, a global's (D_XXXXXXXX) to its `;`. A class's method or constructor, which the
-    compiler names (layout/us/generated.tsv), is found as `Class::Method(` at a line's start."""
-    if DATA_NAME.match(symbols.canonical(name)):
+    compiler names (layout/us/generated.tsv), is found as `Class::Method(` at a line's start.
+    With a version key, the definition the version compiles (active(): the offsets are the text's)."""
+    text = view(text, key)
+    if DATA_NAME.match(symbols.canonical(name)) or OWN_DATA.match(symbols.canonical(name)):
         return data_span(text, name)
     name = symbols.canonical(name)      # the definition may be written by either name
     for m in definitions(text):
@@ -242,9 +400,7 @@ def definition_span(text, name):
             return m.start(), end
     member = member_of(name)
     if member is not None:
-        pattern = re.compile(r"^(?!\s|//|#)[^;\n{}]*?\b%s::%s\s*\(" % tuple(re.escape(n) for n in member), re.M)
-        spans = [(m.start(), body_end(text, m.start())) for m in pattern.finditer(text)]
-        spans = [s for s in spans if s[1] is not None]
+        spans = member_spans(text, member)
         if len(spans) == 1:
             return spans[0]
         if len(spans) > 1:
@@ -333,19 +489,25 @@ def only_comments(text):
     return True
 
 
-def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, markers=False, remnants=()):
-    """The shared file's text with each function or global of `definitions` ({name: file}) defined by its file.
+def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, markers=False, remnants=(), text=None):
+    """The version's unit for a shared file: the file with VERSION_<KEY> defined before it (VERSION_EU),
+    which selects the version's code where the file writes it under that macro, and each function or
+    global of `definitions` ({name: file}: the version's files of src/<key>/, the older form) defined
+    by its file. The file is scanned as the version compiles it (active()), so a definition it replaces
+    or places code after is the version's own, and the text keeps every conditional for the compiler.
 
-    The version's code decides the order of its functions where it differs from the shared file's:
-    a run of definitions the version replaces, with nothing else between them, holds them in the
-    order of their addresses in the version, and a function only the version has (OWN_NAME), which
+    The version's code decides the order of its own definitions where it differs from the shared
+    file's: a run of definitions the version replaces, with nothing else between them, holds them in
+    the order of their addresses in the version, and a function only the version has (OWN_NAME), which
     replaces nothing, goes right after the shared function just before it in the version
     (layout/<key>/map.tsv; several there in address order), or at the end when that function is
     not in this file. GCC writes a function's literals in the order it compiles them, so the
-    version's .rodata follows its code only if its unit does.
-    The unit starts by defining VERSION_EU (VERSION_<KEY>), so that a declaration whose type differs
-    between the versions can say so; it changes nothing else. A function of the shared file that the
-    version does not have is left out (lacked()).
+    version's .rodata follows its code only if its unit does. (A file written for both versions puts
+    each function where the version has it, and needs none of this.) A function of the shared file
+    the version compiles and does not have is left out (lacked()).
+
+    text: the text to build in place of the shared file's own (a candidate of a search tool, a
+    worker's copy), built with the shared file's definitions and checks.
 
     lines_root: a directory the files lie in; when given, `#line` directives name each part's own
     file (relative to it) and line, so a compiler's messages point at the files (tools/modern_check.py).
@@ -359,7 +521,10 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     def mark(path, line):
         return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
 
-    text = "#define VERSION_%s 1\n" % key.upper() + mark(shared, 1) + Path(shared).read_text()
+    text = "#define VERSION_%s 1\n" % key.upper() + mark(shared, 1) + (Path(shared).read_text() if text is None else text)
+    # Every position is found in the version's view, whose offsets are the text's; the edits are
+    # made to the text, conditionals and all.
+    seen = view(text, key)
     # the line of the shared file a position of `text` is on, past the lines added before it
     added = 1 + bool(lines_root)
     address, before = version_layout(key)
@@ -370,12 +535,12 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
         return source if source in remnants_text else Path(source).read_text()
     remnants_text = {pieces[n] for n in remnants}
     own = sorted(n for n in pieces if OWN_NAME.match(n))
-    spans = sorted((definition_span(text, name), name) for name in definitions if name not in own)
+    spans = sorted((definition_span(seen, name), name) for name in definitions if name not in own)
     # each run of replaced functions with nothing between them gets its pieces in the version's order
     sources, run = {}, []
     for i, (span, name) in enumerate(spans + [((None, None), None)]):
         joined = run and name is not None and not DATA_NAME.match(name) \
-            and only_comments(text[spans[i - 1][0][1]:span[0]])
+            and only_comments(seen[spans[i - 1][0][1]:span[0]])
         if not joined:
             names = [n for _s, n in run]
             order = sorted(names, key=lambda n: address.get(n, -1)) \
@@ -388,14 +553,14 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
             sources[name] = definitions[name]
     edits = [(start, end, 0, sources[name], True) for (start, end), name in spans]
     # what the version does not have: left out, or left as a declaration
-    edits += [(start, end, 0, piece, None) for start, end, piece in lacked(text, definitions, key)]
+    edits += [(start, end, 0, piece, None) for start, end, piece in lacked(seen, definitions, key)]
     for name in own:
         try:
-            at = definition_span(text, before.get(name))[1] if before.get(name) else None
+            at = definition_span(seen, before.get(name))[1] if before.get(name) else None
         except VersionSourceError:
             at = None       # the function before it is in another file
             marker = re.search(r"^(?:INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?)\(%s\);\n"
-                               % before[name], text, re.M) if markers else None
+                               % before[name], seen, re.M) if markers else None
             if marker:
                 at = marker.end() - 1   # or a marker of the version's unit
         if at is not None:
@@ -430,6 +595,17 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
 
 
+def candidate_text(text, shared, key, funcs=()):
+    """The version's unit of a candidate text of a shared file (a worker's copy, a near miss, a
+    search tool's rewrite): unit_text with the candidate in the shared file's place and the
+    shared file's definition files of src/<key>/, but those of `funcs`, which the candidate holds.
+    The primary's unit is the text itself."""
+    if key == versions.primary():
+        return text
+    own = {n: p for n, p in mine(shared, key).items() if n not in funcs}
+    return unit_text(shared, own, key, text=text)
+
+
 def data_overrides(key):
     """{global: its definition file} of the version's own data (D_XXXXXXXX.cpp)."""
     return {n: p for n, p in overrides(key).items() if DATA_NAME.match(n)}
@@ -441,7 +617,54 @@ def mine(shared, key):
     return {n: p for n, p in overrides(key).items() if version_of(p)[1] == shared}
 
 
-def has_own(shared, key):
-    """Whether the version builds anything of its own in a shared file's unit: a function or a global
-    it defines itself, or a declaration that reads VERSION_EU."""
-    return bool(mine(shared, key)) or "VERSION_%s" % key.upper() in Path(shared).read_text()
+# A global's address name, one only a version has among them (D_eu_00263710), or a readable one.
+GLOBAL_NAME = re.compile(r"\b(?:D_(?:[a-z]+_)?[0-9A-F]{8}|g_[A-Za-z0-9]\w*)\b")
+
+
+def own_inline(shared, key):
+    """{name: shared file} of what a shared file writes for the version alone: each function or global
+    the version compiles whose definition holds a line of a version conditional (the version's text,
+    or the version's lines inside a shared body), by its address name. A class's method or
+    constructor (layout/us/generated.tsv) counts when one of its definitions in the version's view
+    does (its overloads are not told apart). A function the two versions compile from the same
+    text, whatever their types make of it, is not one."""
+    shared = Path(shared).resolve()
+    text = shared.read_text()
+    if "VERSION_" not in text:
+        return {}
+    seen, primary = active(text, key), active(text, versions.primary())
+    lines = text.split("\n")
+    marked = {i for i, (a, b, c) in enumerate(zip(lines, seen.split("\n"), primary.split("\n"))) if not a == b == c}
+
+    def holds(span):
+        first = text.count("\n", 0, span[0])
+        return any(i in marked for i in range(first, first + text.count("\n", span[0], span[1]) + 1))
+    out = {}
+    for m in definitions(seen):
+        try:
+            if holds(definition_span(seen, m.group(1))):
+                out[m.group(1)] = shared
+        except VersionSourceError:
+            continue
+    for name, member in members().items():
+        if name not in out and any(holds(span) for span in member_spans(seen, member)):
+            out[name] = shared
+    for name in {symbols.canonical(n) for i in marked for n in GLOBAL_NAME.findall(lines[i])}:
+        if not (DATA_NAME.match(name) or OWN_DATA.match(name)):
+            continue
+        try:
+            if holds(data_span(seen, name)):
+                out[name] = shared
+        except VersionSourceError:
+            continue
+    return out
+
+
+def own_definitions(key):
+    """{name: file} of everything the version defines for itself in the shared files' units: its own
+    files of src/<key>/ (overrides()) and what the shared files write for it alone (own_inline())."""
+    out = {}
+    for shared in versions.sources():
+        out.update(own_inline(shared, key))
+    out.update(overrides(key))
+    return out

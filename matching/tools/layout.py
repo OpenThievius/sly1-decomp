@@ -240,10 +240,10 @@ def files_text(t):
     us = layout_tables.read_whole_files(layout_tables.layout_dir("us") / "files.tsv")
     us_funcs = layout_tables.read_functions(layout_tables.layout_dir("us") / "functions.tsv")
     own = {}
-    for name, path in version_units.overrides(key).items():
+    for name, path in version_units.own_definitions(key).items():
         m = version_units.OWN_NAME.match(name)
         if m:
-            own.setdefault(str(version_units.version_of(path)[1].relative_to(ROOT)), []).append(int(m.group(2), 16))
+            own.setdefault(str(version_units.unit_of(path).relative_to(ROOT)), []).append(int(m.group(2), 16))
     sizes = {a: s for a, s, _k in layout_tables.read_functions(paths.table(key, "functions.tsv")).values()}
     at = {a: n for n, (a, _s, _k) in us_funcs.items()}
     rows, empty = {}, set()

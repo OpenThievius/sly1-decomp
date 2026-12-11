@@ -20,9 +20,9 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-A version's own definitions (src/<version>/, matching/docs/VERSIONS.md) are checked in the unit the
-version builds for their shared file, with VERSION_EU defined; `#line` directives point each error at its
-own file.
+Every file is checked a second time in each other version's unit for it (VERSION_EU defined, the
+version's own definitions of src/<version>/ in place, matching/docs/VERSIONS.md); `#line` directives
+point each error at its own file.
 
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
@@ -71,18 +71,19 @@ def units():
 
 
 def own_units(tmp):
-    """The units each version builds for the shared files it defines something of its own in,
-    written from the mirror in tmp under versions/<key>/, as paths relative to tmp."""
+    """The units each version builds for the shared files it links (every one, as its build does:
+    a header's types and constants may differ), written from the mirror in tmp under
+    versions/<key>/, as paths relative to tmp."""
     import version_units
     out = []
-    for key in version_units.version_keys():
+    for key in version_units.built_keys():
         mine = {}
         for name, path in version_units.overrides(key).items():
             shared = version_units.version_of(path)[1]
             mine.setdefault(shared, {})[name] = Path(tmp) / path.relative_to(ROOT)
         for unit in units():
             shared = ROOT / unit
-            if shared not in mine and "VERSION_%s" % key.upper() not in shared.read_text():
+            if not version_units.linked(shared, key):
                 continue
             text = version_units.unit_text(Path(tmp) / unit, mine.get(shared, {}), key, lines_root=Path(tmp))
             dst = Path("versions") / key / unit

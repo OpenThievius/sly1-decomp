@@ -19,9 +19,10 @@ The results go to matching/config/eu/c_data_status.tsv, one row per US global:
 global has no place or no bytes in PAL: its address does not translate, or it
 is .bss, which no file holds). matching/tools/progress.py counts PAL's data from the
 `match` rows. The table holds addresses, sizes and statuses only. A row's size
-is the size of what PAL's C builds: US's, unless the file defines globals of
-its own for PAL (src/eu/) that make its section a different size, as
-PAL's larger screen elements make screen_element_set.cpp's .data.
+is the size of what PAL's C builds: each file is built as PAL's unit (its own
+globals for PAL and PAL's layout of the types it uses can make a section a
+different size, as PAL's larger screen elements make screen_element_set.cpp's
+.data).
 
 A whole file only PAL links (src/eu/only/, matching/config/eu/files_only.tsv:
 tools/version_units.py) has a row for each of its sections, named by its PAL
@@ -30,8 +31,7 @@ there. Its object is kept (version_src.only_object) for matching/tools/padding.p
 
 --check needs no toolchain: it fails when a global of matching/config/us/c_data.tsv has
 no row, a row names one it no longer lists (or no section of a file only PAL
-links), or a row's size differs from US's in a file PAL defines nothing of its
-own in.
+links), or two matching rows overlap.
 """
 
 import argparse
@@ -41,7 +41,6 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import layout_tables  # noqa: E402
-import asm_func  # noqa: E402
 import version_src  # noqa: E402
 import version_units  # noqa: E402
 import versions  # noqa: E402
@@ -224,14 +223,10 @@ def describe(ours, theirs, pointers):
 
 
 def build_object(source, obj_path, whole):
-    """Build a source file's object for the check and return its path. A file in which PAL builds
-    anything of its own (src/eu/: its own functions, its own globals, a declaration that
-    reads VERSION_EU) is built as PAL's unit (version_src.unit, with the data the file includes
-    kept), so its sections are what PAL's C makes; any other file as the US build builds it."""
-    if version_units.has_own(source, "eu"):
-        version_src.compile_unit(source, "eu", obj_path, keep_data=True, whole=whole)
-    else:
-        asm_func.compile_file(source, obj_path, whole=whole)
+    """Build a source file's object for the check and return its path: PAL's unit of the file
+    (version_src.unit, with the data the file includes kept), as PAL's build builds every file it
+    links, so its sections are what PAL's C makes."""
+    version_src.compile_unit(source, "eu", obj_path, keep_data=True, whole=whole)
     return obj_path
 
 
@@ -333,12 +328,6 @@ def own_problems():
     return problems
 
 
-def pal_own(source):
-    """Whether PAL defines anything of its own in a source file, so its sections may differ in size."""
-    path = ROOT / source
-    return path.exists() and version_units.has_own(path, "eu")
-
-
 def overlaps(rows):
     """Problems for matching rows whose PAL bytes overlap: one row's section built larger than PAL's
     and compared into the next file's bytes, which counts those bytes twice."""
@@ -357,9 +346,6 @@ def check_current():
     problems += ["matching/config/eu/c_data_status.tsv has %s, which matching/config/us/c_data.tsv no longer lists "
                  "(nor matching/config/eu/files_only.tsv as a section's start)" % n
                  for n in sorted(set(rows) - set(listed) - set(only))]
-    problems += ["matching/config/eu/c_data_status.tsv gives %s %d bytes, matching/config/us/c_data.tsv %d" % (n, rows[n][1], listed[n][2])
-                 for n in sorted(set(rows) & set(listed))
-                 if rows[n][1] != listed[n][2] and not pal_own(listed[n][4])]
     problems += ["matching/config/eu/c_data_status.tsv places %s at %s, matching/config/eu/files_only.tsv at %08X" % (n, rows[n][0], only[n])
                  for n in sorted(set(rows) & set(only)) if rows[n][0] != "%08X" % only[n]]
     problems += overlaps(rows)

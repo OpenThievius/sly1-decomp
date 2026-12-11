@@ -12,9 +12,8 @@ declaration whose parameters differ from the definition's still links and the bu
 A port links normally, so there every declaration has to agree with the definition. This tool reads
 the symbols of the objects of the last full build (matching/build/us/src/, `nm`; run matching/tools/verify.py after a
 change), so it sees the declarations a file uses (a call, an address taken); one nothing uses
-leaves no symbol and is not reported. PAL's build links assembly and has no C objects: with
-`--version eu` the files with PAL definitions of their own (src/eu/) are compiled in their
-shared file's unit (tools/version_units.py) and take their US object's place.
+leaves no symbol and is not reported. With `--version eu` every file PAL links is compiled as
+PAL's unit (tools/version_units.py), as PAL's build compiles it.
 
 Each function is reported with its definition's parameters (or every spelling, when it has no C
 definition: original assembly) and each file whose spelling differs, with the kind of difference
@@ -250,15 +249,16 @@ def objects(version, tmp):
         if src is not None:
             out[src] = obj
     if version != "us":
-        # PAL's build links its assembly; its C is the US units, with PAL's own definitions
-        # (src/<version>/) built in their shared file's unit (tools/version_units.py).
+        # PAL's C is PAL's unit of every shared file it links (tools/version_units.py), compiled
+        # here: the matching build's objects of PAL are renamed to PAL's addresses.
+        import concurrent.futures
         import version_src
         import version_units
-        shared = sorted({version_units.version_of(p)[1] for p in version_units.overrides(version).values()})
-        for i, src in enumerate(shared):
-            obj = Path(tmp) / ("%d.o" % i)
-            version_src.compile_unit(src, version, obj)
-            out[src] = obj
+        shared = version_units.linked_sources(version)
+        objs = [Path(tmp) / ("%d.o" % i) for i in range(len(shared))]
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+            list(ex.map(lambda so: version_src.compile_unit(so[0], version, so[1]), zip(shared, objs)))
+        out = dict(zip(shared, objs))
     return sorted(out.items())
 
 

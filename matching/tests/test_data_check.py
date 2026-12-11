@@ -133,8 +133,6 @@ class TableTests(unittest.TestCase):
             self.assertEqual(data_check.check_current(), 1)     # a row for a global C no longer defines
             data_check.write({})
             self.assertEqual(data_check.check_current(), 1)     # a global with no row
-            data_check.write({"D_00200010": ("00210010", 4, "match", "")})
-            self.assertEqual(data_check.check_current(), 1)     # a size that disagrees
 
     def test_check_wants_a_row_for_each_section_of_a_file_only_pal_links(self):
         only = [("D_eu_00284638", 0x284638, ".data", "src/eu/only/sdk/x.c")]

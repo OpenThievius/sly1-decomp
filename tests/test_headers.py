@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import headers  # noqa: E402
@@ -50,6 +51,26 @@ class ItemsTest(unittest.TestCase):
     def test_types_and_returns(self):
         self.assertEqual(headers.type_names("Bar* Defined(Foo* self, s32 n)", "Defined"), ["Bar", "Foo"])
         self.assertEqual(headers.returns("Bar* Defined(Foo* self, s32 n)"), "Bar*")
+
+
+class VersionOnlyPrototypeTest(unittest.TestCase):
+    def test_a_function_only_pal_has_is_declared_under_its_macro(self):
+        text = ('#include "common.h"\n'
+                "s32 func_00100010(s32 a) { return a; }\n"
+                "#ifdef VERSION_EU\n"
+                "void func_eu_00100020(Reader* reader)\n{\n}\n"
+                "#endif\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "unit.cpp"
+            src.write_text(text)
+            with mock.patch.object(headers, "sources", return_value=[src]):
+                defs, own, where = headers.definitions({})
+            self.assertEqual(defs, {src: [("func_00100010", "s32 func_00100010(s32 a)", False)]})
+            self.assertEqual(own, {src: {"eu": [("func_eu_00100020", "void func_eu_00100020(Reader* reader)", False)]}})
+            header = headers.header_text(headers.ROOT / "src" / "game" / "unit.cpp", defs[src], set(), set(),
+                                         [("eu", own[src]["eu"], {("struct", "Reader")}, set())])
+        self.assertIn("s32 func_00100010(s32 a);\n\n#ifdef VERSION_EU\nstruct Reader;\n"
+                      "void func_eu_00100020(Reader* reader);\n#endif\n", header)
 
 
 class CommittedHeadersTest(unittest.TestCase):

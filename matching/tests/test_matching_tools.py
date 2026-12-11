@@ -313,6 +313,151 @@ class VersionSourceTest(unittest.TestCase):
         self.assertEqual(r.place(0x262258, 4), 0x263564)
 
 
+class VersionInlineTest(unittest.TestCase):
+    """A shared file that writes a version's code under its macro: each version's view of it, what it
+    defines for the version alone, and the version's unit of it."""
+
+    SHARED = (
+        '#include "common.h"\n'
+        "#ifdef VERSION_EU\n"
+        "s32 func_00100010(void)\n"
+        "{\n"
+        "    return 2;\n"
+        "}\n"
+        "#else\n"
+        "s32 func_00100010(void)\n"
+        "{\n"
+        "    return 1;\n"
+        "}\n"
+        "#endif\n"
+        "\n"
+        "s32 func_00100020(s32 a)\n"
+        "{\n"
+        "#ifdef VERSION_EU\n"
+        "    a += 50;\n"
+        "#else\n"
+        "    a += 60;\n"
+        "#endif\n"
+        "#if 0\n"
+        "    a = 3;\n"
+        "#endif\n"
+        "    return a;\n"
+        "}\n"
+        "\n"
+        "#ifdef VERSION_EU\n"
+        "s32 D_eu_00200000[2] = {1, 2};\n"
+        "\n"
+        "void func_eu_00100100(void)\n"
+        "{\n"
+        "}\n"
+        "#endif\n"
+        "\n"
+        "s32 func_00100030(void) { return 3; }\n"
+    )
+
+    def test_each_version_sees_its_own_branch_at_the_same_offsets(self):
+        eu, us = version_units.active(self.SHARED, "eu"), version_units.active(self.SHARED, "us")
+        for seen in (eu, us):
+            self.assertEqual([len(l) for l in seen.split("\n")], [len(l) for l in self.SHARED.split("\n")])
+            self.assertNotIn("VERSION_EU", seen)
+            self.assertIn("#if 0\n    a = 3;\n#endif\n", seen)     # any other conditional stays whole
+        self.assertIn("return 2;", eu)
+        self.assertNotIn("return 1;", eu)
+        self.assertIn("a += 50;", eu)
+        self.assertNotIn("a += 60;", eu)
+        self.assertIn("return 1;", us)
+        self.assertNotIn("func_eu_00100100", us)
+        negated = "#if !defined(VERSION_EU)\nx\n#endif\n"
+        self.assertEqual(version_units.active(negated, "eu").split(), [])
+        self.assertEqual(version_units.active(negated, "us").split(), ["x"])
+
+    def test_a_version_conditional_tests_the_macro_alone(self):
+        for text in ("#if defined(VERSION_EU) && X\n#endif\n", "#ifdef VERSION_EU\n#elif X\n#endif\n",
+                     "#if X\n#elif defined(VERSION_EU)\n#endif\n", "#ifdef VERSION_EU\n", "#endif\n"):
+            with self.assertRaises(version_units.VersionSourceError):
+                version_units.active(text, "eu")
+
+    def test_a_conditional_in_a_comment_is_no_directive_and_one_is_written_on_one_line(self):
+        commented = "/* write\n#ifdef VERSION_EU\n   here */\nx\n"
+        self.assertEqual(version_units.active(commented, "eu"), commented)
+        with self.assertRaises(version_units.VersionSourceError):
+            version_units.active("#ifdef \\\nVERSION_EU\nx\n#endif\n", "eu")
+        other = "#if A && \\\n    B\nx\n#endif\n"
+        self.assertEqual(version_units.active(other, "eu"), other)
+
+    def test_a_method_or_constructor_written_for_the_version_is_its_own(self):
+        text = (
+            "#ifdef VERSION_EU\n"
+            "Reader::Reader(u16* text)\n{\n}\n"
+            "#endif\n"
+            "s32 Font::Width(s32 key)\n"
+            "{\n"
+            "#ifdef VERSION_EU\n"
+            "    return 2;\n"
+            "#else\n"
+            "    return 1;\n"
+            "#endif\n"
+            "}\n"
+            "s32 Font::Height(void) { return 0; }\n"
+        )
+        members = {"func_eu_00100100": ("Reader", "Reader"), "func_00100200": ("Font", "Width"),
+                   "func_00100300": ("Font", "Height")}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(version_units, "members", return_value=members):
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(text)
+            own = version_units.own_inline(shared, "eu")
+            self.assertEqual(version_units.definition_span(text, "func_eu_00100100", "eu")[0], text.index("Reader::"))
+            with self.assertRaises(version_units.VersionSourceError):
+                version_units.definition_span(text, "func_eu_00100100", "us")
+        self.assertEqual(sorted(own), ["func_00100200", "func_eu_00100100"])
+
+    def test_a_candidate_is_built_as_the_versions_unit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(self.SHARED)
+            candidate = self.SHARED.replace("return 3;", "return 33;")
+            self.assertEqual(version_units.candidate_text(candidate, shared, "us"), candidate)
+            with mock.patch.dict(version_units._LAYOUTS, {"eu": ({"func_00100010": 1, "func_00100020": 2,
+                                                                 "func_00100030": 3}, {})}):
+                unit = version_units.candidate_text(candidate, shared, "eu", ("func_00100030",))
+        self.assertEqual(unit, "#define VERSION_EU 1\n" + candidate)
+
+    def test_a_definition_is_found_where_the_version_compiles_it(self):
+        for key, value in (("eu", 2), ("us", 1)):
+            start, end = version_units.definition_span(self.SHARED, "func_00100010", key)
+            self.assertIn("return %d;" % value, self.SHARED[start:end])
+        self.assertEqual([m.group(1) for m in version_units.definitions(self.SHARED, "us")],
+                         ["func_00100010", "func_00100020", "func_00100030"])
+        self.assertEqual([m.group(1) for m in version_units.definitions(self.SHARED, "eu")],
+                         ["func_00100010", "func_00100020", "func_eu_00100100", "func_00100030"])
+
+    def test_what_the_file_writes_for_the_version_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(self.SHARED)
+            own = version_units.own_inline(shared, "eu")
+        self.assertEqual(sorted(own), ["D_eu_00200000", "func_00100010", "func_00100020", "func_eu_00100100"])
+
+    def test_the_unit_keeps_the_conditionals_and_puts_the_older_form_in_the_versions_code(self):
+        layouts = {"eu": ({"func_00100010": 0x100010, "func_eu_00100018": 0x100018, "func_00100020": 0x100030,
+                           "func_00100030": 0x100040, "func_eu_00100100": 0x100100},
+                          {"func_eu_00100018": "func_00100010", "func_eu_00100100": "func_00100020"})}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, layouts):
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(self.SHARED)
+            after, replaced = Path(tmp) / "func_eu_00100018.cpp", Path(tmp) / "func_00100030.cpp"
+            after.write_text("void func_eu_00100018(void)\n{\n}\n")
+            replaced.write_text("s32 func_00100030(void) { return 30; }\n")
+            text = version_units.unit_text(shared, {"func_eu_00100018": after, "func_00100030": replaced})
+        self.assertTrue(text.startswith("#define VERSION_EU 1\n" + self.SHARED[:self.SHARED.index("#else")]))
+        self.assertIn("#else\ns32 func_00100010(void)\n{\n    return 1;\n}\n#endif\n", text)
+        # the function only the version has goes after the version's definition of the one before it
+        self.assertLess(text.index("return 2;"), text.index("func_eu_00100018"))
+        self.assertLess(text.index("func_eu_00100018"), text.index("#else"))
+        self.assertIn("return 30;", text)
+        self.assertNotIn("return 3;", text)
+
+
 class BlockerTest(unittest.TestCase):
     def test_permanent_blockers_come_first(self):
         self.assertEqual(todo.blocker({"vu", "rodata", "jtbl"}), "vu")
@@ -916,7 +1061,7 @@ class PermuteTest(unittest.TestCase):
 
     def test_auto_stays_in_the_function(self):
         lines = ["void g(S* s)", "{", "    s->x = 1;", "    s->y = 2;", "}"] + self.LINES
-        within = permute.function_lines(lines, "f")
+        within = permute.function_lines(lines, "f", "us")
         self.assertEqual(within, (5, 16))
         self.assertEqual(permute.groups(lines, auto=True, within=within), [[7, 8, 9, 10, 11]])
 

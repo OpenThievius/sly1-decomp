@@ -8,8 +8,10 @@
 Each C++ file of src/game/ and src/sdk/ that defines functions gets include/functions/<file>.h:
 the prototype of every free function it defines, as the definition spells it, in the file's
 order, with the types it names forward-declared or, where a header of include/ defines them,
-that header included. A file that calls another file's functions includes that file's header
-instead of declaring them itself, so a signature is written once, where it is defined.
+that header included. A function only PAL has, which a file defines under VERSION_EU, has its
+prototype there too, under `#ifdef VERSION_EU`. A file that calls another file's functions
+includes that file's header instead of declaring them itself, so a signature is written once,
+where it is defined.
 
 `apply` (a one-time conversion of src/game/, kept for files that still declare their own)
 removes a file's own declaration of a function only where it agrees with the definition: the
@@ -18,7 +20,7 @@ reads the last full build), a single line, no default argument, one spelling in 
 declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
 the file then does not include that function's header, whose declaration would conflict; nor
 a header that forward-declares a name the file typedefs, nor its own header where PAL
-redefines some of its functions (src/eu/game/<file>/). The libraries keep their own
+redefines some of its functions (under VERSION_EU, or in src/eu/game/<file>/). The libraries keep their own
 declarations: Sony's compiler, which builds them, does not take the game's headers. The build
 must print the same MATCH after, and matching/tools/version_check.py the same counts.
 """
@@ -69,10 +71,14 @@ def strip_comments(s):
     return re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", s), flags=re.S)
 
 
-def items(path):
+def items(path, key=None):
     """[(kind 'def' or 'decl', name, signature text, first line, last line, linkage C)] of the
-    file-scope functions declared or defined in the first column."""
-    lines = path.read_text(errors="replace").split("\n")
+    file-scope functions declared or defined in the first column, as the version compiles the file
+    (US by default: code written for another version alone, under its macro, is not read;
+    tools/version_units.py)."""
+    import version_units
+    import versions
+    lines = version_units.view(path.read_text(errors="replace"), key or versions.primary()).split("\n")
     out = []
     c_block = 0
     i = 0
@@ -212,10 +218,16 @@ def local_typedefs(path):
     return out
 
 
+# A function only one version has: func_eu_001374E0.
+VERSION_ONLY = re.compile(r"^func_([a-z]+)_[0-9A-F]{8}$")
+
+
 def definitions(readable):
-    """{source: [(symbol, signature, linkage)]} for the free functions each file defines, and
-    {symbol: source}."""
-    defs, where = collections.OrderedDict(), {}
+    """{source: [(symbol, signature, linkage)]} for the free functions each file defines for US,
+    {source: {version: [rows]}} for the functions only another version has that a file defines for
+    it under its macro (VERSION_EU), and {symbol: source}."""
+    import version_units
+    defs, own, where = collections.OrderedDict(), {}, {}
     for src in sources():
         rows = []
         for kind, name, sig, _, _, linkage in items(src):
@@ -228,7 +240,16 @@ def definitions(readable):
             where[sym] = src
         if rows:
             defs[src] = rows
-    return defs, where
+        for key in version_units.built_keys():
+            mine = []
+            for kind, name, sig, _, _, linkage in items(src, key) if "VERSION_" in src.read_text() else ():
+                sym = readable.get(name, name if name.startswith("func_") else None)
+                if kind == "def" and sym and VERSION_ONLY.match(sym) and sym not in where:
+                    mine.append((sym, sig, linkage))
+                    where[sym] = src
+            if mine:
+                own.setdefault(src, {})[key] = mine
+    return defs, own, where
 
 
 def exportable(src, rows, inc):
@@ -260,7 +281,9 @@ def exportable(src, rows, inc):
     return ok, fwd, includes
 
 
-def header_text(src, rows, fwd, includes):
+def header_text(src, rows, fwd, includes, own=()):
+    """The header's text: the prototypes of `rows`, then, for each (key, rows, forward declarations,
+    includes) of `own`, the functions only that version has, under its macro."""
     rel = Path(src).relative_to(ROOT).as_posix()
     guard = "FUNCTIONS_%s_H" % re.sub(r"\W", "_", Path(src).stem).upper()
     lines = ["// SPDX-License-Identifier: CC0-1.0",
@@ -276,6 +299,12 @@ def header_text(src, rows, fwd, includes):
         lines.append("")
     for sym, sig, linkage in rows:
         lines.append(('extern "C" ' if linkage else "") + sig + ";")
+    for key, mine, mine_fwd, mine_includes in own:
+        lines += ["", "#ifdef VERSION_%s" % key.upper()]
+        lines += ['#include <%s>' % h for h in sorted(mine_includes - includes - {"common.h", "names.h"})]
+        lines += ["%s %s;" % (k, t) for k, t in sorted(mine_fwd - fwd, key=lambda kt: kt[1])]
+        lines += [('extern "C" ' if linkage else "") + sig + ";" for _sym, sig, linkage in mine]
+        lines.append("#endif")
     lines += ["", "#endif", ""]
     return "\n".join(lines)
 
@@ -283,14 +312,20 @@ def header_text(src, rows, fwd, includes):
 def generate():
     readable = names()
     inc = include_types()
-    defs, where = definitions(readable)
+    defs, own, where = definitions(readable)
     texts, exported = {}, {}
     generate.forward = {}
-    for src, rows in defs.items():
-        ok, fwd, includes = exportable(src, rows, inc)
-        if not ok:
+    for src in list(defs) + [s for s in own if s not in defs]:
+        ok, fwd, includes = exportable(src, defs.get(src, []), inc)
+        versions_own = []
+        for key, rows in sorted(own.get(src, {}).items()):
+            mine, mine_fwd, mine_includes = exportable(src, rows, inc)
+            if mine:
+                versions_own.append((key, mine, mine_fwd, mine_includes))
+                exported.update({sym: src for sym, _, _ in mine})
+        if not ok and not versions_own:
             continue
-        texts[header_of(src)] = header_text(src, ok, fwd, includes)
+        texts[header_of(src)] = header_text(src, ok, fwd, includes, versions_own)
         generate.forward[header_of(src)] = {n for _, n in fwd}
         for sym, _, _ in ok:
             exported[sym] = src
@@ -330,8 +365,9 @@ def returns(sig):
 def cmd_apply(args):
     sys.path.insert(0, str(ROOT / "matching" / "tools"))
     import params
+    import version_units
     texts, exported, readable = generate()
-    defs, _ = definitions(readable)
+    defs, _, _ = definitions(readable)
     defret = {sym: returns(sig) for rows in defs.values() for sym, sig, _ in rows}
     spell = params.spellings()
     # {symbol: definition params}; {(symbol, file): set of params spelled there}
@@ -357,7 +393,7 @@ def cmd_apply(args):
         drop = {}
         own_types = local_typedefs(src)
         blocked = set()
-        if (ROOT / "src" / "eu" / "game" / src.stem).is_dir():
+        if version_units.mine(src, "eu") or version_units.own_inline(src, "eu"):
             # PAL redefines some of this file's functions, at times with other parameters, in
             # the file's own unit (matching/docs/VERSIONS.md): its own header would add the US overloads.
             blocked.add(header_of(src))

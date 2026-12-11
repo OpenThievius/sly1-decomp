@@ -3,14 +3,12 @@
 
     python3 matching/tools/version_check.py [--check]
 
-Each file of src/ is compiled once, as the US build compiles it, and each
-function it defines is compared with PAL's at its counterpart
-(layout/eu/map.tsv), every address translated as matching/tools/check.py does. A
-function with a PAL definition of its own (src/eu/,
-tools/version_units.py) is checked as that definition builds in its shared
-file's unit, and noted `version-specific`. A function only PAL has is noted
-`only in PAL`: defined in a shared file's unit, or in a whole file only PAL
-links (src/eu/only/, matching/config/eu/files_only.tsv), built as its own unit.
+Each file of src/ is compiled once, as PAL's unit for it (tools/version_units.py), and each
+function it defines is compared with PAL's at its counterpart (layout/eu/map.tsv), every address
+translated as matching/tools/check.py does. A function written for PAL alone, under VERSION_EU in
+its shared file or in a PAL definition file of its own (src/eu/), is noted `version-specific`. A
+function only PAL has is noted `only in PAL`: defined in a shared file's unit, or in a whole file
+only PAL links (src/eu/only/, matching/config/eu/files_only.tsv), built as its own unit.
 The results go to matching/config/eu/c_status.tsv, one row per C function: `match`,
 `differs` (PAL's bytes are not what this C builds), `absent` (PAL has no
 counterpart) or `error` (the check could not place it). matching/tools/progress.py
@@ -50,11 +48,12 @@ def read_status():
 
 
 def defined_in_src():
-    """{function name: source file} for every function src/ defines or the compiler makes for it."""
+    """{function name: source file} for every function src/ defines for US or the compiler makes
+    for it."""
     import todo
     out = dict(todo.generated())
     for path in versions.sources():
-        for m in version_units.definitions(path.read_text()):
+        for m in version_units.definitions(path.read_text(), versions.primary()):
             out[m.group(1)] = path
     return out
 
@@ -69,9 +68,10 @@ def eu_names():
 
 
 def only_eu():
-    """{func_eu_XXXXXXXX: file} for the functions only PAL has that src/eu/ defines: in a
-    shared file's unit, or in a whole file only PAL links."""
-    own = {n: p for n, p in version_units.overrides("eu").items() if version_units.OWN_NAME.match(n)}
+    """{func_eu_XXXXXXXX: file} for the functions only PAL has that src/ defines: in a shared
+    file (under VERSION_EU, or in a PAL definition file of src/eu/ built in its unit), or in a
+    whole file only PAL links."""
+    own = {n: p for n, p in version_units.own_definitions("eu").items() if version_units.OWN_NAME.match(n)}
     own.update(version_src.only_definitions("eu"))
     return own
 
@@ -91,7 +91,7 @@ def run():
     for name, path in only_eu().items():
         # Functions only PAL has: no US name; their PAL name is their address name. Each is built
         # in its shared file's unit, or in a whole file only PAL links, as that file's own unit.
-        by_file.setdefault(path if version_units.only_of(path) else version_units.version_of(path)[1], []).append(name)
+        by_file.setdefault(path if version_units.only_of(path) else version_units.unit_of(path), []).append(name)
         names[name] = "func_" + name[len("func_eu_"):]
     for path, funcs in sorted(by_file.items()):
         with tempfile.TemporaryDirectory(prefix="sly1-vc-") as tmp:
@@ -135,7 +135,7 @@ def check_current():
                  for n, p in version_units.overrides("eu").items() if n not in defined and n not in version_units.data_overrides("eu")]
     problems += ["%s defines %s, which is not where PAL has a function of its own" % (p.relative_to(ROOT), n)
                  for n, p in only_eu().items()
-                 if not version_units.only_of(p) and version_units.version_of(p)[1] not in own_files.get(n, ())]
+                 if not version_units.only_of(p) and version_units.unit_of(p) not in own_files.get(n, ())]
     problems += version_src.only_problems("eu")
     for p in problems:
         print("stale: " + p)

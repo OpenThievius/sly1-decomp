@@ -367,7 +367,7 @@ class Unit:
             self.types = base.types
         else:
             try:
-                cs, ce = version_units.definition_span(text, func)
+                cs, ce = version_units.definition_span(text, func, versions.primary())
             except version_units.VersionSourceError as e:
                 raise ParseError(str(e))
             self.types = set(BUILTIN_TYPES)
@@ -3476,9 +3476,11 @@ class Scorer:
     def score(self, text, tag):
         """(score, code hash) or (None, None) when it does not compile."""
         import elf
+        import version_units
         src = self.work / ("%s%s" % (tag, self.suffix))
         obj = self.work / ("%s.o" % tag)
-        src.write_text(text)
+        # in another version, the candidate is built as that version's unit (VERSION_EU defined)
+        src.write_text(version_units.candidate_text(text, self.source, self.key, (self.func,)))
         try:
             asm_func.compile_file(src, obj, source=self.source)
             r = self.check.check_function(elf.Elf(obj.read_bytes()), self.func, self.key, self.resolver, self.image)

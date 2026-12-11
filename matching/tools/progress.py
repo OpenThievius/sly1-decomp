@@ -93,7 +93,7 @@ def exact_c(key):
     if key == "us":
         return done
     status = version_check.read_status()
-    done |= set(version_check.only_eu())    # functions only PAL has, defined in src/eu/
+    done |= set(version_check.only_eu())    # functions only PAL has that src/ defines
     return {eu for us, (eu, s, _) in status.items() if s == "match" and us in done}
 
 

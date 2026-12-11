@@ -295,7 +295,7 @@ def derive():
 
 
 def derive_only_eu():
-    """The rows for the functions only PAL has and src/eu/ does not define, under PAL's names."""
+    """The rows for the functions only PAL has and src/ does not define, under PAL's names."""
     import version_check
     import version_src
     done = {"func_" + n[len("func_eu_"):] for n in version_check.only_eu()}

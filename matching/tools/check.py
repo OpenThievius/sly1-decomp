@@ -16,11 +16,12 @@ padding.
 
 Prints EXACT, or DIFFER with both disassemblies side by side (--diff shows
 them for EXACT too). With --version eu the function is checked at its PAL
-counterpart (layout/eu/map.tsv), with every address translated to PAL's. A
-file of src/eu/ (tools/version_units.py) is checked in PAL, built in
-its shared file's unit; --unit SHARED.cpp does the same for a definition kept
-anywhere else (a worker's folder). A whole file only PAL links
-(src/eu/only/) is checked in PAL too, built as its own unit.
+counterpart (layout/eu/map.tsv), with every address translated to PAL's: a
+file of src/ is built as PAL's unit for it (tools/version_units.py: VERSION_EU
+defined, which selects what the file writes for PAL). A file of src/eu/ is
+checked in PAL, built in its shared file's unit; --unit SHARED.cpp does the
+same for a definition kept anywhere else (a worker's folder). A whole file
+only PAL links (src/eu/only/) is checked in PAL too, built as its own unit.
 
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
@@ -573,6 +574,9 @@ def main(argv=None):
     own = version_units.version_of(args.src)
     if args.unit:
         own = (args.version if args.version != "us" else "eu", Path(args.unit).resolve())
+    elif own is None and args.version != versions.primary() and \
+            Path(args.src).resolve() in {p.resolve() for p in versions.sources()}:
+        own = (args.version, Path(args.src).resolve())     # a shared file, in the version's unit
     # A file that still includes the function's assembly holds retail's bytes under its name:
     # the C would be scored against itself and read EXACT whatever it is.
     unit_src = Path(own[1]) if own else Path(args.src)
@@ -600,8 +604,15 @@ def main(argv=None):
                 asm_func.compile_file(version_src.only_unit(args.src, only), out,
                                 args.flags.split() if args.flags else None, source=Path(args.src).resolve())
             else:
-                asm_func.compile_file(args.src, out, args.flags.split() if args.flags else None,
-                                source=source_for(args.src, args.funcs[0]))
+                # A worker's copy or a near miss; in another version, built as that version's unit
+                # of the file that holds the function (VERSION_EU defined), as the build builds it.
+                source = source_for(args.src, args.funcs[0])
+                path = args.src
+                if args.version != versions.primary():
+                    path = Path(tmp) / ("candidate" + Path(args.src).suffix)
+                    path.write_text(version_units.candidate_text(Path(args.src).read_text(), source,
+                                                                 args.version, args.funcs))
+                asm_func.compile_file(path, out, args.flags.split() if args.flags else None, source=source)
         except cc.CompileError as e:
             print("ERROR: does not compile:\n%s" % e)
             return 2

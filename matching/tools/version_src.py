@@ -1,16 +1,20 @@
 # SPDX-License-Identifier: CC0-1.0
 """A version's own C: the functions whose bytes differ there from the shared C.
 
+    python3 matching/tools/version_src.py unit src/game/binocucom.cpp
     python3 matching/tools/version_src.py unit src/eu/game/00134000/func_001365A8.cpp
     python3 matching/tools/version_src.py list [--version eu]
 
-How a version's own definitions (src/<version>/) are built in the shared file's translation unit,
-and the whole files only it links (src/<version>/only/), is tools/version_units.py's: the build
-of the game composes the version's units from it too. This tool writes those units where the
-matching build compiles and checks them (matching/build/<version>/versions/), and lists what the
-version has of its own: its definitions, its globals, the whole files only it links
-(matching/config/<version>/files_only.tsv, with their sections' addresses in that version, as
-layout/us/files.tsv lists a US file), and the functions only it has that are not defined yet.
+How a version's units are built is tools/version_units.py's: each shared file of src/ with the
+version's macro defined, which selects the code the file writes for the version, and the version's
+own definition files of the older form (src/<version>/<file>/) in place of the shared ones; the
+whole files only it links (src/<version>/only/) are units of their own. The build of the game
+composes the version's units from it too. This tool writes those units where the matching build
+compiles and checks them (matching/build/<version>/versions/), and lists what the version has of
+its own: its definitions (written in the shared files or in files of their own), its globals, the
+whole files only it links (matching/config/<version>/files_only.tsv, with their sections' addresses
+in that version, as layout/us/files.tsv lists a US file), and the functions only it has that are
+not defined yet.
 """
 
 import argparse
@@ -186,6 +190,8 @@ def own_files(key):
 
 def unit(shared, key, trying=None, keep_data=False):
     """The translation unit the version builds for a shared file: written under build/<version>/versions/.
+    Returns its path and the names of the version's own definitions in it: its own files', and what
+    the shared file writes for it alone (version_units.own_inline).
 
     trying: {function: file}, definitions kept elsewhere (a worker's folder) that take their place too.
     keep_data: the unit that checks the version's data (matching/tools/data_check.py), which keeps the
@@ -200,7 +206,7 @@ def unit(shared, key, trying=None, keep_data=False):
     text = version_units.unit_text(shared, mine, key, keep_data)
     if not out.exists() or out.read_text() != text:
         out.write_text(text)
-    return out, sorted(mine)
+    return out, sorted(set(mine) | set(version_units.own_inline(shared, key)))
 
 
 def compile_unit(shared, key, obj, keep_data=False, whole=False):
@@ -215,9 +221,11 @@ def compile_unit(shared, key, obj, keep_data=False, whole=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("unit", help="write the unit a version builds for a definition's shared file, "
-                                    "or for a whole file only the version links")
+    p = sub.add_parser("unit", help="write the unit a version builds for a shared file (or for the shared "
+                                    "file of a definition of src/<version>/), or for a whole file only the "
+                                    "version links")
     p.add_argument("path")
+    p.add_argument("--version", default="eu", help="the version of a shared file's unit")
     p = sub.add_parser("list", help="the version's own definitions, the whole files only it links included")
     p.add_argument("--version", default="eu")
     p = sub.add_parser("data", help="the version's own globals, and the shared file each is defined in")
@@ -228,20 +236,22 @@ def main(argv=None):
     if args.cmd == "unit" and version_units.only_of(args.path):
         print(only_unit(args.path, version_units.only_of(args.path)).relative_to(ROOT))
     elif args.cmd == "unit":
-        key, shared = version_units.version_of(args.path)
-        out, mine = unit(shared, key)
+        own = version_units.version_of(args.path)
+        key = own[0] if own else args.version
+        out, mine = unit(version_units.unit_of(args.path), key)
         print("%s: %s" % (out.relative_to(ROOT), ", ".join(mine)))
     elif args.cmd == "list":
-        for name, path in {**version_units.overrides(args.version), **only_definitions(args.version)}.items():
+        for name, path in {**version_units.own_definitions(args.version), **only_definitions(args.version)}.items():
             print("%s\t%s" % (name, path.relative_to(ROOT)))
     elif args.cmd == "data":
-        for name, path in version_units.data_overrides(args.version).items():
-            print("%s\t%s" % (name, path.relative_to(ROOT)))
+        for name, path in version_units.own_definitions(args.version).items():
+            if version_units.DATA_NAME.match(name) or version_units.OWN_DATA.match(name):
+                print("%s\t%s" % (name, path.relative_to(ROOT)))
     else:
         import classify_asm
         import todo
         bodies = todo.bodies(args.version)
-        done = version_units.overrides(args.version)
+        done = version_units.own_definitions(args.version)
         assembly = classify_asm.read_table(paths.table(args.version, "original_asm.tsv"))
         for name, addr, size, shared in only_here(args.version):
             own = "func_%s_%08X" % (args.version, addr)
