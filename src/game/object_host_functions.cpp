@@ -1448,12 +1448,12 @@ ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValu
     return result;
 }
 
-// Script function: records the current game time as the camera's swing start time.
-ScriptValue RecordScriptCameraTimestamp(Camera* obj, s32 count, ScriptValue* args)
+// Script function: starts a camera shake (StartCameraShake).
+ScriptValue StartScriptCameraShake(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    RecordCameraTimestamp(obj);
+    StartCameraShake(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3429,7 +3429,7 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0x51; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PopScriptCameraStackValue; p->putter = 0; p++;
     p->type = ARG_WORD | 0x51; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PeekScriptCameraStackValue; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCameraControllerSettings; p->putter = 3; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RecordScriptCameraTimestamp; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptCameraShake; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RequestScriptPlainCameraSnap; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptSphereInCameraView; p->putter = 3; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = 720; p++;

@@ -758,7 +758,7 @@ void SendDiveLandingEvents(Player* self)
     if (!IsObjectAttached(self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION])) {
         return;
     }
-    RecordCameraTimestamp(g_camera);
+    StartCameraShake(g_camera);
     PushBackMemoryMark();
     // Mark the colliders near Sly, so that aim spots on them are left to the collider pass.
     GatherCollidersInSphere(self->world, self, g_diveLandingRadius, &self->worldPos, 0, 0, &count, &list);

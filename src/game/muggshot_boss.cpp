@@ -439,11 +439,11 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
     }
 }
 
-// A footfall of Muggshot's: starts the camera's view swing (RecordCameraTimestamp) and plays
+// A footfall of Muggshot's: starts a camera shake (StartCameraShake) and plays
 // MUGGSHOT_STEP_SOUND [inference: his heavy step shakes the view].
 static inline void PlayMuggshotFootfall()
 {
-    RecordCameraTimestamp(g_camera);
+    StartCameraShake(g_camera);
     StartSoundEffect(MUGGSHOT_STEP_SOUND, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 

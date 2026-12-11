@@ -2408,7 +2408,7 @@ vf5. Read from the `-da -fsched-verbose-6` dumps and the replay (w46-c, 2026-11-
   0x60 and 0x70, and corner's Scalar gets 0xB0 right after the product (its vector loads are
   expanded after the slot store, as an inline's by-value memory arguments are). Declared after
   corner's statement, the Scalar takes 0x60 and the row store stays (780 bytes).
-- **The weight at each use.** `Vu0::Scalar(swing)` in pos, dir, corner and tilt: cse1 merges
+- **The weight at each use.** `Vu0::Scalar(shake)` in pos, dir, corner and tilt: cse1 merges
   the four `qmtc2`, and each Scalar stores its slot. The `.sched` dump has four slot stores,
   two to 0x50 (insns 193 and 254, priorities 24 and 23) and two to 0xB0 (493 and 556, 6 and
   5): the repeat depends on the first (an output dependence), so the first outranks the other

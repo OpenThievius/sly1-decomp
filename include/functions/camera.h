@@ -85,7 +85,7 @@ void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
 void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
-void RecordCameraTimestamp(Camera* self);
+void StartCameraShake(Camera* self);
 s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance);
 
 #endif

@@ -112,7 +112,7 @@ struct Camera : BaseObject {
     f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength factor 1, the VU
                             //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
 
-    f32 swingStartTime;     // 0x218: the game time the view swing started
+    f32 shakeStartTime;     // 0x218: the game time the camera shake started (StartCameraShake)
     s32 areaMask;           // 0x21C: the mask looked up at the camera's position
     s32 snapQueued;         // 0x220: set to ask for a snap on the next update
     s32 snapping;           // 0x224: a snap is in progress this frame: springs jump to their goals

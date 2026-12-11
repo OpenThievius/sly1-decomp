@@ -82,9 +82,9 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #define CAMERA_TRACK_DAMPING -3.5f
 #define CAMERA_SLOW_TRACK_STIFFNESS 1.0f
 #define CAMERA_SLOW_TRACK_DAMPING -10.0f
-// ResetCamera: every area bit, and a swing start long enough ago that no swing is running.
+// ResetCamera: every area bit, and a shake start long enough ago that no shake is running.
 #define CAMERA_ALL_AREAS 0x0FFFFFFF
-#define CAMERA_NO_SWING_TIME -10.0f
+#define CAMERA_NO_SHAKE_TIME -10.0f
 #define CAMERA_MAX_OBJECTS 8
 // A camera object with this flag has the parts between it and the camera faded out.
 #define CAMERA_OBJECT_FADES_OBSTACLES (1ULL << 37)
@@ -149,7 +149,7 @@ void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
 void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
-void RecordCameraTimestamp(Camera* self);
+void StartCameraShake(Camera* self);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 
 // The defaults and tuning values of the camera.
@@ -162,13 +162,13 @@ f32 g_cameraDefaultFogStrength = 0.5f;
 // and ConstructCameraStaticColorAtStartup (layout/us/generated.tsv).
 ColorWord g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
-f32 g_cameraSwingDuration = 0.5f;
-f32 g_cameraSwingRate = 50.0f;
-f32 g_cameraSwingFalloffCurve[4] = { 1.0f, -2.0f, 1.0f, 0.0f };
-s32 g_cameraSwingOffset[4] = {0};
-f32 g_cameraSwingTurn[4] = { 0.05f, 0.0f, 0.0f, 0.0f };
-s32 g_cameraSwingCornerShift[4] = {0};
-s32 g_cameraSwingTiltShift[4] = {0};
+f32 g_cameraShakeDuration = 0.5f;
+f32 g_cameraShakeAngularFrequency = 50.0f;
+f32 g_cameraShakeFalloffCurve[4] = { 1.0f, -2.0f, 1.0f, 0.0f };
+s32 g_cameraShakeOffset[4] = {0};
+f32 g_cameraShakeRotation[4] = { 0.05f, 0.0f, 0.0f, 0.0f };
+s32 g_cameraShakeProjectionScale[4] = {0};
+s32 g_cameraShakeProjectionShift[4] = {0};
 f32 g_cameraAimSpringStiffness = 15.0f;
 f32 g_cameraAimSpringDamping = -8.0f;
 f32 g_freePointRingSamples[9] = { 1.0f, 5.0f, 10.0f, 12.0f, 15.0f, 12.0f, 10.0f, 5.0f, 1.0f };
@@ -448,7 +448,7 @@ void SetCameraDistanceScale(Camera* self, f32 value)
 
 // Resets the camera: with placeAtStart set, puts it at its reset position looking at the reset
 // target; empties the controller stack, pushes the base controller, requests a snap, opens every
-// area and stops any swing.
+// area and stops any shake.
 void ResetCamera(Camera* self, s32 placeAtStart)
 {
     if (placeAtStart != 0) {
@@ -459,7 +459,7 @@ void ResetCamera(Camera* self, s32 placeAtStart)
     PushCameraController(self, 0, &self->baseController, 0, 0);
     RequestCameraSnap(self, 0);
     self->areaMask = CAMERA_ALL_AREAS;
-    self->swingStartTime = CAMERA_NO_SWING_TIME;
+    self->shakeStartTime = CAMERA_NO_SHAKE_TIME;
 }
 
 // Empties the camera's object list.
@@ -730,31 +730,34 @@ void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeigh
 }
 
 // Rebuilds the camera's view-projection matrix, its inverse and its frustum side planes from its
-// position and orientation. For g_cameraSwingDuration seconds after self->swingStartTime the view
-// swings by a sine of the time since then, scaled by a curve of that time.
+// position and orientation. For g_cameraShakeDuration seconds after self->shakeStartTime (the
+// camera shake, StartCameraShake) the view shakes by a sine of the time since then, scaled by a
+// curve of that time: with retail's data a roll about the view direction of up to 0.05 radian at
+// about 8 Hz, falling off as (1 - t)^2 over half a second. The shake is drawn only; the camera's
+// own position and rotation stay as they are.
 void UpdateCameraMatrices(Camera* self)
 {
     Vec4 pos;
     Vec4 dir;
     Mat3 rotation;
-    f32 elapsed = g_gameTime - self->swingStartTime;
-    if (g_cameraSwingDuration < elapsed) {
+    f32 elapsed = g_gameTime - self->shakeStartTime;
+    if (g_cameraShakeDuration < elapsed) {
         BuildViewProjectionMatrix(&self->position.x, &self->rotation.x, &self->projection, (Quad16*)&self->viewProjection);
     } else {
-        // Swinging: offset the position, turn the view and skew the projection by the swing.
-        f32 progress = elapsed / g_cameraSwingDuration;
-        f32 amount = g_unitRange.Limit(g_cameraSwingFalloffCurve[0] + progress * (g_cameraSwingFalloffCurve[1] + progress * g_cameraSwingFalloffCurve[2]));
-        f32 swing = Sine(elapsed * g_cameraSwingRate) * amount;
-        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
-        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(swing));
-        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTurn), Vu0::Scalar(swing));
+        // Shaking: offset the position, turn the view and skew the projection by the shake.
+        f32 progress = elapsed / g_cameraShakeDuration;
+        f32 amount = g_unitRange.Limit(g_cameraShakeFalloffCurve[0] + progress * (g_cameraShakeFalloffCurve[1] + progress * g_cameraShakeFalloffCurve[2]));
+        f32 shake = Sine(elapsed * g_cameraShakeAngularFrequency) * amount;
+        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(*(Vec4*)g_cameraShakeOffset));
+        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(shake));
+        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraShakeRotation), Vu0::Scalar(shake));
         BuildRotationFromVector(&dir, &rotation);
         MulRotationRowsX(&rotation, self->rotationMatrix, rotation);
         Vec4 corner;
         Vec4 tilt;
         Mat4 proj;
-        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraSwingCornerShift), Vu0::Scalar(swing));
-        Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTiltShift), Vu0::Scalar(swing));
+        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraShakeProjectionScale), Vu0::Scalar(shake));
+        Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraShakeProjectionShift), Vu0::Scalar(shake));
         BuildProjectionMatrix(&proj, corner.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
         BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
     }
@@ -1417,8 +1420,8 @@ void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceF
     self->targetController.sizeOverride = sizeOverride;
 }
 
-// Stores the current game time as the camera's swing start time.
-void RecordCameraTimestamp(Camera* self) { self->swingStartTime = g_gameTime; }
+// Starts a camera shake (UpdateCameraMatrices): stores the current game time as its start.
+void StartCameraShake(Camera* self) { self->shakeStartTime = g_gameTime; }
 
 // The VU0 MAC flags' sign bits for x, y, z and w: all four plane distances less the radius are
 // negative, the sphere is inside every side plane.

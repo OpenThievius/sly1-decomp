@@ -162,7 +162,7 @@ ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args
 ScriptValue PopScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue PeekScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValue* args);
-ScriptValue RecordScriptCameraTimestamp(Camera* obj, s32 count, ScriptValue* args);
+ScriptValue StartScriptCameraShake(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue PushScriptObjectCameraController(LookupObject* obj, s32 count, ScriptValue* args);

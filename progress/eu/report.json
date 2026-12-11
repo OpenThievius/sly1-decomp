@@ -1095,7 +1095,7 @@
      "address": "18704",
      "metadata": {
       "virtual_address": "1067480",
-      "demangled_name": "RecordScriptCameraTimestamp"
+      "demangled_name": "StartScriptCameraShake"
      }
     },
     {
@@ -13716,7 +13716,7 @@
      "address": "12008",
      "metadata": {
       "virtual_address": "1336104",
-      "demangled_name": "RecordCameraTimestamp"
+      "demangled_name": "StartCameraShake"
      }
     },
     {

@@ -97,7 +97,7 @@ func_00104710	PushScriptCameraStackValue	builtin: one argument forwarded to Push
 func_001047C0	PopScriptCameraStackValue	builtin without arguments: PopCameraStackValue returned as a script int
 func_00104860	PeekScriptCameraStackValue	builtin without arguments: PeekCameraStackValue returned as a script int
 func_00104900	SetScriptCameraControllerSettings	builtin: an int and two floats forwarded to func_00146018, which stores them at +0x50, +0x54 and +0x58 of the target controller at +0x460 (the numbers InitTargetCameraController sets to 0.5 and -1), empty result
-func_001049D8	RecordScriptCameraTimestamp	builtin without arguments: calls RecordCameraTimestamp on the camera, empty result
+func_001049D8	StartScriptCameraShake	builtin without arguments: calls StartCameraShake on the camera, empty result
 func_00104A78	RequestScriptPlainCameraSnap	builtin without arguments: calls RequestPlainCameraSnap on the camera, empty result
 func_00104B18	TestScriptSphereInCameraView	builtin: a vector and two floats to IsSphereInCameraView, returned as a script bool
 func_00104C00	PushScriptObjectCameraController	builtin wrapper: unpacks no arguments and calls func_001F4ED0 (PushObjectCameraController) on its object, returning the empty result tag 0x22
