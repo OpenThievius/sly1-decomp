@@ -62,45 +62,55 @@ extern const ScreenElementMethods g_timerCaptionMethods;
 void InitScreenElement();
 
 // Data defined by this file.
+// The elements' vertical margin (ElementPlace::dy): how far an element sits from the screen's top
+// or bottom edge, or from the edge of the element it is anchored to (PAL's screen is 468.6 units
+// high to US's 492.8); and the cycling glyph's from the screen's bottom edge.
+#ifdef VERSION_EU
+#define ELEMENT_MARGIN_Y 14.0f
+#define CYCLING_GLYPH_MARGIN_Y 7.0f
+#else
+#define ELEMENT_MARGIN_Y 20.0f
+#define CYCLING_GLYPH_MARGIN_Y 20.0f
+#endif
 ElementPlaceTable g_elementPlaces = {
     {
         { 0.0f, 0.0f, -1, -1, -1 },
         { 0.0f, 0.0f, -1, -1, -1 },
         { 0.0f, 0.0f, -1, -1, -1 },
-        { 0.0f, 20.0f, 2, -1, -1 },
-        { -18.0f, 20.0f, 1, -1, -1 },
-        { -18.0f, 20.0f, 1, 4, 2 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { -18.0f, 20.0f, 1, 5, 2 },
-        { -18.0f, 20.0f, 1, -1, -1 },
-        { 18.0f, 20.0f, 2, 6, 2 },
-        { 0.0f, 20.0f, 2, 3, 2 },
-        { -18.0f, 20.0f, 2, 5, 2 },
-        { -18.0f, 20.0f, 2, 5, 2 },
-        { 18.0f, 20.0f, 2, 6, 2 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { 18.0f, -20.0f, 0, -1, -1 },
-        { 18.0f, -20.0f, 0, 16, 3 },
-        { 18.0f, -20.0f, -1, -1, -1 },
-        { -18.0f, -20.0f, 1, -1, -1 },
-        { -18.0f, -20.0f, 1, 19, 3 },
-        { 18.0f, -20.0f, 0, 18, 3 },
-        { 18.0f, -20.0f, -1, -1, -1 },
-        { 0.0f, -40.0f, -1, -1, -1 },
+        { 0.0f, ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { -18.0f, ELEMENT_MARGIN_Y, 1, -1, -1 },
+        { -18.0f, ELEMENT_MARGIN_Y, 1, 4, 2 },
+        { 18.0f, ELEMENT_MARGIN_Y, 0, -1, -1 },
+        { -18.0f, ELEMENT_MARGIN_Y, 1, 5, 2 },
+        { -18.0f, ELEMENT_MARGIN_Y, 1, -1, -1 },
+        { 18.0f, ELEMENT_MARGIN_Y, 2, 6, 2 },
+        { 0.0f, ELEMENT_MARGIN_Y, 2, 3, 2 },
+        { -18.0f, ELEMENT_MARGIN_Y, 2, 5, 2 },
+        { -18.0f, ELEMENT_MARGIN_Y, 2, 5, 2 },
+        { 18.0f, ELEMENT_MARGIN_Y, 2, 6, 2 },
+        { 18.0f, ELEMENT_MARGIN_Y, 0, -1, -1 },
+        { 18.0f, ELEMENT_MARGIN_Y, 0, -1, -1 },
+        { 18.0f, -ELEMENT_MARGIN_Y, 0, -1, -1 },
+        { 18.0f, -ELEMENT_MARGIN_Y, 0, 16, 3 },
+        { 18.0f, -ELEMENT_MARGIN_Y, -1, -1, -1 },
+        { -18.0f, -ELEMENT_MARGIN_Y, 1, -1, -1 },
+        { -18.0f, -ELEMENT_MARGIN_Y, 1, 19, 3 },
+        { 18.0f, -ELEMENT_MARGIN_Y, 0, 18, 3 },
+        { 18.0f, -ELEMENT_MARGIN_Y, -1, -1, -1 },
+        { 0.0f, -2 * ELEMENT_MARGIN_Y, -1, -1, -1 },
         { 0.0f, 0.0f, -1, -1, -1 },
         { 0.0f, 0.0f, -1, -1, -1 },
-        { 1.0f, -20.0f, 0, -1, -1 },
-        { -1.0f, -20.0f, 1, -1, -1 },
-        { -18.0f, 20.0f, 2, -1, -1 },
-        { 18.0f, 20.0f, 2, -1, -1 },
-        { 18.0f, 20.0f, 2, -1, -1 },
-        { -18.0f, -20.0f, 3, -1, -1 },
-        { 18.0f, 20.0f, -1, -1, -1 },
-        { 18.0f, -20.0f, 2, -1, -1 },
-        { 18.0f, -20.0f, 2, -1, -1 },
-        { 18.0f, -20.0f, 3, -1, -1 },
-        { 0.0f, -20.0f, 3, -1, -1 },
+        { 1.0f, -ELEMENT_MARGIN_Y, 0, -1, -1 },
+        { -1.0f, -ELEMENT_MARGIN_Y, 1, -1, -1 },
+        { -18.0f, ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { 18.0f, ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { 18.0f, ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { -18.0f, -ELEMENT_MARGIN_Y, 3, -1, -1 },
+        { 18.0f, ELEMENT_MARGIN_Y, -1, -1, -1 },
+        { 18.0f, -ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { 18.0f, -ELEMENT_MARGIN_Y, 2, -1, -1 },
+        { 18.0f, -CYCLING_GLYPH_MARGIN_Y, 3, -1, -1 },
+        { 0.0f, -ELEMENT_MARGIN_Y, 3, -1, -1 },
     },
     0,
 };

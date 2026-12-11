@@ -2837,9 +2837,9 @@ func_001A9F78	func_001AACC0	match
 func_001A9FD0	func_001AAD18	match	
 func_001AA060	func_001AADA8	match	
 func_001AA0C0	func_001AAE08	match	
-func_001AA110	func_001AAE58	match	version-specific
-func_001AA178	func_001AAEC0	match	version-specific
-func_001AA1F0	func_001AAF38	match	version-specific
+func_001AA110	func_001AAE58	match	
+func_001AA178	func_001AAEC0	match	
+func_001AA1F0	func_001AAF38	match	
 func_001AA268	func_001AAFB0	match	version-specific
 func_001AA298	func_001AAFE0	match	version-specific
 func_001AA4F0	-	absent	
