@@ -1328,11 +1328,11 @@ func_0014A8F8	func_0014ABE8	match
 func_0014AA90	func_0014AD80	match	
 func_0014AA98	func_0014AD88	match	
 func_0014AAA0	func_0014AD90	match	
-func_0014ABD0	func_0014AEC0	match	version-specific
+func_0014ABD0	func_0014AEC0	match	
 func_0014AC48	func_0014AF38	match	version-specific
-func_0014AD00	func_0014AFD8	match	version-specific
-func_0014AD70	func_0014B048	match	version-specific
-func_0014ADE0	func_0014B0B8	match	version-specific
+func_0014AD00	func_0014AFD8	match	
+func_0014AD70	func_0014B048	match	
+func_0014ADE0	func_0014B0B8	match	
 func_0014AEA0	func_0014B178	match	version-specific
 func_0014AF10	func_0014B1E8	match	
 func_0014AF38	func_0014B210	match	version-specific

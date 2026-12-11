@@ -30,11 +30,22 @@
 #include "mul_rotation.h"
 #include "pad_record.h"
 #include "ramp_profile.h"
+#ifdef VERSION_EU
+// The PAL-only text lookup (world.cpp's PAL definition), declared here until that file declares it
+// in its header.
+const char* GetTextTableEntry(s32 i);
+#endif
 
 extern f32 g_timeScale;
 
 // The number of items a column owns (StackedCaptionGroup::items).
 #define ITEM_COLUMN_ITEM_COUNT 4
+// The shortest hold an item is shown for: one frame (PAL's display runs at 50 Hz).
+#ifdef VERSION_EU
+#define ITEM_COLUMN_MIN_HOLD (1.0f / 50.0f)
+#else
+#define ITEM_COLUMN_MIN_HOLD (1.0f / 60.0f)
+#endif
 
 // Initializer of the item column: the stacked-captions screen element, owning four button-hint
 // items (method table g_buttonHintElementMethods), each initialized in turn.
@@ -51,8 +62,8 @@ void InitItemColumn(StackedCaptionGroup* self)
     }
 }
 
-// Sets the column up: its text, then each of its four items (font scale 0.8, one second to slide
-// in and out, no hold time).
+// Sets the column up: its text, then each of its four items (font scale 0.8, PAL's element scale
+// 0.5, one second to slide in and out, no hold time).
 void SetupItemColumn(StackedCaptionGroup* self)
 {
     ButtonHintElement* item;
@@ -63,8 +74,12 @@ void SetupItemColumn(StackedCaptionGroup* self)
     for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt->setUp(item);
         item->frame = 0;
+#ifdef VERSION_EU
+        SetScreenElementScale(item, 0.5f);
+#else
         item->font->sx = 0.8f;
         item->font->sy = 0.8f;
+#endif
         SetScreenElementSlideInTime(item, 1.0f);
         SetScreenElementSlideOutTime(item, 1.0f);
         SetScreenElementHoldTime(item, 0.0f);
@@ -116,13 +131,17 @@ void DrawItemColumn(StackedCaptionGroup* self)
 }
 
 // Sets the column to show itemCount items, with the place offset (x, y), resizes it to itemCount
-// lines of the font's height and shows it.
+// lines of the font's height (in PAL the first item's font) and shows it.
 void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
 {
     self->place->dx = x;
     self->place->dy = y;
     self->count = itemCount;
+#ifdef VERSION_EU
+    Font* font = self->items[0].font;
+#else
     Font* font = self->font;
+#endif
     SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)itemCount);
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
 }
@@ -133,30 +152,38 @@ void ClearItemColumn(StackedCaptionGroup* self)
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
 }
 
-// Sets the text of item index in a column of screen items (underscores become spaces), resizes the
-// column to the widest item and a line's height times the number of items and, with a hold time,
-// shows the item for that time less its own slide-in and slide-out time (at least one frame, 1/60
-// s).
+// Sets the text of item index in a column of screen items (underscores become spaces; in PAL the
+// text is a text id, looked up), resizes the column to the widest item and a line's height times
+// the number of items and, with a hold time, shows the item for that time less its own slide-in
+// and slide-out time (at least one frame, ITEM_COLUMN_MIN_HOLD).
 void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 hold)
 {
     ButtonHintElement* item = &self->items[index];
+#ifdef VERSION_EU
+    item->vt->setText(item, GetTextTableEntry((s32)text));
+#else
     for (char* cursor = text; *cursor != 0; cursor++) {
         if (*cursor == '_') {
             *cursor = ' ';
         }
     }
     item->vt->setText(item, text);
+#endif
     f32 width = 0.0f;
     for (s32 i = 0; i < self->count; i++) {
         width = self->items[i].w >? width;
     }
+#ifdef VERSION_EU
+    Font* font = self->items[0].font;
+#else
     Font* font = self->font;
+#endif
     SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->count);
     if (hold != 0.0f) {
         item = &self->items[index];
         hold -= item->vt->slideInTime(item) + item->vt->slideOutTime(item);
         if (hold <= 0.0f) {
-            hold = 1.0f / 60.0f;
+            hold = ITEM_COLUMN_MIN_HOLD;
         }
         SetScreenElementHoldTime(item, hold);
         item->vt->show(item);
