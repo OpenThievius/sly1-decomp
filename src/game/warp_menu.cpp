@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EE900 to 0x1F2758 (its .rodata from 0x24E7D0, its .data from 0x275E10): the
-// value-list object, the attached set, the patrol stops and their groups, the screen fade, and the
-// warp page (class 0x67) and the warp menu, with the static initializer that builds the menu's text
-// style and circle scales. Its end is an edge retail proves: its own _GLOBAL_$I$
+// The file from 0x1EEC60 to 0x1F2758 (its .rodata from 0x24E7D0, its .data from 0x275E10): the
+// attached set, the patrol stops and their groups, the screen fade, and the warp page (class 0x67)
+// and the warp menu, with the static initializer that builds the menu's text style and circle
+// scales. Its end is an edge retail proves: its own _GLOBAL_$I$
 // (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor list g_constructorList). Its
 // .data ends with a build stamp no code reads; the C library's state record after it is
 // src/sdk/library_state.c's (that file says why). Its start is a choice: it is what is left of the
@@ -19,7 +19,6 @@
 #include "object_link.h"
 #include "game_clock.h"
 #include "pad_record.h"
-#include "value_list_object.h"
 #include "patrol_stop.h"
 #include "attached_set.h"
 #include "screen_fade.h"
@@ -34,7 +33,6 @@
 #include "object_finder.h"
 #include "layout_builder.h"
 #include "font_frame.h"
-#include "plane_node.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -47,12 +45,10 @@
 #include "functions/screen_element_set.h"
 #include "functions/on_off_object.h"
 #include "functions/pad_input.h"
-#include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/zone_collider.h"
 #include "functions/font.h"
-#include "functions/buffered_stream.h"
 #include "functions/game_progress.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
@@ -302,123 +298,6 @@ s32 g_pendingWarpEntryAtEnd = 0;
 char D_00276658[8] = "jojo";
 char D_00276660[16] = "08/24/02 22:06";
 char D_00276670[12] = "0824.2206";
-
-// Slot 4 of the value-list object: base init and registers itself as the world's value list.
-void InitValueListObject(ValueListObject* self)
-{
-    InitObject(self);
-    self->world->valueListObject = self;
-}
-
-// Slot 10 of the value-list object: reads the tree of nodes, a 16-bit count and that many 32-bit
-// values, then the property records.
-void LoadValueList(ValueListObject* self, BufferedStream* stream)
-{
-    ReadLinkedItemArray(stream, &self->itemCount, (LinkedItem**)&self->items);
-    s32 n = ReadBufferedU16(stream);
-    self->valueCount = n;
-    self->values = (s32*)AllocateFrontMemory(n * sizeof(s32));
-    for (s32 i = 0; i < self->valueCount; i++) {
-        self->values[i] = ReadBufferedU32(stream);
-    }
-    ReadPropertyRecords(self, stream);
-}
-
-// Turns a leaf mask into the full mask: ANDs the table value of every set bit together and ORs the
-// result with the mask (0 for an empty mask).
-s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits)
-{
-    s32 acc;
-    bits &= 0x7FFFFFFF;
-    if (bits == 0) return 0;
-    acc = -1;
-    for (s32 i = 0; i < self->valueCount; i++) {
-        if ((bits >> i) & 1) acc &= self->values[i];
-    }
-    return acc | bits;
-}
-
-// The mask of the leaves within radius of point under node: the walk follows the near side,
-// descends into the far side too where the sphere straddles the plane, and ORs each leaf's mask
-// (ExpandMaskThroughTable) into *out.
-void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out)
-{
-    // A leaf: its mask is the answer.
-    if (node < 0) {
-        *out = ExpandMaskThroughTable(self, node);
-    } else {
-        // Follow the side of each plane the sphere is on; where it straddles a plane, the far
-        // side's leaves are taken too, down to the near side's leaf.
-        f32 near = -radius;
-        sptr next;
-        do {
-            PlaneNode* n = (PlaneNode*)node;
-            f32 d = Vu0::ToFloat(Vu0::Dot(Vu0::Q(point), Vu0::Q(n->normal))) - n->offset;
-            if (d < near) {
-                next = n->below;
-            } else if (radius < d) {
-                next = n->above;
-            } else {
-                next = n->above;
-                if ((u32)next & 0x80000000) {
-                    *out |= ExpandMaskThroughTable(self, next);
-                } else {
-                    QueryValueTreeMask(self, next, point, radius, out);
-                }
-                next = n->below;
-            }
-            node = next;
-        } while (!((u32)next & 0x80000000));
-        *out |= ExpandMaskThroughTable(self, next);
-    }
-}
-
-// Looks up the mask for a point and radius in the world's value tree into *out; 0x0FFFFFFF when
-// there is no list or tree.
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out)
-{
-    if (self != 0 && self->items != 0) {
-        u128 point = *vec;
-        *out = 0;
-        QueryValueTreeMask(self, (sptr)self->items, point, radius, out);
-    } else {
-        *out = 0x0FFFFFFF;
-    }
-}
-
-// Finds the value tree's leaf that holds a point and stores its mask in *out; 0x0FFFFFFF when
-// there is no list or tree.
-void LookupValueTreeLeaf(ValueListObject* self, Vec4* point, s32* out)
-{
-    s32 mask;
-    sptr node;
-    PlaneNode* n;
-    if (self == 0 || (n = (PlaneNode*)(node = (sptr)self->items)) == 0) {
-        mask = 0x0FFFFFFF;
-    } else if ((u32)node & 0x80000000) {
-        mask = node & 0x7FFFFFFF;
-    } else {
-        u128 p = Vu0::Q(*point);
-        for (;;) {
-            if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
-                node = n->below;
-                if ((u32)node & 0x80000000) {
-                    mask = node & 0x7FFFFFFF;
-                    break;
-                }
-                n = (PlaneNode*)node;
-            } else {
-                sptr child = n->above;
-                if ((u32)child & 0x80000000) {
-                    mask = child & 0x7FFFFFFF;
-                    break;
-                }
-                n = (PlaneNode*)child;
-            }
-        }
-    }
-    *out = mask;
-}
 
 // Slot 0 of the attached set: runs InitCollider, sets a flag bit, unit drag and push factors and
 // anchors 3, 0, 3, 0, and sets up the tracked nodes.

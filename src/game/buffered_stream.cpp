@@ -76,7 +76,7 @@ typedef char check_SectorStreamState[sizeof(SectorStreamState) == 0x5C ? 1 : -1]
 // A stream that reads a file, as RefillBufferedStreamFromFile reads it.
 struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
 
-// A plane of a tree read from the stream (the value list's, PlaneNode in warp_menu.cpp): its
+// A plane of a tree read from the stream (the value list's, PlaneNode in value_list_object.cpp): its
 // normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).
 struct LinkedItem {
     u8 pad0[0x10];

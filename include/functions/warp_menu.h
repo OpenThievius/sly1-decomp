@@ -5,10 +5,8 @@
 #define FUNCTIONS_WARP_MENU_H
 
 #include "common.h"
-#include <vu0.h>
 
 struct AttachedSet;
-struct BufferedStream;
 struct Camera;
 struct ColliderAttachment;
 struct FadeRequest;
@@ -20,17 +18,10 @@ struct PatrolStop;
 struct PatrolStopGroup;
 struct ScreenFade;
 struct TurningCollider;
-struct ValueListObject;
 struct Vec4;
 struct WarpPage;
 struct World;
 
-void InitValueListObject(ValueListObject* self);
-void LoadValueList(ValueListObject* self, BufferedStream* stream);
-s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits);
-void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out);
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out);
-void LookupValueTreeLeaf(ValueListObject* self, Vec4* point, s32* out);
 void InitAttachedSet(AttachedSet* self);
 void StartAttachedSet(AttachedSet* self);
 void GetAttachedSetPointMotion(AttachedSet* self, Vec4* in, Vec4* outA, Vec4* outB);

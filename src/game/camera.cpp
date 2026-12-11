@@ -27,7 +27,7 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/vif_writer.h"
-#include "functions/warp_menu.h"
+#include "functions/value_list_object.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
 #include "functions/heap.h"
