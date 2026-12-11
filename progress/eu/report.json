@@ -41215,7 +41215,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1969384",
-      "demangled_name": "InitCommentaryPromptElement"
+      "demangled_name": "InitSprintCaption"
      }
     },
     {
@@ -41225,7 +41225,7 @@
      "address": "512",
      "metadata": {
       "virtual_address": "1969840",
-      "demangled_name": "UpdateBestTimeState"
+      "demangled_name": "UpdateSprintCaption"
      }
     },
     {
@@ -41235,7 +41235,7 @@
      "address": "1040",
      "metadata": {
       "virtual_address": "1970368",
-      "demangled_name": "SetBestTimeState"
+      "demangled_name": "SetSprintCaptionState"
      }
     },
     {
@@ -41245,7 +41245,7 @@
      "address": "2008",
      "metadata": {
       "virtual_address": "1971336",
-      "demangled_name": "DrawFramedText"
+      "demangled_name": "DrawSprintCaption"
      }
     },
     {
@@ -41264,7 +41264,7 @@
      "address": "2464",
      "metadata": {
       "virtual_address": "1971792",
-      "demangled_name": "FinishBestTimeRun"
+      "demangled_name": "FinishSprint"
      }
     },
     {
@@ -41274,7 +41274,7 @@
      "address": "2496",
      "metadata": {
       "virtual_address": "1971824",
-      "demangled_name": "ConstructBestTimeTextStyle"
+      "demangled_name": "ConstructSprintCaptionStyle"
      }
     },
     {
@@ -41293,7 +41293,7 @@
      "address": "2640",
      "metadata": {
       "virtual_address": "1971968",
-      "demangled_name": "ConstructBestTimeTextStyleAtStartup"
+      "demangled_name": "ConstructSprintCaptionStyleAtStartup"
      }
     }
    ],

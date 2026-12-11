@@ -340,7 +340,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(g_timerCaption.state < 2 && g_timerCaption.pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
+    if (!(g_sprintCaption.state < 2 && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
@@ -813,14 +813,14 @@ void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 }
 
 // Triggers a step sequence (scripts, gatherers, zones and touched objects call it): not during a
-// Master Thief Sprint (the sprint caption's state 2 or more, or its press), while a voice is
+// Master Thief Sprint (the sprint caption's state 2 or more, or its commentary prompt), while a voice is
 // locked, while the screen fades out or while it shows its text already. A sequence not played yet
 // starts waiting; one played before is offered as a replay (the replay prompt), except that a
 // cutscene whose own played flag is set keeps its state and so never plays again; one of the
 // extra played flags set offers the replay too.
 void TriggerStepSequence(StepSequence* self)
 {
-    if (g_timerCaption.state >= 2 || g_timerCaption.pressed != 0)
+    if (g_sprintCaption.state >= 2 || g_sprintCaption.commentaryPrompt != 0)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;

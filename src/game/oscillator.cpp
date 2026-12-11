@@ -1164,14 +1164,14 @@ void StartLevelExitFinish(LevelExit* self)
 {
     BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
     s32 fadeByEvent = 0;
-    if (g_timerCaption.state == SPRINT_CAPTION_STATE_RUNNING
+    if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
-        FinishBestTimeRun(&g_timerCaption);
+        FinishSprint(&g_sprintCaption);
         SetLevelExitState(self, LEVEL_EXIT_STATE_FINISHED);
     } else {
-        if (g_timerCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
-            SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
+        if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
+            SetSprintCaptionState(&g_sprintCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
         }
         // An exit that leaves the level at once.
         if (self->exitsLevel != 0) {

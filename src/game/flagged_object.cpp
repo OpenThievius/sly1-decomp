@@ -32,7 +32,7 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
-extern s32 g_timerCaptionState;
+extern s32 g_sprintCaptionState;
 
 // "No flag raised yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX
@@ -307,7 +307,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
     // Once a sprint's timer runs, the object takes itself out of its parent
-    if (g_timerCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
+    if (g_sprintCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
         self->desc->removeFromParent(self);
         return;
     }

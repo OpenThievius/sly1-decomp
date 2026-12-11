@@ -39,7 +39,7 @@ func_001F4408	BeginLevelExit	ExitLevelFromPauseMenu, ActivatePauseMenuSelection 
 func_001F4500	LoadLevelExit	slot 10 of class 0x7D: reads the stream into the fields at 0x2FC.., then creates count children with func_0011E580 and loads each through slot 10
 func_001F4660	StartLevelExit	slot 16 of class 0x7D: runs StartPlacedObject, runs slots 15 and 16 of each child, and may run slot 3 of the topmost parent
 func_001F4760	SetLevelExitState	sets the exit's state 0x2E4 and stamps the clock at 0x2E8; state 5 also sets bit 40 of the flags and calls func_001DDA20
-func_001F4808	StartLevelExitFinish	finishes a best-time run in progress (FinishBestTimeRun) or, for an exit that leaves (+0x2D8), runs BeginLevelExit; else sets state 5, starts its animations and sets its end time +0x31C, and raises its script event 2
+func_001F4808	StartLevelExitFinish	finishes a best-time run in progress (FinishSprint) or, for an exit that leaves (+0x2D8), runs BeginLevelExit; else sets state 5, starts its animations and sets its end time +0x31C, and raises its script event 2
 func_001F4A30	StartLevelExitFade	picks one of two text/value pairs by a game-state condition and starts a screen fade with StartScreenFade
 func_001F4AE0	UpdateLevelExit	slot 17 of class 0x7D, its override of UpdatePlacedObject; it finishes the exit with StartLevelExitFinish
 func_001F4E18	InitLookupObject	slot 0 of class 0x4E: runs InitPlacedObject and sets its id to -1

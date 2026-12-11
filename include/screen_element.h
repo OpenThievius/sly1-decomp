@@ -4,7 +4,7 @@
 // the map list, the hideout's choice and movie selector, the Binocucom, the letterbox, the saving
 // icon): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
 // g_screenElements in ScreenElementIndex order), each with a 20-slot table of functions
-// (ScreenElementMethods; g_livesCaptionMethods ... g_timerCaptionMethods). Written for this
+// (ScreenElementMethods; g_livesCaptionMethods ... g_sprintCaptionMethods). Written for this
 // project from what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
@@ -71,7 +71,7 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_GAUGE_BAR = 14,
     SCREEN_ELEMENT_SWAMP_SKIFF_FUEL = 15,
     SCREEN_ELEMENT_TIMER = 16,
-    SCREEN_ELEMENT_TIMER_CAPTION = 17,
+    SCREEN_ELEMENT_SPRINT_CAPTION = 17,
     SCREEN_ELEMENT_BUTTON_HINT = 18,
     SCREEN_ELEMENT_POINTER_TEXT = 19,
     SCREEN_ELEMENT_COPIED_TEXT = 20,
@@ -561,7 +561,7 @@ struct MovieSelector : ScreenElement {
     s32 cursor;                 // 0x260: the movie under the cursor; opening puts it on the last unlocked one
 };
 
-// The states of g_timerCaption (SprintCaption::state), the Master Thief Sprint's caption.
+// The states of g_sprintCaption (SprintCaption::state), the Master Thief Sprint's caption.
 enum SprintCaptionState {
     SPRINT_CAPTION_STATE_OFF = 0,
     SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes IsSprintUnlocked: the sprint can be started [inference]
@@ -570,15 +570,15 @@ enum SprintCaptionState {
     SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // the level was left another way while the state was 2 or more (StartLevelExitFinish)
 };
 
-// g_timerCaptionMethods (g_timerCaption): the caption above the timer: the bonus commentary's
+// g_sprintCaptionMethods (g_sprintCaption): the caption above the timer: the bonus commentary's
 // prompt and credits as a level starts, and during the Master Thief Sprint its start message or
 // the best time (commentary_best_time.cpp).
 struct SprintCaption : ScreenElement {
-    s32 state;                  // 0x260: a SprintCaptionState (SetBestTimeState)
+    s32 state;                  // 0x260: a SprintCaptionState (SetSprintCaptionState)
     f32 stateSince;             // 0x264: the clock when `state` was set
     s32 active;                 // 0x268: state != 0
-    s32 pressed;                // 0x26C: 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateBestTimeState)
-    s32 f270;                   // 0x270: cleared by InitCommentaryPromptElement
+    s32 commentaryPrompt;       // 0x26C: 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateSprintCaption)
+    s32 f270;                   // 0x270: cleared by InitSprintCaption
 };
 
 // g_spinningSpriteElementMethods (g_spinningSpriteElement).
@@ -640,7 +640,7 @@ extern CounterCaption g_hackingHitsCaption;    // g_hackingHitsCaptionMethods
 extern GaugeBar g_gaugeBarElement;           // g_gaugeBarElementMethods
 extern CounterCaption g_swampSkiffFuelCaption; // g_swampSkiffFuelCaptionMethods
 extern TimerElement g_timerElement;          // g_timerElementMethods
-extern SprintCaption g_timerCaption;         // g_timerCaptionMethods
+extern SprintCaption g_sprintCaption;         // g_sprintCaptionMethods
 extern ButtonHintElement g_buttonHintElement; // g_buttonHintElementMethods
 extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
 extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods

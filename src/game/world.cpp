@@ -2001,7 +2001,7 @@ s32 IsSprintBeaten(void* unused, s32 id)
 // The three below (script built-ins) answer whether a goal of a level is open: the level with the
 // id has the goal, and the current level has done every goal it has before it, in the game's
 // order (visited, key, vault, sprint). The sprint's is how the game decides a Master Thief Sprint
-// can be started (InitCommentaryPromptElement); that the key's and the vault's gate those goals
+// can be started (InitSprintCaption); that the key's and the vault's gate those goals
 // the same way is an inference.
 s32 IsKeyUnlocked(World* unused, s32 id)
 {

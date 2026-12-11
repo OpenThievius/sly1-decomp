@@ -496,7 +496,7 @@ void ResolveAlarmObjects(Alarm* self)
 // graph's walker to its own node and tells the devices: idle sets them back to idle mode,
 // disabled shuts them down, sounding switches them to alarm mode. Sounding adds one to the count
 // at +4 of g_sprintSpeedUpCounter (g_timerRateExponent) and going from sounding straight to disabled
-// takes one off: the Master Thief Sprint countdown runs at 2 to that power (UpdateBestTimeState),
+// takes one off: the Master Thief Sprint countdown runs at 2 to that power (UpdateSprintCaption),
 // so each alarm that starts sounding doubles its speed.
 void SetAlarmState(Alarm* self, s32 state)
 {

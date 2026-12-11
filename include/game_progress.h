@@ -23,7 +23,7 @@ enum LevelFlag {
     LEVEL_FLAG_VISITED = 0x1,   // record only: set on entering the level (EnterLevel)
     LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the class 0x59 pickup sets it)
     LEVEL_FLAG_VAULT = 0x4,     // the level's vault
-    LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetBestTimeState sets it on a win)
+    LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetSprintCaptionState sets it on a win)
 };
 
 // The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them).
@@ -92,10 +92,10 @@ enum EpisodeFlag {
 struct LevelRecord {
     union {
         s32 flags;          // 0x00: LevelFlag bits
-        u32 bits;           // 0x00: the same, read unsigned (TestStepWaitConditions, StartVault, InitCommentaryPromptElement)
+        u32 bits;           // 0x00: the same, read unsigned (TestStepWaitConditions, StartVault, InitSprintCaption)
     };
     f32 elapsedTime;        // 0x04: seconds played in the level (AddElapsedTime)
-    f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetBestTimeState)
+    f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetSprintCaptionState)
     f32 assistLevel;        // 0x0C: the level's assist level, 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
     void* chestHuntIntroPlayed;  // 0x14: the played flag of step sequence 0x33B, the chest hunt manager's intro (GetSequencePlayedSlot);
@@ -112,7 +112,7 @@ struct EpisodeRecord {
     LevelRecord levels[9];  // 0x000: by the level's number within the episode
     s32 keysFound;          // 0x438: the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
     s32 vaultsOpened;       // 0x43C: OpenVault counts one
-    s32 sprintsBeaten;      // 0x440: SetBestTimeState counts one on a first win
+    s32 sprintsBeaten;      // 0x440: SetSprintCaptionState counts one on a first win
     f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
     s32 flags;              // 0x448: EpisodeFlag bits. Bits 1 to 4 are set by the key locks (the flag a
                             // lock holds, once all its keys are found, player.cpp) and by MarkEpisodeVisited;

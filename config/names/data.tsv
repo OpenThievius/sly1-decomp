@@ -280,7 +280,7 @@ D_00221140	g_partHolderObjectClass	class descriptor of PartHolderObject (include
 D_00221210	g_hideoutClass	class descriptor of Hideout (include/hideout.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002212E0	g_hideoutCaptionMethods	screen-element table (InitHideoutCaption, UpdateHideoutCaption, HandleHideoutCaptionInput)
 D_00221330	g_movieSelectorMethods	screen-element table of the movie selector (InitMovieSelector, SetMovieSelectorOpen, HandleMovieSelectorInput, DrawMovieSelector)
-D_00221380	g_timerCaptionMethods	screen-element table (InitCommentaryPromptElement, UpdateBestTimeState, DrawFramedText) screen_element_set.cpp stores in g_timerCaption
+D_00221380	g_sprintCaptionMethods	screen-element table (InitSprintCaption, UpdateSprintCaption, DrawSprintCaption) screen_element_set.cpp stores in g_sprintCaption
 D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_checksum.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002214A0	g_worldClass	class descriptor of World (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named World methods and its parent chain is read from the descriptor)
 D_00221520	g_cameraClass	class descriptor of Camera (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Camera methods and its parent chain is read from the descriptor)
@@ -918,7 +918,7 @@ D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623D8	g_sprintSpeedUpCounter	a counter record whose count (+4) is g_timerRateExponent: SetAlarmState adds one (IncrementCounter) when an alarm starts sounding and takes one off (ReleaseCounterRef) when a sounding alarm is disabled, and the Master Thief Sprint countdown runs at -2 to that power, so each alarm that sounds doubles its speed until its alarm box is broken; ResetGameSession clears both words and RunPendingWorldLoad resets the count; the record's own first word has no reader
-D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
+D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateSprintCaption and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
 D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildAttachmentDmaChain upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
 D_002623E8	g_outlineStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
 D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (CopyWordsToWriter's format argument)
@@ -1398,10 +1398,10 @@ D_0026E228	g_hackingHitsCaptionShown	g_hackingHitsCaption's shown word (CounterC
 D_0026E248	g_gaugeBarElement	the bosses' health gauge (GaugeBar, screen_element.h): a vertical bar each of the five bosses shows and hides and takes a cell off with DecrementGaugeCount; InitGauge picks its segments by episode
 D_0026E4E0	g_swampSkiffFuelCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3
 D_0026E744	g_swampSkiffFuelCaptionTarget	the address of g_swampSkiffFuelCaption's target field (0x26E4E0 + 0x264, CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
-D_0026E760	g_timerElement	the on-screen timer object of t217d.h (TimerElement: counts up or down, minutes and seconds); UpdateBestTimeState reads its time
-D_0026E9F8	g_timerCaption	the screen element t217d.h documents as the caption of the timed sprint (SprintCaption)
-D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetBestTimeState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
-D_0026EC60	g_timerCaptionActive	g_timerCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
+D_0026E760	g_timerElement	the on-screen timer (TimerElement, screen_element.h: counts up or down, minutes and seconds); UpdateSprintCaption reads its time
+D_0026E9F8	g_sprintCaption	the screen element above the timer (SprintCaption, screen_element.h): the bonus commentary's prompt and credits, and the Master Thief Sprint's start message and best time (SetSprintCaptionState)
+D_0026EC58	g_sprintCaptionState	g_sprintCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetSprintCaptionState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
+D_0026EC60	g_sprintCaptionActive	g_sprintCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
 D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; func_00149398's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (screen_element_set.cpp)
@@ -1436,7 +1436,7 @@ D_00271558	g_rightArcElement	the right speaker's portrait arc (PortraitArc, SCRE
 D_002717A8	g_rightArcMode	a label at g_rightArcElement's mode (+0x250); UpdateStepSequence waits for both arcs to be hidden (0)
 D_002717CC	g_rightArcSpeaker	a label at g_rightArcElement's current (+0x274, PortraitArc::current); see g_leftArcSpeaker
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
-D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows
+D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the sprint caption move up by (1 - it) or it times 66.4 while the letterbox shows
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the saving icon, shown (mode 2) while the letterbox is too, keeps withLetterbox for its first 2 seconds
 D_00272430	g_firstTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x432
 D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x431
@@ -1810,8 +1810,8 @@ D_002758AC	g_hoverBlasterBodySpinSpeed	speed along the perpendicular given to th
 D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
 D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactValue)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
-D_002758E0	g_commentaryFrameStyle	the frame style the file's static initializer func_001E0848 builds, which InitCommentaryPromptElement installs as its element's frame
-D_00275900	g_bestTimeText	the text buffer SetBestTimeState formats "Best time: ..." into and shows on its element
+D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer func_001E0848 builds, which InitSprintCaption installs as its element's frame
+D_00275900	g_bestTimeText	the text buffer SetSprintCaptionState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write
 D_00275958	g_mainAndRenderThreads	func_001E2398 stores the current thread id in word 0 and the id of the thread it creates (entry func_0015EE80, stack D_006056D0) in word 1; InitRenderFrames starts word 1.
 D_00275960	g_backgroundJobThread	word set to -1 when the background job finishes and to the new thread's id in StartBackgroundJob

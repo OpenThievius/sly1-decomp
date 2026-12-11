@@ -1072,7 +1072,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_gaugeBarElement,
     (void*)&g_swampSkiffFuelCaption,
     (void*)&g_timerElement,
-    (void*)&g_timerCaption,
+    (void*)&g_sprintCaption,
     (void*)&g_buttonHintElement,
     (void*)&g_pointerTextCaption,
     (void*)&g_copiedTextCaption,

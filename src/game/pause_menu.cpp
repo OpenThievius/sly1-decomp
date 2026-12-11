@@ -213,7 +213,7 @@ extern DisplayPositionRegs g_displayRegisters;
 extern u8 g_hideoutLevelKey[];
 extern f32 g_padSecondStickMagnitude;
 extern u8 g_fadeRampProfile[];
-extern s32 g_timerCaptionState;
+extern s32 g_sprintCaptionState;
 
 // This file's buffers, defined after the tables that point to them.
 extern s32 g_pauseMenuItems[];
@@ -834,7 +834,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case PAUSE_MENU_CHOICE_RESTART_SPRINT:
-                show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
+                show = g_sprintCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
                 s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -999,7 +999,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             }
             // Restart Sprint: while a Master Thief Sprint runs.
             case PAUSE_MENU_CHOICE_RESTART_SPRINT:
-                show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
+                show = g_sprintCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             // Restart Level: in Piranha Lake, Down Home Cooking and Burning Rubber only.
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {

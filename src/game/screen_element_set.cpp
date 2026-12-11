@@ -57,7 +57,7 @@ extern const ScreenElementMethods g_spinningSpriteElementMethods;
 extern const ScreenElementMethods g_mapScreenListMethods;
 extern const ScreenElementMethods g_hideoutCaptionMethods;
 extern const ScreenElementMethods g_movieSelectorMethods;
-extern const ScreenElementMethods g_timerCaptionMethods;
+extern const ScreenElementMethods g_sprintCaptionMethods;
 
 void InitScreenElement();
 
@@ -97,7 +97,7 @@ ElementPlaceTable g_elementPlaces = {
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_GAUGE_BAR
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SWAMP_SKIFF_FUEL
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_TIMER
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_TIMER, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_TIMER_CAPTION
+        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_TIMER, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_SPRINT_CAPTION
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_BUTTON_HINT
         { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_POINTER_TEXT
         { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_POINTER_TEXT, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_COPIED_TEXT
@@ -137,7 +137,7 @@ CounterCaption g_hackingHitsCaption;
 GaugeBar g_gaugeBarElement;
 CounterCaption g_swampSkiffFuelCaption;
 TimerElement g_timerElement;
-SprintCaption g_timerCaption;
+SprintCaption g_sprintCaption;
 ButtonHintElement g_buttonHintElement;
 PointerTextCaption g_pointerTextCaption;
 CopiedTextCaption g_copiedTextCaption;
@@ -180,7 +180,7 @@ void InstallScreenElements()
     g_gaugeBarElement.vt = &g_gaugeBarElementMethods;
     g_swampSkiffFuelCaption.vt = &g_swampSkiffFuelCaptionMethods;
     g_timerElement.vt = &g_timerElementMethods;
-    g_timerCaption.vt = &g_timerCaptionMethods;
+    g_sprintCaption.vt = &g_sprintCaptionMethods;
     g_buttonHintElement.vt = &g_buttonHintElementMethods;
     g_pointerTextCaption.vt = &g_pointerTextCaptionMethods;
     g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
