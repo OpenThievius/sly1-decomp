@@ -8,27 +8,27 @@
 
 struct BaseObject;
 struct BodyContact;
-struct HitCountCollider;
+struct HackingAvatar;
 struct HitRequest;
 struct PadRecord;
 struct PlacedObject;
 
-void InitHitCountCollider(HitCountCollider* self);
-void StartHitCountCollider(HitCountCollider* self);
-void UpdateHitCountCollider(HitCountCollider* self, f32 dt);
-void ShowHitCountColliderCounters();
-void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt);
-void StepHitCountCollider(HitCountCollider* self, f32 dt);
-void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end);
-void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end);
-s32 IsHitCountColliderImmuneToHit(HitCountCollider* self);
-s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request);
-s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self);
-void FinishHitCountCollider(HitCountCollider* self);
+void InitHackingAvatar(HackingAvatar* self);
+void StartHackingAvatar(HackingAvatar* self);
+void UpdateHackingAvatar(HackingAvatar* self, f32 dt);
+void ShowHackingAvatarCounters();
+void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt);
+void StepHackingAvatar(HackingAvatar* self, f32 dt);
+void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end);
+void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end);
+s32 IsHackingAvatarImmuneToHit(HackingAvatar* self);
+s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request);
+s32 HasHackingAvatarAcceptedRequest(HackingAvatar* self);
+void FinishHackingAvatar(HackingAvatar* self);
 void PushRequesterAwayFromSender(void* context, void* receiver);
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
-void SetHitCountColliderState(HitCountCollider* self, s32 state);
-void AddHitCountColliderId(HitCountCollider* self, BaseObject* point);
-void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item);
+void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);
+void SetHackingAvatarState(HackingAvatar* self, s32 state);
+void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point);
+void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
 
 #endif

@@ -1372,7 +1372,16 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     MzRubyBoss* boss;       // 0x68C: Mz. Ruby
 };
 
-struct HitCountCollider : SwitchedCollider {
+// Class 0x1D (hit_count_collider.cpp), Bentley's hacking avatar in Bentley Comes Through
+// [inference: the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
+// caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
+// pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the
+// Lucky Charm that saves it once its bars are gone]. Each touch of a loose item (class 0x21,
+// [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows
+// the game and swells the collider to push what touches it away; with none left a touch is a
+// real hit: a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens.
+// Touching an object of id HACKING_CODE_ID collects it. Formerly named HitCountCollider.
+struct HackingAvatar : SwitchedCollider {
     s32 state;              // 0x610
     f32 stateTime;          // 0x614
     Animation* stateAnims[4]; // 0x618: the animation of states 0 to 3 (state 4 plays the last)
@@ -1387,23 +1396,24 @@ struct HitCountCollider : SwitchedCollider {
     f32 aimHeading;         // 0x648: the heading of the second stick
     u8 pad64C[0x650 - 0x64C];
     Vec4 desiredVelocity;   // 0x650
-    PlacedObject* aimObject; // 0x660: an object it turns with itself (UpdateHitCountCollider sets its matrix)
+    PlacedObject* aimObject; // 0x660: an object it turns with itself (UpdateHackingAvatar sets its matrix)
     StateGraph* walkerGraph; // 0x664
     StateWalker* walker;    // 0x668
     f32 speedLimit;         // 0x66C: the stick's strength, at least 0.25; bounds the acceleration
     f32 stickGain;          // 0x670
     u8 pad674[0x678 - 0x674];
     Animation* hitClip;     // 0x678
-    AnimationPlayer* hitPlayer; // 0x67C: the player UpdateHitCountCollider starts from f678 and stops at speed 0
+    AnimationPlayer* hitPlayer; // 0x67C: the player UpdateHackingAvatar starts from f678 and stops at speed 0
     s32 hitPending;         // 0x680: set when a hit is to be played
     BaseObject* touchedObject; // 0x684: an object of kind 0x21 that touched it; slot 3 sends it a request
-    BaseObject* collectedObject; // 0x688: an object id 0x52F that hit it (NoteHitCountColliderContact); slot 3 takes it out
+    BaseObject* collectedObject; // 0x688: an object id 0x52F that hit it (NoteHackingAvatarContact); slot 3 takes it out
     f32 baseRadius;         // 0x68C
-    s32 collectedCount;     // 0x690
-    s32 hitsLeft;           // 0x694
+    s32 collectedCount;     // 0x690: the codes collected, out of g_hackingCodeTotal (g_hackingCodeCaption)
+    s32 hitsLeft;           // 0x694: the touches it takes before a real hit: 5 at start, 3 after a
+                            //       Lucky Charm saved it, 0 once hit (g_hackingHitsCaption)
     s32 placePointCount;    // 0x698: the objects in f69C
-    BaseObject* placePoints[1]; // 0x69C: objects the script adds (AddHitCountColliderId)
-    u8 pad6A0[0x71C - 0x6A0];
+    BaseObject* placePoints[32]; // 0x69C: objects the script adds (AddHackingAvatarPlacePoint), where
+                            //       PlaceHackingAvatarItem puts items back
     s32 itemCount;          // 0x71C
     PlacedObject* items[16]; // 0x720
 };
@@ -1436,7 +1446,7 @@ typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
 typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];
 typedef char check_Jetpack[sizeof(Jetpack) == 0x710 ? 1 : -1];
 typedef char check_MzRubyDodgeCollider[sizeof(MzRubyDodgeCollider) == 0x690 ? 1 : -1];
-typedef char check_HitCountCollider[sizeof(HitCountCollider) == 0x760 ? 1 : -1];
+typedef char check_HackingAvatar[sizeof(HackingAvatar) == 0x760 ? 1 : -1];
 typedef char check_Desc05[sizeof(SwitchedColliderDescriptor) == 0x160 ? 1 : -1];
 typedef char check_Desc06[sizeof(TurningColliderDescriptor) == 0x170 ? 1 : -1];
 typedef char check_Desc08[sizeof(AgentDescriptor) == 0x1A0 ? 1 : -1];

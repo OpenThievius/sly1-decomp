@@ -2736,43 +2736,43 @@ ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptVa
     return result;
 }
 
-// Script function: sends the hit count collider (through its class's method 0x4C) a request from
+// Script function: sends the hacking avatar (through its class's method 0x4C) a request from
 // the given object, which pushes the requester away from the sender.
-ScriptValue SendScriptHitCountColliderRequest(HitCountCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     BaseObject* requester;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &requester);
-    SendHitCountColliderRequest(obj, requester);
+    SendHackingAvatarRequest(obj, requester);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: appends the object to the hit count collider's list of place points.
-ScriptValue AddScriptHitCountColliderId(HitCountCollider* obj, s32 count, ScriptValue* args)
+// Script function: appends the object to the hacking avatar's list of place points.
+ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     BaseObject* placePoint;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &placePoint);
-    AddHitCountColliderId(obj, placePoint);
+    AddHackingAvatarPlacePoint(obj, placePoint);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script function: puts the item back into play at one of the collider's place points
-// (PlaceHitCountColliderItem).
-ScriptValue AddScriptHitCountColliderItem(HitCountCollider* obj, s32 count, ScriptValue* args)
+// (PlaceHackingAvatarItem).
+ScriptValue AddScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     PlacedObject* item;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &item);
-    PlaceHitCountColliderItem(obj, item);
+    PlaceHackingAvatarItem(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -4020,12 +4020,12 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPandaKingBossValues; p->putter = 3; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 3108; p->putter = 3108; p++;
     // Hit-count colliders and decoys.
-    p->type = ARG_WORD | 0x67; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1552; p->putter = (sptr)SetHitCountColliderState; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptHitCountColliderRequest; p->putter = 1; p++;
+    p->type = ARG_WORD | 0x67; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1552; p->putter = (sptr)SetHackingAvatarState; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptHackingAvatarRequest; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1680; p->putter = 1680; p->offset = 1680; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1684; p->putter = 1684; p->offset = 1684; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHitCountColliderId; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHitCountColliderItem; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHackingAvatarPlacePoint; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHackingAvatarItem; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1360; p->putter = 1360; p++;
     p->type = ARG_OBJECT | 0x77; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1368; p->putter = 1368; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TakeScriptDecoyHit; p->putter = 2;

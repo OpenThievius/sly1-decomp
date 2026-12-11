@@ -788,8 +788,8 @@ void InitCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_RACE_LAP:
     case SCREEN_ELEMENT_NITRO_COUNT:
     case SCREEN_ELEMENT_RACE_PLACE:
-    case SCREEN_ELEMENT_HIT_COUNT_A:
-    case SCREEN_ELEMENT_HIT_COUNT_B:
+    case SCREEN_ELEMENT_HACKING_CODES:
+    case SCREEN_ELEMENT_HACKING_HITS:
     case SCREEN_ELEMENT_GAUGE_BAR:  // [inference] never a counter caption: the gauge bar has its own set-up
     case SCREEN_ELEMENT_SWAMP_SKIFF_FUEL:
     case SCREEN_ELEMENT_FIRST_TALLY:
@@ -935,7 +935,7 @@ void DrawCounterCaption(CounterCaption* self)
 
 // Builds a counter caption's text from the counter it shows and the shown value, in the counter
 // font's icon letters ([inference] each letter is the counter's icon): the value with its icon and,
-// where the counter has one, its total ("3/5"); a row of five pips for the second hit count; a
+// where the counter has one, its total ("3/5"); a row of five pips for the hacking avatar's hits; a
 // percentage for the completion caption. Lives, keys and coins show nothing where they do not
 // apply. Then adds the glyph escapes (SubstituteScreenElementGlyphs).
 #ifdef VERSION_EU
@@ -994,11 +994,11 @@ void FormatCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_SECOND_TALLY:
         FormatToStringBounded(text, 0x200, "%c%d/%d", 'N', self->shown, g_pathFollowerTallyGoal);
         break;
-    case SCREEN_ELEMENT_HIT_COUNT_A:
+    case SCREEN_ELEMENT_HACKING_CODES:
         FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'd');
         break;
     // A row of five pips after its icon, filled up to the count
-    case SCREEN_ELEMENT_HIT_COUNT_B:
+    case SCREEN_ELEMENT_HACKING_HITS:
         FormatToStringBounded(text, 0x200, "%c%c%c%c%c%c", 's',
                       self->shown >= 1 ? 'b' : 'm', self->shown >= 2 ? 'b' : 'm',
                       self->shown >= 3 ? 'b' : 'm', self->shown >= 4 ? 'b' : 'm',
@@ -1071,11 +1071,11 @@ void FormatCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_SECOND_TALLY:
         FormatToStringBounded(self->text, 0x200, "%c%d/%d", 'N', self->shown, g_pathFollowerTallyGoal);
         break;
-    case SCREEN_ELEMENT_HIT_COUNT_A:
+    case SCREEN_ELEMENT_HACKING_CODES:
         FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit, 'd');
         break;
     // A row of five pips after its icon, filled up to the count
-    case SCREEN_ELEMENT_HIT_COUNT_B:
+    case SCREEN_ELEMENT_HACKING_HITS:
         FormatToStringBounded(self->text, 0x200, "%c%c%c%c%c%c", 's',
                       self->shown >= 1 ? 'b' : 'm', self->shown >= 2 ? 'b' : 'm',
                       self->shown >= 3 ? 'b' : 'm', self->shown >= 4 ? 'b' : 'm',

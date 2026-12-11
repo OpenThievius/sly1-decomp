@@ -196,8 +196,8 @@ func_00108E70	AppendScriptMzRubyTimelineResponseEnd	builtin: two arguments forwa
 func_00108F38	AppendScriptMzRubyTimelineCallStart	builtin: two arguments forwarded to AppendMzRubyTimelineCallStart, empty result
 func_00109000	AppendScriptMzRubyTimelineCallEnd	builtin: two arguments forwarded to AppendMzRubyTimelineCallEnd, empty result
 func_001090C8	SetScriptPandaKingBossValues	builtin: three arguments forwarded to func_001A9C58 (SetPandaKingBossValues), empty result
-func_001091A8	SendScriptHitCountColliderRequest	builtin: one int argument forwarded to SendHitCountColliderRequest (func_001C3F68), empty result
-func_00109258	AddScriptHitCountColliderId	builtin: one argument forwarded to AddHitCountColliderId, empty result
-func_00109308	AddScriptHitCountColliderItem	builtin: one object argument forwarded to func_001C41A0, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
+func_001091A8	SendScriptHackingAvatarRequest	builtin: one int argument forwarded to SendHackingAvatarRequest (func_001C3F68), empty result
+func_00109258	AddScriptHackingAvatarPlacePoint	builtin: one argument forwarded to AddHackingAvatarPlacePoint, empty result
+func_00109308	AddScriptHackingAvatarItem	builtin: one object argument forwarded to func_001C41A0, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
 func_001093B8	TakeScriptDecoyHit	builtin: two arguments forwarded to TakeDecoyHit, empty result
 func_00109488	FillObjectPropertyTable	original assembly: fills the 32-byte records of D_002505D8 (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, func_00129170 and others); InitObjectBuiltinTable calls it

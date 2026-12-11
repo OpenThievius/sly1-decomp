@@ -33,7 +33,7 @@ enum ClassId {
     CLASS_MODE_WALKER_OBJECT = 0x1A,                // g_modeWalkerObjectClass
     CLASS_JETPACK = 0x1B,                           // g_jetpackClass
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,            // g_mzRubyDodgeColliderClass
-    CLASS_HIT_COUNT_COLLIDER = 0x1D,                // g_hitCountColliderClass
+    CLASS_HACKING_AVATAR = 0x1D,                // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)
     CLASS_EFFECT_OWNER = 0x1E,                      // g_effectOwnerClass
     CLASS_ATTACHED_SET = 0x1F,                      // g_attachedSetClass
     CLASS_MASKED_COLLIDER = 0x20,                   // g_maskedColliderClass

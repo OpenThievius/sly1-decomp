@@ -2085,7 +2085,7 @@
      "address": "37088",
      "metadata": {
       "virtual_address": "1085864",
-      "demangled_name": "SendScriptHitCountColliderRequest"
+      "demangled_name": "SendScriptHackingAvatarRequest"
      }
     },
     {
@@ -2095,7 +2095,7 @@
      "address": "37264",
      "metadata": {
       "virtual_address": "1086040",
-      "demangled_name": "AddScriptHitCountColliderId"
+      "demangled_name": "AddScriptHackingAvatarPlacePoint"
      }
     },
     {
@@ -2105,7 +2105,7 @@
      "address": "37440",
      "metadata": {
       "virtual_address": "1086216",
-      "demangled_name": "AddScriptHitCountColliderItem"
+      "demangled_name": "AddScriptHackingAvatarItem"
      }
     },
     {
@@ -36742,7 +36742,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1851528",
-      "demangled_name": "InitHitCountCollider"
+      "demangled_name": "InitHackingAvatar"
      }
     },
     {
@@ -36752,7 +36752,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1851584",
-      "demangled_name": "StartHitCountCollider"
+      "demangled_name": "StartHackingAvatar"
      }
     },
     {
@@ -36762,7 +36762,7 @@
      "address": "312",
      "metadata": {
       "virtual_address": "1851840",
-      "demangled_name": "UpdateHitCountCollider"
+      "demangled_name": "UpdateHackingAvatar"
      }
     },
     {
@@ -36772,7 +36772,7 @@
      "address": "1432",
      "metadata": {
       "virtual_address": "1852960",
-      "demangled_name": "ShowHitCountColliderCounters"
+      "demangled_name": "ShowHackingAvatarCounters"
      }
     },
     {
@@ -36782,7 +36782,7 @@
      "address": "1552",
      "metadata": {
       "virtual_address": "1853080",
-      "demangled_name": "ControlHitCountCollider"
+      "demangled_name": "ControlHackingAvatar"
      }
     },
     {
@@ -36792,7 +36792,7 @@
      "address": "1968",
      "metadata": {
       "virtual_address": "1853496",
-      "demangled_name": "StepHitCountCollider"
+      "demangled_name": "StepHackingAvatar"
      }
     },
     {
@@ -36802,7 +36802,7 @@
      "address": "2160",
      "metadata": {
       "virtual_address": "1853688",
-      "demangled_name": "NoteHitCountColliderContact"
+      "demangled_name": "NoteHackingAvatarContact"
      }
     },
     {
@@ -36812,7 +36812,7 @@
      "address": "2312",
      "metadata": {
       "virtual_address": "1853840",
-      "demangled_name": "ResolveHitCountColliderContact"
+      "demangled_name": "ResolveHackingAvatarContact"
      }
     },
     {
@@ -36822,7 +36822,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1853984",
-      "demangled_name": "IsHitCountColliderImmuneToHit"
+      "demangled_name": "IsHackingAvatarImmuneToHit"
      }
     },
     {
@@ -36832,7 +36832,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1854040",
-      "demangled_name": "ApplyHitToHitCountCollider"
+      "demangled_name": "ApplyHitToHackingAvatar"
      }
     },
     {
@@ -36842,7 +36842,7 @@
      "address": "2752",
      "metadata": {
       "virtual_address": "1854280",
-      "demangled_name": "HasHitCountColliderAcceptedRequest"
+      "demangled_name": "HasHackingAvatarAcceptedRequest"
      }
     },
     {
@@ -36852,7 +36852,7 @@
      "address": "2800",
      "metadata": {
       "virtual_address": "1854328",
-      "demangled_name": "FinishHitCountCollider"
+      "demangled_name": "FinishHackingAvatar"
      }
     },
     {
@@ -36872,7 +36872,7 @@
      "address": "3032",
      "metadata": {
       "virtual_address": "1854560",
-      "demangled_name": "SendHitCountColliderRequest"
+      "demangled_name": "SendHackingAvatarRequest"
      }
     },
     {
@@ -36882,7 +36882,7 @@
      "address": "3128",
      "metadata": {
       "virtual_address": "1854656",
-      "demangled_name": "SetHitCountColliderState"
+      "demangled_name": "SetHackingAvatarState"
      }
     },
     {
@@ -36892,7 +36892,7 @@
      "address": "3568",
      "metadata": {
       "virtual_address": "1855096",
-      "demangled_name": "AddHitCountColliderId"
+      "demangled_name": "AddHackingAvatarPlacePoint"
      }
     },
     {
@@ -36902,7 +36902,7 @@
      "address": "3600",
      "metadata": {
       "virtual_address": "1855128",
-      "demangled_name": "PlaceHitCountColliderItem"
+      "demangled_name": "PlaceHackingAvatarItem"
      }
     }
    ],

@@ -38,7 +38,7 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_OPTIONS = 23,               // "Options"
     PAUSE_MENU_PAGE_SCREEN_POSITION = 24,       // "Cancel / Move / Accept": moves the picture (UpdatePauseMenu)
     PAUSE_MENU_PAGE_TRY_AGAIN = 25,             // "Try again?": no caller names it with a constant
-    PAUSE_MENU_PAGE_TRY_AGAIN_2 = 26,           // "Try again?": the one HitCountCollider and PairController open in their state 4
+    PAUSE_MENU_PAGE_TRY_AGAIN_2 = 26,           // "Try again?": the one HackingAvatar and PairController open in their state 4
     PAUSE_MENU_PAGE_SPRINT_BEATEN = 27,         // "CONGRATULATIONS! You have beaten the Master Thief Sprint! ..."
     PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED = 28,   // "TIME EXPIRED ... retry the Master Thief Sprint?"
     PAUSE_MENU_PAGE_SPRINT_NEW_BEST = 29,       // "CONGRATULATIONS! You beat your best Master Thief Sprint time! ..."

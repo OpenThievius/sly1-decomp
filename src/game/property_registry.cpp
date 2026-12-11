@@ -1280,7 +1280,7 @@ extern const PropertyEntry g_mzRubyDodgeColliderProperties[155] = {
     PROP(0xFF, 148), PROP(0x1B7, 281), PROP(0x1B8, 282), PROP(0x1B9, 283),
     PROP(0x1BA, 284), PROP(0x484, 1159), PROP(0x488, 1160),
 };
-extern const PropertyEntry g_hitCountColliderProperties[159] = {
+extern const PropertyEntry g_hackingAvatarProperties[159] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4880,7 +4880,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 198, g_worldListedAgentProperties }, { 199, g_chickenAgentProperties }, { 198, g_bombRoosterAgentProperties }, { 207, g_mzRubyBossProperties },
     { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_jetpackProperties },
-    { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
+    { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
     { 184, g_pathSpeedColliderProperties }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
     { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },

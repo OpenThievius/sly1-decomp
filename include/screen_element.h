@@ -58,8 +58,8 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_RACE_LAP = 9,
     SCREEN_ELEMENT_NITRO_COUNT = 10,
     SCREEN_ELEMENT_RACE_PLACE = 11,
-    SCREEN_ELEMENT_HIT_COUNT_A = 12,
-    SCREEN_ELEMENT_HIT_COUNT_B = 13,
+    SCREEN_ELEMENT_HACKING_CODES = 12,
+    SCREEN_ELEMENT_HACKING_HITS = 13,
     SCREEN_ELEMENT_GAUGE_BAR = 14,
     SCREEN_ELEMENT_SWAMP_SKIFF_FUEL = 15,
     SCREEN_ELEMENT_TIMER = 16,
@@ -599,8 +599,8 @@ extern CounterCaption g_minigameCountCaption; // g_minigameCountCaptionMethods
 extern CounterCaption g_raceLapCaption;      // g_raceLapCaptionMethods
 extern CounterCaption g_nitroCountCaption;   // g_nitroCountCaptionMethods
 extern CounterCaption g_racePlaceCaption;    // g_racePlaceCaptionMethods
-extern CounterCaption g_hitCountCaptionA;    // g_hitCountCaptionAMethods
-extern CounterCaption g_hitCountCaptionB;    // g_hitCountCaptionBMethods
+extern CounterCaption g_hackingCodeCaption;    // g_hackingCodeCaptionMethods
+extern CounterCaption g_hackingHitsCaption;    // g_hackingHitsCaptionMethods
 extern GaugeBar g_gaugeBarElement;           // g_gaugeBarElementMethods
 extern CounterCaption g_swampSkiffFuelCaption; // g_swampSkiffFuelCaptionMethods
 extern TimerElement g_timerElement;          // g_timerElementMethods

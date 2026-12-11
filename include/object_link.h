@@ -79,7 +79,7 @@ extern ObjectLink g_soundStateObjectLinks[];
 extern ObjectLink g_objectCreatorLinks[];
 extern ObjectLink g_laserLinks[];
 extern ObjectLink g_searchlightLinks[];
-extern ObjectLink g_hitCountColliderLinks[];
+extern ObjectLink g_hackingAvatarLinks[];
 extern ObjectLink g_turningColliderLinks[];
 extern ObjectLink g_agentLoadLinks[];
 extern ObjectLink g_agentStartLinks[];

@@ -25,7 +25,7 @@ struct Decoy;
 struct EffectSpawner;
 struct EntryQueue;
 struct FlashlightGuard;
-struct HitCountCollider;
+struct HackingAvatar;
 struct HoldingMember;
 struct Jetpack;
 struct Laser;
@@ -261,9 +261,9 @@ ScriptValue AppendScriptMzRubyTimelineResponseEnd(MzRubyTimeline* obj, s32 count
 ScriptValue AppendScriptMzRubyTimelineCallStart(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineCallEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptValue* args);
-ScriptValue SendScriptHitCountColliderRequest(HitCountCollider* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptHitCountColliderId(HitCountCollider* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptHitCountColliderItem(HitCountCollider* obj, s32 count, ScriptValue* args);
+ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args);
 void FillObjectPropertyTable();
 

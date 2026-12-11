@@ -25,7 +25,7 @@ struct IdLinkedObject : PlacedObject {
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,
                             //       where it is an arc's target, a caption speaker [inference])
     f32 arcBoxU;            // 0x2DC: 0.5 at set-up; where across the arc's box it stands, 0 to 1 (ArcSpeaker::u);
-                            //       a hit-count collider drives it by the stick
+                            //       the hacking avatar drives it by the stick
     f32 arcBoxV;            // 0x2E0: 0.5 at set-up; and down the box (ArcSpeaker::v)
     u8 pad2E4[0x2F0 - 0x2E4];
     Vec4 arcOffset;         // 0x2F0: (0, 0, 50) at set-up; its offset in the camera's frame in an arc (ArcSpeaker::offset)

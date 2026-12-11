@@ -182,7 +182,7 @@ extern const ClassDescriptor<72> g_clockwerkHeadClass;
 extern const ClassDescriptor<74> g_pathSpeedColliderClass;
 extern const ClassDescriptor<84> g_modeWalkerObjectClass;
 extern const ClassDescriptor<28> g_colorFadeClass;
-extern const ClassDescriptor<84> g_hitCountColliderClass;
+extern const ClassDescriptor<84> g_hackingAvatarClass;
 extern const ClassDescriptor<72> g_modelPartColliderClass;
 extern const ClassDescriptor<48> g_idLinkedObjectClass;
 extern const ClassDescriptor<48> g_warpPageClass;
@@ -425,7 +425,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_modeWalkerObjectClass,
     &g_jetpackClass,
     &g_mzRubyDodgeColliderClass,
-    &g_hitCountColliderClass,
+    &g_hackingAvatarClass,
     &g_effectOwnerClass,
     &g_attachedSetClass,
     &g_maskedColliderClass,
@@ -1067,8 +1067,8 @@ extern void* const g_screenElements[38] = {
     (void*)&g_raceLapCaption,
     (void*)&g_nitroCountCaption,
     (void*)&g_racePlaceCaption,
-    (void*)&g_hitCountCaptionA,
-    (void*)&g_hitCountCaptionB,
+    (void*)&g_hackingCodeCaption,
+    (void*)&g_hackingHitsCaption,
     (void*)&g_gaugeBarElement,
     (void*)&g_swampSkiffFuelCaption,
     (void*)&g_timerElement,
