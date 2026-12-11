@@ -904,18 +904,26 @@ struct PandaKingBoss : Agent {
     u8 padC28[0xC30 - 0xC28];
 };
 
+// 0x0E, the seeking agent: a friendly character a turret covers (Turret, StartTurret finds it as
+// OBJECT_ID_PARTNER) [inference: Murray in the blasting stations]. The level's script gives it a
+// frame to go to (stateTarget) and the objects to be dealt with there (objects); its sight test is
+// whether any of them is left (HasAttachedSeekingTarget), so its squad is alerted and it heads for
+// the frame (CHASE, FACE_TARGET) only while one is, and otherwise it goes back to its walk target
+// (RETURN). It never attacks. A hit defeats it unless Sly wears a lucky charm and the hit was not
+// the turret's own shot, and a marker of its state clip costs the player a life
+// (SEEK_MARKER_LOSE_LIFE, HandleSeekingAgentNotification).
 struct SeekingAgent : Agent {
-    s32 objectCount;        // 0xC10: the number of fC14
-    Agent* objects[4];      // 0xC14: objects
-    BaseObject* walkTarget; // 0xC24: an object whose position slot 89 takes (GetObjectWorldPosition)
-    BaseObject* stateTarget; // 0xC28: the same in states 12 and 13; slot 71 clears it
-    Turret* partner; // 0xC2C: the turret that found it (StartTurret); slot 91 calls its slot 80
-    s32 requestKind;        // 0xC30
-    s32 requestInPool;      // 0xC34: set when the requester is in the partner's pool
-    Animation* removeClip;  // 0xC38
-    Animation* hurtClip;    // 0xC3C
-    Animation* removeClipAlt; // 0xC40
-    Animation* hurtClipAlt; // 0xC44
+    s32 objectCount;        // 0xC10: the number of objects (AddSeekingAgentObject)
+    Agent* objects[4];      // 0xC14: the objects to be dealt with at stateTarget (a script built-in adds them)
+    BaseObject* walkTarget; // 0xC24: a frame (class 0x73) RETURN heads for and IDLE faces along (script property)
+    BaseObject* stateTarget; // 0xC28: a frame (class 0x73) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
+    Turret* partner;        // 0xC2C: the turret that covers it (StartTurret); leaving HURT calls its slot 80 (finishHit)
+    s32 hitKind;            // 0xC30: the HitKind of the last hit it took (ApplyHitToSeekingAgent): HIT_KIND_SINK picks the alternate clips
+    s32 hitByTurretShot;    // 0xC34: set when the last hit was a HIT_KIND_KNOCKBACK from the partner's pool
+    Animation* defeatClip;  // 0xC38: clip 0x16C
+    Animation* hurtClip;    // 0xC3C: clip 0x16D
+    Animation* defeatClipSink; // 0xC40: clip 0x16A, the defeat clip after a HIT_KIND_SINK
+    Animation* hurtClipSink; // 0xC44: clip 0x16B, the hurt clip after a HIT_KIND_SINK
     u8 padC48[0xC50 - 0xC48];
 };
 

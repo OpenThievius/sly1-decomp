@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x18FEF8 to 0x1907E0 (its .rodata from 0x24B610, its .data from 0x269B60): the
-// seeking agent (class 0x0E), a guard that seeks its target along the point graph, with its
-// states, goals, hits, objects and notifications. Both edges are choices. Its start is the cut
+// seeking agent (class 0x0E), the friendly agent a turret covers (SeekingAgent, switched_collider.h),
+// with its states, goals, hits, objects and notifications. Both edges are choices. Its start is the cut
 // after the model part collider (model_part_collider.cpp, whose head gives the range). Retail
 // shows no file edge between it and the point graph after it: the .rodata and .data run on with
 // no padding of a file's own and no static initializer, so they could be one file. This file's
@@ -32,16 +32,6 @@
 #include "agent_state.h"
 #include "attachment.h"
 
-// The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
-// pool IsObjectInPool looks a request's source up: the Turret whose StartTurret found it (the only
-// writer of SeekingAgent::partner), its pool at 0x618.
-typedef void (*ChildFn)(void* self);
-struct SeekPartner {
-    ChildFn* vtbl;
-    u8 pad04[0x618 - 0x04];
-    void* pool;             // 0x618: an ObjectPool (IsObjectInPool, ApplyHitToSeekingAgent)
-};
-
 // Notification 0x13 (an animation marker reached): the player that sent it and the marker's id.
 struct SourceNotice {
     s32 source;             // 0x00: the animation player
@@ -56,7 +46,8 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 ObjectLink g_seekingAgentStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 
-// Initializes the agent with fadesOut and pushTurnFraction cleared.
+// Slot 0 of the seeking agent: the agent's set-up, but it does not fade out when defeated
+// (fadesOut) and does not turn with a hit's push (pushTurnFraction 0).
 void InitSeekingAgent(SeekingAgent* self)
 {
     InitAgent(self);
@@ -64,22 +55,24 @@ void InitSeekingAgent(SeekingAgent* self)
     self->pushTurnFraction = 0.0f;
 }
 
-// Starts the agent, resolves its links and five clips (ids 0xEF, 0x16C, 0x16D, 0x16A and 0x16B:
-// remove, hurt and their alternates).
+// Slot 16 of the seeking agent: starts the agent, resolves its links and five clips: the key scene's
+// (0xEF, keyAnimation) and the defeat and hurt clips, each with its alternate for a HIT_KIND_SINK
+// hit (0x16C, 0x16D, 0x16A and 0x16B).
 void StartSeekingAgent(SeekingAgent* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, 2, g_seekingAgentStartLinks);
     self->data.keyAnimation = (Animation*)ResolveAgentClip(self, 0xEF);
-    self->removeClip = (Animation*)ResolveAgentClip(self, 0x16C);
+    self->defeatClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
-    self->removeClipAlt = (Animation*)ResolveAgentClip(self, 0x16A);
-    self->hurtClipAlt = (Animation*)ResolveAgentClip(self, 0x16B);
+    self->defeatClipSink = (Animation*)ResolveAgentClip(self, 0x16A);
+    self->hurtClipSink = (Animation*)ResolveAgentClip(self, 0x16B);
 }
 
-// Called when the agent moves to a new state: sets up what the state needs (state 4 clears the
-// target and object count, state 0x10 picks the hurt clip by the request kind, and so on) and then
-// starts the animation clip (clipOverride, unless the state picks its own).
+// Slot 92 of the seeking agent, run as it enters a state: RETURN forgets its state target and its
+// objects; HURT and DEFEATED play their own clips (the alternates for a HIT_KIND_SINK hit), and
+// DEFEATED leaves its squad. Then the agent's entry runs with that clip (clipOverride otherwise),
+// and in HURT and DEFEATED contacts stay on.
 void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride)
 {
     Animation* clip = clipOverride;
@@ -91,17 +84,17 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
         break;
     // Hurt and defeated: their clips, by the request kind; defeated also leaves its squad.
     case AGENT_STATE_HURT:
-        if (self->requestKind == HIT_KIND_SINK) {
-            clip = self->hurtClipAlt;
+        if (self->hitKind == HIT_KIND_SINK) {
+            clip = self->hurtClipSink;
         } else {
             clip = self->hurtClip;
         }
         break;
     case AGENT_STATE_DEFEATED:
-        if (self->requestKind == HIT_KIND_SINK) {
-            clip = self->removeClipAlt;
+        if (self->hitKind == HIT_KIND_SINK) {
+            clip = self->defeatClipSink;
         } else {
-            clip = self->removeClip;
+            clip = self->defeatClip;
         }
         if (self->squad != 0) {
             RemoveGuardSquadMember(self->squad, self);
@@ -115,17 +108,18 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
     }
 }
 
-// After the agent's own leave handling: leaving state 0x10 calls the partner's method 0x54; leaving
-// state 8 calls the agent's method 0x4F when keySceneMode is 1.
+// Slot 91 of the seeking agent: after the agent's own leave handling, leaving HURT lets the turret
+// that covers it recover from the hit (its slot 80, finishHit), and leaving LOSE_TARGET (the key
+// scene StartSeekingAgentEffect started) ends the key scene (slot 79, mode 0) when it is in mode 1.
 void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
 {
     LeaveAgentState(self, mode);
     s32 state = self->state;
     if (state != AGENT_STATE_LOSE_TARGET) {
         if (state == AGENT_STATE_HURT) {
-            SeekPartner* partner = (SeekPartner*)self->partner;
+            Turret* partner = self->partner;
             if (partner != 0) {
-                partner->vtbl[0x54](partner);
+                partner->desc05()->finishHit(partner);
             }
         }
     } else {
@@ -135,8 +129,9 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
     }
 }
 
-// Updates the agent's goal point from its state: in state 7 (when flag is set) it takes the
-// position of the first attached object of its list; the other states choose it in their own way.
+// Slot 94 of the seeking agent: its goal point by state. On entering NOTICE, the first object of
+// its list still attached; in RETURN, its walk target (or where it stands) unless a patrol clip
+// leads it; in CHASE and FACE_TARGET, its state target; otherwise the agent's own goals.
 void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
 {
     Vec4 goal;
@@ -183,9 +178,11 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     }
 }
 
-// Per-frame state handling of a seeking agent, by its state: state 7 turns toward the goal point,
-// state 2 goes on with the general agent update when it has a patrol player, and the other states run
-// their own checks and moves.
+// Slot 90 of the seeking agent, its per-frame state work: NOTICE faces the goal point; IDLE faces
+// along its walk target (or toward the active switched collider) unless a patrol clip plays;
+// FACE_TARGET faces along its state target; LOSE_TARGET faces the camera while the key scene's clip
+// plays; HURT and DEFEATED, after a shot of the covering turret, face away from the turret, turned
+// by 4 or 4.7 radians; the other states do the agent's work.
 void UpdateSeekingAgentState(SeekingAgent* self)
 {
     Mat3 facing;    // the rotation to face along: its first row is the heading
@@ -234,13 +231,13 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         SetAgentFacingAngles(self, angle, 0.0f);
         break;
-    // Defeated and hurt, held by a partner: face away from the partner, turned by a set angle.
+    // Defeated and hurt by the covering turret's shot: face away from the turret, turned by a set angle.
     case AGENT_STATE_DEFEATED:
     case AGENT_STATE_HURT:
-        if (self->requestInPool == 0) {
+        if (self->hitByTurretShot == 0) {
             break;
         }
-        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
+        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->partner->worldPos));
         angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         if (self->state == AGENT_STATE_HURT) {
             angle = WrapAngle(angle + 4.0f);
@@ -255,8 +252,8 @@ void UpdateSeekingAgentState(SeekingAgent* self)
     }
 }
 
-// Blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held, else as the agent's
-// own test decides.
+// Slot 75 of the seeking agent: immune while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the scene
+// hold is set (IsPadSelectFlagHeld), else as the agent's own test decides.
 s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
@@ -268,30 +265,31 @@ s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind)
     return 1;
 }
 
-// Refuses a request that method 0x4B blocks; otherwise records its kind and whether the requester
-// (for kind 0) is in the partner's object pool, then lets the agent accept it.
+// Slot 76 of the seeking agent: refuses a hit its slot 75 is immune to; otherwise records its kind
+// and whether a HIT_KIND_KNOCKBACK came from the covering turret's pool (a stray shot), then hands
+// it to the agent.
 s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
 {
     if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
-    self->requestInPool = 0;
-    self->requestKind = request->kind;
+    self->hitByTurretShot = 0;
+    self->hitKind = request->kind;
     if (request->kind == HIT_KIND_KNOCKBACK && request->source != 0) {
-        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, request->source)) {
-            self->requestInPool = 1;
+        if (IsObjectInPool(self->partner->pool, request->source)) {
+            self->hitByTurretShot = 1;
         }
     }
     return ApplyHitToAgent(self, request);
 }
 
-// Sets hitsLeft to 1 when Sly has a lucky charm (HasLuckyCharm) and the request was not from the pool, else 0; runs
-// the agent's event handling and, if it took the event, notifies the agent's method 0x0E with kind
-// 0x17 and the event's source. Returns 1 when handled.
+// Slot 45 of the seeking agent: it survives a hit (hitsLeft 1, so HURT) only while Sly wears a
+// lucky charm (HasLuckyCharm) and the hit was not the turret's own shot; otherwise it is defeated.
+// After the agent's handling it sends itself OBJECT_NOTIFY_HIT once more with the event's source.
 s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
 {
     HitNotice args;
-    if (HasLuckyCharm() != 0 && self->requestInPool == 0) {
+    if (HasLuckyCharm() != 0 && self->hitByTurretShot == 0) {
         self->hitsLeft = 1;
     } else {
         self->hitsLeft = 0;
@@ -305,8 +303,10 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
     return 1;
 }
 
-// True when the agent has a target state and at least one of its objects is attached; agents (kind
-// 8) in state 0xB, and non-kind-9 ones in state 0xA, do not count.
+// Slot 87 of the seeking agent, its sight test: true while it has a state target and an object of
+// its list is still attached, an agent among them counting only when not defeated (nor, unless a
+// flashlight guard, taunting); otherwise it drops the state target. Its squad is alerted, and it
+// heads for the state target (CHASE), only while there is something there to deal with.
 s32 HasAttachedSeekingTarget(SeekingAgent* self)
 {
     s32 i;
@@ -334,14 +334,14 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
     return 0;
 }
 
-// Always false in this class.
+// Slot 93 of the seeking agent: it never attacks.
 s32 CanSeekingAgentAttackTarget(void)
 {
     return 0;
 }
 
-// Appends an attached object to the agent's list of up to 4 objects unless it is a kind-8 object in
-// state 0xB; gives 1 when added.
+// Script built-in: appends an attached object to the agent's list of up to 4, unless it is a
+// defeated agent; gives 1 when added.
 s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
 {
     if (item != 0 && IsObjectAttached(item) != 0) {
@@ -357,19 +357,20 @@ s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
     return 0;
 }
 
-// Stores the agent's state target.
+// Script setter: the frame CHASE heads for and FACE_TARGET faces along.
 void SetSeekingAgentStateTarget(SeekingAgent* self, void* value)
 {
     self->stateTarget = (BaseObject*)value;
 }
 
-// Stores the agent's walk target.
+// Script setter: the frame RETURN heads for and IDLE faces along.
 void SetSeekingAgentTarget(SeekingAgent* self, void* value)
 {
     self->walkTarget = (BaseObject*)value;
 }
 
-// Starts the switched collider's effect; with flag 0 also changes the agent to state 8 (clip keyAnimation).
+// Slot 78 of the seeking agent: starts the switched collider's effect; mode 0 also changes it to
+// LOSE_TARGET with the key scene's clip (keyAnimation).
 void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
 {
     StartSwitchedColliderEffect(self, flag, extra);
@@ -388,8 +389,8 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
     return 0;
 }
 
-// Handles the agent's notification and, for kind 0x13 from the agent's state player with code
-// 0x53A, calls LoseLife.
+// Slot 13 of the seeking agent: the agent's handling, then a SEEK_MARKER_LOSE_LIFE marker of its
+// state clip costs the player a life (LoseLife).
 void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
