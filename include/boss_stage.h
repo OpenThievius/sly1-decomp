@@ -5,15 +5,16 @@
 #ifndef BOSS_STAGE_H
 #define BOSS_STAGE_H
 
-// Sir Raleigh (RaleighBoss::phase): he bounces after Sly over a ring of six platforms (bouncesLeft)
-// and can be hit once he deflates; each hit (AGENT_STATE_HURT) moves to the next phase.
+// Sir Raleigh (RaleighBoss::phase): he bounces after Sly over a ring of six platforms (bouncesLeft);
+// when they run out he gives the chase up and stands facing Sly [inference: deflated, open to the
+// cane]; each hit (AGENT_STATE_HURT) moves to the next phase.
 enum RaleighPhase {
     RALEIGH_PHASE_INTRO = 0x2D7,        // the walker's first key
     RALEIGH_PHASE_1 = 0x2D8,            // every platform raised
     RALEIGH_PHASE_2 = 0x2D9,            // every platform sunk but the one nearest Sly
-    RALEIGH_PHASE_3 = 0x2DA,            // each platform he lands on sinks a little later; landings count his bounces
+    RALEIGH_PHASE_3 = 0x2DA,            // each new platform he lands on starts sinking, but not the one his last bounce lands on; landings count his bounces
     RALEIGH_PHASE_4 = 0x2DB,            // every platform sunk but Sly's; the only phase he attacks in (his tongue spin)
-    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC,
+    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC, // a hurt state in RALEIGH_PHASE_4 moves here
     RALEIGH_PHASE_DEFEATED = 0x2DD,
 };
 

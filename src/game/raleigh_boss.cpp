@@ -42,7 +42,8 @@ ObjectLink g_raleighBossLinks[8] = {
 };
 
 // Sir Raleigh's counts: the hits of his power meter, his ring of platforms and the bounces of each
-// chase (more when it starts within RALEIGH_HOME_RADIUS of his dais).
+// chase (more when, outside RALEIGH_PHASE_3, it starts within RALEIGH_HOME_RADIUS of where he was
+// placed, initialPos).
 enum {
     RALEIGH_HIT_COUNT = 4,
     RALEIGH_PLATFORM_COUNT = 6,
@@ -102,11 +103,12 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     return nearest;
 }
 
-// Sir Raleigh enters a state. Patrolling (each new chase from his dais) sends his walker to his
+// Slot 92 of Sir Raleigh: he enters a state. Patrolling (each new chase) sends his walker to his
 // phase, raises or sinks the six platforms by the phase (in phases 2 and 4 all but the one nearest
-// Sly sink) and sets his bounces (8 when he starts at home, else 5). A hit moves to the next phase,
-// sets its flag bit and lowers his power meter; defeat raises every platform, empties the meter,
-// marks the boss beaten and saves. A taunt or an attack ends the bounces.
+// Sly sink) and sets his bounces (outside phase 3, 8 when he starts within RALEIGH_HOME_RADIUS of
+// where he was placed; else 5). A hit moves to the next phase, sets its flag bit and lowers his
+// power meter; defeat raises every platform, empties the meter, marks the boss beaten and saves. A
+// taunt or an attack ends the bounces.
 void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
 {
     PlacedObject* spared;
@@ -149,7 +151,8 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
                 }
             }
         }
-        // Bounces before he gives up the chase: more when he starts near his dais.
+        // Bounces before he gives up the chase: outside phase 3, more when he starts near where he
+        // was placed (initialPos).
         if (self->phase != RALEIGH_PHASE_3) {
             u128 fromHome = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
             if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromHome, fromHome))) < RALEIGH_HOME_RADIUS) {
@@ -163,7 +166,8 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
         self->lastPlatform = 0;
         break;
     case AGENT_STATE_HURT:
-        // Advance the phase; the first time each hit lands, the assist level drops a step.
+        // A damaging hit with hits left (HandleAgentObjectEvent; the last is AGENT_STATE_DEFEATED
+        // instead): advance the phase; the first time each hit lands, the assist level drops a step.
         switch (self->phase) {
         case RALEIGH_PHASE_1:
             self->phase = RALEIGH_PHASE_2;
@@ -230,20 +234,21 @@ s32 ChooseRaleighBossState(RaleighBoss* self)
     return state;
 }
 
-// Slot 0x16C of Sir Raleigh: he sees Sly while he has bounces left, unless disabled.
+// Slot 87 of Sir Raleigh: he sees Sly while he has bounces left, unless disabled.
 s32 CanRaleighBossSeeTarget(RaleighBoss* self)
 {
     if (self->disabled != 0) return 0;
     return self->bouncesLeft != 0;
 }
 
-// Slot 93 of Sir Raleigh: he attacks (his tongue spin) only in RALEIGH_PHASE_4, once he has bounced
-// and while bounces are left.
+// Slot 93 of Sir Raleigh: he attacks (his tongue spin) only in RALEIGH_PHASE_4, and not with
+// exactly RALEIGH_BOUNCES or no bounces left.
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_PHASE_4) return 0;
     {
-        // Not before his first bounce of the chase, nor once they have run out.
+        // With 5 bounces to start, not before his first bounce of the chase; with 8, the refusal
+        // comes at 5 left. Never once they have run out.
         s32 bounces = self->bouncesLeft;
         if (bounces == RALEIGH_BOUNCES || bounces == 0) return 0;
         return 1;
@@ -282,8 +287,9 @@ void LandRaleighBossLeap(RaleighBoss* self)
     LandAgentLeap(self);
 }
 
-// Slot 94 of Sir Raleigh: returning, he heads home when disabled or else to his goal object; giving
-// the chase up, he heads to his target; otherwise the agent's usual goal.
+// Slot 94 of Sir Raleigh: returning, he heads to where he was placed (initialPos) when disabled or
+// else to his return object [inference: his dais]; giving the chase up, he heads to his target;
+// otherwise the agent's usual goal.
 void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
 {
     Vec4U goal;
@@ -292,7 +298,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
         if (self->disabled != 0) {
             SetAgentGoalPoint(self, &self->initialPos);
         } else {
-            GetObjectWorldPosition(self->goalObject, (Vec4*)&goal);
+            GetObjectWorldPosition(self->returnObject, (Vec4*)&goal);
             SetAgentGoalPoint(self, (Vec4*)&goal);
         }
         break;
@@ -307,8 +313,8 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
     }
 }
 
-// Slot 90 of Sir Raleigh: giving the chase up, he turns toward his goal point; otherwise the agent's
-// usual state update.
+// Slot 90 of Sir Raleigh: giving the chase up, he stands and turns toward his goal point (Sly)
+// [inference: deflated, the moment the cane can hit him]; otherwise the agent's usual state update.
 void UpdateRaleighBossState(RaleighBoss* self)
 {
     if (self->state == AGENT_STATE_LOSE_TARGET) {
@@ -318,7 +324,8 @@ void UpdateRaleighBossState(RaleighBoss* self)
     }
 }
 
-// Sir Raleigh's power meter: the gauge bar shows while nothing covers the game, else it hides.
+// Slot 46 of Sir Raleigh: his power meter, the gauge bar, shows while nothing covers the game, else
+// it hides.
 void ShowRaleighBossBar(void)
 {
     if (AreMenusAndFadeClear()) {

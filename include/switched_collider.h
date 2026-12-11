@@ -840,18 +840,18 @@ struct ConeGuard : Agent {
 typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 
 // 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
-// over a ring of six platforms and is hit once he deflates, four times (RaleighPhase,
-// boss_stage.h).
+// over a ring of six platforms and, once his bounces run out, gives the chase up; he takes four
+// hits, each moving him to his next phase (RaleighPhase, boss_stage.h).
 struct RaleighBoss : ConeGuard {
     StateGraph* stateGraph; // 0xC50: the graph of his phase walker
     StateWalker* stateWalker; // 0xC54: his phase walker
     s32 phase;              // 0xC58: his RaleighPhase
-    s32 bouncesLeft;        // 0xC5C: 5 (8 from home) at each chase; he can be hit once they run out
-    BaseObject* goalObject; // 0xC60
+    s32 bouncesLeft;        // 0xC5C: 5 at each chase (8 when, outside phase 3, it starts within 300 of initialPos); at 0 he no longer sees Sly (CanRaleighBossSeeTarget) and gives the chase up [inference: deflated, open to the cane]
+    BaseObject* returnObject; // 0xC60: link 0x2E7, found in the world: what he heads back to (AGENT_STATE_RETURN) unless disabled
     PlacedObject* platforms[6]; // 0xC64: the six platforms, which slot 56 never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
     PlacedObject* lastPlatform; // 0xC7C: the platform he last landed on in RALEIGH_PHASE_3
     s32 phaseFlagIndices[4]; // 0xC80: a flag table bit per phase, set by its hit
-    s32 phasesLeft;         // 0xC90: the hits still to land
+    s32 phasesLeft;         // 0xC90: the hits still to land; no code reads it
     u8 padC94[0xCA0 - 0xC94];
 };
 
