@@ -150,7 +150,7 @@ text and a line record, 0x310 bytes more; `include/level_info.h`, `include/level
 `include/identity_key.h`: PAL's five keys per level, one per language; `include/key_record.h`:
 PAL's choice sounds are key record ids). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
-at PAL's size when every byte of it matches (`object_pool.cpp`'s `.data`, 66,272 bytes against
+at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against
 US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
 credits the padding after it at that size. What US has and PAL lacks (a string, a global, a
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the

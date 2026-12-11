@@ -61,13 +61,13 @@ D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp
 D_00217A90	g_lookupObjectClass	class descriptor of LookupObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LookupObject methods and its parent chain is read from the descriptor)
 D_00217B60	g_coneVolumeClass	class descriptor of ConeVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ConeVolume methods and its parent chain is read from the descriptor)
 D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
-D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (object_pool.cpp) stores in g_livesCaption
-D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_clueBottleCaption
-D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_keyCountCaption
-D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_coinCountCaption
+D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
+D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_clueBottleCaption
+D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_keyCountCaption
+D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_coinCountCaption
 D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
-D_00217FC0	g_minigameCountCaptionMethods	plain-caption table object_pool.cpp stores in g_minigameCountCaption
-D_00218010	g_nitroCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_nitroCountCaption
+D_00217FC0	g_minigameCountCaptionMethods	plain-caption table screen_element_set.cpp stores in g_minigameCountCaption
+D_00218010	g_nitroCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_nitroCountCaption
 D_00218060	g_racePlaceCaptionMethods	plain-caption table InstallScreenElements stores in g_racePlaceCaption
 D_002180B0	g_raceLapCaptionMethods	plain-caption table InstallScreenElements stores in g_raceLapCaption
 D_00218100	g_hitCountCaptionAMethods	plain-caption table InstallScreenElements stores in g_hitCountCaptionA
@@ -76,20 +76,20 @@ D_002181A0	g_swampSkiffFuelCaptionMethods	plain-caption table InstallScreenEleme
 D_002181F0	g_completionPercentCaptionMethods	plain-caption table InstallScreenElements stores in g_completionPercentCaption
 D_00218240	g_firstTallyCaptionMethods	plain-caption table InstallScreenElements stores in g_firstTallyCaption
 D_00218290	g_secondTallyCaptionMethods	plain-caption table InstallScreenElements stores in g_secondTallyCaption
-D_002182E0	g_gaugeBarElementMethods	screen-element table (InitGauge, DrawGauge) object_pool.cpp stores in g_gaugeBarElement
+D_002182E0	g_gaugeBarElementMethods	screen-element table (InitGauge, DrawGauge) screen_element_set.cpp stores in g_gaugeBarElement
 D_00218330	g_buttonHintElementMethods	base screen-element table (no fields of its own, screen_element.h) InstallScreenElements stores in g_buttonHintElement; item_column.cpp also gives it to its sub-elements and calls its slot 0 with 0x12
 D_00218380	g_pointerTextCaptionMethods	screen-element table (InitPointerTextCaption, SetElementTextAfterSlideOut) for the caption at D_0026EED0
 D_002183D0	g_copiedTextCaptionMethods	screen-element table (InitCopiedTextCaption, SetElementTextCopiedAfterSlideOut) for the caption at D_0026F138
 D_00218420	g_replayPromptElementMethods	screen-element table (InitReplayPromptElement, UpdateReplayPromptElement, DrawReplayPromptElement)
 D_00218470	g_titleElementMethods	screen-element table (InitTitleElement, DrawTitleElement)
 D_002184C0	g_promptElementMethods	screen-element table (InitPromptElement, UpdatePromptElement, DrawPromptElement)
-D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateTimerElement, DrawTimerElement) object_pool.cpp stores in g_timerElement
+D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateTimerElement, DrawTimerElement) screen_element_set.cpp stores in g_timerElement
 D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement, DrawLetterboxElement)
 D_002185B0	g_letterGlyphElementMethods	screen-element table (InitLetterGlyphElement, DrawLetterGlyphElement), used by two elements
 D_00218600	g_cyclingGlyphElementMethods	screen-element table (InitCyclingGlyphElement)
 D_00218650	g_coloredTriangleSetClass	class descriptor of ColoredTriangleSet (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; object_pool.cpp stores it in g_pauseMenuElement
-D_00218720	g_stackedCaptionGroupMethods	screen-element table (InitItemColumn, SetupItemColumn, DrawItemColumn) object_pool.cpp stores in g_stackedCaptionGroup
+D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
+D_00218720	g_stackedCaptionGroupMethods	screen-element table (InitItemColumn, SetupItemColumn, DrawItemColumn) screen_element_set.cpp stores in g_stackedCaptionGroup
 D_00218770	g_attachedSetClass	class descriptor of AttachedSet (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AttachedSet methods and its parent chain is read from the descriptor)
 D_002188A0	g_onOffObjectClass	class descriptor of OnOffObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named OnOffObject methods and its parent chain is read from the descriptor)
 D_00218970	g_maskedColliderClass	class descriptor of MaskedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MaskedCollider methods and its parent chain is read from the descriptor)
@@ -163,7 +163,7 @@ D_0021A220	g_recordMemberClass	class descriptor of RecordMember (class_descripto
 D_0021A2A0	g_holdingMemberClass	class descriptor of HoldingMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoldingMember methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
 D_0021A3F0	g_arcElementMethods	screen-element table (InitArcPoints, CreateArcLight, UpdateArc, DrawArc, QueueArcDraw), used by two elements
-D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) object_pool.cpp stores in g_binocucomScreen
+D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
 D_0021A5E0	g_targetPointClass	class descriptor of TargetPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetPoint methods and its parent chain is read from the descriptor)
@@ -275,12 +275,12 @@ D_00220CC0	g_hitCountColliderClass	class descriptor of HitCountCollider (class_d
 D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descriptors.cpp defines it; matching/config/us/classes.tsv gives its parent, Collider, and its one own method, QueueModelPartDraws, slot 38: a draw request per visible model part culled against the camera planes) [inference: static level geometry, docs/OBJECTS.md]
 D_00220F50	g_idLinkedObjectClass	class descriptor of IdLinkedObject (include/id_linked_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
-D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) object_pool.cpp stores in g_mapScreenList
+D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) screen_element_set.cpp stores in g_mapScreenList
 D_00221140	g_partHolderObjectClass	class descriptor of PartHolderObject (include/part_holder_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221210	g_hideoutClass	class descriptor of Hideout (include/hideout.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002212E0	g_hideoutCaptionMethods	screen-element table (InitHideoutCaption, UpdateHideoutCaption, HandleHideoutCaptionInput)
 D_00221330	g_movieSelectorMethods	screen-element table of the movie selector (InitMovieSelector, SetMovieSelectorOpen, HandleMovieSelectorInput, DrawMovieSelector)
-D_00221380	g_timerCaptionMethods	screen-element table (InitCommentaryPromptElement, UpdateBestTimeState, DrawFramedText) object_pool.cpp stores in g_timerCaption
+D_00221380	g_timerCaptionMethods	screen-element table (InitCommentaryPromptElement, UpdateBestTimeState, DrawFramedText) screen_element_set.cpp stores in g_timerCaption
 D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_checksum.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002214A0	g_worldClass	class descriptor of World (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named World methods and its parent chain is read from the descriptor)
 D_00221520	g_cameraClass	class descriptor of Camera (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Camera methods and its parent chain is read from the descriptor)
@@ -1407,7 +1407,7 @@ D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state
 D_0026EC60	g_timerCaptionActive	g_timerCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
 D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; func_00149398's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
-D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (object_pool.cpp)
+D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (screen_element_set.cpp)
 D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
 D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
 D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_replayPromptElementMethods) that shows a pulsing "L" glyph while its owner, a played step sequence in SEQUENCE_STATE_REPLAY_OFFERED, may be replayed with L1 (SetStepSequenceState, ControlPlayer); the manual's bottom-left icon of a repeatable Bentley report, which L1 replays [inference: the glyph's look]
@@ -1430,7 +1430,7 @@ D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, Bi
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of D_002701F8, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ReceivePlayerNode sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, object_gatherer before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
-D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (object_pool.cpp)
+D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
 D_002708C0	g_modeWalkerScreenPoint	the screen point the mode walker unprojects to place its look target
 D_002708E0	g_leftArcElement	the left speaker's portrait arc (PortraitArc, g_arcElementMethods, SCREEN_ELEMENT_LEFT_ARC): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetArcTarget, SetArcSpecialObject and SetArcFade; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its fade and special object
 D_00270B30	g_leftArcMode	a label at g_leftArcElement's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both arcs to be hidden (0)
@@ -1443,7 +1443,7 @@ D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x2
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the cycling glyph, shown (mode 2) while the letterbox is too, keeps its flag for its first 2 seconds
 D_00272430	g_firstTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x432
 D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x431
-D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (object_pool.cpp); the warp menu hides it with vt->m15
+D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (screen_element_set.cpp); the warp menu hides it with vt->m15
 D_00272B6C	g_elementBlendLimit	an element's blend is limited to it (t = limit <? blend) before it is drawn
 D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods; the warp menu hides it with vt->m15
 D_00272E08	g_stackedCaptionGroup	t217d.h: an object holding four sub-elements of one kind stacked and drawn together (StackedCaptionGroup)

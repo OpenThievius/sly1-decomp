@@ -21,7 +21,7 @@
 #include "functions/buffered_stream.h"
 #include "functions/font.h"
 #include "functions/heap.h"
-#include "functions/object_pool.h"
+#include "functions/screen_element_set.h"
 #include "functions/placed_object_model.h"
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"

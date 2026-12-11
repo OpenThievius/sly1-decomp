@@ -78,6 +78,7 @@
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/object_pool.h"
+#include "functions/screen_element_set.h"
 #include "functions/on_off_object.h"
 #include "functions/pad_input.h"
 #include "functions/pair_controller.h"

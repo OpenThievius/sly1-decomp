@@ -46,6 +46,8 @@
 #include "functions/object_cycler.h"
 #include "functions/object_gatherer.h"
 #include "functions/object_pool.h"
+#include "functions/panda_king_boss.h"
+#include "functions/screen_element_set.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
 #include "functions/pair_controller.h"

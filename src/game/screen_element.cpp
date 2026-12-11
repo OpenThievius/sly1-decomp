@@ -184,7 +184,7 @@ void SetupScreenElementText(ScreenElement* self)
 
 // The slide's easing, 2p - p * p: a quadratic's coefficients, constant first, as Quadratic16
 // (include/shapes.h) holds them. Its alignment to 16 starts the file's .data on 16, 8 bytes after
-// object_pool.cpp's last screen element (g_completionPercentCaption, 0x280 bytes) ends: the linker's padding.
+// screen_element_set.cpp's last screen element (g_completionPercentCaption, 0x280 bytes) ends: the linker's padding.
 Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
 
 // Clamps v to lo..hi, written with ifs (the slide-in's form; the slide-out's is ClampFloatSelect).

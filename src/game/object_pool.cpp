@@ -1,119 +1,56 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x1A7FE8 to 0x1AA268, built whole (layout/us/files.tsv): the object pool
-// (class 0x8C, from its init method InitObjectPool), the agent of class 0x0D, and the set-up,
-// update and drawing of the 37 screen elements (InstallScreenElements ... InitScreenElement), whose objects
-// it defines. Its .rodata is the FLT_MAX literal of InitObjectPool (0x24CBC4); its .data
-// (0x26C3E0 to 0x274398) is the per-element placement table g_elementPlaces, then the 37 screen
-// objects, uninitialized (zero, filled at run time by InstallScreenElements), at the end of the
-// file's .data in definition order. Its name is ours, after its first and largest family, the
-// object pool.
+// 0x1A7FE8 to 0x1A98F8: the object pool (class 0x8C, from its init method InitObjectPool): the
+// objects it holds, the one it chooses and launches, its target point and its heading. Its
+// .rodata is InitObjectPool's FLT_MAX (0x24CBC4); it has no .data.
+// The range from here to 0x1AA268 was one file until 2026-12-10 and is now three, cut by role:
+// object_pool.cpp, panda_king_boss.cpp and screen_element_set.cpp. Evidence: the range's end, where
+// screen_element.cpp's .rodata starts on 16 at 0x24CBD0 (its first string, aligned to 8, would
+// follow the FLT_MAX at 0x24CBC8 in one file); its start, after pair_controller.cpp, is unchanged.
+// Choice: no signal shows a boundary inside the range. The FLT_MAX is the range's only .rodata and
+// screen_element_set.cpp's table and objects its only .data, and panda_king_boss.cpp has neither.
+// This file's end could be any function start from 0x1A80E0 (after InitObjectPool, the FLT_MAX's
+// reader) to 0x1A9C68 (InstallScreenElements; before it only the Panda King reads one of
+// screen_element_set.cpp's objects, his health gauge, as other bosses' files do); it is at 0x1A98F8,
+// where the object pool's functions end and the Panda King's begin.
+// Its name is ours, after the class.
 #include "common.h"
 #include "class_id.h"
-#include "player_state.h"
 #include "agent_state.h"
 #include "asm_functions.h"
 #include "attachment.h"
 #include "list_walk.h"
 #include "functions/base_object.h"
-#include "functions/font.h"
 
-#include "switched_collider.h"
-#include "list_iter.h"
-#include "world.h"
 #include "object_pool.h"
 #include "child_group_object.h"
 #include "masked_collider.h"
 #include "point_object.h"
-#include "transform_object.h"
-#include "screen_element.h"
-#include "font.h"
-#include "shapes.h"
 #include "game_clock.h"
-#include "game_progress.h"
-#include "text_reader.h"
 #include "globals.h"
-#include "asm_func.h"
-#include "vu0.h"
 #include "object_finder.h"
-#include "memory_card.h"
-#include "pad_record.h"
-#include "screen_fade.h"
 #include "functions/agent.h"
-#include "functions/portrait_arc.h"
 #include "functions/collider.h"
-#include "functions/commentary_best_time.h"
-#include "functions/game_progress.h"
 #include "functions/heap.h"
-#include "functions/item_column.h"
 #include "functions/matrix.h"
-#include "functions/memory_card.h"
-#include "functions/mode_walker.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/object_list.h"
-#include "functions/screen_element.h"
-#include "functions/selection_menus.h"
-#include "functions/text_format.h"
-#include "functions/binocucom.h"
 #include "functions/warp_menu.h"
-#include "functions/sound_system.h"
 #include "functions/world.h"
-#include "placed_object.h"
 #include "object_event.h"
-#include "object_message.h"
 #include "hit_target.h"
-#include "value_range.h"
 #include "math_constants.h"
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds after which a launched child group blows at the latest, by default
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
-#define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]
 
 struct ReleasedObject;
 
-extern ElementPlaceTable g_elementPlaces;
-extern ScreenElement* const g_screenElements[];   // the 37 elements by ScreenElementIndex
-extern const ScreenElementMethods g_livesCaptionMethods;
-extern const ScreenElementMethods g_clueBottleCaptionMethods;
-extern const ScreenElementMethods g_keyCountCaptionMethods;
-extern const ScreenElementMethods g_coinCountCaptionMethods;
-extern const ScreenElementMethods g_pairControllerCountCaptionMethods;
-extern const ScreenElementMethods g_minigameCountCaptionMethods;
-extern const ScreenElementMethods g_nitroCountCaptionMethods;
-extern const ScreenElementMethods g_racePlaceCaptionMethods;
-extern const ScreenElementMethods g_raceLapCaptionMethods;
-extern const ScreenElementMethods g_hitCountCaptionAMethods;
-extern const ScreenElementMethods g_hitCountCaptionBMethods;
-extern const ScreenElementMethods g_swampSkiffFuelCaptionMethods;
-extern const ScreenElementMethods g_completionPercentCaptionMethods;
-extern const ScreenElementMethods g_firstTallyCaptionMethods;
-extern const ScreenElementMethods g_secondTallyCaptionMethods;
-extern const ScreenElementMethods g_gaugeBarElementMethods;
-extern const ScreenElementMethods g_pointerTextCaptionMethods;
-extern const ScreenElementMethods g_copiedTextCaptionMethods;
-extern const ScreenElementMethods g_replayPromptElementMethods;
-extern const ScreenElementMethods g_titleElementMethods;
-extern const ScreenElementMethods g_promptElementMethods;
-extern const ScreenElementMethods g_timerElementMethods;
-extern const ScreenElementMethods g_letterboxElementMethods;
-extern const ScreenElementMethods g_letterGlyphElementMethods;
-extern const ScreenElementMethods g_cyclingGlyphElementMethods;
-extern const ScreenElementMethods g_pauseMenuElementMethods;
-extern const ScreenElementMethods g_stackedCaptionGroupMethods;
-extern const ScreenElementMethods g_arcElementMethods;
-extern const ScreenElementMethods g_binocucomScreenMethods;
-extern const ScreenElementMethods g_spinningSpriteElementMethods;
-extern const ScreenElementMethods g_mapScreenListMethods;
-extern const ScreenElementMethods g_hideoutCaptionMethods;
-extern const ScreenElementMethods g_movieSelectorMethods;
-extern const ScreenElementMethods g_timerCaptionMethods;
-
 void ClearObjectPoolChoice(ObjectPool* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void InitScreenElement();
 void SpawnObjectPoolCopies(ObjectPool* self);
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame);
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
@@ -127,90 +64,6 @@ struct ListWalkEnd {
         g_activeListFrames = it->prev;
     }
 };
-
-// Data defined by this file.
-ElementPlaceTable g_elementPlaces = {
-    {
-        { 0.0f, 0.0f, -1, -1, -1 },
-        { 0.0f, 0.0f, -1, -1, -1 },
-        { 0.0f, 0.0f, -1, -1, -1 },
-        { 0.0f, 20.0f, 2, -1, -1 },
-        { -18.0f, 20.0f, 1, -1, -1 },
-        { -18.0f, 20.0f, 1, 4, 2 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { -18.0f, 20.0f, 1, 5, 2 },
-        { -18.0f, 20.0f, 1, -1, -1 },
-        { 18.0f, 20.0f, 2, 6, 2 },
-        { 0.0f, 20.0f, 2, 3, 2 },
-        { -18.0f, 20.0f, 2, 5, 2 },
-        { -18.0f, 20.0f, 2, 5, 2 },
-        { 18.0f, 20.0f, 2, 6, 2 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { 18.0f, 20.0f, 0, -1, -1 },
-        { 18.0f, -20.0f, 0, -1, -1 },
-        { 18.0f, -20.0f, 0, 16, 3 },
-        { 18.0f, -20.0f, -1, -1, -1 },
-        { -18.0f, -20.0f, 1, -1, -1 },
-        { -18.0f, -20.0f, 1, 19, 3 },
-        { 18.0f, -20.0f, 0, 18, 3 },
-        { 18.0f, -20.0f, -1, -1, -1 },
-        { 0.0f, -40.0f, -1, -1, -1 },
-        { 0.0f, 0.0f, -1, -1, -1 },
-        { 0.0f, 0.0f, -1, -1, -1 },
-        { 1.0f, -20.0f, 0, -1, -1 },
-        { -1.0f, -20.0f, 1, -1, -1 },
-        { -18.0f, 20.0f, 2, -1, -1 },
-        { 18.0f, 20.0f, 2, -1, -1 },
-        { 18.0f, 20.0f, 2, -1, -1 },
-        { -18.0f, -20.0f, 3, -1, -1 },
-        { 18.0f, 20.0f, -1, -1, -1 },
-        { 18.0f, -20.0f, 2, -1, -1 },
-        { 18.0f, -20.0f, 2, -1, -1 },
-        { 18.0f, -20.0f, 3, -1, -1 },
-        { 0.0f, -20.0f, 3, -1, -1 },
-    },
-    0,
-};
-
-// The 37 screen objects, in address order (g_screenElements lists them in another order). They have
-// no initializer: InstallScreenElements installs their tables at run time.
-CounterCaption g_livesCaption;
-CounterCaption g_clueBottleCaption;
-CounterCaption g_keyCountCaption;
-CounterCaption g_coinCountCaption;
-CounterCaption g_pairControllerCountCaption;
-CounterCaption g_minigameCountCaption;
-CounterCaption g_raceLapCaption;
-CounterCaption g_nitroCountCaption;
-CounterCaption g_racePlaceCaption;
-CounterCaption g_hitCountCaptionA;
-CounterCaption g_hitCountCaptionB;
-GaugeBar g_gaugeBarElement;
-CounterCaption g_swampSkiffFuelCaption;
-TimerElement g_timerElement;
-SprintCaption g_timerCaption;
-ButtonHintElement g_buttonHintElement;
-PointerTextCaption g_pointerTextCaption;
-CopiedTextCaption g_copiedTextCaption;
-ReplayPromptElement g_replayPromptElement;
-WarpPageList g_mapScreenList;
-HideoutCaption g_hideoutCaption;
-MovieSelector g_movieSelector;
-PauseMenu g_pauseMenuElement;
-BinocucomScreen g_binocucomScreen;
-AimReticle g_spinningSpriteElement;
-PortraitArc g_leftArcElement;
-PortraitArc g_rightArcElement;
-LetterboxElement g_letterboxElement;
-CounterCaption g_firstTallyCaption;
-CounterCaption g_secondTallyCaption;
-TitleElement g_titleElement;
-PromptElement g_promptElement;
-StackedCaptionGroup g_stackedCaptionGroup;
-BeatGlyphElement g_mzRubyCallGlyphElement;
-BeatGlyphElement g_mzRubyResponseGlyphElement;
-CyclingGlyphElement g_cyclingGlyphElement;
-CounterCaption g_completionPercentCaption;
 
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
@@ -969,254 +822,4 @@ void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame)
     } else {
         *out = self->pitch;
     }
-}
-
-// Slot 16 of the Panda King (the boss of episode 4): starts the agent and makes himself the
-// world's active follower.
-void StartPandaKingBoss(PandaKingBoss* self)
-{
-    StartAgent(self);
-    SetWorldActiveFollower(self->world, self);
-}
-
-// The Panda King's sight test (AgentDescriptor slot at 0x16C): never while the pad-select hold is
-// set, else whatever his script last set (seesTarget).
-s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
-{
-    if (IsPadSelectFlagHeld(self->world) != 0)
-        return 0;
-    return self->seesTarget;
-}
-
-// Slot 94 of the Panda King: the agent's goal and, while hurt (state 16), the position of the
-// target his slot 98 (AgentDescriptor::selectTarget) picks.
-void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
-{
-    UpdateAgentGoal(self, flag);
-    if (self->state == AGENT_STATE_HURT) {
-        void* target = self->desc08()->selectTarget(self);
-        if (target != 0)
-            SetAgentGoalPoint(self, &((PlacedObject*)target)->worldPos);
-    }
-}
-
-// Slot 90 of the Panda King: the agent's state update and, while hurt (state 16), turning toward
-// the goal point.
-void UpdatePandaKingBossState(PandaKingBoss* self)
-{
-    UpdateAgentState(self);
-    if (self->state == AGENT_STATE_HURT)
-        FaceAgentTowardGoalPoint(self);
-}
-
-// Slot 92 of the Panda King: enters the agent state; on his defeat it marks the boss of episode 4
-// beaten (MarkBossBeaten(4)) and saves the game.
-void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
-{
-    EnterAgentState(self, evt, anim);
-    if (self->state == AGENT_STATE_DEFEATED) {
-        MarkBossBeaten(4);
-        StartMemoryCardSave(&g_memoryCard);
-    }
-}
-
-// Slot 17 of the Panda King: updates the agent, then stops and forgets the player of his hit
-// animation once its rate has fallen to 0.
-void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
-{
-    UpdateAgent(self, dt);
-    if (self->hitPlayer != 0 && self->hitPlayer->speed == 0.0f) {
-        StopAnimationPlayer(self->hitPlayer);
-        self->hitPlayer = 0;
-    }
-}
-
-// Slot 46 of the Panda King: shows his health gauge (g_gaugeBarElement) while no menu or fade is
-// up, otherwise hides it.
-void ShowPandaKingBossBar(void)
-{
-    if (AreMenusAndFadeClear()) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
-    } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
-    }
-}
-
-// The Panda King's object event handler: on a damaging event (once his hit animations are set) he
-// counts the hit, lowers his gauge, sends the hit message (where and which way) to his member
-// group and plays one of three hit animations, chosen by the attack (the cane's, by Sly's cane
-// mode, or the jump attack's), and takes the damage flag off the event; then he handles it as
-// any agent.
-s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
-{
-    if (self->hitAnimation != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
-        self->hitCount++;
-        DecrementGaugeCount(&g_gaugeBarElement);
-        if (self->memberGroup != 0) {
-            SlotMessage msg;
-            msg.kind = PANDA_KING_MESSAGE_HIT;
-            msg.vb = ev->pos;
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
-            self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
-        }
-        // The reaction: by the cane's attack mode, the jump attack's, or the default
-        Animation* hitAnimation;
-        if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (g_player == 0 || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
-                hitAnimation = self->hitAnimation;
-            else
-                hitAnimation = self->altHitAnimation;
-        } else if ((ev->attackMask & ATTACK_KIND_JUMP_ATTACK) != 0) {
-            hitAnimation = self->thirdHitAnimation;
-        } else {
-            hitAnimation = self->hitAnimation;
-        }
-        ReplaceAnimationPlayer(hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
-        ev->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
-    }
-    return HandleAgentObjectEvent(self, ev);
-}
-
-// Sets the Panda King's three hit animations (a script host function).
-void SetPandaKingBossValues(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit)
-{
-    self->hitAnimation = hit;
-    self->altHitAnimation = altHit;
-    self->thirdHitAnimation = thirdHit;
-}
-
-// Sets the method table of each screen element (captions, gauges, timer, prompts, menus,
-// letterbox, glyph elements), sets each of the 37 up (slot 0) with its index and resets the
-// screen fade. Runs once at start-up.
-void InstallScreenElements()
-{
-    g_livesCaption.vt = &g_livesCaptionMethods;
-    g_clueBottleCaption.vt = &g_clueBottleCaptionMethods;
-    g_keyCountCaption.vt = &g_keyCountCaptionMethods;
-    g_coinCountCaption.vt = &g_coinCountCaptionMethods;
-    g_pairControllerCountCaption.vt = &g_pairControllerCountCaptionMethods;
-    g_minigameCountCaption.vt = &g_minigameCountCaptionMethods;
-    g_raceLapCaption.vt = &g_raceLapCaptionMethods;
-    g_nitroCountCaption.vt = &g_nitroCountCaptionMethods;
-    g_racePlaceCaption.vt = &g_racePlaceCaptionMethods;
-    g_hitCountCaptionA.vt = &g_hitCountCaptionAMethods;
-    g_hitCountCaptionB.vt = &g_hitCountCaptionBMethods;
-    g_gaugeBarElement.vt = &g_gaugeBarElementMethods;
-    g_swampSkiffFuelCaption.vt = &g_swampSkiffFuelCaptionMethods;
-    g_timerElement.vt = &g_timerElementMethods;
-    g_timerCaption.vt = &g_timerCaptionMethods;
-    g_buttonHintElement.vt = &g_buttonHintElementMethods;
-    g_pointerTextCaption.vt = &g_pointerTextCaptionMethods;
-    g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
-    g_replayPromptElement.vt = &g_replayPromptElementMethods;
-    g_mapScreenList.vt = &g_mapScreenListMethods;
-    g_hideoutCaption.vt = &g_hideoutCaptionMethods;
-    g_movieSelector.vt = &g_movieSelectorMethods;
-    g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
-    g_binocucomScreen.vt = &g_binocucomScreenMethods;
-    g_spinningSpriteElement.vt = &g_spinningSpriteElementMethods;
-    g_leftArcElement.vt = &g_arcElementMethods;
-    g_rightArcElement.vt = &g_arcElementMethods;
-    g_firstTallyCaption.vt = &g_firstTallyCaptionMethods;
-    g_secondTallyCaption.vt = &g_secondTallyCaptionMethods;
-    g_titleElement.vt = &g_titleElementMethods;
-    g_promptElement.vt = &g_promptElementMethods;
-    g_letterboxElement.vt = &g_letterboxElementMethods;
-    g_stackedCaptionGroup.vt = &g_stackedCaptionGroupMethods;
-    g_mzRubyCallGlyphElement.vt = &g_letterGlyphElementMethods;
-    g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
-    g_cyclingGlyphElement.vt = &g_cyclingGlyphElementMethods;
-    g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
-    // Then each element's set-up (slot 0) with its index, last to first
-    for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
-        g_screenElements[i]->vt->init(g_screenElements[i], i);
-    }
-    ResetScreenFade(&g_screenFade);
-}
-
-// Sets up every screen element for the level (slot 1, last to first).
-void InitScreenElements(void)
-{
-    for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
-        g_screenElements[i]->vt->setUp(g_screenElements[i]);
-    }
-}
-
-// Updates every screen element (slot 2, its slide in and out, last to first), then the screen
-// fade with the live pad record or a blank one depending on the pad routing bit.
-void UpdateScreenElements(void)
-{
-    for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
-        ScreenElement* element = g_screenElements[i];
-        element->vt->updateSlide(element);
-    }
-    ScreenFade* fade = &g_screenFade;
-    PadRecord* pad;
-    if (g_padRouting & PAD_ROUTING_SCREENS) {
-        pad = &g_padRecord;
-    } else {
-        pad = &g_blankPadRecord;
-    }
-    UpdateScreenFade(fade, pad);
-}
-
-// Hides every screen element (slot 16 with mode 0, last to first).
-void HideScreenElements(void)
-{
-    for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
-        ScreenElement* element = g_screenElements[i];
-        element->vt->setMode(element, SCREEN_ELEMENT_MODE_HIDDEN);
-    }
-}
-
-// Resets every screen element (slot 5).
-void ResetScreenElements(void)
-{
-    for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
-        ScreenElement* element = g_screenElements[i];
-        element->vt->reset(element);
-    }
-}
-
-// Lets each shown screen element that has a queueing slot (10) queue its draw;
-// QueueScreenElementDraws calls it.
-void QueueEachScreenElementDraw(void)
-{
-    for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
-        ScreenElement* element = g_screenElements[i];
-        if (element->mode != 0) {
-            void (*queueDraw)(ScreenElement*) = element->vt->queueDraw;
-            if (queueDraw != 0) {
-                queueDraw(element);
-            }
-        }
-    }
-}
-
-// Draws every shown screen element (slot 9), then the screen fade and the cycling glyph element
-// over them.
-void DrawScreenElements(void)
-{
-    for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
-        ScreenElement* element = g_screenElements[i];
-        if (element->mode != 0) {
-            element->vt->draw(element);
-        }
-    }
-    DrawScreenFade(&g_screenFade);
-    DrawCyclingGlyphElement(&g_cyclingGlyphElement);
-}
-
-// Sets up a screen element from its placement record number: slide times of 0.25, the default
-// clock, its size, and its position at the hidden spot.
-void InitScreenElement(ScreenElement* self, s32 index)
-{
-    self->place = &g_elementPlaces.e[index];
-    self->outTime = 0.25f;
-    self->inTime = 0.25f;
-    self->clock = &g_elapsedTime;
-    self->index = index;
-    SetScreenElementSize(self, self->w, self->h);
-    self->x = self->hiddenX;
-    self->y = self->hiddenY;
 }

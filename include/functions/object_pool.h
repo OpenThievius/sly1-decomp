@@ -6,17 +6,13 @@
 
 #include "common.h"
 
-struct Animation;
 struct BaseObject;
-struct ObjectEvent;
 struct ObjectPool;
 struct ObjectPoolEntry;
 struct ObjectPoolHeading;
 struct ObjectPoolLaunch;
 struct ObjectPoolTarget;
-struct PandaKingBoss;
 struct PlacedObject;
-struct ScreenElement;
 struct Vec4;
 
 void InitObjectPool(ObjectPool* self);
@@ -45,22 +41,5 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, 
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
-void StartPandaKingBoss(PandaKingBoss* self);
-s32 CanPandaKingBossSeeTarget(PandaKingBoss* self);
-void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag);
-void UpdatePandaKingBossState(PandaKingBoss* self);
-void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim);
-void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt);
-void ShowPandaKingBossBar(void);
-s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev);
-void SetPandaKingBossValues(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit);
-void InstallScreenElements();
-void InitScreenElements(void);
-void UpdateScreenElements(void);
-void HideScreenElements(void);
-void ResetScreenElements(void);
-void QueueEachScreenElementDraw(void);
-void DrawScreenElements(void);
-void InitScreenElement(ScreenElement* self, s32 index);
 
 #endif

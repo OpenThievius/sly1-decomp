@@ -556,7 +556,7 @@ struct StackedCaptionGroup : ScreenElement {
     ButtonHintElement items[4]; // 0x264: 0x260 bytes each (InitItemColumn)
 };
 
-// The base's functions (src/game/object_pool.cpp and screen_element.cpp).
+// The base's functions (src/game/screen_element_set.cpp and screen_element.cpp).
 void InitScreenElement(ScreenElement* self, s32 index);
 void SetupScreenElementText(ScreenElement* self);
 void UpdateScreenElementSlide(ScreenElement* self);

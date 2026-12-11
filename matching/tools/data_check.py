@@ -21,7 +21,7 @@ is .bss, which no file holds). matching/tools/progress.py counts PAL's data from
 `match` rows. The table holds addresses, sizes and statuses only. A row's size
 is the size of what PAL's C builds: US's, unless the file defines globals of
 its own for PAL (src/eu/) that make its section a different size, as
-PAL's larger screen elements make object_pool.cpp's .data.
+PAL's larger screen elements make screen_element_set.cpp's .data.
 
 A whole file only PAL links (src/eu/only/, matching/config/eu/files_only.tsv:
 tools/version_units.py) has a row for each of its sections, named by its PAL
