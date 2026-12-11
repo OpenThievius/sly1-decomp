@@ -49,10 +49,10 @@ func_00102358	ActivateScriptSwitchedColliderUnlessActive	builtin without argumen
 func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit) returned as a script bool
 func_001024B0	SetScriptStateTriggerStateFromMessage	builtin: one argument forwarded to SetStateTriggerStateFromMessage, empty result
 func_00102560	AddScriptStateTriggerTableEntry	builtin: four int arguments forwarded to AddStateTriggerTableEntry, empty result
-func_00102650	SetScriptTimedObjectMode	builtin: one argument forwarded to slot 73, when present (SetTimedGroupMode, SetSequencedObjectMode), empty result
-func_00102710	RequestScriptTimedObjectEnd	builtin: no arguments, calls slot 74, when present (RequestTimedGroupEnd, RequestSequencedObjectEnd) on the object, empty result
-func_001027C0	SetScriptTimedGroupFadeInTime	builtin: one float forwarded to SetTimedGroupFadeInTime, empty result
-func_00102870	SetScriptTimedGroupFadeOutTime	builtin: one float forwarded to SetTimedGroupFadeOutTime, empty result
+func_00102650	SetScriptSecurityDeviceAlarmMode	builtin: one argument forwarded to slot 73, when present (SetLaserAlarmMode, SetSequencedObjectMode), empty result
+func_00102710	ShutDownScriptSecurityDevice	builtin: no arguments, calls slot 74, when present (ShutDownLaser, RequestSequencedObjectEnd) on the object, empty result
+func_001027C0	SetScriptLaserFadeInTime	builtin: one float forwarded to SetLaserFadeInTime, empty result
+func_00102870	SetScriptLaserFadeOutTime	builtin: one float forwarded to SetLaserFadeOutTime, empty result
 func_00102920	HoldScriptEffectSpawnerFor	builtin: one float forwarded to HoldEffectSpawnerFor, empty result
 func_001029D0	StopScriptEffectSpawner	builtin without arguments: calls StopEffectSpawner, empty result
 func_00102A70	ResumeScriptEffectSpawner	builtin: no arguments, calls ResumeEffectSpawner on the object, empty result

@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x30 (descriptor g_timedObjectClass, 0x5D0 bytes), a collidable object with a small state machine
-// (a state at +0x558, the time it was entered at +0x55C, a descriptor hook that picks the next
-// state), and the three classes under it: 0x31 (g_timedGroupClass, 0xB10 bytes: a group of child
-// objects), 0x32 (g_sequencedObjectClass, 0x5F0 bytes) and 0x33 (g_blinkObjectClass, 0x620 bytes: three frame
-// ranges and a blink). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/timed_object.cpp).
+// Class 0x30 (descriptor g_timedObjectClass, 0x5D0 bytes), the security device: a collidable object
+// with a small state machine (a state at +0x558, the time it was entered at +0x55C, a descriptor
+// hook that picks the next state) that an alarm (class 0x2F, state_trigger.h) takes as one of its
+// devices; and the three classes under it: 0x31 (g_timedGroupClass, 0xB10 bytes), the laser, whose
+// beams run along path curves; 0x32 (g_sequencedObjectClass, 0x5F0 bytes), the searchlight; and 0x33
+// (g_blinkObjectClass, 0x620 bytes), the floor sensor [inference], three frame ranges and a blink.
+// Written for this project from what retail's code does (matching/config/us/classes.tsv;
+// src/game/timed_object.cpp).
+//
+// A device runs in one of two modes. In idle mode (states 0 to 3) touching it is harmless: an
+// accepted object (Sly) trips it, which sets its alarm sounding. The alarm then switches every
+// device to alarm mode (slot 75): the device ends its idle run and begins again in states 4 to 7,
+// drawn with its alarm look, and now burns or shocks Sly. When the alarm goes idle again it sets
+// the devices whose initialState is -1 (those that wait for the alarm to arm them) to idle mode
+// (slot 73); the others stay in alarm mode. When its alarm boxes are broken it shuts every
+// device down (slot 74).
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.
@@ -19,7 +29,7 @@ struct StateTrigger;
 struct CursorAnimator;
 
 // The track player FindTrackPlayer returns (an AnimationPlayer, attachment.h), as StopTrackPlayer
-// and UpdateTimedObject reach into it: its speed, held and zeroed (as an integer) while the player
+// and UpdateSecurityDevice reach into it: its speed, held and zeroed (as an integer) while the player
 // is in state 4, then given back.
 struct TrackPlayer {
     u8 pad00[0x18];
@@ -29,20 +39,21 @@ struct TrackPlayer {
     } speed;                // 0x18: AnimationPlayer::speed
 };
 
-// TimedObject::state. An object comes in over beginDuration, waits armed for an accepted
-// object, is tripped by one, and goes out over its end duration; an object whose `repeating`
-// is set runs the same four steps as states 4 to 7. Off is the resting state it restarts from.
-enum TimedObjectState {
-    TIMED_STATE_NONE = -1,          // at set-up
-    TIMED_STATE_BEGIN = 0,
-    TIMED_STATE_ARMED = 1,
-    TIMED_STATE_TRIPPED = 2,
-    TIMED_STATE_ENDING = 3,
-    TIMED_STATE_REPEAT_BEGIN = 4,
-    TIMED_STATE_REPEAT_ARMED = 5,
-    TIMED_STATE_REPEAT_TRIPPED = 6,
-    TIMED_STATE_REPEAT_ENDING = 7,
-    TIMED_STATE_OFF = 8,
+// TimedObject::state. A device comes on over beginDuration, waits armed for an accepted object,
+// is tripped by one, and goes out over its end duration; in alarm mode (alarmMode set) it runs
+// the same four steps as states 4 to 7. Off is the resting state it restarts from (a laser
+// leaves the level instead).
+enum SecurityDeviceState {
+    SECURITY_DEVICE_STATE_NONE = -1,            // at set-up; a device whose initialState is -1 stays here until its alarm arms it
+    SECURITY_DEVICE_STATE_BEGIN = 0,
+    SECURITY_DEVICE_STATE_ARMED = 1,
+    SECURITY_DEVICE_STATE_TRIPPED = 2,          // entering it from armed sets the alarm sounding (EnterSecurityDeviceState)
+    SECURITY_DEVICE_STATE_ENDING = 3,
+    SECURITY_DEVICE_STATE_ALARM_BEGIN = 4,
+    SECURITY_DEVICE_STATE_ALARM_ARMED = 5,
+    SECURITY_DEVICE_STATE_ALARM_TRIPPED = 6,    // the device burns or shocks Sly
+    SECURITY_DEVICE_STATE_ALARM_ENDING = 7,
+    SECURITY_DEVICE_STATE_OFF = 8,
 };
 
 // SequencedObject::substate, the steps of its repeat-tripped state: the object shrinks, its beam
@@ -55,72 +66,74 @@ enum SequencedSubstate {
 };
 
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
-// 0x30).
+// 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
 struct TimedObjectDescriptor : ColliderDescriptor {
-    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state (ChooseTimedGroupState, ChooseSequencedObjectState, ChooseBlinkObjectState)
-    void (*setMode)(TimedObject* self, s32 flag);            // 0x134: slot 73 (SetTimedGroupMode, SetSequencedObjectMode, SetBlinkObjectMode)
-    void (*requestEnd)(TimedObject* self);                   // 0x138: slot 74, go to the states that time out into the end (RequestTimedGroupEnd, ...)
-    void (*finish)(TimedObject* self);                       // 0x13C: slot 75, move on to the closing state (FinishTimedGroup, ...)
-    void (*setTrigger)(TimedObject* self, StateTrigger* trigger); // 0x140: slot 76, keep the trigger at +0x550 (SetTimedObjectTarget; ResolveStateTriggerObjects)
-    void (*enterState)(TimedObject* self, s32 state);        // 0x144: slot 77, enter a state (EnterTimedObjectState and its subclasses')
+    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, ChooseSequencedObjectState, ChooseBlinkObjectState)
+    void (*setAlarmMode)(TimedObject* self, s32 alarmMode);  // 0x134: slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
+    void (*shutDown)(TimedObject* self);                     // 0x138: slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
+    void (*switchToAlarm)(TimedObject* self);                // 0x13C: slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
+    void (*setAlarm)(TimedObject* self, StateTrigger* alarm); // 0x140: slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveStateTriggerObjects)
+    void (*enterState)(TimedObject* self, s32 state);        // 0x144: slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
 struct TimedObject : Collider {
-    StateTrigger* trigger;  // 0x550: set by slot 76; slot 77 tells it when the state goes from 1 to 2
-    s32 repeating;          // 0x554: 0 at set-up
-    s32 state;              // 0x558: -1 at set-up
+    StateTrigger* alarm;    // 0x550: the alarm the device belongs to (slot 76); tripping the device sets it sounding
+    s32 alarmMode;          // 0x554: 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
+    s32 state;              // 0x558: a SecurityDeviceState, -1 at set-up
     f32 stateStartTime;     // 0x55C: the time the state was entered
-    s32 initialState;       // 0x560: the state slot 77 is called with when the object is set up
-    ObjectIdList acceptedObjectIds; // 0x564: object ids (AddTimedObjectAcceptedObjectId)
-    ObjectIdList excludedObjectIds; // 0x578: object ids (AddTimedObjectExcludedObjectId)
-    ObjectIdList acceptedClassIds; // 0x58C: class ids (AddTimedObjectAcceptedClassId)
-    ObjectIdList excludedClassIds; // 0x5A0: class ids (AddTimedObjectExcludedClassId)
+    s32 initialState;       // 0x560: the state slot 77 is called with when the device starts; -1 waits for the alarm to arm it (ResetStateTriggerOutputModes)
+    ObjectIdList acceptedObjectIds; // 0x564: object ids that trip it (AddSecurityDeviceAcceptedObjectId)
+    ObjectIdList excludedObjectIds; // 0x578: object ids it ignores (AddSecurityDeviceExcludedObjectId)
+    ObjectIdList acceptedClassIds; // 0x58C: class ids that trip it (AddSecurityDeviceAcceptedClassId)
+    ObjectIdList excludedClassIds; // 0x5A0: class ids it ignores (AddSecurityDeviceExcludedClassId)
     s32 acceptsAll;         // 0x5B4: when set, every object is accepted (IsObjectInAcceptLists)
-    f32 beginDuration;      // 0x5B8
-    f32 endDuration;        // 0x5BC
-    s32 triggerHeld;        // 0x5C0
+    f32 beginDuration;      // 0x5B8: how long the device takes to come on
+    f32 endDuration;        // 0x5BC: how long it takes to go out
+    s32 keptOff;            // 0x5C0: set when the device is shut down by its alarm being disabled just then: off, it does not begin again (searchlight, floor sensor)
     PlayingSound* sound;    // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
-    TrackPlayer* heldTrack; // 0x5C8
-    f32 heldValue;          // 0x5CC: the value kept out of f5C8's record
+    TrackPlayer* heldTrack; // 0x5C8: the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
+    f32 heldTrackSpeed;     // 0x5CC: that track's speed, given back once he recovers
 
     const TimedObjectDescriptor* desc30() const { return (const TimedObjectDescriptor*)desc; }
 };
 
-// A group of 0x31: a child object and the objects it was cloned from the first group for.
+// A laser beam's cut effect: an effect spawner child of the laser (copied for every beam after
+// the first) that the beam holds at the point where an object cuts it in alarm mode.
 struct TimedGroupEntry {
-    BaseObject* obj;        // 0x00
-    s32 value;              // 0x04
+    BaseObject* spawner;    // 0x00: the effect spawner
+    s32 needsLockedBody;    // 0x04: the spawner's id is 0x289: only a body flagged COLLIDER_FLAG_LOCKED_TO_BODY holds it
 };
 
+// A laser beam: the path curve it runs along and where an object cut it.
 struct TimedGroupChild {
-    BaseObject* child;      // 0x00
-    f32 riseScale;          // 0x04: the scale of the group's ramp (ComputeTimedGroupRamp)
-    f32 fallScale;          // 0x08: the same in the falling states 3 and 7
-    Collider* hit;          // 0x0C: the object the group's line hit (UpdateTimedGroup)
-    Vec4 hitPoint;          // 0x10: where the group's line hit an object
-    s32 hitSegment;         // 0x20: index of the line segment that was hit
-    s32 count;              // 0x24
-    TimedGroupEntry items[5]; // 0x28
+    BaseObject* curveObject; // 0x00: the path curve object (kind 0) the beam runs along
+    f32 fullLength;         // 0x04: the curve's length, the beam's at full reach (ComputeLaserBeamReach)
+    f32 drawnLength;        // 0x08: the length last drawn while on, from which the endings shrink it
+    Collider* cutBy;        // 0x0C: the object that cut the beam at the last trace (TraceLaserBeams), or 0
+    Vec4 cutPoint;          // 0x10: where it cut the beam
+    s32 cutSegment;         // 0x20: index of the curve segment it cut
+    s32 cutEffectCount;     // 0x24
+    TimedGroupEntry cutEffects[5]; // 0x28: at most four are filled (PostLoadLaser)
 };
 
-// 0x31: slot 9 (CloneTimedGroupEntries) clones the first group's entries into every other group; the
-// objects are kept in the world's list at +0x1CA8 (link at 0xAF0).
+// 0x31, the laser: up to 16 beams, traced once every 1/30 s (the lasers of the world staggered
+// over it, list at +0x1CA8, link at 0xAF0).
 struct TimedGroup : TimedObject {
-    s32 sensesPlayer;       // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (ChooseTimedGroupState)
-    s32 groupCount;         // 0x5D4
+    s32 sensesPlayer;       // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
+    s32 beamCount;          // 0x5D4
     u8 pad5D8[0x5E0 - 0x5D8];
-    TimedGroupChild groups[16]; // 0x5E0
-    s32 widestCurveCount;   // 0xAE0
-    PlacedObject* firstBeamObject; // 0xAE4: the beam object drawn in states 0 to 3
-    PlacedObject* secondBeamObject; // 0xAE8: the beam object drawn in states 4 to 7
-    f32 repeatEndDuration;  // 0xAEC
+    TimedGroupChild beams[16]; // 0x5E0
+    s32 maxBeamPoints;      // 0xAE0: the point count of its longest curve, the size of the point buffers
+    PlacedObject* idleBeamObject; // 0xAE4: the beam object drawn in idle mode (states 0 to 3)
+    PlacedObject* alarmBeamObject; // 0xAE8: the beam object drawn in alarm mode (states 4 to 7)
+    f32 alarmEndDuration;   // 0xAEC: how long the beams take to go out in alarm mode
     TimedGroup* listNext;   // 0xAF0: the link in the world's list at +0x1CA8
     u8 padAF4[0xAF8 - 0xAF4];
     s32 inList;             // 0xAF8: 1 while it is in the list
-    f32 nextStepTime;       // 0xAFC
-    s32 playerAccepted;     // 0xB00
-    f32 fade;               // 0xB04: 1.0 at set-up
-    f32 fadeRate;           // 0xB08
+    f32 nextStepTime;       // 0xAFC: when it next traces its beams
+    s32 watchesPlayerOnly;  // 0xB00: only the player is accepted (IsSoleAcceptedObject): the beams are traced against him alone
+    f32 fade;               // 0xB04: 1.0 at set-up; caps the beams' reach
+    f32 fadeRate;           // 0xB08: added to the fade each second (SetLaserFadeInTime, SetLaserFadeOutTime)
     u8 padB0C[0xB10 - 0xB0C];
 };
 
@@ -169,19 +182,19 @@ typedef char check_FrameRange[sizeof(FrameRange) == 0x10 ? 1 : -1];
 typedef char check_BlinkObject[sizeof(BlinkObject) == 0x620 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitTimedObject(TimedObject* self);                            // 0x30 slot 0
-void UpdateTimedObject(TimedObject* self, f32 dt);                  // 0x30 slot 17
-void SetTimedObjectTarget(TimedObject* self, void* value);          // 0x30 slot 76
-void EnterTimedObjectState(TimedObject* self, s32 state);           // 0x30 slot 77
-void InitTimedGroup(TimedGroup* self);                              // 0x31 slot 0
-void LoadTimedGroup(TimedGroup* self, BufferedStream* stream);      // 0x31 slot 10
-void CloneTimedGroupEntries(TimedGroup* self);                      // 0x31 slot 16
-void UpdateTimedGroup(TimedGroup* self, f32 dt);                    // 0x31 slot 17
-void SetStaggeredColliderFrozen(TimedGroup* self, s32 p);           // 0x31 slot 20
-void SetTimedGroupMode(TimedGroup* self, s32 flag);                 // 0x31 slot 73
-void RequestTimedGroupEnd(TimedGroup* self);                        // 0x31 slot 74
-void FinishTimedGroup(TimedGroup* self);                            // 0x31 slot 75
-void EnterTimedGroupState(TimedGroup* self, s32 state);             // 0x31 slot 77
+void InitSecurityDevice(TimedObject* self);                            // 0x30 slot 0
+void UpdateSecurityDevice(TimedObject* self, f32 dt);                  // 0x30 slot 17
+void SetSecurityDeviceAlarm(TimedObject* self, void* value);          // 0x30 slot 76
+void EnterSecurityDeviceState(TimedObject* self, s32 state);           // 0x30 slot 77
+void InitLaser(TimedGroup* self);                              // 0x31 slot 0
+void LoadLaser(TimedGroup* self, BufferedStream* stream);      // 0x31 slot 10
+void StartLaser(TimedGroup* self);                      // 0x31 slot 16
+void UpdateLaser(TimedGroup* self, f32 dt);                    // 0x31 slot 17
+void SetLaserFrozen(TimedGroup* self, s32 p);           // 0x31 slot 20
+void SetLaserAlarmMode(TimedGroup* self, s32 flag);                 // 0x31 slot 73
+void ShutDownLaser(TimedGroup* self);                        // 0x31 slot 74
+void SwitchLaserToAlarm(TimedGroup* self);                            // 0x31 slot 75
+void EnterLaserState(TimedGroup* self, s32 state);             // 0x31 slot 77
 void InitSequencedObject(SequencedObject* self);                    // 0x32 slot 0
 void SetupSequencedObject(SequencedObject* self);                   // 0x32 slot 16
 void UpdateSequencedObject(SequencedObject* self, f32 dt);          // 0x32 slot 17

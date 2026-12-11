@@ -77,7 +77,7 @@ extern ObjectLink g_hitTargetLoadLinks[];
 extern ObjectLink g_hitTargetStartLinks[];
 extern ObjectLink g_soundStateObjectLinks[];
 extern ObjectLink g_objectCreatorLinks[];
-extern ObjectLink g_timedGroupLinks[];
+extern ObjectLink g_laserLinks[];
 extern ObjectLink g_sequencedObjectLinks[];
 extern ObjectLink g_hitCountColliderLinks[];
 extern ObjectLink g_turningColliderLinks[];

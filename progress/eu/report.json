@@ -615,7 +615,7 @@
      "address": "9608",
      "metadata": {
       "virtual_address": "1058384",
-      "demangled_name": "SetScriptTimedObjectMode"
+      "demangled_name": "SetScriptSecurityDeviceAlarmMode"
      }
     },
     {
@@ -625,7 +625,7 @@
      "address": "9800",
      "metadata": {
       "virtual_address": "1058576",
-      "demangled_name": "RequestScriptTimedObjectEnd"
+      "demangled_name": "ShutDownScriptSecurityDevice"
      }
     },
     {
@@ -635,7 +635,7 @@
      "address": "9976",
      "metadata": {
       "virtual_address": "1058752",
-      "demangled_name": "SetScriptTimedGroupFadeInTime"
+      "demangled_name": "SetScriptLaserFadeInTime"
      }
     },
     {
@@ -645,7 +645,7 @@
      "address": "10152",
      "metadata": {
       "virtual_address": "1058928",
-      "demangled_name": "SetScriptTimedGroupFadeOutTime"
+      "demangled_name": "SetScriptLaserFadeOutTime"
      }
     },
     {
@@ -32565,7 +32565,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1767840",
-      "demangled_name": "InitTimedObject"
+      "demangled_name": "InitSecurityDevice"
      }
     },
     {
@@ -32575,7 +32575,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1767888",
-      "demangled_name": "SetTimedObjectTarget"
+      "demangled_name": "SetSecurityDeviceAlarm"
      }
     },
     {
@@ -32585,7 +32585,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1767896",
-      "demangled_name": "EnterTimedObjectState"
+      "demangled_name": "EnterSecurityDeviceState"
      }
     },
     {
@@ -32635,7 +32635,7 @@
      "address": "752",
      "metadata": {
       "virtual_address": "1768592",
-      "demangled_name": "UpdateTimedObject"
+      "demangled_name": "UpdateSecurityDevice"
      }
     },
     {
@@ -32645,7 +32645,7 @@
      "address": "848",
      "metadata": {
       "virtual_address": "1768688",
-      "demangled_name": "AddTimedObjectAcceptedObjectId"
+      "demangled_name": "AddSecurityDeviceAcceptedObjectId"
      }
     },
     {
@@ -32655,7 +32655,7 @@
      "address": "888",
      "metadata": {
       "virtual_address": "1768728",
-      "demangled_name": "AddTimedObjectExcludedObjectId"
+      "demangled_name": "AddSecurityDeviceExcludedObjectId"
      }
     },
     {
@@ -32665,7 +32665,7 @@
      "address": "928",
      "metadata": {
       "virtual_address": "1768768",
-      "demangled_name": "AddTimedObjectAcceptedClassId"
+      "demangled_name": "AddSecurityDeviceAcceptedClassId"
      }
     },
     {
@@ -32675,7 +32675,7 @@
      "address": "968",
      "metadata": {
       "virtual_address": "1768808",
-      "demangled_name": "AddTimedObjectExcludedClassId"
+      "demangled_name": "AddSecurityDeviceExcludedClassId"
      }
     },
     {
@@ -32685,7 +32685,7 @@
      "address": "1008",
      "metadata": {
       "virtual_address": "1768848",
-      "demangled_name": "InitTimedGroup"
+      "demangled_name": "InitLaser"
      }
     },
     {
@@ -32695,7 +32695,7 @@
      "address": "1056",
      "metadata": {
       "virtual_address": "1768896",
-      "demangled_name": "LoadTimedGroup"
+      "demangled_name": "LoadLaser"
      }
     },
     {
@@ -32705,7 +32705,7 @@
      "address": "1112",
      "metadata": {
       "virtual_address": "1768952",
-      "demangled_name": "PostLoadTimedGroup"
+      "demangled_name": "PostLoadLaser"
      }
     },
     {
@@ -32715,7 +32715,7 @@
      "address": "1800",
      "metadata": {
       "virtual_address": "1769640",
-      "demangled_name": "CloneTimedGroupEntries"
+      "demangled_name": "StartLaser"
      }
     },
     {
@@ -32725,7 +32725,7 @@
      "address": "2136",
      "metadata": {
       "virtual_address": "1769976",
-      "demangled_name": "StaggerGroupOffsets"
+      "demangled_name": "StaggerLaserSteps"
      }
     },
     {
@@ -32735,7 +32735,7 @@
      "address": "2328",
      "metadata": {
       "virtual_address": "1770168",
-      "demangled_name": "UpdateTimedGroup"
+      "demangled_name": "UpdateLaser"
      }
     },
     {
@@ -32745,7 +32745,7 @@
      "address": "2808",
      "metadata": {
       "virtual_address": "1770648",
-      "demangled_name": "SetStaggeredColliderFrozen"
+      "demangled_name": "SetLaserFrozen"
      }
     },
     {
@@ -32755,7 +32755,7 @@
      "address": "2928",
      "metadata": {
       "virtual_address": "1770768",
-      "demangled_name": "DrawTimedGroup"
+      "demangled_name": "DrawLaser"
      }
     },
     {
@@ -32765,7 +32765,7 @@
      "address": "3656",
      "metadata": {
       "virtual_address": "1771496",
-      "demangled_name": "IsTimedGroupCandidate"
+      "demangled_name": "CanColliderCutLaser"
      }
     },
     {
@@ -32775,7 +32775,7 @@
      "address": "3840",
      "metadata": {
       "virtual_address": "1771680",
-      "demangled_name": "ChooseTimedGroupState"
+      "demangled_name": "TraceLaserBeams"
      }
     },
     {
@@ -32785,7 +32785,7 @@
      "address": "5176",
      "metadata": {
       "virtual_address": "1773016",
-      "demangled_name": "SetTimedGroupMode"
+      "demangled_name": "SetLaserAlarmMode"
      }
     },
     {
@@ -32795,7 +32795,7 @@
      "address": "5232",
      "metadata": {
       "virtual_address": "1773072",
-      "demangled_name": "RequestTimedGroupEnd"
+      "demangled_name": "ShutDownLaser"
      }
     },
     {
@@ -32805,7 +32805,7 @@
      "address": "5296",
      "metadata": {
       "virtual_address": "1773136",
-      "demangled_name": "FinishTimedGroup"
+      "demangled_name": "SwitchLaserToAlarm"
      }
     },
     {
@@ -32815,7 +32815,7 @@
      "address": "5376",
      "metadata": {
       "virtual_address": "1773216",
-      "demangled_name": "EnterTimedGroupState"
+      "demangled_name": "EnterLaserState"
      }
     },
     {
@@ -32825,7 +32825,7 @@
      "address": "5808",
      "metadata": {
       "virtual_address": "1773648",
-      "demangled_name": "ComputeTimedGroupRamp"
+      "demangled_name": "ComputeLaserBeamReach"
      }
     },
     {
@@ -32835,7 +32835,7 @@
      "address": "6080",
      "metadata": {
       "virtual_address": "1773920",
-      "demangled_name": "SetTimedGroupFadeOutTime"
+      "demangled_name": "SetLaserFadeOutTime"
      }
     },
     {
@@ -32845,7 +32845,7 @@
      "address": "6104",
      "metadata": {
       "virtual_address": "1773944",
-      "demangled_name": "SetTimedGroupFadeInTime"
+      "demangled_name": "SetLaserFadeInTime"
      }
     },
     {

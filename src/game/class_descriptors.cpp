@@ -983,11 +983,11 @@ extern const ClassDescriptor<72> g_stateTriggerClass = { &g_colliderClass, CLASS
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<78> g_timedObjectClass = { &g_colliderClass, CLASS_TIMED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5D0, {
-    (Fn_Table)InitTimedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)InitSecurityDevice, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartPlacedObject, (Fn_Table)UpdateTimedObject, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)StartPlacedObject, (Fn_Table)UpdateSecurityDevice, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -1002,19 +1002,19 @@ extern const ClassDescriptor<78> g_timedObjectClass = { &g_colliderClass, CLASS_
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     0, 0, 0, 0,
-    (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterTimedObjectState,
+    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSecurityDeviceState,
 } };
 extern const ClassDescriptor<78> g_timedGroupClass = { &g_timedObjectClass, CLASS_TIMED_GROUP, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0xB10, {
-    (Fn_Table)InitTimedGroup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)InitLaser, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadTimedGroup, 0,
-    0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadTimedGroup,
-    (Fn_Table)CloneTimedGroupEntries, (Fn_Table)UpdateTimedGroup, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
-    (Fn_Table)SetStaggeredColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadLaser, 0,
+    0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadLaser,
+    (Fn_Table)StartLaser, (Fn_Table)UpdateLaser, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)SetLaserFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawTimedGroup, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawLaser, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, 0, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
@@ -1023,8 +1023,8 @@ extern const ClassDescriptor<78> g_timedGroupClass = { &g_timedObjectClass, CLAS
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
-    (Fn_Table)ChooseTimedGroupState, (Fn_Table)SetTimedGroupMode, (Fn_Table)RequestTimedGroupEnd, (Fn_Table)FinishTimedGroup,
-    (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterTimedGroupState,
+    (Fn_Table)TraceLaserBeams, (Fn_Table)SetLaserAlarmMode, (Fn_Table)ShutDownLaser, (Fn_Table)SwitchLaserToAlarm,
+    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterLaserState,
 } };
 extern const ClassDescriptor<78> g_sequencedObjectClass = { &g_timedObjectClass, CLASS_SEQUENCED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5F0, {
     (Fn_Table)InitSequencedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1046,7 +1046,7 @@ extern const ClassDescriptor<78> g_sequencedObjectClass = { &g_timedObjectClass,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)ChooseSequencedObjectState, (Fn_Table)SetSequencedObjectMode, (Fn_Table)RequestSequencedObjectEnd, (Fn_Table)FinishSequencedObject,
-    (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterSequencedObjectState,
+    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSequencedObjectState,
 } };
 extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, CLASS_BLINK_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x620, {
     (Fn_Table)InitBlinkObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1068,7 +1068,7 @@ extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, CLA
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)ChooseBlinkObjectState, (Fn_Table)SetBlinkObjectMode, (Fn_Table)RequestBlinkObjectEnd, (Fn_Table)FinishBlinkObject,
-    (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterBlinkObjectState,
+    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterBlinkObjectState,
 } };
 extern const ClassDescriptor<28> g_aimSpotClass = { &g_transformObjectClass, CLASS_AIM_SPOT, 0, 0xA0, {
     (Fn_Table)InitAimSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

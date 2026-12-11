@@ -192,7 +192,7 @@ struct BodyContactTable {
     BodyContactTable* prev; // 0x0C
 };
 
-// A list of up to four ids (classes 0x30 and 0x34): AddTimedObjectAcceptedObjectId/001AF028/001AF050/001AF078
+// A list of up to four ids (classes 0x30 and 0x34): AddSecurityDeviceAcceptedObjectId/001AF028/001AF050/001AF078
 // and AddIdFilterObjectId/0012FCD0 add one; IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterIgnoresContact test an
 // object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
 struct ObjectIdList {

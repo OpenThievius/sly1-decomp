@@ -38,24 +38,25 @@
 #include "path_curve.h"
 #include "cursor_animator.h"
 
-// The effect spawner of this id is pinned to a beam's cut only by objects carrying
-// COLLIDER_FLAG_LOCKED_TO_BODY; the others by anything [inference].
-#define TIMED_GROUP_FLAGGED_SPAWNER_ID 0x289
+// A laser's cut effect (an effect spawner) of this id is held at a beam's cut only by bodies
+// carrying COLLIDER_FLAG_LOCKED_TO_BODY; the others by any body that cuts the beam.
+#define LASER_LOCKED_BODY_SPAWNER_ID 0x289
 
-// A timed group looks along its beams once per step of 1/30 s, the groups staggered over it.
-#define TIMED_GROUP_STEP_TIME (1.0f / 30.0f)
+// A laser traces its beams once every 1/30 s, the world's lasers staggered over it.
+#define LASER_TRACE_INTERVAL (1.0f / 30.0f)
 
-// The sounds the objects start (StartSoundEffect ids).
-#define TIMED_SOUND_GROUP_HUM 0x1A
+// The sounds the devices start (StartSoundEffect ids).
+#define LASER_HUM_SOUND 0x1A
 #define TIMED_SOUND_SEQUENCED_BEAM 0x1B
 #define TIMED_SOUND_BLINK_ARMED 15
 #define TIMED_SOUND_BLINK_REPEAT_ARMED 27
 
-// A trigger that fired less than this long before an end request keeps the object off.
-#define TIMED_TRIGGER_HOLD_TIME 0.2f
+// A shutdown that comes less than this long after the device's alarm was disabled keeps the
+// device off for good (keptOff).
+#define ALARM_DISABLED_JUST_NOW 0.2f
 
 // The world's keyed object that draws beams when an object names none of its own.
-#define TIMED_KEYED_BEAM_OBJECT 11
+#define KEYED_BEAM_OBJECT 11
 
 // SetColliderAnchors' mode for an anchor that allows no motion (collider.cpp's ANCHOR_LOCKED).
 #define TIMED_ANCHOR_LOCKED 3
@@ -76,7 +77,7 @@ struct TimedAimRecord {
 };
 
 // The curve object at 0x34 of a path curve object.
-struct GroupCurveObject {
+struct LaserCurveObject {
     u8 pad00[0x34];
     PathCurve* curve;       // 0x34
 };
@@ -95,42 +96,45 @@ struct SequencedTransform {
     u8 pad48[8];
 };
 
-ObjectLink g_timedGroupLinks[2] = {
-    { 2, 0x28A, offsetof(TimedGroup, firstBeamObject) },
-    { 2, 0x28B, offsetof(TimedGroup, secondBeamObject) },
+// The beam objects a laser draws its beams with: 0x28A in idle mode, 0x28B in alarm mode.
+ObjectLink g_laserLinks[2] = {
+    { 2, 0x28A, offsetof(TimedGroup, idleBeamObject) },
+    { 2, 0x28B, offsetof(TimedGroup, alarmBeamObject) },
 };
 
-s32 g_groupStaggerDirty = 0;
+s32 g_laserStaggerDirty = 0;   // the world's lasers are re-staggered (StaggerLaserSteps) at the next update
 
 ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28C, offsetof(SequencedObject, phaseObject) },
     { 2, 0x28D, offsetof(SequencedObject, beamObject) },
 };
 
-// Initializer of the timed object: a collider that does not repeat, with no state yet.
-void InitTimedObject(TimedObject* self)
+// Initializer of the security device: a collider in idle mode, with no state yet.
+void InitSecurityDevice(TimedObject* self)
 {
     InitCollider(self);
-    self->repeating = 0;
-    self->state = TIMED_STATE_NONE;
+    self->alarmMode = 0;
+    self->state = SECURITY_DEVICE_STATE_NONE;
 }
 
-// Slot 76: sets the state trigger the timed object resets when it trips.
-void SetTimedObjectTarget(TimedObject* self, void* trigger)
+// Slot 76: sets the alarm the security device sets sounding when it trips (ResolveStateTriggerObjects).
+void SetSecurityDeviceAlarm(TimedObject* self, void* alarm)
 {
-    self->trigger = (StateTrigger*)trigger;
+    self->alarm = (StateTrigger*)alarm;
 }
 
 // Slot 77 of class 0x30, the end of every subclass's: sets the state and the time it was
-// entered. Tripping (armed to tripped) first resets the trigger, which may send the object back
-// to another state (kept), and sends the object's script the tripped event.
-void EnterTimedObjectState(TimedObject* self, s32 state)
+// entered. Tripping (armed to tripped) first sets the device's alarm sounding. The sounding alarm
+// at once switches every one of its devices, this one too, to alarm mode (slot 75), which may
+// already have moved this device to another state: that state is kept. Then the script hears
+// that the device tripped.
+void EnterSecurityDeviceState(TimedObject* self, s32 state)
 {
     if (self->state == state) return;
-    if (self->state == TIMED_STATE_ARMED && state == TIMED_STATE_TRIPPED) {
-        if (self->trigger != 0) {
-            SetStateTriggerStateFromMessage(self->trigger, 0);
-            if (self->state != TIMED_STATE_ARMED) state = self->state;
+    if (self->state == SECURITY_DEVICE_STATE_ARMED && state == SECURITY_DEVICE_STATE_TRIPPED) {
+        if (self->alarm != 0) {
+            SetStateTriggerStateFromMessage(self->alarm, 0);
+            if (self->state != SECURITY_DEVICE_STATE_ARMED) state = self->state;
         }
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
@@ -138,8 +142,8 @@ void EnterTimedObjectState(TimedObject* self, s32 state)
     self->stateStartTime = g_gameClock.time;
 }
 
-// Whether a timed object reacts to an object: always when it accepts everything, otherwise when
-// the object is not excluded and matches one of the accepted ids or accepted classes.
+// Whether a security device reacts to an object: always when it accepts everything, otherwise
+// when the object is not excluded and matches one of the accepted ids or accepted classes.
 s32 IsObjectInAcceptLists(TimedObject* self, void* object)
 {
     if (self->acceptsAll != 0) {
@@ -161,7 +165,7 @@ s32 IsObjectInAcceptLists(TimedObject* self, void* object)
     return 0;
 }
 
-// Whether an object matches one of the timed object's excluded ids or excluded classes.
+// Whether an object matches one of the security device's excluded ids or excluded classes.
 s32 IsObjectExcluded(TimedObject* self, void* object)
 {
     for (s32 i = 0; i < self->excludedObjectIds.count; i++) {
@@ -177,9 +181,9 @@ s32 IsObjectExcluded(TimedObject* self, void* object)
     return 0;
 }
 
-// Whether an object is the only thing the timed object accepts: exactly one accepted id, no
-// accepted classes, no accept-all, and the object matches it (a timed group asks this of the
-// player, to test its beams against him alone).
+// Whether an object is the only thing the security device accepts: exactly one accepted id, no
+// accepted classes, no accept-all, and the object matches it (a laser asks this of the player,
+// to trace its beams against him alone).
 s32 IsSoleAcceptedObject(TimedObject* self, void* object)
 {
     if (object == 0) return 0;
@@ -190,22 +194,22 @@ s32 IsSoleAcceptedObject(TimedObject* self, void* object)
     return 0;
 }
 
-// Run when the object has hurt the player: stops the track the object rides (if it has one),
-// keeping its speed so that UpdateTimedObject can give it back once the player recovers.
+// Run when the device has hurt the player: stops the track the device rides (if it has one),
+// keeping its speed so that UpdateSecurityDevice can give it back once the player recovers.
 void StopTrackPlayer(TimedObject* self)
 {
     TrackPlayer* track = (TrackPlayer*)FindTrackPlayer(self);
 
     if (track != 0) {
-        self->heldValue = track->speed.f;
+        self->heldTrackSpeed = track->speed.f;
         track->speed.w = 0;
         self->heldTrack = track;
     }
 }
 
-// Per-frame update of a timed object: the collider's, and once the player is no longer hurt the
+// Per-frame update of a security device: the collider's, and once the player is no longer hurt the
 // track it stopped (StopTrackPlayer) gets its speed back.
-void UpdateTimedObject(TimedObject* self, f32 dt)
+void UpdateSecurityDevice(TimedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
     TrackPlayer* track = self->heldTrack;
@@ -213,15 +217,15 @@ void UpdateTimedObject(TimedObject* self, f32 dt)
         Player* player = g_player;
         if (player != 0) {
             if (player->state != PLAYER_STATE_HURT) {
-                track->speed.f = self->heldValue;
+                track->speed.f = self->heldTrackSpeed;
                 self->heldTrack = 0;
-                self->heldValue = 0.0f;
+                self->heldTrackSpeed = 0.0f;
             }
         }
     }
 }
 
-// Adds an id to one of the timed object's four-entry id lists (ignored when full).
+// Adds an id to one of the security device's four-entry id lists (ignored when full).
 static inline void AddToIdList(ObjectIdList* list, s32 id)
 {
     u32 count = list->count;
@@ -231,42 +235,42 @@ static inline void AddToIdList(ObjectIdList* list, s32 id)
     }
 }
 
-// Adds an object id the timed object accepts.
-void AddTimedObjectAcceptedObjectId(TimedObject* self, s32 id)
+// Adds an object id that trips the security device.
+void AddSecurityDeviceAcceptedObjectId(TimedObject* self, s32 id)
 {
     AddToIdList(&self->acceptedObjectIds, id);
 }
 
-// Adds an object id the timed object ignores.
-void AddTimedObjectExcludedObjectId(TimedObject* self, s32 id)
+// Adds an object id the security device ignores.
+void AddSecurityDeviceExcludedObjectId(TimedObject* self, s32 id)
 {
     AddToIdList(&self->excludedObjectIds, id);
 }
 
-// Adds a class the timed object accepts.
-void AddTimedObjectAcceptedClassId(TimedObject* self, s32 classId)
+// Adds a class that trips the security device.
+void AddSecurityDeviceAcceptedClassId(TimedObject* self, s32 classId)
 {
     AddToIdList(&self->acceptedClassIds, classId);
 }
 
-// Adds a class the timed object ignores.
-void AddTimedObjectExcludedClassId(TimedObject* self, u32 classId)
+// Adds a class the security device ignores.
+void AddSecurityDeviceExcludedClassId(TimedObject* self, u32 classId)
 {
     AddToIdList(&self->excludedClassIds, classId);
 }
 
-// Initializer of the timed group: the timed object's, at fade 1.
-void InitTimedGroup(TimedGroup* self)
+// Initializer of the laser: the security device's, at fade 1.
+void InitLaser(TimedGroup* self)
 {
-    InitTimedObject(self);
+    InitSecurityDevice(self);
     self->fade = 1.0f;
 }
 
-// Loads a timed group's collider from the stream and resolves its two links.
-void LoadTimedGroup(TimedGroup* self, BufferedStream* stream)
+// Loads a laser's collider from the stream and resolves its two beam objects.
+void LoadLaser(TimedGroup* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 2, g_timedGroupLinks);
+    ResolveObjectLinks(self, 2, g_laserLinks);
 }
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
@@ -280,11 +284,11 @@ template <class T> struct NextInList {
     }
 };
 
-// Slot 15 of class 0x31, after loading: sorts the group's children. Each path curve of kind 0
-// becomes a beam (the group's child groups, up to 16), its length the beam's full length; each
-// effect spawner becomes an entry of the first beam (up to four), stopped until a beam is cut.
-// The group's reach then widens to cover every beam point, and its parents' to cover it.
-void PostLoadTimedGroup(TimedGroup* self)
+// Slot 15 of class 0x31, after loading: sorts the laser's children. Each path curve of kind 0
+// becomes a beam (up to 16), its length the beam's full length; each effect spawner becomes a
+// cut effect of the first beam (up to four), stopped until a beam is cut. The laser's reach then
+// widens to cover every beam point, and its parents' to cover it.
+void PostLoadLaser(TimedGroup* self)
 {
     ListFrame frame;
     Vec4 point;
@@ -293,19 +297,19 @@ void PostLoadTimedGroup(TimedGroup* self)
     BaseObject* child;
     while ((child = NextInList<BaseObject>::Of(&frame)) != 0) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
-            if ((u32)self->groupCount < sizeof(self->groups) / sizeof(self->groups[0])) {
-                PathCurve* curve = ((GroupCurveObject*)child)->curve;
+            if ((u32)self->beamCount < sizeof(self->beams) / sizeof(self->beams[0])) {
+                PathCurve* curve = ((LaserCurveObject*)child)->curve;
                 if (curve->kind == 0) {
-                    s32 index = self->groupCount++;
-                    self->groups[index].child = child;
-                    self->groups[index].riseScale = curve->lengths[curve->count - 1];
-                    // The point buffers of DrawTimedGroup and ChooseTimedGroupState hold the
+                    s32 index = self->beamCount++;
+                    self->beams[index].curveObject = child;
+                    self->beams[index].fullLength = curve->lengths[curve->count - 1];
+                    // The point buffers of DrawLaser and TraceLaserBeams hold the
                     // longest curve
-                    s32 widest = self->widestCurveCount;
+                    s32 widest = self->maxBeamPoints;
                     if (curve->count >= widest) {
                         widest = curve->count;
                     }
-                    self->widestCurveCount = widest;
+                    self->maxBeamPoints = widest;
                     for (s32 i = 0; i < curve->count; i++) {
                         TransformPointBetweenFrames(self, 0, &curve->points[i], &point);
                         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(point))));
@@ -316,10 +320,10 @@ void PostLoadTimedGroup(TimedGroup* self)
                 }
             }
         } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER) != 0) {
-            if ((u32)self->groups[0].count < 4) {
-                TimedGroupEntry* entry = &self->groups[0].items[self->groups[0].count++];
-                entry->obj = child;
-                entry->value = child->id == TIMED_GROUP_FLAGGED_SPAWNER_ID;
+            if ((u32)self->beams[0].cutEffectCount < 4) {
+                TimedGroupEntry* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
+                entry->spawner = child;
+                entry->needsLockedBody = child->id == LASER_LOCKED_BODY_SPAWNER_ID;
                 StopEffectSpawner((EffectSpawner*)child);
             }
         }
@@ -348,66 +352,66 @@ void PostLoadTimedGroup(TimedGroup* self)
 }
 
 // Slot 16 of class 0x31, at start: takes each beam's path curve out of the children and gives
-// every beam but the first its own copies of the first beam's effect spawners (created, loaded
-// and started like the originals). Then records whether the group looks for the player alone and
-// enters the initial state.
-void CloneTimedGroupEntries(TimedGroup* self)
+// every beam but the first its own copies of the first beam's cut effects (created, loaded and
+// started like the originals). Then records whether the laser traces its beams against the
+// player alone and enters the initial state.
+void StartLaser(TimedGroup* self)
 {
-    TimedGroupChild* first = &self->groups[0];
+    TimedGroupChild* first = &self->beams[0];
     StartPlacedObject(self);
-    for (s32 i = 0; i < self->groupCount; i++) {
-        TimedGroupChild* beam = &self->groups[i];
-        BaseObject* curveObject = beam->child;
+    for (s32 i = 0; i < self->beamCount; i++) {
+        TimedGroupChild* beam = &self->beams[i];
+        BaseObject* curveObject = beam->curveObject;
         curveObject->desc->removeFromParent(curveObject);
         if (i != 0) {
-            for (s32 j = 0; j < first->count; j++) {
-                TimedGroupEntry* original = first->items + j;
-                TimedGroupEntry* copy = beam->items + j;
-                BaseObject* spawner = (BaseObject*)CreateObjectCopy(original->obj, self->world, self);
-                copy->obj = spawner;
+            for (s32 j = 0; j < first->cutEffectCount; j++) {
+                TimedGroupEntry* original = first->cutEffects + j;
+                TimedGroupEntry* copy = beam->cutEffects + j;
+                BaseObject* spawner = (BaseObject*)CreateObjectCopy(original->spawner, self->world, self);
+                copy->spawner = spawner;
                 if (spawner->desc->postLoad != 0) {
                     spawner->desc->postLoad(spawner);
                 }
-                spawner = copy->obj;
+                spawner = copy->spawner;
                 spawner->desc->start(spawner);
-                copy->value = original->value;
+                copy->needsLockedBody = original->needsLockedBody;
             }
-            beam->count = first->count;
+            beam->cutEffectCount = first->cutEffectCount;
         }
     }
-    self->playerAccepted = IsSoleAcceptedObject(self, (void*)g_player);
+    self->watchesPlayerOnly = IsSoleAcceptedObject(self, (void*)g_player);
     self->desc30()->enterState(self, self->initialState);
 }
 
-// Spreads the next-step times of the world's timed groups that are not off evenly over one step,
-// so that they do not all look along their beams in the same frame; clears the dirty flag.
-void StaggerGroupOffsets()
+// Spreads the next trace times of the world's lasers that are not off evenly over one trace
+// interval, so that they do not all trace their beams in the same frame; clears the dirty flag.
+void StaggerLaserSteps()
 {
     ListFrame unused;
     s32 count = 0;
-    TimedGroup* group = (TimedGroup*)g_currentWorld->timedGroups.head;
-    while (group != 0) {
-        if (group->state != TIMED_STATE_OFF) {
+    TimedGroup* laser = (TimedGroup*)g_currentWorld->timedGroups.head;
+    while (laser != 0) {
+        if (laser->state != SECURITY_DEVICE_STATE_OFF) {
             count++;
         }
-        group = group->listNext;
+        laser = laser->listNext;
     }
     if (count != 0) {
         s32 index = 0;
-        group = (TimedGroup*)g_currentWorld->timedGroups.head;
-        while (group != 0) {
-            if (group->state != TIMED_STATE_OFF) {
-                group->nextStepTime = g_gameClock.time + (TIMED_GROUP_STEP_TIME / (f32)count) * (f32)index;
+        laser = (TimedGroup*)g_currentWorld->timedGroups.head;
+        while (laser != 0) {
+            if (laser->state != SECURITY_DEVICE_STATE_OFF) {
+                laser->nextStepTime = g_gameClock.time + (LASER_TRACE_INTERVAL / (f32)count) * (f32)index;
                 index++;
             }
-            group = group->listNext;
+            laser = laser->listNext;
         }
     }
-    g_groupStaggerDirty = 0;
+    g_laserStaggerDirty = 0;
 }
 
-// Lets the object's class change the state the update picked (slot 72, when it has one).
-static inline void ChooseNextTimedState(TimedObject* self, s32* state)
+// Lets the device's class change the state the update picked (slot 72, when it has one).
+static inline void ChooseNextDeviceState(TimedObject* self, s32* state)
 {
     if (self->desc30()->chooseNextState) {
         self->desc30()->chooseNextState(self, state);
@@ -427,68 +431,69 @@ static inline f32 ClampRange(f32 value, f32 lo, f32 hi)
 }
 
 // Slot 17 of class 0x31, every frame: moves the fade by its rate (within 0..1), re-staggers the
-// groups when asked, and steps the state machine: begin turns armed after beginDuration, tripped
-// turns ending at once, ending turns off (or begins again when repeating) after endDuration, and
-// repeat-ending turns off after repeatEndDuration. In every state but off (and those two
-// endings' time-outs) the class may change the result, which is then entered.
-void UpdateTimedGroup(TimedGroup* self, f32 dt)
+// lasers when asked, and steps the state machine: begin turns armed after beginDuration,
+// tripped turns ending at once, ending turns off (or, once the alarm switched the laser to alarm
+// mode, alarm-begin) after endDuration, and alarm-ending turns off after alarmEndDuration. In
+// every state but off (and those two endings' time-outs) TraceLaserBeams may change the result,
+// which is then entered.
+void UpdateLaser(TimedGroup* self, f32 dt)
 {
     s32 state;
 
-    UpdateTimedObject(self, dt);
+    UpdateSecurityDevice(self, dt);
     self->fade = ClampRange(self->fade + dt * self->fadeRate, 0.0f, 1.0f);
-    if (g_groupStaggerDirty)
-        StaggerGroupOffsets();
+    if (g_laserStaggerDirty)
+        StaggerLaserSteps();
     state = self->state;
     switch (state) {
-    case TIMED_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime)
-            state = TIMED_STATE_ARMED;
-        ChooseNextTimedState(self, &state);
+            state = SECURITY_DEVICE_STATE_ARMED;
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_TRIPPED:
-        state = TIMED_STATE_ENDING;
-        ChooseNextTimedState(self, &state);
+    case SECURITY_DEVICE_STATE_TRIPPED:
+        state = SECURITY_DEVICE_STATE_ENDING;
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ENDING:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) {
-            if (self->repeating == 0) {
-                state = TIMED_STATE_OFF;
+            if (self->alarmMode == 0) {
+                state = SECURITY_DEVICE_STATE_OFF;
                 break;
             }
-            if (self->repeating != 1)
+            if (self->alarmMode != 1)
                 break;
-            state = TIMED_STATE_REPEAT_BEGIN;
-            ChooseNextTimedState(self, &state);
+            state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
+            ChooseNextDeviceState(self, &state);
             break;
         }
-        ChooseNextTimedState(self, &state);
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_REPEAT_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime)
-            state = TIMED_STATE_REPEAT_ARMED;
-        ChooseNextTimedState(self, &state);
+            state = SECURITY_DEVICE_STATE_ALARM_ARMED;
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_ARMED:
-    case TIMED_STATE_REPEAT_ARMED:
-    case TIMED_STATE_REPEAT_TRIPPED:
-        ChooseNextTimedState(self, &state);
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_REPEAT_ENDING:
-        if (self->repeatEndDuration < g_gameClock.time - self->stateStartTime)
-            state = TIMED_STATE_OFF;
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+        if (self->alarmEndDuration < g_gameClock.time - self->stateStartTime)
+            state = SECURITY_DEVICE_STATE_OFF;
         else
-            ChooseNextTimedState(self, &state);
+            ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_OFF:
+    case SECURITY_DEVICE_STATE_OFF:
         break;
     }
     self->desc30()->enterState(self, state);
 }
 
-// Freezes or unfreezes a timed group's collider and keeps it on the world's list of staggered
-// groups (off the list while frozen); the stagger is recomputed next time.
-void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
+// Slot 20: freezes or unfreezes a laser's collider and keeps it on the world's list of lasers
+// that trace their beams (off the list while frozen); the stagger is recomputed next time.
+void SetLaserFrozen(TimedGroup* self, s32 frozen)
 {
     SetColliderFrozen(self, frozen);
     if (frozen != 0) {
@@ -500,50 +505,50 @@ void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
         AppendToList(&self->world->timedGroups, self);
         self->inList = 1;
     }
-    g_groupStaggerDirty = 1;
+    g_laserStaggerDirty = 1;
 }
 
 // Slot 37 of class 0x31, when drawn: the collider, then (unless off) each beam: its path in the
-// world, cut where it hit an object, drawn segment by segment with the beam object up to the
-// ramp's length (ComputeTimedGroupRamp). The begin, armed and tripped states record the length
-// drawn (fallScale), from which the ending states shrink the beam. The beam object is the
-// group's first or second by state, or the world's default.
-void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
+// world, cut where an object cut it, drawn segment by segment with the beam object up to the
+// beam's reach (ComputeLaserBeamReach). The begin, armed and tripped states record the length
+// drawn (drawnLength), from which the ending states shrink the beam. The beam object is the
+// laser's idle or alarm one by its mode, or the world's default.
+void DrawLaser(TimedGroup* self, void* camera, void* transform)
 {
     DrawCollider(self, camera, transform);
     s32 state = self->state;
-    if (state == TIMED_STATE_OFF || state < 0) return;
+    if (state == SECURITY_DEVICE_STATE_OFF || state < 0) return;
     PlacedObject* beamObject;
-    if (state < TIMED_STATE_REPEAT_BEGIN) {
-        beamObject = self->firstBeamObject;
-    } else if (state < TIMED_STATE_OFF) {
-        beamObject = self->secondBeamObject;
+    if (state < SECURITY_DEVICE_STATE_ALARM_BEGIN) {
+        beamObject = self->idleBeamObject;
+    } else if (state < SECURITY_DEVICE_STATE_OFF) {
+        beamObject = self->alarmBeamObject;
     } else {
         return;
     }
     if (beamObject == 0) {
-        beamObject = (PlacedObject*)self->world->keyedObjects[TIMED_KEYED_BEAM_OBJECT];
+        beamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
         if (beamObject == 0) return;
     }
     PushBackMemoryMark();
-    Vec4* points = (Vec4*)AllocateBackMemory(self->widestCurveCount * sizeof(Vec4));
-    for (s32 i = 0; i < self->groupCount; i++) {
-        TimedGroupChild* beam = &self->groups[i];
+    Vec4* points = (Vec4*)AllocateBackMemory(self->maxBeamPoints * sizeof(Vec4));
+    for (s32 i = 0; i < self->beamCount; i++) {
+        TimedGroupChild* beam = &self->beams[i];
         f32 drawnLength = 0.0f;
-        DrawPoints* curve = (DrawPoints*)((GroupCurveObject*)beam->child)->curve;
+        DrawPoints* curve = (DrawPoints*)((LaserCurveObject*)beam->curveObject)->curve;
         s32 pointCount = curve->count;
-        f32 rampLength = ComputeTimedGroupRamp(self, beam);
+        f32 rampLength = ComputeLaserBeamReach(self, beam);
         // A beam that hit something ends at the hit point
-        if (beam->hit != 0) {
-            s32 cutCount = beam->hitSegment + 2;
+        if (beam->cutBy != 0) {
+            s32 cutCount = beam->cutSegment + 2;
             if (cutCount < pointCount) pointCount = cutCount;
         }
         s32 k;
         for (k = 0; k < pointCount; k++) {
             TransformPointBetweenFrames(self, 0, &curve->points[k], &points[k]);
         }
-        if (beam->hit != 0) {
-            points[beam->hitSegment + 1] = beam->hitPoint;
+        if (beam->cutBy != 0) {
+            points[beam->cutSegment + 1] = beam->cutPoint;
         }
         for (k = 0; k < pointCount - 1; k++) {
             u128 step = Vu0::Sub(Vu0::Q(points[k]), Vu0::Q(points[k + 1]));
@@ -563,23 +568,24 @@ void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
             if (rampLength < drawnLength) break;
         }
         switch (self->state) {
-        case TIMED_STATE_BEGIN:
-        case TIMED_STATE_ARMED:
-        case TIMED_STATE_TRIPPED:
-        case TIMED_STATE_REPEAT_BEGIN:
-        case TIMED_STATE_REPEAT_ARMED:
-        case TIMED_STATE_REPEAT_TRIPPED:
-            beam->fallScale = drawnLength;
+        case SECURITY_DEVICE_STATE_BEGIN:
+        case SECURITY_DEVICE_STATE_ARMED:
+        case SECURITY_DEVICE_STATE_TRIPPED:
+        case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+        case SECURITY_DEVICE_STATE_ALARM_ARMED:
+        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+            beam->drawnLength = drawnLength;
             break;
         }
     }
     PopBackMemoryMark();
 }
 
-// The filter of a timed group's sphere query: whether a collider can cut its beams. Not a part
-// left out of queries, one of the group's own body or one the group ignores; not invisible Sly
-// when he has the vault's invisibility rewards; and only with bit 32 of its flags clear.
-s32 IsTimedGroupCandidate(TimedObject* self, Collider* collider)
+// The filter of a laser's sphere query: whether a collider can cut its beams. Not a part left
+// out of queries, one of the laser's own body or one the laser ignores; not invisible Sly when an
+// invisibility reward is usable in this world (GetUsableVaultRewards); and only with bit 32 of its
+// flags clear.
+s32 CanColliderCutLaser(TimedObject* self, Collider* collider)
 {
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
@@ -593,14 +599,15 @@ s32 IsTimedGroupCandidate(TimedObject* self, Collider* collider)
     return ((s32)highFlags & 1) == 0;
 }
 
-// Slot 72 of class 0x31, from UpdateTimedGroup: once per step (staggered across the groups),
-// walks each beam's path in the world segment by segment up to the ramp's length and looks for
-// the nearest object crossing each segment. A group after the player alone tests him on the
-// segments in view (invisible Sly with the vault's rewards slips through); otherwise every
-// candidate near the segment is tested. The first hit within the ramp cuts the beam there; an
-// accepted object trips the group, and the repeat-tripped beam burns the player. A cut beam of
-// the repeating states holds its effect spawners at the cut, the others' are stopped.
-void ChooseTimedGroupState(TimedGroup* self, s32* state)
+// Slot 72 of class 0x31, from UpdateLaser: once per trace interval (staggered across the
+// lasers), walks each beam's path in the world segment by segment up to the beam's reach and
+// looks for the nearest object crossing each segment. A laser after the player alone tests him
+// on the segments in view (invisible Sly with a usable invisibility reward slips through), and tests
+// nothing on the others; otherwise every candidate near the segment is tested. The first hit
+// within the reach cuts the beam there; an accepted object trips the laser (armed to tripped,
+// alarm-armed to alarm-tripped), and an alarm-tripped laser burns the player who cuts it. A
+// beam cut in alarm mode holds its cut effects at the cut, the others' are stopped.
+void TraceLaserBeams(TimedGroup* self, s32* state)
 {
     ColliderSpan span;
     Vec4 start;
@@ -609,18 +616,18 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
     if (g_gameClock.time < self->nextStepTime) {
         return;
     }
-    self->nextStepTime = g_gameClock.time + TIMED_GROUP_STEP_TIME;
+    self->nextStepTime = g_gameClock.time + LASER_TRACE_INTERVAL;
     PushBackMemoryMark();
-    Vec4* points = (Vec4*)AllocateBackMemory(self->widestCurveCount * sizeof(Vec4));
-    for (s32 i = 0; i < self->groupCount; i++) {
-        TimedGroupChild* beam = &self->groups[i];
+    Vec4* points = (Vec4*)AllocateBackMemory(self->maxBeamPoints * sizeof(Vec4));
+    for (s32 i = 0; i < self->beamCount; i++) {
+        TimedGroupChild* beam = &self->beams[i];
         f32 walkedLength = 0.0f;
         s32 k;
         s32 holdSpawners = 0;
-        f32 rampLength = ComputeTimedGroupRamp(self, beam);
-        DrawPoints* curve = (DrawPoints*)((GroupCurveObject*)beam->child)->curve;
+        f32 rampLength = ComputeLaserBeamReach(self, beam);
+        DrawPoints* curve = (DrawPoints*)((LaserCurveObject*)beam->curveObject)->curve;
         s32 pointCount = curve->count;
-        beam->hit = 0;
+        beam->cutBy = 0;
         for (k = 0; k < pointCount; k++) {
             TransformPointBetweenFrames(self, 0, &curve->points[k], &points[k]);
         }
@@ -632,7 +639,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
             Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(start), Vu0::Scalar(0.5f), Vu0::Q(end), Vu0::Scalar(0.5f));
             f32 segmentLength = Vu0::Distance(start, end);
             f32 radius = segmentLength * 0.5f;
-            if (self->playerAccepted != 0) {
+            if (self->watchesPlayerOnly != 0) {
                 // Only a segment whose sphere is inside the camera's side planes is looked at
                 Camera* camera = g_camera;
                 u128 ones = Vu0::Ones();
@@ -650,31 +657,31 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 s32 count;
                 Collider** list;
                 PushBackMemoryMark();
-                GatherCollidersInSphere(self->world, 0, radius, &middle, (s32 (*)(void*, Collider*))IsTimedGroupCandidate, self, &count, &list);
+                GatherCollidersInSphere(self->world, 0, radius, &middle, (s32 (*)(void*, Collider*))CanColliderCutLaser, self, &count, &list);
                 hit = (Collider*)FindNearestSpanObject(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
             if (hit != 0) {
                 s32 withinRamp = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.q[0])))) < rampLength;
                 if (withinRamp) {
-                    Vu0::Q(beam->hitPoint) = Vu0::Q(span.q[0]);
-                    beam->hitSegment = k;
-                    beam->hit = hit;
-                    if (*state < TIMED_STATE_OFF) {
-                        holdSpawners = *state >= TIMED_STATE_REPEAT_BEGIN;
+                    Vu0::Q(beam->cutPoint) = Vu0::Q(span.q[0]);
+                    beam->cutSegment = k;
+                    beam->cutBy = hit;
+                    if (*state < SECURITY_DEVICE_STATE_OFF) {
+                        holdSpawners = *state >= SECURITY_DEVICE_STATE_ALARM_BEGIN;
                     }
                     if (IsObjectInAcceptLists(self, hit) != 0) {
                         switch (*state) {
-                        case TIMED_STATE_ARMED:
-                            *state = TIMED_STATE_TRIPPED;
+                        case SECURITY_DEVICE_STATE_ARMED:
+                            *state = SECURITY_DEVICE_STATE_TRIPPED;
                             break;
-                        case TIMED_STATE_REPEAT_ARMED:
-                            *state = TIMED_STATE_REPEAT_TRIPPED;
+                        case SECURITY_DEVICE_STATE_ALARM_ARMED:
+                            *state = SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                             // fall through: the trip burns at once
-                        case TIMED_STATE_REPEAT_BEGIN:
-                        case TIMED_STATE_REPEAT_TRIPPED:
-                        case TIMED_STATE_REPEAT_ENDING:
-                            if (*state == TIMED_STATE_REPEAT_TRIPPED && hit == (Collider*)g_player) {
+                        case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+                        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+                        case SECURITY_DEVICE_STATE_ALARM_ENDING:
+                            if (*state == SECURITY_DEVICE_STATE_ALARM_TRIPPED && hit == (Collider*)g_player) {
                                 HitRequest burn;
                                 InitHitRequest(&burn, HIT_KIND_BURN, self);
                                 if (g_player->desc06()->applyHit(g_player, &burn) != 0) {
@@ -693,108 +700,110 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 break;
             }
         }
-        // A cut beam of the repeating states holds its spawners at the cut, but the spawner
-        // flagged at load only for a hit object that pins it
-        for (s32 j = 0; j < beam->count; j++) {
-            TimedGroupEntry* entry = &beam->items[j];
+        // A beam cut in alarm mode holds its cut effects at the cut, but the one flagged at load
+        // (needsLockedBody) only for a cutting body flagged COLLIDER_FLAG_LOCKED_TO_BODY
+        for (s32 j = 0; j < beam->cutEffectCount; j++) {
+            TimedGroupEntry* entry = &beam->cutEffects[j];
             Collider* hit;
-            if (holdSpawners && (hit = beam->hit) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->value == 0)) {
+            if (holdSpawners && (hit = beam->cutBy) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 // the record's direction (at 0x60) takes the surface normal at the cut
-                Vec4* record = (Vec4*)GetOwnSpawnRecord((EffectSpawner*)entry->obj, 1);
+                Vec4* record = (Vec4*)GetOwnSpawnRecord((EffectSpawner*)entry->spawner, 1);
                 record[6] = span.q[2];
                 TransformPointBetweenFrames(0, self, &span.q[0], &start);
-                PlacedObject* spawner = (PlacedObject*)entry->obj;
+                PlacedObject* spawner = (PlacedObject*)entry->spawner;
                 spawner->desc02()->setPosition(spawner, &start);
-                ResumeEffectSpawner((EffectSpawner*)entry->obj);
+                ResumeEffectSpawner((EffectSpawner*)entry->spawner);
             } else {
-                StopEffectSpawner((EffectSpawner*)entry->obj);
+                StopEffectSpawner((EffectSpawner*)entry->spawner);
             }
         }
     }
     PopBackMemoryMark();
 }
 
-// Slot 73 of class 0x31: sets whether the group repeats and arms it (repeat-armed when it does).
-void SetTimedGroupMode(TimedGroup* self, s32 repeating)
+// Slot 73 of class 0x31: sets the laser's alarm mode and arms it (alarm-armed in alarm mode).
+void SetLaserAlarmMode(TimedGroup* self, s32 alarmMode)
 {
-    s32 state = TIMED_STATE_REPEAT_ARMED;
-    self->repeating = repeating;
-    if (!repeating) {
-        state = TIMED_STATE_ARMED;
+    s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
+    self->alarmMode = alarmMode;
+    if (!alarmMode) {
+        state = SECURITY_DEVICE_STATE_ARMED;
     }
     self->desc30()->enterState(self, state);
 }
 
-// Slot 74 of class 0x31: asks a group that is not off to end (repeat-ending when it repeats).
-void RequestTimedGroupEnd(TimedGroup* self)
+// Slot 74 of class 0x31: a laser that is not off goes out (alarm-ending in alarm mode); once off
+// it leaves the level (EnterLaserState).
+void ShutDownLaser(TimedGroup* self)
 {
-    if (self->state == TIMED_STATE_OFF) {
+    if (self->state == SECURITY_DEVICE_STATE_OFF) {
         return;
     }
-    s32 state = TIMED_STATE_REPEAT_ENDING;
-    if (!self->repeating) {
-        state = TIMED_STATE_ENDING;
+    s32 state = SECURITY_DEVICE_STATE_ALARM_ENDING;
+    if (!self->alarmMode) {
+        state = SECURITY_DEVICE_STATE_ENDING;
     }
     self->desc30()->enterState(self, state);
 }
 
-// Slot 75 of class 0x31: a group in its first run (begin, armed or tripped) ends; from now on
-// it repeats.
-void FinishTimedGroup(TimedGroup* self)
+// Slot 75 of class 0x31, when its alarm sounds: a laser in its idle run (begin, armed or tripped)
+// goes out, to come back in alarm mode (UpdateLaser); from now on it is in alarm mode.
+void SwitchLaserToAlarm(TimedGroup* self)
 {
-    if (self->state < TIMED_STATE_ENDING) {
-        if (self->state >= TIMED_STATE_BEGIN) {
-            self->desc30()->enterState(self, TIMED_STATE_ENDING);
+    if (self->state < SECURITY_DEVICE_STATE_ENDING) {
+        if (self->state >= SECURITY_DEVICE_STATE_BEGIN) {
+            self->desc30()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
         }
     }
-    self->repeating = 1;
+    self->alarmMode = 1;
 }
 
-// Slot 77 of class 0x31: a group coming on (from no state or off) starts its hum; the ending
-// states stop every beam's effect spawners; turning off fades the hum out over the end duration,
-// takes the group out of its parent and re-staggers the groups. Then the common state change.
-void EnterTimedGroupState(TimedGroup* self, s32 state)
+// Slot 77 of class 0x31: a laser coming on (from no state or off) starts its hum; the ending
+// states stop every beam's cut effects; turning off fades the hum out over the end duration,
+// takes the laser out of its parent (out of the level) and re-staggers the lasers. Then the
+// common state change.
+void EnterLaserState(TimedGroup* self, s32 state)
 {
     s32 oldState = self->state;
     if (oldState == state) return;
-    if (oldState == TIMED_STATE_NONE || oldState == TIMED_STATE_OFF) {
-        StartSoundEffect(TIMED_SOUND_GROUP_HUM, (PlayingSound**)&self->sound, self, 0, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, 0, 0);
+    if (oldState == SECURITY_DEVICE_STATE_NONE || oldState == SECURITY_DEVICE_STATE_OFF) {
+        StartSoundEffect(LASER_HUM_SOUND, (PlayingSound**)&self->sound, self, 0, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, 0, 0);
     }
     switch (state) {
-    case TIMED_STATE_ENDING:
-    case TIMED_STATE_REPEAT_ENDING:
-        for (s32 i = 0; i < self->groupCount; i++) {
-            TimedGroupChild* beam = &self->groups[i];
-            for (s32 j = 0; j < beam->count; j++) StopEffectSpawner((EffectSpawner*)beam->items[j].obj);
+    case SECURITY_DEVICE_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+        for (s32 i = 0; i < self->beamCount; i++) {
+            TimedGroupChild* beam = &self->beams[i];
+            for (s32 j = 0; j < beam->cutEffectCount; j++) StopEffectSpawner((EffectSpawner*)beam->cutEffects[j].spawner);
         }
         break;
-    case TIMED_STATE_OFF: {
+    case SECURITY_DEVICE_STATE_OFF: {
         f32 endDuration;
-        if (self->repeating == 0) endDuration = self->endDuration; else endDuration = self->repeatEndDuration;
+        if (self->alarmMode == 0) endDuration = self->endDuration; else endDuration = self->alarmEndDuration;
         // in milliseconds, from whole seconds
         StopSoundRecord(self->sound, (s32)endDuration * 1000);
         self->desc->removeFromParent(self);
-        g_groupStaggerDirty = 1;
+        g_laserStaggerDirty = 1;
         break;
     }
     default:
         break;
     }
-    EnterTimedObjectState(self, state);
+    EnterSecurityDeviceState(self, state);
 }
 
 // The length a beam reaches now: its full length times a fraction by state. It grows over
-// beginDuration in the begin states and stands at the group's fade while armed or tripped (the
+// beginDuration in the begin states and stands at the laser's fade while armed or tripped (the
 // fade caps the growth too); in the ending states it shrinks from the length last drawn
-// (fallScale) over the end duration; off it is 0.
-f32 ComputeTimedGroupRamp(TimedGroup* self, TimedGroupChild* beam)
+// (drawnLength) over the end duration; off it is 0.
+f32 ComputeLaserBeamReach(TimedGroup* self, TimedGroupChild* beam)
 {
-    f32 length = beam->riseScale;
+    f32 length = beam->fullLength;
     f32 fraction;
     f32 endDuration;
     switch (self->state) {
-    case TIMED_STATE_BEGIN:
-    case TIMED_STATE_REPEAT_BEGIN: {
+    case SECURITY_DEVICE_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN: {
         f32 beginDuration = self->beginDuration;
         if (beginDuration == 0.0f) {
             fraction = self->fade;
@@ -803,42 +812,42 @@ f32 ComputeTimedGroupRamp(TimedGroup* self, TimedGroupChild* beam)
         }
         break;
     }
-    case TIMED_STATE_ARMED:
-    case TIMED_STATE_TRIPPED:
-    case TIMED_STATE_REPEAT_ARMED:
-    case TIMED_STATE_REPEAT_TRIPPED:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_TRIPPED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
         fraction = self->fade;
         break;
-    case TIMED_STATE_ENDING:
-    case TIMED_STATE_REPEAT_ENDING:
-        endDuration = self->repeating == 0 ? self->endDuration : self->repeatEndDuration;
+    case SECURITY_DEVICE_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+        endDuration = self->alarmMode == 0 ? self->endDuration : self->alarmEndDuration;
         if (endDuration == 0.0f) {
             fraction = 0.0f;
         } else {
             fraction = ClampRange(1.0f - (g_gameClock.time - self->stateStartTime) / endDuration, 0.0f, self->fade);
         }
-        length = beam->fallScale;
+        length = beam->drawnLength;
         break;
-    case TIMED_STATE_OFF:
+    case SECURITY_DEVICE_STATE_OFF:
         fraction = 0.0f;
         break;
     }
     return length * fraction;
 }
 
-// Sets the fade rate so that the group fades out in the given number of seconds.
-void SetTimedGroupFadeOutTime(TimedGroup* self, f32 seconds)
+// Sets the fade rate so that the laser's beams fade out in the given number of seconds.
+void SetLaserFadeOutTime(TimedGroup* self, f32 seconds)
 {
     self->fadeRate = -1.0f / seconds;
 }
 
-// Sets the fade rate so that the group fades in in the given number of seconds.
-void SetTimedGroupFadeInTime(TimedGroup* self, f32 seconds) { self->fadeRate = 1.0f / seconds; }
+// Sets the fade rate so that the laser's beams fade in in the given number of seconds.
+void SetLaserFadeInTime(TimedGroup* self, f32 seconds) { self->fadeRate = 1.0f / seconds; }
 
 // Initializer of the sequenced object: the timed object's, with no substate yet.
 void InitSequencedObject(SequencedObject* self)
 {
-    InitTimedObject(self);
+    InitSecurityDevice(self);
     self->substate = SEQUENCED_SUBSTATE_NONE;
 }
 
@@ -854,7 +863,7 @@ void SetupSequencedObject(SequencedObject* self)
         self->phaseObject = self;
     }
     if (self->beamObject == 0) {
-        self->beamObject = (PlacedObject*)self->world->keyedObjects[TIMED_KEYED_BEAM_OBJECT];
+        self->beamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
     }
     if (self->aimAttachment != 0) {
         ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
@@ -873,28 +882,28 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
 {
     s32 state;
     s32 substate;
-    UpdateTimedObject(self, dt);
+    UpdateSecurityDevice(self, dt);
     state = self->state;
     switch (self->state) {
-    case TIMED_STATE_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_ARMED;
+    case SECURITY_DEVICE_STATE_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_ARMED;
         break;
-    case TIMED_STATE_TRIPPED:
-        state = TIMED_STATE_ENDING;
+    case SECURITY_DEVICE_STATE_TRIPPED:
+        state = SECURITY_DEVICE_STATE_ENDING;
         break;
-    case TIMED_STATE_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_OFF;
+    case SECURITY_DEVICE_STATE_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_OFF;
         break;
-    case TIMED_STATE_REPEAT_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_REPEAT_ARMED;
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_ALARM_ARMED;
         break;
-    case TIMED_STATE_ARMED:
-    case TIMED_STATE_REPEAT_ARMED:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
         if (self->desc30()->chooseNextState) {
             self->desc30()->chooseNextState(self, &state);
         }
         break;
-    case TIMED_STATE_REPEAT_TRIPPED:
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
         substate = self->substate;
         switch (substate) {
         case SEQUENCED_SUBSTATE_SHRINK:
@@ -919,20 +928,20 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
         case SEQUENCED_SUBSTATE_GROW:
             if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
                 substate = SEQUENCED_SUBSTATE_NONE;
-                state = TIMED_STATE_REPEAT_ARMED;
+                state = SECURITY_DEVICE_STATE_ALARM_ARMED;
             }
             break;
         }
         EnterSequencedSubstate(self, substate);
         break;
-    case TIMED_STATE_REPEAT_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = TIMED_STATE_OFF;
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_OFF;
         break;
-    case TIMED_STATE_OFF:
-        if (self->triggerHeld == 0) {
-            switch (self->repeating) {
-            case 0: state = TIMED_STATE_BEGIN; break;
-            case 1: state = TIMED_STATE_REPEAT_BEGIN; break;
+    case SECURITY_DEVICE_STATE_OFF:
+        if (self->keptOff == 0) {
+            switch (self->alarmMode) {
+            case 0: state = SECURITY_DEVICE_STATE_BEGIN; break;
+            case 1: state = SECURITY_DEVICE_STATE_ALARM_BEGIN; break;
             }
         }
         break;
@@ -950,11 +959,11 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
     Vec4 scale;
     SequencedTransform drawTransform;
     Collider* drawn;
-    if (self->state != TIMED_STATE_OFF) {
+    if (self->state != SECURITY_DEVICE_STATE_OFF) {
         BuildPlacedObjectTransform(self, transform, (ScaledTransform*)&drawTransform);
         switch (self->state) {
-        case TIMED_STATE_BEGIN:
-        case TIMED_STATE_REPEAT_BEGIN: {
+        case SECURITY_DEVICE_STATE_BEGIN:
+        case SECURITY_DEVICE_STATE_ALARM_BEGIN: {
             f32 grown;
             if (self->beginDuration == 0.0f) {
                 grown = 1.0f;
@@ -965,8 +974,8 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
             scale.x = 1.0f;
             break;
         }
-        case TIMED_STATE_ENDING:
-        case TIMED_STATE_REPEAT_ENDING: {
+        case SECURITY_DEVICE_STATE_ENDING:
+        case SECURITY_DEVICE_STATE_ALARM_ENDING: {
             f32 left;
             if (self->endDuration == 0.0f) {
                 left = 0.0f;
@@ -977,12 +986,12 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
             scale.x = 1.0f;
             break;
         }
-        case TIMED_STATE_ARMED:
-        case TIMED_STATE_TRIPPED:
-        case TIMED_STATE_REPEAT_ARMED:
+        case SECURITY_DEVICE_STATE_ARMED:
+        case SECURITY_DEVICE_STATE_TRIPPED:
+        case SECURITY_DEVICE_STATE_ALARM_ARMED:
             Vu0::Q(scale) = Vu0::Splat(1.0f);
             break;
-        case TIMED_STATE_REPEAT_TRIPPED: {
+        case SECURITY_DEVICE_STATE_ALARM_TRIPPED: {
             f32 width;
             scale.x = 1.0f;
             switch (self->substate) {
@@ -1031,9 +1040,9 @@ void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
         }
         }
         if (self->state >= 0) {
-            if (self->state < TIMED_STATE_REPEAT_BEGIN) {
+            if (self->state < SECURITY_DEVICE_STATE_ALARM_BEGIN) {
                 drawn = self;
-            } else if (self->state < TIMED_STATE_OFF) {
+            } else if (self->state < SECURITY_DEVICE_STATE_OFF) {
                 drawn = self->phaseObject;
             }
         }
@@ -1106,7 +1115,7 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
     Vec4* playerPos = &player->worldPos;
     GatherCollidersInBox(self->world, 0, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
     if (FindNearestSpanObject(1, &self->worldPos, playerPos, count, list, 0) == 0) {
-        *state = self->repeating == 0 ? TIMED_STATE_TRIPPED : TIMED_STATE_REPEAT_TRIPPED;
+        *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();
 }
@@ -1114,26 +1123,26 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
 // Slot 73 of class 0x32: sets whether the object repeats and arms it (repeat-armed when it does).
 void SetSequencedObjectMode(SequencedObject* self, s32 repeating)
 {
-    s32 state = TIMED_STATE_REPEAT_ARMED;
-    self->repeating = repeating;
+    s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
+    self->alarmMode = repeating;
     if (!repeating) {
-        state = TIMED_STATE_ARMED;
+        state = SECURITY_DEVICE_STATE_ARMED;
     }
     self->desc30()->enterState(self, state);
 }
 
 // Slot 74 of class 0x32: an object that is not off ends (repeat-ending when it repeats); a
-// trigger that fired just now keeps it off until the trigger lets go.
+// alarm that fired just now keeps it off until the alarm lets go.
 void RequestSequencedObjectEnd(SequencedObject* self)
 {
-    if (self->state != TIMED_STATE_OFF) {
-        self->desc30()->enterState(self, self->repeating == 0 ? TIMED_STATE_ENDING : TIMED_STATE_REPEAT_ENDING);
+    if (self->state != SECURITY_DEVICE_STATE_OFF) {
+        self->desc30()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
-    StateTrigger* trigger = self->trigger;
-    if (trigger != 0) {
-        if (trigger->state == 1) {
-            if (__builtin_fabsf(g_gameClock.time - trigger->stateTime) < TIMED_TRIGGER_HOLD_TIME) {
-                self->triggerHeld = trigger->state;
+    StateTrigger* alarm = self->alarm;
+    if (alarm != 0) {
+        if (alarm->state == 1) {
+            if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+                self->keptOff = alarm->state;
             }
         }
     }
@@ -1142,10 +1151,10 @@ void RequestSequencedObjectEnd(SequencedObject* self)
 // Slot 75 of class 0x32: the first time, the object turns repeating and ends (unless off).
 void FinishSequencedObject(SequencedObject* self)
 {
-    if (self->repeating == 0) {
-        self->repeating = 1;
-        if (self->state != TIMED_STATE_OFF) {
-            self->desc30()->enterState(self, TIMED_STATE_ENDING);
+    if (self->alarmMode == 0) {
+        self->alarmMode = 1;
+        if (self->state != SECURITY_DEVICE_STATE_OFF) {
+            self->desc30()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
         }
     }
 }
@@ -1156,25 +1165,25 @@ void EnterSequencedObjectState(SequencedObject* self, s32 state)
 {
     if (self->state != state) {
         switch (self->state) {
-        case TIMED_STATE_NONE: case TIMED_STATE_BEGIN: case TIMED_STATE_ARMED: case TIMED_STATE_TRIPPED:
-        case TIMED_STATE_ENDING: case TIMED_STATE_REPEAT_BEGIN: case TIMED_STATE_REPEAT_ARMED: case TIMED_STATE_REPEAT_ENDING:
+        case SECURITY_DEVICE_STATE_NONE: case SECURITY_DEVICE_STATE_BEGIN: case SECURITY_DEVICE_STATE_ARMED: case SECURITY_DEVICE_STATE_TRIPPED:
+        case SECURITY_DEVICE_STATE_ENDING: case SECURITY_DEVICE_STATE_ALARM_BEGIN: case SECURITY_DEVICE_STATE_ALARM_ARMED: case SECURITY_DEVICE_STATE_ALARM_ENDING:
             break;
-        case TIMED_STATE_REPEAT_TRIPPED:
+        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
             EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_NONE);
             break;
-        case TIMED_STATE_OFF:
-            self->triggerHeld = 0;
+        case SECURITY_DEVICE_STATE_OFF:
+            self->keptOff = 0;
             break;
         }
         switch (state) {
-        case TIMED_STATE_REPEAT_TRIPPED:
+        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
             EnterSequencedSubstate(self, SEQUENCED_SUBSTATE_SHRINK);
             break;
-        case TIMED_STATE_BEGIN: case TIMED_STATE_ARMED: case TIMED_STATE_TRIPPED: case TIMED_STATE_ENDING:
-        case TIMED_STATE_REPEAT_BEGIN: case TIMED_STATE_REPEAT_ARMED: case TIMED_STATE_REPEAT_ENDING: case TIMED_STATE_OFF:
+        case SECURITY_DEVICE_STATE_BEGIN: case SECURITY_DEVICE_STATE_ARMED: case SECURITY_DEVICE_STATE_TRIPPED: case SECURITY_DEVICE_STATE_ENDING:
+        case SECURITY_DEVICE_STATE_ALARM_BEGIN: case SECURITY_DEVICE_STATE_ALARM_ARMED: case SECURITY_DEVICE_STATE_ALARM_ENDING: case SECURITY_DEVICE_STATE_OFF:
             break;
         }
-        EnterTimedObjectState(self, state);
+        EnterSecurityDeviceState(self, state);
     }
 }
 
@@ -1220,7 +1229,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 substate)
 // blink frame unset (-1).
 void InitBlinkObject(BlinkObject* self)
 {
-    InitTimedObject(self);
+    InitSecurityDevice(self);
     self->animB.first = -1;
     self->animB.last = -1;
     self->animC.first = -1;
@@ -1254,56 +1263,56 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
 {
     s32 state;
 
-    UpdateTimedObject(self, dt);
+    UpdateSecurityDevice(self, dt);
     state = self->state;
     switch (state) {
-    case TIMED_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
-            state = TIMED_STATE_ARMED;
+            state = SECURITY_DEVICE_STATE_ARMED;
         }
         break;
-    case TIMED_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ARMED:
         if (0.0f <= self->blinkDuration) {
             if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
-                state = TIMED_STATE_ENDING;
+                state = SECURITY_DEVICE_STATE_ENDING;
                 break;
             }
         }
-        ChooseNextTimedState(self, &state);
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ENDING:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) {
-            state = TIMED_STATE_OFF;
+            state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
-    case TIMED_STATE_REPEAT_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
-            state = TIMED_STATE_REPEAT_ARMED;
+            state = SECURITY_DEVICE_STATE_ALARM_ARMED;
         }
         break;
-    case TIMED_STATE_REPEAT_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
         if (0.0f <= self->blinkDuration) {
             if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
-                state = TIMED_STATE_REPEAT_ENDING;
+                state = SECURITY_DEVICE_STATE_ALARM_ENDING;
                 break;
             }
         }
-        ChooseNextTimedState(self, &state);
+        ChooseNextDeviceState(self, &state);
         break;
-    case TIMED_STATE_REPEAT_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) {
-            state = TIMED_STATE_OFF;
+            state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
-    case TIMED_STATE_OFF:
-        if (self->triggerHeld == 0) {
+    case SECURITY_DEVICE_STATE_OFF:
+        if (self->keptOff == 0) {
             if (self->restartDelay < g_gameClock.time - self->stateStartTime) {
-                switch (self->repeating) {
+                switch (self->alarmMode) {
                 case 0:
-                    state = TIMED_STATE_BEGIN;
+                    state = SECURITY_DEVICE_STATE_BEGIN;
                     break;
                 case 1:
-                    state = TIMED_STATE_REPEAT_BEGIN;
+                    state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
                     break;
                 }
             }
@@ -1347,9 +1356,9 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* state)
                     Collider* toucher = other->body;
                     if (own->part == self && IsObjectInAcceptLists(self, toucher) != 0) {
                         if (self->resuming == 0) {
-                            *state = self->repeating == 0 ? TIMED_STATE_TRIPPED : TIMED_STATE_REPEAT_TRIPPED;
+                            *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                         }
-                        if (*state == TIMED_STATE_REPEAT_ARMED || *state == TIMED_STATE_REPEAT_TRIPPED) {
+                        if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
                             if (toucher == g_player) {
                                 InitHitRequest(&shock, HIT_KIND_SHOCK, self);
                                 if (g_player->desc05()->applyHit(g_player, &shock) != 0) {
@@ -1372,21 +1381,21 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* state)
 // Slot 73 of class 0x33: sets whether the object repeats and arms it (repeat-armed when it does).
 void SetBlinkObjectMode(BlinkObject* self, s32 repeating)
 {
-    self->repeating = repeating;
-    self->desc30()->enterState(self, repeating == 0 ? TIMED_STATE_ARMED : TIMED_STATE_REPEAT_ARMED);
+    self->alarmMode = repeating;
+    self->desc30()->enterState(self, repeating == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
 // Slot 74 of class 0x33: the same as RequestSequencedObjectEnd, for a blink object.
 void RequestBlinkObjectEnd(BlinkObject* self)
 {
-    if (self->state != TIMED_STATE_OFF) {
-        self->desc30()->enterState(self, self->repeating == 0 ? TIMED_STATE_ENDING : TIMED_STATE_REPEAT_ENDING);
+    if (self->state != SECURITY_DEVICE_STATE_OFF) {
+        self->desc30()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
-    StateTrigger* trigger = self->trigger;
-    if (trigger != 0) {
-        if (trigger->state == 1) {
-            if (__builtin_fabsf(g_gameClock.time - trigger->stateTime) < TIMED_TRIGGER_HOLD_TIME) {
-                self->triggerHeld = trigger->state;
+    StateTrigger* alarm = self->alarm;
+    if (alarm != 0) {
+        if (alarm->state == 1) {
+            if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+                self->keptOff = alarm->state;
             }
         }
     }
@@ -1396,15 +1405,15 @@ void RequestBlinkObjectEnd(BlinkObject* self)
 // negative blinkDuration) now leaves its armed state for the ending.
 void FinishBlinkObject(BlinkObject* self)
 {
-    self->repeating = 1;
+    self->alarmMode = 1;
     if (self->blinkDuration < 0.0f) {
         self->resuming = 0;
         switch (self->state) {
-        case TIMED_STATE_ARMED:
-            self->desc30()->enterState(self, TIMED_STATE_ENDING);
+        case SECURITY_DEVICE_STATE_ARMED:
+            self->desc30()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
             break;
-        case TIMED_STATE_REPEAT_ARMED:
-            self->desc30()->enterState(self, TIMED_STATE_REPEAT_ENDING);
+        case SECURITY_DEVICE_STATE_ALARM_ARMED:
+            self->desc30()->enterState(self, SECURITY_DEVICE_STATE_ALARM_ENDING);
             break;
         }
     }
@@ -1418,35 +1427,35 @@ void EnterBlinkObjectState(BlinkObject* self, s32 state)
 {
     if (self->state == state) return;
     switch (self->state) {
-    case TIMED_STATE_ARMED:
-    case TIMED_STATE_REPEAT_ARMED:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
         StopSoundRecord(self->sound, 0);
         self->savedStartTime = self->stateStartTime;
         break;
-    case TIMED_STATE_OFF:
-        self->triggerHeld = 0;
+    case SECURITY_DEVICE_STATE_OFF:
+        self->keptOff = 0;
         self->resuming = 0;
         break;
     }
     switch (state) {
-    case TIMED_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ARMED:
         StartSoundEffect(TIMED_SOUND_BLINK_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
-    case TIMED_STATE_TRIPPED:
-    case TIMED_STATE_REPEAT_TRIPPED:
+    case SECURITY_DEVICE_STATE_TRIPPED:
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
         self->resuming = 1;
         break;
-    case TIMED_STATE_ENDING:
-    case TIMED_STATE_REPEAT_BEGIN:
-    case TIMED_STATE_REPEAT_ENDING:
+    case SECURITY_DEVICE_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
         break;
-    case TIMED_STATE_REPEAT_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
         StartSoundEffect(TIMED_SOUND_BLINK_REPEAT_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
     }
-    EnterTimedObjectState(self, state);
-    if (self->resuming != 0 && (state == TIMED_STATE_TRIPPED || state == TIMED_STATE_REPEAT_TRIPPED)) {
-        self->state = (state == TIMED_STATE_TRIPPED) ? TIMED_STATE_ARMED : TIMED_STATE_REPEAT_ARMED;
+    EnterSecurityDeviceState(self, state);
+    if (self->resuming != 0 && (state == SECURITY_DEVICE_STATE_TRIPPED || state == SECURITY_DEVICE_STATE_ALARM_TRIPPED)) {
+        self->state = (state == SECURITY_DEVICE_STATE_TRIPPED) ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED;
         self->stateStartTime = self->savedStartTime;
     }
 }
@@ -1461,23 +1470,23 @@ void SetBlinkObjectFrame(BlinkObject* self)
     f32 duration, start;
 
     switch (self->state) {
-    case TIMED_STATE_BEGIN:
-    case TIMED_STATE_REPEAT_BEGIN:
-    case TIMED_STATE_OFF:
+    case SECURITY_DEVICE_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+    case SECURITY_DEVICE_STATE_OFF:
         first = self->animA.first;
         last = self->animA.last;
         duration = self->animA.duration;
         mode = self->animA.mode;
         start = self->stateStartTime;
         break;
-    case TIMED_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_ARMED:
         first = self->animB.first;
         last = self->animB.last;
         duration = self->animB.duration;
         mode = self->animB.mode;
         start = self->stateStartTime;
         break;
-    case TIMED_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ENDING:
         frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animB.first;
@@ -1490,7 +1499,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
             last = first;
         }
         break;
-    case TIMED_STATE_REPEAT_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
         frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animC.first;
@@ -1503,7 +1512,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
             last = first;
         }
         break;
-    case TIMED_STATE_REPEAT_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
         first = self->animC.first;
         last = self->animC.last;
         duration = self->animC.duration;

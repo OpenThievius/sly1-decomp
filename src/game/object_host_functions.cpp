@@ -823,59 +823,59 @@ ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, Script
     return result;
 }
 
-// Script function: calls the timed object's class method 0x49 with the given mode, when the class
-// has it.
-ScriptValue SetScriptTimedObjectMode(TimedObject* obj, s32 count, ScriptValue* args)
+// Script function: sets the security device's alarm mode (0 idle, 1 alarm) and arms it, through
+// its class's slot 73 when the class has it.
+ScriptValue SetScriptSecurityDeviceAlarmMode(TimedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 mode;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
-    void (*setMode)(TimedObject*, s32) = obj->desc30()->setMode;
-    if (setMode != 0) {
-        setMode(obj, mode);
+    void (*setAlarmMode)(TimedObject*, s32) = obj->desc30()->setAlarmMode;
+    if (setAlarmMode != 0) {
+        setAlarmMode(obj, mode);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: calls the timed object's class method 0x4A (ending it) when the class has it.
-ScriptValue RequestScriptTimedObjectEnd(TimedObject* obj, s32 count, ScriptValue* args)
+// Script function: shuts the security device down through its class's slot 74, when the class
+// has it.
+ScriptValue ShutDownScriptSecurityDevice(TimedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    void (*requestEnd)(TimedObject*) = obj->desc30()->requestEnd;
-    if (requestEnd != 0) {
-        requestEnd(obj);
+    void (*shutDown)(TimedObject*) = obj->desc30()->shutDown;
+    if (shutDown != 0) {
+        shutDown(obj);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets the timed group's fade rate so a fade in takes the given time in seconds.
-ScriptValue SetScriptTimedGroupFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args)
+// Script function: sets the laser's fade rate so a fade in takes the given time in seconds.
+ScriptValue SetScriptLaserFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     f32 time;
     kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
-    SetTimedGroupFadeInTime(obj, time);
+    SetLaserFadeInTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: sets the timed group's fade rate so a fade time takes the given time in
-// seconds.
-ScriptValue SetScriptTimedGroupFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args)
+// Script function: sets the laser's fade rate so a fade out takes the given time in seconds.
+ScriptValue SetScriptLaserFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     f32 time;
     kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
-    SetTimedGroupFadeOutTime(obj, time);
+    SetLaserFadeOutTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3118,10 +3118,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptStateTriggerTableEntry; p->putter = 4; p++;
     p->type = ARG_OBJECT | 0x2F; p->flags = PROP_GET_FIELD; p->getter = 1728; p++;
     // Timed objects and timed groups; id filters.
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTimedObjectAcceptedObjectId; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTimedObjectExcludedObjectId; p++;
-    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTimedObjectAcceptedClassId; p++;
-    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTimedObjectExcludedClassId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedObjectId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceExcludedObjectId; p++;
+    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedClassId; p++;
+    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceExcludedClassId; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1460; p->putter = 1460; p->offset = 1460; p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1464; p->putter = 1464; p->offset = 1464; p->floatValue = 1.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1468; p->putter = 1468; p->offset = 1468; p->floatValue = 1.0f; p++;
@@ -3130,12 +3130,12 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0x2C; p->flags = PROP_GET_FIELD; p->getter = 1368; p++;
     p->type = ARG_WORD | 0x2B; p->flags = PROP_GET_FIELD; p->getter = 1364; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1472; p->putter = 1472; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptTimedObjectMode; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RequestScriptTimedObjectEnd; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptSecurityDeviceAlarmMode; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ShutDownScriptSecurityDevice; p->putter = 0; p++;
     p->type = ARG_WORD | 0x2D; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1488; p->putter = 1488; p->offset = 1488; p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 2796; p->putter = 2796; p->offset = 2796; p->floatValue = 0.25f; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptTimedGroupFadeInTime; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptTimedGroupFadeOutTime; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptLaserFadeInTime; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptLaserFadeOutTime; p->putter = 1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1504; p->putter = 1504; p->offset = 1504; p->floatValue = 0.25f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1508; p->putter = 1508; p->offset = 1508; p->floatValue = 1.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1512; p->putter = 1512; p->offset = 1512; p->floatValue = 0.75f; p++;

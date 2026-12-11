@@ -1182,7 +1182,7 @@ combine.c (try_combine, find_split_point) and cse.c (make_regs_eqv) with `-dc -d
   head swaps v0/a0/v1). The prologue holds only two ints, the font id and the switch's value, so
   the font id is the one early job that leaves the registers alone.
 - The other nine `mult $zero` sites in US are products by a constant or with an operand that
-  dies (MoveAnimationTrackToEnd's `(count - idx) * 0x1C`, EnterTimedGroupState's `* 1000`) copied
+  dies (MoveAnimationTrackToEnd's `(count - idx) * 0x1C`, EnterLaserState's `* 1000`) copied
   to an argument register: a three-insn combine whose split leaves the bare SET.
 
 ### Frame addresses and a constant's copy in the arc's frame (func_001E7C60)

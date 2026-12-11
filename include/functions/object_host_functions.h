@@ -114,10 +114,10 @@ ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s3
 ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptStateTriggerStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptTimedObjectMode(TimedObject* obj, s32 count, ScriptValue* args);
-ScriptValue RequestScriptTimedObjectEnd(TimedObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptTimedGroupFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptTimedGroupFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptSecurityDeviceAlarmMode(TimedObject* obj, s32 count, ScriptValue* args);
+ScriptValue ShutDownScriptSecurityDevice(TimedObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptLaserFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptLaserFadeOutTime(TimedGroup* obj, s32 count, ScriptValue* args);
 ScriptValue HoldScriptEffectSpawnerFor(EffectSpawner* obj, s32 count, ScriptValue* args);
 ScriptValue StopScriptEffectSpawner(EffectSpawner* obj, s32 count, ScriptValue* args);
 ScriptValue ResumeScriptEffectSpawner(EffectSpawner* obj, s32 count, ScriptValue* args);

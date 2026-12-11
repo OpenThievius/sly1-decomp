@@ -479,7 +479,7 @@ void ResolveStateTriggerObjects(StateTrigger* self)
             s32 slot = self->outCount;
             self->outItems[slot] = (TimedObject*)found;
             self->outCount = slot + 1;
-            ((TimedObject*)found)->desc30()->setTrigger((TimedObject*)found, self);
+            ((TimedObject*)found)->desc30()->setAlarm((TimedObject*)found, self);
         }
     }
     for (i = 0; i < self->agentIdCount; i++) {
@@ -583,8 +583,8 @@ void ResetStateTriggerOutputModes(StateTrigger* self)
 {
     for (s32 i = 0; i < self->outCount; i++) {
         TimedObject* output = self->outItems[i];
-        if (output->initialState == -1 && output->desc30()->setMode != 0) {
-            output->desc30()->setMode(output, 0);
+        if (output->initialState == -1 && output->desc30()->setAlarmMode != 0) {
+            output->desc30()->setAlarmMode(output, 0);
         }
     }
 }
@@ -595,9 +595,9 @@ void EndStateTriggerOutputs(StateTrigger* self)
     s32 i;
     for (i = 0; i < self->outCount; i++) {
         TimedObject* output = self->outItems[i];
-        void (*requestEnd)(TimedObject*) = output->desc30()->requestEnd;
-        if (requestEnd != 0) {
-            requestEnd(output);
+        void (*shutDown)(TimedObject*) = output->desc30()->shutDown;
+        if (shutDown != 0) {
+            shutDown(output);
         }
     }
 }
@@ -608,9 +608,9 @@ void FinishStateTriggerOutputs(StateTrigger* self)
     s32 i;
     for (i = 0; i < self->outCount; i++) {
         TimedObject* output = self->outItems[i];
-        void (*finish)(TimedObject*) = output->desc30()->finish;
-        if (finish != 0) {
-            finish(output);
+        void (*switchToAlarm)(TimedObject*) = output->desc30()->switchToAlarm;
+        if (switchToAlarm != 0) {
+            switchToAlarm(output);
         }
     }
 }
