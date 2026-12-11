@@ -4,6 +4,14 @@
 // edges, the rim, the reticle, the compass, the zoom gauge, the vault rewards' markers and
 // labels), the text box the step sequences' conversations type their messages into, and the
 // turret sight's reticle. At its end, the text layout's setters (text_box_layout.h).
+// The file runs from 0x130F48 to 0x137290 (its .rodata from 0x249CA0, its .data from 0x261090).
+// Evidence: its static initializer's _GLOBAL_$I$ (ConstructBinocucomStaticsAtStartup, in retail's
+// constructor list) ends it, and its .rodata starts a file on 16 at 0x249CA0 (the compass's first
+// string, aligned to 8, would follow curve_segment.cpp's FLT_MAX at 0x249C98 in one file). By the
+// data its start in the code could be any function start from 0x130F48 (after
+// FindEarliestTimeWithinCurveLimits, the FLT_MAX's reader) to 0x131198
+// (SetupBinocucomScreen, the first reader of its .data); it is at InitNotchedEdge, whose notched
+// edges only the Binocucom draws. All of it is the Binocucom screen, and no signal shows a cut.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"

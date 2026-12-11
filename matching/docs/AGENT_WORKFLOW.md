@@ -246,6 +246,14 @@ Measured on this compiler; add to this list when you learn something.
   - GCC aligns a jump table to 16, so a file's `.rodata` must start where its tables land on 16.
   - A string or float the code reads once is a literal in the code, placed before its
     function's jump table; a named `extern const` would be emitted elsewhere, or folded.
+  - The compiler writes an identical string literal once per file, and every function of the file
+    that uses it reads that one copy; the linker merges no literals across files. So a literal two
+    functions read puts them in one file. A scan of every `%hi`/`%lo` of `matching/asm/us/text.s`
+    (2026-12-10) found no unnamed `.rodata` label read from two files of `layout/us/files.tsv`
+    (only named tables and the runtime's vtables, `layout/us/libcalls.tsv`, cross files), and
+    eleven read by several functions of one file. The empty string at 0x24CD68, read by
+    StepTimer, func_001AD0D0 and SetEpisodeSummaryText, makes screen_element.cpp one file from
+    0x1AB980 to 0x1AD1E8.
   - A global with no initializer goes to the end of the file's `.data`; one in the middle of
     retail's carries `= { 0 }`. A global built by a constructor stays at its definition.
   - The linker pads before a file's `.data` or `.rodata` to that file's own alignment, up to 16.

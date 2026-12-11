@@ -4,8 +4,17 @@
 // on them, up to the static initializer that builds this file's text styles (ConstructScreenTextStyles)
 // and its _GLOBAL_$I$ (ConstructScreenTextStylesAtStartup). Its .rodata (0x24CBD0 to 0x24CFBB) is the
 // strings, FLT_MAX literals and jump tables of its functions; its .data (0x2743A0 to 0x2744B8)
-// is the globals below, each defined before the first function that reads it. Named after the
-// screen elements (screen_element.h) whose methods it holds.
+// is the globals below, each defined before the first function that reads it.
+// Evidence: its .rodata starts a file on 16 at 0x24CBD0 (its first string, aligned to 8, would
+// follow object_pool.cpp's FLT_MAX at 0x24CBC8 in one file), and its .data follows the screen
+// objects, which have no initializer and so end screen_element_set.cpp's. By the data the cut in
+// the code lies at 0x1AA268 or 0x1AA298: InitScreenElement before it reads
+// screen_element_set.cpp's g_elementPlaces, UpdateScreenElementSlide this file's first global, and
+// SetupScreenElementText between them neither. From StepTimer to SetEpisodeSummaryText it is
+// provably one file: the three read one empty string at 0x24CD68 (the last two also one " " at
+// 0x24CE18), a literal the compiler shares only within a file. Before StepTimer no signal shows a
+// cut, and it stays whole: all of it is the screen elements. Named after the screen elements
+// (screen_element.h) whose methods it holds.
 #include "common.h"
 #include "background_job.h"
 #include "switched_collider.h"
