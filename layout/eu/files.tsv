@@ -96,7 +96,7 @@ src/game/agent.cpp	001C7C40	001CD108	0024EA10	0027E370	-	-
 src/game/player_link.cpp	001CD108	001CECB0	-	0027E490	-	-
 src/game/player_target.cpp	001CECB0	001D21D0	0024EE60	0027E550	-	-
 src/game/player_path.cpp	001D21D0	001D36A8	-	0027E650	-	-
-src/game/player_mode.cpp	001D36A8	001D43D8	0024EEE0	0027E688	-	-
+src/game/power_up.cpp	001D36A8	001D43D8	0024EEE0	0027E688	-	-
 src/game/player_request.cpp	001D43D8	001D6FC8	0024EF20	0027E6F0	0060ECD0	-
 src/game/path_follower.cpp	001D6FC8	001D9B28	0024EFE0	0027E890	-	-
 src/game/path_follower_helpers.cpp	001D9B28	001DA7B0	-	0027EC50	-	-

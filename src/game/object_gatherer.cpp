@@ -60,7 +60,7 @@
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
-#include "functions/player_mode.h"
+#include "functions/power_up.h"
 #include "functions/step_sequence.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"

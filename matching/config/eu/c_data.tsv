@@ -70,7 +70,7 @@ D_0024E948	0024E948	16	.rodata	src/game/turning_collider.cpp
 D_0024E960	0024E960	168	.rodata	src/game/player_aim.cpp
 D_0024EA10	0024EA10	1096	.rodata	src/game/agent.cpp
 D_0024EE60	0024EE60	124	.rodata	src/game/player_target.cpp
-D_0024EEE0	0024EEE0	56	.rodata	src/game/player_mode.cpp
+D_0024EEE0	0024EEE0	56	.rodata	src/game/power_up.cpp
 D_0024EF20	0024EF20	188	.rodata	src/game/player_request.cpp
 D_0024EFE0	0024EFE0	8	.rodata	src/game/path_follower.cpp
 D_0024EFE8	0024EFE8	16	.rodata	src/game/world.cpp
@@ -212,7 +212,7 @@ D_0027E370	0027E370	288	.data	src/game/agent.cpp
 D_0027E490	0027E490	188	.data	src/game/player_link.cpp
 D_0027E550	0027E550	252	.data	src/game/player_target.cpp
 D_0027E650	0027E650	56	.data	src/game/player_path.cpp
-D_0027E688	0027E688	104	.data	src/game/player_mode.cpp
+D_0027E688	0027E688	104	.data	src/game/power_up.cpp
 D_0027E6F0	0027E6F0	412	.data	src/game/player_request.cpp
 D_0027E890	0027E890	956	.data	src/game/path_follower.cpp
 D_0027EC50	0027EC50	252	.data	src/game/path_follower_helpers.cpp

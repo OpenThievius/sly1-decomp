@@ -63,7 +63,7 @@
 #include "functions/path_follower.h"
 #include "functions/path_speed_collider.h"
 #include "functions/player.h"
-#include "functions/player_mode.h"
+#include "functions/power_up.h"
 #include "functions/player_path.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"

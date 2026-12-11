@@ -449,7 +449,7 @@ struct Player : TurningCollider {
     u8 pad1470[0x1504 - 0x1470];
     BaseObject* hatDropMount; // 0x1504: link 0x50; DropPlayerExplosiveHat drops mine from its place when none of wornHats is attached, and leaves it shown [inference]
     BaseObject* wornHats[4]; // 0x1508: links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (slot 3) [inference: the cap Sly takes off]
-    ExplosiveHat* mine;     // 0x1518: link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (player_mode.cpp)
+    ExplosiveHat* mine;     // 0x1518: link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (power_up.cpp)
     BodyContact* contactChainHead; // 0x151C: the contacts with hitting parts, gathered by ExtractContactsByPartMode
     TrailRing trail;        // 0x1520: the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
     s32 trailEnabled;       // 0x21C0: set, the trail ribbon is drawn

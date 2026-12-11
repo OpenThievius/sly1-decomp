@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
+// The file from 0x1D29C8 to 0x1D36F0 (its .rodata from 0x24DB20, its .data from 0x274F38): the
+// power-ups Sly selects with L2 and R2 and uses with Triangle (SelectPowerUp, UpdatePowerUps; the
+// labels "Dive", "Roll", "Slow", "Mine", "Fast", "Decoy" and "Stun" are its .rodata), the stun,
+// and the Decoy power-up's cutout (class 0x4C, include/decoy.h). Its name is ours, after the
+// power-ups (include/power_up.h).
 #include "common.h"
 #include "power_up.h"
 #include "vu0.h"

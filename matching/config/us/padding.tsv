@@ -35,7 +35,7 @@ address	size	align	before
 0024D598	8	16	src/game/player_aim.cpp .rodata
 0024D648	8	16	src/game/agent.cpp .rodata
 0024DA98	8	16	src/game/player_target.cpp .rodata
-0024DB1C	4	16	src/game/player_mode.cpp .rodata
+0024DB1C	4	16	src/game/power_up.cpp .rodata
 0024DBC8	8	16	src/game/player_request.cpp .rodata
 0024DC8C	4	8	src/game/path_follower.cpp .rodata
 0024DCAC	4	8	src/game/commentary_best_time.cpp .rodata
