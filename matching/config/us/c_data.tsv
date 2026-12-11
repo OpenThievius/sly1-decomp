@@ -216,7 +216,7 @@ D_002758D0	002758D0	16	.data	src/game/aim_spot.cpp
 D_002758E0	002758E0	96	.data	src/game/commentary_best_time.cpp
 D_00275940	00275940	40	.data	src/game/text_format.cpp
 D_00275970	00275970	436	.data	src/game/on_off_object.cpp
-D_00275B28	00275B28	56	.data	src/game/arc_element.cpp
+D_00275B28	00275B28	56	.data	src/game/portrait_arc.cpp
 D_00275B60	00275B60	2844	.data	src/game/warp_menu.cpp
 D_00276680	00276680	752	.data	src/sdk/library_state.c
 D_00276970	00276970	16	.data	src/sdk/system_calls.cpp

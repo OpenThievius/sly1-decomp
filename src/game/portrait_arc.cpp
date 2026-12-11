@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1E5378 to 0x1E88D0: the turret (class 0x16), the portrait arc (PortraitArc: a speaker's
 // portrait window, a screen element of 57 points on a half circle, with its outline and ticks)
-// and the gray color its static initializer builds.
-// Its name is ours, after the arc, which holds most of its code.
+// and the gray color its static initializer builds. That initializer's _GLOBAL_$I$ ends the file
+// (retail's constructor list). It has no .rodata (its constants are in the code); its .data
+// (0x275B28 to 0x275B60) is the turret's g_turretLinks, then the arc's g_arcGrayColor and
+// g_arcLightRange.
+// The turret (to 0x1E5E70) and the arc could be two files: the turret's code reads only the first
+// of those globals and the arc's only the other two, and the 4 zero bytes before the 8-aligned
+// g_arcGrayColor would be there either way (an aggregate aligns itself to 8, and so would a file
+// whose .data starts with it). No signal shows a cut, so they stay one file.
+// Its name is ours, after the portrait arc, which holds most of its code (0x2A60 of 0x3558 bytes).
 #include "common.h"
 #include "class_id.h"
 #include "world.h"

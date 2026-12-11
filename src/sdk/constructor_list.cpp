@@ -7,7 +7,7 @@
 // g_constructorList (tlb.cpp takes its address): only an object starting there would be aligned to 8,
 // which 0x27B184 is not. Its name is ours, after that role (it was the window file 001F8000.cpp).
 #include "common.h"
-#include "functions/arc_element.h"
+#include "functions/portrait_arc.h"
 #include "functions/frame_info_registration.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"

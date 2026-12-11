@@ -20,7 +20,7 @@ struct IdLinkedObject : PlacedObject {
         Rgba4 colorBytes;   // 0x2D0: the same color by channel, as a caption step copies it to the
                             //       Binocucom screen's text color when the object speaks (StartSequenceStep)
     };
-    f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (arc_element.cpp ArcSpeaker::zoom)
+    f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (portrait_arc.cpp ArcSpeaker::zoom)
     f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; 4/9 of it is how far the camera stands from
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,
                             //       where it is an arc's target, a caption speaker [inference])

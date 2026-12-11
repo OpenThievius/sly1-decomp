@@ -57,7 +57,7 @@
 #include "object_finder.h"
 #include "functions/active_set_solver.h"
 #include "functions/agent.h"
-#include "functions/arc_element.h"
+#include "functions/portrait_arc.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"

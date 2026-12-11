@@ -1,6 +1,6 @@
 file	text	end	rodata	data	bss	except
 src/game/value.cpp	0011AE78	0011C128	002492F0	0025C250	-	-
-src/game/arc_element.cpp	001E5378	001E88D0	-	00275B28	-	-
+src/game/portrait_arc.cpp	001E5378	001E88D0	-	00275B28	-	-
 src/game/text_format.cpp	001E08F8	001E2420	0024E1C0	00275940	-	-
 src/game/on_off_object.cpp	001E2420	001E5378	0024E5F0	00275970	-	-
 src/game/game_progress.cpp	0015F678	00162890	0024A2D0	002623C0	-	-

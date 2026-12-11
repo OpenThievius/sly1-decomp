@@ -39,7 +39,7 @@
 #include "oscillator.h"
 #include "entry_queue.h"
 #include "mz_ruby_timeline.h"
-#include "functions/arc_element.h"
+#include "functions/portrait_arc.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/child_group_object.h"

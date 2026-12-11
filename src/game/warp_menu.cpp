@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1E88D0 to 0x1F2758, built whole (layout/us/files.tsv): it starts where
-// arc_element.cpp's _GLOBAL_$I$ ends and ends with its own (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor
+// portrait_arc.cpp's _GLOBAL_$I$ ends and ends with its own (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor
 // list g_constructorList). Its .rodata runs 0x24E600-0x24E840 and its .data 0x275B60-0x276680, which ends
 // with a build stamp no code reads; the C library's state record after it is
 // src/sdk/library_state.c's (that file says why). Its name is ours, after its largest family, the

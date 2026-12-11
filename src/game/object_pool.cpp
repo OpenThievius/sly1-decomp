@@ -39,7 +39,7 @@
 #include "pad_record.h"
 #include "screen_fade.h"
 #include "functions/agent.h"
-#include "functions/arc_element.h"
+#include "functions/portrait_arc.h"
 #include "functions/collider.h"
 #include "functions/commentary_best_time.h"
 #include "functions/game_progress.h"
