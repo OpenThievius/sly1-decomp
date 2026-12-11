@@ -106,7 +106,7 @@ include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone 
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only)
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called
-include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
+include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C or in pickup.cpp's retail code, and no script property)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	word of the bind reply, never read)
 include/remote_call_client.h:RemoteCallClient.fC	no reader	

@@ -183,8 +183,8 @@ struct World : BaseObject {
     u8 pad1F40[0x2300 - 0x1F40];
     s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
     s32 flaggedObjectCount; // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
-    f32 deadlineTime;       // 0x2308: the game time the timer notifier waits for
-    f32 timerDuration;      // 0x230C
+    f32 deadlineTime;       // 0x2308: the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up
+    f32 timerDuration;      // 0x230C: the Master Thief Sprint's time in seconds (SetBestTimeState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitCommentaryPromptElement)
     void* commentaryRecord; // 0x2310
     void* creditsText;      // 0x2314
     f32 soundLevel;         // 0x2318
@@ -195,7 +195,7 @@ struct World : BaseObject {
     s32 channel2Count;      // 0x2348
     f32 value;              // 0x234C: the value that approaches valueTarget
     f32 valueTarget;        // 0x2350
-    s32 coinsEnabled;       // 0x2354: set while guards and breakables drop coins (DropRewardPickups) and the coin counter shows
+    s32 coinsEnabled;       // 0x2354: set while guards and breakables drop coins (DropRewardPickups) and the coin counter shows; a level property, 1 at set-up
     s32 beatBossLoaded;     // 0x2358: 1 after InitMzRubyBoss, the beat-keeping class 0x13's set-up
     s32 allowedVaultRewards; // 0x235C: the VaultReward bits usable in this world (GetUsableVaultRewards masks GameProgress::vaultRewards with it): all at set-up (0xF03FFFFF), a level's script takes some out (DisallowScriptVaultRewardBit)
 };

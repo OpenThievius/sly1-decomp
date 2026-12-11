@@ -53,7 +53,7 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
-// The state walker keys SetPickupState starts for each state (idleEvent replaces the rest key).
+// The state walker keys SetPickupState starts for each state (idleKey replaces the rest key).
 enum PickupWalkerKey {
     PICKUP_KEY_FALLING = 0x260,
     PICKUP_KEY_IDLE = 0x261,
@@ -253,14 +253,14 @@ void ApplyScaledOffset(ScaledOffsetObject* self)
     }
 }
 
-// Initializes the placed object, adds the pickup to the world's pickup list (0x1C54), takes a flag
-// table index for it and sets the defaults: initially at rest, count rate 30, tint 0x10,
-// collectible.
+// Initializes the placed object, adds the pickup to the world's pickup list (World::pickupList),
+// takes a flag-table index for it and sets the defaults: initially at rest, count rate 30, a strike
+// (OBJECT_EVENT_FLAG_STRIKE) from the jump attack, dive, cane and projectiles, collectible.
 void InitPickup(Pickup* self)
 {
     self->initialState = PICKUP_STATE_IDLE;
     self->countRate = 30.0f;
-    self->state = self->idleEvent = -1;
+    self->state = self->idleKey = -1;
     InitPlacedObject(self);
     AppendToList(&self->world->pickupList, self);
     s32 flagIndex = TakeFlagTableIndex(&g_flagTable);
@@ -291,16 +291,16 @@ void CopyPickup(Pickup* self, void* other)
     self->collectedFlagIndex = flagIndex;
 }
 
-// Starts the placed object, finds its joined object (class CLASS_AIM_SPOT) and takes it out of
-// the world until a state wants it, and puts the pickup in its initial state, or gone when its
+// Starts the placed object, finds its aim spot (class CLASS_AIM_SPOT) and takes it out of the
+// world until a state wants it, and puts the pickup in its initial state, or gone when its
 // flag-table bit says it was already collected (except in A Deadly Dance).
 void StartPickup(Pickup* self)
 {
     StartPlacedObject(self);
-    BaseObject* joined = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_AIM_SPOT, self);
-    self->joinedObject = joined;
-    if (joined != 0) {
-        joined->desc->removeFromParent(joined);
+    BaseObject* aimSpot = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_AIM_SPOT, self);
+    self->aimSpot = aimSpot;
+    if (aimSpot != 0) {
+        aimSpot->desc->removeFromParent(aimSpot);
     }
     GameProgress* progress = g_saveData;
     if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) != PICKUP_LEVEL_A_DEADLY_DANCE) {
@@ -311,14 +311,16 @@ void StartPickup(Pickup* self)
     self->desc02()->setState(self, self->initialState);
 }
 
-// The sources an object's animation gives (slot 0 of each): an offset or a frame, and a spin.
+// The sources an animation gives (slot 0 of each): an offset or a frame, and a spin.
 struct PickupSource;
 struct PickupSourceVt { void (*get)(PickupSource* self, Pickup* owner, s32 z, void* a, Vec4* b, f32 t, f32 u); };
 struct PickupSource { PickupSourceVt* vt; };
 struct PickupSources { u8 pad0[4]; PickupSource* pos; PickupSource* rot; };
 struct PickupAnimDesc { u8 pad0[0x9C]; PickupSources* sources; };
-struct PickupAnim { u8 pad0[8]; PickupAnimDesc* desc; u8 pad0C[0x14 - 0x0C]; f32 time; f32 speed; };
-struct PickupHost { u8 pad0[0x24]; PickupAnim* anim; };
+// The animation player of the walker's current edge: its animation, time and speed.
+struct PickupAnimPlayer { u8 pad0[8]; PickupAnimDesc* desc; u8 pad0C[0x14 - 0x0C]; f32 time; f32 speed; };
+// The pickup's state walker as MovePickup reads it: its animation player (StateWalker::player).
+struct PickupWalkerView { u8 pad0[0x24]; PickupAnimPlayer* player; };
 
 // Whether two floats are within 0.0001 of each other.
 static inline s32 IsNearlyEqual(f32 a, f32 b)
@@ -389,7 +391,7 @@ static inline void SetRotationProductRows(PlacedObject* object, const Mat3& a, c
 void MovePickup(Pickup* self, f32 dt, s32 quiet)
 {
     switch (self->state) {
-    // An awarded charm: ease the orbit's angle, height and radius toward the orbit target, the
+    // An awarded charm: ease the orbit's angle, radius and height toward the orbit target, the
     // angle behind the object it follows taken the short way round; settled once there
     case PICKUP_STATE_ORBITING: {
         Vec4 orbitTarget;
@@ -479,9 +481,9 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         break;
     }
     }
-    // The host's animation adds an offset and a turn, in a frame facing the camera
-    PickupHost* host = (PickupHost*)self->host;
-    if (host != 0 && host->anim != 0 && host->anim->desc->sources != 0) {
+    // The walker's animation adds an offset and a turn, in a frame facing the camera
+    PickupWalkerView* walker = (PickupWalkerView*)self->stateWalker;
+    if (walker != 0 && walker->player != 0 && walker->player->desc->sources != 0) {
         Vec4 toCamera;
         Vec4 offset;
         Vec4 offsetVelocity;
@@ -491,14 +493,14 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
         toCamera.z = 0.0f;
         BuildBasisFromXAndZHint(&toCamera, (Vec4*)&g_unitZVector, &cameraFacing);
-        PickupAnim* anim = ((PickupHost*)self->host)->anim;
+        PickupAnimPlayer* anim = ((PickupWalkerView*)self->stateWalker)->player;
         PickupSource* source = anim->desc->sources->pos;
         if (source != 0) {
             source->vt->get(source, self, 0, &offset, &offsetVelocity, anim->time, anim->speed);
             Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
             Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
         }
-        anim = ((PickupHost*)self->host)->anim;
+        anim = ((PickupWalkerView*)self->stateWalker)->player;
         source = anim->desc->sources->rot;
         if (source != 0) {
             source->vt->get(source, self, 0, &animRot, &spinRate, anim->time, anim->speed);
@@ -741,8 +743,8 @@ void UpdatePickup(Pickup* self, f32 dt)
         }
         CollectPickupNearPlayer(self);
         break;
-    // Falling: gone after a timeout, at rest once landed and slow; after a second its joined
-    // object goes back into the world and it can be collected
+    // Falling: gone after a timeout, at rest once landed and slow; after a second its aim spot
+    // goes back into the world and it can be collected
     case PICKUP_STATE_FALLING:
         if (g_pickupFallTimeout < g_gameClock.time - self->stateSince) {
             self->desc02()->setState(self, PICKUP_STATE_GONE);
@@ -757,7 +759,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         if (!(1.0f < g_gameClock.time - self->stateSince)) {
             break;
         }
-        self->joinedObject->desc->addToParent(self->joinedObject);
+        self->aimSpot->desc->addToParent(self->aimSpot);
     case PICKUP_STATE_VANISHING:
         CollectPickupNearPlayer(self);
         break;
@@ -842,9 +844,9 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
 
 // The pickup's state setter (slot 47; the subclasses' setters end in it): leaving a state that has
 // no motion of its own (none, gone, orbiting, arriving) takes up the object's position and
-// velocity; then it sets the new state's motion, enables or disables the class 0x75 object, hides
+// velocity; then it sets the new state's motion, puts its aim spot in or out of the world, hides
 // it when gone (back to the pool when dropped) and starts or stops the state walker on the state's
-// key (0x260 to 0x263, or idleEvent at rest).
+// key (0x260 to 0x263, or idleKey at rest).
 void SetPickupState(Pickup* self, s32 state)
 {
     s32 event = -1;
@@ -871,7 +873,7 @@ void SetPickupState(Pickup* self, s32 state)
     // The new state's motion and the state walker's key
     switch (state) {
     case PICKUP_STATE_IDLE: {
-        s32 saved = self->idleEvent;
+        s32 saved = self->idleKey;
         self->motionAccel = g_zeroVector;
         event = PICKUP_KEY_IDLE;
         if (saved != -1) {
@@ -925,16 +927,19 @@ void SetPickupState(Pickup* self, s32 state)
     default:
         break;
     }
-    // The joined object is in the world only at rest and while vanishing
+    // The aim spot goes into the world at rest and while vanishing (UpdatePickup also puts it
+    // back a second into a fall). With none, the code still calls through the null pointer's
+    // descriptor; LoadPickup always makes one (SetAimSpotEnabled), so that is not reached
+    // [inference]
     if (state == PICKUP_STATE_IDLE || state == PICKUP_STATE_VANISHING) {
-        BaseObject* obj = self->joinedObject;
+        BaseObject* obj = self->aimSpot;
         if (obj != 0) {
             obj->desc->addToParent(obj);
         } else {
             obj->desc->removeFromParent(0);
         }
     } else {
-        BaseObject* obj = self->joinedObject;
+        BaseObject* obj = self->aimSpot;
         if (obj != 0) {
             obj->desc->removeFromParent(obj);
         }
@@ -943,10 +948,10 @@ void SetPickupState(Pickup* self, s32 state)
     self->stateSince = g_gameClock.time;
     // A key starts the state walker or moves it on; no key destroys it
     if (event != -1) {
-        void* walker = self->host;
+        void* walker = self->stateWalker;
         if (walker == 0) {
             void* made = CreateStateWalker(self->stateGraph, self, event, 0);
-            self->host = made;
+            self->stateWalker = made;
             if (0.0f < self->walkerTimeOffset) {
                 AdvanceStateWalkerTime((StateWalker*)made, self->walkerTimeOffset);
             }
@@ -954,10 +959,10 @@ void SetPickupState(Pickup* self, s32 state)
             SetStateWalkerTarget((StateWalker*)walker, event);
         }
     } else {
-        void* walker = self->host;
+        void* walker = self->stateWalker;
         if (walker != 0) {
             DestroyStateWalker((StateWalker*)walker);
-            self->host = 0;
+            self->stateWalker = 0;
         }
     }
 }
@@ -992,7 +997,7 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
     NotifyFrame frame;
     HandlePlacedObjectNotification(self, kind, target);
     if (kind != OBJECT_NOTIFY_WALKER_EDGE_STARTED) return;
-    if (target != self->host) return;
+    if (target != self->stateWalker) return;
     GetStateWalkerCurrentKey((StateWalker*)target, &frame.code);
     if (frame.code != PICKUP_KEY_VANISHING) return;
     BaseObject* pickupListener = self->world->keyedObjects[30];
@@ -1257,8 +1262,9 @@ void HandleSprintHourglassNotification(SprintHourglass* self, s32 kind, void* ta
     HandleVanishingPickupNotification<SprintHourglass, FinishSprintHourglassVanish>(self, kind, target);
 }
 
-// Updates the hourglass; at rest it starts vanishing once the game clock reaches the world's
-// deadlineTime.
+// Updates the hourglass; at rest it starts vanishing once the game clock, which every world load
+// sets to 0, reaches the world's deadlineTime (a level property, 15 seconds at set-up): the
+// sprint can be started only in the level's first seconds after a load or a restart.
 void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 {
     UpdatePickup(self, dt);
@@ -1383,7 +1389,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
     return count;
 }
 
-// Takes the level's lucky charm pickups (class 0x56) away, by putting them in state 2, once Sly
+// Takes the level's lucky charm pickups (class 0x56) away (PICKUP_STATE_GONE) once Sly
 // wears as many charms as he can or a Master Thief Sprint is running. A Deadly Dance (level 0x308,
 // the fight with Mz. Ruby) keeps them.
 void RemoveLuckyCharmPickups(World* world)
