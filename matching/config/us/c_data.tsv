@@ -73,7 +73,8 @@ D_0024DA94	0024DA94	4	.rodata	src/game/guard_squad.cpp
 D_0024DAA0	0024DAA0	124	.rodata	src/game/player_target.cpp
 D_0024DB20	0024DB20	168	.rodata	src/game/power_up.cpp
 D_0024DBD0	0024DBD0	188	.rodata	src/game/player_request.cpp
-D_0024DC90	0024DC90	8	.rodata	src/game/path_follower.cpp
+D_0024DC90	0024DC90	3	.rodata	src/game/output_buffer.cpp
+D_0024DC94	0024DC94	4	.rodata	src/game/path_follower.cpp
 D_0024DC98	0024DC98	16	.rodata	src/game/world.cpp
 D_0024DCA8	0024DCA8	4	.rodata	src/game/tint_blend_collider.cpp
 D_0024DCB0	0024DCB0	1287	.rodata	src/game/commentary_best_time.cpp
@@ -219,7 +220,8 @@ D_00274E00	00274E00	252	.data	src/game/player_target.cpp
 D_00274F00	00274F00	56	.data	src/game/player_path.cpp
 D_00274F38	00274F38	104	.data	src/game/power_up.cpp
 D_00274FA0	00274FA0	412	.data	src/game/player_request.cpp
-D_00275140	00275140	956	.data	src/game/path_follower.cpp
+D_00275140	00275140	144	.data	src/game/player_contact.cpp
+D_002751D0	002751D0	812	.data	src/game/path_follower.cpp
 D_00275500	00275500	252	.data	src/game/path_follower_helpers.cpp
 D_00275600	00275600	300	.data	src/game/world.cpp
 D_00275730	00275730	416	.data	src/game/tint_blend_collider.cpp

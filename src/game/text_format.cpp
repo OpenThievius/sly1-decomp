@@ -33,7 +33,7 @@
 #include "ramp_profile.h"
 #include "value_range.h"
 #include "functions/heap.h"
-#include "functions/path_follower.h"
+#include "functions/output_buffer.h"
 #include "functions/render_frame.h"
 #include "functions/math_helpers.h"
 #include "double_bits.h"

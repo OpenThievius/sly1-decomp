@@ -47,7 +47,7 @@
 #include "functions/collider.h"
 #include "functions/object_pool.h"
 #include "functions/oscillator.h"
-#include "functions/path_follower.h"
+#include "functions/player_contact.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/assist_controller.h"

@@ -54,6 +54,7 @@
 #include "functions/pair_controller.h"
 #include "functions/path_curve.h"
 #include "functions/path_follower.h"
+#include "functions/player_contact.h"
 #include "functions/path_speed_collider.h"
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"

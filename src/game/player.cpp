@@ -89,7 +89,7 @@
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
-#include "functions/path_follower.h"
+#include "functions/player_contact.h"
 #include "functions/player_aim.h"
 #include "functions/player_link.h"
 #include "functions/power_up.h"

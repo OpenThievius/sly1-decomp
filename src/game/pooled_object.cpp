@@ -35,7 +35,7 @@
 #include "functions/main_loop.h"
 #include "functions/matrix.h"
 #include "functions/pad_input.h"
-#include "functions/path_follower.h"
+#include "functions/player_contact.h"
 #include "functions/object_list.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"

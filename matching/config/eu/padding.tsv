@@ -37,7 +37,8 @@ address	size	align	before
 0024EE58	8	16	src/game/player_target.cpp .rodata
 0024EEDC	4	16	src/game/power_up.cpp .rodata
 0024EF18	8	16	src/game/player_request.cpp .rodata
-0024EFDC	4	8	src/game/path_follower.cpp .rodata
+0024EFDC	4	8	src/game/output_buffer.cpp .rodata
+0024EFE3	1	4	src/game/path_follower.cpp .rodata
 0024EFFC	4	8	src/game/commentary_best_time.cpp .rodata
 0024F4A3	13	16	src/game/text_format.cpp .rodata
 0024F8E4	12	16	src/game/raleigh_boss.cpp .rodata
@@ -99,7 +100,7 @@ address	size	align	before
 0027E368	8	16	src/game/agent.cpp .data
 0027E54C	4	16	src/game/player_target.cpp .data
 0027E64C	4	8	src/game/player_path.cpp .data
-0027E88C	4	16	src/game/path_follower.cpp .data
+0027E88C	4	8	src/game/player_contact.cpp .data
 0027EC4C	4	16	src/game/path_follower_helpers.cpp .data
 0027ED4C	4	16	src/game/world.cpp .data
 0027EED8	8	16	src/game/tint_blend_collider.cpp .data

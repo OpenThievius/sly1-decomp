@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x3B (descriptor g_childGroupObjectClass, 0x690 bytes) and its children 0x3C (g_contactListObjectClass, 0x6F0 bytes, the
-// movie player's object, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, path_follower.cpp). A 0x3B object
+// movie player's object, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, player_contact.cpp). A 0x3B object
 // waits until a time (+0x554), collects up to sixteen of its children of kind 0x27 (slot 16) and
 // keeps a table of animation entries it starts by key (slot 58). Written for this project from
 // what retail's code does (matching/config/us/classes.tsv).

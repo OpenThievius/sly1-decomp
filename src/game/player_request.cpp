@@ -35,7 +35,7 @@
 #include "functions/camera.h"
 #include "functions/collider.h"
 #include "functions/heap.h"
-#include "functions/path_follower.h"
+#include "functions/player_contact.h"
 #include "functions/player.h"
 #include "functions/target_arc.h"
 #include "functions/player_request.h"

@@ -185,7 +185,7 @@ src/game/effect_spawner.cpp:SplashTail.f0C	role not shown	brace-initialized valu
 src/game/effect_spawner.cpp:SplashTail.f1C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
 src/game/effect_spawner.cpp:SplashTail.f38	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
 src/game/effect_spawner.cpp:SplashTail.f3C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
-src/game/path_follower.cpp:HitMessage.f30	role not shown	a float in the hit message)
+src/game/player_contact.cpp:HitMessage.f30	role not shown	a float in the hit message)
 src/game/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
 src/game/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
 src/game/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
