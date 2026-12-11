@@ -936,7 +936,7 @@ struct Chicken : WorldListedAgent {
 // another rooster (ChooseBombRoosterState).
 struct BombRooster : WorldListedAgent {
     ChickenHuntSpawn* slot; // 0xC20: the spawn it came out of, until it starts to run
-    f32 clipSpeed;          // 0xC24: the speed its state clip plays at
+    f32 runSpeed;           // 0xC24: the speed its running clip plays at, the manager's roosterRunSpeed when it was released (EnterBombRoosterState)
     u8 padC28[0xC30 - 0xC28];
 };
 

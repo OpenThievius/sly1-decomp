@@ -68,16 +68,9 @@ struct HitRequestBuffer {
     s32 words[8];
 };
 
-// The coefficients of a quadratic in the count's fraction (ChickenHuntCurve::Eval).
-struct Quadratic {
-    f32 a;
-    f32 b;
-    f32 c;
-};
-
 // The helpers ComputeChickenHuntRates maps the count's fraction with: a quadratic, a clamp, a blend.
 struct ChickenHuntCurve {
-    static f32 Eval(Quadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
+    static f32 Eval(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
     static f32 Limit(f32 g, f32 lo, f32 hi)
     {
         if (g < lo) return lo;
@@ -85,39 +78,6 @@ struct ChickenHuntCurve {
         return g;
     }
     static f32 Lerp(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
-};
-
-// ChickenHuntManager::blend, the blend of the two parameter sets, as ComputeChickenHuntRates reads it: pairs of
-// limits and the quadratics that pick between them.
-struct BlendedChickenHuntParams {
-    f32 agentCountFrom;
-    f32 agentCountTo;
-    u8 pad08[8];
-    Quadratic agentCountCurve; // 0x10: the weight between agentCountFrom and agentCountTo, by the hunt's progress
-    u8 pad1C[4];
-    f32 delayMinFrom;
-    f32 delayMaxFrom;
-    f32 delayMinTo;
-    f32 delayMaxTo;
-    Quadratic delayCurve;   // 0x30: the same for the chicken delays
-    u8 pad3C[4];
-    f32 triggerFraction;
-    f32 waitMinFrom;
-    f32 waitMaxFrom;
-    f32 waitMinTo;
-    f32 waitMaxTo;
-    u8 pad54[0xC];
-    Quadratic waitCurve;    // 0x60: the same for the rooster waits
-    u8 pad6C[4];
-    f32 clipSpeedFrom;
-    f32 clipSpeedTo;
-    u8 pad78[8];
-    Quadratic clipSpeedCurve; // 0x80: the same for the clip speed
-    u8 pad8C[4];
-    f32 speedFrom;
-    f32 speedTo;
-    u8 pad98[8];
-    Quadratic speedCurve;   // 0xA0: the same for the chickens' run speed
 };
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
@@ -422,31 +382,34 @@ void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg)
         break;
     case AGENT_STATE_CHASE:
         FreeAgentSpawn(self);
-        SetAnimationPlayerSpeed(self->statePlayer, self->clipSpeed);
+        SetAnimationPlayerSpeed(self->statePlayer, self->runSpeed);
         break;
     }
 }
 
 extern const ChickenHuntParams g_defaultChickenHuntParams = {
-    { 0x41000000, 0x40C00000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3E99999A, 0x3F19999A, 0x3F4CCCCD, 0x3FA66666, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3E99999A },
-    { 3.5f, 5.0f }, { 2.0f, 2.5f },
-    { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3F59999A, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3F4CCCCD, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000 }
+    8.0f, 6.0f, {}, { 0.0f, 1.0f, 0.0f }, {},
+    { 0.3f, 0.6f }, { 0.8f, 1.3f }, { 0.0f, 1.0f, 0.0f }, {},
+    0.3f, { 3.5f, 5.0f }, { 2.0f, 2.5f }, {}, { 0.0f, 1.0f, 0.0f }, {},
+    0.85f, 1.0f, {}, { 0.0f, 1.0f, 0.0f }, {},
+    0.8f, 1.0f, {}, { 0.0f, 1.0f, 0.0f }, {}
 };
 
 // Set-up of the chicken hunt manager (class 0x68): a goal of 50 chickens in 90 seconds, the
-// default parameters in both sets (the second, most help, set's rooster waits lengthened to 12
-// seconds), no rooster scheduled, at most two out; and it becomes the one manager chickens report to.
+// default parameters in both sets (the assisted set's rooster waits lengthened to 12 seconds), the
+// identity as the assist curve, no rooster scheduled, at most two out; and it becomes the one
+// manager chickens report to.
 void InitChickenHuntManager(ChickenHuntManager* self)
 {
     InitPlacedObject(self);
     self->chickenGoal = 50;
     self->timeLimit = 90.0f;
     ChickenHuntParams params = g_defaultChickenHuntParams;
-    self->params0 = params;
-    self->params1 = params;
-    self->params1.waitFrom.Set(12.0f, 12.0f);
-    self->params1.waitTo.Set(12.0f, 12.0f);
-    self->timer.Init();
+    self->baseParams = params;
+    self->assistedParams = params;
+    self->assistedParams.waitFrom.Set(12.0f, 12.0f);
+    self->assistedParams.waitTo.Set(12.0f, 12.0f);
+    self->assistCurve.SetIdentity();
     self->nextRoosterTime = TIME_NEVER;
     self->maxBombRoosters = CHICKEN_HUNT_MAX_BOMB_ROOSTERS;
     self->roostersStarted = 0;
@@ -473,47 +436,50 @@ void StartChickenHuntManager(ChickenHuntManager* self)
         spawn->anchor = FindFirstObjectByIdMode1(spawnObject->world, CHICKEN_SPAWN_ANCHOR_ID, spawnObject);
     }
     // Blend the two parameter sets by a curve of the assist level
-    f32* curve = self->poly;
+    f32* curve = self->assistCurve.c;
     f32 assist = g_currentLevel->assistLevel;
     f32 curveValue = curve[0] + assist * (curve[1] + assist * curve[2]);
     f32 secondWeight = ChickenHuntCurve::Limit(curveValue, g_unitRange.lo, g_unitRange.hi);
     f32 firstWeight = 1.0f - secondWeight;
-    f32* first = (f32*)&self->params0;
-    f32* second = (f32*)&self->params1;
-    f32* blended = self->blend;
+    f32* first = (f32*)&self->baseParams;
+    f32* second = (f32*)&self->assistedParams;
+    f32* blended = (f32*)&self->blend;
     for (u32 k = 0; k < CHICKEN_HUNT_PARAM_FLOATS; k++) {
         *blended++ = firstWeight * *first++ + secondWeight * *second++;
     }
-    self->maxChickens = (s32)self->blend[0];
+    self->maxChickens = (s32)self->blend.maxChickensFrom;
     ComputeChickenHuntRates(self);
 }
 
 // Recomputes the chicken hunt's rates from its progress (chickens whacked over the goal): the
-// chicken delays, the rooster waits, the clip and run speeds and the most chickens out, each a
-// blend between two values by a curve of the progress; once the progress passes the trigger
-// fraction the bomb roosters start coming.
+// chicken delays, the rooster waits, the roosters' and chickens' run speeds and the most chickens
+// out, each a blend between two values by a curve of the progress; once the progress passes
+// roosterTrigger the bomb roosters start coming. With the default curves (the identity) and
+// parameters the hunt runs from 8 chickens out at once, one every 0.3 to 0.6 s, to 6, one every
+// 0.8 to 1.3 s, while the chickens' clips speed up from 0.8 to 1.0; the roosters come from 30%
+// on, a pair every 3.5 to 5 s falling to 2 to 2.5 s (with full assist 12 s throughout).
 void ComputeChickenHuntRates(ChickenHuntManager* self)
 {
     f32 progress = ChickenHuntCurve::Limit((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
-    BlendedChickenHuntParams* params = (BlendedChickenHuntParams*)self->blend;
+    ChickenHuntParams* params = &self->blend;
     f32 weight;
 
     weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->chickenDelayMin = ChickenHuntCurve::Lerp(weight, params->delayMinFrom, params->delayMinTo);
-    self->chickenDelayMax = ChickenHuntCurve::Lerp(weight, params->delayMaxFrom, params->delayMaxTo);
+    self->chickenDelayMin = ChickenHuntCurve::Lerp(weight, params->delayFrom.min, params->delayTo.min);
+    self->chickenDelayMax = ChickenHuntCurve::Lerp(weight, params->delayFrom.max, params->delayTo.max);
 
     weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->roosterWaitMin = ChickenHuntCurve::Lerp(weight, params->waitMinFrom, params->waitMinTo);
-    self->roosterWaitMax = ChickenHuntCurve::Lerp(weight, params->waitMaxFrom, params->waitMaxTo);
+    self->roosterWaitMin = ChickenHuntCurve::Lerp(weight, params->waitFrom.min, params->waitTo.min);
+    self->roosterWaitMax = ChickenHuntCurve::Lerp(weight, params->waitFrom.max, params->waitTo.max);
 
-    self->clipSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->clipSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->clipSpeedFrom, params->clipSpeedTo);
+    self->roosterRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
 
-    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->speedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->speedFrom, params->speedTo);
+    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
 
-    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->agentCountCurve, progress), g_unitRange.lo, g_unitRange.hi), params->agentCountFrom, params->agentCountTo);
+    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
 
     // Past the trigger fraction, the first roosters come at once
-    if (params->triggerFraction < progress && self->roostersStarted == 0) {
+    if (params->roosterTrigger < progress && self->roostersStarted == 0) {
         self->roostersStarted = 1;
         self->nextRoosterTime = g_gameClock.time;
     }
@@ -583,10 +549,11 @@ void ShowChickenHuntDisplays(ChickenHuntManager* self)
     }
 }
 
-// The manager's parameter set in use (setIndex 0 or 1).
+// The property target of the hunt's parameters for the level's script: the set editedSet picks
+// (0 the base set, 1 the assisted one).
 void* GetChickenHuntParams(ChickenHuntManager* self)
 {
-    return &self->params0 + self->setIndex;
+    return &self->baseParams + self->editedSet;
 }
 
 // Adds a spawn, the object with the given id, to the manager's list.
@@ -686,7 +653,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, roosterWait[1]);
         rooster->slot = spawn;
         spawn->taken = 1;
-        rooster->clipSpeed = self->clipSpeed;
+        rooster->runSpeed = self->roosterRunSpeed;
     } while (released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS);
 }
 
