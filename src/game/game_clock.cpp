@@ -20,7 +20,12 @@ extern "C" f32 ConvertS64ToFloat(s64 x);
 #endif
 
 // The file's .data: the two scale factors, the clock, and the tick count
-// ResetGameClockTick and ReadCycleCounter keep.
+// ResetGameClockTick and ReadCycleCounter keep. The time scale is the pause's and the scripts':
+// the element stack eases it to 0 and back (ApplyStackTimeScale), an entry queue's clock-scale
+// entry sets it, and a world load puts it back to 1 (SetGameClockScale, which stops the clock at
+// 0). The step scale is the game speed the power-ups set (0.25 slowed, up to 1.5 sped up,
+// UpdatePowerUps) and a hit count collider's curve, put back to 1 when a world is torn down
+// (ResetWorldSubsystems).
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };
