@@ -29,16 +29,16 @@ func_001833F0	MatchesObjectId	0 for id -1, else 1 when the id equals the object'
 func_00183438	GetAliasId	returns the alias's id, or -1 when the object has no alias
 func_00183458	GetEffectiveObjectId	returns the alias's id when the object has an alias, otherwise its own id
 func_00183478	GetObjectAliasId	writes GetAliasId through its out pointer (a script built-in of func_00109488)
-func_001834A0	RunScriptEventHandler	looks key up in the object's script scope, makes a child scope and evaluates the handler body and each argument item in it
-func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170) whether TriggerScriptEvent should drop an event: a timer at +0x29C not yet run out, a matching argument, or the same handler already queued for the object in the world's list at +0x1EC8 (which it updates); nonzero drops it
-func_001837E0	TriggerScriptEvent	when the object's scope has handler idx and func_00183668 declines, queues RunScriptEventHandler for the world (func_001DBCC8) with the argument list from BuildScriptListFromPairs
+func_001834A0	RunScriptEventHandler	the queued call TriggerScriptEvent appends: looks the event key up in the object's script scope (parents too), makes a scope under the handler's defining one, binds its first parameter to the object (tag 0x20) and the others to the argument list's items, and evaluates the handler's body there
+func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170: only 1 and 4 to 7 leave the return-0 case) whether TriggerScriptEvent should drop an event: the update while the timer at +0x29C has not run out, or for 4 to 7 the same event already queued for the object in the world's list at +0x1EC8 (6 and 7 only with the same other object), 4 and 5 also cancelling a queued opposite (which it unlinks); nonzero drops it
+func_001837E0	TriggerScriptEvent	when the object's scope has a handler under the event's number and SuppressScriptEvent declines, converts the arguments by the event's kinds (BuildScriptListFromValues with g_scriptEventArgKinds) and queues RunScriptEventHandler for the world (AppendQueuedCall), which the world's next RunQueuedCalls runs
 func_00183910	SetExtraObjectPropertyBool	wraps a bool in a script value and passes it to SetExtraObjectProperty
 func_00183990	SetExtraObjectPropertyInt	wraps an integer in a script value and passes it to SetExtraObjectProperty (func_00100720 calls it)
 func_00183A10	SetExtraObjectPropertyFloat	wraps a float in a script value and passes it to SetExtraObjectProperty
-func_00183A90	SetExtraObjectPropertyVectorB	copies a vector into a payload of the second vector kind (AcquireVectorBPayload), wraps it and passes it to SetExtraObjectProperty
+func_00183A90	SetExtraObjectPropertyQuadratic	copies 16 bytes into a quadratic payload (AcquireQuadraticPayload, tag 0x18), wraps it and passes it to SetExtraObjectProperty
 func_00183B20	SetExtraObjectPropertyPair	copies an 8-byte pair into a pair payload, wraps it with SetScriptValuePair and passes it to SetExtraObjectProperty
 func_00183BB8	SetExtraObjectPropertyWord	the same body as SetExtraObjectPropertyInt: wraps an integer in a script value for SetExtraObjectProperty (func_00100A78 calls it)
-func_00183C38	SetExtraObjectPropertyVectorA	copies a vector into a payload of the first vector kind (AcquireVectorAPayload), wraps it and passes it to SetExtraObjectProperty
+func_00183C38	SetExtraObjectPropertyVector	copies a vector into a vector payload (AcquireVectorPayload, tag 0x16), wraps it and passes it to SetExtraObjectProperty
 func_00183CC8	InitConeVolume	slot 0 of the 0x51 class: sets the mode to 0, the range to 200 and 2000, the angles to 60, copies two vectors, calls UpdateConeVolumeTangents then the base set-up func_00123ED0
 func_00183D88	RefreshConeVolume	slot 19 of class 0x51: base func_00125138, then func_001841D0 and func_00184B58
 func_00183DC0	RemoveConeVolumeFromWorldList	removes itself from the world's list at +0x1BE8, then func_001841B0

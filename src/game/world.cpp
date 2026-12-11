@@ -1260,15 +1260,16 @@ void RunQueuedCalls(World* self)
 }
 
 // Runs the world's delayed script calls (each frame, with the elapsed time): the script variable
-// scopeVariableId holds a list of entries (time left, expression); each entry's time is reduced by
-// elapsed, and the ones that have run out are evaluated and dropped from the list, which is stored
-// back.
+// scheduledCallsKey holds a list of entries (time left, expression); each entry's time is reduced by
+// elapsed, and the ones that have run out are evaluated (in the world's scope) and dropped from
+// the list, which is stored back. UpdateWorld runs it, on frames whose time step is not zero, after
+// the objects' updates and before RunQueuedCalls, which runs the event handlers queued this frame.
 void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 {
     ScriptValue calls;
     ScriptValue lastResult;
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    LookupScriptVariable(self->scriptScope, self->scopeVariableId, 0, &calls);
+    LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
     if (calls.tag != SCRIPT_TAG_LIST) {
         return;
     }
@@ -1290,7 +1291,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
         return;
     }
     // Drop the blanked entries and store the list back
-    LookupScriptVariable(self->scriptScope, self->scopeVariableId, 0, &calls);
+    LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
     ScriptValueNode* head = calls.node;
     ScriptValueNode* prev = 0;
     for (node = calls.node; node; node = node->next) {
@@ -1308,7 +1309,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
         } else {
             SetScriptValueTag(&calls, SCRIPT_TAG_EMPTY_LIST);
         }
-        AssignScriptVariable(self->scriptScope, self->scopeVariableId, &calls);
+        AssignScriptVariable(self->scriptScope, self->scheduledCallsKey, &calls);
     }
 }
 

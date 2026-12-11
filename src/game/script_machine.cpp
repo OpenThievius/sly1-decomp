@@ -34,15 +34,16 @@
 // CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
 // their places; the compiler's initializer, constructor and destructor for this file are
 // ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (layout/us/generated.tsv).
-// A pooled entry the collector marks: a scope (a count and that many values from 0x04, its
-// chain of keyed values at 0x14) or a value node (a tag, a payload, the next node at 0x08).
+// A pooled entry the collector marks: a scope (ScriptScope: a parent count, up to four parents from
+// 0x04, its chain of keyed values at 0x14), a keyed value (KeyedScriptValue: a key, a value at 0x04,
+// the next at 0x0C) or a value node (ScriptValueNode: a tag, a payload, the next node at 0x08).
 struct MarkEntry {
-    s32 tag;                // 0x00
-    MarkEntry* payload;     // 0x04
-    MarkEntry* next;        // 0x08
-    MarkEntry* nextKeyed;   // 0x0C
-    MarkEntry* f10;         // 0x10
-    MarkEntry* keyedChain;  // 0x14
+    s32 tag;                // 0x00: a node's tag, a keyed value's key, a scope's parent count
+    MarkEntry* payload;     // 0x04: a node's payload, a keyed value's tag, a scope's first parent
+    MarkEntry* next;        // 0x08: a node's next, a keyed value's payload, a scope's second parent
+    MarkEntry* nextKeyed;   // 0x0C: a keyed value's next, a scope's third parent
+    MarkEntry* fourthParent; // 0x10: a scope's fourth parent, read by DrainMarkStacks's walk of the parents from payload
+    MarkEntry* keyedChain;  // 0x14: a scope's variables
 };
 
 // A tag 0x1F payload as the collector reads it: the function record EvalScriptLambda makes, with
@@ -79,7 +80,7 @@ extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
 extern EntryPool g_payloadPool;
-extern EntryPool g_propertyRefPool;
+extern EntryPool g_hostCallPool;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -166,8 +167,8 @@ ScriptValue EvalScriptDefine(ScriptValueNode* expr, ScriptScope* scope)
 }
 
 // The script's assert form (assert condition (message...)): evaluates the condition and, when its
-// value is zero, prints the failure message (PrintFormatted) and evaluates the message list's
-// arguments for nothing (IgnoreScriptArgument). Either way it gives back the empty result.
+// word is zero, prints "Splice assert: " (PrintFormatted) and hands the message's first argument,
+// unevaluated, to IgnoreScriptArgument, which drops it. Either way it gives back the empty result.
 ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
@@ -185,9 +186,9 @@ ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope)
     return result;
 }
 
-// The script's if form (if condition then [else]): evaluates the condition; if it is true (a bool
-// value of 1) it evaluates and gives back the then-branch, otherwise the else-branch, or the empty
-// result when there is no else.
+// The script's if form (if condition then [else]): evaluates the condition; only a value whose
+// word is 1 (true, or the int 1) takes the then-branch, unlike or, and, cond and while, which take
+// anything but boolean false; otherwise the else-branch, or the empty result when there is none.
 ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
@@ -444,7 +445,11 @@ ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope)
 // Evaluates a call: the operator is a built-in (an index into g_scriptBuiltins), a host function or
 // a script function. The fixed arguments are evaluated into an array and, when the operator takes
 // the rest, the extra ones are collected into a list after them. A built-in or host function is
-// called directly; a script function's body runs in a new scope under its defining scope.
+// called directly; a script function's body runs in a new scope under its defining scope. Nothing
+// checks the argument count (fewer arguments than the operator takes run off the end of the
+// chain) or the operator's tag: an operator of any other tag has its counts read as if it were a
+// function record and its arguments evaluated, and nothing is called (the result is the last
+// fixed argument's value).
 ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValueNode* arg;
@@ -568,13 +573,13 @@ ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope)
     switch (expr->value.tag) {
     case SCRIPT_TAG_EMPTY_LIST:
     case SCRIPT_TAG_INT: case SCRIPT_TAG_FLOAT: case SCRIPT_TAG_VECTOR: case SCRIPT_TAG_MATRIX:
-    case SCRIPT_TAG_VECTOR4: case SCRIPT_TAG_FLOAT_PAIR: case SCRIPT_TAG_FLOAT_TRIPLE: case SCRIPT_TAG_BOOL:
+    case SCRIPT_TAG_QUADRATIC: case SCRIPT_TAG_FLOAT_PAIR: case SCRIPT_TAG_FLOAT_TRIPLE: case SCRIPT_TAG_BOOL:
     case SCRIPT_TAG_BUILTIN:
-    case SCRIPT_TAG_REF: case SCRIPT_TAG_HOST_FUNCTION:
+    case SCRIPT_TAG_OBJECT: case SCRIPT_TAG_HOST_FUNCTION:
         result = expr->value;
         break;
     // A variable: the reader stores a name as a tag 0x1C node holding its key
-    case SCRIPT_TAG_POINTER:
+    case SCRIPT_TAG_SYMBOL:
         result = EvalScriptVariable(expr, scope);
         break;
     case SCRIPT_TAG_LIST: {
@@ -789,7 +794,7 @@ void MarkPoolLiveEnds(MarkStacks* self)
     MarkPoolLiveEnd(&g_scopePool);
     MarkPoolLiveEnd(&g_keyedValuePool);
     MarkPoolLiveEnd(&g_payloadPool);
-    MarkPoolLiveEnd(&g_propertyRefPool);
+    MarkPoolLiveEnd(&g_hostCallPool);
 }
 
 // The mark phase of the script pool collector: pops entries off the object, record and chain mark
@@ -915,7 +920,7 @@ void CollectScriptPools(MarkStacks* self)
     ClearPoolLiveStates(&g_scopePool);
     ClearPoolLiveStates(&g_keyedValuePool);
     ClearPoolLiveStates(&g_payloadPool);
-    ClearPoolLiveStates(&g_propertyRefPool);
+    ClearPoolLiveStates(&g_hostCallPool);
     s32 i = self->rootCount;
     self->objectCount = 0;
     self->chainCount = 0;
@@ -970,5 +975,5 @@ void CollectScriptPools(MarkStacks* self)
     ReleaseDeadPoolEntries(&g_scopePool);
     ReleaseDeadPoolEntries(&g_keyedValuePool);
     ReleaseDeadPoolEntries(&g_payloadPool);
-    ReleaseDeadPoolEntries(&g_propertyRefPool);
+    ReleaseDeadPoolEntries(&g_hostCallPool);
 }

@@ -75,10 +75,10 @@ ScriptValue TestScriptObjectIdMatch(BaseObject* obj, s32 count, ScriptValue* arg
 ScriptValue SetScriptExtraObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptExtraObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptExtraObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyVectorB(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptExtraObjectPropertyQuadratic(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptExtraObjectPropertyWord(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyVectorA(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptExtraObjectPropertyVector(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptObjectRecordValues(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args);

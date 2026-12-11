@@ -217,12 +217,12 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 SetScriptValueInt(&args[index], value);
                 break;
             }
-            case ARG_VECTOR_B: {
-                f32* value = (f32*)AcquireVectorBPayload();
+            case ARG_QUADRATIC: {
+                f32* value = (f32*)AcquireQuadraticPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
-                SetScriptValueVectorB(&args[index], value);
+                SetScriptValueQuadratic(&args[index], value);
                 break;
             }
             case ARG_PAIR: {
@@ -232,12 +232,12 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 SetScriptValuePair(&args[index], value);
                 break;
             }
-            case ARG_VECTOR_A: {
-                f32* value = (f32*)AcquireVectorAPayload();
+            case ARG_VECTOR: {
+                f32* value = (f32*)AcquireVectorPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
-                SetScriptValueVectorA(&args[index], value);
+                SetScriptValueVector(&args[index], value);
                 break;
             }
             default:
@@ -270,15 +270,15 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((f32*)field)[0] = ReadBufferedFloat(stream);
             ((f32*)field)[1] = ReadBufferedFloat(stream);
             break;
-        case ARG_VECTOR_A:
-        case ARG_VECTOR_B:
+        case ARG_VECTOR:
+        case ARG_QUADRATIC:
         case ARG_TRIPLE:
             ((f32*)field)[0] = ReadBufferedFloat(stream);
             ((f32*)field)[1] = ReadBufferedFloat(stream);
             ((f32*)field)[2] = ReadBufferedFloat(stream);
             break;
         case ARG_VECTOR4_A:
-        case ARG_VECTOR4_B:
+        case ARG_RAMP_PROFILE:
             ((f32*)field)[0] = ReadBufferedFloat(stream);
             ((f32*)field)[1] = ReadBufferedFloat(stream);
             ((f32*)field)[2] = ReadBufferedFloat(stream);
@@ -340,8 +340,8 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
-        case ARG_VECTOR_A:
-        case ARG_VECTOR_B:
+        case ARG_VECTOR:
+        case ARG_QUADRATIC:
         case ARG_TRIPLE: {
             f32 vec[3];
             vec[0] = ReadBufferedFloat(stream);
@@ -351,7 +351,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             break;
         }
         case ARG_VECTOR4_A:
-        case ARG_VECTOR4_B: {
+        case ARG_RAMP_PROFILE: {
             f32 vec[4];
             vec[0] = ReadBufferedFloat(stream);
             vec[1] = ReadBufferedFloat(stream);

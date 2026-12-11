@@ -45,19 +45,21 @@
 
 struct __attribute__((packed)) PairValuePayload { u64 bits; };
 
-// The script function RunScriptEventHandler calls (the value of a script variable): the scope it was
-// made in, its parameters, its body.
-struct ScriptParam { s32 unused00; s32 name; ScriptParam* next; };
+// The script function RunScriptEventHandler calls (the value of a script variable), read as the
+// ScriptValueRecord (tag 0x1F) EvalScriptLambda makes: the scope it was made in, its parameter
+// chain, its counts, its body. The parameter chain's nodes are ScriptValueNodes of symbol tag
+// (0x1C) whose word is the parameter's key; the first parameter is bound to the object.
+struct ScriptParam { s32 tag; s32 name; ScriptParam* next; };
 
-struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
+struct ScriptParams { s32 tag; s32 selfName; ScriptParam* head; };
 
-struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 pad8; s32 padC; void* body; };
+struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 paramCount; s32 takesRest; void* body; };
 
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
 extern u8 g_markStacks[];
-extern const s32 g_scriptEventOffsets[];
-extern s32 g_scriptEventPairs[];
+extern const s32 g_scriptEventArgKindOffsets[];
+extern s32 g_scriptEventArgKinds[];
 extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
@@ -429,7 +431,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     ScriptMethod* method = (ScriptMethod*)handler.p;
     ScriptScope* scope = NewScriptScope();
     SetScriptScopeParent(scope, method->scope);
-    SetScriptValuePointerB(&selfValue, self);
+    SetScriptValueObject(&selfValue, self);
     result = DefineScriptVariable(scope, method->params->selfName, &selfValue);
     if (list != 0) {
         ScriptValueNode* arg = list;
@@ -443,13 +445,17 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     result = EvalScriptBody((ScriptValueNode*)method->body, scope);
 }
 
-// The record a queued script handler carries at +0x0C: the value its event was raised with.
-struct ScriptEventArg { s32 pad0; s32 value; };
+// The first node of a queued handler's argument list (QueuedCall::eventArg): its value's tag and
+// word (for 6 and 7, the other object).
+struct ScriptEventArg { s32 tag; s32 value; };
 
-// Whether TriggerScriptEvent should drop an event: a timer still running (1), a handler for the
-// same event already queued (6 and 7 only with the same value), or, for 4 and 5, the opposite
-// event's queued handler, which is taken out of the world's list and released.
-s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
+// Whether TriggerScriptEvent should drop an event. Only 1 and 4 to 7 can be dropped: the update
+// while eventTimer still runs; 4 to 7 when the object already has a handler of the same event
+// queued (for 6 and 7 the first such handler decides: dropped only when its other object is the
+// same); and 4 and 5 also when the opposite event is queued, which is then taken out of the
+// world's list and released with the new one. Every other event (0, 2, 3, 8 and up) is never
+// dropped. args points to the event's argument values (one pointer per argument).
+s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
 {
     s32** argList = (s32**)args;
     s32 oppositeEvent = -1;
@@ -481,7 +487,8 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
     for (QueuedCall* call = self->world->queuedCallHead; call != 0; call = call->next) {
         if ((void*)call->fn == (void*)RunScriptEventHandler && (BaseObject*)call->arg == self) {
             if (call->secondArg == key) {
-                if (key >= SCRIPT_EVENT_FIRST_PLAIN) return 1;
+                // Only 4 to 7 get here, so the first test never holds
+                if (key >= SCRIPT_EVENT_AFTER_TOUCH) return 1;
                 else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return ((ScriptEventArg*)call->eventArg)->value == *value; }
                 else return 1;
                 // Not reached. Retail's code keeps the loop notes of the compiled-out macro
@@ -511,9 +518,10 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
 }
 
 // Sends a script event to the object: when its scope has a handler under event (and
-// SuppressScriptEvent allows), packs the flag arguments from args into a script list and queues
-// RunScriptEventHandler on the world to run it later. Does nothing when there is no handler.
-void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
+// SuppressScriptEvent allows), converts the argCount values args points to (one pointer per value)
+// into a script list by the event's kinds (g_scriptEventArgKinds) and queues RunScriptEventHandler
+// on the world, which runs it at its next RunQueuedCalls. Does nothing when there is no handler.
+void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     ScriptValue handler;
     s32 listWord;
@@ -522,9 +530,9 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
         return;
     }
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    if (SuppressScriptEvent(self, event, flag, args) == 0) {
-        if (flag != 0) {
-            handler = BuildScriptListFromPairs(flag, (s32*)g_scriptEventPairs + g_scriptEventOffsets[event], (sptr*)args);
+    if (SuppressScriptEvent(self, event, argCount, args) == 0) {
+        if (argCount != 0) {
+            handler = BuildScriptListFromValues(argCount, (s32*)g_scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
             listWord = (s32)handler.p;
         } else {
             listWord = 0;
@@ -557,13 +565,13 @@ void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
     SetExtraObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a vector B value (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyVectorB(BaseObject* self, s32 key, void* src)
+// Sets the object's extra property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
+void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    f32* payload = (f32*)AcquireVectorBPayload();
+    f32* payload = (f32*)AcquireQuadraticPayload();
     *(Quad16*)payload = *(Quad16*)src;
-    SetScriptValueVectorB(&value, payload);
+    SetScriptValueQuadratic(&value, payload);
     SetExtraObjectProperty(self, key, &value);
 }
 
@@ -586,13 +594,13 @@ void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
     SetExtraObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a vector A value (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyVectorA(BaseObject* self, s32 key, void* src)
+// Sets the object's extra property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
+void SetExtraObjectPropertyVector(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    f32* payload = (f32*)AcquireVectorAPayload();
+    f32* payload = (f32*)AcquireVectorPayload();
     *(Quad16*)payload = *(Quad16*)src;
-    SetScriptValueVectorA(&value, payload);
+    SetScriptValueVector(&value, payload);
     SetExtraObjectProperty(self, key, &value);
 }
 

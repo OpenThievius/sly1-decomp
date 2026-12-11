@@ -29,14 +29,14 @@ struct ScriptBuiltin {
 
 typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 
-// What a tag 0x21 value points to: a function of the host with its object. EvalScriptCall calls
-// `fn(self, count, args)` with `count` arguments; CompareScriptValues compares two by `self`
-// and `fn`. Its producer is outside this file; only these three words are read here, so the
-// size is not known.
+// What a tag 0x21 value points to: an object's script function bound to the object. EvalScriptCall
+// calls `fn(self, count, args)` with `count` arguments; CompareScriptValues compares two by `self`
+// and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_hostCallPool, NewScriptHostCall)
+// when a script reads a PROP_CALLABLE property: the object, the descriptor's method and argCount.
 struct ScriptHostCall {
-    void* self;             // 0x00: EvalScriptCall, CompareScriptValues
-    ScriptValue (*fn)(void* self, s32 count, ScriptValue* args); // 0x04: EvalScriptCall, CompareScriptValues
-    s32 count;              // 0x08: EvalScriptCall
+    void* self;             // 0x00: the object (EvalScriptCall, CompareScriptValues)
+    ScriptValue (*fn)(void* self, s32 count, ScriptValue* args); // 0x04: PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
+    s32 count;              // 0x08: PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };
 
 // A scope: up to four enclosing scopes searched after its own names, and its names as a list of

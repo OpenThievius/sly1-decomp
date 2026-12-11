@@ -24,8 +24,8 @@ extern u32 g_scriptStreamExtras;
 #define SCRIPT_STREAM_HAS_NEXT 0x80  // another node follows this one
 #define SCRIPT_STREAM_TAG_MASK 0x7F  // the node's ScriptValueTag
 
-// The size of a property ref entry (three words).
-#define SCRIPT_PROPERTY_REF_SIZE 12
+// The size of a ScriptHostCall entry (three words: object, function, argument count).
+#define SCRIPT_HOST_CALL_SIZE 12
 
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
 // empties them all. Built at startup: the compiler's initializer, constructor and destructor for this
@@ -34,13 +34,13 @@ EntryPool g_valueNodePool;
 EntryPool g_scopePool;
 EntryPool g_keyedValuePool;
 EntryPool g_payloadPool;
-EntryPool g_propertyRefPool;
+EntryPool g_hostCallPool;
 
-// Takes an entry from the property ref pool and clears its 12 bytes.
-void* TakeZeroedPoolEntry(void)
+// Takes a ScriptHostCall entry from g_hostCallPool and clears its 12 bytes (ReadPropertyValue fills it).
+void* NewScriptHostCall(void)
 {
-    void* entry = TakePoolEntry(&g_propertyRefPool);
-    FillMemory(entry, 0, SCRIPT_PROPERTY_REF_SIZE);
+    void* entry = TakePoolEntry(&g_hostCallPool);
+    FillMemory(entry, 0, SCRIPT_HOST_CALL_SIZE);
     return entry;
 }
 
@@ -139,18 +139,18 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     // A pair.
     case SCRIPT_TAG_FLOAT_PAIR:
         return a->v[0] == b->v[0] && a->v[1] == b->v[1];
-    // Vector A, vector B or a triple: three floats.
+    // A vector, a quadratic or a triple: three floats.
     case SCRIPT_TAG_VECTOR:
-    case SCRIPT_TAG_VECTOR4:
+    case SCRIPT_TAG_QUADRATIC:
     case SCRIPT_TAG_FLOAT_TRIPLE:
         return a->v[0] == b->v[0] && a->v[1] == b->v[1] && a->v[2] == b->v[2];
-    // Ints, pointers, lists, functions and the other word-sized kinds.
+    // Ints, symbols, built-ins, lists, functions, objects and host functions: the word.
     case SCRIPT_TAG_INT:
-    case SCRIPT_TAG_POINTER:
+    case SCRIPT_TAG_SYMBOL:
     case SCRIPT_TAG_BUILTIN:
     case SCRIPT_TAG_LIST:
     case SCRIPT_TAG_FUNCTION:
-    case SCRIPT_TAG_REF:
+    case SCRIPT_TAG_OBJECT:
     case SCRIPT_TAG_HOST_FUNCTION:
         return a->i == b->i;
     }
@@ -173,9 +173,9 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     }
     // The pooled kinds: a new payload with the same numbers.
     case SCRIPT_TAG_VECTOR: {
-        Quad16* p = (Quad16*)AcquireVectorAPayload();
+        Quad16* p = (Quad16*)AcquireVectorPayload();
         *p = *(Quad16*)src->p;
-        AddRefVectorAPayload(p);
+        AddRefVectorPayload(p);
         dst->p = p;
         break;
     }
@@ -186,10 +186,10 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
         dst->p = p;
         break;
     }
-    case SCRIPT_TAG_VECTOR4: {
-        Quad16* p = (Quad16*)AcquireVectorBPayload();
+    case SCRIPT_TAG_QUADRATIC: {
+        Quad16* p = (Quad16*)AcquireQuadraticPayload();
         *p = *(Quad16*)src->p;
-        AddRefVectorBPayload(p);
+        AddRefQuadraticPayload(p);
         dst->p = p;
         break;
     }
@@ -221,14 +221,14 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
 }
 
 // Drops the value's reference on its pooled payload when its tag is one of the pooled kinds
-// (vector A 0x16, matrix 0x17, vector B 0x18, pair 0x19, triple 0x1A); other tags hold plain
+// (vector 0x16, matrix 0x17, quadratic 0x18, pair 0x19, triple 0x1A); other tags hold plain
 // words.
 void ReleaseScriptValuePayload(ScriptValue* self)
 {
     switch (self->tag) {
-    case SCRIPT_TAG_VECTOR: ReleaseVectorAPayload(self->p); break;
+    case SCRIPT_TAG_VECTOR: ReleaseVectorPayload(self->p); break;
     case SCRIPT_TAG_MATRIX: ReleaseMatrixPayload(self->p); break;
-    case SCRIPT_TAG_VECTOR4: ReleaseVectorBPayload(self->p); break;
+    case SCRIPT_TAG_QUADRATIC: ReleaseQuadraticPayload(self->p); break;
     case SCRIPT_TAG_FLOAT_PAIR: ReleasePairPayload(self->p); break;
     case SCRIPT_TAG_FLOAT_TRIPLE: ReleaseTriplePayload(self->p); break;
     }
@@ -239,9 +239,9 @@ void ReleaseScriptValuePayload(ScriptValue* self)
 void AddRefScriptValuePayload(const ScriptValue* self)
 {
     switch (self->tag) {
-    case SCRIPT_TAG_VECTOR: AddRefVectorAPayload(self->p); break;
+    case SCRIPT_TAG_VECTOR: AddRefVectorPayload(self->p); break;
     case SCRIPT_TAG_MATRIX: AddRefMatrixPayload(self->p); break;
-    case SCRIPT_TAG_VECTOR4: AddRefVectorBPayload(self->p); break;
+    case SCRIPT_TAG_QUADRATIC: AddRefQuadraticPayload(self->p); break;
     case SCRIPT_TAG_FLOAT_PAIR: AddRefPairPayload(self->p); break;
     case SCRIPT_TAG_FLOAT_TRIPLE: AddRefTriplePayload(self->p); break;
     }
@@ -282,16 +282,16 @@ void SetScriptValueBool(ScriptValue* self, s32 flag)
     self->tag = SCRIPT_TAG_BOOL;
 }
 
-// Makes the value a pointer (tag 0x1C).
-void SetScriptValuePointer(ScriptValue* self, void* p)
+// Makes the value a symbol (tag 0x1C): p holds a name's key.
+void SetScriptValueSymbol(ScriptValue* self, void* p)
 {
     ReleaseScriptValuePayload(self);
     self->p = p;
-    self->tag = SCRIPT_TAG_POINTER;
+    self->tag = SCRIPT_TAG_SYMBOL;
 }
 
-// Makes the value an int of tag 0x1D.
-void SetScriptValueIntB(ScriptValue* self, s32 value)
+// Makes the value a built-in (tag 0x1D): value is its index into g_scriptBuiltins.
+void SetScriptValueBuiltin(ScriptValue* self, s32 value)
 {
     ReleaseScriptValuePayload(self);
     self->i = value;
@@ -314,11 +314,11 @@ void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec)
     self->tag = SCRIPT_TAG_FUNCTION;
 }
 
-// Makes the value a vector A (tag 0x16) pointing at the pooled payload v, taking a reference on
+// Makes the value a vector (tag 0x16) pointing at the pooled payload v, taking a reference on
 // it.
-void SetScriptValueVectorA(ScriptValue* self, f32* v)
+void SetScriptValueVector(ScriptValue* self, f32* v)
 {
-    AddRefVectorAPayload(v);
+    AddRefVectorPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
     self->tag = SCRIPT_TAG_VECTOR;
@@ -333,14 +333,14 @@ void SetScriptValueMatrix(ScriptValue* self, f32* v)
     self->tag = SCRIPT_TAG_MATRIX;
 }
 
-// Makes the value a vector B (tag 0x18) pointing at the pooled payload v, taking a reference on
+// Makes the value a quadratic (tag 0x18) pointing at the pooled payload v, taking a reference on
 // it.
-void SetScriptValueVectorB(ScriptValue* self, f32* v)
+void SetScriptValueQuadratic(ScriptValue* self, f32* v)
 {
-    AddRefVectorBPayload(v);
+    AddRefQuadraticPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
-    self->tag = SCRIPT_TAG_VECTOR4;
+    self->tag = SCRIPT_TAG_QUADRATIC;
 }
 
 // Makes the value a pair (tag 0x19) pointing at the pooled payload v, taking a reference on it.
@@ -361,16 +361,16 @@ void SetScriptValueTriple(ScriptValue* self, f32* v)
     self->tag = SCRIPT_TAG_FLOAT_TRIPLE;
 }
 
-// Makes the value a pointer of tag 0x20.
-void SetScriptValuePointerB(ScriptValue* self, void* p)
+// Makes the value an object (tag 0x20): p is the object.
+void SetScriptValueObject(ScriptValue* self, void* p)
 {
     ReleaseScriptValuePayload(self);
     self->p = p;
-    self->tag = SCRIPT_TAG_REF;
+    self->tag = SCRIPT_TAG_OBJECT;
 }
 
-// Makes the value an int of tag 0x21.
-void SetScriptValueIntC(ScriptValue* self, s32 value)
+// Makes the value a host function (tag 0x21): value is the address of its ScriptHostCall.
+void SetScriptValueHostFunction(ScriptValue* self, s32 value)
 {
     ReleaseScriptValuePayload(self);
     self->tag = SCRIPT_TAG_HOST_FUNCTION;
@@ -403,7 +403,7 @@ ScriptValue ConvertScriptValueToFloat(const ScriptValue* in)
 
 // Reads a chain of script values (a program or data list) from a stream: each node is a tag byte
 // (0xFF ends, bit 0x80 means a following node) and a payload by the tag (an int, float, bool,
-// pointer, vector, matrix, four-float vector, pair, triple, or a nested chain for SCRIPT_TAG_LIST).
+// symbol, built-in, object, vector, matrix, quadratic, pair, triple, or a nested chain for SCRIPT_TAG_LIST).
 // Gives the first node, or null for 0xFF.
 ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
 {
@@ -445,7 +445,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     case 18:
     case 19:
         break;
-    // Int, float, bool and the word-sized kinds: one word.
+    // Int, float, bool, object, symbol and built-in: one word.
     case SCRIPT_TAG_INT:
         SetScriptValueInt(&node->value, ReadBufferedS32(stream));
         break;
@@ -455,23 +455,23 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     case SCRIPT_TAG_BOOL:
         SetScriptValueBool(&node->value, ReadBufferedU32(stream));
         break;
-    case SCRIPT_TAG_REF:
-        SetScriptValuePointerB(&node->value, (void*)ReadBufferedU32(stream));
+    case SCRIPT_TAG_OBJECT:
+        SetScriptValueObject(&node->value, (void*)ReadBufferedU32(stream));
         break;
-    case SCRIPT_TAG_POINTER:
-        SetScriptValuePointer(&node->value, (void*)ReadBufferedU32(stream));
+    case SCRIPT_TAG_SYMBOL:
+        SetScriptValueSymbol(&node->value, (void*)ReadBufferedU32(stream));
         break;
     case SCRIPT_TAG_BUILTIN:
-        SetScriptValueIntB(&node->value, ReadBufferedU32(stream));
+        SetScriptValueBuiltin(&node->value, ReadBufferedU32(stream));
         break;
-    // Vector A, matrix, vector B, pair and triple: their floats in a new pooled payload.
+    // Vector, matrix, quadratic, pair and triple: their floats in a new pooled payload.
     case SCRIPT_TAG_VECTOR: {
-        f32* floats = (f32*)AcquireVectorAPayload();
+        f32* floats = (f32*)AcquireVectorPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
         node->value.tag = SCRIPT_TAG_UNSET;
-        SetScriptValueVectorA(&node->value, floats);
+        SetScriptValueVector(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_MATRIX: {
@@ -483,13 +483,13 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         SetScriptValueMatrix(&node->value, floats);
         break;
     }
-    case SCRIPT_TAG_VECTOR4: {
-        f32* floats = (f32*)AcquireVectorBPayload();
+    case SCRIPT_TAG_QUADRATIC: {
+        f32* floats = (f32*)AcquireQuadraticPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
         node->value.tag = SCRIPT_TAG_UNSET;
-        SetScriptValueVectorB(&node->value, floats);
+        SetScriptValueQuadratic(&node->value, floats);
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
@@ -602,7 +602,7 @@ void InitScriptValuePools(void)
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
     InitEntryPool(&g_payloadPool, sizeof(ScriptValueRecord), 0x800);
     InitPayloadPools();
-    InitEntryPool(&g_propertyRefPool, SCRIPT_PROPERTY_REF_SIZE, 0x80);
+    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 0x80);
 }
 
 // Shuts down the pools InitScriptValuePools set up, in the same order, and the mark roots.
@@ -613,6 +613,6 @@ void ShutDownScriptValuePools(void)
     ShutDownEntryPool(&g_keyedValuePool);
     ShutDownEntryPool(&g_payloadPool);
     ShutDownPayloadPools();
-    ShutDownEntryPool(&g_propertyRefPool);
+    ShutDownEntryPool(&g_hostCallPool);
     ShutDownMarkRoots(&g_markStacks);
 }

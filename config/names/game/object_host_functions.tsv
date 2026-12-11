@@ -10,10 +10,10 @@ func_001005A0	TestScriptObjectIdMatch	builtin: MatchesObjectId(object, int argum
 func_00100650	SetScriptExtraObjectPropertyBool	builtin: two int arguments forwarded to SetExtraObjectPropertyBool, empty result
 func_00100720	SetScriptExtraObjectPropertyInt	builtin: two arguments forwarded to SetExtraObjectPropertyInt, empty result
 func_001007F0	SetScriptExtraObjectPropertyFloat	builtin: int and float arguments forwarded to SetExtraObjectPropertyFloat, empty result
-func_001008B8	SetScriptExtraObjectPropertyVectorB	builtin: two arguments forwarded to SetExtraObjectPropertyVectorB, empty result
+func_001008B8	SetScriptExtraObjectPropertyQuadratic	builtin: two arguments forwarded to SetExtraObjectPropertyQuadratic, empty result
 func_00100998	SetScriptExtraObjectPropertyPair	builtin: int and vector arguments forwarded to SetExtraObjectPropertyPair, empty result
 func_00100A78	SetScriptExtraObjectPropertyWord	builtin: two arguments forwarded to SetExtraObjectPropertyWord, empty result
-func_00100B48	SetScriptExtraObjectPropertyVectorA	builtin: two arguments forwarded to SetExtraObjectPropertyVectorA, empty result
+func_00100B48	SetScriptExtraObjectPropertyVector	builtin: two arguments forwarded to SetExtraObjectPropertyVector, empty result
 func_00100C28	ClearScriptObjectRecordValues	builtin without arguments: calls ClearObjectRecordValues on the object, empty result
 func_00100CC8	ClearScriptAimHold	builtin without arguments: calls ClearAimHold on the object, empty result
 func_00100D68	SetScriptAimHold	builtin without arguments: calls SetAimHold on the object, empty result
@@ -106,7 +106,7 @@ func_00104D40	ClearScriptTrackedNodes	builtin wrapper: no arguments, calls func_
 func_00104DE0	CollectScriptClueBottle	builtin: CallCollectClueBottle on the object
 func_00104E80	SetScriptAgentStateClipId	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to func_001CA608 (SetAgentStateClipId)
 func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to func_001CA658 (SetAgentStateClip)
-func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns func_001CA6D0 (GetAgentStateClip) of it as a pointer value (SetScriptValuePointerB)
+func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns func_001CA6D0 (GetAgentStateClip) of it as a pointer value (SetScriptValueObject)
 func_001050D0	AddScriptAgentClipGroup	builtin wrapper: unpacks four ints and passes them to func_001CAD60 (AddAgentClipGroup)
 func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and passes them to func_001CA960 (AddAgentAttackPart)
 func_00105290	AddScriptAgentExtraClip	builtin wrapper: unpacks two values and passes them to func_001CA720 (AddAgentExtraClip)

@@ -14,16 +14,16 @@ func_0011C3F0	MarkPoolEntryUsed	sets the state word at +4 of the entry header of
 func_0011C418	CopyKeyedValueChain	copies the key, clones the value with CloneValue and recurses over next, making a new keyed node for each
 func_0011C498	NewKeyedValue	takes a 0x10-byte node from the pool D_0025C290, clears it and sets its value unset
 func_0011C4E8	DestroyKeyedValue	the keyed pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
-func_0011C508	AcquireVectorAPayload	takes a 16-byte block from the pool D_0062C558 (zeroed), running func_0011AB58 first when the pool is empty; the tag 0x16 allocator
-func_0011C580	AddRefVectorAPayload	adds one to the byte count at (addr - pool origin) >> 4 in D_0027B300[0] and returns it
-func_0011C5B0	ReleaseVectorAPayload	subtracts one from that byte count and returns the block to the pool D_0062C558 when it reaches 0
+func_0011C508	AcquireVectorPayload	takes a 16-byte block from the pool D_0062C558 (zeroed), running func_0011AB58 first when the pool is empty; the tag 0x16 allocator
+func_0011C580	AddRefVectorPayload	adds one to the byte count at (addr - pool origin) >> 4 in D_0027B300[0] and returns it
+func_0011C5B0	ReleaseVectorPayload	subtracts one from that byte count and returns the block to the pool D_0062C558 when it reaches 0
 func_0011C618	AcquireMatrixPayload	takes a 0x40-byte block from the pool D_0062C568, zeroed, collecting first when empty; the tag 0x17 allocator
 func_0011C690	AddRefMatrixPayload	adds one to the count at (addr - pool origin) >> 6 in D_0027B300[1] and returns it
 func_0011C6C0	ReleaseMatrixPayload	subtracts one from that count and returns the block to the pool D_0062C568 at 0
 func_0011C720	FreeMatrixPayload	hands a block straight back to the pool D_0062C568 through func_001B5F28
-func_0011C748	AcquireVectorBPayload	takes a 16-byte block from the pool D_0062C578; the tag 0x18 allocator
-func_0011C7C0	AddRefVectorBPayload	adds one to the count at (addr - pool origin) >> 4 in D_0027B300[2] and returns it
-func_0011C7F0	ReleaseVectorBPayload	subtracts one from that count and returns the block to the pool D_0062C578 at 0
+func_0011C748	AcquireQuadraticPayload	takes a 16-byte block from the pool D_0062C578; the tag 0x18 (quadratic: three curve coefficients) allocator
+func_0011C7C0	AddRefQuadraticPayload	adds one to the count at (addr - pool origin) >> 4 in D_0027B300[2] and returns it
+func_0011C7F0	ReleaseQuadraticPayload	subtracts one from that count and returns the block to the pool D_0062C578 at 0
 func_0011C858	AcquirePairPayload	takes an 8-byte block from the pool D_0062C588; the tag 0x19 allocator (two floats)
 func_0011C8D0	AddRefPairPayload	adds one to the count at (addr - pool origin) >> 3 in D_0027B300[3] and returns it
 func_0011C900	ReleasePairPayload	subtracts one from that count and returns the block to the pool D_0062C588 at 0

@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0011AE78	TakeZeroedPoolEntry	takes an entry from pool D_0025C2D0 with TakePoolEntry and clears its 12 bytes
+func_0011AE78	NewScriptHostCall	takes a 12-byte entry from pool D_0025C2D0 with TakePoolEntry and clears it; its one caller, ReadPropertyValue, fills it with the object, the PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) and wraps it as a tag 0x21 value
 func_0011AEB8	CopyScriptValueChain	deep-copies a value with CloneValue, then recurses over the next pointer, making a new node for each
 func_0011AF28	NewScriptValueNode	takes a 0xC-byte node from the pool D_0025C250, clears it and sets its value to unset (tag -1)
 func_0011AF78	DestroyScriptValueNode	the node pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
@@ -13,17 +13,17 @@ func_0011B538	SetScriptValueTag	releases the payload and sets only the tag (BD28
 func_0011B570	SetScriptValueInt	releases the payload, stores the integer and sets tag 0x14
 func_0011B5B0	SetScriptValueFloat	releases the payload, stores the float and sets tag 0x15
 func_0011B5F0	SetScriptValueBool	releases the payload, stores 1 or 0 from the flag and sets tag 0x1B
-func_0011B640	SetScriptValuePointer	releases the payload, stores the pointer and sets tag 0x1C
-func_0011B680	SetScriptValueIntB	releases the payload, stores the integer and sets tag 0x1D (the stream reader's case 29)
+func_0011B640	SetScriptValueSymbol	releases the payload, stores the word and sets tag 0x1C, the tag ReadScriptValueChain gives a name: EvalScriptExpression looks a 0x1C node's word up as a variable key (EvalScriptVariable), and define, set!, let and lambda read their names' keys from such nodes
+func_0011B680	SetScriptValueBuiltin	releases the payload, stores the integer and sets tag 0x1D (the stream reader's case 29), the tag EvalScriptCall reads as an index into g_scriptBuiltins
 func_0011B6C0	SetScriptValueChain	releases the payload, stores the first node and sets tag 0x1E
 func_0011B700	SetScriptValueRecord	releases the payload, stores a tag 0x1F record and sets tag 0x1F
-func_0011B740	SetScriptValueVectorA	references the pooled block, releases the old payload, stores it and sets tag 0x16
+func_0011B740	SetScriptValueVector	references the pooled block, releases the old payload, stores it and sets tag 0x16, the vector of MakeScriptVector, the cross product and GetScriptMatrixTranslation
 func_0011B788	SetScriptValueMatrix	references the pooled block, releases the old payload, stores it and sets tag 0x17
-func_0011B7D0	SetScriptValueVectorB	references the pooled block, releases the old payload, stores it and sets tag 0x18
+func_0011B7D0	SetScriptValueQuadratic	references the pooled block, releases the old payload, stores it and sets tag 0x18: three curve coefficients, as FitScriptQuadratic makes with FitQuadraticCurve and the ARG_QUADRATIC properties hold (SetAimYawCurve's (a, b, c), SetPositionSpring's gains, a BlendQuad)
 func_0011B818	SetScriptValuePair	references the pooled block, releases the old payload, stores it and sets tag 0x19
 func_0011B860	SetScriptValueTriple	references the pooled block, releases the old payload, stores it and sets tag 0x1A
-func_0011B8A8	SetScriptValuePointerB	releases the payload, stores the pointer and sets tag 0x20 (the stream reader's case 32)
-func_0011B8E8	SetScriptValueIntC	releases the payload, stores the integer and sets tag 0x21
+func_0011B8A8	SetScriptValueObject	releases the payload, stores the pointer and sets tag 0x20 (the stream reader's case 32): the value GetScriptWorld, GetScriptCamera, FindScriptObject and ARG_OBJECT properties give, and the object RunScriptEventHandler binds to a handler's first parameter
+func_0011B8E8	SetScriptValueHostFunction	releases the payload, stores the word and sets tag 0x21, the host-function tag EvalScriptCall calls through: ReadPropertyValue passes it the address of a ScriptHostCall (NewScriptHostCall)
 func_0011B928	ConvertScriptValueToInt	gives back a copy when the tag is already 0x14, otherwise a tag 0x14 value holding the float truncated to an integer
 func_0011B9A8	ConvertScriptValueToFloat	gives back a copy when the tag is already 0x15, otherwise a tag 0x15 value holding the integer converted to float
 func_0011BA28	ReadScriptValueChain	reads a tag byte from the stream (0xFF ends, bit 7 means another node follows), reads the payload that tag needs into a new node (integers, floats, pooled vectors, a nested chain) and links the next node

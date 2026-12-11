@@ -137,7 +137,8 @@ static inline s32 IsVectorNegligible(u128 v, f32 eps)
 
 // Set-up of a collider's own state: links its part list, clears and copies its mesh record, gives
 // a child locked anchors (it moves only with its parent), marks its solver index and index unused
-// (-1), sets COLLIDER_FLAG_TRACKS_TOUCHING when its script scope defines variable 6 or 7, and takes the world's
+// (-1), sets COLLIDER_FLAG_TRACKS_TOUCHING when its script scope has a handler for the touch events
+// (SCRIPT_EVENT_TOUCH_START or SCRIPT_EVENT_TOUCH_END, the keys TriggerScriptEvent looks up), and takes the world's
 // gravity. Runs from the class's init slot.
 void InitCollider(Collider* self)
 {
@@ -153,8 +154,8 @@ void InitCollider(Collider* self)
     self->solverIndex = -1;
     self->index = -1;
     if (self->scriptScope != 0) {
-        defined = LookupScriptVariable(self->scriptScope, 6, 1, &found);
-        defined |= LookupScriptVariable(self->scriptScope, 7, 1, &found);
+        defined = LookupScriptVariable(self->scriptScope, SCRIPT_EVENT_TOUCH_START, 1, &found);
+        defined |= LookupScriptVariable(self->scriptScope, SCRIPT_EVENT_TOUCH_END, 1, &found);
         if (defined != 0) {
             self->colliderFlags |= COLLIDER_FLAG_TRACKS_TOUCHING;
         }

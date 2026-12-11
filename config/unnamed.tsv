@@ -193,5 +193,4 @@ src/game/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded 
 src/game/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/game/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
 src/game/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
-src/game/script_machine.cpp:MarkEntry.f10	no reader	
 src/game/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)

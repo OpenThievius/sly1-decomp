@@ -175,9 +175,9 @@ struct World : BaseObject {
     PlacedObject** regroupObjects; // 0x1ED4: 0x1000 bytes, the queue QueueObjectForRegroup appends to
     u8 pad1ED8[0x1EE0 - 0x1ED8];
     Vec4 gravity;           // 0x1EE0: (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each 0x03 object's at set-up (InitCollider), which the player replaces (InitPlayer), class 0x3D zeroes and the level's gravity property can override; and some effects' acceleration
-    s32 scriptEntryCount;   // 0x1EF0: the number of f1EF4 entries
-    WorldScriptEntry* scriptEntries; // 0x1EF4: 8-byte entries, a key and a value (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
-    s32 scopeVariableId;    // 0x1EF8
+    s32 scriptEntryCount;   // 0x1EF0: the number of scriptEntries (LoadScriptEntryTable)
+    WorldScriptEntry* scriptEntries; // 0x1EF4: 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
+    s32 scheduledCallsKey;  // 0x1EF8: the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
     s32 cloneBatchCount;    // 0x1EFC
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 pad1F40[0x2300 - 0x1F40];

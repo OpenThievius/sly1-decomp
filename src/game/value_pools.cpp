@@ -20,12 +20,12 @@ enum PoolEntryState {
     POOL_ENTRY_MARKED = 1,      // reached by the collector: the sweep keeps it
 };
 
-// The slot sizes of the five payload pools: a vector, a 4x4 matrix, a second kind of vector, a
+// The slot sizes of the five payload pools: a vector, a 4x4 matrix, a quadratic's coefficients, a
 // pair and a triple of floats.
 enum PayloadSlotSize {
-    PAYLOAD_VECTOR_A_SIZE = 0x10,
+    PAYLOAD_VECTOR_SIZE = 0x10,
     PAYLOAD_MATRIX_SIZE = 0x40,
-    PAYLOAD_VECTOR_B_SIZE = 0x10,
+    PAYLOAD_QUADRATIC_SIZE = 0x10,
     PAYLOAD_PAIR_SIZE = 0x08,
     PAYLOAD_TRIPLE_SIZE = 0x0C,
 };
@@ -35,19 +35,19 @@ extern MarkStacks g_markStacks;
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
 // which the Release functions index the reference counts), their first slots and their reference
 // counts (one byte per slot).
-extern FreeListPool g_vectorAPayloadPool;
+extern FreeListPool g_vectorPayloadPool;
 extern FreeListPool g_matrixPayloadPool;
-extern FreeListPool g_vectorBPayloadPool;
+extern FreeListPool g_quadraticPayloadPool;
 extern FreeListPool g_pairPayloadPool;
 extern FreeListPool g_triplePayloadPool;
-extern u8* g_vectorAPayloadBase;
+extern u8* g_vectorPayloadBase;
 extern u8* g_matrixPayloadBase;
-extern u8* g_vectorBPayloadBase;
+extern u8* g_quadraticPayloadBase;
 extern u8* g_pairPayloadBase;
 extern u8* g_triplePayloadBase;
 extern u8* g_payloadRefCounts;
 extern u8* g_matrixPayloadRefCounts;
-extern u8* g_vectorBPayloadRefCounts;
+extern u8* g_quadraticPayloadRefCounts;
 extern u8* g_pairPayloadRefCounts;
 extern u8* g_triplePayloadRefCounts;
 
@@ -83,9 +83,9 @@ static inline s32 AddPayloadRef(u8* refCount)
     return count;
 }
 
-s32 g_vectorAPayloadCapacity = 256;
+s32 g_vectorPayloadCapacity = 256;
 s32 g_matrixPayloadCapacity = 256;
-s32 g_vectorBPayloadCapacity = 64;
+s32 g_quadraticPayloadCapacity = 64;
 s32 g_pairPayloadCapacity = 64;
 s32 g_triplePayloadCapacity[16] = { 32 };
 
@@ -249,31 +249,31 @@ void DestroyKeyedValue(KeyedScriptValue* node)
     node->~KeyedScriptValue();
 }
 
-// Takes a cleared slot from the vector A payload pool; if the pool is empty it runs the script
+// Takes a cleared slot from the vector payload pool; if the pool is empty it runs the script
 // value collector and takes from what that frees.
-f32* AcquireVectorAPayload(void)
+f32* AcquireVectorPayload(void)
 {
-    return AcquirePayloadSlot(&g_vectorAPayloadPool);
+    return AcquirePayloadSlot(&g_vectorPayloadPool);
 }
 
-// Adds one reference to a vector A payload (counted per 16-byte slot) and gives the new count.
-s32 AddRefVectorAPayload(void* payload)
+// Adds one reference to a vector payload (counted per 16-byte slot) and gives the new count.
+s32 AddRefVectorPayload(void* payload)
 {
-    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - g_vectorAPayloadBase) / PAYLOAD_VECTOR_A_SIZE;
+    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - g_vectorPayloadBase) / PAYLOAD_VECTOR_SIZE;
     return AddPayloadRef(refCount);
 }
 
-// Drops one reference of a vector A payload (16-byte slots) and frees its slot when none is left.
-void ReleaseVectorAPayload(void* payload)
+// Drops one reference of a vector payload (16-byte slots) and frees its slot when none is left.
+void ReleaseVectorPayload(void* payload)
 {
-    FreeListPool* pool = &g_vectorAPayloadPool;
-    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_A_SIZE;
+    FreeListPool* pool = &g_vectorPayloadPool;
+    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
 LINKER_REMNANT(func_0011C610);
 
-// The same as AcquireVectorAPayload, for the matrix payload pool.
+// The same as AcquireVectorPayload, for the matrix payload pool.
 f32* AcquireMatrixPayload(void)
 {
     return AcquirePayloadSlot(&g_matrixPayloadPool);
@@ -300,30 +300,30 @@ void FreeMatrixPayload(void* payload)
     PushFreeSlot(&g_matrixPayloadPool, payload);
 }
 
-// The same as AcquireVectorAPayload, for the vector B payload pool.
-f32* AcquireVectorBPayload(void)
+// The same as AcquireVectorPayload, for the quadratic payload pool.
+f32* AcquireQuadraticPayload(void)
 {
-    return AcquirePayloadSlot(&g_vectorBPayloadPool);
+    return AcquirePayloadSlot(&g_quadraticPayloadPool);
 }
 
-// Adds one reference to a vector B payload (counted per 16-byte slot) and gives the new count.
-s32 AddRefVectorBPayload(void* payload)
+// Adds one reference to a quadratic payload (counted per 16-byte slot) and gives the new count.
+s32 AddRefQuadraticPayload(void* payload)
 {
-    u8* refCount = g_vectorBPayloadRefCounts + (u32)((u8*)payload - g_vectorBPayloadBase) / PAYLOAD_VECTOR_B_SIZE;
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - g_quadraticPayloadBase) / PAYLOAD_QUADRATIC_SIZE;
     return AddPayloadRef(refCount);
 }
 
-// Drops one reference of a vector B payload (16-byte slots) and frees its slot when none is left.
-void ReleaseVectorBPayload(void* payload)
+// Drops one reference of a quadratic payload (16-byte slots) and frees its slot when none is left.
+void ReleaseQuadraticPayload(void* payload)
 {
-    FreeListPool* pool = &g_vectorBPayloadPool;
-    u8* refCount = g_vectorBPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_B_SIZE;
+    FreeListPool* pool = &g_quadraticPayloadPool;
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_QUADRATIC_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
 LINKER_REMNANT(func_0011C850);
 
-// The same as AcquireVectorAPayload, for the pair payload pool.
+// The same as AcquireVectorPayload, for the pair payload pool.
 f32* AcquirePairPayload(void)
 {
     return AcquirePayloadSlot(&g_pairPayloadPool);
@@ -346,7 +346,7 @@ void ReleasePairPayload(void* payload)
 
 LINKER_REMNANT(func_0011C960);
 
-// The same as AcquireVectorAPayload, for the triple payload pool (12-byte slots).
+// The same as AcquireVectorPayload, for the triple payload pool (12-byte slots).
 f32* AcquireTriplePayload(void)
 {
     return AcquirePayloadSlot(&g_triplePayloadPool);
@@ -379,9 +379,9 @@ static inline void InitPayloadPool(FreeListPool* pool, s32 slotSize, s32* capaci
 // reference counts.
 void InitPayloadPools(void)
 {
-    InitPayloadPool(&g_vectorAPayloadPool, PAYLOAD_VECTOR_A_SIZE, &g_vectorAPayloadCapacity, &g_payloadRefCounts);
+    InitPayloadPool(&g_vectorPayloadPool, PAYLOAD_VECTOR_SIZE, &g_vectorPayloadCapacity, &g_payloadRefCounts);
     InitPayloadPool(&g_matrixPayloadPool, PAYLOAD_MATRIX_SIZE, &g_matrixPayloadCapacity, &g_matrixPayloadRefCounts);
-    InitPayloadPool(&g_vectorBPayloadPool, PAYLOAD_VECTOR_B_SIZE, &g_vectorBPayloadCapacity, &g_vectorBPayloadRefCounts);
+    InitPayloadPool(&g_quadraticPayloadPool, PAYLOAD_QUADRATIC_SIZE, &g_quadraticPayloadCapacity, &g_quadraticPayloadRefCounts);
     InitPayloadPool(&g_pairPayloadPool, PAYLOAD_PAIR_SIZE, &g_pairPayloadCapacity, &g_pairPayloadRefCounts);
     InitPayloadPool(&g_triplePayloadPool, PAYLOAD_TRIPLE_SIZE, g_triplePayloadCapacity, &g_triplePayloadRefCounts);
 }

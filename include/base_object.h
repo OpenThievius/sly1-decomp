@@ -109,8 +109,8 @@ struct BaseObject {
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_Desc01[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
 
-// The script events an object raises (TriggerScriptEvent's event): the number the level's
-// scripts handle. 2 and 3 are a class's own "it happened" and its opposite.
+// The script events an object raises (TriggerScriptEvent's event): the key of the handler in the object's script scope, called
+// with the object, then the arguments g_scriptEventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
 enum ScriptEvent {
     SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
     SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
@@ -120,15 +120,15 @@ enum ScriptEvent {
     SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
     SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
     SCRIPT_EVENT_TOUCH_END = 7,         // a touch ended
-    SCRIPT_EVENT_FIRST_PLAIN = 8,       // from here on, a queued handler of the same event drops a new one
+    SCRIPT_EVENT_AFTER_TOUCH = 8,       // no code raises it (one object argument in g_scriptEventArgKinds); SuppressScriptEvent's unreachable duplicate test starts here
     SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
     SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
     SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)
     SCRIPT_EVENT_INSIDE_CHANGED = 0xC,  // the objects inside a reporting zone collider changed
     SCRIPT_EVENT_LAUNCHED = 0xD,        // a pool launched or a holder threw an object (the argument)
     SCRIPT_EVENT_STATE_CHANGED = 0xE,   // to a state graph: a walker moves between two states (walker, from and to keys)
-    SCRIPT_EVENT_AGENT_STATE_CHANGED = 0xF, // a guard changed state
-    SCRIPT_EVENT_STEP = 0x10,           // a step sequence's script-event step (its payload's address)
+    SCRIPT_EVENT_AGENT_STATE_CHANGED = 0xF, // a guard changed state (the old and new states, as words)
+    SCRIPT_EVENT_STEP = 0x10,           // a step sequence's script-event step (its first argument word, as an int)
     SCRIPT_EVENT_WALKER_CREATED = 0x11, // to a state graph: a walker was created on it
     SCRIPT_EVENT_WALKER_DESTROYED = 0x12, // to a state graph: one of its walkers went away
     SCRIPT_EVENT_HIT = 0x13,            // a hit landed (the HitRequest), as on a barrel the player is in

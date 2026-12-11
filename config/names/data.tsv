@@ -430,8 +430,8 @@ D_002447A8	g_colorFadeProperties	the 29 (property id, descriptor) pairs of class
 D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_classPropertyLists[146]; ObjectProperties indexes that registry by the object's class id
 D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_classPropertyLists[147]; ObjectProperties indexes that registry by the object's class id
 D_00244950	g_classPropertyLists	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
-D_00244DFC	g_scriptEventPairs	the pair lists BuildScriptListFromPairs reads at the offset g_scriptEventOffsets gives
-D_00244EC0	g_scriptEventOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's pair list inside D_00244DFC
+D_00244DFC	g_scriptEventArgKinds	the argument kinds of each script event (ScriptArgKind words: ARG_FLOAT for the update's time step, ARG_OBJECT for most, ARG_ID, ARG_INT, ARG_WORD) that TriggerScriptEvent passes to BuildScriptListFromValues at the offset g_scriptEventArgKindOffsets gives
+D_00244EC0	g_scriptEventArgKindOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's argument-kind list inside g_scriptEventArgKinds
 D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs func_001BE268 decodes into the key it loads each bank with
 D_00245020	g_soundEntries	table of (bank, index) pairs indexed by sound id; StartSoundEffect and EnsureSoundEntryBankLoaded read the entry's bank before starting or loading
 D_00245024	g_soundEntryIndexes	a label at the second word of g_soundEntries (+4, the first entry's index in its bank); UpdateSoundEmitters indexes it by sound id * 8 for a sound's index in its bank
@@ -464,10 +464,10 @@ D_00248D80	g_createScriptObjectCopyArgKinds	argument-kind list the script host f
 D_00248D88	g_setScriptExtraObjectPropertyBoolArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyBool hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248D90	g_setScriptExtraObjectPropertyIntArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyInt hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248D98	g_setScriptExtraObjectPropertyFloatArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyFloat hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DA0	g_setScriptExtraObjectPropertyVectorBArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyVectorB hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DA0	g_setScriptExtraObjectPropertyQuadraticArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyQuadratic hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DA8	g_setScriptExtraObjectPropertyPairArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyPair hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DB0	g_setScriptExtraObjectPropertyWordArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyWord hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DB8	g_setScriptExtraObjectPropertyVectorAArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyVectorA hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyVector hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DC0	g_setScriptValueAttachmentArgKinds	argument-kind list the script host function SetScriptValueAttachment hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD0	g_setScriptElementsScrollScaleArgKinds	argument-kind list the script host function SetScriptElementsScrollScale hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD8	g_startScriptSoundWithParamsArgKinds	argument-kind list the script host function StartScriptSoundWithParams hands to StoreScriptArguments (object_host_functions.cpp)
@@ -665,11 +665,11 @@ D_0025C290	g_keyedValuePool	EntryPool of 0x10-byte keyed values: func_0011C498 t
 D_0025C2A8	g_keyedValuePoolRemoveCallback	a label at g_keyedValuePool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C2B0	g_payloadPool	EntryPool of 0x14-byte tag 0x1F payloads: func_0011AFC8 takes from it
 D_0025C2C8	g_payloadPoolRemoveCallback	a label at g_payloadPool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2D0	g_propertyRefPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): TakeZeroedPoolEntry takes from it, and func_001C15D8 fills one with an object and two words of a property's descriptor for a script value
-D_0025C2E8	g_propertyRefPoolRemoveCallback	a label at g_propertyRefPool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2F0	g_vectorAPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x16 vector pool (g_vectorAPayloadPool) and its reference counts
+D_0025C2D0	g_hostCallPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): NewScriptHostCall takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) for a tag 0x21 value
+D_0025C2E8	g_hostCallPoolRemoveCallback	a label at g_hostCallPool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_0025C2F0	g_vectorPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x16 vector pool (g_vectorPayloadPool) and its reference counts
 D_0025C2F4	g_matrixPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x17 matrix pool and its reference counts
-D_0025C2F8	g_vectorBPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x18 vector pool and its reference counts
+D_0025C2F8	g_quadraticPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x18 quadratic pool and its reference counts
 D_0025C2FC	g_pairPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x19 pair pool and its reference counts
 D_0025C300	g_triplePayloadCapacity	32 (the first word of a 0x40-byte label): the slot count InitPayloadPools gives the tag 0x1A triple pool and its reference counts
 D_0025C340	g_iopReplyBuffer	the armed reply buffer pointer: ArmIopReplyBuffer sets it, IsIopReplyReady clears it, PollIopCommands and SendIopCommandAndWait test it
@@ -1778,7 +1778,7 @@ D_00275698	g_coneVolumeMode2Range	pair (500, 2500) CreateConeVolumes gives the m
 D_002756A0	g_coneVolumeMode3Range	pair (500, 2500) CreateConeVolumes gives the mode 3 cone volume (SetConeVolumeRange)
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
-D_00275714	g_scriptStreamExtras	byte InitWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (value.cpp) skip four extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and SkipBufferedBlocks skips blocks
+D_00275714	g_scriptStreamExtras	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptValueChain) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
 D_00275718	g_bufferedBlockData	the front-memory block allocated by the buffered block loader (size g_bufferedBlockSize); anim record offsets are added to it
 D_0027571C	g_bufferedBlockLoad	flag ReadBufferedBlockHeader sets when the block's key changed or the caller asked, and ReadBufferedBlockBody tests before it reads the block's bytes
 D_00275720	g_bufferedBlockSize	byte size of the block ReadBufferedBlockHeader read; ReadBufferedBlockBody reads that many bytes
@@ -2010,7 +2010,7 @@ D_0027B184	g_destructorFunctions	a label inside g_constructorList at the destruc
 D_0027B198	g_frameInfoList	list of the six frame-information objects, ending in 0
 D_0027B300	g_payloadRefCounts	the per-entry reference counts of the payload pools: AddRef/Release...Payload index them by the block's offset in its pool
 D_0027B304	g_matrixPayloadRefCounts	g_payloadRefCounts[1]: the byte reference counts of the matrix pool's slots, allocated zeroed by InitPayloadPools
-D_0027B308	g_vectorBPayloadRefCounts	g_payloadRefCounts[2]: the reference counts of the second vector pool's slots, allocated by InitPayloadPools
+D_0027B308	g_quadraticPayloadRefCounts	g_payloadRefCounts[2]: the reference counts of the quadratic pool's slots, allocated by InitPayloadPools
 D_0027B30C	g_pairPayloadRefCounts	g_payloadRefCounts[3]: the reference counts of the pair pool's slots, allocated by InitPayloadPools
 D_0027B310	g_triplePayloadRefCounts	the triple pool's reference count bytes (InitPayloadPools allocates one per slot); AddRefTriplePayload and ReleaseTriplePayload index it by (address - pool origin) / 12
 D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item to the next one; list_iter.h declares it as the ListFrame chain head.
@@ -2142,12 +2142,12 @@ D_0062B240	g_cardReplyDirectoryBuffer	the 0x10C0-byte buffer directory and info 
 D_0062C300	g_cardReplyBuffer	the area every memory card call receives its reply word in (94-110, 145, 340)
 D_0062C340	g_blockChainTags	the 0x200-byte area StartBlockChainToScratchpad builds its DMA tags in and hands to channel 9 (1619-1660)
 D_0062C540	g_programFrameTable	the 0x18-byte FrameTable RegisterProgramFrameInfo registers g_frameInfoList in
-D_0062C558	g_vectorAPayloadPool	the pool of 16-byte tag 0x16 blocks (AcquireVectorAPayload)
-D_0062C55C	g_vectorAPayloadBase	the base pointer (+4 of g_vectorAPayloadPool, a FreeListPool) that AddRefVectorAPayload subtracts from the payload address, shifted right by 4, for the slot's index in the reference counts
+D_0062C558	g_vectorPayloadPool	the pool of 16-byte tag 0x16 blocks (AcquireVectorPayload)
+D_0062C55C	g_vectorPayloadBase	the base pointer (+4 of g_vectorPayloadPool, a FreeListPool) that AddRefVectorPayload subtracts from the payload address, shifted right by 4, for the slot's index in the reference counts
 D_0062C568	g_matrixPayloadPool	the pool of 0x40-byte tag 0x17 blocks (AcquireMatrixPayload)
 D_0062C56C	g_matrixPayloadBase	the base pointer (+4 of g_matrixPayloadPool) that AddRefMatrixPayload subtracts from the payload address, shifted right by 6, for the slot index
-D_0062C578	g_vectorBPayloadPool	the pool of 16-byte tag 0x18 blocks (AcquireVectorBPayload)
-D_0062C57C	g_vectorBPayloadBase	the base pointer (+4 of g_vectorBPayloadPool) AddRefVectorBPayload subtracts, shifted right by 4, for the slot index
+D_0062C578	g_quadraticPayloadPool	the pool of 16-byte tag 0x18 blocks (AcquireQuadraticPayload)
+D_0062C57C	g_quadraticPayloadBase	the base pointer (+4 of g_quadraticPayloadPool) AddRefQuadraticPayload subtracts, shifted right by 4, for the slot index
 D_0062C588	g_pairPayloadPool	the pool of 8-byte tag 0x19 blocks (AcquirePairPayload)
 D_0062C58C	g_pairPayloadBase	the base pointer (+4 of g_pairPayloadPool) AddRefPairPayload subtracts, shifted right by 3, for the slot index
 D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTriplePayload)

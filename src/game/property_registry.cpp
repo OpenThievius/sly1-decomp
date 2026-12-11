@@ -2,7 +2,7 @@
 // A file of data only, after src/game/class_descriptors.cpp in the link (.rodata 0x2215A0 to
 // 0x244F40): the property registry. For each class, by class id, the list of its properties
 // (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable fills at
-// startup); then the lists of values base_object.cpp reads by the offsets of g_scriptEventOffsets.
+// startup); then the lists of values base_object.cpp reads by the offsets of g_scriptEventArgKindOffsets.
 // Named after what it holds.
 #include "common.h"
 #include "property_descriptor.h"
@@ -4913,4 +4913,4 @@ extern const PropertyRegistry g_classPropertyLists = { {
 }, { 0, g_classPropertyLists.lists, 0x2000 },
     { 0x2000, 0x1, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x6, 0x2000, 0x1000, 0x1000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x2000, 0x1000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000 } };
 #undef PROP
-extern const s32 g_scriptEventOffsets[32] = { 0, 1, 3, 4, 5, 6, 7, 9, 11, 12, 14, 17, 19, 20, 22, 26, 29, 31, 33, 34, 36, 38, 39, 40, 41, 43, 44, 45, 47, 48, 50, 0 };
+extern const s32 g_scriptEventArgKindOffsets[32] = { 0, 1, 3, 4, 5, 6, 7, 9, 11, 12, 14, 17, 19, 20, 22, 26, 29, 31, 33, 34, 36, 38, 39, 40, 41, 43, 44, 45, 47, 48, 50, 0 };

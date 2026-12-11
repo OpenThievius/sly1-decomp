@@ -869,7 +869,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
 }
 
 // Reads an arrival point from the level data (class 0x74 slot 10): rotation, position, its
-// property records, the animations it plays (each created from a class and two ids, then loaded)
+// property records, the animations it plays (each created from a class, an id and a script entry, then loaded)
 // and the ids of the objects it starts.
 void LoadArrivalPoint(TransformSet* self, void* stream)
 {
@@ -881,8 +881,8 @@ void LoadArrivalPoint(TransformSet* self, void* stream)
     for (s32 i = 0; i < self->count; i++) {
         s32 classId = ReadBufferedS16((BufferedStream*)stream);
         s32 id = ReadBufferedS16((BufferedStream*)stream);
-        s32 secondId = ReadBufferedS16((BufferedStream*)stream);
-        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, 0, id, secondId);
+        s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
+        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, 0, id, scriptId);
         self->objects[i] = object;
         object->desc->load(object, stream);
     }
@@ -1095,8 +1095,8 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     for (s32 i = 0; i < self->count; i++) {
         s32 classId = ReadBufferedS16(stream);
         s32 id = ReadBufferedS16(stream);
-        s32 secondId = ReadBufferedS16(stream);
-        BaseObject* item = (BaseObject*)CreateTypedRecord(classId, self->world, self->parent, id, secondId);
+        s32 scriptId = ReadBufferedS16(stream);
+        BaseObject* item = (BaseObject*)CreateTypedRecord(classId, self->world, self->parent, id, scriptId);
         self->items[i] = item;
         item->desc->load(item, stream);
         item->desc->removeFromParent(item);

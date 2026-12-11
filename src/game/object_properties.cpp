@@ -134,17 +134,21 @@ static inline WorldScriptEntry* WorldScriptEntryAt(World* world, s32 index)
 
 // Reads a world's script entry table from a stream while the world loads: the count and the
 // expression chain of each entry (skipping the extra blocks when the stream carries them), then
-// makes the world's script scope (a collector root), defines its variable scopeVariableId as the
-// empty list and evaluates each entry in turn.
+// makes the world's script scope (a collector root), defines its variable scheduledCallsKey as the
+// empty list and evaluates each entry in turn. Each entry runs once in a fresh scope of its own
+// with no parent (EvalScriptEntry); objects created with that entry's index share that scope as
+// their scriptScope (CreateTypedRecord), so its definitions keyed by event number are their event
+// handlers. scheduledCallsKey is the count of the level's names, the first key no name uses
+// [inference: the reader's names are keys counted from 0].
 void LoadScriptEntryTable(World* self, BufferedStream* stream)
 {
     ScriptValue emptyList;
     s32 i = 0;
     // Each entry's expression chain; a stream with extras carries three more blocks per entry,
-    // and blocks for the variables and the extra blocks after them, all skipped
+    // and blocks for the names and the extra blocks after them, all skipped
     self->scriptEntryCount = ReadBufferedU32(stream);
     self->scriptEntries = (WorldScriptEntry*)AllocateFrontMemory(self->scriptEntryCount << 3);
-    s32 variableCount = ReadBufferedU32(stream);
+    s32 nameCount = ReadBufferedU32(stream);
     s32 extraBlockCount = ReadBufferedU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
         WorldScriptEntry* entry = self->scriptEntries + i;
@@ -157,8 +161,8 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
         }
     }
     if (g_scriptStreamExtras) {
-        if (variableCount > 0) {
-            s32 left = variableCount;
+        if (nameCount > 0) {
+            s32 left = nameCount;
             do SkipBufferedBlock(stream); while (--left);
         }
         if (extraBlockCount > 0) {
@@ -166,14 +170,14 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
             do SkipBufferedBlock(stream); while (--left);
         }
     }
-    // The world's script scope, kept from collection, with its variable defined as the empty list
+    // The world's script scope, kept from collection, with the delayed-call list defined empty
     ScriptScope* scope = NewScriptScope();
     i = 0;
     self->scriptScope = scope;
     AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
-    self->scopeVariableId = variableCount;
+    self->scheduledCallsKey = nameCount;
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
-    DefineScriptVariable(self->scriptScope, self->scopeVariableId, &emptyList);
+    DefineScriptVariable(self->scriptScope, self->scheduledCallsKey, &emptyList);
     // Evaluate every entry once
     if (self->scriptEntryCount > 0) {
         do {
@@ -265,13 +269,13 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
     f32 floatResult;
     char* source;           // the field's address, or the object the getter is called on
     PropertyGetter getter;
-    // A callable reference to the property's method, with the object and the argument count
+    // A host function (tag 0x21): a ScriptHostCall of the object, the property's method and its argument count
     if (desc->flags & PROP_CALLABLE) {
-        sptr* payload = (sptr*)TakeZeroedPoolEntry();
+        sptr* payload = (sptr*)NewScriptHostCall();
         payload[0] = (sptr)base;
         payload[1] = desc->method;
         payload[2] = desc->argCount;
-        SetScriptValueIntC(&result, (s32)payload);
+        SetScriptValueHostFunction(&result, (s32)payload);
     } else if (desc->flags & PROP_GET_FIELD) {
         // A field at an offset, in the object or in the object the target function gives
         if (desc->flags & PROP_IN_TARGET) {
@@ -289,10 +293,10 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
         case ARG_BOOL:
             SetScriptValueBool(&result, *(s32*)source);
             break;
-        case ARG_VECTOR_A: {
-            Quad16* payload = (Quad16*)AcquireVectorAPayload();
+        case ARG_VECTOR: {
+            Quad16* payload = (Quad16*)AcquireVectorPayload();
             *payload = *(Quad16*)source;
-            SetScriptValueVectorA(&result, (f32*)payload);
+            SetScriptValueVector(&result, (f32*)payload);
             break;
         }
         case ARG_MATRIX: {
@@ -301,10 +305,10 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }
-        case ARG_VECTOR_B: {
-            Quad16* payload = (Quad16*)AcquireVectorBPayload();
+        case ARG_QUADRATIC: {
+            Quad16* payload = (Quad16*)AcquireQuadraticPayload();
             *payload = *(Quad16*)source;
-            SetScriptValueVectorB(&result, (f32*)payload);
+            SetScriptValueQuadratic(&result, (f32*)payload);
             break;
         }
         case ARG_PAIR: {
@@ -326,7 +330,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             if (desc->type & ARG_WORD) {
                 SetScriptValueInt(&result, *(s32*)source);
             } else if (desc->type & ARG_OBJECT) {
-                SetScriptValuePointerB(&result, (void*)*(s32*)source);
+                SetScriptValueObject(&result, (void*)*(s32*)source);
             }
             break;
         }
@@ -356,10 +360,10 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             getter(source, &boolResult);
             SetScriptValueBool(&result, boolResult);
             break;
-        case ARG_VECTOR_A: {
-            void* payload = AcquireVectorAPayload();
+        case ARG_VECTOR: {
+            void* payload = AcquireVectorPayload();
             getter(source, payload);
-            SetScriptValueVectorA(&result, (f32*)payload);
+            SetScriptValueVector(&result, (f32*)payload);
             break;
         }
         case ARG_MATRIX: {
@@ -369,10 +373,10 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }
-        case ARG_VECTOR_B: {
-            void* payload = AcquireVectorBPayload();
+        case ARG_QUADRATIC: {
+            void* payload = AcquireQuadraticPayload();
             getter(source, payload);
-            SetScriptValueVectorB(&result, (f32*)payload);
+            SetScriptValueQuadratic(&result, (f32*)payload);
             break;
         }
         case ARG_PAIR: {
@@ -398,7 +402,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
                 SetScriptValueInt(&result, wordResult);
             } else if (desc->type & ARG_OBJECT) {
                 getter(source, &pointerResult);
-                SetScriptValuePointerB(&result, (void*)pointerResult);
+                SetScriptValueObject(&result, (void*)pointerResult);
             }
             break;
         }
@@ -442,7 +446,7 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
         case ARG_BOOL:
             SetScriptValueBool(&probe, *(s32*)val);
             break;
-        case ARG_VECTOR_A: case ARG_MATRIX: case ARG_VECTOR_B: case ARG_PAIR: case ARG_TRIPLE: case ARG_NONE:
+        case ARG_VECTOR: case ARG_MATRIX: case ARG_QUADRATIC: case ARG_PAIR: case ARG_TRIPLE: case ARG_NONE:
             break;
         CASE_INT_ARG_KINDS:
             SetScriptValueInt(&probe, *(s32*)val);
@@ -451,7 +455,7 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
             if (filter->type & ARG_WORD) {
                 SetScriptValueInt(&probe, *(s32*)val);
             } else if (filter->type & ARG_OBJECT) {
-                SetScriptValuePointerB(&probe, *(void**)val);
+                SetScriptValueObject(&probe, *(void**)val);
             }
             break;
         }
@@ -504,8 +508,8 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
         case ARG_MATRIX:
             *(Mat3*)dst = *(Mat3*)arg.p;
             break;
-        case ARG_VECTOR_A:
-        case ARG_VECTOR_B:
+        case ARG_VECTOR:
+        case ARG_QUADRATIC:
             *(Quad16*)dst = *(Quad16*)arg.p;
             break;
         case ARG_PAIR:
@@ -535,7 +539,7 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
 
 // Builds a script value holding a list from count values: each value is converted as a property of
 // the type given in kinds[i] and appended. An empty list becomes SCRIPT_TAG_EMPTY_LIST.
-ScriptValue BuildScriptListFromPairs(s32 count, s32* kinds, sptr* vals)
+ScriptValue BuildScriptListFromValues(s32 count, s32* kinds, sptr* vals)
 {
     ScriptValue result;
     ScriptListBuilder list;
@@ -609,13 +613,13 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
             setter(target, val->i);
             break;
         // The payload types pass their payload
-        case ARG_VECTOR_A:
+        case ARG_VECTOR:
             ((PropertyPayloadSetter)setter)(target, val->p);
             break;
         case ARG_MATRIX:
             ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case ARG_VECTOR_B:
+        case ARG_QUADRATIC:
             ((PropertyPayloadSetter)setter)(target, val->p);
             break;
         case ARG_PAIR:

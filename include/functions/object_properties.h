@@ -23,7 +23,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc);
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val);
 ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds, void** dsts);
-ScriptValue BuildScriptListFromPairs(s32 count, s32* kinds, sptr* vals);
+ScriptValue BuildScriptListFromValues(s32 count, s32* kinds, sptr* vals);
 ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* val);
 ScriptValue GetObjectProperty(BaseObject* object, s32 id);
 ScriptValue UpdateObjectProperty(BaseObject* object, s32 key, ScriptValue* value);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The five pools of fixed-size entries at g_valueNodePool .. g_propertyRefPool (value.cpp defines them;
+// The five pools of fixed-size entries at g_valueNodePool .. g_hostCallPool (value.cpp defines them;
 // the values of the script machine are taken from them, TakePoolEntry). Written for this
 // project from what retail's code does (matching/build/swarm/st3/groups.tsv, g793).
 //
@@ -49,7 +49,7 @@ extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
 extern EntryPool g_payloadPool;
-extern EntryPool g_propertyRefPool;
+extern EntryPool g_hostCallPool;
 
 // An object made in a pool: `new (&pool) T` takes an entry and clears it before T's constructor
 // runs.

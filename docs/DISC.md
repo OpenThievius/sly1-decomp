@@ -90,7 +90,7 @@ little-endian reads:
 | --- | --- | --- |
 | header | s32 size of the texture data at the end; u32 time stamp | 0x1DB928 |
 | flags | u8 debug-data flag (0 on retail); s16 sound bank (index into 0x244F40); u32 count of debug blocks | 0x1DCEA0, 0x1DCCC0 |
-| values | u32 count and two u32 counts of names, then the values, each a tagged type | 0x1C1190, 0x11BA28 |
+| script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs) | 0x1C1190, 0x11BA28 |
 | world properties | s16 field ids, ended by a negative one, each with its value | 0x11EC40 |
 | music | an optional disc record and name, overriding the music table; empty on US | 0x138550, 0x1384A0 |
 | level sound bank | a disc record, loaded by the sound driver | 0x138550, 0x1BEB10 |
@@ -106,8 +106,9 @@ and the stream stops before it. Every byte of every US level is read by retail's
 
 The debug-data flag, when set, makes the loaders read and skip blocks the game never uses:
 count − 1 length-prefixed blocks after the flags (0x1DCCC0), three per script entry and
-the two counts' worth after the values (0x1C1190), and five u16 per value (0x11BA28). It is
-0 in every retail level, so none of these blocks is there and the count is read and ignored.
+the two counts' worth after the script entries (0x1C1190), and five u16 per script node
+(0x11BA28). It is 0 in every retail level, so none of these blocks is there and the count
+is read and ignored.
 
 The time stamps read as Unix times on 25 August 2002, within 32 minutes; the code only
 compares them.

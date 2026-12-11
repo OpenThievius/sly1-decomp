@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001C1190	LoadScriptEntryTable	reads a count and n1/n2 from the stream, allocates count 8-byte entries at +0x1EF4, reads one script value chain per entry, then evaluates each through EvalScriptEntry in a scope
+func_001C1190	LoadScriptEntryTable	LoadWorld's step: reads a count and the name and extra-block counts from the stream, allocates count 8-byte entries at +0x1EF4, reads one script value chain per entry, makes the world's scope with the delayed-call list under the name count's key, then evaluates each entry through EvalScriptEntry
 func_001C1390	GetScriptEntryScope	returns -1 as 0, else the scope stored in entry index of the table at +0x1EF4 after AddUniqueMarkRoot
 func_001C13E8	EvalScriptEntry	for entry index of the table at +0x1EF4 creates its scope (NewScriptScope) once and evaluates the entry's chain in it with EvalScriptExpression
 func_001C14C0	FindPropertyDescriptor	binary search for key in the sorted pair table D_00244950[class index]; returns the matching value or 0
@@ -8,7 +8,7 @@ func_001C15D8	ReadPropertyValue	reads a property described by a Desc record (kin
 func_001C1A28	AppendPropertyToScriptList	reads one value of the list's kind with ReadPropertyValue into a new script value node and links it at the list's tail
 func_001C1AD8	ScriptListContainsValue	builds a script value of the command's kind from val and walks the list comparing with AreScriptValuesEqual, returning 1 on a match
 func_001C1BF8	StoreScriptArguments	for each of n script values, converts and stores it through the destination pointer of the same index according to its kind (int, float, vector, matrix, pair, triple)
-func_001C1E48	BuildScriptListFromPairs	for n key/value pairs appends AppendPropertyToScriptList nodes with the key as kind and ends in one script value chain
+func_001C1E48	BuildScriptListFromValues	for count values (each given by a pointer) appends an AppendPropertyToScriptList node converting it by its kind from the kind array, and gives the chain (the empty list for none); TriggerScriptEvent builds a handler's arguments with it
 func_001C1F20	WritePropertyValue	counterpart of ReadPropertyValue: stores a script value into a property through its field offset or setter; called by UpdateObjectProperty with the object, the descriptor from FindPropertyDescriptor and the new value
 func_001C21A0	GetObjectProperty	keys below 0x495 go through FindPropertyDescriptor and ReadPropertyValue, other keys are looked up in the object's keyed list at +4 with FindKeyedValue
 func_001C2238	UpdateObjectProperty	keys below 0x495 write through FindPropertyDescriptor and WritePropertyValue, other keys call UpdateKeyedValue on the list at +4
