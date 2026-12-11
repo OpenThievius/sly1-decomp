@@ -311,7 +311,7 @@ typedef char check_Desc02[sizeof(PlacedObjectDescriptor) == 0xD0 ? 1 : -1];
 // (visibilityMaskMode, areaCullMode, fadeCullMode, followState) and 42-45 its mark.
 enum PlacedFlagBit {
     PLACED_FLAG_HIDDEN_BIT = 32,          // not drawn by its parent's pass: hidden (UpdateSwitchedCollider,
-                                          // ApplyTintBlendColliderTint), or drawn by its owner alone (the
+                                          // ApplyHoverBlasterTint), or drawn by its owner alone (the
                                           // arc's held object, the spinning cane DrawPlayer blurs)
     PLACED_FLAG_MESH_SHARED_BIT = 33,     // its geometry is used as loaded, with no transformed copy (LoadCollider,
                                           // QueuePlacedObjectModelParts' fixed part positions)

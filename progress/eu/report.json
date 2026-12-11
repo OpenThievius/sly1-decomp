@@ -40915,7 +40915,7 @@
      "address": "2744",
      "metadata": {
       "virtual_address": "1963464",
-      "demangled_name": "InitTintBlendCollider"
+      "demangled_name": "InitHoverBlaster"
      }
     },
     {
@@ -40925,7 +40925,7 @@
      "address": "2856",
      "metadata": {
       "virtual_address": "1963576",
-      "demangled_name": "StartTintBlendCollider"
+      "demangled_name": "StartHoverBlaster"
      }
     },
     {
@@ -40935,7 +40935,7 @@
      "address": "3120",
      "metadata": {
       "virtual_address": "1963840",
-      "demangled_name": "UpdateTintBlendCollider"
+      "demangled_name": "UpdateHoverBlaster"
      }
     },
     {
@@ -40945,7 +40945,7 @@
      "address": "3664",
      "metadata": {
       "virtual_address": "1964384",
-      "demangled_name": "ResetTintBlendColliderOrientation"
+      "demangled_name": "ResetHoverBlasterOrientation"
      }
     },
     {
@@ -40955,7 +40955,7 @@
      "address": "3800",
      "metadata": {
       "virtual_address": "1964520",
-      "demangled_name": "FinishTintBlendColliderRequest"
+      "demangled_name": "FinishHoverBlasterHit"
      }
     },
     {
@@ -40965,7 +40965,7 @@
      "address": "3848",
      "metadata": {
       "virtual_address": "1964568",
-      "demangled_name": "ControlTintBlendCollider"
+      "demangled_name": "ControlHoverBlaster"
      }
     },
     {
@@ -40975,7 +40975,7 @@
      "address": "5552",
      "metadata": {
       "virtual_address": "1966272",
-      "demangled_name": "SetTintBlendColliderTracked"
+      "demangled_name": "SetHoverBlasterTracked"
      }
     },
     {
@@ -40985,7 +40985,7 @@
      "address": "5608",
      "metadata": {
       "virtual_address": "1966328",
-      "demangled_name": "ApplyTintBlendColliderTint"
+      "demangled_name": "ApplyHoverBlasterTint"
      }
     },
     {
@@ -40995,7 +40995,7 @@
      "address": "6208",
      "metadata": {
       "virtual_address": "1966928",
-      "demangled_name": "ApplyTintBlendColliderPendingImpulse"
+      "demangled_name": "ApplyHoverBlasterPendingImpulse"
      }
     },
     {
@@ -41005,7 +41005,7 @@
      "address": "6336",
      "metadata": {
       "virtual_address": "1967056",
-      "demangled_name": "IsTintBlendColliderImmuneToHit"
+      "demangled_name": "IsHoverBlasterImmuneToHit"
      }
     },
     {
@@ -41015,7 +41015,7 @@
      "address": "6432",
      "metadata": {
       "virtual_address": "1967152",
-      "demangled_name": "ContinueTintBlendColliderRequest"
+      "demangled_name": "ThrowPlayerFromHoverBlaster"
      }
     },
     {
@@ -41025,7 +41025,7 @@
      "address": "6688",
      "metadata": {
       "virtual_address": "1967408",
-      "demangled_name": "ApplyHitToTintBlendCollider"
+      "demangled_name": "ApplyHitToHoverBlaster"
      }
     },
     {
@@ -41035,7 +41035,7 @@
      "address": "7472",
      "metadata": {
       "virtual_address": "1968192",
-      "demangled_name": "CollectTintBlendColliderContacts"
+      "demangled_name": "CollectHoverBlasterContacts"
      }
     },
     {
@@ -41045,7 +41045,7 @@
      "address": "7520",
      "metadata": {
       "virtual_address": "1968240",
-      "demangled_name": "ComputeTintBlendColliderContactValue"
+      "demangled_name": "ComputeHoverBlasterContactValue"
      }
     },
     {
@@ -41055,7 +41055,7 @@
      "address": "7720",
      "metadata": {
       "virtual_address": "1968440",
-      "demangled_name": "HandleTintBlendColliderNotification"
+      "demangled_name": "HandleHoverBlasterNotification"
      }
     },
     {
@@ -41065,7 +41065,7 @@
      "address": "7920",
      "metadata": {
       "virtual_address": "1968640",
-      "demangled_name": "GetTintBlendColliderRequestPhase"
+      "demangled_name": "GetHoverBlasterHitPhase"
      }
     },
     {
@@ -41075,7 +41075,7 @@
      "address": "7936",
      "metadata": {
       "virtual_address": "1968656",
-      "demangled_name": "SetTintBlendColliderState"
+      "demangled_name": "SetHoverBlasterState"
      }
     }
    ],

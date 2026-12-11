@@ -252,7 +252,7 @@ D_0021F2B8	g_spirePointClass	class descriptor of SpirePoint (class_descriptors.c
 D_0021F338	g_railClass	class descriptor of Rail, class 0x71 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Rail methods and its parent chain is read from the descriptor)
 D_0021F3B8	g_listedKeepObjectClass	class descriptor of ListedKeepObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ListedKeepObject methods and its parent chain is read from the descriptor)
 D_0021F438	g_oscillatorClass	class descriptor of Oscillator (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Oscillator methods and its parent chain is read from the descriptor)
-D_0021F4B8	g_tintBlendColliderClass	class descriptor of TintBlendCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TintBlendCollider methods and its parent chain is read from the descriptor)
+D_0021F4B8	g_hoverBlasterClass	class descriptor of HoverBlaster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoverBlaster methods and its parent chain is read from the descriptor)
 D_0021F628	g_turretClass	class descriptor of Turret (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Turret methods and its parent chain is read from the descriptor)
 D_0021F788	g_seekingAgentClass	class descriptor of SeekingAgent (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SeekingAgent methods and its parent chain is read from the descriptor)
 D_0021F928	g_swampSkiffClass	class descriptor of SwampSkiff (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SwampSkiff methods and its parent chain is read from the descriptor). Identified as a swamp boat [inference]: a vehicle the player steers (ControlSwampSkiff) against a 120 s timer, with a flamethrower aimed at tiki torches (class 0x48), and the piranhas (class 0x0F) come to it
@@ -304,7 +304,7 @@ D_00226578	g_worldListedAgentProperties	the 198 (property id, descriptor) pairs 
 D_00226BA8	g_chickenAgentProperties	the 199 (property id, descriptor) pairs of class g_chickenAgentClass in g_classPropertyLists[17]; ObjectProperties indexes that registry by the object's class id
 D_002271E0	g_bombRoosterAgentProperties	the 198 (property id, descriptor) pairs of class g_bombRoosterAgentClass in g_classPropertyLists[18]; ObjectProperties indexes that registry by the object's class id
 D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_classPropertyLists[19]; ObjectProperties indexes that registry by the object's class id
-D_00227E88	g_tintBlendColliderProperties	the 158 (property id, descriptor) pairs of class g_tintBlendColliderClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
+D_00227E88	g_hoverBlasterProperties	the 158 (property id, descriptor) pairs of class g_hoverBlasterClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
 D_00228378	g_submarineProperties	the 154 (property id, descriptor) pairs of class g_submarineClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
 D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g_turretClass in g_classPropertyLists[22]; ObjectProperties indexes that registry by the object's class id
 D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_classPropertyLists[0x17]; ObjectProperties indexes that registry by the object's class id
@@ -1782,33 +1782,33 @@ D_00275720	g_bufferedBlockSize	byte size of the block ReadBufferedBlockHeader re
 D_00275724	g_bufferedBlockKey	the second word of the block header; a different value from the last block's makes ReadBufferedBlockHeader set g_bufferedBlockLoad
 D_00275728	g_bufferedBlockStart	the stream position (f14) ReadBufferedBlockBody saved before reading; ReadBufferedBlockHeader steps the stream back by it when the block is reused
 D_00275730	g_chainLinkDefaultTipOffset	InitChainLink copies it into ChainLink::tipOffset: (100, 0, 0, 0), where the last link's segment ends in its frame
-D_00275740	g_tintBlendHeadingWeightCurve	InitTintBlendCollider copies it into headingWeightCurve
-D_00275750	g_tintBlendColliderLinks	the ColliderLinkTable (9 links) the start resolves with ResolveObjectLinks(self, 9, ...) (tint_blend_collider.cpp 370)
-D_002757C0	g_tintSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs
-D_002757D0	g_tintPositionSpringScale	multiplies the spring curve value in SetScaledPositionSpring
-D_002757D4	g_tintRotationSpringScale	multiplies the spring curve value in SetScaledRotationSpring
-D_002757E0	g_reachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by D_002757F0 to give the reach (tint_blend_collider.cpp 573)
-D_002757F0	g_reachRange	the ValueRange (0, 800) that clamps the reach curve's result (573)
-D_00275800	g_tintLeanCurve	Quadratic coefficients of pad->f48 whose limited result is the lean (577, 595)
-D_00275810	g_leanTiltFactor	its first float multiplies the lean to give the angle BuildAxisAngleMatrix tilts by (578)
-D_00275820	g_tintPartLeanCurve	the quadratic of the stick's deflection, clamped to the unit range, that ControlTintBlendCollider evaluates for the parts' lean and never uses (it leans them by g_tintLeanCurve's amount)
-D_00275830	g_tintBodyLeanFactor	times the lean gives the angle of the axis-angle matrix that tilts the tint bodies
-D_00275840	g_tintSpeedInfluenceCurve	quadratic of the collider's speed, clamped to the unit range
-D_00275850	g_tintStickInfluenceCurve	quadratic of the stick magnitude, clamped
-D_00275860	g_tintSpeedInfluenceGain	times that curve / speed gives the weight of the velocity in the body velocity
-D_00275864	g_tintStickInfluenceGain	times that curve gives the weight of the stick direction in the body velocity
-D_00275870	g_tintBlendTimeCurve	quadratic in time that is the first factor of the tint color blend
-D_00275880	g_tintBlendPulseCurve	quadratic in the cosine pulse that is the second factor of the tint color blend
-D_00275890	g_tintEffectImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's velocity scaled by it
-D_00275894	g_tintLaunchSpeed	horizontal speed given to the other object along its normalized horizontal velocity
-D_00275898	g_tintLaunchLift	z component of that launch velocity
-D_0027589C	g_tintPushSpeedWithSpare	speed along the heading given to the collider when HasLuckyCharm is true
-D_002758A0	g_tintPushSpeed	the same speed when HasLuckyCharm is false
-D_002758A4	g_tintBodyPushSpeed	speed along the heading given to the tint body
-D_002758A8	g_tintBodyPushLift	z of the tint body's pushed velocity (-100)
-D_002758AC	g_tintBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method
-D_002758B0	g_tintGripScale	ComputeTintBlendColliderContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
-D_002758C0	g_tintGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_tintGripScale (ComputeTintBlendColliderContactValue)
+D_00275740	g_hoverBlasterHeadingWeightCurve	InitHoverBlaster copies it into headingWeightCurve
+D_00275750	g_hoverBlasterLinks	the ColliderLinkTable (9 links) the start resolves with ResolveObjectLinks(self, 9, ...) (tint_blend_collider.cpp 370)
+D_002757C0	g_hoverBlasterSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs
+D_002757D0	g_hoverBlasterPositionSpringScale	multiplies the spring curve value in SetScaledPositionSpring
+D_002757D4	g_hoverBlasterRotationSpringScale	multiplies the spring curve value in SetScaledRotationSpring
+D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by D_002757F0 to give the reach (tint_blend_collider.cpp 573)
+D_002757F0	g_hoverBlasterReachRange	the ValueRange (0, 800) that clamps the reach curve's result (573)
+D_00275800	g_hoverBlasterLeanCurve	Quadratic coefficients of pad->f48 whose limited result is the lean (577, 595)
+D_00275810	g_hoverBlasterLeanTiltFactor	its first float multiplies the lean to give the angle BuildAxisAngleMatrix tilts by (578)
+D_00275820	g_hoverBlasterPartLeanCurve	the quadratic of the stick's deflection, clamped to the unit range, that ControlHoverBlaster evaluates for the parts' lean and never uses (it leans them by g_hoverBlasterLeanCurve's amount)
+D_00275830	g_hoverBlasterBodyLeanFactor	times the lean gives the angle of the axis-angle matrix that tilts the tint bodies
+D_00275840	g_hoverBlasterSpeedInfluenceCurve	quadratic of the collider's speed, clamped to the unit range
+D_00275850	g_hoverBlasterStickInfluenceCurve	quadratic of the stick magnitude, clamped
+D_00275860	g_hoverBlasterSpeedInfluenceGain	times that curve / speed gives the weight of the velocity in the body velocity
+D_00275864	g_hoverBlasterStickInfluenceGain	times that curve gives the weight of the stick direction in the body velocity
+D_00275870	g_hoverBlasterTintTimeCurve	quadratic in time that is the first factor of the tint color blend
+D_00275880	g_hoverBlasterPulseCurve	quadratic in the cosine pulse that is the second factor of the tint color blend
+D_00275890	g_hoverBlasterImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's velocity scaled by it
+D_00275894	g_hoverBlasterLaunchSpeed	horizontal speed given to the other object along its normalized horizontal velocity
+D_00275898	g_hoverBlasterLaunchLift	z component of that launch velocity
+D_0027589C	g_hoverBlasterPushSpeedWithCharm	speed along the heading given to the collider when HasLuckyCharm is true (ApplyHitToHoverBlaster)
+D_002758A0	g_hoverBlasterPushSpeed	the same speed when HasLuckyCharm is false
+D_002758A4	g_hoverBlasterBodyPushSpeed	speed along the heading given to the tint body
+D_002758A8	g_hoverBlasterBodyPushLift	z of the tint body's pushed velocity (-100)
+D_002758AC	g_hoverBlasterBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method
+D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
+D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactValue)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
 D_002758E0	g_commentaryFrameStyle	the frame style the file's static initializer func_001E0848 builds, which InitCommentaryPromptElement installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetBestTimeState formats "Best time: ..." into and shows on its element

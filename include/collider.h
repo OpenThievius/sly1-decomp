@@ -314,7 +314,7 @@ struct Collider : PlacedObject {
     Vec4 pendingLinear;    // 0x490: the queued linear move (ApplySolvedImpulsesToParts adds to it):
                             // ApplyColliderPendingMove adds it to the position,
                             // ApplyColliderPendingImpulse to the velocity; taken into the attached
-                            // effect's frame by ApplyTintBlendColliderPendingImpulse
+                            // effect's frame by ApplyHoverBlasterPendingImpulse
     Vec4 pendingAngular;   // 0x4A0: a rotation (axis times angle) ApplyColliderPendingMove applies
 
     ColliderAttachment* attached; // 0x4B0

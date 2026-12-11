@@ -906,7 +906,7 @@ struct Vu0 {
     // RotateTransposed with the rows read as Vec members, as RotateMembers reads Rotate's: a
     // structure member's load at a varying address does not wait for the Scalar slot stores
     // of the weights that made v (alias.c, fixed_scalar_and_varying_struct_p), where
-    // RotateTransposed's u128 reads wait for every store to the frame (ControlTintBlendCollider's
+    // RotateTransposed's u128 reads wait for every store to the frame (ControlHoverBlaster's
     // velocity; matching/docs/toolchain/alias-classes.md).
     // Computes: RotateTransposed(m, v): x, y, z = the dots of m[0], m[1], m[2] (xyz) with v; w not
     // defined.

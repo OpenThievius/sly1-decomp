@@ -34,7 +34,7 @@ struct HitNotice {
 };
 
 // One stack slot a receiver uses for both: the hit it hands on, then its notice
-// (ApplyHitToTintBlendCollider, ApplyHitToModeWalker).
+// (ApplyHitToHoverBlaster, ApplyHitToModeWalker).
 union HitRequestOrNotice {
     HitRequest request;
     HitNotice notice;

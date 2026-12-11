@@ -3483,7 +3483,7 @@ and the load is shared. The same declaration once at the top is the lever of fun
 
 ### A transposed rotation's rows through a u128 pointer wait for the weight slots (func_001DEBE8)
 
-From the `-dS -fsched-verbose-6` dumps of ControlTintBlendCollider (2026-11-10):
+From the `-dS -fsched-verbose-6` dumps of ControlHoverBlaster (2026-11-10):
 
 - **What retail shows.** After `vel = MulXSum(velocity, Scalar(k), axis, Scalar(w))` retail loads
   `frame->worldRot`'s three rows (`lqc2 vf3, 0x110(v0)`, then 0x20 and 0x10 through `v0 + 0x110`)

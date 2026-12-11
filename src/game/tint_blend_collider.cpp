@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x5E (ChainLink), a chain of links that swing under gravity, and class 0x14
-// (TintBlendCollider), the collider Sly steers that blends red when hit.
+// (HoverBlaster), the hover blaster Sly steers with both sticks, which blends red when hit
+// [inference: A Ghastly Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives
+// the evidence]. The file keeps the class's former name, TintBlendCollider.
 #include "common.h"
 #include "class_id.h"
 #include "render_frame.h"
@@ -52,38 +54,38 @@
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
-// TintBlendCollider::state [inference: the names, from what each state does].
-enum TintBlendState {
-    TINT_BLEND_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
-    TINT_BLEND_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
-    TINT_BLEND_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
-    TINT_BLEND_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
+// HoverBlaster::state [inference: the names, from what each state does].
+enum HoverBlasterState {
+    HOVER_BLASTER_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
+    HOVER_BLASTER_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
+    HOVER_BLASTER_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
+    HOVER_BLASTER_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
 };
 
 // The keys of its state walker.
-enum TintBlendWalkerKey {
-    TINT_WALKER_KEY_PARK = 0x351,   // TINT_BLEND_STATE_PARKED's target
-    TINT_WALKER_KEY_STAND = 0x352,  // TINT_BLEND_STATE_STEERED's target, and where it stands while steered
-    TINT_WALKER_KEY_MOVE = 0x353,   // steered and moving: the stick points about the way it faces
-    TINT_WALKER_KEY_HIT = 0x354,    // TINT_BLEND_STATE_HIT's (teleported to)
-    TINT_WALKER_KEY_THROWN = 0x355, // TINT_BLEND_STATE_THROWN's (teleported to)
+enum HoverBlasterKey {
+    HOVER_BLASTER_KEY_PARK = 0x351,   // HOVER_BLASTER_STATE_PARKED's target
+    HOVER_BLASTER_KEY_STAND = 0x352,  // HOVER_BLASTER_STATE_STEERED's target, and where it stands while steered
+    HOVER_BLASTER_KEY_AIMED = 0x353,  // steered, the right stick pushed about the way it faces [inference: its clip fires]
+    HOVER_BLASTER_KEY_HIT = 0x354,    // HOVER_BLASTER_STATE_HIT's (teleported to)
+    HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
 };
 
 // The codes of the walker player's markers (OBJECT_NOTIFY_ANIMATION_MARKER's code) that arm and
 // disarm the second stick.
-#define TINT_MARKER_ARM_PRESS 0x15E
-#define TINT_MARKER_DISARM_PRESS 0x15F
+#define HOVER_BLASTER_MARKER_ARM_PRESS 0x15E
+#define HOVER_BLASTER_MARKER_DISARM_PRESS 0x15F
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
-#define TINT_FADE_TIME_HELD F32_MAX
+#define HOVER_BLASTER_FADE_TIME_HELD F32_MAX
 // The color it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba4 bytes).
-#define TINT_BLEND_HIT_COLOR 0x800000A0
+#define HOVER_BLASTER_HIT_COLOR 0x800000A0
 // How hard the second stick must be pushed to move it (and to fire the armed press).
-#define TINT_STICK_THRESHOLD 0.7f
+#define HOVER_BLASTER_AIM_STICK_THRESHOLD 0.7f
 // Its pickup reach radius.
-#define TINT_PICKUP_REACH_RADIUS 150.0f
+#define HOVER_BLASTER_PICKUP_REACH_RADIUS 150.0f
 
-// The links StartTintBlendCollider resolves (ResolveObjectLinks: flags, id, offset), and the word after
+// The links StartHoverBlaster resolves (ResolveObjectLinks: flags, id, offset), and the word after
 // them that aligns the next table.
 struct ColliderLink { s32 flags, id, offset; };
 struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
@@ -98,43 +100,43 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
-Vec4 g_tintBlendHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
-ColliderLinkTable g_tintBlendColliderLinks = { {
-    { 0x0, 0x34D, offsetof(TintBlendCollider, followedMesh) },
-    { 0x0, 0x350, offsetof(TintBlendCollider, walkerGraph) },
-    { 0x4, 0x60, offsetof(TintBlendCollider, primaryPart) },
-    { 0x4, 0x50, offsetof(TintBlendCollider, secondaryPart) },
-    { 0x4, 0x34E, offsetof(TintBlendCollider, playerFrameObject) },
-    { 0x2, 0x161, offsetof(TintBlendCollider, data.charmDisplays[0]) },
-    { 0x2, 0x162, offsetof(TintBlendCollider, data.charmDisplays[1]) },
-    { 0x2, 0x163, offsetof(TintBlendCollider, data.charmDisplays[2]) },
-    { 0x4, 0x160, offsetof(TintBlendCollider, data.charmAnchor) }
+Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
+ColliderLinkTable g_hoverBlasterLinks = { {
+    { 0x0, 0x34D, offsetof(HoverBlaster, followedMesh) },
+    { 0x0, 0x350, offsetof(HoverBlaster, walkerGraph) },
+    { 0x4, 0x60, offsetof(HoverBlaster, primaryPart) },
+    { 0x4, 0x50, offsetof(HoverBlaster, secondaryPart) },
+    { 0x4, 0x34E, offsetof(HoverBlaster, playerFrameObject) },
+    { 0x2, 0x161, offsetof(HoverBlaster, data.charmDisplays[0]) },
+    { 0x2, 0x162, offsetof(HoverBlaster, data.charmDisplays[1]) },
+    { 0x2, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
+    { 0x4, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
     }, 0 };
-f32 g_tintSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
-f32 g_tintPositionSpringScale[1] = { 6.0f };
-f32 g_tintRotationSpringScale = 3.0f;
-Vec4 g_reachCurve = { 0.0f, 0.0f, 800.0f, 0.0f };
-f32 g_reachRange[4] = { 0.0f, 800.0f, 0.0f, 0.0f };
-f32 g_tintLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_leanTiltFactor[4] = { 0.150000006f, 0.0f, 0.0f, 0.0f };
-f32 g_tintPartLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_tintBodyLeanFactor[4] = { -0.200000003f, 0.0f, 0.0f, 0.0f };
-f32 g_tintSpeedInfluenceCurve[4] = { 0.0f, 0.00124999997f, 0.0f, 0.0f };
-f32 g_tintStickInfluenceCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 g_tintSpeedInfluenceGain = 15.0f;
-f32 g_tintStickInfluenceGain = 10.0f;
-Vec4 g_tintBlendTimeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
-f32 g_tintBlendPulseCurve[4] = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
-f32 g_tintEffectImpulseScale = 0.5f;
-f32 g_tintLaunchSpeed = 700.0f;
-f32 g_tintLaunchLift = 650.0f;
-f32 g_tintPushSpeedWithSpare = 650.0f;
-f32 g_tintPushSpeed = 300.0f;
-f32 g_tintBodyPushSpeed = 400.0f;
-f32 g_tintBodyPushLift = -100.0f;
-f32 g_tintBodySpinSpeed = 5.0f;
-f32 g_tintGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
-f32 g_tintGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterPositionSpringScale[1] = { 6.0f };
+f32 g_hoverBlasterRotationSpringScale = 3.0f;
+Vec4 g_hoverBlasterReachCurve = { 0.0f, 0.0f, 800.0f, 0.0f };
+f32 g_hoverBlasterReachRange[4] = { 0.0f, 800.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterLeanTiltFactor[4] = { 0.150000006f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterPartLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterBodyLeanFactor[4] = { -0.200000003f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterSpeedInfluenceCurve[4] = { 0.0f, 0.00124999997f, 0.0f, 0.0f };
+f32 g_hoverBlasterStickInfluenceCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_hoverBlasterSpeedInfluenceGain = 15.0f;
+f32 g_hoverBlasterStickInfluenceGain = 10.0f;
+Vec4 g_hoverBlasterTintTimeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
+f32 g_hoverBlasterPulseCurve[4] = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
+f32 g_hoverBlasterImpulseScale = 0.5f;
+f32 g_hoverBlasterLaunchSpeed = 700.0f;
+f32 g_hoverBlasterLaunchLift = 650.0f;
+f32 g_hoverBlasterPushSpeedWithCharm = 650.0f;
+f32 g_hoverBlasterPushSpeed = 300.0f;
+f32 g_hoverBlasterBodyPushSpeed = 400.0f;
+f32 g_hoverBlasterBodyPushLift = -100.0f;
+f32 g_hoverBlasterBodySpinSpeed = 5.0f;
+f32 g_hoverBlasterGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
 // Slot 0: initializes the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)
@@ -400,7 +402,7 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 // Slot 0: initializes the turning collider, takes its heading from its rotation's first row,
 // builds the heading matrix, sets no state (-1), a hit time far in the past (-10) and the heading
 // weight curve.
-void InitTintBlendCollider(TintBlendCollider* self)
+void InitHoverBlaster(HoverBlaster* self)
 {
     f32 heading;
 
@@ -410,7 +412,7 @@ void InitTintBlendCollider(TintBlendCollider* self)
     BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
     self->state = -1;
     self->tintStartTime = -10.0f;
-    self->headingWeightCurve = g_tintBlendHeadingWeightCurve;
+    self->headingWeightCurve = g_hoverBlasterHeadingWeightCurve;
 }
 
 // Slot 16, the start method: starts the turning collider, resolves its nine links and copies its
@@ -418,12 +420,12 @@ void InitTintBlendCollider(TintBlendCollider* self)
 // rotation from it, the secondary one the rotation) and lets them choose their attachments again,
 // makes its state walker, parks it when it is parkable and Sly is in the level (else Sly steers it),
 // and makes itself the pickup reach object.
-void StartTintBlendCollider(TintBlendCollider* self)
+void StartHoverBlaster(HoverBlaster* self)
 {
     s32 state;
 
     StartTurningCollider(self);
-    ResolveObjectLinks(self, 9, (ObjectLink*)&g_tintBlendColliderLinks);
+    ResolveObjectLinks(self, 9, (ObjectLink*)&g_hoverBlasterLinks);
     ((CopyMeshesFn)self->desc03()->copyMeshesInFrame)(self, self->followedMesh, 1);
     AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = 1;
@@ -434,13 +436,13 @@ void StartTintBlendCollider(TintBlendCollider* self)
     self->secondaryPart->desc02()->chooseActiveAttachments(self->secondaryPart);
     self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, 1);
     if (self->parkable == 0 || g_player == 0) {
-        state = TINT_BLEND_STATE_STEERED;
+        state = HOVER_BLASTER_STATE_STEERED;
     } else {
-        state = TINT_BLEND_STATE_PARKED;
+        state = HOVER_BLASTER_STATE_PARKED;
     }
-    SetTintBlendColliderState(self, state);
+    SetHoverBlasterState(self, state);
     self->data.pickupReachObject = self;
-    self->data.pickupReachRadius = TINT_PICKUP_REACH_RADIUS;
+    self->data.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
 
 // Slot 17, the per-frame update: the turning collider's; resets its orientation when an
@@ -448,7 +450,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
 // (the contacted part's first owner of part mode 1 or 4 up the parents fills the hit in, slot 71,
 // and slot 76 takes it) and frees them; sets its primary part's springs from a curve of the time
 // since the hit; and ends the tint two seconds after the hit state ended.
-void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
+void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
     HitRequest hit;
     f32 springScale;
@@ -459,7 +461,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
 
     UpdateTurningCollider(self, dt);
     if (HasAnimationDrivenAttachment(self) != 0) {
-        ResetTintBlendColliderOrientation(self);
+        ResetHoverBlasterOrientation(self);
     }
     // The contacts held this frame knock it back.
     BodyContact* head = self->heldContacts;
@@ -493,11 +495,11 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
     // The primary part's springs, by the time since the hit.
     {
         f32 sinceHit = g_gameClock.time - self->tintStartTime;
-        springScale = g_unitRange.Limit(g_tintSpringCurve[0] + sinceHit * (g_tintSpringCurve[1] + sinceHit * g_tintSpringCurve[2]));
+        springScale = g_unitRange.Limit(g_hoverBlasterSpringCurve[0] + sinceHit * (g_hoverBlasterSpringCurve[1] + sinceHit * g_hoverBlasterSpringCurve[2]));
     }
-    SetScaledPositionSpring(self->primaryPart, springScale * g_tintPositionSpringScale[0]);
-    SetScaledRotationSpring(self->primaryPart, springScale * g_tintRotationSpringScale);
-    if (self->tinted != 0 && self->state != TINT_BLEND_STATE_HIT) {
+    SetScaledPositionSpring(self->primaryPart, springScale * g_hoverBlasterPositionSpringScale[0]);
+    SetScaledRotationSpring(self->primaryPart, springScale * g_hoverBlasterRotationSpringScale);
+    if (self->tinted != 0 && self->state != HOVER_BLASTER_STATE_HIT) {
         f32 sinceFade = g_gameClock.time - self->tintFadeTime;
         if (2.0f < sinceFade) {
             self->tinted = 0;
@@ -507,7 +509,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
 
 // Recomputes the steering heading and pitch for this frame, stores the heading, rebuilds the
 // yaw-pitch matrix and sets the heading velocity to (-speed, 0, 0).
-void ResetTintBlendColliderOrientation(TintBlendCollider* self)
+void ResetHoverBlasterOrientation(HoverBlaster* self)
 {
     f32 heading, pitch, speed;
     ComputeObjectSteeringHeading(g_frameDt, self->heading, self, 0, 0, &heading, &pitch, &speed);
@@ -517,10 +519,10 @@ void ResetTintBlendColliderOrientation(TintBlendCollider* self)
 }
 
 // Slot 80: recovers from a hit as a switched collider (a lucky charm lost) and is steered again.
-void FinishTintBlendColliderRequest(TintBlendCollider* self)
+void FinishHoverBlasterHit(HoverBlaster* self)
 {
     FinishSwitchedCollider(self);
-    SetTintBlendColliderState(self, TINT_BLEND_STATE_STEERED);
+    SetHoverBlasterState(self, HOVER_BLASTER_STATE_STEERED);
 }
 
 // A tuning curve at z: poly[0] + poly[1] z + poly[2] z^2.
@@ -545,12 +547,12 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 // Slot 73, control while it is the active collider: in the hit state with a charm, recovers
 // (slot 80) once the walker stands again, or at once, back to standing, on an armed press of the
 // second stick. While standing or moving: the step skip buttons; the second stick past
-// TINT_STICK_THRESHOLD turns its heading the way it points through the camera, and moves it when
+// HOVER_BLASTER_AIM_STICK_THRESHOLD turns its heading the way it points through the camera, and moves it when
 // that is within 0.5 of where it faces (stand otherwise). The left stick then reaches its heading
 // velocity out behind the stick and leans its heading matrix and its parts by the stick's
 // deflection, and blends the primary part's velocity from its own and the stick's. Cross (with
 // parkable and Sly in the level) parks it.
-void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
+void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
 {
     Vec4 offset;
     Vec4 axis;
@@ -566,40 +568,40 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     }
     GetStateWalkerCurrentKey(self->walker, &currentKey);
     GetStateWalkerTargetKey(self->walker, &targetKey);
-    if (self->state == TINT_BLEND_STATE_HIT) {
-        if (currentKey == TINT_WALKER_KEY_STAND) {
+    if (self->state == HOVER_BLASTER_STATE_HIT) {
+        if (currentKey == HOVER_BLASTER_KEY_STAND) {
             self->desc05()->finishHit(self);
-        } else if (self->pressArmed != 0 && TINT_STICK_THRESHOLD < pad->secondStickMagnitude) {
+        } else if (self->pressArmed != 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
             self->desc05()->finishHit(self);
-            TeleportStateWalker(self->walker, TINT_WALKER_KEY_STAND);
+            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
             GetStateWalkerCurrentKey(self->walker, &currentKey);
             GetStateWalkerTargetKey(self->walker, &targetKey);
         }
     }
-    if (currentKey != TINT_WALKER_KEY_STAND && currentKey != TINT_WALKER_KEY_MOVE) {
+    if (currentKey != HOVER_BLASTER_KEY_STAND && currentKey != HOVER_BLASTER_KEY_AIMED) {
         return;
     }
-    if (targetKey != -1 && targetKey != TINT_WALKER_KEY_STAND && targetKey != TINT_WALKER_KEY_MOVE) {
+    if (targetKey != -1 && targetKey != HOVER_BLASTER_KEY_STAND && targetKey != HOVER_BLASTER_KEY_AIMED) {
         return;
     }
     HandleStepSequenceSkipButtons(self, pad);
     // Turn with the second stick; move when it points about the way it faces.
-    if (IsTopCameraController(&g_camera->baseController) == 0 && TINT_STICK_THRESHOLD < pad->secondStickMagnitude) {
+    if (IsTopCameraController(&g_camera->baseController) == 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->heading);
         if (__builtin_fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
-            SetStateWalkerTarget(self->walker, TINT_WALKER_KEY_MOVE);
+            SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_AIMED);
         }
     } else {
-        SetStateWalkerTarget(self->walker, TINT_WALKER_KEY_STAND);
+        SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
     }
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
     ComputeCameraRelativeStickHeading(g_camera, pad, 0, &stickHeading);
-    f32 reach = ((ValueRange*)g_reachRange)->Clamp(Quadratic(&g_reachCurve.x, pad->stickMagnitude));
+    f32 reach = ((ValueRange*)g_hoverBlasterReachRange)->Clamp(Quadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
-    f32 leanAmount = g_unitRange.Limit(Quadratic(g_tintLeanCurve, pad->stickMagnitude));
-    BuildAxisAngleMatrix(&axis, g_leanTiltFactor[0] * leanAmount, &tilt);
+    f32 leanAmount = g_unitRange.Limit(Quadratic(g_hoverBlasterLeanCurve, pad->stickMagnitude));
+    BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanTiltFactor[0] * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
     // The heading matrix: the heading's turn, tilted.
     u128 row0 = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[0]));
@@ -610,9 +612,9 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
     partRot = lean;
     // The parts' own lean curve is evaluated and never used: they lean by the heading's amount.
-    f32 partLeanAmount = g_unitRange.Limit(Quadratic(g_tintPartLeanCurve, pad->stickMagnitude));
+    f32 partLeanAmount = g_unitRange.Limit(Quadratic(g_hoverBlasterPartLeanCurve, pad->stickMagnitude));
     // The parts lean the other way, in their frame's terms.
-    BuildAxisAngleMatrix(&axis, g_tintBodyLeanFactor[0] * leanAmount, &lean);
+    BuildAxisAngleMatrix(&axis, g_hoverBlasterBodyLeanFactor[0] * leanAmount, &lean);
     PlacedObject* frame = (PlacedObject*)self->primaryPart->parent;
     partRot = MultiplyByTransposedMatrix3x3(frame->worldRot, RotatedRows(lean, frame->worldRot));
     self->primaryPartAttachment->rot = partRot;
@@ -622,23 +624,23 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
     f32 speedWeight;
     if (0.0f < speed) {
-        speedWeight = g_tintSpeedInfluenceGain * g_unitRange.Clamp(Quadratic(g_tintSpeedInfluenceCurve, speed)) / speed;
+        speedWeight = g_hoverBlasterSpeedInfluenceGain * g_unitRange.Clamp(Quadratic(g_hoverBlasterSpeedInfluenceCurve, speed)) / speed;
     } else {
         speedWeight = 0.0f;
     }
-    f32 stickWeight = g_tintStickInfluenceGain * g_unitRange.Clamp(Quadratic(g_tintStickInfluenceCurve, pad->stickMagnitude));
+    f32 stickWeight = g_hoverBlasterStickInfluenceGain * g_unitRange.Clamp(Quadratic(g_hoverBlasterStickInfluenceCurve, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
     Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedMembers(((PlacedObject*)self->primaryPart->parent)->worldRot, Vu0::Q(vel));
     if (self->parkable != 0 && g_player != 0 && (pad->pressed & PAD_BUTTON_CROSS)) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
-        SetTintBlendColliderState(self, TINT_BLEND_STATE_PARKED);
+        SetHoverBlasterState(self, HOVER_BLASTER_STATE_PARKED);
     }
 }
 
 // Slot 72: the switched collider's activation, and no longer active it stops being tinted.
-void SetTintBlendColliderTracked(TintBlendCollider* self, void* activator)
+void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
 {
     HandleSwitchedColliderActivation(self, activator);
     if (activator == 0) {
@@ -648,26 +650,26 @@ void SetTintBlendColliderTracked(TintBlendCollider* self, void* activator)
 
 // Slot 36, applyTransform: unless hidden, sets its tree record's color and
 // applies the placed object's transform. While tinted the model color is blended toward
-// TINT_BLEND_HIT_COLOR by the product of two curves: one of the time since the hit state ended
+// HOVER_BLASTER_HIT_COLOR by the product of two curves: one of the time since the hit state ended
 // (held at its start while still in it), the other of a cosine pulsing from the hit (10 radians
 // a second); untinted it is the model color.
-void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
+void ApplyHoverBlasterTint(HoverBlaster* self, void* cam, void* xf)
 {
     Rgba4 out;
     Rgba4 hitColor;
     f32 sinceFade;
     if (!(self->flags & PLACED_FLAG_HIDDEN)) {
-        *(u32*)&hitColor = TINT_BLEND_HIT_COLOR;
+        *(u32*)&hitColor = HOVER_BLASTER_HIT_COLOR;
         if (self->tinted != 0) {
-            if (self->state != TINT_BLEND_STATE_HIT) {
+            if (self->state != HOVER_BLASTER_STATE_HIT) {
                 sinceFade = (g_gameClock.time - self->tintFadeTime) * 0.5f;
             } else {
                 sinceFade = 0.0f;
             }
             f32 pulse = Cosine((g_gameClock.time - self->tintStartTime) * 10.0f);
-            f32 fade = g_tintBlendTimeCurve.x + sinceFade * (g_tintBlendTimeCurve.y + sinceFade * g_tintBlendTimeCurve.z);
+            f32 fade = g_hoverBlasterTintTimeCurve.x + sinceFade * (g_hoverBlasterTintTimeCurve.y + sinceFade * g_hoverBlasterTintTimeCurve.z);
             fade = g_unitRange.Limit(fade);
-            f32 pulseAmount = g_tintBlendPulseCurve[0] + pulse * (g_tintBlendPulseCurve[1] + pulse * g_tintBlendPulseCurve[2]);
+            f32 pulseAmount = g_hoverBlasterPulseCurve[0] + pulse * (g_hoverBlasterPulseCurve[1] + pulse * g_hoverBlasterPulseCurve[2]);
             pulseAmount = g_unitRange.Limit(pulseAmount);
             f32 blend = fade * pulseAmount;
             f32 keep = 1.0f - blend;
@@ -684,13 +686,13 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
 }
 
 // The collider's pending impulse: its pending linear impulse, taken into the primary part's frame
-// and scaled by g_tintEffectImpulseScale, comes off the part's velocity (the part sways back
+// and scaled by g_hoverBlasterImpulseScale, comes off the part's velocity (the part sways back
 // against a push); then the collider's own step, with the flag passed through.
-void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
+void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
 {
     Vec4 local;
     Vec4 scaleVec;
-    u128 scale = Vu0::FromFloatAt(g_tintEffectImpulseScale);
+    u128 scale = Vu0::FromFloatAt(g_hoverBlasterImpulseScale);
     PlacedObject* part = self->primaryPart;
     Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)part->parent)->worldRot, Vu0::Q(self->pendingLinear));
     u128 velocity = Vu0::Q(part->velocity);
@@ -701,25 +703,25 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
 
 // Slot 75: a hit leaves it alone when it is a fall into a pit, it is not being steered, it is
 // still tinted, or the pad-select flag is held.
-s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 kind)
+s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
 {
-    if (kind == HIT_KIND_PIT || self->state == TINT_BLEND_STATE_HIT || self->state == TINT_BLEND_STATE_PARKED
-        || self->state == TINT_BLEND_STATE_THROWN || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+    if (kind == HIT_KIND_PIT || self->state == HOVER_BLASTER_STATE_HIT || self->state == HOVER_BLASTER_STATE_PARKED
+        || self->state == HOVER_BLASTER_STATE_THROWN || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
     return 0;
 }
 
-// The knockback's reply when Sly is thrown off (ApplyHitToTintBlendCollider): sends him off along
-// the collider's horizontal velocity at g_tintLaunchSpeed with g_tintLaunchLift upward, faces him
+// The knockback's reply when Sly is thrown off (ApplyHitToHoverBlaster): sends him off along
+// the collider's horizontal velocity at g_hoverBlasterLaunchSpeed with g_hoverBlasterLaunchLift upward, faces him
 // back the way he came and knocks him back (PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK).
-void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other)
+void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other)
 {
     Vec4 launch = self->velocity;
     launch.z = 0.0f;
     u128& horizontal = Vu0::Q(launch);
     Vec4 speedVec;
     u128 direction = Vu0::NormalizeOr(horizontal, Vu0::Q(g_unitXVector));
-    Vu0::Q(speedVec) = Vu0::FromFloatAt(g_tintLaunchSpeed);
-    f32 lift = g_tintLaunchLift;
+    Vu0::Q(speedVec) = Vu0::FromFloatAt(g_hoverBlasterLaunchSpeed);
+    f32 lift = g_hoverBlasterLaunchLift;
     horizontal = Vu0::MulX(direction, Vu0::Q(speedVec));
     launch.z = lift;
     other->desc02()->setVelocity(other, &launch);
@@ -733,8 +735,8 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
 // calls the reply and throws it along its horizontal heading (faster with a charm) and its
 // primary part along and down, spinning. With a charm (or no Sly) it goes to the hit state; without
 // one Sly is put back in the world at playerFrameObject, made the active collider and knocked
-// away (ContinueTintBlendColliderRequest). Either way it tells itself of the hit.
-s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
+// away (ThrowPlayerFromHoverBlaster). Either way it tells itself of the hit.
+s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
 {
     if (self->desc05()->isImmuneToHit(self, req->kind)) {
         return 0;
@@ -760,33 +762,33 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
             Vu0::Set(dir, Vu0::DivX(Vu0::Q(dir), length));
         }
         if (HasLuckyCharm()) {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintPushSpeedWithSpare)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterPushSpeedWithCharm)));
         } else {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintPushSpeed)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterPushSpeed)));
         }
         self->desc02()->setVelocity(self, &push);
         // The part: pushed along and down, in its parent's frame, and spun about the horizontal
         // axis across the heading.
-        Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintBodyPushSpeed)));
-        push.z = g_tintBodyPushLift;
+        Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodyPushSpeed)));
+        push.z = g_hoverBlasterBodyPushLift;
         TransformDirectionBetweenFrames(0, (PlacedObject*)self->primaryPart->parent, &push, &push);
         self->primaryPart->desc02()->setVelocity(self->primaryPart, &push);
         Vu0::Set(dir, Vu0::FromFloats(-dir.y, dir.x, 0.0f));
-        Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintBodySpinSpeed)));
+        Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodySpinSpeed)));
         TransformDirectionBetweenFrames(0, (PlacedObject*)self->primaryPart->parent, &spin, &spin);
         self->primaryPart->desc02()->setSpin(self->primaryPart, &spin);
     }
     HitRequestOrNotice msg;
     if (HasLuckyCharm() || g_player == 0) {
-        SetTintBlendColliderState(self, TINT_BLEND_STATE_HIT);
+        SetHoverBlasterState(self, HOVER_BLASTER_STATE_HIT);
     } else {
         g_player->desc->addToParent(g_player);
         g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
-        SetTintBlendColliderState(self, TINT_BLEND_STATE_THROWN);
+        SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
-        msg.request.onHit = (void (*)(void*, void*))ContinueTintBlendColliderRequest;
+        msg.request.onHit = (void (*)(void*, void*))ThrowPlayerFromHoverBlaster;
         g_player->desc05()->applyHit(g_player, &msg.request);
         self->partMode = 3;
     }
@@ -798,20 +800,20 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 
 // Gathers its contacts: those of its parts with a part mode go to heldContacts (the update turns
 // them into hits), then the turning collider's.
-void CollectTintBlendColliderContacts(TintBlendCollider* self)
+void CollectHoverBlasterContacts(HoverBlaster* self)
 {
     ExtractContactsByPartMode(self, &self->heldContacts);
     CollectTurningColliderContacts(self);
 }
 
 // Slot 60: a contact's friction. On ground it stands on (slot 86), a curve of the time since the
-// hit clamped to the unit range, times g_tintGripScale (1.5); otherwise 0. The bounce is cleared.
-void ComputeTintBlendColliderContactValue(TintBlendCollider* self, BodyContact* contact, s32 end)
+// hit clamped to the unit range, times g_hoverBlasterGripScale (1.5); otherwise 0. The bounce is cleared.
+void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end)
 {
     if (self->desc06()->isGroundContact(self, contact, end)) {
         f32 sinceHit = g_gameTime - self->tintStartTime;
-        f32 grip = g_unitRange.Limit(g_tintGripCurve[0] + sinceHit * (g_tintGripCurve[1] + sinceHit * g_tintGripCurve[2]));
-        f32 gripScale = g_tintGripScale[0];
+        f32 grip = g_unitRange.Limit(g_hoverBlasterGripCurve[0] + sinceHit * (g_hoverBlasterGripCurve[1] + sinceHit * g_hoverBlasterGripCurve[2]));
+        f32 gripScale = g_hoverBlasterGripScale[0];
         contact->bounce = 0.0f;
         contact->friction = grip * gripScale;
     } else {
@@ -820,10 +822,10 @@ void ComputeTintBlendColliderContactValue(TintBlendCollider* self, BodyContact* 
     }
 }
 
-// Slot 13: the walker player's markers arm (TINT_MARKER_ARM_PRESS) and disarm the press that lets
-// the second stick end the hit state (ControlTintBlendCollider); on the walker's arrival its keys
+// Slot 13: the walker player's markers arm (HOVER_BLASTER_MARKER_ARM_PRESS) and disarm the press that lets
+// the second stick end the hit state (ControlHoverBlaster); on the walker's arrival its keys
 // are read and not used. Then the switched collider's handling.
-void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, MessageBody* rec)
+void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, MessageBody* rec)
 {
     s32 keys[2];
 
@@ -839,8 +841,8 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
         s32 source = rec->sourceId;
         if (walker != 0 && source == (s32)walker->player) {
             s32 marker = rec->code;
-            if (marker != TINT_MARKER_ARM_PRESS) {
-                if (marker == TINT_MARKER_DISARM_PRESS) {
+            if (marker != HOVER_BLASTER_MARKER_ARM_PRESS) {
+                if (marker == HOVER_BLASTER_MARKER_DISARM_PRESS) {
                     self->pressArmed = 0;
                 }
             } else {
@@ -852,7 +854,7 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
 }
 
 // Slot 77: hit (1) while it is tinted, else not (0).
-s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self)
+s32 GetHoverBlasterHitPhase(HoverBlaster* self)
 {
     return self->tinted != 0;
 }
@@ -861,42 +863,42 @@ s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self)
 // clears its part mode); parked and steered walk the walker to their keys, the hit states jump it
 // to theirs with the fade held (thrown also sets part mode 3); every state but steered stops,
 // faces along its heading and stops reaching for pickups.
-void SetTintBlendColliderState(TintBlendCollider* self, s32 state)
+void SetHoverBlasterState(HoverBlaster* self, s32 state)
 {
     s32 old = self->state;
     if (state != old) {
         switch (old) {
-        case TINT_BLEND_STATE_HIT:
+        case HOVER_BLASTER_STATE_HIT:
             self->tintFadeTime = g_gameClock.time;
             break;
-        case TINT_BLEND_STATE_THROWN:
+        case HOVER_BLASTER_STATE_THROWN:
             self->partMode = 0;
             self->tintFadeTime = g_gameClock.time;
             break;
         }
         switch (state) {
-        case TINT_BLEND_STATE_PARKED:
-            SetStateWalkerTarget(self->walker, TINT_WALKER_KEY_PARK);
+        case HOVER_BLASTER_STATE_PARKED:
+            SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_PARK);
             break;
-        case TINT_BLEND_STATE_STEERED:
-            SetStateWalkerTarget(self->walker, TINT_WALKER_KEY_STAND);
+        case HOVER_BLASTER_STATE_STEERED:
+            SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
             break;
-        case TINT_BLEND_STATE_HIT:
-            TeleportStateWalker(self->walker, TINT_WALKER_KEY_HIT);
-            self->tintFadeTime = TINT_FADE_TIME_HELD;
+        case HOVER_BLASTER_STATE_HIT:
+            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_HIT);
+            self->tintFadeTime = HOVER_BLASTER_FADE_TIME_HELD;
             break;
-        case TINT_BLEND_STATE_THROWN:
-            TeleportStateWalker(self->walker, TINT_WALKER_KEY_THROWN);
+        case HOVER_BLASTER_STATE_THROWN:
+            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_THROWN);
             self->partMode = state;
-            self->tintFadeTime = TINT_FADE_TIME_HELD;
+            self->tintFadeTime = HOVER_BLASTER_FADE_TIME_HELD;
             break;
         }
         // Only the steered state can be hit and reached: it alone keeps its heading velocity and
         // its pickup reach.
         switch (state) {
-        case TINT_BLEND_STATE_PARKED:
-        case TINT_BLEND_STATE_HIT:
-        case TINT_BLEND_STATE_THROWN:
+        case HOVER_BLASTER_STATE_PARKED:
+        case HOVER_BLASTER_STATE_HIT:
+        case HOVER_BLASTER_STATE_THROWN:
             self->headingVelocity = g_zeroVector;
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
             self->data.pickupReachActive = 0;

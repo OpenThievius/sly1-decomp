@@ -3869,11 +3869,11 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;
     p->type = ARG_OBJECT | 0x93; p->flags = PROP_GET_FIELD; p->getter = 3600; p++;
     p->type = ARG_OBJECT | 0x73; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3604; p->putter = 3604; p->offset = 3604; p++;
-    // Muggshot's boss phases, tint blend colliders, turrets, vault reactions and
+    // Muggshot's boss phases, hover blasters, turrets, vault reactions and
     // the chicken hunt.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AdvanceScriptMuggshotBossPhase; p->putter = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetMuggshotBossLevelFactor; p++;
-    p->type = ARG_WORD | 0x4F; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1824; p->putter = (sptr)SetTintBlendColliderState; p++;
+    p->type = ARG_WORD | 0x4F; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1824; p->putter = (sptr)SetHoverBlasterState; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1852; p->putter = 1852; p->offset = 1852; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 88; p->putter = 88; p->offset = 88; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 92; p->putter = 92; p->offset = 92; p++;

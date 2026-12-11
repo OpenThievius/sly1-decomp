@@ -24,7 +24,7 @@ enum ClassId {
     CLASS_CHICKEN_AGENT = 0x11,                     // g_chickenAgentClass
     CLASS_BOMB_ROOSTER_AGENT = 0x12,                // g_bombRoosterAgentClass
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
-    CLASS_TINT_BLEND_COLLIDER = 0x14,               // g_tintBlendColliderClass
+    CLASS_HOVER_BLASTER = 0x14,                     // g_hoverBlasterClass: the hover blaster [inference] (HoverBlaster, switched_collider.h)
     CLASS_SUBMARINE = 0x15,                         // g_submarineClass: the submarine of Treasure in the Depths [inference] (Submarine, switched_collider.h)
     CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass

@@ -130,7 +130,7 @@ struct SwitchedColliderData {
             s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or a mode walker is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7); an arriving charm flies along the frame of the second (MovePickup) [inference]
-            f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for a tint-blend collider)
+            f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
             PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
             PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_seekingAgentStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
             Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
@@ -307,7 +307,7 @@ struct TurningCollider : SwitchedCollider {
     f32 stickLevel;         // 0x634: the stick's push level
     f32 heading;            // 0x638: the facing angle about z
     f32 headingWeight;      // 0x63C: how much the heading steers its contacts, 0 to 1
-    Vec4 headingVelocity;   // 0x640: class 0x14 sets it from g_zeroVector (SetTintBlendColliderState)
+    Vec4 headingVelocity;   // 0x640: class 0x14 sets it from g_zeroVector (SetHoverBlasterState)
     f32 cameraHeight;       // 0x650: the camera's height for the player (CapturePlayerPose)
     u8 pad654[0x660 - 0x654];
     Mat3 headingMatrix;    // 0x660: the identity at set-up (slot 16); slot 84 hands it on
@@ -986,11 +986,18 @@ struct MzRubyBoss : Agent {
     RingAnchor* ringAnchors; // 0xC9C: the burn ring's anchors (a copy of g_mzRubyBossRingAnchors)
 };
 
-// Class 0x14 (tint_blend_collider.cpp): a turning collider Sly steers from inside, whose color
-// blends to red while it is hit. state: TintBlendState (tint_blend_collider.cpp).
-struct TintBlendCollider : TurningCollider {
-    s32 state;              // 0x720: the state SetTintBlendColliderState sets (TINT_BLEND_STATE_*)
-    f32 stateTime;          // 0x724: the clock when it last changed (SetTintBlendColliderState)
+// Class 0x14 (tint_blend_collider.cpp), the hover blaster Sly drives in A Ghastly Voyage and
+// Rapid Fire Assault [inference: Sly rides inside it (playerFrameObject) and steers it with both
+// sticks, the left moving it (up to 800 units a second, headingVelocity) and the right turning
+// it to face the stick and, once it faces within 0.5 radians, sending its walker to
+// HOVER_BLASTER_KEY_AIMED (whose clip fires [inference]), the job's controls; the submarine
+// (0x15) and the hacking avatar (0x1D) are the game's other twin-stick vehicles]. A turning
+// collider whose color blends to red while it is hit: with a Lucky Charm it only flashes, without
+// one Sly is thrown out of it. Cross parks it when it is parkable. Formerly named
+// TintBlendCollider. state: HoverBlasterState (tint_blend_collider.cpp).
+struct HoverBlaster : TurningCollider {
+    s32 state;              // 0x720: the state SetHoverBlasterState sets (HOVER_BLASTER_STATE_*)
+    f32 stateTime;          // 0x724: the clock when it last changed (SetHoverBlasterState)
     s32 tinted;             // 0x728: set while its color is blended
     f32 tintStartTime;      // 0x72C: the clock when it was last hit
     f32 tintFadeTime;       // 0x730: the clock when the hit state ended (FLT_MAX while in it)
@@ -1000,13 +1007,13 @@ struct TintBlendCollider : TurningCollider {
     BodyContact* heldContacts; // 0x740: the contacts with parts of a part mode (ExtractContactsByPartMode)
     PlacedObject* playerFrameObject; // 0x744: link 0x34E; the object whose frame the player takes
     PlacedObject* primaryPart; // 0x748: link 0x60; the part moved by springs
-    OwnerSnapshotAttachment* primaryPartAttachment; // 0x74C: its matrix attachment (StartTintBlendCollider)
+    OwnerSnapshotAttachment* primaryPartAttachment; // 0x74C: its matrix attachment (StartHoverBlaster)
     PlacedObject* secondaryPart; // 0x750: link 0x50
     OwnerSnapshotAttachment* secondaryPartAttachment; // 0x754
     StateGraph* walkerGraph; // 0x758
     StateWalker* walker;    // 0x75C: a handle (SetStateWalkerTarget, TeleportStateWalker take it)
 };
-typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
+typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
 // Class 0x15 (pair_controller.cpp), the submarine Sly drives in Treasure in the Depths
 // [inference: the chest hunt manager watches it, and the job is the game's twin-stick submarine
@@ -1442,7 +1449,7 @@ typedef char check_WorldListedAgent[sizeof(WorldListedAgent) == 0xC20 ? 1 : -1];
 typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];
 typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];
-typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
+typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 typedef char check_Turret[sizeof(Turret) == 0x660 ? 1 : -1];
 typedef char check_Vault[sizeof(Vault) == 0x800 ? 1 : -1];

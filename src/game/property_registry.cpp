@@ -897,7 +897,7 @@ extern const PropertyEntry g_mzRubyBossProperties[207] = {
     PROP(0x481, 1151), PROP(0x482, 1152), PROP(0x483, 1153), PROP(0x484, 1155),
     PROP(0x485, 1156), PROP(0x486, 1157), PROP(0x487, 1158),
 };
-extern const PropertyEntry g_tintBlendColliderProperties[158] = {
+extern const PropertyEntry g_hoverBlasterProperties[158] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4878,7 +4878,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_raleighBossProperties },
     { 203, g_muggshotBossProperties }, { 201, g_pandaKingBossProperties }, { 201, g_seekingAgentProperties }, { 198, g_piranhaAgentProperties },
     { 198, g_worldListedAgentProperties }, { 199, g_chickenAgentProperties }, { 198, g_bombRoosterAgentProperties }, { 207, g_mzRubyBossProperties },
-    { 158, g_tintBlendColliderProperties }, { 154, g_submarineProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
+    { 158, g_hoverBlasterProperties }, { 154, g_submarineProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_jetpackProperties },
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
