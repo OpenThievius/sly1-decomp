@@ -4412,7 +4412,7 @@ func_00209238	func_0020A578	match
 func_00209260	func_0020A5A0	match	
 func_002093C0	func_0020A700	match	
 func_002093F0	func_0020A8B8	match	rodata
-func_002095B0	func_0020AA78	match	version-specific
+func_002095B0	func_0020AA78	match	
 func_002096E8	func_0020ABB0	match	
 func_00209720	func_0020ABE8	match	
 func_002097E0	func_0020ACA8	match	
@@ -4423,9 +4423,9 @@ func_00209B38	func_0020B000	match
 func_00209B80	func_0020B048	match	
 func_00209C60	func_0020B128	match	
 func_00209CB8	func_0020B180	match	
-func_00209E48	func_0020B310	match	version-specific
+func_00209E48	func_0020B310	match	
 func_00209FA8	func_0020B470	match	
-func_0020A078	func_0020B540	match	version-specific
+func_0020A078	func_0020B540	match	
 func_0020A190	func_0020B658	match	
 func_0020A220	func_0020B6E8	match	
 func_0020A518	func_0020B9E0	match	
