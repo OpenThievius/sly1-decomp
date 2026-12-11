@@ -48,7 +48,7 @@
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
 #include "functions/world_contacts.h"
-#include "functions/world_listed_object.h"
+#include "functions/particle_system.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/object_list.h"

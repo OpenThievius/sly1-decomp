@@ -21,7 +21,7 @@
 ; Particles
 ; =============================================================================================
 ;
-; A record's layout, from TOP (world_listed_object.cpp):
+; A record's layout, from TOP (particle_system.cpp):
 ;   +0          x: first point, y: end of the points (both from TOP), z: the point count
 ;   +1..+4      four curves of the age, (k0, k1, k2) each: k0 + k1 age + k2 age^2. They give the
 ;               opacity (clamped to 0..1), the size, the texture frame added to the point's

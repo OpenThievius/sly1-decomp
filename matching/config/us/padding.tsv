@@ -4,7 +4,7 @@ address	size	align	before
 00249424	4	8	src/game/iop_commands.cpp .rodata
 002499E4	12	16	src/game/placed_object.cpp .rodata
 00249C94	12	16	src/game/binocucom.cpp .rodata
-00249D63	1	4	src/game/world_listed_object.cpp .rodata
+00249D63	1	4	src/game/particle_system.cpp .rodata
 00249D7C	4	8	src/game/ring_buffer.cpp .rodata
 00249E14	4	8	src/game/disc_access.cpp .rodata
 00249E94	12	16	src/game/camera_controller.cpp .rodata

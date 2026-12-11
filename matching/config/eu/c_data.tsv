@@ -11,7 +11,7 @@ D_0024C0F0	0024C0F0	372	.rodata	src/game/pose_source.cpp
 D_0024C270	0024C270	672	.rodata	src/game/placed_object.cpp
 D_0024C510	0024C510	4	.rodata	src/game/curve_segment.cpp
 D_0024C520	0024C520	115	.rodata	src/game/binocucom.cpp
-D_0024C594	0024C594	16	.rodata	src/game/world_listed_object.cpp
+D_0024C594	0024C594	16	.rodata	src/game/particle_system.cpp
 D_0024C5A4	0024C5A4	8	.rodata	src/game/child_group_object.cpp
 D_0024C5B0	0024C5B0	48	.rodata	src/game/ring_buffer.cpp
 D_0024C5E0	0024C5E0	100	.rodata	src/game/zone_collider.cpp
@@ -154,7 +154,7 @@ D_0025D640	0025D640	19232	.data	src/game/iop_commands.cpp
 D_00262160	00262160	16	.data	src/game/pose_source.cpp
 D_00262170	00262170	544	.data	src/game/placed_object.cpp
 D_00262390	00262390	644	.data	src/game/binocucom.cpp
-D_00262614	00262614	8	.data	src/game/world_listed_object.cpp
+D_00262614	00262614	8	.data	src/game/particle_system.cpp
 D_00262620	00262620	112	.data	src/game/child_group_object.cpp
 D_00262690	00262690	96	.data	src/game/zone_collider.cpp
 D_002626F0	002626F0	32	.data	src/game/disc_access.cpp

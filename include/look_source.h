@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The spawn record an effect spawner shares with its copies (+0x2D0, EffectSpawnerRecord), as the
-// code that reads the look and motion of its particles (world_listed_object.cpp's
+// code that reads the look and motion of its particles (particle_system.cpp's
 // ApplySpawnRecordLook, effect_spawner.cpp's FillVelocityStep) sees it. Written for this
 // project from what retail's code does.
 //

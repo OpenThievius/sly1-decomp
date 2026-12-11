@@ -26,7 +26,7 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/math_helpers.h"
-#include "functions/world_listed_object.h"
+#include "functions/particle_system.h"
 #include "functions/game_progress.h"
 #include "script_value.h"
 #include "switched_collider.h"

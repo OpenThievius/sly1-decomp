@@ -107,8 +107,8 @@ batch, relative to TOP:
 | 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RefreshConeVolumeShape), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
 | 0x24.. | the packet builders | the vertex arrays, interleaved with STCYCL: three quadwords a vertex unlit (UV, color, position; position w is the integer base plus 32768 for a strip restart, else 28672), four lit (normal or UV, color, second color, position); then the bones, weights, deltas and extra streams; then the frames: each a vertex GIF tag (NLOOP = the vertex count, EOP) and a state packet (a GIF tag of A+D writes and its data) |
 
-The particle programs use their own layout in the same buffers (world_listed_object.cpp,
-`ListedVuAddress`): layout at TOP+0, four curves at 1..4, view at 5, draw parameters at 6, the
+The particle programs use their own layout in the same buffers (particle_system.cpp,
+`ParticleVuAddress`): layout at TOP+0, four curves at 1..4, view at 5, draw parameters at 6, the
 frame matrix at 7..0xA, fade at 0xB, texture register writes from 0xF, colors ending at 0x30, a GS
 state packet at 0x30, points from 0x34 in ten-quadword slots.
 

@@ -97,7 +97,7 @@
 #include "functions/world.h"
 #include "functions/muggshot_boss.h"
 #include "functions/clockwerk_boss.h"
-#include "functions/world_listed_object.h"
+#include "functions/particle_system.h"
 #include "functions/zone_collider.h"
 
 // g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation

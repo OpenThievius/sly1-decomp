@@ -7,7 +7,7 @@
 # library's C files with its Linux build 2.9-ee-991111-01 (docs/TOOLCHAIN.md).
 compiler	2.95.3
 default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/game/world_listed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/particle_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/path_follower_helpers.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30

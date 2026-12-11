@@ -68,7 +68,7 @@
 #include "functions/state_walker.h"
 #include "functions/system_calls.h"
 #include "functions/texture_upload.h"
-#include "functions/world_listed_object.h"
+#include "functions/particle_system.h"
 #include "functions/collider_span.h"
 #include "functions/text_format.h"
 #include "functions/world.h"

@@ -10,12 +10,12 @@
 
 #include "placed_object.h"
 
-struct VecPair;         // world_listed_object.cpp
+struct VecPair;         // particle_system.cpp
 struct ParticleSystem; // particle_system.h
 
 struct ParticleChunk {
     Vec4 points[2][0x84];   // 0x0000: two banks of three arrays of 0x2C (positions, velocities, looks;
-                            // world_listed_object.cpp's PARTICLE_CHUNK_*); bank picks the one in use
+                            // particle_system.cpp's PARTICLE_CHUNK_*); bank picks the one in use
     s32 bank;               // 0x1080
     s32 count;              // 0x1084: the particles in use
     VecPair* secondEnds;    // 0x1088: a curved system's second ends, one pair per particle (pool World+0x1B4C)

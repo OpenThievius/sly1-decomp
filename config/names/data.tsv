@@ -447,7 +447,7 @@ D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): 
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven key record ids (7 to 13), which it opens through GetLoadedKeyRecord
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
-D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, world_listed_object and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
+D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, particle_system and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetKeyedDataSize measures
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameMovieKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening
 D_002484B0	g_movieKeys	16 key records of 32 bytes; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32
@@ -900,7 +900,7 @@ D_002622CC	g_frameCount	starts at 1 and RunMainLoop adds one after every frame; 
 D_002622D0	g_buildLightCaptures	where the frame being built writes its next light capture record: BeginRenderFrame points it at the frame's records, DrawModelPart adds one (VU1 addresses of a strip's lit colors and the strip's cache) when it recollects the strip's lights, SubmitRenderFrame clears it
 D_002622D4	g_drawLightCaptures	the light capture record CaptureStaticLighting reads at the next VIF1 interrupt: ActivateRenderFrame sets it to the drawn frame's records, each interrupt moves it on by a record
 D_002622D8	g_buildFrame	points at the RenderFrame func_0015E9F0 took for the frame being built; func_0015CAB8 tests and sets bits of its flags, func_0015EC68 hands it over and clears the pointer
-D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a removed listed world object is appended to (world_listed_object.cpp); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
+D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a released particle system is appended to (particle_system.cpp, UnregisterParticleSystem); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
 D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachParticleChunk appends detached particle chunks to; SubmitRenderFrame hands it to the frame's l2C and clears it
 D_00262300	g_deferredReleaseListC	global list (link offset 0xB8) copied into the frame's l38 on submit; func_00128000 appends the object it unlinks from the world here
 D_0026230C	g_lastDmaRefStart	the start address AddDmaRefTagIfChanged last referenced: it adds a new DMA ref tag only when the start differs

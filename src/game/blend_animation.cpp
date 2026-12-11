@@ -3,7 +3,7 @@
 // LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the duration, weight and range helpers
 // it uses, and SetBlendRotationsComposed. Its edges follow the change of role: the world's contact
 // pairs end before it (world_contacts.cpp) and the alpha state packets and particle systems
-// begin after it (world_listed_object.cpp).
+// begin after it (particle_system.cpp).
 #include "common.h"
 #include "asm_func.h"
 #include "list_iter.h"

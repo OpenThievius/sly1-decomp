@@ -141,7 +141,7 @@ typedef char check_Mat4A[sizeof(Mat4A) == 0x40 && __alignof__(Mat4A) == 16 ? 1 :
 typedef char check_PaddedMat4A[sizeof(PaddedMat4A) == 0x70 ? 1 : -1];
 
 // The 4x4 identity, in .rodata (global_tables.cpp defines it): effect_spawner, range_record,
-// world_listed_object and point_graph copy its matrix as a starting transform.
+// particle_system and point_graph copy its matrix as a starting transform.
 extern const PaddedMat4A g_identityMatrix4;
 
 // Sixteen zero bytes (math_helpers.cpp defines it): the fallback GetAimYawCurve and GetAimPitchCurve

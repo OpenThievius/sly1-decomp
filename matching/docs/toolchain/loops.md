@@ -1214,7 +1214,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   N = 28), func_001D7778 (up to 16 to 19) and func_001D9AC8 (up to 24 or 25) around
   func_001D9488 (30 or 31 only), all four methods of the path follower's family;
   src/game/placed_object.cpp has func_00127B20 (up to 20 or 21) and func_0012CD78 (up to 24 or
-  25) before func_00130C58, which is its last function. src/game/world_listed_object.cpp has
+  25) before func_00130C58, which is its last function. src/game/particle_system.cpp has
   no function that changes for any N from 15 to 31, so its row in config/cflags.tsv now reads
   vf30 and func_0013AD80 is matched there; nothing else in the build moves.
 - **What can make the threshold differ, read from regclass.c.** `n_non_fixed_regs` is counted
@@ -1254,7 +1254,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_0012CD78 | placed_object.cpp | 9-25 |
 | func_00130C58* | placed_object.cpp | none; 6 lines off at 29-31 (49 at 26-28, 179 at 15-25) |
 | func_00138C00 | world_contacts.cpp | 8-29 |
-| func_0013AD80* | world_listed_object.cpp | 23-30 (matched there, row at vf30) |
+| func_0013AD80* | particle_system.cpp | 23-30 (matched there, row at vf30) |
 | func_0013BF68 | child_group_object.cpp | **15**-17 |
 | func_00140258 | zone_collider.cpp | 8-17 |
 | func_00142278 | collider_span.cpp | 8-19 |
@@ -1301,7 +1301,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 A lower edge of 8 or 9 is where the file stops compiling (VU0 helpers that need more vector
 registers than N leaves), not a threshold. Every range is one interval: no function matches
 at two N with a gap between. Of the other near misses, func_00134B48 (binocucom.cpp) is best at
-15-16 (11 lines; 140 or more above), func_0013A618 (world_listed_object.cpp) is 30 lines off at
+15-16 (11 lines; 140 or more above), func_0013A618 (particle_system.cpp) is 30 lines off at
 15, 20 at 26-28 and 159 at 29-30, func_0013A940 (same file) 205 or 207 throughout, and the
 other 32 do not change.
 
@@ -1321,7 +1321,7 @@ other 32 do not change.
   allocatable.
 - **One cut in address order is not enough: three are needed, and they fall inside two
   files.** Taking the proved file edges (layout/us/files.tsv) as free cuts, every file but two
-  has a common N: world_listed_object.cpp (23-30, with func_0013AD80's plain form) and every
+  has a common N: particle_system.cpp (23-30, with func_0013AD80's plain form) and every
   other file at 15. placed_object.cpp needs one cut between func_0012CD78 (at most 25) and
   func_00130C58 (29 or more); path_follower.cpp needs two, one between func_001D7778 (at most
   19) and func_001D9488 (30-31) and one between func_001D9488 and func_001D9AC8 (at most 24).
@@ -1386,7 +1386,7 @@ other 32 do not change.
   - func_0017D5D8 (player_state2.cpp): ce5e76ad goes from 304 lines to 270 at 20-22. Weak.
   The other 27 (and func_00177990, which has no history) show nothing. This does not show
   they were shaped to fit: a form plainer than the matched one that is EXACT elsewhere would.
-- **Where this leaves the vf30 row.** world_listed_object.cpp holds no matched function that
+- **Where this leaves the vf30 row.** particle_system.cpp holds no matched function that
   depends on N, and func_0013AD80's plain form needs 23-30, so the row costs nothing that is
   matched; its two other near misses do not support it (func_0013A618 is worse at 29-30 than
   at 15, func_0013A940 the same). placed_object.cpp could take a vf30 unit for func_00130C58
@@ -1401,7 +1401,7 @@ other 32 do not change.
 The maintainer decided on 2026-11-12 to split the files the map above shows needing two values
 of N, on the threshold evidence alone: no boundary signal of matching/docs/AGENT_WORKFLOW.md ("Finding and
 proving a file") shows these edges, and none excludes them. The new units build at
-`-mvu0-use-vf0-vf30`, as world_listed_object.cpp; every other unit keeps the default. Each was
+`-mvu0-use-vf0-vf30`, as particle_system.cpp; every other unit keeps the default. Each was
 built whole and the full builds print `MATCH` on US and PAL.
 
 - **path_follower.cpp in three.** path_follower.cpp (0x1D62E0 to 0x1D8E40, vf15),
