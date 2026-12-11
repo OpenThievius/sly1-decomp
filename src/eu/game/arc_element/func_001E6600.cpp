@@ -3,23 +3,23 @@
 // PAL's object has its position at 0x52C, its 69 points at 0x590 and its edges at 0x116C; the
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
 
-// Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
+// Writes the arc's points (DrawArc): a quad from the arc's edge to each shown point,
 // its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
-void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
+void WriteArcPointVertices(PalPortraitArc* self, PacketWriter* buf)
 {
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
-    f32 centerX = self->x + self->edgeFrom;
+    f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + PAL_ARC_RADIUS;
-    f32 edgeX = self->x + self->edgeTo;
+    f32 edgeX = self->x + self->edgeOffsetX;
     // A blended strip quad from the edge to each point: its color, then four corners
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
-        SparklePoint* point = &self->pts[i];
+        PortraitArcPoint* point = &self->pts[i];
         f32 pointX = centerX + point->x * PAL_ARC_RADIUS;
         f32 nextX = centerX + point->nextX * PAL_ARC_RADIUS;
         f32 pointY = centerY + point->y * PAL_ARC_RADIUS;
@@ -50,7 +50,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
-        SparklePoint* point = &self->pts[i];
+        PortraitArcPoint* point = &self->pts[i];
         s32 sparkles = (s32)(point->level * 3.999f) + 2;
         if (sparkles != 0) {
             // Each over the box between the edge, the point and its next one

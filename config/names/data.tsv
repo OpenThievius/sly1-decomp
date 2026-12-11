@@ -162,7 +162,7 @@ D_0021A1A0	g_groupMembersClass	class descriptor of GroupMembers (class_descripto
 D_0021A220	g_recordMemberClass	class descriptor of RecordMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RecordMember methods and its parent chain is read from the descriptor)
 D_0021A2A0	g_holdingMemberClass	class descriptor of HoldingMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoldingMember methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
-D_0021A3F0	g_arcElementMethods	screen-element table (InitArcPoints, CreateArcSprite, UpdateArc, DrawArc, QueueArcDraw), used by two elements
+D_0021A3F0	g_arcElementMethods	screen-element table (InitArcPoints, CreateArcLight, UpdateArc, DrawArc, QueueArcDraw), used by two elements
 D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) object_pool.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
@@ -720,8 +720,8 @@ D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEd
 D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
 D_002610C0	g_binocucomReticleParabola	the parabola (-8, -40, 40) InitNotchedEdge gets for g_binocucomReticleEdge: the reticle's brackets, scaled with the zoom
 D_002610D0	g_binocucomMaskColor	black (alpha 0x80; 0x60 in the packet) the darkened bands above and below the Binocucom's eyepieces are drawn in (SetupBinocucomScreen)
-D_002610D8	g_binocucomBlue	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the color WriteArcTickVertices blends the portrait windows' ticks from toward g_binocucomDarkBlue
-D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the color WriteArcTickVertices blends toward as the fade weight goes to 1
+D_002610D8	g_binocucomBlue	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the color the portrait arcs' ticks fade to while their speaker talks (WriteArcTickVertices, ARC_FADE_SPEAKING)
+D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the color the portrait arcs' ticks fade to while another speaker talks (WriteArcTickVertices, ARC_FADE_DIMMED)
 D_002610E8	g_binocucomReticleOrange	orange, the light end of the reticle's palette 2 (DrawBinocucomReticle), set when the sight aims at an object of kind 0xE or 7
 D_002610F0	g_binocucomReticleDarkRed	dark red, the dark end of the reticle's palette 2
 D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle's palette 1 (an object of kind 8, or one the collider is linked to)
@@ -1425,19 +1425,19 @@ D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, Sc
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdateArc reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); the object gatherer tests it
-D_00270458	g_displayMode	first word of a 0x9C-byte zeroed object; ArcElement SetArcMode/WriteArcOutlineVertices/ApplyArcTarget size the arc 640x360 when it is 4 (160x125.4 otherwise); menus and ColorFade refuse to run for 1, 2 or 4
-D_002704F4	g_cameraLookAtObject	the object the target camera looks at in its look-at mode (mode 3: yaw and eye from the direction to its worldPos) and the speaker it frames in the close-up mode (mode 4) before the arc's special object; read only by UpdateTargetCameraController
-D_002704F8	g_cameraLookAtZoomFraction	the zoom fraction the target camera eases toward in its look-at mode (mode 3, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
-D_00270518	g_cameraZoomOutLocked	a word UpdateTargetCameraController tests: at 1 the target camera does not ease its zoom fraction down (zoom out), only up; nothing writes it, so it stays 0
+D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of D_002701F8, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetArcMode, WriteArcOutlineVertices, ApplyArcTarget), AreMenusAndFadeClear refuses states 1, 2 and 4, IsArcDrawAllowed states 1 and 4, UpdateColorFade pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
+D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the one its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames the speaker by, before the arc's special object; read only by UpdateTargetCameraController
+D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
+D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of D_002701F8, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	pointer to the step sequence object that currently owns the sequence text: pooled_object tests it against self and reads it in state 1, object_gatherer reads whether it is zero before moving on, warp_menu pops its element when its +0x2D0 is not 2
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (object_pool.cpp)
 D_002708C0	g_modeWalkerScreenPoint	the screen point the mode walker unprojects to place its look target
 D_002708E0	g_leftArcElement	arc screen element: SetArcTarget/SetArcSpecialObject/SetArcFade set it for caption speaker slot 1 (left arc, stored in p2F0), the Binocucom screen and camera controller read its target, blend and fade
 D_00270B30	g_leftArcMode	a label at g_leftArcElement's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both arcs to be hidden (0)
-D_00270B54	g_leftArcHeldObject	a label at g_leftArcElement's current (+0x274, HeldItemSparkle::current, the object it holds); the gauge bar is covered while an arc holds one in display mode 3
-D_00271558	g_rightArcElement	the same for slot 2 (right arc, stored in p2F4)
+D_00270B54	g_leftArcSpeaker	a label at g_leftArcElement's current (+0x274, PortraitArc::current, the speaker the arc shows); the gauge bar is covered while an arc shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
+D_00271558	g_rightArcElement	the right speaker's portrait arc (PortraitArc, SCREEN_ELEMENT_RIGHT_ARC), the same for StepSequence::rightSpeaker
 D_002717A8	g_rightArcMode	a label at g_rightArcElement's mode (+0x250); UpdateStepSequence waits for both arcs to be hidden (0)
-D_002717CC	g_rightArcHeldObject	a label at g_rightArcElement's current (+0x274, HeldItemSparkle::current); see g_leftArcHeldObject
+D_002717CC	g_rightArcSpeaker	a label at g_rightArcElement's current (+0x274, PortraitArc::current); see g_leftArcSpeaker
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
 D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the cycling glyph and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the cycling glyph, shown (mode 2) while the letterbox is too, keeps its flag for its first 2 seconds
@@ -1765,8 +1765,8 @@ D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the
 D_00275618	g_pathFollowerGripMinSpeed	800.0: ComputePathFollowerContactValue (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
 D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
 D_00275630	g_coneVolumeMask	CreateConeVolumes tests bits 1, 2, 4 and 8 of it and creates one ConeVolume (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
-D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the color CreateConeVolumes and CreateArcSprite give each cone volume with SetConeVolumeColor
-D_00275650	g_coneVolumeFirstAngle	0.0: the first angle both CreateConeVolumes and CreateArcSprite give the cone volume (SetConeVolumeFirstAngle)
+D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the color CreateConeVolumes and CreateArcLight give each cone volume with SetConeVolumeColor
+D_00275650	g_coneVolumeFirstAngle	0.0: the first angle both CreateConeVolumes and CreateArcLight give the cone volume (SetConeVolumeFirstAngle)
 D_00275654	g_coneVolumeSecondLevel	255.0: the level of the second band both give the cone volume (SetConeVolumeSecondLevel)
 D_00275658	g_coneVolumeSecondAngle	240.0: the angle of the second band both give the cone volume (SetConeVolumeSecondAngle)
 D_0027565C	g_coneVolumeThirdLevel	0.0: the level of the third band both give the cone volume (SetConeVolumeThirdLevel)
@@ -1841,7 +1841,7 @@ D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, giv
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again
 D_00275B28	g_turretLinks	the three ObjectLink records StartTurret resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
 D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in each channel) in some case; WriteArcPointVertices blends each point's color toward it by the point's level
-D_00275B58	g_arcSpriteRange	pair (500, 2500) CreateArcSprite gives the cone volume with SetConeVolumeRange
+D_00275B58	g_arcLightRange	pair (500, 2500) CreateArcLight gives the portrait arc's cone volume, the light of the speaker's model, with SetConeVolumeRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (warp_menu.cpp 675)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateColorFade and GetPlayerInteractFlags read it through this label

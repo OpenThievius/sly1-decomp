@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the sparkle holding the part's object keeps its sprite at +0x58C (US +0x27C: PAL's screen
+// PAL: the portrait arc showing the part's object keeps its light at +0x58C (US +0x27C: PAL's screen
 // elements are 0x310 bytes longer).
 void DrawModelPart(PartDrawRequest* self)
 {
@@ -32,10 +32,10 @@ void DrawModelPart(PartDrawRequest* self)
     lightCount = 0;
     // 2. The lighting mode and the lights.
     if (part->lit != 0) {
-        if (part->sparkle != 0) {
+        if (part->portraitArc != 0) {
             lightCount = 1;
             staticLightCount = 1;
-            lights[0] = ((PalHeldItemSparkle*)part->sparkle)->sprite;
+            lights[0] = ((PalPortraitArc*)part->portraitArc)->light;
             header.center = self->center;
             header.mode = 4;
             header.lightCount = 2;

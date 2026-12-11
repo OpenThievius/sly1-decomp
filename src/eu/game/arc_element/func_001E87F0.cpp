@@ -2,9 +2,9 @@
 #include "pal_screen_element.h"
 // PAL: the special object is at 0x588 (US 0x278).
 
-// Replaces the arc's special object (the one a cutscene caption places the held object by),
+// Replaces the arc's special object (the one a cutscene caption places the speaker by),
 // moving the arc's flag from the old one to the new one.
-void SetArcSpecialObject(PalHeldItemSparkle* self, void* special)
+void SetArcSpecialObject(PalPortraitArc* self, void* special)
 {
     PlacedObject* old = self->special;
     if (old != 0) {

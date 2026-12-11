@@ -2,10 +2,11 @@
 #include "pal_screen_element.h"
 // PAL's object has its fields at 0x528, 0x560 and 0x578, and the height is 126.30508 where US has 125.4.
 
-// Sets the arc's screen element mode. Coming out of hidden it takes its place and size: the whole
-// screen in a cutscene caption, otherwise 160 by 126.3 raised by 20. Shown outside a cutscene
+// Sets the arc's screen element mode. Coming out of hidden it takes its place and size: 640 by
+// 360 in a cutscene caption (between the letterbox bars [inference]), otherwise 160 by 126.3
+// raised by 20. Shown outside a cutscene
 // caption it starts gone (the phase reset first so the change takes).
-void SetArcMode(PalHeldItemSparkle* self, s32 mode)
+void SetArcMode(PalPortraitArc* self, s32 mode)
 {
     s32 oldMode = self->mode;
     SetScreenElementMode((ScreenElement*)self, mode);

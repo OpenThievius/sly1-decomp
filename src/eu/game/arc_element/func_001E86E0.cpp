@@ -4,10 +4,10 @@
 void SetScreenElementByteText(void* self, s32 v);
 
 // Sets the object the arc points at (a first target clears the Binocucom screen's text). In a
-// cutscene caption the arc takes hold of it at once: shown and full with a target, hidden and
-// gone without one (its special object let go too), fading in either way. Otherwise a growing or
-// full arc shrinks, and takes hold once gone (SetArcPhase).
-void SetArcTarget(PalHeldItemSparkle* self, void* target)
+// cutscene caption the arc shows it at once: shown and full with a target, hidden and
+// gone without one (its special object let go too), dimmed either way. Otherwise a growing or
+// full arc shrinks, and shows it once gone (SetArcPhase).
+void SetArcTarget(PalPortraitArc* self, void* target)
 {
     if (target == self->target) return;
     if (self->target == 0) {
@@ -19,11 +19,11 @@ void SetArcTarget(PalHeldItemSparkle* self, void* target)
         if (self->target != 0) {
             self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SHOWN);
             SetArcPhase(self, ARC_PHASE_FULL);
-            SetArcFade(self, ARC_FADE_IN);
+            SetArcFade(self, ARC_FADE_DIMMED);
         } else {
             self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_HIDDEN);
             SetArcPhase(self, ARC_PHASE_GONE);
-            SetArcFade(self, ARC_FADE_IN);
+            SetArcFade(self, ARC_FADE_DIMMED);
             SetArcSpecialObject(self, 0);
         }
     } else {

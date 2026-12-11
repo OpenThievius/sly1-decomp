@@ -18,7 +18,7 @@ func_0017AD50	PlaceJetpackAtAnchor	gets the two anchor buffers with func_001794E
 func_0017ADD0	InitClockwerkBoss	slot 0x10 of class 0x4A: runs InitCollider and sets the mode (+0x550) to -1
 func_0017AE00	StartClockwerkBoss	slot 0x50 of class 0x4A: runs StartPlacedObject, resolves its links (g_clockwerkBossLinks), makes its three sound handles with their volumes at 1, enters mode 0 (SetClockwerkBossMode) and starts its loop (SetClockwerkBossLookEnabled)
 func_0017AF38	UpdateClockwerkBoss	original assembly: slot 0x54 of class 0x4A
-func_0017B308	ShowClockwerkBossBar	slot 0xC8 of class 0x4A: in modes 0 and 1, while AreMenusAndFadeClear holds and D_00270458 allows, calls g_gaugeBarElement's slot 14, else its slot 15
+func_0017B308	ShowClockwerkBossBar	slot 0xC8 of class 0x4A: in modes 0 and 1, while AreMenusAndFadeClear holds and g_binocucomScreenState allows (not 3 while a portrait arc shows a speaker), calls g_gaugeBarElement's slot 14, else its slot 15
 func_0017B3A8	HandleClockwerkBossObjectEvent	slot 0xC4 of class 0x4A: on an event with flag 0x10 from its +0x608 object, lowers the gauge count (DecrementGaugeCount), plays its target's animation (PlayClockwerkBossHitAnimation) and sends script event 2
 func_0017B410	SetClockwerkBossMode	sets the mode (+0x550): modes 0 and 1 reset g_gaugeBarElement's blend and take the world's gauge object (func_001DDC38), modes 2 and 3 call the bar's slot 15 and give it up; starts the mode's animation (ReplaceAnimationPlayer) and stamps the game time
 func_0017B510	SetClockwerkBossLookEnabled	with a nonzero flag starts the animation of its handle at +0x600 (ReplaceAnimationPlayer, with +0x604), else stops it

@@ -56,15 +56,6 @@
 #include "playing_sound.h"
 #include "math_constants.h"
 
-// The modes of the target camera controller, the value on top of its stack (PeekStackValue).
-enum TargetCameraMode {
-    TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms
-    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view, Up by the Turrets option; the zoom keeps the kept object in view (a turret's camera mode at set-up)
-    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as mode 1
-    TARGET_CAMERA_MODE_LOOK_AT = 3,     // look at g_cameraLookAtObject, zoom to g_cameraLookAtZoomFraction
-    TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of a held item's arc speaker
-};
-
 // The two looping sound effects of the target camera (StartCameraSounds) and how they carry.
 #define CAMERA_SOUND_ZOOM 0x71          // heard while the zoom moves
 #define CAMERA_SOUND_SECOND 0x70
@@ -78,9 +69,9 @@ enum TargetCameraMode {
 // How close two zooms count as equal before the camera's zoom is snapped.
 #define CAMERA_ZOOM_EPSILON 0.0001f
 
-extern PlacedObject* g_cameraLookAtObject;
-extern f32 g_cameraLookAtZoomFraction;
-extern s32 g_cameraZoomOutLocked;
+extern PlacedObject* g_binocucomSubject;
+extern f32 g_binocucomTargetZoom;
+extern s32 g_binocucomReticlePalette;
 
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -367,7 +358,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             zoom = 0.0f;
         }
-        if ((g_cameraZoomOutLocked != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
+        // No easing out while the turret sight's reticle is yellow (RETICLE_PALETTE_YELLOW: it is on
+        // a guard or a linked object); easing in always may.
+        if ((g_binocucomReticlePalette != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
             RampProfile* profile;
             RampProfile scaled;
@@ -391,9 +384,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
-    // Mode 3: ease toward the fixed zoom fraction g_cameraLookAtZoomFraction.
+    // Mode 3: ease toward the fixed zoom fraction g_binocucomTargetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_cameraLookAtZoomFraction, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
+        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomTargetZoom, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -528,9 +521,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
-    // Mode 3: look at g_cameraLookAtObject from the far side of the target.
+    // Mode 3: look at g_binocucomSubject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        PlacedObject* obj = g_cameraLookAtObject;
+        PlacedObject* obj = g_binocucomSubject;
         if (obj != 0) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
@@ -545,16 +538,16 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         orbitFlag = 1;
         break;
     }
-    // Mode 4: a close-up of the speaker of a held item's arc, placed directly from the speaker's
-    // close-up settings.
+    // Mode 4: a close-up for the portrait arc whose speaker is talking (ARC_FADE_SPEAKING): of the
+    // look-at object, else of the arc's special object, placed from the speaker's close-up settings.
     case TARGET_CAMERA_MODE_CLOSE_UP: {
-        HeldItemSparkle* s;
+        PortraitArc* s;
         if (g_leftArcElement.fade == 1) {
             s = &g_leftArcElement;
         } else {
             s = (g_rightArcElement.fade == 1) ? &g_rightArcElement : 0;
         }
-        PlacedObject* obj = g_cameraLookAtObject;
+        PlacedObject* obj = g_binocucomSubject;
         if (obj == 0 && s != 0) {
             obj = s->special;
         }

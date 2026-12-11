@@ -6,7 +6,7 @@
 // and laid out into the Binocucom screen's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
 // word to clear (func_eu_001374E0); the reader is drawn (func_eu_0015E7E0), and the screen is PAL's
-// 512 lines high.
+// 468.6 units (256 lines a field) high.
 void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);

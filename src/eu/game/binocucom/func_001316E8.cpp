@@ -3,7 +3,7 @@
 // PAL: the object's small font and tick scroll sit 0x28C later (0x59C, 0x5A0); each compass point
 // is a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
 // (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear
-// (func_eu_001374E0) and the screen is PAL's 512 lines high.
+// (func_eu_001374E0) and the screen is PAL's 468.6 units (256 lines a field) high.
 f32 SumTextWidth(PalTextReader* reader);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);

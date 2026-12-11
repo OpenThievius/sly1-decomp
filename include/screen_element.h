@@ -349,50 +349,60 @@ struct CyclingGlyphElement : ScreenElement {
     s32 flag;                   // 0x260
 };
 
-// One of the 57 points on the outline of g_arcElementMethods's sparkle (a circle of 57 vertices, 1 / 57 apart
-// in y): its place, the next vertex's place, two colors and the brightness animation.
-struct SparklePoint {
-    f32 x;                      // 0x00: the vertex (InitArcPoints: sign * sqrt(1 - y * y))
-    f32 nextX;                  // 0x04: the next vertex's x (the last one's is 0)
+// One of the 57 points down a portrait arc's half circle (1 / 57 apart in y, on the unit circle):
+// its place, the next point's place, its color and its flicker.
+struct PortraitArcPoint {
+    f32 x;                      // 0x00: the point (InitArcPoints: sign * sqrt(1 - y * y))
+    f32 nextX;                  // 0x04: the next point's x (the last one's is 0, the circle's bottom)
     f32 y;                      // 0x08: i / 57 * 2 - 1
-    f32 nextY;                  // 0x0C: the next vertex's y (the last one's is 1)
-    u32 colorA;                 // 0x10: 0x30808080 or 0x30000000, by the parity of i
-    u32 colorB;                 // 0x14
-    f32 level;                  // 0x18: brightness, eased toward `target` (UpdateArc)
-    f32 target;                 // 0x1C
-    f32 rateA;                  // 0x20: three random speeds
+    f32 nextY;                  // 0x0C: the next point's y (the last one's is 1)
+    u32 colorA;                 // 0x10: 0x30808080 or 0x30000000, by the parity of i (InitArcPoints; no reader)
+    u32 colorB;                 // 0x14: the same color, the one its strip quad is drawn in, blended toward g_arcGrayColor by `level` (WriteArcPointVertices)
+    f32 level;                  // 0x18: brightness 0 to 1, eased toward `target` (UpdateArc); it also sets the number of sparkle dots (2 to 5)
+    f32 target;                 // 0x1C: a faint random level, 0 to 0.05
+    f32 rateA;                  // 0x20: the RampProfile `level` eases with (three random speeds)
     f32 rateB;                  // 0x24
     f32 rateC;                  // 0x28
 };
 
-typedef char check_SparklePoint[sizeof(SparklePoint) == 0x2C ? 1 : -1];   // InitArcPoints steps 0x2C bytes
+typedef char check_PortraitArcPoint[sizeof(PortraitArcPoint) == 0x2C ? 1 : -1];   // InitArcPoints steps 0x2C bytes
 
-// The sparkle round a held item (g_arcElementMethods, two objects: g_leftArcElement and g_rightArcElement).
-struct HeldItemSparkle : ScreenElement {
-    s32 fade;                   // 0x260: 0 fading in, 1 fading out (WriteArcTickVertices, SetArcFade)
+// A speaker's portrait window (g_arcElementMethods, two objects: g_leftArcElement and
+// g_rightArcElement, mirror images): the step sequence's caption speakers (StepSequence::leftSpeaker,
+// rightSpeaker) are given to it by StartSequenceStep (SetArcTarget), and a step waits for
+// its arc to be full (STEP_WAIT_LEFT_PORTRAIT). It draws a 160 by 125.4 box with a straight side
+// (the left one on the left arc, edgeOffsetX) and a half circle of 57 flickering points opposite it
+// (DrawArc), the window a D shape between them; QueueArcDraw draws the speaker's own model through
+// that window (DrawArcOutlinePacket's depth mask), turned toward the camera and lit by the arc's
+// cone volume. It grows and shrinks (`phase`, `size`) as the speaker changes. In a cutscene caption
+// (BINOCUCOM_STATE_CUTSCENE_CAPTION) the box is 640 by 360 [inference: the picture between the
+// letterbox bars, 492.8 less twice 66.4] and draws nothing (IsArcDrawAllowed, QueueArcDraw queues
+// no mask); the model is placed in its partner's (`special`) frame, unmasked.
+struct PortraitArc : ScreenElement {
+    s32 fade;                   // 0x260: an ArcFade: 1 while its speaker is the one talking, 0 otherwise (SetArcFade; WriteArcTickVertices, QueueArcDraw, the close-up camera)
     f32 fadeSince;              // 0x264: the clock when `fade` was set
     s32 phase;                  // 0x268: 0 growing, 1 full, 2 shrinking, 3 gone (SetArcPhase, UpdateArc)
     f32 phaseSince;             // 0x26C
-    IdLinkedObject* target;     // 0x270: the object it follows (SetArcTarget sets it; 0 for none)
-    PlacedObject* current;      // 0x274: the one it has taken hold of (ApplyArcTarget)
-    PlacedObject* special;      // 0x278: the one whose flag 0x100000000 it set (SetArcSpecialObject)
-    ConeVolume* sprite;         // 0x27C: the effect CreateArcSprite creates (CreateTypedRecord)
+    IdLinkedObject* target;     // 0x270: the speaker it is to show (SetArcTarget sets it; 0 for none)
+    PlacedObject* current;      // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
+    PlacedObject* special;      // 0x278: the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
+    ConeVolume* light;          // 0x27C: the cone volume CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
 #ifdef VERSION_EU
-    SparklePoint pts[69];       // PAL 0x590: 69 points, the fields after them at 0x116C (PalHeldItemSparkle, which
+    PortraitArcPoint pts[69];   // PAL 0x590: 69 points, the fields after them at 0x116C (PalPortraitArc, which
                                 // PAL's arc definitions read); the object is 0x1198 bytes (PAL's labels 0x276B20, 0x277CB8)
 #else
-    SparklePoint pts[57];       // 0x280
+    PortraitArcPoint pts[57];   // 0x280: the half circle's points
 #endif
-    f32 edgeFrom;               // 0xC4C
-    f32 edgeTo;                 // 0xC50
-    f32 lineLen;                // 0xC54
-    f32 lineLen2;               // 0xC58
-    f32 pulse;                  // 0xC5C: eased toward `pulseTarget` (UpdateArc)
-    f32 pulseTarget;            // 0xC60
-    f32 pulseA;                 // 0xC64: the three speeds of the easing
+    f32 centerOffsetX;          // 0xC4C: the half circle's center from the box's left: w - 62.7 on the left arc, 62.7 on the right
+    f32 edgeOffsetX;            // 0xC50: the straight edge from the box's left: 0 on the left arc, w on the right
+    f32 tickLength;             // 0xC54: 3.3, how far each tick reaches out past the radius (WriteArcTickVertices)
+    f32 tickLength2;            // 0xC58: set with tickLength (InitArcPoints); no reader
+    f32 pulse;                  // 0xC5C: 0 to 1, the point a pulse running up the arc brightens (from its bottom point to its top), eased toward `pulseTarget` (UpdateArc)
+    f32 pulseTarget;            // 0xC60: never written, so 0: the pulse eases from 1 down to 0, then starts again at 1
+    f32 pulseA;                 // 0xC64: the RampProfile of the easing (three random speeds)
     f32 pulseB;                 // 0xC68
     f32 pulseC;                 // 0xC6C
-    f32 size;                   // 0xC70: 0 to 1, how much of the outline is drawn (GetArcVisibleRange)
+    f32 size;                   // 0xC70: 0 to 1, how much of the half circle is drawn (GetArcVisibleRange)
 };
 
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
@@ -439,8 +449,10 @@ struct BinocucomScreen : ScreenElement {
     u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
     u8 pad2F9[0x2FC - 0x2F9];
-    BaseObject* subject;        // 0x2FC: the object a message names as its subject (SetBinocucomSubject; no reader in C)
-    f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent)
+    BaseObject* subject;        // 0x2FC: the object a line names as its subject (SetBinocucomSubject), which the target camera
+                                //        looks at (its label g_binocucomSubject, UpdateTargetCameraController)
+    f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent;
+                                //        its label g_binocucomTargetZoom, which the look-at camera eases toward)
     f32 aimX;                   // 0x304: the reticle's offset from the screen's center, eased toward the sticks (HandleBinocucomPad)
     f32 aimY;                   // 0x308
     f32 colorPhase;             // 0x30C: the angle the rim's and reticle's color wave has turned, faster with the right stick (DrawBinocucomReticle)
@@ -448,7 +460,7 @@ struct BinocucomScreen : ScreenElement {
     f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
-    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at)
+    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at); while it is 1 the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
@@ -591,8 +603,8 @@ extern MovieSelector g_movieSelector;        // g_movieSelector
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
 extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
 extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
-extern HeldItemSparkle g_leftArcElement;     // g_arcElementMethods
-extern HeldItemSparkle g_rightArcElement;    // g_arcElementMethods
+extern PortraitArc g_leftArcElement;     // g_arcElementMethods
+extern PortraitArc g_rightArcElement;    // g_arcElementMethods
 extern LetterboxElement g_letterboxElement;  // g_letterboxElementMethods
 extern CounterCaption g_firstTallyCaption;   // g_firstTallyCaptionMethods
 extern CounterCaption g_secondTallyCaption;  // g_secondTallyCaptionMethods

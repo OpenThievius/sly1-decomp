@@ -100,7 +100,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from,
 void SetObjectTreeRecordValue(PlacedObject* object, u32 value);
 void SetObjectRecordValue(PlacedObject* object, u32 value);
 void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
-void SetObjectTreeRecordsValue(PlacedObject* object, void* sparkle);
+void SetObjectTreeRecordsValue(PlacedObject* object, void* arc);
 void EnsureObjectWorldNode(PlacedObject* self);
 void FadeInPlacedObject(Collider* self, f32 time);
 void FadeOutPlacedObject(Collider* self, f32 time);

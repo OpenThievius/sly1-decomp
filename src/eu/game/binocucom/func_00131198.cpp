@@ -3,7 +3,7 @@
 // PAL: the Binocucom screen's fields 0x28C later (the compass font at 0x59C, the frame cell at 0x520, the
 // state at 0x570, the bands' packet at 0x5A4, the sequence at 0x5B0); the compass points are text ids,
 // read into a text reader (0xC0 bytes) and measured from it, the widest starting from 0; and
-// the bands sit lower and are scaled for PAL's 512 lines.
+// the bottom band's edge 212 units above the bottom (y 256.6, US 280.8), all on PAL's 256-line field.
 void SetupScreenElementText(PalScreenElement* self);
 void ClearBinocucomScreen(PalBinocucomScreen* self);
 void SetBinocucomState(PalBinocucomScreen* self, s32 mode);

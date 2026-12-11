@@ -2,25 +2,25 @@
 #include "pal_screen_element.h"
 // PAL: the arc's fields 0x310 further on, and PAL's screen height, scale and center.
 
-// Draw callback of the arc's outline, queued before the held object: skips an empty visible
-// range, sends the camera's matrices at the held object's zoom when the camera's differs, then
+// Draw callback of the arc's outline, queued before the speaker's model: skips an empty visible
+// range, sends the camera's matrices at the speaker's zoom when the camera's differs, then
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
 // and the alpha to 0 while keeping the color, and writes the outline's depth alone
-// [inference: a mask the held object is drawn through].
+// [inference: a mask the speaker is drawn through].
 void DrawArcOutlinePacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PalHeldItemSparkle* self = request->arc;
+    PalPortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcHeld*)self->current)->zoom, 1e-4f) == 0) {
+        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
             f32 zoomGoal = g_camera->zoomGoal;
-            SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
+            SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
             WriteCameraMatricesPacket(g_camera);
             SnapCameraZoom(g_camera, zoom);
             g_camera->zoomGoal = zoomGoal;

@@ -6,8 +6,8 @@
 
 // Changes the arc's phase and notes when. Growing plays its sound and flares every point (full
 // level, easing toward a faint random target at fixed speeds); shrinking plays its sound; full
-// sets the size to 1; gone sets it to 0 and takes hold of the target.
-void SetArcPhase(PalHeldItemSparkle* self, s32 phase)
+// sets the size to 1; gone sets it to 0 and shows the target (ApplyArcTarget).
+void SetArcPhase(PalPortraitArc* self, s32 phase)
 {
     if (phase == self->phase) {
         return;
@@ -16,7 +16,7 @@ void SetArcPhase(PalHeldItemSparkle* self, s32 phase)
     case ARC_PHASE_GROWING: {
         StartSoundEffect(ARC_SOUND_GROW, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         for (s32 i = 0; i < PAL_ARC_POINT_COUNT; i++) {
-            SparklePoint* point = &self->pts[i];
+            PortraitArcPoint* point = &self->pts[i];
             point->level = 1.0f;
             point->target = RandomFloatInRange(0.0f, 0.05f);
             point->rateA = 1.0f;

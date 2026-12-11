@@ -431,9 +431,9 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     f32 tickSpacing = 0.1f;     // of the window's width
     f32 tickWidth = 7.52000046f;
 
-    // The window: only the compass's strip is drawn (the scissor), the strip's destination alpha
-    // cleared by a sprite that keeps its color, then set again (to 0x80) inside a triangle
-    // pointing down. What follows is drawn only where that alpha is set.
+    // The window: only the compass's strip is drawn (the scissor: x 273 to 366, the field's lines 3
+    // to 18), the strip's destination alpha cleared by a sprite that keeps its color, then set again
+    // (to 0x80) inside a triangle pointing down. What follows is drawn only where that alpha is set.
     BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 6, GIF_REGS6(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST));
@@ -675,7 +675,8 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     f32 tickX;
     f32 tickY;
 
-    // Color only, the drawing rectangle the field's lines 3 to 169.
+    // Color only, the drawing rectangle the field's lines 3 to 169 (screen y 6.6 to 374, above the
+    // text box).
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
@@ -1685,8 +1686,8 @@ f32 GetBinocucomSlideOutTime(BinocucomScreen* self)
     }
 }
 
-// An alpha faded from a toward b by t, as the text box fades out (RimColorMix::Channel's rounding,
-// the difference taken as an integer).
+// An alpha faded from a toward b by t, as the text box fades out (BinocucomColor::BlendChannel's
+// rounding, the difference taken as an integer).
 struct ByteLerp {
     static u8 Of(u8 a, u8 b, f32 t)
     {
@@ -1731,9 +1732,11 @@ struct PlacedLayout {
 #define TEXT_BOX_GRAY 0xFF808080            // the layouts' color: gray, opaque
 #define TEXT_CURSOR "&.~ffffff|"            // a white bar, in the text's markup
 
-// Slot 9 (draw) of the Binocucom screen: the view or the reticle by state, then the text box, the
-// text typed so far (a cursor blinking at its end) scrolled to the line being typed, and the
-// pulsing button glyph.
+// Slot 9 (draw) of the Binocucom screen, called each frame while it is not hidden
+// (DrawScreenElements, after the letterbox and before the other elements, the portrait arcs among
+// them). Everything goes into g_gsPacketWriter: the view or the reticle by state, then the text
+// box, the text typed so far (a cursor blinking at its end) scrolled to the line being typed, and
+// the pulsing button glyph.
 void DrawBinocucomScreen(BinocucomScreen* self)
 {
     if (AreMenusClosed() == 0) {
@@ -1744,6 +1747,8 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     case BINOCUCOM_STATE_LOOK:
     case BINOCUCOM_STATE_CONVERSATION:
         DrawBinocucomReticle(self, &g_gsPacketWriter);
+        // The lens mask, the packet SetupBinocucomScreen built once, sent by reference: after the
+        // reticle, so the darkened bands lie over any part of it that reaches them.
         AddDmaRefTag(&g_gsPacketWriter, self->lensMaskQwc, self->lensMaskPacket);
         DrawBinocucomCompass(self, &g_gsPacketWriter);
         DrawBinocucomZoomGaugeAndLabels(self, &g_gsPacketWriter);

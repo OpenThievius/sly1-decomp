@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the Binocucom screen's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
-// label row are 24.19 less and the screen is PAL's 512 lines high (the screen y scale); the layout
+// label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the layout
 // has a fourth word (0x1C, func_eu_001374E0), and the words US writes at 0x14 and 0x18 are at 0x18
 // and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50) read into text readers (0xC0 bytes,
 // func_eu_0015DD18) and drawn with func_eu_0015E7E0, in the player's language.
@@ -69,7 +69,7 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     Font* textFont = GetFontById(0);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     PalTextBoxLayout* centered = &layout;
-    centered->verticalAlign = TEXT_ALIGN_CENTER;
+    centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (PalTextBoxLayout)
     centered->palVerticalAlign = TEXT_ALIGN_CENTER;
     layout.w = 0.0f;
     layout.h = 0.0f;
@@ -95,7 +95,7 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
     PalTextBoxLayout& moveLabel = layout;
-    moveLabel.verticalAlign = TEXT_ALIGN_END;
+    moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
     PalTextReader moveText(0x4F, textFont, 0);

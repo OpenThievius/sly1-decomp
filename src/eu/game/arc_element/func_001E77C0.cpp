@@ -4,18 +4,18 @@
 
 #define PAL_ARC_POINT_COUNT 69
 
-// Per-frame update of the arc: picks its mode and phase from the objects it has (a held one, a
-// target) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption runs a
-// pulse along it that brightens the point it reaches while every point eases back toward a faint
-// random level. The left arc's pulse and points are livelier.
-void UpdateArc(PalHeldItemSparkle* self)
+// Per-frame update of the arc: picks its mode and phase from its speakers (the one it shows, the
+// one it is to show) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption
+// runs a pulse up it (bottom point to top) that brightens the point it reaches while every point
+// eases back toward a faint random level. The left arc's pulse and points are livelier.
+void UpdateArc(PalPortraitArc* self)
 {
     UpdateScreenElementSlide((ScreenElement*)self);
     s32 mode = self->mode;
     s32 phase = self->phase;
     switch (mode)
     {
-    // Hidden: shown at once with a held object, sliding in for a target while the Binocucom
+    // Hidden: shown at once while it shows a speaker, sliding in for a target while the Binocucom
     // screen shows
     case SCREEN_ELEMENT_MODE_HIDDEN:
         if (self->current != 0)
@@ -69,7 +69,8 @@ void UpdateArc(PalHeldItemSparkle* self)
         }
         if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
         {
-            // The pulse runs from 0 to its target; there it starts again at 1 with new speeds
+            // The pulse eases from 1 down to its target (pulseTarget, never written, so 0); there it
+            // starts again at 1 with new speeds
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
@@ -100,7 +101,7 @@ void UpdateArc(PalHeldItemSparkle* self)
             // faint target
             for (s32 i = 0; i < PAL_ARC_POINT_COUNT; i++)
             {
-                SparklePoint* point = &self->pts[i];
+                PortraitArcPoint* point = &self->pts[i];
                 if (AreFloatsNearlyEqual(point->level, point->target, 1e-4f) != 0)
                 {
                     if (self->index == SCREEN_ELEMENT_LEFT_ARC)

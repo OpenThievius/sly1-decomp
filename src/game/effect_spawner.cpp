@@ -372,7 +372,7 @@ enum SpawnerMode {
 // The effect kinds this file makes or sets up ([inference] names from what their fields do).
 enum SpawnEffectKind { EFFECT_SPLASH = 4, EFFECT_BOUNCING = 24, EFFECT_MESSENGER = 27 };
 
-extern s32 g_displayMode;
+extern s32 g_binocucomScreenState;
 extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
 extern s32 g_surfaceContactSounds[74];
@@ -2826,13 +2826,13 @@ void DrawScreenFill(DeferredRequest* request)
 // Per-frame step of a timed color fade: the color goes from the start color to the hold color
 // over fadeInTime, stays for holdTime, then fades out over fadeOutTime; at the end it stops and
 // leaves the world's fade list. Does nothing unless the element stack is in state 3 and the
-// display mode is not 1 or 2.
+// Binocucom screen is in neither state 1 nor 2 (its view up).
 void UpdateColorFade(ColorFade* self)
 {
     if (g_elementStack.state != ELEMENT_STACK_PLAY) return;
-    s32 displayMode = g_displayMode;
-    if (displayMode == 1) return;
-    if (displayMode == 2) return;
+    s32 binocucomState = g_binocucomScreenState;
+    if (binocucomState == 1) return;
+    if (binocucomState == 2) return;
     FadeColor blended;
     Rgba4 from;
     Rgba4 to;

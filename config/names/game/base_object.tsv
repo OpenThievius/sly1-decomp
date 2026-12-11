@@ -53,7 +53,7 @@ func_001840F0	FitLineThroughAngleSamples	turns two angles (halved, to radians, t
 func_001841B0	NoteConeVolumeLightingChange	when the cone volume's value at +0x304 is 0, stamps g_lightingChangeFrame with the frame count D_002622CC; RefreshConeVolumeShape and RemoveConeVolumeFromWorldList call it
 func_001841D0	RefreshConeVolumeShape	original assembly: recomputes a cone volume after any of its settings changes (SetConeVolumeMode, SetConeVolumeRange and every setter after them call it)
 func_00184768	SetConeVolumeMode	stores its flag in the mode field at 0x2D0, sets or clears two flag bits by whether it is 0, then calls the refresh functions func_001841D0 and func_00184B58
-func_001847F0	SetConeVolumeColor	copies a hue, saturation, value quad into +0x2E0 (RefreshConeVolumeShape turns it to red, green, blue with func_001B4580) and refreshes the shape; CreateConeVolumes and CreateArcSprite call it
+func_001847F0	SetConeVolumeColor	copies a hue, saturation, value quad into +0x2E0 (RefreshConeVolumeShape turns it to red, green, blue with func_001B4580) and refreshes the shape; CreateConeVolumes and CreateArcLight call it
 func_00184818	SetConeVolumeSecondLevel	stores the level at +0x2F0, which RefreshConeVolumeShape pairs with the angle at +0x2FC (FitLineThroughAngleSamples), and refreshes the shape
 func_00184838	SetConeVolumeThirdLevel	stores the level at +0x2F4, which RefreshConeVolumeShape pairs with 360 less the angle at +0x300 (FitLineThroughAngleSamples), and refreshes the shape
 func_00184858	SetConeVolumeFirstAngle	stores the angle at +0x2F8 (180 at set-up), which RefreshConeVolumeShape pairs with the color's value at +0x2E8, and refreshes the shape

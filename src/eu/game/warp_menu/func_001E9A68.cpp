@@ -6,7 +6,7 @@ s32 IsArcDrawAllowed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || ((PalPauseMenu*)&g_pauseMenuElement)->open != 0 || ((PalPauseMenu*)&g_pauseMenuElement)->mode != 0
         || ((PalWarpPageList*)&g_mapScreenList)->open != 0 || ((PalWarpPageList*)&g_mapScreenList)->mode != 0
-        || g_displayMode == 4 || g_displayMode == 1) {
+        || g_binocucomScreenState == 4 || g_binocucomScreenState == 1) {
         return 0;
     }
     return 1;

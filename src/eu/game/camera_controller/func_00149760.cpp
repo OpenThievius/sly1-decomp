@@ -81,7 +81,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             zoom = 0.0f;
         }
-        if ((g_cameraZoomOutLocked != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
+        // No easing out while the turret sight's reticle is yellow (RETICLE_PALETTE_YELLOW), as US's.
+        if ((g_binocucomReticlePalette != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
             RampProfile* profile;
             RampProfile scaled;
@@ -105,9 +106,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
-    // Mode 3: ease toward the fixed zoom fraction g_cameraLookAtZoomFraction.
+    // Mode 3: ease toward the fixed zoom fraction g_binocucomTargetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_cameraLookAtZoomFraction, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
+        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomTargetZoom, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -242,9 +243,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
-    // Mode 3: look at g_cameraLookAtObject from the far side of the target.
+    // Mode 3: look at g_binocucomSubject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        PlacedObject* obj = g_cameraLookAtObject;
+        PlacedObject* obj = g_binocucomSubject;
         if (obj != 0) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
@@ -259,16 +260,16 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         orbitFlag = 1;
         break;
     }
-    // Mode 4: a close-up of the speaker of a held item's arc, placed directly from the speaker's
-    // close-up settings.
+    // Mode 4: a close-up for the portrait arc whose speaker is talking (ARC_FADE_SPEAKING): of the
+    // look-at object, else of the arc's special object, placed from the speaker's close-up settings.
     case TARGET_CAMERA_MODE_CLOSE_UP: {
-        PalHeldItemSparkle* s;
-        if (((PalHeldItemSparkle*)&g_leftArcElement)->fade == 1) {
-            s = (PalHeldItemSparkle*)&g_leftArcElement;
+        PalPortraitArc* s;
+        if (((PalPortraitArc*)&g_leftArcElement)->fade == 1) {
+            s = (PalPortraitArc*)&g_leftArcElement;
         } else {
-            s = (((PalHeldItemSparkle*)&g_rightArcElement)->fade == 1) ? (PalHeldItemSparkle*)&g_rightArcElement : 0;
+            s = (((PalPortraitArc*)&g_rightArcElement)->fade == 1) ? (PalPortraitArc*)&g_rightArcElement : 0;
         }
-        PlacedObject* obj = g_cameraLookAtObject;
+        PlacedObject* obj = g_binocucomSubject;
         if (obj == 0 && s != 0) {
             obj = s->special;
         }

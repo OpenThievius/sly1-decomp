@@ -4,18 +4,19 @@
 
 #define PAL_ARC_RADIUS 63.152542f
 
-// Writes the arc's ticks: one blended strip, its color g_binocucomBlue toward
-// g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
-// first visible point, a tick pointing out from each visible point, to a cap past the last.
-void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
+// Writes the arc's ticks: one blended strip, its color fading in 0.2 s (since fadeSince) to
+// g_binocucomBlue while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
+// the edge by the first visible point, a tick pointing out from each visible point, to a cap past
+// the last.
+void WriteArcTickVertices(PalPortraitArc* self, PacketWriter* buf)
 {
     Rgba4 tickColor;
     f32 amount;
     switch (self->fade) {
-    case ARC_FADE_IN:
+    case ARC_FADE_DIMMED:
         amount = FadeClamp::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
-    case ARC_FADE_OUT:
+    case ARC_FADE_SPEAKING:
         amount = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
@@ -32,14 +33,14 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     }
     AddGifRgbaEntry(buf, *(u32*)&tickColor);
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
-    f32 centerX = self->x + self->edgeFrom;
+    f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + PAL_ARC_RADIUS;
-    f32 edgeX = self->x + self->edgeTo;
+    f32 edgeX = self->x + self->edgeOffsetX;
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
     // The first cap: from the edge to the first point, as tall as a tick
-    SparklePoint* point = &self->pts[first];
-    f32 tickLength = self->lineLen;
+    PortraitArcPoint* point = &self->pts[first];
+    f32 tickLength = self->tickLength;
     f32 innerX = centerX + point->x * PAL_ARC_RADIUS;
     f32 outerX = centerX + (tickLength + PAL_ARC_RADIUS) * point->x;
     f32 innerY = centerY + point->y * PAL_ARC_RADIUS;
@@ -53,16 +54,16 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
         point = &self->pts[i];
         innerX = centerX + point->x * PAL_ARC_RADIUS;
         innerY = centerY + point->y * PAL_ARC_RADIUS;
-        outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->x;
-        outerY = centerY + (self->lineLen + PAL_ARC_RADIUS) * point->y;
+        outerX = centerX + (self->tickLength + PAL_ARC_RADIUS) * point->x;
+        outerY = centerY + (self->tickLength + PAL_ARC_RADIUS) * point->y;
         AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
         AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
     }
     // The last cap: from the place after the last point back to the edge
     innerX = centerX + point->nextX * PAL_ARC_RADIUS;
     innerY = centerY + point->nextY * PAL_ARC_RADIUS;
-    outerY = innerY + self->lineLen;
-    outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->nextX;
+    outerY = innerY + self->tickLength;
+    outerX = centerX + (self->tickLength + PAL_ARC_RADIUS) * point->nextX;
     AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
     AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
     AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(innerY), 0, 0);

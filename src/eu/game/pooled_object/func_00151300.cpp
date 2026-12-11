@@ -5,8 +5,8 @@
 
 // The arcs and the Binocucom screen in their PAL layouts.
 #define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
-#define g_palLeftArcElement (*(PalHeldItemSparkle*)&g_leftArcElement)
-#define g_palRightArcElement (*(PalHeldItemSparkle*)&g_rightArcElement)
+#define g_palLeftArcElement (*(PalPortraitArc*)&g_leftArcElement)
+#define g_palRightArcElement (*(PalPortraitArc*)&g_rightArcElement)
 
 // Tests what the current step still waits for; see the US definition.
 s32 TestStepWaitConditions(StepSequence* self)

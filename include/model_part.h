@@ -15,7 +15,7 @@
 struct StripMesh;           // strip_mesh.h
 struct StripUnpack;         // placed_model_parts.h
 struct StripExtra;          // model_build.h
-struct HeldItemSparkle;     // screen_element.h
+struct PortraitArc;         // screen_element.h
 struct ModelPart;
 
 struct FadeCubic {
@@ -77,7 +77,7 @@ struct ModelMorph {
 struct ModelPart {
     Vec4 pos;               // 0x00: the part's point in the object
     f32 radius;             // 0x10
-    s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a sparkle holds it
+    s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a portrait arc shows it
     s32 lit;                // 0x18: set by the lit strip builder: DrawModelPart collects lights for it
     f32 outerFadeDistance;  // 0x1C: its draw distance (1e10 by default): for an object of fadeCullMode 1
                             //       and in a point graph, the part is culled beyond it (scaled by
@@ -103,7 +103,7 @@ struct ModelPart {
     s32 nmorphs;            // 0x60
     ModelMorph* morphs;     // 0x64
     Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
-    HeldItemSparkle* sparkle; // 0x6C: the sparkle that has taken hold of its object (SetObjectTreeRecordsValue); its sprite lights the part
+    PortraitArc* portraitArc; // 0x6C: the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
 };
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {

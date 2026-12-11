@@ -1374,7 +1374,7 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
         self->animationPlayer = 0;
 }
 
-// The arc phase in which a portrait is fully shown (HeldItemSparkle::phase).
+// The arc phase in which a portrait is fully shown (PortraitArc::phase).
 #define ARC_PHASE_FULL 1
 // The step after the current one, or none at the last.
 static inline SequenceStep* NextStep(StepSequence* self)

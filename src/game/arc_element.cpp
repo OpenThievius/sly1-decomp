@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1E5378 to 0x1E88D0: the turret (class 0x16), the arc (a screen element of 57 points on
-// a half circle, with its outline and ticks) and the gray color its static initializer builds.
+// From 0x1E5378 to 0x1E88D0: the turret (class 0x16), the portrait arc (PortraitArc: a speaker's
+// portrait window, a screen element of 57 points on a half circle, with its outline and ticks)
+// and the gray color its static initializer builds.
 // Its name is ours, after the arc, which holds most of its code.
 #include "common.h"
 #include "class_id.h"
@@ -113,10 +114,10 @@ struct ArcPointStep {
     f32 rateC;
 };
 
-// What an arc holds (HeldItemSparkle::current): the camera zoom it is seen at, where on the screen it
-// stands (a depth and the fractions of the arc's box), its offset from the point found, and its
-// point in the special object's frame.
-struct ArcHeld : PlacedObject {
+// The speaker an arc shows (PortraitArc::current, an IdLinkedObject), as the arc reads it: the
+// camera zoom it is seen at, where on the screen it stands (a depth and the fractions of the arc's
+// box), its offset from the point found, and its point in the special object's frame.
+struct ArcSpeaker : PlacedObject {
     u8 pad2D0[0x2D4 - 0x2D0];
     f32 zoom;               // 0x2D4
     f32 depth;              // 0x2D8
@@ -141,7 +142,7 @@ struct ArcDrawRequest {
     f32 depth;              // 0x04: 0, the arc's packets are not sorted
     s32 group;              // 0x08
     u8 pad0C[0x60 - 0x0C];
-    HeldItemSparkle* arc;   // 0x60
+    PortraitArc* arc;   // 0x60
     u8 pad64[0x80 - 0x64];
 };
 
@@ -151,7 +152,7 @@ typedef char check_ArcDrawRequest[sizeof(ArcDrawRequest) == 0x80 ? 1 : -1];
 #define ARC_DRAW_GROUP 2
 
 extern u8 g_arcGrayColor[8];
-extern f32 g_arcSpriteRange[2];
+extern f32 g_arcLightRange[2];
 extern Rgba4 g_binocucomBlue;
 extern Rgba4 g_binocucomDarkBlue;
 extern Vec4 g_coneVolumeColor;
@@ -163,12 +164,12 @@ extern f32 g_coneVolumeThirdAngle;
 
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
-void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
-void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
-void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
+void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* buf, s32 a);
+void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf);
+void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf);
 void DrawArcOutlinePacket(ArcDrawRequest* request);
-void DrawArcTickPacket(ArcDrawRequest* request);
-void SetArcSpecialObject(HeldItemSparkle* self, void* special);
+void EndArcMaskPacket(ArcDrawRequest* request);
+void SetArcSpecialObject(PortraitArc* self, void* special);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -504,25 +505,25 @@ void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out)
 // Class slot GetTarget: the object it stands for, or the collider itself when it has none.
 void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
-// Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
+// Class slot Init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
 // stands against and its center, the 57 points down the half circle and the rates of their flicker.
-void InitArcPoints(HeldItemSparkle* self, s32 kind)
+void InitArcPoints(PortraitArc* self, s32 kind)
 {
     self->w = 160.0f;
     self->h = 125.4f;
-    self->lineLen = self->lineLen2 = 3.3000002f;
+    self->tickLength = self->tickLength2 = 3.3000002f;
     InitScreenElement(self, kind);
     // Which way the half circle bulges: the left arc stands against its box's left edge with its
     // center one radius in from the right, the right arc the other way round
     f32 sign;
     if (kind == SCREEN_ELEMENT_LEFT_ARC) {
-        self->edgeTo = 0.0f;
-        self->edgeFrom = self->w - ARC_RADIUS;
+        self->edgeOffsetX = 0.0f;
+        self->centerOffsetX = self->w - ARC_RADIUS;
         sign = 1.0f;
     } else {
-        self->edgeTo = self->w;
-        self->edgeFrom = ARC_RADIUS;
+        self->edgeOffsetX = self->w;
+        self->centerOffsetX = ARC_RADIUS;
         sign = -1.0f;
     }
     // The 57 points down the unit half circle (y from -1 to 1), alternately dark and gray at
@@ -554,7 +555,7 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
             view->previousNextX = view->x;
         }
         // On to the next point
-        view = (ArcPointStep*)((u8*)view + sizeof(SparklePoint));
+        view = (ArcPointStep*)((u8*)view + sizeof(PortraitArcPoint));
     }
     // The last point leads to the bottom of the circle
     self->pts[ARC_POINT_COUNT - 1].nextY = 1.0f;
@@ -571,28 +572,28 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     }
 }
 
-// Class slot SetupText of the arcs: makes the arc's sprite, a cone volume (class 0x51) in mode 1
+// Class slot SetupText of the arcs: makes the arc's light, a cone volume (class 0x51) in mode 1
 // with the shared cone volume color, angles and levels and the arcs' range, kept out of the world
 // until the arc shows it.
-void CreateArcSprite(HeldItemSparkle* self)
+void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);
-    self->sprite = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
-    SetConeVolumeMode(self->sprite, 1);
-    SetConeVolumeColor(self->sprite, (Quad16*)&g_coneVolumeColor);
-    SetConeVolumeFirstAngle(self->sprite, g_coneVolumeFirstAngle);
-    SetConeVolumeSecondLevel(self->sprite, g_coneVolumeSecondLevel);
-    SetConeVolumeSecondAngle(self->sprite, g_coneVolumeSecondAngle);
-    SetConeVolumeThirdLevel(self->sprite, g_coneVolumeThirdLevel);
-    SetConeVolumeThirdAngle(self->sprite, g_coneVolumeThirdAngle);
-    SetConeVolumeRange(self->sprite, (U64P*)g_arcSpriteRange);
-    SetConeVolumeValue(self->sprite, 1);
-    self->sprite->desc->removeFromParent(self->sprite);
+    self->light = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
+    SetConeVolumeMode(self->light, 1);
+    SetConeVolumeColor(self->light, (Quad16*)&g_coneVolumeColor);
+    SetConeVolumeFirstAngle(self->light, g_coneVolumeFirstAngle);
+    SetConeVolumeSecondLevel(self->light, g_coneVolumeSecondLevel);
+    SetConeVolumeSecondAngle(self->light, g_coneVolumeSecondAngle);
+    SetConeVolumeThirdLevel(self->light, g_coneVolumeThirdLevel);
+    SetConeVolumeThirdAngle(self->light, g_coneVolumeThirdAngle);
+    SetConeVolumeRange(self->light, (U64P*)g_arcLightRange);
+    SetConeVolumeValue(self->light, 1);
+    self->light->desc->removeFromParent(self->light);
 }
 
 // The first and one-past-last of the arc's points that are shown: the middle `size` (0 to 1) of
 // them.
-void GetArcVisibleRange(HeldItemSparkle* self, s32* first, s32* last)
+void GetArcVisibleRange(PortraitArc* self, s32* first, s32* last)
 {
     s32 shown = (s32)(self->size * ARC_POINT_COUNT);
     s32 start = (ARC_POINT_COUNT - shown) / 2;
@@ -603,7 +604,7 @@ void GetArcVisibleRange(HeldItemSparkle* self, s32* first, s32* last)
 // Writes the vertices of the arc's backing at depth `depth` (DrawArcOutlinePacket): while the
 // Binocucom shows a cutscene caption, the element's whole box; otherwise a strip between the arc's
 // edge and the shown part of its half circle, one row per point.
-void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* packet, s32 depth)
+void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* packet, s32 depth)
 {
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         f32 top = self->shownY;
@@ -619,8 +620,8 @@ void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* packet, s32 de
         GetArcVisibleRange(self, &range[0], &range[1]);
         if (range[0] != range[1]) {
             f32 centerY = self->y + ARC_RADIUS;
-            f32 edgeX = self->x + self->edgeTo;
-            f32 centerX = self->x + self->edgeFrom;
+            f32 edgeX = self->x + self->edgeOffsetX;
+            f32 centerX = self->x + self->centerOffsetX;
             s32 gsEdgeX, gsY, i;
             f32 pointX;
             // The first row: the edge and the first shown point
@@ -631,7 +632,7 @@ void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* packet, s32 de
             AddGifXyzfNoDrawEntry(packet, ScreenToGs::X(pointX), gsY, depth, 0);
             // Then a row for each shown point's next one
             for (i = range[0]; i < range[1]; i++) {
-                SparklePoint* point = &self->pts[i];
+                PortraitArcPoint* point = &self->pts[i];
                 pointX = centerX + point->nextX * ARC_RADIUS;
                 s32 rowEdgeX = ScreenToGs::X(edgeX);
                 gsY = ScreenToGs::Y(centerY + point->nextY * ARC_RADIUS);
@@ -653,23 +654,23 @@ struct ColorLerp {
     }
 };
 
-// Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
+// Writes the arc's points (DrawArc): a quad from the arc's edge to each shown point,
 // its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
-void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
+void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
 {
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
-    f32 centerX = self->x + self->edgeFrom;
+    f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + ARC_RADIUS;
-    f32 edgeX = self->x + self->edgeTo;
+    f32 edgeX = self->x + self->edgeOffsetX;
     // A blended strip quad from the edge to each point: its color, then four corners
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
-        SparklePoint* point = &self->pts[i];
+        PortraitArcPoint* point = &self->pts[i];
         f32 pointX = centerX + point->x * ARC_RADIUS;
         f32 nextX = centerX + point->nextX * ARC_RADIUS;
         f32 pointY = centerY + point->y * ARC_RADIUS;
@@ -700,7 +701,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
-        SparklePoint* point = &self->pts[i];
+        PortraitArcPoint* point = &self->pts[i];
         s32 sparkles = (s32)(point->level * 3.999f) + 2;
         if (sparkles != 0) {
             // Each over the box between the edge, the point and its next one
@@ -729,8 +730,10 @@ struct FadeClamp {
     }
 };
 
-// HeldItemSparkle::fade and HeldItemSparkle::phase.
-enum ArcFade { ARC_FADE_IN = 0, ARC_FADE_OUT = 1 };
+// PortraitArc::fade and PortraitArc::phase. The fade says whose line is spoken:
+// StartSequenceStep marks the arc of the line's speaker ARC_FADE_SPEAKING and the other
+// ARC_FADE_DIMMED.
+enum ArcFade { ARC_FADE_DIMMED = 0, ARC_FADE_SPEAKING = 1 };
 enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
 
 // The arc grows and shrinks in 0.2 s; the tick color fades in the same time.
@@ -750,18 +753,19 @@ enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING =
 #define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 223)
 enum { ARC_DEPTH_NEAREST = 0x0FFFFFF0 };
 
-// Writes the arc's ticks: one blended strip, its color g_binocucomBlue toward
-// g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
-// first visible point, a tick pointing out from each visible point, to a cap past the last.
-void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
+// Writes the arc's ticks: one blended strip, its color fading in 0.2 s (since fadeSince) to
+// g_binocucomBlue while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
+// the edge by the first visible point, a tick pointing out from each visible point, to a cap past
+// the last.
+void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
 {
     Rgba4 tickColor;
     f32 amount;
     switch (self->fade) {
-    case ARC_FADE_IN:
+    case ARC_FADE_DIMMED:
         amount = FadeClamp::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
-    case ARC_FADE_OUT:
+    case ARC_FADE_SPEAKING:
         amount = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
@@ -778,14 +782,14 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     }
     AddGifRgbaEntry(buf, *(u32*)&tickColor);
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
-    f32 centerX = self->x + self->edgeFrom;
+    f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + ARC_RADIUS;
-    f32 edgeX = self->x + self->edgeTo;
+    f32 edgeX = self->x + self->edgeOffsetX;
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
     // The first cap: from the edge to the first point, as tall as a tick
-    SparklePoint* point = &self->pts[first];
-    f32 tickLength = self->lineLen;
+    PortraitArcPoint* point = &self->pts[first];
+    f32 tickLength = self->tickLength;
     f32 innerX = centerX + point->x * ARC_RADIUS;
     f32 outerX = centerX + (tickLength + ARC_RADIUS) * point->x;
     f32 innerY = centerY + point->y * ARC_RADIUS;
@@ -799,16 +803,16 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
         point = &self->pts[i];
         innerX = centerX + point->x * ARC_RADIUS;
         innerY = centerY + point->y * ARC_RADIUS;
-        outerX = centerX + (self->lineLen + ARC_RADIUS) * point->x;
-        outerY = centerY + (self->lineLen + ARC_RADIUS) * point->y;
+        outerX = centerX + (self->tickLength + ARC_RADIUS) * point->x;
+        outerY = centerY + (self->tickLength + ARC_RADIUS) * point->y;
         AddGifXyzfEntry(buf, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
         AddGifXyzfEntry(buf, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
     }
     // The last cap: from the place after the last point back to the edge
     innerX = centerX + point->nextX * ARC_RADIUS;
     innerY = centerY + point->nextY * ARC_RADIUS;
-    outerY = innerY + self->lineLen;
-    outerX = centerX + (self->lineLen + ARC_RADIUS) * point->nextX;
+    outerY = innerY + self->tickLength;
+    outerX = centerX + (self->tickLength + ARC_RADIUS) * point->nextX;
     AddGifXyzfEntry(buf, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
     AddGifXyzfEntry(buf, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
     AddGifXyzfEntry(buf, ScreenToGs::X(edgeX), ScreenToGs::Y(innerY), 0, 0);
@@ -817,7 +821,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
 
 // The arc element's draw: when the menus allow it, sets the color-only test and the usual blend,
 // then writes the arc's points and ticks to the GS packet.
-void DrawArc(HeldItemSparkle* self)
+void DrawArc(PortraitArc* self)
 {
     PacketWriter* gs = &g_gsPacketWriter;
     if (IsArcDrawAllowed()) {
@@ -829,8 +833,9 @@ void DrawArc(HeldItemSparkle* self)
     }
 }
 
-// Sets the arc's fade direction and notes when it changed (WriteArcTickVertices fades from then).
-void SetArcFade(HeldItemSparkle* self, s32 fade)
+// Sets whether the arc's speaker is the one talking (ARC_FADE_SPEAKING), noting when
+// (WriteArcTickVertices fades its ticks from then).
+void SetArcFade(PortraitArc* self, s32 fade)
 {
     if (fade != self->fade) {
         self->fade = fade;
@@ -838,18 +843,18 @@ void SetArcFade(HeldItemSparkle* self, s32 fade)
     }
 }
 
-// Takes hold of the arc's target: the object held so far goes back out of its parent's list
-// (unless, in a cutscene caption, it is the special object), and the target goes into it, gets
-// the arc as its tree records' value (not in a cutscene caption) and the arc's flag.
-void ApplyArcTarget(HeldItemSparkle* self)
+// Makes the arc's target the speaker it shows: the one shown so far goes back out of its parent's
+// list (unless, in a cutscene caption, it is the special object), and the target goes into it,
+// gets the arc as its tree records' value (not in a cutscene caption) and the arc's flag.
+void ApplyArcTarget(PortraitArc* self)
 {
-    PlacedObject* held = self->current;
-    if (self->target == held) {
+    PlacedObject* previous = self->current;
+    if (self->target == previous) {
         return;
     }
-    if (held != 0) {
-        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && held == self->special)) {
-            held->desc->removeFromParent(held);
+    if (previous != 0) {
+        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
+            previous->desc->removeFromParent(previous);
         }
     }
     self->current = self->target;
@@ -864,8 +869,8 @@ void ApplyArcTarget(HeldItemSparkle* self)
 
 // Changes the arc's phase and notes when. Growing plays its sound and flares every point (full
 // level, easing toward a faint random target at fixed speeds); shrinking plays its sound; full
-// sets the size to 1; gone sets it to 0 and takes hold of the target.
-void SetArcPhase(HeldItemSparkle* self, s32 phase)
+// sets the size to 1; gone sets it to 0 and shows the target (ApplyArcTarget).
+void SetArcPhase(PortraitArc* self, s32 phase)
 {
     if (phase == self->phase) {
         return;
@@ -874,7 +879,7 @@ void SetArcPhase(HeldItemSparkle* self, s32 phase)
     case ARC_PHASE_GROWING: {
         StartSoundEffect(ARC_SOUND_GROW, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         for (s32 i = 0; i < ARC_POINT_COUNT; i++) {
-            SparklePoint* point = &self->pts[i];
+            PortraitArcPoint* point = &self->pts[i];
             point->level = 1.0f;
             point->target = RandomFloatInRange(0.0f, 0.05f);
             point->rateA = 1.0f;
@@ -898,10 +903,11 @@ void SetArcPhase(HeldItemSparkle* self, s32 phase)
     self->phaseSince = g_gameClock.elapsed;
 }
 
-// Sets the arc's screen element mode. Coming out of hidden it takes its place and size: the whole
-// screen in a cutscene caption, otherwise 160 by 125.4 raised by 20. Shown outside a cutscene
+// Sets the arc's screen element mode. Coming out of hidden it takes its place and size: 640 by
+// 360 in a cutscene caption (between the letterbox bars [inference]), otherwise 160 by 125.4
+// raised by 20. Shown outside a cutscene
 // caption it starts gone (the phase reset first so the change takes).
-void SetArcMode(HeldItemSparkle* self, s32 mode)
+void SetArcMode(PortraitArc* self, s32 mode)
 {
     s32 oldMode = self->mode;
     SetScreenElementMode(self, mode);
@@ -921,18 +927,18 @@ void SetArcMode(HeldItemSparkle* self, s32 mode)
     SetArcPhase(self, ARC_PHASE_GONE);
 }
 
-// Per-frame update of the arc: picks its mode and phase from the objects it has (a held one, a
-// target) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption runs a
-// pulse along it that brightens the point it reaches while every point eases back toward a faint
-// random level. The left arc's pulse and points are livelier.
-void UpdateArc(HeldItemSparkle* self)
+// Per-frame update of the arc: picks its mode and phase from its speakers (the one it shows, the
+// one it is to show) and the Binocucom screen, grows or shrinks it, and outside a cutscene caption
+// runs a pulse up it (bottom point to top) that brightens the point it reaches while every point
+// eases back toward a faint random level. The left arc's pulse and points are livelier.
+void UpdateArc(PortraitArc* self)
 {
     UpdateScreenElementSlide(self);
     s32 mode = self->mode;
     s32 phase = self->phase;
     switch (mode)
     {
-    // Hidden: shown at once with a held object, sliding in for a target while the Binocucom
+    // Hidden: shown at once while it shows a speaker, sliding in for a target while the Binocucom
     // screen shows
     case SCREEN_ELEMENT_MODE_HIDDEN:
         if (self->current != 0)
@@ -986,7 +992,8 @@ void UpdateArc(HeldItemSparkle* self)
         }
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
         {
-            // The pulse runs from 0 to its target; there it starts again at 1 with new speeds
+            // The pulse eases from 1 down to its target (pulseTarget, never written, so 0); there it
+            // starts again at 1 with new speeds
             self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
@@ -1017,7 +1024,7 @@ void UpdateArc(HeldItemSparkle* self)
             // faint target
             for (s32 i = 0; i < ARC_POINT_COUNT; i++)
             {
-                SparklePoint* point = &self->pts[i];
+                PortraitArcPoint* point = &self->pts[i];
                 if (AreFloatsNearlyEqual(point->level, point->target, 1e-4f) != 0)
                 {
                     if (self->index == SCREEN_ELEMENT_LEFT_ARC)
@@ -1052,14 +1059,15 @@ static inline void ClearArcDrawRequest(ArcDrawRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
-// Draws the object the arc holds, a 3D portrait in the arc's box: in a cutscene caption only for
-// a full arc fading out, otherwise once the menus are closed, and never while no point shows. The
-// object stands where the arc's box shows it (unprojected at its own depth and zoom), turned
-// toward a point 20 up and 150 to the side of the camera (the left arc's on the other side,
-// moved by its stick in a conversation), or in a cutscene caption placed in the special object's
-// frame. Outside a cutscene caption the draw sits between the outline packet and the tick packet,
+// Draws the speaker the arc shows, a 3D portrait in the arc's box: in a cutscene caption only for
+// a full arc whose speaker is talking (ARC_FADE_SPEAKING), otherwise once the menus are closed,
+// and never while no point shows. The speaker stands where the arc's box shows it (unprojected at
+// its own depth and zoom), turned toward a point 20 up and 150 to the side of the camera (the left
+// arc's on the other side; in a conversation each arc's point moves with its stick, the left stick
+// for the left arc), or in a cutscene caption placed in the special object's (the partner's)
+// frame. Outside a cutscene caption the draw sits between the mask's two packets,
 // and the camera's zoom is put back after.
-void QueueArcDraw(HeldItemSparkle* self)
+void QueueArcDraw(PortraitArc* self)
 {
     Vec4 screen;
     Vec4 world;
@@ -1073,7 +1081,7 @@ void QueueArcDraw(HeldItemSparkle* self)
     f32 zoomGoal;
 
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (self->fade != ARC_FADE_OUT) {
+        if (self->fade != ARC_FADE_SPEAKING) {
             return;
         }
         if (self->phase != ARC_PHASE_FULL) {
@@ -1086,18 +1094,18 @@ void QueueArcDraw(HeldItemSparkle* self)
     if (first == last) {
         return;
     }
-    // Draw the held object at its own zoom
+    // Draw the speaker at its own zoom
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
         zoomGoal = g_camera->zoomGoal;
-        SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
+        SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
     }
-    // The held object's place in the arc's box, unprojected at its depth
+    // The speaker's place in the arc's box, unprojected at its depth
     {
-        ArcHeld* held = (ArcHeld*)self->current;
-        f32 screenX = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
-        f32 screenY = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
-        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, held->depth);
+        ArcSpeaker* speaker = (ArcSpeaker*)self->current;
+        f32 screenX = ((1.0f - speaker->u) * self->x + speaker->u * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
+        f32 screenY = 1.0f - ((1.0f - speaker->v) * self->y + speaker->v * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
+        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->depth);
         UnprojectCameraPoint(g_camera, &screen.x, &world);
     }
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
@@ -1126,10 +1134,10 @@ void QueueArcDraw(HeldItemSparkle* self)
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
             BuildBasisFromXAndZHint(&dir, &camera->rotationRow2, &basis);
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
-            // Its sprite at the aim point plus the held object's offset turned into the camera's frame
+            // Its light at the aim point plus the speaker's offset turned into the camera's frame
             Vec4 pos;
-            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcHeld*)self->current)->offset)));
-            self->sprite->desc02()->setPosition(self->sprite, &pos);
+            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcSpeaker*)self->current)->offset)));
+            self->light->desc02()->setPosition(self->light, &pos);
             break;
         }
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
@@ -1141,14 +1149,14 @@ void QueueArcDraw(HeldItemSparkle* self)
                 goto done;
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
-            TransformPointBetweenFrames(self->special, 0, &((ArcHeld*)self->current)->point, &pos);
-            self->sprite->desc02()->setPosition(self->sprite, &pos);
+            TransformPointBetweenFrames(self->special, 0, &((ArcSpeaker*)self->current)->point, &pos);
+            self->light->desc02()->setPosition(self->light, &pos);
             break;
         }
         }
     }
-    // Queue the outline packet, draw the held object (its flag lifted for the draw), then queue
-    // the tick packet
+    // Queue the outline packet, draw the speaker (its flag lifted for the draw), then queue
+    // the packet that ends the mask
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcDrawRequest request;
         ClearArcDrawRequest(&request);
@@ -1157,15 +1165,15 @@ void QueueArcDraw(HeldItemSparkle* self)
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
-    ((ArcHeld*)self->current)->flags &= ~PLACED_FLAG_HIDDEN;
+    ((ArcSpeaker*)self->current)->flags &= ~PLACED_FLAG_HIDDEN;
     place.scaleX = place.scaleY = 1.0f;
-    ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
-    ((ArcHeld*)self->current)->flags |= PLACED_FLAG_HIDDEN;
+    ((ArcSpeaker*)self->current)->desc02()->applyTransform((ArcSpeaker*)self->current, g_camera, &place);
+    ((ArcSpeaker*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcDrawRequest request;
         ClearArcDrawRequest(&request);
         request.group = ARC_DRAW_GROUP;
-        request.draw = DrawArcTickPacket;
+        request.draw = EndArcMaskPacket;
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
@@ -1176,25 +1184,25 @@ done:
     }
 }
 
-// Draw callback of the arc's outline, queued before the held object: skips an empty visible
-// range, sends the camera's matrices at the held object's zoom when the camera's differs, then
+// Draw callback of the arc's outline, queued before the speaker's model: skips an empty visible
+// range, sends the camera's matrices at the speaker's zoom when the camera's differs, then
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
 // and the alpha to 0 while keeping the color, and writes the outline's depth alone
-// [inference: a mask the held object is drawn through].
+// [inference: a mask the speaker is drawn through].
 void DrawArcOutlinePacket(ArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    HeldItemSparkle* self = request->arc;
+    PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcHeld*)self->current)->zoom, 1e-4f) == 0) {
+        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
             f32 zoomGoal = g_camera->zoomGoal;
-            SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
+            SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
             WriteCameraMatricesPacket(g_camera);
             SnapCameraZoom(g_camera, zoom);
             g_camera->zoomGoal = zoomGoal;
@@ -1240,15 +1248,16 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-// Draw callback queued after the held object: over the element's box clipped to the screen it
-// draws three sprites that put back what the outline packet changed [inference]: depth 0, then the
-// nearest depth where the alpha bit is set, then alpha 0x80 with the color kept; then the scissor
+// Draw callback queued after the speaker's model, ending the mask DrawArcOutlinePacket began: over
+// the element's box clipped to the screen it draws three sprites, depth only at 0, then depth only
+// at the nearest where the destination alpha's top bit is set (where the model drew, since the
+// outline packet cleared the box's alpha), then alpha 0x80 with the color kept; then the scissor
 // goes back to the whole screen. Nothing is drawn when no point shows.
-void DrawArcTickPacket(ArcDrawRequest* request)
+void EndArcMaskPacket(ArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    HeldItemSparkle* self = request->arc;
+    PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
@@ -1293,10 +1302,10 @@ void DrawArcTickPacket(ArcDrawRequest* request)
 }
 
 // Sets the object the arc points at (a first target clears the Binocucom screen's text). In a
-// cutscene caption the arc takes hold of it at once: shown and full with a target, hidden and
-// gone without one (its special object let go too), fading in either way. Otherwise a growing or
-// full arc shrinks, and takes hold once gone (SetArcPhase).
-void SetArcTarget(HeldItemSparkle* self, void* target)
+// cutscene caption the arc shows it at once: shown and full with a target, hidden and
+// gone without one (its special object let go too), dimmed either way. Otherwise a growing or
+// full arc shrinks, and shows it once gone (SetArcPhase).
+void SetArcTarget(PortraitArc* self, void* target)
 {
     if (target == self->target) return;
     if (self->target == 0) {
@@ -1308,11 +1317,11 @@ void SetArcTarget(HeldItemSparkle* self, void* target)
         if (self->target != 0) {
             self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
             SetArcPhase(self, ARC_PHASE_FULL);
-            SetArcFade(self, ARC_FADE_IN);
+            SetArcFade(self, ARC_FADE_DIMMED);
         } else {
             self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
             SetArcPhase(self, ARC_PHASE_GONE);
-            SetArcFade(self, ARC_FADE_IN);
+            SetArcFade(self, ARC_FADE_DIMMED);
             SetArcSpecialObject(self, 0);
         }
     } else {
@@ -1324,9 +1333,9 @@ void SetArcTarget(HeldItemSparkle* self, void* target)
     }
 }
 
-// Replaces the arc's special object (the one a cutscene caption places the held object by),
+// Replaces the arc's special object (the one a cutscene caption places the speaker by),
 // moving the arc's flag from the old one to the new one.
-void SetArcSpecialObject(HeldItemSparkle* self, void* special)
+void SetArcSpecialObject(PortraitArc* self, void* special)
 {
     PlacedObject* old = self->special;
     if (old != 0) {
@@ -1338,8 +1347,8 @@ void SetArcSpecialObject(HeldItemSparkle* self, void* special)
     }
 }
 
-// Resets the arc element: no size, nothing held or targeted, gone.
-void ResetArc(HeldItemSparkle* self)
+// Resets the arc element: no size, no speaker shown or to show, gone.
+void ResetArc(PortraitArc* self)
 {
     ResetScreenElement(self);
     self->size = 0;
@@ -1369,4 +1378,4 @@ void ConstructGrayColorAtStartup(void)
 
 ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
 u8 g_arcGrayColor[8] = { 0 };
-f32 g_arcSpriteRange[2] = { 500.0f, 2500.0f };
+f32 g_arcLightRange[2] = { 500.0f, 2500.0f };

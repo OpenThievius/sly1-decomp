@@ -53,6 +53,15 @@ struct ValueCameraController : CameraController {
     u8 pad0C[0x10 - 0x0C];  // 0x0C
 };
 
+// The modes of the target camera controller, the value on top of its stack (PeekStackValue).
+enum TargetCameraMode {
+    TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms
+    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view, Up by the Turrets option; the zoom keeps the kept object in view (a turret's camera mode at set-up)
+    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as mode 1
+    TARGET_CAMERA_MODE_LOOK_AT = 3,     // look at g_binocucomSubject, zoom to g_binocucomTargetZoom (a step sequence's subject and zoom)
+    TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of the talking portrait arc's speaker (an in-engine cutscene, SEQUENCE_MODE_CUTSCENE)
+};
+
 // g_targetCameraControllerMethods's, 0x60 bytes: a mover with a stack of four numbers (PushStackValue pushes,
 // PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController (slot 0) sets it up from the
 // camera's rotation and zoomGoal, DeactivateTargetCameraController (slot 1) hands the camera its place back.
@@ -60,14 +69,14 @@ struct TargetCameraController : CameraController {
     f32 yawSpeed;           // 0x0C: the yaw speed (UpdateTargetCameraController), 0 at activation
     f32 pitch;              // 0x10: g_cameraStartPitch at activation
     f32 pitchSpeed;         // 0x14: the pitch speed (UpdateTargetCameraController), 0 at activation
-    f32 zoomFraction;       // 0x18: TestStepWaitConditions compares it with the typed caption's
-                            // value, DrawBinocucomReticle scales text by it (the camera's +0x478)
+    f32 zoomFraction;       // 0x18: TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
+                            // DrawBinocucomReticle scales text by it (the camera's +0x478)
     f32 zoomSpeed;          // 0x1C: zoomFraction's speed (UpdateTargetCameraController)
     f32 zoomDivisor;        // 0x20: 10.0, the divisor ActivateTargetCameraController takes the rate by
     f32 zoomMin;            // 0x24: the camera's zoomGoal divided by zoomDivisor
     f32 zoomMax;            // 0x28: the camera's zoomGoal; DeactivateTargetCameraController gives it back
     f32 savedNearDistance;  // 0x2C: the camera's nearDistance; DeactivateTargetCameraController gives it back
-    s32 items[4];           // 0x30: the stack of numbers
+    s32 items[4];           // 0x30: the stack of numbers: TargetCameraMode values
     s32 count;              // 0x40: how many
     s32 soundPaused;        // 0x44: set while zoomSound's voice is paused (UpdateTargetCameraController)
     PlayingSound* zoomSound; // 0x48: the zoom's looping sound (effect 0x71, StartCameraSounds), heard while the zoom moves;

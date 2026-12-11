@@ -4,15 +4,16 @@
 
 #define PAL_ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 255)
 
-// Draw callback queued after the held object: over the element's box clipped to the screen it
-// draws three sprites that put back what the outline packet changed [inference]: depth 0, then the
-// nearest depth where the alpha bit is set, then alpha 0x80 with the color kept; then the scissor
+// Draw callback queued after the speaker's model, ending the mask DrawArcOutlinePacket began: over
+// the element's box clipped to the screen it draws three sprites, depth only at 0, then depth only
+// at the nearest where the destination alpha's top bit is set (where the model drew, since the
+// outline packet cleared the box's alpha), then alpha 0x80 with the color kept; then the scissor
 // goes back to the whole screen. Nothing is drawn when no point shows.
-void DrawArcTickPacket(PalArcDrawRequest* request)
+void EndArcMaskPacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PalHeldItemSparkle* self = request->arc;
+    PalPortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;

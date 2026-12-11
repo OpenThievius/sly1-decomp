@@ -3,9 +3,9 @@
 // 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, func_eu_0015DCB8, and PAL's copy
 // and append, func_eu_001E3050, func_eu_001E3178); the line breaks are a record of their own (0x408,
 // laid out by func_eu_0015E4A8 in SetBinocucomText), copied whole and cut at the line being typed
-// when the text is taller than the Binocucom screen (0x548); the layout has a fourth word (func_eu_001374E0),
-// the text's layout takes the copied record in its first word, and the screen is PAL's 512 lines
-// high.
+// when the box is shorter than the Binocucom screen element (h, 0x548), as every state's box is;
+// the layout has a fourth word (func_eu_001374E0), the text's layout takes the copied record in
+// its first word, and the screen is PAL's 468.6 units (256 lines a field) high.
 //
 // The record is copied first and its address taken after, before the cut: retail sets the pointer
 // from the block move's own destination register (`addiu a2,sp,0x520 ... move s5,a2`), the copy
@@ -36,14 +36,14 @@ struct PalPlacedLayout {
         return q.w;
     }
 
-    static TextBoxLayout* Set(TextBoxLayout* l, f32 x, f32 y, f32 w, f32 h, s32 color, s32 first)
+    static TextBoxLayout* Set(TextBoxLayout* l, f32 x, f32 y, f32 w, f32 h, s32 color, s32 lineRecord)
     {
         Quad4 col;
         l->Pos(x, y);
         l->Size(w, h);
         col.w[0] = color;
         l->Color(Words(col));
-        l->SetHorizontalAlign(first);
+        l->SetHorizontalAlign(lineRecord);  // PAL's line record, in the US horizontal alignment's word
         l->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(l, 0);
         return l;
@@ -65,6 +65,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     case BINOCUCOM_STATE_LOOK:
     case BINOCUCOM_STATE_CONVERSATION:
         DrawBinocucomReticle(self, &g_gsPacketWriter);
+        // The lens mask, sent by reference after the reticle, as US's.
         AddDmaRefTag(&g_gsPacketWriter, self->lensMaskQwc, self->lensMaskPacket);
         DrawBinocucomCompass(self, &g_gsPacketWriter);
         DrawBinocucomZoomGaugeAndLabels(self, &g_gsPacketWriter);
@@ -114,11 +115,11 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + PAL_TEXT_BOX_TOP, width, height, boxColor, 0);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (((PalHeldItemSparkle*)&g_leftArcElement)->target != 0) {
-        fade = ((PalHeldItemSparkle*)&g_leftArcElement)->blend <? fade;
+    if (((PalPortraitArc*)&g_leftArcElement)->target != 0) {
+        fade = ((PalPortraitArc*)&g_leftArcElement)->blend <? fade;
     }
-    if (((PalHeldItemSparkle*)&g_rightArcElement)->target != 0) {
-        fade = ((PalHeldItemSparkle*)&g_rightArcElement)->blend <? fade;
+    if (((PalPortraitArc*)&g_rightArcElement)->target != 0) {
+        fade = ((PalPortraitArc*)&g_rightArcElement)->blend <? fade;
     }
     if (fade < 1.0f) {
         u8 alpha = ByteLerp::Of(0, color.a, fade);
@@ -149,19 +150,19 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         if (!(shown < total)) {
             shown = total;
         }
-        f32 scroll = 0.0f;
+        f32 lineTyped = 0.0f;
         CopyWideString(text, (const char*)self->text);
         PalTextReader typed(text, self->font, 0);
         SeekTextReader((TextReader*)&typed, shown);
         if (height < self->h) {
-            s32 at = GetTextReaderLength(&typed);
+            s32 typedLength = GetTextReaderLength(&typed);
             PalTextLines* p = &lines;
             // The walk reads at most the record's 32 lines. Retail's code keeps the compiled-out
             // macro's loop notes (matching/docs/toolchain/gcse.md, "A frame address computed after a block move").
             ASSERT(p->count <= 32);
             s32 i = 1;
             for (s32* start = &p->lines[1].start; i < lines.count; i++, start += 2) {
-                if (at < *start) {
+                if (typedLength < *start) {
                     lines.count = i;
                     lines.height = (f32)i * ((f32)self->font->height * self->font->sy);
                     break;
@@ -171,7 +172,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
             if (row > 0 && row < self->lines.count) {
                 f32 start = (f32)self->lines.lines[row - 1].start / self->charsPerSecond;
                 f32 end = (f32)self->lines.lines[row].start / self->charsPerSecond;
-                scroll = ((g_gameClock.time - self->textSince) - start) / (end - start);
+                lineTyped = ((g_gameClock.time - self->textSince) - start) / (end - start);
             }
         }
         s32 cursor;
@@ -183,11 +184,11 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         if (cursor != 0) {
             AppendStringToWide(text, (const u8*)TEXT_CURSOR);
         }
-        f32 y = ((f32)lines.count + scroll) * ((f32)self->font->height * self->font->sy);
+        f32 textHeight = ((f32)lines.count + lineTyped) * ((f32)self->font->height * self->font->sy);
         PalTextBoxLayout layout;
         f32 noScroll = 0.0f;
-        PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + PAL_TEXT_BOX_TOP) - (noScroll >? (y - height)),
-                                   width, y, *(s32*)&color, (s32)&lines);
+        PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + PAL_TEXT_BOX_TOP) - (noScroll >? (textHeight - height)),
+                                   width, textHeight, *(s32*)&color, (s32)&lines);
         DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);

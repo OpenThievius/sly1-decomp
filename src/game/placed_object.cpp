@@ -1886,20 +1886,20 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     SetObjectTreeRecordValue(self, *(u32*)color);
 }
 
-// Gives every model part of the object and of its placed-object children to the sparkle that has
-// taken hold of the object: draw kind 2, lit by the sparkle's sprite (DrawModelPart).
-void SetObjectTreeRecordsValue(PlacedObject* object, void* sparkle)
+// Gives every model part of the object and of its placed-object children to the portrait arc that
+// shows the object (ApplyArcTarget): draw kind 2, lit by the arc's light (DrawModelPart).
+void SetObjectTreeRecordsValue(PlacedObject* object, void* arc)
 {
     ListFrame frame;
     for (s32 i = 0; i < object->drawPartCount; i++) {
         ModelPart* record = &((ModelPart*)object->drawParts)[i];
         record->kind = 2;
-        record->sparkle = (HeldItemSparkle*)sparkle;
+        record->portraitArc = (PortraitArc*)arc;
     }
     PlacedObject* child = (PlacedObject*)object->children.head;
     while (child != 0) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
-            SetObjectTreeRecordsValue(child, sparkle);
+            SetObjectTreeRecordsValue(child, arc);
         child = (PlacedObject*)child->next;
     }
 }

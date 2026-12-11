@@ -142,7 +142,7 @@ typedef void (*AttachNotifyFn)(void* self, void* arg);
 
 // Other files' data.
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern s32 g_displayMode;
+extern s32 g_binocucomScreenState;
 extern s32 g_pauseMenuMode;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
@@ -954,14 +954,14 @@ void ApplyStackTimeScale(ElementStack* self, f32 scale)
 }
 
 // True when nothing is covering the game: no screen fade, no pad-select hold, no pause menu page,
-// the map list closed and idle, and g_displayMode (the arc element's mode, 4 its full-screen one)
-// not 1, 2 or 4.
+// the map list closed and idle, and the Binocucom screen in neither state 1, 2 nor 4 (its view, a
+// conversation in it, or a cutscene caption; g_binocucomScreenState).
 s32 AreMenusAndFadeClear(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld) != 0
         || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != 0)
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0
-        || g_displayMode == 2 || g_displayMode == 1 || g_displayMode == 4) {
+        || g_binocucomScreenState == 2 || g_binocucomScreenState == 1 || g_binocucomScreenState == 4) {
         return 0;
     }
     return 1;
@@ -977,13 +977,13 @@ s32 AreMenusClosed(void)
     return 1;
 }
 
-// True when the arc may be drawn: no screen fade, the pause menu and map list closed and idle, and
-// g_displayMode neither 1 nor 4.
+// True when the portrait arc may be drawn: no screen fade, the pause menu and map list closed and
+// idle, and the Binocucom screen in neither state 1 (its view) nor 4 (a cutscene caption).
 s32 IsArcDrawAllowed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != 0
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != 0
-        || g_displayMode == 4 || g_displayMode == 1) {
+        || g_binocucomScreenState == 4 || g_binocucomScreenState == 1) {
         return 0;
     }
     return 1;

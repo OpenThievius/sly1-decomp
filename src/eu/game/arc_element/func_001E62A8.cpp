@@ -5,7 +5,7 @@
 // Writes the vertices of the arc's backing at depth `depth` (DrawArcOutlinePacket): while the
 // Binocucom shows a cutscene caption, the element's whole box; otherwise a strip between the arc's
 // edge and the shown part of its half circle, one row per point.
-void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32 depth)
+void WriteArcOutlineVertices(PalPortraitArc* self, PacketWriter* packet, s32 depth)
 {
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         f32 top = self->shownY;
@@ -21,8 +21,8 @@ void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32
         GetArcVisibleRange(self, &range[0], &range[1]);
         if (range[0] != range[1]) {
             f32 centerY = self->y + PAL_ARC_RADIUS;
-            f32 edgeX = self->x + self->edgeTo;
-            f32 centerX = self->x + self->edgeFrom;
+            f32 edgeX = self->x + self->edgeOffsetX;
+            f32 centerX = self->x + self->centerOffsetX;
             s32 gsEdgeX, gsY, i;
             f32 pointX;
             // The first row: the edge and the first shown point
@@ -33,7 +33,7 @@ void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32
             AddGifXyzfNoDrawEntry(packet, PalScreenToGs::X(pointX), gsY, depth, 0);
             // Then a row for each shown point's next one
             for (i = range[0]; i < range[1]; i++) {
-                SparklePoint* point = &self->pts[i];
+                PortraitArcPoint* point = &self->pts[i];
                 pointX = centerX + point->nextX * PAL_ARC_RADIUS;
                 s32 rowEdgeX = PalScreenToGs::X(edgeX);
                 gsY = PalScreenToGs::Y(centerY + point->nextY * PAL_ARC_RADIUS);

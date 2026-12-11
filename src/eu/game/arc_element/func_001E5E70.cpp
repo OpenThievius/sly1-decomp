@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: sets up the 69 ring elements (PalHeldItemSparkle: fields 0x310 further on, tail 0x520 further on).
+// PAL: sets up the 69 ring elements (PalPortraitArc: fields 0x310 further on, tail 0x520 further on).
 
 // PAL's arc: 69 points down a half circle of radius 63.15 (the later PAL definitions of this file
 // use these too).
@@ -8,41 +8,41 @@
 #define PAL_ARC_RADIUS 63.152542f
 
 // PAL's own definitions of the directory, on PAL's layout.
-void InitArcPoints(PalHeldItemSparkle* self, s32 kind);
-void CreateArcSprite(PalHeldItemSparkle* self);
-void GetArcVisibleRange(PalHeldItemSparkle* self, s32* first, s32* last);
-void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32 depth);
-void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf);
-void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf);
-void SetArcFade(PalHeldItemSparkle* self, s32 fade);
-void ApplyArcTarget(PalHeldItemSparkle* self);
-void SetArcPhase(PalHeldItemSparkle* self, s32 mode);
-void SetArcMode(PalHeldItemSparkle* self, s32 value);
-void UpdateArc(PalHeldItemSparkle* self);
-void QueueArcDraw(PalHeldItemSparkle* self);
-void SetArcTarget(PalHeldItemSparkle* self, void* value);
-void SetArcSpecialObject(PalHeldItemSparkle* self, void* special);
-void ResetArc(PalHeldItemSparkle* self);
+void InitArcPoints(PalPortraitArc* self, s32 kind);
+void CreateArcLight(PalPortraitArc* self);
+void GetArcVisibleRange(PalPortraitArc* self, s32* first, s32* last);
+void WriteArcOutlineVertices(PalPortraitArc* self, PacketWriter* packet, s32 depth);
+void WriteArcPointVertices(PalPortraitArc* self, PacketWriter* buf);
+void WriteArcTickVertices(PalPortraitArc* self, PacketWriter* buf);
+void SetArcFade(PalPortraitArc* self, s32 fade);
+void ApplyArcTarget(PalPortraitArc* self);
+void SetArcPhase(PalPortraitArc* self, s32 mode);
+void SetArcMode(PalPortraitArc* self, s32 value);
+void UpdateArc(PalPortraitArc* self);
+void QueueArcDraw(PalPortraitArc* self);
+void SetArcTarget(PalPortraitArc* self, void* value);
+void SetArcSpecialObject(PalPortraitArc* self, void* special);
+void ResetArc(PalPortraitArc* self);
 
-// Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
+// Class slot Init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 126.3 (twice the radius) box, the edge the arc
 // stands against and its center, the 69 points down the half circle and the rates of their flicker.
-void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
+void InitArcPoints(PalPortraitArc* self, s32 kind)
 {
     self->w = 160.0f;
     self->h = 126.305084f;
-    self->lineLen = self->lineLen2 = 2.7457628f;
+    self->tickLength = self->tickLength2 = 2.7457628f;
     InitScreenElement((ScreenElement*)self, kind);
     // Which way the half circle bulges: the left arc stands against its box's left edge with its
     // center one radius in from the right, the right arc the other way round
     f32 sign;
     if (kind == SCREEN_ELEMENT_LEFT_ARC) {
-        self->edgeTo = 0.0f;
-        self->edgeFrom = self->w - PAL_ARC_RADIUS;
+        self->edgeOffsetX = 0.0f;
+        self->centerOffsetX = self->w - PAL_ARC_RADIUS;
         sign = 1.0f;
     } else {
-        self->edgeTo = self->w;
-        self->edgeFrom = PAL_ARC_RADIUS;
+        self->edgeOffsetX = self->w;
+        self->centerOffsetX = PAL_ARC_RADIUS;
         sign = -1.0f;
     }
     // The 69 points down the unit half circle (y from -1 to 1), alternately dark and gray at
@@ -74,7 +74,7 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
             view->previousNextX = view->x;
         }
         // On to the next point
-        view = (ArcPointStep*)((u8*)view + sizeof(SparklePoint));
+        view = (ArcPointStep*)((u8*)view + sizeof(PortraitArcPoint));
     }
     // The last point leads to the bottom of the circle
     self->pts[PAL_ARC_POINT_COUNT - 1].nextY = 1.0f;

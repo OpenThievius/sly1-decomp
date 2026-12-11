@@ -114,7 +114,7 @@ struct __attribute__((packed)) CaptionBoxView {
 };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern s32 g_displayMode;
+extern s32 g_binocucomScreenState;
 extern s32 g_timerCaptionState;
 extern s32 g_memoryChecksumFailed;
 extern void* g_sprintHourglass;
@@ -1008,13 +1008,13 @@ void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target)
 }
 
 // Updates a coin; a dropped one at rest counts its life down by the frame time (not while the
-// display mode is 2) and starts vanishing when it runs out.
+// Binocucom screen is in state 2, a conversation in its view) and starts vanishing when it runs out.
 void UpdateCoinPickup(CoinPickup* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_displayMode != 2) {
+    if (g_binocucomScreenState != 2) {
         self->lifetimeLeft = self->lifetimeLeft - g_frameDt;
     }
     if (self->lifetimeLeft <= 0.0f) {
@@ -1422,13 +1422,13 @@ void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* ta
 }
 
 // Updates an extra life; a dropped one at rest counts its life down by the frame time (not while
-// the display mode is 2) and starts vanishing when it runs out.
+// the Binocucom screen is in state 2, a conversation in its view) and starts vanishing when it runs out.
 void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_displayMode != 2) {
+    if (g_binocucomScreenState != 2) {
         self->lifetimeLeft = self->lifetimeLeft - g_frameDt;
     }
     if (self->lifetimeLeft <= 0.0f) {
