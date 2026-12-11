@@ -81,7 +81,7 @@ enum ClassId {
     CLASS_CLOCKWERK_BOSS = 0x4A,                    // g_clockwerkBossClass
     CLASS_CLOCKWERK_HEAD = 0x4B,                    // g_clockwerkHeadClass
     CLASS_DECOY = 0x4C,                             // g_decoyClass: the Decoy power-up's cutout (decoy.h)
-    CLASS_WORLD_LISTED_OBJECT = 0x4D,               // g_worldListedObjectClass: world_listed_object.h
+    CLASS_PARTICLE_SYSTEM = 0x4D,                   // g_particleSystemClass: particle_system.h
     CLASS_LOOKUP_OBJECT = 0x4E,                     // g_lookupObjectClass
     CLASS_UNNAMED_4F = 0x4F,                        // D_00219260 (a placed-object class no code names yet)
     CLASS_EFFECT_SPAWNER = 0x50,                    // g_effectSpawnerClass: effect_spawner.h

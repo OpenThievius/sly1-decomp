@@ -27,7 +27,7 @@ enum DrawGroup {
     DRAW_GROUP_TRANSLUCENT = 13,    // model parts fading out of kinds 3, 4, 7 and 8, the trail
                                     // ribbons, the burn and shock rings
     DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // model parts fading out of kinds 5 and 9 (alternate program)
-    DRAW_GROUP_PARTICLES = 15,      // the listed particles (alternate program)
+    DRAW_GROUP_PARTICLES = 15,      // the particle systems' sprites (alternate program)
     DRAW_GROUP_UNZOOMED = 17,       // the camera at a fixed zoom (PrepareUnzoomedGroup)
 };
 

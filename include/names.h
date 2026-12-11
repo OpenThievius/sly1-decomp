@@ -8,14 +8,14 @@
 #ifndef NAMES_H
 #define NAMES_H
 
-#define g_listedParticleProgram0                          D_00000000
+#define g_plainParticleProgram                            D_00000000
 #define g_litBatchFinishProgram                           D_00000010
 #define g_litBatchSecondFinishProgram                     D_000000F0
 #define g_litBatchProgram                                 D_00000288
 #define g_unlitBatchFinishProgram                         D_000002F8
-#define g_listedParticleProgram1                          D_00000398
+#define g_stretchedParticleProgram                        D_00000398
 #define g_rangeRecordProgram                              D_000003B0
-#define g_listedParticleProgram2                          D_00000880
+#define g_spinningParticleProgram                         D_00000880
 #define g_coneProgramMode0                                D_00000BF0
 #define g_coneProgramMode1                                D_00000D30
 #define g_outlineEndProgram                               D_00000ED8
@@ -164,7 +164,7 @@
 #define g_facingEffectMethods                             D_00219F20
 #define g_delayedEffectMethods                            D_00219F40
 #define g_messageEffectMethods                            D_00219F60
-#define g_worldListedObjectClass                          D_00219F80
+#define g_particleSystemClass                             D_00219F80
 #define g_effectSpawnerClass                              D_0021A050
 #define g_memberObjectClass                               D_0021A120
 #define g_groupMembersClass                               D_0021A1A0
@@ -369,7 +369,7 @@
 #define g_clockwerkBossProperties                         D_00239050
 #define g_clockwerkHeadProperties                         D_00239520
 #define g_decoyProperties                                 D_002399D8
-#define g_worldListedObjectProperties                     D_00239E98
+#define g_particleSystemProperties                        D_00239E98
 #define g_lookupObjectProperties                          D_0023A290
 #define g_effectSpawnerProperties                         D_0023AAB0
 #define g_coneVolumeProperties                            D_0023B0F0
@@ -3190,23 +3190,23 @@
 #define SetBlendRotationsComposed                         func_00139B38
 #define BuildAlphaStatePacket                             func_00139B70
 #define InitAlphaStatePackets                             func_00139C38
-#define AcquireOwnedRecord                                func_00139C70
-#define DetachOwnedRecord                                 func_00139D28
-#define ResetFirstListedObject                            func_00139D68
-#define InitWorldListedObject                             func_00139DE8
-#define LeaveWorldLists                                   func_00139E80
-#define ReleaseWorldListedObject                          func_00139EC8
-#define AssignAnimRecord                                  func_00139F80
-#define RebuildAnimRecordEntries                          func_0013A008
-#define ApplyLookSourceToListedObject                     func_0013A128
-#define UpdateWorldListedObject                           func_0013A3A0
-#define CopyWorldListedObject                             func_0013A418
+#define AcquireParticleChunk                              func_00139C70
+#define DetachParticleChunk                               func_00139D28
+#define AcquireParticleSystem                             func_00139D68
+#define InitParticleSystem                                func_00139DE8
+#define RegisterParticleSystem                            func_00139E80
+#define UnregisterParticleSystem                          func_00139EC8
+#define SetParticleTextureRecord                          func_00139F80
+#define BuildParticleTextureFrames                        func_0013A008
+#define ApplySpawnRecordLook                              func_0013A128
+#define UpdateParticleSystem                              func_0013A3A0
+#define AddParticleSystemListener                         func_0013A418
 #define FilterParticleVerticesVu0                         func_0013A498
-#define StepListedObjectParticles                         func_0013A618
-#define MoveWorldListedObject                             func_0013A940
-#define SubmitWorldListedObjectBlock                      func_0013AD08
-#define WriteListedObjectParticlePacket                   func_0013AD80
-#define UpdateMatchingListedObjects                       func_0013B430
+#define StepMovingParticles                               func_0013A618
+#define MoveParticleSystem                                func_0013A940
+#define QueueParticleSystemDraw                           func_0013AD08
+#define WriteParticlePacket                               func_0013AD80
+#define RebuildParticleTexturesInAreas                    func_0013B430
 #define InitChildGroupObject                              func_0013B4C0
 #define LoadChildGroupObject                              func_0013B598
 #define CopyChildGroupObject                              func_0013B5C8

@@ -2,20 +2,20 @@
 // The combined blend animations, 0x138FF0 to 0x139B70 (no .rodata, .data or .bss of its own):
 // LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the duration, weight and range helpers
 // it uses, and SetBlendRotationsComposed. Its edges follow the change of role: the world's contact
-// pairs end before it (world_contacts.cpp) and the alpha state packets and world-listed objects
+// pairs end before it (world_contacts.cpp) and the alpha state packets and particle systems
 // begin after it (world_listed_object.cpp).
 #include "common.h"
 #include "asm_func.h"
 #include "list_iter.h"
 #include "buffered_stream.h"
 #include "key_id.h"
-#include "world_listed_object.h"
+#include "particle_system.h"
 #include "effect_spawner.h"
 #include "world.h"
 #include "child_group_object.h"
 #include "aim_blend_grid.h"
 #include "packet_writer.h"
-#include "owned_record.h"
+#include "particle_chunk.h"
 #include "object_message.h"
 #include "globals.h"
 #include "anim_curve.h"

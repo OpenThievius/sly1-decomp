@@ -79,7 +79,7 @@ extern const ClassHead g_stateWalkerMethods;
 extern const ClassDescriptor<72> g_drawForwardingColliderClass;
 extern const ClassDescriptor<48> g_drawForwardingObjectClass;
 extern const ClassDescriptor<72> g_effectOwnerClass;
-extern const ClassDescriptor<48> g_worldListedObjectClass;
+extern const ClassDescriptor<48> g_particleSystemClass;
 extern const ClassDescriptor<48> g_effectSpawnerClass;
 extern const ClassDescriptor<28> g_memberObjectClass;
 extern const ClassDescriptor<28> g_groupMembersClass;
@@ -473,7 +473,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_clockwerkBossClass,
     &g_clockwerkHeadClass,
     &g_decoyClass,
-    &g_worldListedObjectClass,
+    &g_particleSystemClass,
     &g_lookupObjectClass,
     &D_00219260,
     &g_effectSpawnerClass,

@@ -31,7 +31,7 @@ struct RecordMember;   // transform_object.h
 // the spawner's own before a change, ResolveEffectSpawnerLinks fills it from the ids). Its parts,
 // in order: the shape the points are chosen on (0x10..0x84, SpawnShape in effect_spawner.cpp), the
 // placement and motion block (0xA0..0x120, EffectSpawnData), the particles' look (0x130..0x1AC,
-// the particle system's, ApplyLookSourceToListedObject) and the effects' parameters (0x1B0..0x200,
+// the particle system's, ApplySpawnRecordLook) and the effects' parameters (0x1B0..0x200,
 // SpawnRecordEffects). Several views of it exist in effect_spawner.cpp, each naming the part its
 // reader uses (LookSource, SpawnRecordParts, SpawnRecordView, SpawnArraysRecord, ...).
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
@@ -67,10 +67,10 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad124[0x130 - 0x124];
     union {
         struct {
-            s32 motionMode;         // 0x130: how its particles move (the particle system's motionMode, ApplyLookSourceToListedObject):
+            s32 motionMode;         // 0x130: how its particles move (the particle system's motionMode, ApplySpawnRecordLook):
                                     // 0 by the velocity step, 1 still, 2 each along a curve to a second end
                                     // (GenerateSpawnSetupPair), which needs an extra record (EmitParticleChunk)
-            s32 textureKey;         // 0x134: the key of the particles' texture record (AssignAnimRecord)
+            s32 textureKey;         // 0x134: the key of the particles' texture record (SetParticleTextureRecord)
             u8 pad138[0x140 - 0x138];
             f32 sizeCurve[4];       // 0x140: a particle's size over the fraction of its life (LookSourceTail::sizeCurve)
             f32 frameCurve[4];      // 0x150: its texture frame over its age (LookSourceTail::frameCurve)
@@ -80,7 +80,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             s32 randomFirstFrame;   // 0x178: set, each particle starts at a random texture frame (EmitParticleChunk)
             s32 colorCount;         // 0x17C
             u8* colors;             // 0x180: four bytes each; each particle takes one at random
-            s32 pairedColors;       // 0x184: the colors go in pairs (WorldListedObject::pairedColors)
+            s32 pairedColors;       // 0x184: the colors go in pairs (ParticleSystem::pairedColors)
             s32 memberId;           // 0x188: the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
         };
         CappedWordList streamIds;    // 0x130: the ids the record reads from the stream

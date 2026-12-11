@@ -750,7 +750,7 @@ the `-dL -dl -dg` dumps (2026-11-10):
 ### Life-1 invariants that reload rematerializes: a `lui` in a loop with every saved register taken (func_0013A618, near miss)
 
 Read from loop.c (move_movables) with `-dL` dumps (2026-11-10, matching/nonmatching/func_0013A618.cpp, the
-scratchpad transfer loop of a WorldListedObject's owned records). Retail's loop starts with `lui
+scratchpad transfer loop of a ParticleSystem's particle chunks). Retail's loop starts with `lui
 a3,%hi(g_toSprChannel)` (copied by reorg into the bnez slot and before the label) and forms
 `lui a3; addiu a3,%lo(D_002748F0)` again inside the loop; ours forms the first in v0. All nine
 saved registers (s0-s8) hold values here, so an invariant loop.c moves gets no register and

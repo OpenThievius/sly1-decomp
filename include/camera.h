@@ -81,8 +81,8 @@ struct Camera : BaseObject {
                             //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
     u8 padB4[0xC0 - 0xB4];
     Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
-                            //       m[1][1], its x and y scales, go to VU1 with a listed object's
-                            //       draw (WriteListedObjectParticlePacket)
+                            //       m[1][1], its x and y scales, go to VU1 with a particle system's
+                            //       draw (WriteParticlePacket)
     union {
         struct {
             Vec4 f100;             // 0x100

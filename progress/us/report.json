@@ -10919,7 +10919,7 @@
      "address": "256",
      "metadata": {
       "virtual_address": "1285232",
-      "demangled_name": "AcquireOwnedRecord"
+      "demangled_name": "AcquireParticleChunk"
      }
     },
     {
@@ -10929,7 +10929,7 @@
      "address": "440",
      "metadata": {
       "virtual_address": "1285416",
-      "demangled_name": "DetachOwnedRecord"
+      "demangled_name": "DetachParticleChunk"
      }
     },
     {
@@ -10939,7 +10939,7 @@
      "address": "504",
      "metadata": {
       "virtual_address": "1285480",
-      "demangled_name": "ResetFirstListedObject"
+      "demangled_name": "AcquireParticleSystem"
      }
     },
     {
@@ -10949,7 +10949,7 @@
      "address": "632",
      "metadata": {
       "virtual_address": "1285608",
-      "demangled_name": "InitWorldListedObject"
+      "demangled_name": "InitParticleSystem"
      }
     },
     {
@@ -10959,7 +10959,7 @@
      "address": "784",
      "metadata": {
       "virtual_address": "1285760",
-      "demangled_name": "LeaveWorldLists"
+      "demangled_name": "RegisterParticleSystem"
      }
     },
     {
@@ -10969,7 +10969,7 @@
      "address": "856",
      "metadata": {
       "virtual_address": "1285832",
-      "demangled_name": "ReleaseWorldListedObject"
+      "demangled_name": "UnregisterParticleSystem"
      }
     },
     {
@@ -10979,7 +10979,7 @@
      "address": "1040",
      "metadata": {
       "virtual_address": "1286016",
-      "demangled_name": "AssignAnimRecord"
+      "demangled_name": "SetParticleTextureRecord"
      }
     },
     {
@@ -10989,7 +10989,7 @@
      "address": "1176",
      "metadata": {
       "virtual_address": "1286152",
-      "demangled_name": "RebuildAnimRecordEntries"
+      "demangled_name": "BuildParticleTextureFrames"
      }
     },
     {
@@ -10999,7 +10999,7 @@
      "address": "1464",
      "metadata": {
       "virtual_address": "1286440",
-      "demangled_name": "ApplyLookSourceToListedObject"
+      "demangled_name": "ApplySpawnRecordLook"
      }
     },
     {
@@ -11009,7 +11009,7 @@
      "address": "2096",
      "metadata": {
       "virtual_address": "1287072",
-      "demangled_name": "UpdateWorldListedObject"
+      "demangled_name": "UpdateParticleSystem"
      }
     },
     {
@@ -11019,7 +11019,7 @@
      "address": "2216",
      "metadata": {
       "virtual_address": "1287192",
-      "demangled_name": "CopyWorldListedObject"
+      "demangled_name": "AddParticleSystemListener"
      }
     },
     {
@@ -11039,7 +11039,7 @@
      "address": "2728",
      "metadata": {
       "virtual_address": "1287704",
-      "demangled_name": "StepListedObjectParticles"
+      "demangled_name": "StepMovingParticles"
      }
     },
     {
@@ -11049,7 +11049,7 @@
      "address": "3536",
      "metadata": {
       "virtual_address": "1288512",
-      "demangled_name": "MoveWorldListedObject"
+      "demangled_name": "MoveParticleSystem"
      }
     },
     {
@@ -11059,7 +11059,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1289480",
-      "demangled_name": "SubmitWorldListedObjectBlock"
+      "demangled_name": "QueueParticleSystemDraw"
      }
     },
     {
@@ -11069,7 +11069,7 @@
      "address": "4624",
      "metadata": {
       "virtual_address": "1289600",
-      "demangled_name": "WriteListedObjectParticlePacket"
+      "demangled_name": "WriteParticlePacket"
      }
     },
     {
@@ -11079,7 +11079,7 @@
      "address": "6336",
      "metadata": {
       "virtual_address": "1291312",
-      "demangled_name": "UpdateMatchingListedObjects"
+      "demangled_name": "RebuildParticleTexturesInAreas"
      }
     }
    ],

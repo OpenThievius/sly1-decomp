@@ -98,7 +98,7 @@
 #include "playing_sound.h"
 #include "range_record.h"
 #include "timed_object.h"
-#include "world_listed_object.h"
+#include "particle_system.h"
 #include "state_walker.h"
 #include "key_record.h"
 
@@ -977,8 +977,8 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->attachRecordPool, 0x10, 0x80);
     InitSlotPool(&self->queuedCallPool, 0x14, 0x400);
     InitSlotPool(&self->effectPool, 0x140, 0x180);
-    InitAlignedSlotPool(&self->listedRecordPool, 0x10C0, 0x80);
-    InitSlotPool(&self->renderSlotPool, 0x580, 0x20);
+    InitAlignedSlotPool(&self->particleChunkPool, 0x10C0, 0x80);
+    InitSlotPool(&self->particleSecondEndPool, 0x580, 0x20);
     InitSlotPool(&self->animationPlayerPool, 0xEC, 0x100);
     InitSlotPool(&self->attachmentPool, 0xD0, 0x400);
     InitSlotPool(&self->soundRecordPool, 0x90, 0x80);
@@ -1015,8 +1015,8 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->listedKeepObjects, offsetof(ListedKeepObject, link));
     SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));
-    SetListLinkOffset(&self->registeredListedObjects, offsetof(WorldListedObject, next));
-    SetListLinkOffset(&self->unregisteredListedObjects, offsetof(WorldListedObject, next));
+    SetListLinkOffset(&self->activeParticleSystems, offsetof(ParticleSystem, next));
+    SetListLinkOffset(&self->freeParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&self->worldClockNodes, 0xC);
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->listedAgents, offsetof(WorldListedAgent, listLink));
@@ -1789,7 +1789,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_WORLD_LISTED_OBJECT, self, 0, 0xB, -1);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, 0, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data

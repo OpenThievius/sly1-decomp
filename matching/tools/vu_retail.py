@@ -2144,7 +2144,7 @@ PARTICLES_SPINNING = [((-2.1, 0.4, -1.0, 0.8), (0.8, -2.6, 1.1, 8.4)), ((-1.9, -
 
 
 def scenario_particles(prog, mode, flags=0, points=None):
-    """WriteListedObjectParticlePacket for one record of points (three by default) in particle
+    """WriteParticlePacket for one record of points (three by default) in particle
     mode `mode`; `flags`: the draw parameters' first word (bit 0: the colors blended along the
     curve); `points`: per point its slot's quadwords 2 and 3 (from 0x36, 0x37)."""
     vu, vif = prog.vu(1, "vu1_alternate")

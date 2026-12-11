@@ -15,7 +15,7 @@
 // hooks and gives it back to the pool. They are made one at a time by the code that needs them
 // (pickups, the Binocucom, the key scene) or in numbers by an effect spawner's record
 // (SpawnRecordEffects, include/effect_spawner.h); particles are another system (class 0x4D,
-// include/world_listed_object.h).
+// include/particle_system.h).
 //
 // The kinds, by what their own slots do (config/names.tsv names each table g_<kind>EffectMethods),
 // are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the

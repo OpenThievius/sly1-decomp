@@ -94,9 +94,9 @@ g_outlineMode0Program has its own copy of the matrix routine, at 0x0EE8.
 
 | Entry | Name | Pairs | GIF packets |
 |---|---|---:|---:|
-| 0x0000 | g_listedParticleProgram0 | 115 | 1 |
-| 0x0398 | g_listedParticleProgram1 | 157 | 1 |
-| 0x0880 | g_listedParticleProgram2 | 203 | 1 |
+| 0x0000 | g_plainParticleProgram | 115 | 1 |
+| 0x0398 | g_stretchedParticleProgram | 157 | 1 |
+| 0x0880 | g_spinningParticleProgram | 203 | 1 |
 | 0x0FA0 | g_outlineMode0Program | 30 | |
 | 0x0FD8 | g_outlineMode1Program | 43 | |
 | 0x1298 | g_outlineMorphProgram | 26 | |

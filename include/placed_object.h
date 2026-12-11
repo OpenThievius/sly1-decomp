@@ -247,7 +247,7 @@ struct PlacedObject : BaseObject {
     };
     AnimationStart* animationStart; // 0x2A0
     f32 extentRadius;       // 0x2A4: the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
-                            // MoveWorldListedObject); a breaking masked collider's blast reaches the larger of it
+                            // MoveParticleSystem); a breaking masked collider's blast reaches the larger of it
                             // and sphereRadius
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
     SoundRecord* soundRecord; // 0x2AC: a 0x24-byte record
@@ -278,7 +278,7 @@ struct PlacedObject : BaseObject {
                             // (ApplyPlacedObjectTransform). LoadPlacedObject reads it from the data;
                             // ReparentPlacedObject sets 2 on a root unless it is 1, and 0 on a child
                             // unless it is 2 with a fadeDistanceFar other than 1e10; InitEffectOwner
-                            // and ResetFirstListedObject set 2, CopyWorldListedObject sets 0 for a
+                            // and AcquireParticleSystem set 2, AddParticleSystemListener sets 0 for a
                             // spawner with feeders, and LoadObjectGroup sets 2 when its override byte
                             // is 2, with fadeDistanceFar
             u32 followState : 2; // a pose follow state (ComputeObjectSteeringHeading): 1 once the object is close

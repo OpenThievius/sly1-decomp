@@ -112,8 +112,8 @@ struct World : BaseObject {
     FreeListPool effectPool; // 0x1B2C: the 0x140-byte Effect records (CreateEffect), 0x180 of them
     EffectOwner* freeEffectOwners; // 0x1B38: the unused effect owners, linked through nextFree
     EffectOwner* sharedEffectOwner; // 0x1B3C: the owner handed to every flag 0 request
-    FreeListPool listedRecordPool; // 0x1B40: the 0x10C0-byte records world-listed objects own (AcquireOwnedRecord)
-    FreeListPool renderSlotPool; // 0x1B4C: the pooled slots a render node holds (PushFreeSlot in render_frame)
+    FreeListPool particleChunkPool; // 0x1B40: the 0x10C0-byte particle chunks of the particle systems (AcquireParticleChunk)
+    FreeListPool particleSecondEndPool; // 0x1B4C: 0x20 records of a curved particle system's second ends, 0x580 bytes each (AcquireParticleChunk; ReleaseFrameNodes returns them)
     FreeListPool animationPlayerPool; // 0x1B58: the 0xEC-byte AnimationPlayer records (NewAnimationPlayer)
     ObjectList animationPlayers; // 0x1B64: the animation players (link offset 0x34)
     ObjectList listedAnimationPlayers; // 0x1B70: the animation players of listed objects (link offset 0x34)
@@ -143,8 +143,8 @@ struct World : BaseObject {
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList listedKeepObjects; // 0x1C9C: class 0x72's objects
     ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
-    ObjectList registeredListedObjects; // 0x1CB4: class 0x4D's objects after their slot 6 registers them
-    ObjectList unregisteredListedObjects; // 0x1CC0: class 0x4D's objects from their slot 0 until slot 6
+    ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their slot 6 (RegisterParticleSystem)
+    ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their slot 0 until slot 6 and again once released (ReleaseFrameNodes)
     ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)
     ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)

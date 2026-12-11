@@ -480,7 +480,7 @@ void SwitchActiveImageMask(s32 mask)
         SendMaskedImagesToGif(mask, &g_bumpAllocator);
         BuildAnimRecordGifPackets(mask);
         FlushMeshQueue();
-        UpdateMatchingListedObjects(mask);
+        RebuildParticleTexturesInAreas(mask);
         g_fieldOffsetMode = 2;  // the vertical blank shifts the display by the field (HandleVblankStart)
         g_activeImageMask = mask;
     }

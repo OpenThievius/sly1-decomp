@@ -6,7 +6,7 @@
 ; starts its entries with MSCAL; the next group block puts the group program back.
 ;
 ; Two families of programs live here:
-;   - the listed particles (WriteListedObjectParticlePacket): one program per kind of sprite,
+;   - the particles (WriteParticlePacket): one program per kind of sprite,
 ;     each turning every point of the record into a four-vertex strip in the record's own GIF
 ;     packet and kicking it once;
 ;   - the outlines (BuildOutlinePacket), the ink lines along a model part's silhouette: a
@@ -18,7 +18,7 @@
 ; camera's matrix (UploadProjectionConstants, WriteCameraMatricesPacket).
 
 ; =============================================================================================
-; Listed particles
+; Particles
 ; =============================================================================================
 ;
 ; A record's layout, from TOP (world_listed_object.cpp):
@@ -107,7 +107,7 @@ Alt_particleSetup:
 ; vf19 the curves; vf20 the half extent (z stays 0); vf21..vf24 the corners; vf25 the screen
 ; scale; vf26 the color; vf27 the texture entry; vf28..vf30 the ST of corners 0, 2 and 3.
 ; ---------------------------------------------------------------------------------------------
-g_listedParticleProgram0:
+g_plainParticleProgram:
         nop                             | bal vi15, Alt_particleSetup
         nop                             | nop
         nop                             | bal vi14, Alt_particleSt
@@ -227,7 +227,7 @@ Alt_particleSt:
 ; then point + stretch; vf21 the side; vf22, vf23 squared lengths, then the corners with vf24,
 ; vf25; vf26 a scale; vf27 the color; vf31 E.
 ; ---------------------------------------------------------------------------------------------
-g_listedParticleProgram1:
+g_stretchedParticleProgram:
         nop                             | bal vi15, Alt_particleSetup
         nop                             | nop
         nop                             | bal vi14, Alt_particleSt
@@ -375,7 +375,7 @@ Alt_p1Hidden:
 ; turn, then a scale; vf26..vf29 the corners; vf30 (cos, sin) * size, w the angle; vf31
 ; (-sin, cos) * size.
 ; ---------------------------------------------------------------------------------------------
-g_listedParticleProgram2:
+g_spinningParticleProgram:
         nop                             | bal vi15, Alt_particleSetup
         nop                             | loi 1.5707963705062866
         mulx.w vf17, vf1, vf8           | iaddiu vi13, vi0, 0xE0

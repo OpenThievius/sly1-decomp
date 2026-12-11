@@ -453,7 +453,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         BeginListWalk::Of(&it, &self->releasedObjects);
         while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
             RemoveFromList(&self->releasedObjects, node);
-            AppendToList(&node->owner->unregisteredListedObjects, node);
+            AppendToList(&node->owner->freeParticleSystems, node);
         }
         ClearList(&self->releasedObjects);
         g_activeListFrames = it.prev;
@@ -463,10 +463,10 @@ void ReleaseFrameNodes(RenderFrame* self)
         BeginListWalk::Of(&it, &self->detachedRecords);
         while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
             if (node->pooledSlot != 0) {
-                PushFreeSlot(&g_currentWorld->renderSlotPool, node->pooledSlot);
+                PushFreeSlot(&g_currentWorld->particleSecondEndPool, node->pooledSlot);
             }
             RemoveFromList(&self->detachedRecords, node);
-            PushFreeSlot(&g_currentWorld->listedRecordPool, node);
+            PushFreeSlot(&g_currentWorld->particleChunkPool, node);
         }
         ClearList(&self->detachedRecords);
         g_activeListFrames = it.prev;

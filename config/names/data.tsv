@@ -1,12 +1,12 @@
 symbol	name	evidence
-D_00000000	g_listedParticleProgram0	VU1 micro-memory address WriteListedObjectParticlePacket gives WriteVifMscal when the object's f618 is 0
+D_00000000	g_plainParticleProgram	VU1 micro-memory address of the plain particle program (src/vu/alternate.vsm): WriteParticlePacket gives it to WriteVifMscal for sprite kind 0 (ParticleSystem::spriteKind)
 D_00000010	g_litBatchFinishProgram	WriteVifMscalf address that ends BuildLitVertexPacket (2170)
 D_000000F0	g_litBatchSecondFinishProgram	VU1 microprogram address the second buffer of the lit-vertex finish (the function after g_litBatchFinishProgram, with its stcycl 1,4 unpacks at lo+2 and hi) ends with WriteVifMscal; inferred role from the calling function
 D_00000288	g_litBatchProgram	VU1 microprogram address BuildLitVertexPacket gives WriteVifMscal first (2112)
 D_000002F8	g_unlitBatchFinishProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscalf (2068)
-D_00000398	g_listedParticleProgram1	VU1 micro-memory address WriteListedObjectParticlePacket gives WriteVifMscal when the object's f618 is 1
+D_00000398	g_stretchedParticleProgram	VU1 micro-memory address of the particle program that draws each sprite along its velocity: WriteParticlePacket gives it to WriteVifMscal for sprite kind 1
 D_000003B0	g_rangeRecordProgram	VU1 micro-memory address BuildRangeRecordPacket gives WriteVifMscal after the record's unpack
-D_00000880	g_listedParticleProgram2	VU1 micro-memory address WriteListedObjectParticlePacket gives WriteVifMscal when the object's f618 is 2
+D_00000880	g_spinningParticleProgram	VU1 micro-memory address of the particle program that turns each sprite by its angle: WriteParticlePacket gives it to WriteVifMscal for sprite kind 2
 D_00000BF0	g_coneProgramMode0	VU0 microprogram entry RefreshConeVolumeShape sends with WriteVifMscal for mode 0 (after the direction)
 D_00000D30	g_coneProgramMode1	VU0 microprogram entry RefreshConeVolumeShape sends for mode 1 (after the reciprocal fit and position)
 D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlineMscal's prologue and g_outlineEdgeProgram)
@@ -155,7 +155,7 @@ D_00219F00	g_spinningEffectMethods	the 8-slot table of effect kind 24 (GetEffect
 D_00219F20	g_facingEffectMethods	the 8-slot table of effect kind 25 (GetEffectKindTable): InitFacingEffect and DrawFacingEffect
 D_00219F40	g_delayedEffectMethods	the 8-slot table of effect kind 26 (GetEffectKindTable): InitDelayedEffect, MoveDelayedEffect, UpdateDelayedEffect and DrawDelayedEffect
 D_00219F60	g_messageEffectMethods	the 8-slot table of effect kind 27 (GetEffectKindTable): ResolveEffectTarget and SendEffectMessagesAtRate
-D_00219F80	g_worldListedObjectClass	class descriptor of WorldListedObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WorldListedObject methods and its parent chain is read from the descriptor)
+D_00219F80	g_particleSystemClass	class descriptor of ParticleSystem (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ParticleSystem methods and its parent chain is read from the descriptor)
 D_0021A050	g_effectSpawnerClass	class descriptor of EffectSpawner (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectSpawner methods and its parent chain is read from the descriptor)
 D_0021A120	g_memberObjectClass	class descriptor of MemberObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MemberObject methods and its parent chain is read from the descriptor)
 D_0021A1A0	g_groupMembersClass	class descriptor of GroupMembers (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named GroupMembers methods and its parent chain is read from the descriptor)
@@ -360,7 +360,7 @@ D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of cl
 D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
 D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
 D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
-D_00239E98	g_worldListedObjectProperties	the 127 (property id, descriptor) pairs of class g_worldListedObjectClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
+D_00239E98	g_particleSystemProperties	the 127 (property id, descriptor) pairs of class g_particleSystemClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
 D_0023A290	g_lookupObjectProperties	the 133 (property id, descriptor) pairs of class g_lookupObjectClass in g_classPropertyLists[78]; ObjectProperties indexes that registry by the object's class id
 D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of class g_effectSpawnerClass in g_classPropertyLists[80]; ObjectProperties indexes that registry by the object's class id
 D_0023B0F0	g_coneVolumeProperties	the 149 (property id, descriptor) pairs of class g_coneVolumeClass in g_classPropertyLists[81]; ObjectProperties indexes that registry by the object's class id
@@ -901,7 +901,7 @@ D_002622D0	g_buildLightCaptures	where the frame being built writes its next ligh
 D_002622D4	g_drawLightCaptures	the light capture record CaptureStaticLighting reads at the next VIF1 interrupt: ActivateRenderFrame sets it to the drawn frame's records, each interrupt moves it on by a record
 D_002622D8	g_buildFrame	points at the RenderFrame func_0015E9F0 took for the frame being built; func_0015CAB8 tests and sets bits of its flags, func_0015EC68 hands it over and clears the pointer
 D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a removed listed world object is appended to (world_listed_object.cpp); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
-D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachOwnedRecord appends detached owned records to; SubmitRenderFrame hands it to the frame's l2C and clears it
+D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachParticleChunk appends detached particle chunks to; SubmitRenderFrame hands it to the frame's l2C and clears it
 D_00262300	g_deferredReleaseListC	global list (link offset 0xB8) copied into the frame's l38 on submit; func_00128000 appends the object it unlinks from the world here
 D_0026230C	g_lastDmaRefStart	the start address AddDmaRefTagIfChanged last referenced: it adds a new DMA ref tag only when the start differs
 D_00262310	g_codeChecksumFailed	set to 1 by func_0015EDB8 when its CRC-32 over the code image from 0x100000 is nonzero

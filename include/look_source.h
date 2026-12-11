@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
 // The spawn record an effect spawner shares with its copies (+0x2D0, EffectSpawnerRecord), as the
 // code that reads the look and motion of its particles (world_listed_object.cpp's
-// ApplyLookSourceToListedObject, effect_spawner.cpp's FillVelocityStep) sees it. Written for this
+// ApplySpawnRecordLook, effect_spawner.cpp's FillVelocityStep) sees it. Written for this
 // project from what retail's code does.
 //
 // The four curves are quadratics k0 + k1 t + k2 t^2 of the fraction t of a particle's life gone;
-// ApplyLookSourceToListedObject remaps them to its age in seconds (t = age / life), the form the
+// ApplySpawnRecordLook remaps them to its age in seconds (t = age / life), the form the
 // particle microprograms evaluate (src/vu/alternate.vsm).
 #ifndef LOOK_SOURCE_H
 #define LOOK_SOURCE_H
 
 #include "shapes.h"
 
-// The part of the record from +0x120 that ApplyLookSourceToListedObject reads through one pointer.
+// The part of the record from +0x120 that ApplySpawnRecordLook reads through one pointer.
 struct LookSourceTail {
     u8 pad00[0x10];
     s32 motionMode;         // 0x130: the particle system's motionMode (EffectSpawnerRecord::motionMode)
-    s32 textureKey;         // 0x134: the key of the particles' texture record (AssignAnimRecord)
+    s32 textureKey;         // 0x134: the key of the particles' texture record (SetParticleTextureRecord)
     u8 pad18[0x20 - 0x18];
     Vec3 sizeCurve;         // 0x140: a particle's size over its life
     u8 pad2C[0x30 - 0x2C];
@@ -29,13 +29,13 @@ struct LookSourceTail {
     u8 pad58[0x5C - 0x58];
     s32 colorCount;         // 0x17C
     u8* colors;             // 0x180: colorCount colors of four bytes, one picked at random for each particle
-    s32 pairedColors;       // 0x184: nonzero, the colors go in pairs (WorldListedObject::pairedColors)
+    s32 pairedColors;       // 0x184: nonzero, the colors go in pairs (ParticleSystem::pairedColors)
     u8 pad68[0x70 - 0x68];
     s32 spriteKind;         // 0x190: how each particle is drawn (ParticleSpriteKind: plain, stretched, spinning)
     f32 stretchScale;       // 0x194: a stretched particle spans its velocity times this times the frame step
 };
 
-// The record ApplyLookSourceToListedObject copies a particle system's look from (an effect
+// The record ApplySpawnRecordLook copies a particle system's look from (an effect
 // spawner's +0x2D0), as far as it reads it.
 struct LookSource {
     u8 pad00[0x7C];

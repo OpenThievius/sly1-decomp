@@ -26,8 +26,8 @@
 #include "shapes.h"
 #include "active_set_solver.h"
 #include "list_iter.h"
-#include "owned_record.h"
-#include "world_listed_object.h"
+#include "particle_chunk.h"
+#include "particle_system.h"
 #include "transform_object.h"
 #include "object_group.h"
 #include "cursor_animator.h"
@@ -803,12 +803,12 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     if (self->rec->effectMode != 0) {
         return;
     }
-    WorldListedObject* particles = (WorldListedObject*)self->particleOwner;
+    ParticleSystem* particles = (ParticleSystem*)self->particleOwner;
     if (particles == 0) {
         return;
     }
     // Each coordinate outside the box is wrapped back in on the other side.
-    for (OwnedRecord* chunk = (OwnedRecord*)particles->chunks.head; chunk != 0; chunk = chunk->next) {
+    for (ParticleChunk* chunk = (ParticleChunk*)particles->chunks.head; chunk != 0; chunk = chunk->next) {
         Vec4* points = chunk->points[chunk->bank];
         for (s32 i = 0; i < chunk->count; i++) {
             Vec4* point = &points[i];
@@ -951,7 +951,7 @@ spawn:
         BaseObject* held;
         if (self->rec->effectMode == 0) {
             held = self->particleOwner;
-            have = held != 0 ? ((WorldListedObject*)held)->particleCount : 0;
+            have = held != 0 ? ((ParticleSystem*)held)->particleCount : 0;
         } else {
             held = self->effectOwner;
             have = held != 0 ? CountListItems(&((EffectOwner*)held)->effects) : 0;
@@ -1067,7 +1067,7 @@ void GetEffectSpawnerHeld(void* self, s32* out)
 void RandomizeEffectSpawnerRate(EffectSpawner* self)
 {
     self->changed = 0;
-    if (self->particleOwner) ApplyLookSourceToListedObject((WorldListedObject*)self->particleOwner, (LookSource*)self->rec);
+    if (self->particleOwner) ApplySpawnRecordLook((ParticleSystem*)self->particleOwner, (LookSource*)self->rec);
     if (self->effectOwner) CopyEffectOwnerMargin((EffectOwner*)self->effectOwner, self->rec);
     f32 rate;
     if (self->mode == SPAWNER_BURST_RATE) rate = RandomFloatInRange(self->delayMin, self->delayMax) * 60.0f;
@@ -1619,7 +1619,7 @@ union ParticleQuad {
     f32 f[4];
 };
 
-// A bank of a particle chunk (OwnedRecord::points[n]) as EmitParticleChunk writes it.
+// A bank of a particle chunk (ParticleChunk::points[n]) as EmitParticleChunk writes it.
 struct ParticleBank {
     ParticleQuad pos[PARTICLES_PER_CHUNK];  // 0x000: w: the time the particle was born (its start)
     ParticleQuad vel[PARTICLES_PER_CHUNK];  // 0x2C0: w: the time it ends
@@ -1630,14 +1630,14 @@ struct ParticleSecondEnd {
     Quad16 secondPos;
     Quad16 secondVel;
 };
-// A particle chunk (OwnedRecord) as EmitParticleChunk writes it.
+// A particle chunk (ParticleChunk) as EmitParticleChunk writes it.
 struct EmittedChunk {
     ParticleBank bank0;     // 0x000
     ParticleBank bank1;     // 0x840
-    s32 bank;               // 0x1080: the bank in use (OwnedRecord::bank)
+    s32 bank;               // 0x1080: the bank in use (ParticleChunk::bank)
     u32 count;              // 0x1084
     ParticleSecondEnd* secondEnds; // 0x1088
-    s32 owner;              // 0x108C: OwnedRecord::owner
+    s32 owner;              // 0x108C: ParticleChunk::owner
     EmittedChunk* next;     // 0x1090
 };
 
@@ -1648,29 +1648,29 @@ struct EmittedChunk {
 // each array is written through its own pointer, the copy through the other bank's.
 void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* vel, f32* starts, f32* ends, Quad16* secondPos, Quad16* secondVel)
 {
-    WorldListedObject* owner = 0;
+    ParticleSystem* owner = 0;
     s32 i;
     EmittedChunk* chunk;
     // The particle system: the slot's cached one, or a free one set up from the record when the
     // world's pools have room.
     if (slot) {
-        if (slot->particleOwnerCache) owner = (WorldListedObject*)*slot->particleOwnerCache;
+        if (slot->particleOwnerCache) owner = (ParticleSystem*)*slot->particleOwnerCache;
     }
     if (!owner) {
         World* world = g_currentWorld;
-        if (world->listedRecordPool.head == 0) return;
+        if (world->particleChunkPool.head == 0) return;
         if (self->motionMode == 2) {
-            if (world->renderSlotPool.head == 0) return;
+            if (world->particleSecondEndPool.head == 0) return;
         }
-        owner = ResetFirstListedObject(world);
+        owner = AcquireParticleSystem(world);
         if (!owner) return;
         if (slot) {
             if (slot->particleOwnerCache) *slot->particleOwnerCache = (s32)owner;
         }
-        ApplyLookSourceToListedObject(owner, (LookSource*)self);
+        ApplySpawnRecordLook(owner, (LookSource*)self);
         if (slot) {
             if (slot->ownerArgument) {
-                typedef void (*AddListenerFn)(WorldListedObject*, void*);
+                typedef void (*AddListenerFn)(ParticleSystem*, void*);
                 ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
             }
         }
@@ -1679,7 +1679,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     // Fill the system's chunks in turn, taking a new chunk when one is full.
     chunk = (EmittedChunk*)owner->chunks.head;
     i = 0;
-    while (i < n && (chunk != 0 || (chunk = (EmittedChunk*)AcquireOwnedRecord(owner)) != 0)) {
+    while (i < n && (chunk != 0 || (chunk = (EmittedChunk*)AcquireParticleChunk(owner)) != 0)) {
         u32 index = chunk->count;
         ParticleBank* other = &chunk->bank1;
         while (index < PARTICLES_PER_CHUNK && i < n) {
@@ -2012,7 +2012,7 @@ void FillVelocityStep(void* out, LookSource* src)
 // by swirlRate * dt about the swirl axis (in the swirl frame's world axes in mode 1), P the drag on
 // the diagonal and the acceleration as the translation row (MultiplyMatrices(turn, place) is P T).
 // A velocity v (w 1) through it, (v, 1) out, becomes ((1 + drag dt) v + acceleration dt) T:
-// dragged and accelerated, then turned (MoveEffect, StepListedObjectParticles).
+// dragged and accelerated, then turned (MoveEffect, StepMovingParticles).
 void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, f32* out)
 {
     Mat4A place = g_identityMatrix4.m;

@@ -161,9 +161,9 @@ programs of the models' outlines: the ink lines along a part's silhouette, drawn
 
 | Name | Address name | Started by | What it does |
 |---|---|---|---|
-| g_listedParticleProgram0 | D_00000000 | WriteListedObjectParticlePacket (plain particles) | turns each point (ten-quadword slot) into a camera-facing sprite with its color and size from the curves, and kicks one packet |
-| g_listedParticleProgram1 | D_00000398 | the same, stretched | the same, each sprite drawn along its velocity (cross products, ERLENG) |
-| g_listedParticleProgram2 | D_00000880 | the same, spinning | the same, each sprite turned by its spin (ESIN, ESQRT) |
+| g_plainParticleProgram | D_00000000 | WriteParticlePacket (plain particles) | turns each point (ten-quadword slot) into a camera-facing sprite with its color and size from the curves, and kicks one packet |
+| g_stretchedParticleProgram | D_00000398 | the same, stretched | the same, each sprite drawn along its velocity (cross products, ERLENG) |
+| g_spinningParticleProgram | D_00000880 | the same, spinning | the same, each sprite turned by its spin (ESIN, ESQRT) |
 | g_outlineMode0Program | D_00000FA0 | WriteOutlineMscal (mode 0) | the same prologue as g_flushBatchProgram |
 | g_outlineMode1Program | D_00000FD8 | WriteOutlineMscal (mode 1) | the same as g_stripMeshMode1Program |
 | g_outlineMorphProgram | D_00001298 | BuildOutlinePacket, once per morph weight | adds the weight's deltas, times the weight, to the outline's vertices |

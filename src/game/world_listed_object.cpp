@@ -2,11 +2,11 @@
 // The particle systems, 0x139B70 to 0x13B4C0 (its .rodata from 0x249D64, its .data from
 // 0x261314): the two alpha state packets the particle packets start with (BuildAlphaStatePacket,
 // InitAlphaStatePackets), the particle chunks and the particle systems (class 0x4D): their look,
-// their particles' motion and their draw packets. Its end is child_group_object.cpp's proved start; its start is not proved by
-// retail, only by the change of role from the blend animations (blend_animation.cpp): no
-// function before 0x139C38 reads .rodata or .data, so the cut could lie from 0x139B38 to
-// 0x139C38. The alpha state packets belong here: their two words are this file's .data, which
-// WriteListedObjectParticlePacket reads. The name is ours, after its role.
+// their particles' motion and their draw packets. Its end is child_group_object.cpp's proved
+// start; its start is not proved by retail, only by the change of role from the blend animations
+// (blend_animation.cpp): no function before 0x139C38 reads .rodata or .data, so the cut could lie
+// from 0x139B38 to 0x139C38. The alpha state packets belong here: their two words are this file's
+// .data, which WriteParticlePacket reads. The name is ours, after its role.
 #include "common.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -14,13 +14,13 @@
 #include "list_iter.h"
 #include "buffered_stream.h"
 #include "key_id.h"
-#include "world_listed_object.h"
+#include "particle_system.h"
 #include "effect_spawner.h"
 #include "world.h"
 #include "child_group_object.h"
 #include "aim_blend_grid.h"
 #include "packet_writer.h"
-#include "owned_record.h"
+#include "particle_chunk.h"
 #include "object_message.h"
 #include "globals.h"
 #include "anim_curve.h"
@@ -39,6 +39,7 @@
 #include "functions/curve_segment.h"
 #include "functions/effect_spawner.h"
 #include "functions/group_marker.h"
+#include "group_marker.h"
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
 #include "functions/placed_object.h"
@@ -60,41 +61,41 @@
 #include "math_constants.h"
 #include "look_source.h"
 
-// How a particle system's particles move each frame (WorldListedObject::motionMode).
+// How a particle system's particles move each frame (ParticleSystem::motionMode).
 enum ParticleMotionMode {
     PARTICLE_MOTION_MOVING = 0,     // their velocities turned, dragged and accelerated by the system's
-                                    // velocity step, then the positions moved (StepListedObjectParticles)
+                                    // velocity step, then the positions moved (StepMovingParticles)
     PARTICLE_MOTION_STILL = 1,      // each moves by its own velocity, which never changes
     PARTICLE_MOTION_CURVED = 2,     // each follows a Hermite segment to the second end its chunk's extra
                                     // record keeps (GenerateSpawnSetupPair), reached at its end time
 };
 
-// A bank of a particle chunk (OwnedRecord::points) holds three arrays of PARTICLE_CHUNK_CAPACITY
+// A bank of a particle chunk (ParticleChunk::points) holds three arrays of PARTICLE_CHUNK_CAPACITY
 // vectors: the positions (w: the time the particle was born), the velocities (w: the time it ends)
 // and the looks (x: its color index, y: its first texture frame, z: its turn rate, w: its angle).
 #define PARTICLE_CHUNK_CAPACITY 0x2C
 #define PARTICLE_CHUNK_VELOCITIES PARTICLE_CHUNK_CAPACITY
 #define PARTICLE_CHUNK_LOOKS (2 * PARTICLE_CHUNK_CAPACITY)
 
-// How a particle system's particles are drawn (WorldListedObject::spriteKind, from the spawn
+// How a particle system's particles are drawn (ParticleSystem::spriteKind, from the spawn
 // record): which of the three microprograms (src/vu/alternate.vsm) turns each into a sprite.
 enum ParticleSpriteKind {
-    PARTICLE_SPRITE_PLAIN = 0,      // a square facing the screen (g_listedParticleProgram0)
+    PARTICLE_SPRITE_PLAIN = 0,      // a square facing the screen (g_plainParticleProgram)
     PARTICLE_SPRITE_STRETCHED = 1,  // drawn along its velocity, stretchScale times a frame's travel long
-                                    // (the velocities are sent too; g_listedParticleProgram1)
+                                    // (the velocities are sent too; g_stretchedParticleProgram)
     PARTICLE_SPRITE_SPINNING = 2,   // a square turned by its angle, which turns by its rate every step
-                                    // (g_listedParticleProgram2)
+                                    // (g_spinningParticleProgram)
 };
 
-// The size of the extra record a curved system's chunk carries (World::renderSlotPool): the two
+// The size of the extra record a curved system's chunk carries (World::particleSecondEndPool): the two
 // vectors of each particle's second end.
 #define PARTICLE_CHUNK_EXTRA_SIZE 0x580
 // The far fade distance a particle system starts with: never faded.
 #define PARTICLE_FADE_DISTANCE_NONE 1e10f
-// The texture frames a particle system keeps at most (WorldListedObject::frames).
+// The texture frames a particle system keeps at most (ParticleSystem::frames).
 #define PARTICLE_TEXTURE_FRAME_LIMIT 0x20
 
-// The particle microprograms' VU memory (quadword addresses), as WriteListedObjectParticlePacket fills it.
+// The particle microprograms' VU memory (quadword addresses), as WriteParticlePacket fills it.
 enum ParticleVuAddress {
     PARTICLE_VU_LAYOUT = 0x00,            // the points' start, the output's start, the count
     PARTICLE_VU_CURVES = 0x01,            // the four quadratic curves of a particle's age (opacityCurve, sizeCurve,
@@ -111,7 +112,7 @@ enum ParticleVuAddress {
 // AnimRecord::flags bit: its particles are drawn additively (g_alphaStatePacket2).
 #define ANIM_RECORD_FLAG_ADDITIVE 0x1
 
-// The deferred draw request SubmitWorldListedObjectBlock queues for WriteListedObjectParticlePacket
+// The deferred draw request QueueParticleSystemDraw queues for WriteParticlePacket
 // (an entry of g_deferredRequests).
 struct ParticleDrawRequest {
     void (*fn)(void* self);     // 0x00: the draw function
@@ -124,10 +125,6 @@ struct ParticleDrawRequest {
     u8 pad2[0x80 - 0x64];
 };
 typedef char check_ParticleDrawRequest[sizeof(ParticleDrawRequest) == 0x80 ? 1 : -1];
-
-// The draw group of the particle packets: marker row 15, one of the rows drawn with the alternate
-// microprogram image loaded (docs/VU_MICROCODE.md, "The alternate program").
-#define PARTICLE_DRAW_GROUP 0xF
 
 // A walk of a list on g_activeListFrames (the frame a removal during the walk fixes up), popped
 // when it ends.
@@ -153,9 +150,9 @@ struct ViewListWalk {
     }
 };
 
-extern u8 g_listedParticleProgram0[];
-extern u8 g_listedParticleProgram1[];
-extern u8 g_listedParticleProgram2[];
+extern u8 g_plainParticleProgram[];
+extern u8 g_stretchedParticleProgram[];
+extern u8 g_spinningParticleProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
@@ -196,24 +193,24 @@ void InitAlphaStatePackets(void)
 
 // Takes a cleared particle chunk from the world's pool for the system (plus a cleared extra record
 // when it is curved) and links it into the system's chunk list; 0 when a pool is empty.
-OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner)
+ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
 {
-    OwnedRecord* record = (OwnedRecord*)PopFreeSlot(&owner->world->listedRecordPool);
+    ParticleChunk* record = (ParticleChunk*)PopFreeSlot(&owner->world->particleChunkPool);
     if (!record) {
         return 0;
     }
-    FillMemory(record, 0, sizeof(OwnedRecord));
+    FillMemory(record, 0, sizeof(ParticleChunk));
     if (owner->motionMode != PARTICLE_MOTION_CURVED) {
         record->owner = owner;
     } else {
-        void* extra = PopFreeSlot(&owner->world->renderSlotPool);
+        void* extra = PopFreeSlot(&owner->world->particleSecondEndPool);
         record->secondEnds = (VecPair*)extra;
         if (extra) {
             FillMemory(extra, 0, PARTICLE_CHUNK_EXTRA_SIZE);
             record->owner = owner;
         } else {
             // No extra record left: the main one goes back too.
-            PushFreeSlot(&owner->world->listedRecordPool, record);
+            PushFreeSlot(&owner->world->particleChunkPool, record);
             return 0;
         }
     }
@@ -223,7 +220,7 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner)
 
 // Takes a chunk out of its system's chunk list and puts it on the deferred release list (back in
 // the world's pool once the frame that drew it is done, ReleaseFrameNodes).
-void DetachOwnedRecord(OwnedRecord* record)
+void DetachParticleChunk(ParticleChunk* record)
 {
     RemoveFromList((ObjectList*)(&record->owner->chunks), record);
     AppendToList(&g_deferredReleaseListB, record);
@@ -232,9 +229,9 @@ void DetachOwnedRecord(OwnedRecord* record)
 // Takes the world's first free particle system (of the 0x28 LoadWorld makes) into use: no spawner,
 // no particles, never faded, culled by area and by fade distance (both cull modes 2), and adds it to
 // its parent (slot 2). Returns it, or 0 when none is free.
-WorldListedObject* ResetFirstListedObject(World* self)
+ParticleSystem* AcquireParticleSystem(World* self)
 {
-    WorldListedObject* object = (WorldListedObject*)self->unregisteredListedObjects.head;
+    ParticleSystem* object = (ParticleSystem*)self->freeParticleSystems.head;
     if (object != 0) {
         object->areaCullMode = 2;
         object->fadeCullMode = 2;
@@ -247,13 +244,13 @@ WorldListedObject* ResetFirstListedObject(World* self)
 }
 
 // Slot 0 of the particle system: puts itself on the world's free list, sets up as a placed object,
-// links its chunks through OwnedRecord::next, and is never faded: fade cull mode 2 and the 2-bit
+// links its chunks through ParticleChunk::next, and is never faded: fade cull mode 2 and the 2-bit
 // field at flag bit 40 set to 1 [inference: an unnamed placed-object mode].
-void InitWorldListedObject(WorldListedObject* self)
+void InitParticleSystem(ParticleSystem* self)
 {
-    AppendToList(&self->world->unregisteredListedObjects, self);
+    AppendToList(&self->world->freeParticleSystems, self);
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)&self->chunks, offsetof(OwnedRecord, next));
+    SetListLinkOffset((ObjectList*)&self->chunks, offsetof(ParticleChunk, next));
     // Fade cull mode 2 and the field at bit 40 to 1, set together in a copy of the flags.
     u64 flags = self->flags;
     flags &= ~(3ULL << 28);
@@ -265,25 +262,25 @@ void InitWorldListedObject(WorldListedObject* self)
 }
 
 // Slot 6 (registerInWorld) of the particle system: moves itself from the world's free list to the
-// list in use (the one ReleaseWorldListedObject takes it out of) and registers the placed object.
-void LeaveWorldLists(WorldListedObject* self)
+// list in use (the one UnregisterParticleSystem takes it out of) and registers the placed object.
+void RegisterParticleSystem(ParticleSystem* self)
 {
-    RemoveFromList(&self->world->unregisteredListedObjects, self);
-    AppendToList(&self->world->registeredListedObjects, self);
+    RemoveFromList(&self->world->freeParticleSystems, self);
+    AppendToList(&self->world->activeParticleSystems, self);
     RegisterPlacedObject(self);
 }
 
 // Slot 7 (unregisterFromWorld) of the particle system: detaches every chunk, moves itself from the
 // world's list in use to the deferred release list (back on the free list once the frame that drew
 // it is done, ReleaseFrameNodes) and unregisters it.
-void ReleaseWorldListedObject(WorldListedObject* self)
+void UnregisterParticleSystem(ParticleSystem* self)
 {
     ViewListWalk walk(&self->chunks);
-    OwnedRecord* record;
-    while ((record = (OwnedRecord*)walk.Next()) != 0) {
-        DetachOwnedRecord(record);
+    ParticleChunk* record;
+    while ((record = (ParticleChunk*)walk.Next()) != 0) {
+        DetachParticleChunk(record);
     }
-    RemoveFromList(&self->world->registeredListedObjects, self);
+    RemoveFromList(&self->world->activeParticleSystems, self);
     AppendToList(&g_deferredReleaseListA, self);
     UnregisterPlacedObject(self);
 }
@@ -291,7 +288,7 @@ void ReleaseWorldListedObject(WorldListedObject* self)
 // Binds the texture record of the key (the first record when none has it) and, when the system
 // has no colors yet, takes the record's four bytes from 0x04 halved as its one color; then
 // rebuilds its texture frames.
-void AssignAnimRecord(WorldListedObject* self, s32 key)
+void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 {
     AnimRecord* record = FindAnimRecord(key);
     self->textureRecord = record;
@@ -308,15 +305,15 @@ void AssignAnimRecord(WorldListedObject* self, s32 key)
             i++;
         } while (i < 4);
     }
-    RebuildAnimRecordEntries(self);
+    BuildParticleTextureFrames(self);
 }
 
 // Rebuilds the system's texture frames from its texture record's table: one TEX0_1 write per
 // texture (the frames of its sprite animation), their count rounded up to a power of two (below
 // PARTICLE_TEXTURE_FRAME_LIMIT) by writing the first textures twice, so that a frame index wraps
 // by masking (the microprograms' AND with count - 1). Runs when the record is bound
-// (AssignAnimRecord) and when the camera's areas change (UpdateMatchingListedObjects).
-void RebuildAnimRecordEntries(WorldListedObject* self)
+// (SetParticleTextureRecord) and when the camera's areas change (RebuildParticleTexturesInAreas).
+void BuildParticleTextureFrames(ParticleSystem* self)
 {
     TextureTable* table = self->textureRecord->elems;
     s32 count = 1;
@@ -358,7 +355,7 @@ void RebuildAnimRecordEntries(WorldListedObject* self)
 // fraction of life remapped to a particle's age (t = age / life). The system is moving
 // (PARTICLE_MOTION_MOVING, taking the record's velocity step) unless the record says still or
 // curved, or has no acceleration, drag or swirl, when it is still.
-void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
+void ApplySpawnRecordLook(ParticleSystem* self, LookSource* src)
 {
     LookSourceTail* tail = &src->tail;
     self->spriteKind = src->tail.spriteKind;
@@ -372,7 +369,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
         }
     }
     self->pairedColors = src->tail.pairedColors;
-    AssignAnimRecord(self, tail->textureKey);
+    SetParticleTextureRecord(self, tail->textureKey);
     // With several texture frames: a rate to run through them all once in frameCycleTime, or once
     // over the life, or else the record's frame curve as it is.
     FillMemory(&self->frameCurve, 0, sizeof(self->frameCurve));
@@ -416,7 +413,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
 
 // Slot 17 of the particle system: the placed-object update, then it takes itself out of its
 // parent (slot 3) when its texture record is not drawn in the camera's areas.
-void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
+void UpdateParticleSystem(ParticleSystem* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     ResetRootRestFrames(self);
@@ -432,8 +429,8 @@ void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
 // Slot 23 (addListener) of the particle system: src hears its notices (an effect spawner lets go
 // of it when it ends, ReleaseEffectSpawnerHeld) and, when src is an effect spawner, becomes its
 // spawner, whose fade distance it takes; a shared spawner (one with feeders, each drawing the same
-// particles at its own frame, WriteListedObjectParticlePacket) turns off the area and fade culling.
-void CopyWorldListedObject(WorldListedObject* self, BaseObject* src)
+// particles at its own frame, WriteParticlePacket) turns off the area and fade culling.
+void AddParticleSystemListener(ParticleSystem* self, BaseObject* src)
 {
     AddObjectListener(self, src);
     if (IsObjectOfKind(src, CLASS_EFFECT_SPAWNER) != 0) {
@@ -480,7 +477,7 @@ s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec
 }
 
 // The system's sprite kind, read into the caller's variable.
-static inline void GetSpriteKind(const WorldListedObject* self, s32* mode)
+static inline void GetSpriteKind(const ParticleSystem* self, s32* mode)
 {
     *mode = self->spriteKind;
 }
@@ -497,7 +494,7 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
 // velocity times dt) into the chunk's other bank with the bounds updated, and an emptied chunk is
 // detached. With no particle left the system ends itself (slot 3); otherwise its center and
 // radius are set from the bounds.
-void StepListedObjectParticles(WorldListedObject* self, f32 dt)
+void StepMovingParticles(ParticleSystem* self, f32 dt)
 {
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
@@ -506,7 +503,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     // ahead of the loop.
     ViewListWalk walk(&self->chunks);
     BuildVelocityStepMatrix((VelocityStep*)self->velocityStep, dt, (f32*)stepMatrix);
-    OwnedRecord* record = (OwnedRecord*)walk.Next();
+    ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
     SendPointsToScratchpad(points, record->count);
     while (record != 0) {
@@ -516,7 +513,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
         transfer->state = SPR_TRANSFER_WORKING;
-        OwnedRecord* next = (OwnedRecord*)walk.Next();
+        ParticleChunk* next = (ParticleChunk*)walk.Next();
         if (next != 0) {
             points = next->points[next->bank];
             SendPointsToScratchpad(points, next->count);
@@ -533,7 +530,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         record->count -= dropped;
         self->particleCount -= dropped;
         if (record->count <= 0) {
-            DetachOwnedRecord(record);
+            DetachParticleChunk(record);
         } else {
             record->bank = otherBank;
         }
@@ -553,23 +550,23 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
 // One entry of a chunk's extra record: the position and velocity a curved particle's segment ends on.
 struct VecPair { Vec4 a; Vec4 b; };
 
-// Class 0x4D's move slot. A moving system steps its particles (StepListedObjectParticles).
+// Class 0x4D's move slot. A moving system steps its particles (StepMovingParticles).
 // Otherwise each chunk's live particles are copied from the bank in use to the other, closing
 // the gaps of the particles whose end time has come: a still system's particle moves by its
 // velocity, a curved one's along its Hermite segment (its extra pair moves down with it); the
 // w's and the look follow, the angle advanced for spinning sprites. The chunk then switches
 // banks, or is detached when empty. The system's center and radius are set from the particles'
 // bounds, or the system is removed when it has none left.
-void MoveWorldListedObject(WorldListedObject* self, f32 dt)
+void MoveParticleSystem(ParticleSystem* self, f32 dt)
 {
     if (self->motionMode == PARTICLE_MOTION_MOVING) {
-        StepListedObjectParticles(self, dt);
+        StepMovingParticles(self, dt);
         return;
     }
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
     ViewListWalk walk(&self->chunks);
-    OwnedRecord* node = (OwnedRecord*)walk.Next();
+    ParticleChunk* node = (ParticleChunk*)walk.Next();
     while (node != 0) {
         Vec4* from = node->points[node->bank];
         s32 kept = 0;
@@ -619,11 +616,11 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         node->count -= removed;
         self->particleCount -= removed;
         if (node->count <= 0) {
-            DetachOwnedRecord(node);
+            DetachParticleChunk(node);
         } else {
             node->bank = otherBank;
         }
-        node = (OwnedRecord*)walk.Next();
+        node = (ParticleChunk*)walk.Next();
     }
     // No points left: the object ends; otherwise the bounds give its center and radius.
     if (self->particleCount <= 0) {
@@ -639,13 +636,13 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
 struct ScaledBlockSource { u8 pad[0x40]; f32 scale; };
 
 // Slot 37 (draw) of the particle system: queues the deferred request that draws its particles in
-// draw group 15 (WriteListedObjectParticlePacket), with the fade the caller gives (1.0 without one).
-void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, ScaledBlockSource* src)
+// draw group 15 (WriteParticlePacket), with the fade the caller gives (1.0 without one).
+void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledBlockSource* src)
 {
     ParticleDrawRequest request;
     FillMemory(&request, 0, sizeof(request));
-    request.group = PARTICLE_DRAW_GROUP;
-    request.fn = WriteListedObjectParticlePacket;
+    request.group = DRAW_GROUP_PARTICLES;
+    request.fn = WriteParticlePacket;
     request.zero = 0;
     if (src != 0) {
         request.fade = src->scale;
@@ -658,7 +655,7 @@ void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, Scaled
 
 // A matrix copied as four quadwords.
 struct Mat4x4Copy { u128 r[4]; };
-// A feeder of a shared spawner as WriteListedObjectParticlePacket draws at it: its spawn record, whose
+// A feeder of a shared spawner as WriteParticlePacket draws at it: its spawn record, whose
 // target (0x7C) gives the frame.
 struct ViewedPartRecord { u8 pad0[0x7C]; PlacedObject* frame; };
 struct ViewedPart : PlacedObject { ViewedPartRecord* rec; };
@@ -670,14 +667,14 @@ struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
 // packet per chunk: the shared words for the first two, and for each frame its matrix, fade, the
 // chunk's three arrays and the MSCAL of its sprite kind's microprogram, which turns each particle
 // into a textured four-vertex strip (src/vu/alternate.vsm).
-void WriteListedObjectParticlePacket(void* self)
+void WriteParticlePacket(void* self)
 {
     ParticleDrawRequest* request = (ParticleDrawRequest*)self;
     ViewedFrame identityFrame;
     ViewedFrame* frames;
     s32 count;
     PushBackMemoryMark();
-    WorldListedObject* owner = (WorldListedObject*)request->owner;
+    ParticleSystem* owner = (ParticleSystem*)request->owner;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
     if (owner->spawner != 0 && IsListEmpty(&owner->spawner->feeders) == 0) {
@@ -729,8 +726,8 @@ void WriteListedObjectParticlePacket(void* self)
     s32 sent = 0;
     BeginDmaTag(&g_vifPacketWriter);
     ViewListWalk walk(&owner->chunks);
-    OwnedRecord* record;
-    while ((record = (OwnedRecord*)walk.Next()) != 0) {
+    ParticleChunk* record;
+    while ((record = (ParticleChunk*)walk.Next()) != 0) {
         FlipVifBaseOffset();
         if (sent++ < 2) {
             f32* viewParams;
@@ -783,13 +780,13 @@ void WriteListedObjectParticlePacket(void* self)
             WriteVifStcycl(&g_vifPacketWriter, 1, 1);
             switch (owner->spriteKind) {
             case PARTICLE_SPRITE_PLAIN:
-                WriteVifMscal(&g_vifPacketWriter, g_listedParticleProgram0);
+                WriteVifMscal(&g_vifPacketWriter, g_plainParticleProgram);
                 break;
             case PARTICLE_SPRITE_STRETCHED:
-                WriteVifMscal(&g_vifPacketWriter, g_listedParticleProgram1);
+                WriteVifMscal(&g_vifPacketWriter, g_stretchedParticleProgram);
                 break;
             case PARTICLE_SPRITE_SPINNING:
-                WriteVifMscal(&g_vifPacketWriter, g_listedParticleProgram2);
+                WriteVifMscal(&g_vifPacketWriter, g_spinningParticleProgram);
                 break;
             }
             WriteVifFlush(&g_vifPacketWriter);
@@ -801,15 +798,15 @@ void WriteListedObjectParticlePacket(void* self)
 
 // When the camera's areas change (a nonzero mask): rebuilds the texture frames of every particle
 // system in use whose texture record is drawn in those areas.
-void UpdateMatchingListedObjects(s32 mask)
+void RebuildParticleTexturesInAreas(s32 mask)
 {
-    WorldListedObject* object;
+    ParticleSystem* object;
     s32 recordMask;
     s32 inArea;
     ListFrame unusedFrame;
 
     if (mask != 0) {
-        object = (WorldListedObject*)g_currentWorld->registeredListedObjects.head;
+        object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
 
         if (object != 0) {
             do {
@@ -819,7 +816,7 @@ void UpdateMatchingListedObjects(s32 mask)
                     inArea = 1;
                 }
                 if (inArea) {
-                    RebuildAnimRecordEntries(object);
+                    BuildParticleTextureFrames(object);
                 }
                 object = object->next;
             } while (object != 0);
