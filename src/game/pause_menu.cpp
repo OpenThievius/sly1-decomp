@@ -1,4 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
+// The file from 0x193210 to 0x1963D8 (its .rodata from 0x24B660, its .data from 0x269CD8): the
+// loading bar drawn while the game starts (LoadProgress), and the pause menu (g_pauseMenuElement,
+// PauseMenu in screen_element.h), with the static initializer that builds its box style.
+//
+// The pause menu is one screen element showing one page at a time (PauseMenuPage,
+// pause_menu_page.h; g_pauseMenuPages holds each page's title, scales and choices). Three layers
+// ask for pages (SetPauseMenuLayerPage): layer 0 the menu's own pages (Start in play, Select on the
+// title screen, Start in the hideout, Game Over, the sprint's and minigames' outcome pages,
+// scripts), layer 1 the memory card's questions and notices over them, layer 2 the disc-removed
+// notice (disc_access.cpp); the highest layer asking shows its page. A
+// page appearing pushes the menu on g_elementStack, whose top gets the pad (UpdatePauseMenu); the
+// last page going pops it. Opening slows the game to a stop (ELEMENT_STACK_PAUSING), closing
+// speeds it up again (SetPauseMenuOpen). A page change while the box is shown slides it out and
+// the next page in (SetPauseMenuMode).
+//
+// The d-pad or stick moves the cursor (wrapping), Cross takes the choice
+// (ActivatePauseMenuSelection), Triangle or Start backs out (CancelPauseMenuPage), Square erases a
+// save slot on the save and new game pages. The main page ("Paused") offers Return to Game,
+// Restart Race/Sprint/Level where they apply, View Map, Options, Exit Level (or Exit to Hideout)
+// and Quit Game ("Save and Quit" with a save slot in use, which saves before fading to the front
+// end). Options offers New/Load/Save Game, Music On/Off, Speakers Stereo/Mono, Vibrations On/Off,
+// Center Screen (the d-pad moves the picture through the DISPLAY registers) and Controls, whose
+// three choices flip the up/down of the Binoc-u-com, the turrets and the jet pack (GameProgress's
+// GAME_OPTION_INVERT_* bits, saved with the game). PAL's titles and labels are text ids of the
+// language's text table, and it has two pages more: Language (Triangle on the title screen when
+// more than one language is offered; a choice reloads Paris in that language) and a boot-swap
+// warning.
 #include "common.h"
 #include "class_id.h"
 #include "state_graph.h"
