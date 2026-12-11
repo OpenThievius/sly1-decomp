@@ -273,7 +273,7 @@ take either name as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `ver
 definition written either way (through `tools/symbols.py`). Some names stay address names: the
 markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`), which the build checks against
-`layout/us/original_asm.tsv`, and file names (the older form's `src/eu/.../func_00142F10.cpp`,
+`layout/us/original_asm.tsv`, and file names (the older form's `src/eu/.../func_XXXXXXXX.cpp`,
 `matching/nonmatching/func_X.cpp`). `tools/names.py apply` also rewrites the near misses in
 `matching/nonmatching/`. After any naming change, the full build must still print `MATCH` and
 `matching/tools/version_check.py` give the same counts.

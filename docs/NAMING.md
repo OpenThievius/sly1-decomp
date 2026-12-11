@@ -39,7 +39,7 @@ another decompilation: every name here is one we gave.
 Some things always keep the address name. The markers `ASM_FUNC`, `LINKER_REMNANT` and
 `LINKER_REMNANT_AFTER_INIT` name a function by its address (`layout/us/original_asm.tsv` lists
 them). Comments that cite an address on purpose stay as they are. File names stay address names
-too (the older form's PAL files, `src/eu/game/game_clock/func_00142F10.cpp`).
+too (the older form's PAL files, `src/eu/<shared file>/func_XXXXXXXX.cpp`).
 
 The functions only PAL has (`func_eu_XXXXXXXX`) are named the same way. Their row is in the table
 of the shared file that defines them, under `VERSION_EU` (`func_eu_001374E0` in

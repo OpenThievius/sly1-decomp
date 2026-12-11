@@ -137,7 +137,7 @@ function both versions have before it. The sections PAL starts further on than t
 are in `matching/config/eu/link_align.tsv`.
 
     python3 matching/tools/check.py src/game/binocucom.cpp DrawBinocucomScreen --version eu   # in PAL's unit
-    python3 matching/tools/check.py src/eu/game/game_clock/func_00142F10.cpp func_00142F10    # the older form
+    python3 matching/tools/check.py src/game/game_clock.cpp AdvanceGameClock --version eu    # one text, its constants per version
     python3 matching/tools/version_check.py      # c_status.tsv notes PAL's own text `version-specific`
 
 `check.py` builds any file it is given in PAL's unit of the file that holds the function (a

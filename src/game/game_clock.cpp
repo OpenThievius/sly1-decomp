@@ -10,9 +10,14 @@ extern "C" f32 ConvertS64ToFloat(s64 x);
 
 // The cycle counter runs at 294.912 MHz: one tick in seconds.
 #define SECONDS_PER_CYCLE 0.0000000033908420f
-// The game step is limited to one to two frames (NTSC 60 Hz; PAL's AdvanceGameClock uses 50 Hz).
+// The game step is limited to one to two frames: NTSC's 60 Hz, PAL's 50 Hz.
+#ifdef VERSION_EU
+#define GAME_CLOCK_MIN_STEP 0.02f
+#define GAME_CLOCK_MAX_STEP 0.04f
+#else
 #define GAME_CLOCK_MIN_STEP 0.016666668f
 #define GAME_CLOCK_MAX_STEP 0.033333335f
+#endif
 
 // The file's .data: the two scale factors, the clock, and the tick count
 // ResetGameClockTick and ReadCycleCounter keep.
@@ -31,9 +36,9 @@ void SetGameClockScale(f32 scale)
 }
 
 // Advances the game clock by the time since the last call, read from the cycle counter (at
-// 294.912 MHz, converted to seconds), limited to between 1/60 and 1/30 s; the game time moves by
-// that step scaled by the step and time scales and only while the clock runs, and the previous
-// step is kept.
+// 294.912 MHz, converted to seconds), limited to between 1/60 and 1/30 s (PAL's 1/50 and 1/25);
+// the game time moves by that step scaled by the step and time scales and only while the clock
+// runs, and the previous step is kept.
 void AdvanceGameClock(GameClock* self)
 {
     // The ticks since the last call as an unsigned count (a negative difference converted by
