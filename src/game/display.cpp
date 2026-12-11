@@ -50,6 +50,16 @@ struct GsDBuff;
 // The field the GS is showing now (CSR's FIELD bit, 1 odd).
 #define GS_SHOWN_FIELD() ((*(u32*)GS_REG_CSR >> GS_CSR_FIELD_SHIFT) & 1)
 
+// The video mode ResetGs sets, and the fields a second it shows (FadeScreenToBlack's steps):
+// interlaced NTSC at 59.999996 in US, PAL at 50.
+#ifdef VERSION_EU
+#define DISPLAY_VIDEO_MODE GS_VIDEO_MODE_PAL
+#define DISPLAY_FIELD_RATE 50.0f
+#else
+#define DISPLAY_VIDEO_MODE GS_VIDEO_MODE_NTSC
+#define DISPLAY_FIELD_RATE 59.999996f
+#endif
+
 extern u8 g_screenClearPacketC[];
 extern DmaChannel* g_gifChannel;
 extern u8 g_screenClearPacketA[];
@@ -245,17 +255,17 @@ void ApplyPendingDisplayFlip(void)
     }
 }
 
-// Clears both frame buffers, waits for the vertical blank, resets the GS (interlaced NTSC, field
-// mode) and restarts the frame counting: field parity from the GS's current field, countdown and
-// mode cleared, the field draw offset set and the double buffer swapped once (InitDisplay's last
-// step).
+// Clears both frame buffers, waits for the vertical blank, resets the GS (interlaced
+// DISPLAY_VIDEO_MODE, field mode) and restarts the frame counting: field parity from the GS's
+// current field, countdown and mode cleared, the field draw offset set and the double buffer
+// swapped once (InitDisplay's last step).
 void ResetDisplayBuffers(void)
 {
     g_displayFlipBusy = 1;
     SendDisplayResetPacket();
     SignalDisplaySync();
     g_displayFlipBusy = 0;
-    ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_NTSC, 1);
+    ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
     // Count fields again from the one the GS shows now, and show the cleared buffer
     u32 field = GS_SHOWN_FIELD();
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
@@ -324,15 +334,16 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
     EndGifPacket(&packet);
 }
 
-// Sets the display up once at start: resets the GS, sets up a 640x224 double buffer, prepares the
-// three black screen-clear packets, creates the vertical-blank and GS FINISH semaphores and hooks
-// their interrupt handlers, initializes the mesh queue and resets the display buffers.
+// Sets the display up once at start: resets the GS, sets up a 640x224 double buffer (PAL's
+// 640x256), prepares the three black screen-clear packets, creates the vertical-blank and GS
+// FINISH semaphores and hooks their interrupt handlers, initializes the mesh queue and resets the
+// display buffers.
 void InitDisplay(void)
 {
     Rgba4 black;
     Rgba4 color;
 
-    ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_NTSC, 1);
+    ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
     SetUpDoubleBuffer((GsDBuff*)g_displayRegisters, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
@@ -401,10 +412,10 @@ void SendDisplayResetPacket(void)
     SendPacketToBothBuffers(&chain);
 }
 
-// Fades the screen to black over the given seconds, one step a field (the NTSC field rate,
-// 59.999996 fields a second): each step draws a black sprite over the screen whose
-// alpha grows with the square of the step's fraction (up to 255), waits for the GS and flips the
-// display; it blocks until done. Turns the field correction off first.
+// Fades the screen to black over the given seconds, one step a field (DISPLAY_FIELD_RATE fields a
+// second): each step draws a black sprite over the screen whose alpha grows with the square of the
+// step's fraction (up to 255), waits for the GS and flips the display; it blocks until done. Turns
+// the field correction off first.
 void FadeScreenToBlack(f32 seconds)
 {
     FadePacket packet;
@@ -412,7 +423,7 @@ void FadeScreenToBlack(f32 seconds)
     s32 steps;
 
     InitGifPacket(&packet);
-    steps = (s32)(seconds * 59.999996f);
+    steps = (s32)(seconds * DISPLAY_FIELD_RATE);
     SignalDisplaySync();
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
     // Each step draws a black sprite over the screen, more opaque each time, and shows it
