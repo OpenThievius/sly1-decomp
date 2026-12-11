@@ -136,6 +136,7 @@ typedef s32 (*SortCompareFn)(void* a, void* b);
 
 extern DmaChannel* g_vif0Channel;
 extern DmaChannel* g_vif1Channel;
+extern DmaChannel* g_gifChannel;
 extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
 
@@ -574,7 +575,8 @@ void SendVif1StartupPacket()
 
 // Runs the table of 29 startup initializers in order behind a load-progress bar: from the fourth one
 // on, the bar is updated before each call with the steps left (from 26 down), then set to 0 and
-// ended. Holds screen owner 1 while it runs. RunMainLoop calls it once at boot.
+// ended. Holds screen owner 1 while it runs. RunMainLoop calls it once at boot. PAL counts every
+// initializer (from 29 down) and updates the bar once the GIF channel is set up.
 void RunStartupInitializers(void)
 {
     ProgressFrame frame;
@@ -588,15 +590,26 @@ void RunStartupInitializers(void)
     frame.color1.rgb = 0x3F3F;
     frame.color2.rgb = 0x3F;
     InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
+#ifdef VERSION_EU
+    stepsLeft = STARTUP_INITIALIZER_COUNT;
+#else
     stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
+#endif
     SetScreenOwner(SCREEN_OWNER_STARTUP);
     BeginLoadProgress(&frame.progress);
-    // Run each initializer, the progress bar counting down from the fourth one on.
+    // Run each initializer, the progress bar counting down before each one: in PAL from the first
+    // once the GIF channel is set up, in US from the fourth.
     i = 0;
     do {
+#ifdef VERSION_EU
+        if (g_gifChannel != 0) {
+            UpdateLoadProgress(&frame.progress, stepsLeft);
+        }
+#else
         if ((s32)i >= STARTUP_FIRST_SHOWN) {
             UpdateLoadProgress(&frame.progress, stepsLeft);
         }
+#endif
         g_startupInitializers[i]();
         i++;
         stepsLeft--;
