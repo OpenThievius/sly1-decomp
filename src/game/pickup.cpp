@@ -112,7 +112,7 @@ struct ListenerMessage {
 // g_coinCountCaption's rate (CounterCaption::rate) as a byte-packed field, the view CollectCoin
 // sets it through when the coins buy a lucky charm.
 struct __attribute__((packed)) CaptionBoxView {
-    u8 pad0[0x26C];
+    u8 pad0[offsetof(CounterCaption, rate)];
     f32 rate;
 };
 
@@ -1182,8 +1182,9 @@ void InitTreasureKey(TreasureKey* self)
 }
 
 // The treasure key's state setter: collected, it records the level's key and counts it in the
-// episode (once; not when the running code checksum failed, g_memoryChecksumFailed), shows the key counter,
-// tells the player (slot 78, startEffect), sends script event 2, resets the assist level and extra-life meter and saves the game.
+// episode (once; not when the running code checksum failed, g_memoryChecksumFailed, which PAL does
+// not test), shows the key counter, tells the player (slot 78, startEffect), sends script event 2,
+// resets the assist level and extra-life meter and saves the game.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) return;
@@ -1191,6 +1192,10 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         LevelRecord* level = g_currentLevel;
         s32 levelFlags = level->flags;
         if ((levelFlags & LEVEL_FLAG_KEY) == 0) {
+#ifdef VERSION_EU
+            level->flags = levelFlags | LEVEL_FLAG_KEY;
+            g_currentEpisode->keysFound++;
+#else
             EpisodeRecord* episode = g_currentEpisode;
             level->flags = levelFlags | LEVEL_FLAG_KEY;
             // Counted, then taken back when the code checksum failed
@@ -1200,6 +1205,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
             if (checksumFailed != 0) {
                 episode->keysFound = keysBefore;
             }
+#endif
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
         SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
