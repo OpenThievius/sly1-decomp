@@ -1074,7 +1074,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         RaiseAssistForFailure(&g_assistController, 1.0f);
         break;
     case CHEST_HUNT_STATE_TRY_AGAIN:
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN);
         break;
     case CHEST_HUNT_STATE_DONE:
         SetSubmarineState(self->submarine, SUBMARINE_STATE_EXITING);

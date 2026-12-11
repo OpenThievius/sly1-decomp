@@ -37,8 +37,13 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_DISC_REMOVED = 22,          // "The disc was removed ..."
     PAUSE_MENU_PAGE_OPTIONS = 23,               // "Options"
     PAUSE_MENU_PAGE_SCREEN_POSITION = 24,       // "Cancel / Move / Accept": moves the picture (UpdatePauseMenu)
-    PAUSE_MENU_PAGE_TRY_AGAIN = 25,             // "Try again?": no caller names it with a constant
-    PAUSE_MENU_PAGE_TRY_AGAIN_2 = 26,           // "Try again?": the one HackingAvatar and ChestHuntManager open in their state 4
+    PAUSE_MENU_PAGE_RACE_TRY_AGAIN = 25,        // "Try again?": the answer sends the page's walker (PauseMenu::walker) to
+                                                // RACE_KEY_RETRY or RACE_KEY_GIVE_UP (0x434, 0x435), the keys after those of
+                                                // the race graph 0x42C's walker (ActivatePauseMenuSelection). Opened by a
+                                                // script passing that walker (ShowPauseMenuPageWith) [inference]; the
+                                                // walker runs the tally contests too, so "race" may be narrow [inference]
+    PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN = 26,    // "Try again?": the one HackingAvatar and ChestHuntManager open in their state 4;
+                                                // Yes restarts the level, No leaves it
     PAUSE_MENU_PAGE_SPRINT_BEATEN = 27,         // "CONGRATULATIONS! You have beaten the Master Thief Sprint! ..."
     PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED = 28,   // "TIME EXPIRED ... retry the Master Thief Sprint?"
     PAUSE_MENU_PAGE_SPRINT_NEW_BEST = 29,       // "CONGRATULATIONS! You beat your best Master Thief Sprint time! ..."

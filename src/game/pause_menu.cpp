@@ -387,8 +387,8 @@ MenuPage g_pauseMenuPages[35] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_DISC_REMOVED, 0.8f, 1.0f, 1, 0, 0 },  // US: "The disc was removed  Please insert the Sly C..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_OPTIONS, 1.0f, 1.0f, 1, 9, g_optionsMenuItems },  // US: "Options"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SCREEN_POSITION, 0.8f, 1.0f, 1, 0, 0 },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_TRY_AGAIN_2, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_RACE_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_BEATEN, 0.8f, 1.0f, 0, 1, g_messagePageItems },  // US: "CONGRATULATIONS!  You have beaten the Master..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "TIME EXPIRED  Would you like to retry the Mas..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_NEW_BEST, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "CONGRATULATIONS!  You beat your best Master T..."
@@ -2279,14 +2279,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     // Game over and the sprint's "try again" pages: Yes restarts the level, No leaves it.
     case PAUSE_MENU_PAGE_GAME_OVER:
-    case PAUSE_MENU_PAGE_TRY_AGAIN_2:
+    case PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN:
     case PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED:
     case PAUSE_MENU_PAGE_SPRINT_NEW_BEST:
     case PAUSE_MENU_PAGE_SPRINT_NOT_BEST:
         ExitLevelFromPauseMenu(self, choice == PAUSE_MENU_CHOICE_YES, SCREEN_FADE_STYLE_SLOW);
         return;
     // The race's "try again": the walker that opened the page goes on to Yes's or No's key.
-    case PAUSE_MENU_PAGE_TRY_AGAIN: {
+    case PAUSE_MENU_PAGE_RACE_TRY_AGAIN: {
         s32 walker = self->walker;
         self->walker = 0;
         SetStateWalkerTarget((StateWalker*)walker, choice == PAUSE_MENU_CHOICE_YES ? RACE_KEY_RETRY : RACE_KEY_GIVE_UP);
