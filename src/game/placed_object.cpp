@@ -4446,6 +4446,13 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             event->firstArg.h.lo = ReadBufferedS16(stream);
             event->firstArg.h.hi = ReadBufferedS16(stream);
             break;
+#ifdef VERSION_EU
+        // PAL reads this case apart, before the cases below.
+        case ANIM_EVENT_NOTIFY_OBJECT:
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
+            break;
+#endif
         case ANIM_EVENT_TRIGGER_STEP_SEQUENCE:
         case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
         case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
@@ -4467,8 +4474,16 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_SCRIPT_EVENT:
             event->firstArg.i = ReadBufferedU16(stream);
             break;
+#ifndef VERSION_EU
         case ANIM_EVENT_NOTIFY_OBJECT:
+#endif
         case ANIM_EVENT_SELECT_VALUE_ENTRY:
+#ifdef VERSION_EU
+            // PAL reads this case apart too.
+            event->firstArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadBufferedS16(stream);
+            break;
+#endif
         case ANIM_EVENT_DESTROY_STATE_WALKER:
             event->firstArg.i = ReadBufferedS16(stream);
             event->secondArg.i = ReadBufferedS16(stream);
@@ -4494,7 +4509,12 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_POST_CAPTION:
             event->firstArg.h.lo = ReadBufferedS16(stream);
             event->firstArg.h.hi = ReadBufferedS16(stream);
+#ifdef VERSION_EU
+            // PAL's caption is a text id, where US reads a string.
+            event->secondArg.i = ReadBufferedS16(stream);
+#else
             ReadBufferedString(stream, (u8**)&event->secondArg.i);
+#endif
             break;
         case ANIM_EVENT_SET_SPEED:
         case ANIM_EVENT_START_TIMER:
@@ -5059,9 +5079,16 @@ AnimationPlayer* NewAnimationPlayer(World* world)
 // released when it turns off.
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 on)
 {
+#ifdef VERSION_EU
+    // PAL compares the state as an unsigned byte.
+    if (on == (u8)self->padSelect) {
+        return;
+    }
+#else
     if (on == self->padSelect) {
         return;
     }
+#endif
     if (on != 0) {
         AcquirePadSelectFlag(g_currentWorld);
     } else {
