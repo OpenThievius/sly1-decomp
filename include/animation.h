@@ -82,8 +82,8 @@ enum AnimationTrackStreamFlag {
 enum AnimEventKind {
     ANIM_EVENT_PLAY_SOUND = 0,              // firstArg: a SoundChoice
     ANIM_EVENT_STOP_SOUND = 1,
-    ANIM_EVENT_RESTORE_VOLUME_CHANNEL_2 = 2,
-    ANIM_EVENT_SILENCE_VOLUME_CHANNEL_2 = 3,
+    ANIM_EVENT_RESTORE_MUSIC = 2,
+    ANIM_EVENT_SILENCE_MUSIC = 3,
     ANIM_EVENT_SET_TIME_AND_SPEED = 4,      // firstArg: time, secondArg: speed
     ANIM_EVENT_SET_SPEED = 5,
     ANIM_EVENT_TRIGGER_STEP_SEQUENCE = 6,

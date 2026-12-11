@@ -61,7 +61,7 @@ func_001DD3E0	DrawProjectedLine	transforms two points by the matrix at obj + 0x1
 func_001DD548	DrawProjectedCurve	fills ten points with func_00130B48 and draws each consecutive pair with DrawProjectedLine
 func_001DD5F8	SetWorldLightingParamA	stores the world's lighting value at +0x1D6C and records the frame (g_lightingChangeFrame from g_frameCount); the script built-ins (func_00109488) call it
 func_001DD610	SetWorldLightingParamB	stores the world's lighting value at +0x1D68 and records the frame (g_lightingChangeFrame from g_frameCount); the script built-ins (func_00109488) call it
-func_001DD628	SetWorldSoundLevel	stores the level at +0x2318, resets g_previousSoundLevel to -100, sets volume channel 7's factor to 1.0 (SetVolumeChannelFactor) and sends the rounded level to the IOP (func_0011D928); the script built-ins (func_00109488) call it
+func_001DD628	SetWorldSoundLevel	stores the level at +0x2318, resets g_previousSoundLevel to -100, sets the music's VOLUME_ROW_SOUND_LEVEL factor back to 1.0 (SetVolumeChannelFactor) and sends the rounded level to the IOP (func_0011D928); the script built-ins (func_00109488) call it
 func_001DD690	IsLevelVisited	LEVEL_FLAG_VISITED of the level with the id (GetLevelRecordFlags); the script built-in IsScriptLevelVisited calls it
 func_001DD6B0	IsKeyFound	LEVEL_FLAG_KEY of the level with the id; the script built-in IsScriptKeyFound calls it
 func_001DD6D0	IsVaultOpened	LEVEL_FLAG_VAULT of the level with the id; the script built-in IsScriptVaultOpened calls it

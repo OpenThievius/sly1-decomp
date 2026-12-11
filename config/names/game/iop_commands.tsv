@@ -9,7 +9,7 @@ func_0011D420	NotifyIopBanksChanged	queues IOP command 8 without data; EnsureSou
 func_0011D450	UnloadSoundBank	sends command 6 with a bank handle; sound_system.cpp calls it with the bank handle after stopping the voice started from that bank
 func_0011D480	SetIopVolumeChannel	sends command 9 with a channel number and a value; callers pass values scaled by 1024 (the master channel 8 from func_001C05D0, channels 0 to 3 from func_001C0600)
 func_0011D4B8	GetIopVolumeChannel	sends command 10 with a channel number and returns the reply; func_0018E940 saves channels 2 and 8 with it and func_0018EAA0 restores them with SetIopVolumeChannel
-func_0011D4E0	SetIopSoundOptionFlag	queues IOP command 11 with one word; its only caller func_001C0790 passes whether the save data's option bit 0x40 (g_saveData->f19EC) is set (ResetVolumeChannelFactors, ResumeAtSavedLevel, ActivatePauseMenuSelection)
+func_0011D4E0	SetIopMonoOutput	queues IOP command 11 with one word, 1 for mono and 0 for stereo: its only caller ApplySpeakersOption passes whether the save data's GAME_OPTION_SPEAKERS_MONO (0x40) is set, the Speakers option of the pause menu (ActivatePauseMenuSelection)
 func_0011D520	QueueIopCommandD	queues IOP command 0xD with two words (8 bytes); the sound system's start-up sends it with 0 and 1
 func_0011D558	QueueIopChannelConfig	queues IOP command 0x4E with three words (a channel index and two values); the sound system's start-up sends it for channels 0 to 3 with 0x2F and 0 or 0x18
 func_0011D598	StartSoundVoice	sends command 0x11 with six words (bank handle, sound index and parameters) and returns the voice handle that StopSoundVoice, IsVoiceBusy and RequestVoiceCallback later take

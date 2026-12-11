@@ -98,8 +98,8 @@ void ResetScreenFade(ScreenFade* fade)
 }
 
 // Per-frame update of the screen fade by its mode: IDLE checks for a skip, FADING_OUT raises the
-// opacity (0.5 s, or 1.5 s for the slow style) and lowers the music (volume channel 6) unless the
-// same level is reloaded, then goes to LOADING, which waits for the world load and goes to
+// opacity (0.5 s, or 1.5 s for the slow style) and fades the sound out (SetWorldFadeVolume; the
+// music too unless the same level is reloaded), then goes to LOADING, which waits for the world load and goes to
 // FADING_IN, which lowers the opacity (0.25 s, or 1 s for the slow style) and ends at IDLE. The
 // map style leaves the timing to the warp page (HandleWarpPageNotification); the cut style ends
 // its fade in with another, quick one.
@@ -120,11 +120,11 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
             // The music fades with the picture unless the same level is reloaded.
             if (duration < elapsed) {
                 mode = SCREEN_FADE_MODE_LOADING;
-                SetVolumeChannel6Factors((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 0.0f);
+                SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 0.0f);
             } else {
                 progress = ClampFloat(elapsed / duration, 0.0f, 1.0f);
                 self->opacity = progress;
-                SetVolumeChannel6Factors((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - progress);
+                SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - progress);
             }
         }
         break;

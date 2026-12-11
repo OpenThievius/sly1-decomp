@@ -12,6 +12,7 @@
 // and table; the word must be here, since the next file's .data starts on 8. It reads g_screenFade
 // (include/screen_fade.h), defined after it. Its name is ours, after the element stack.
 #include "common.h"
+#include "sound_volume_channel.h"
 #include "pause_menu_page.h"
 #include "warp_page.h"
 #include "globals.h"
@@ -336,15 +337,15 @@ void SetElementStackState(ElementStack* self, s32 state)
     }
 }
 
-// Scales the game clock and, while game time runs, the volume of channel 4's two factors with it,
-// but only down to 60% (the volume is the scale lifted 0.6 of the way to 1), so that sound dims as
-// the game slows to a pause.
+// Scales the game clock and, while game time runs, the effects' and the music's volume
+// (VOLUME_ROW_TIME_SCALE) with it, but only down to 60% (the volume is the scale lifted 0.6 of the
+// way to 1), so that sound dims as the game slows to a pause.
 void ApplyStackTimeScale(ElementStack* self, f32 scale)
 {
     if (0.0f < g_gameClock.time) {
         float volume = (1.0f - scale) * 0.6f + scale;
-        SetVolumeChannelFactor(4, 1, volume);
-        SetVolumeChannelFactor(4, 0, volume);
+        SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_MUSIC, volume);
+        SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);
     }
     SetGameClockScale(scale);
 }

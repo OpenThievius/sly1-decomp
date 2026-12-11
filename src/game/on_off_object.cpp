@@ -9,6 +9,7 @@
 // cut is at 0x1E2420, the first camera zone function. It holds several families; its name is
 // ours, after the largest, the camera zone and its camera controller.
 #include "common.h"
+#include "sound_volume_channel.h"
 #include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -1295,7 +1296,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             self->current = requested;
             EnterLevel((LevelInfo*)currentKey, self->flags);
             g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, 0, 0, 3, -1);
-            SetVolumeChannelFactor(0xA, 0, 0.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
             g_currentWorld->desc->load(g_currentWorld, &stream);
             CloseBufferedStream(&stream);
             if (stream.owner != 0) EndLoadProgress((LoadProgress*)stream.owner);
@@ -1312,7 +1313,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     // contacts.
     ResetCamera(g_camera, 1);
     UpdateSoundEmitters();
-    SetVolumeChannelFactor(0xA, 0, 1.0f);
+    SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
     ResetCounter((Counter*)g_sprintSpeedUpCounter);
@@ -1323,19 +1324,19 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     SetGameClockScale(1.0f);
 end:
     ResetVolumeChannelFactors();
-    SetVolumeChannelFactor(1, 1, g_currentWorld->volumeChannel1Factor);
+    SetVolumeChannelFactor(VOLUME_ROW_LEVEL_MUSIC, VOLUME_CHANNEL_MUSIC, g_currentWorld->musicVolume);
     ClearScreenOwner(WORLD_LOAD_SCREEN_OWNER);
     self->state = 0;
 }
 
-// Reloads the level loaded last, at its default arrival point, after muting IOP volume channel 8.
+// Reloads the level loaded last, at its default arrival point, after muting the master volume.
 // The mode picks what EnterLevel does on arrival: 0 keeps lives and charms, 2 resets
 // them, 3 resets the whole session. Mode 1 restarts from the last checkpoint instead
 // (StartScreenFadeFromFlagTable).
 void ReloadLevel(s32 mode)
 {
     s32 loadFlags;
-    SetIopVolumeChannel8(0.0f);
+    SetMasterVolume(0.0f);
     switch (mode) {
     case 0:
         loadFlags = 0;

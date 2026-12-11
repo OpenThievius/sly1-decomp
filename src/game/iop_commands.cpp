@@ -523,8 +523,8 @@ LINKER_REMNANT(func_eu_0011D540);
 #endif
 
 // Queues IOP command 11: the Speakers option, 1 for mono and 0 for stereo (the save data's
-// GAME_OPTION_SPEAKERS_MONO, through ApplySoundOptionFlag).
-void SetIopSoundOptionFlag(s32 flag)
+// GAME_OPTION_SPEAKERS_MONO, through ApplySpeakersOption).
+void SetIopMonoOutput(s32 flag)
 {
     s32 args = flag;
     QueueIopCommand(IOP_CMD_SET_MONO_OUTPUT, sizeof(args), &args, 0, 0);
@@ -1000,7 +1000,8 @@ s32 GetDiscReadError()
     return g_iopSharedPacket.result;
 }
 
-// Queues IOP command 0xE: a channel number and a value (used for channel 2's setting).
+// Queues IOP command 0xE: a channel number and a value (PushIopChannel2Setting and the others send
+// channel 2 an entry of g_iopChannel2Values).
 void SetIopChannelValue(s32 channel, s32 value)
 {
     s32 args[2];

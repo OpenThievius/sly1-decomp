@@ -164,8 +164,8 @@ struct World : BaseObject {
     f32 lightingParamA;     // 0x1D6C
     s32 soundBank;          // 0x1D70: the level's sound bank (-1 for none), loaded by LoadWorld; StartSoundEffect drops sounds of other banks but 0
     KeyRecord* levelMusic;  // 0x1D74: the level music, its bank's disc location (LoadLevelMusic, StartLevelMusic)
-    s32 volumeChannel2On;   // 0x1D78: 0 silences volume channel 2 at load (LoadWorld)
-    f32 volumeChannel1Factor; // 0x1D7C
+    s32 musicOn;            // 0x1D78: a level property (1 by default); 0 has LoadWorld silence the level music (SilenceLevelMusic), but ResetVolumeChannelFactors at the end of RunPendingWorldLoad gives it back
+    f32 musicVolume;        // 0x1D7C: a level property (1.0 by default): the music's factor (VOLUME_ROW_LEVEL_MUSIC) after a world load
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)
     WorldSoundEntry soundEntries[16]; // 0x1D84: the level's sounds, started by StartWorldSoundEntries
     ValueListObject* valueListObject; // 0x1EC4: the class 0x86 object (InitValueListObject)

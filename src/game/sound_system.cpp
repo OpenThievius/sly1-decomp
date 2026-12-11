@@ -165,8 +165,8 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
 void ClearSoundRecordHandle(PlayingSound** slot);
 void StopWorldSoundRecords(s32 item);
 void ClearMusicParams(void);
-void SilenceVolumeChannel3(s32 flag);
-void ApplySoundOptionFlag(s32 value);
+void ApplyMusicOption(s32 musicOff);
+void ApplySpeakersOption(s32 mono);
 
 s32 g_levelMusicState = 0;
 s32 g_levelMusicKey = 0;
@@ -590,15 +590,16 @@ void StartLevelMusic(void* self)
     }
 }
 
-// Silences the music through its own row of factors (placed_object.cpp's caller);
-// RestoreVolumeChannel2 brings it back.
-void SilenceVolumeChannel2(void)
+// Silences the level music through its own row of factors: animation event 3, until event 2
+// (RestoreLevelMusic) brings it back. LoadWorld calls it too when the level has its music off
+// (World::musicOn), but ResetVolumeChannelFactors at the end of the load puts the row back to 1.
+void SilenceLevelMusic(void)
 {
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 0.0f);
 }
 
-// Gives the music back the volume SilenceVolumeChannel2 took away.
-void RestoreVolumeChannel2(void)
+// Gives the music back the volume SilenceLevelMusic took away.
+void RestoreLevelMusic(void)
 {
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 1.0f);
 }
@@ -1126,7 +1127,7 @@ void MarkSoundRecordIfIdMatches(s32 reply, s64 callbackArg)
 
 // Sets the world-fade row of the volume factors to factor for channels 0, 2 and 3, and for the
 // music too when includeMusic is set (screen_fade.cpp fades the sound out while a world loads).
-void SetVolumeChannel6Factors(s32 includeMusic, f32 factor)
+void SetWorldFadeVolume(s32 includeMusic, f32 factor)
 {
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_FADE, VOLUME_CHANNEL_EFFECTS, factor);
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_FADE, VOLUME_CHANNEL_VOICE, factor);
@@ -1286,7 +1287,7 @@ void UpdateSoundEmitters(void)
 
 // Sets IOP volume channel 8 (16 in PAL), the master channel, to volume, scaled by 1024;
 // on_off_object.cpp turns it down to 0, ResetVolumeChannelFactors back to 1.
-void SetIopVolumeChannel8(f32 volume)
+void SetMasterVolume(f32 volume)
 {
     SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, (s32)(volume * VOICE_VOLUME_SCALE));
 }
@@ -1314,25 +1315,25 @@ void SetVolumeChannelFactor(s32 row, s32 column, f32 value)
 void ResetVolumeChannelFactors(void)
 {
     CopyMemory(g_volumeChannelFactors, g_defaultVolumeChannelFactors, sizeof(g_volumeChannelFactors));
-    SetIopVolumeChannel8(1.0f);
+    SetMasterVolume(1.0f);
     for (s32 channel = 0; channel < VOLUME_CHANNEL_COUNT; channel++) {
         ApplyVolumeChannelFactors(channel);
     }
-    SilenceVolumeChannel3(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
-    ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+    ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+    ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
 }
 
 // The Music option: silences the music through its option row when musicOff is set, else
 // restores it.
-void SilenceVolumeChannel3(s32 musicOff)
+void ApplyMusicOption(s32 musicOff)
 {
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_OPTION, VOLUME_CHANNEL_MUSIC, musicOff ? 0.0f : 1.0f);
 }
 
 // The Speakers option: passes mono (set) or stereo on to the IOP.
-void ApplySoundOptionFlag(s32 mono)
+void ApplySpeakersOption(s32 mono)
 {
-    SetIopSoundOptionFlag(mono != 0);
+    SetIopMonoOutput(mono != 0);
 }
 
 // Stops every sound (IOP and world records), clears the levels and the music's parameters and waits

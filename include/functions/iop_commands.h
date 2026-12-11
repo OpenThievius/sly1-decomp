@@ -19,7 +19,7 @@ void NotifyIopBanksChanged(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
-void SetIopSoundOptionFlag(s32 flag);
+void SetIopMonoOutput(s32 flag);
 void QueueIopCommandD(s32 word0, s32 word1);
 void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2);
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 word5);

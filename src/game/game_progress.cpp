@@ -1186,8 +1186,8 @@ void ResumeAtSavedLevel(void)
         // Already in the saved level with no time played: once no fade runs, restore the sound
         // options, stop the animations of object 0x494 and resume play.
         if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            SilenceVolumeChannel3(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
-            ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+            ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
             if (animation != 0) {
                 PlayerListWalk walk(&animation->players);

@@ -7,6 +7,7 @@
 // g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
+#include "sound_volume_channel.h"
 #include "class_id.h"
 #include "render_frame.h"
 #include "assist_controller.h"
@@ -203,10 +204,10 @@ SoundLevelEntry* PushSoundLevel(s32 level);
 void RemoveSoundLevelAndRecompute(SoundLevelEntry* entry);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
 s32 HasStreamVoice(void);
-void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
+void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
 void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
 s32 EnsureSoundBankLoaded(s32 bank);
-void SilenceVolumeChannel2(void);
+void SilenceLevelMusic(void);
 void LoadLevelMusic(KeyRecord* self);
 void StartLevelMusic(void* self);
 void StartWorldSoundEntries(World* self);
@@ -1733,8 +1734,9 @@ void FillPickupDropPool(World* self)
 //  3. reads the script entry table, the property records, the optional commentary record, the
 //     credits text, the optional level music, the screen resources and the placed objects (PAL
 //     also reads its text table after the skipped block and 14 key records after the level music);
-//  4. loads the sound bank if the id is >= 0, silences volume channel 2 when the world has it off,
-//     requests the level music and sends the resident images;
+//  4. loads the sound bank if the id is >= 0, silences the level music when the level has it off
+//     (musicOn; the end of RunPendingWorldLoad restores it), requests the level music and sends
+//     the resident images;
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
 //     clear packet with the world's color and scales two floats by 1/255 (0.003921569);
 //  6. fills the pickup drop pool (FillPickupDropPool), then runs the queued calls, calls method
@@ -1788,8 +1790,8 @@ void LoadWorld(World* self, BufferedStream* stream)
     if (self->soundBank >= 0) {
         EnsureSoundBankLoaded(self->soundBank);
     }
-    if (self->volumeChannel2On == 0) {
-        SilenceVolumeChannel2();
+    if (self->musicOn == 0) {
+        SilenceLevelMusic();
     }
     LoadLevelMusic(self->levelMusic);
     SendResidentImages();
@@ -1961,14 +1963,14 @@ void SetWorldLightingParamB(World* self, f32 value)
 }
 
 // Sets the world's sound level, forces the previous-level cache to refresh (-100 is a level never
-// set), puts volume channel 7's factor 1 back to full and sends the rounded level to the IOP.
+// set), gives the music its full volume back (VOLUME_ROW_SOUND_LEVEL) and sends the rounded level to the IOP.
 void SetWorldSoundLevel(void* self, f32 level)
 {
     World* world = (World*)self;
 
     world->soundLevel = level;
     g_previousSoundLevel = -100;
-    SetVolumeChannelFactor(7, 1, 1.0f);
+    SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
     SendIopSoundLevel((s32)(world->soundLevel + 0.5f));
 }
 

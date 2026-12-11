@@ -179,8 +179,8 @@ and 19/20 invert their on/off then. Role words marked (inf) are inference.
 | --- | --- | --- | --- |
 | 0x00 | s16 sound id, s16 target object id, s32 range A, s32 range B, f32 volume, f32 pitch, f32 extra (24 bytes). Reader merges adjacent kind-0 events with equal time into one SoundChoice of up to 6 ids | Picks one of the ids (random, never repeating the last), finds target object by id (else the player's object) and starts a sound effect on it with the ranges, volume, pitch; keeps the playing sound in the player; falls back to a default positionless start (3000/300/1.0) when no target | ReadAnimationEvents; RunAnimationEvent; RandomIntInRange; IsSoundEntryLooping; FindFirstObjectById; StartSoundEffect |
 | 0x01 | none | Stops the sound this player is holding | RunAnimationEvent; StopSoundRecord |
-| 0x02 | none | Restores the volume of channel 2 | RestoreVolumeChannel2 |
-| 0x03 | none | Silences volume channel 2 | SilenceVolumeChannel2 |
+| 0x02 | none | Restores the level music silenced by kind 3 | RestoreLevelMusic |
+| 0x03 | none | Silences the level music (its own factor row) | SilenceLevelMusic |
 | 0x04 | s16 time (ticks, stored as seconds), f32 speed | Sets player time and speed, re-seeks the event cursor, settles pose sources (a jump/loop point) | SetAnimationPlayerSpeed; SeekAnimationEventCursor; SettleListedPoseSources |
 | 0x05 | f32 speed | Sets the player's speed | SetAnimationPlayerSpeed |
 | 0x06 | s16 object id | Finds the object (mode 0x104) by id and calls TriggerStepSequence on it | FindFirstObjectById; TriggerStepSequence |

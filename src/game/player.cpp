@@ -8,6 +8,7 @@
 // choice). Its code ends with a linker remnant (func_001782A8). Its .data ends with the two words
 // SetPlayerState reads (0x2639B8, 0x2639BC). Its name is ours, after the class.
 #include "common.h"
+#include "sound_volume_channel.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "screen_fade.h"
@@ -4086,8 +4087,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Binocucom look over: the world's sounds back to full.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
-            SetVolumeChannelFactor(5, 0, 1.0f);
-            SetVolumeChannelFactor(5, 1, 1.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_EFFECTS, 1.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 1.0f);
             break;
         }
         // Out of water: the tail hangs normally again.
@@ -4485,8 +4486,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Looking through the Binocucom: the world quieter, the camera's sounds, the screen with any caption.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
-            SetVolumeChannelFactor(5, 0, 0.6f);
-            SetVolumeChannelFactor(5, 1, 0.6f);
+            SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_EFFECTS, 0.6f);
+            SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
             g_binocucomScreen.sequence = (StepSequence*)self->pendingCaption;

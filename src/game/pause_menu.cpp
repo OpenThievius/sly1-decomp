@@ -2204,12 +2204,12 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         case PAUSE_MENU_CHOICE_MUSIC:
             g_saveData->optionBits ^= GAME_OPTION_MUSIC_OFF;
-            SilenceVolumeChannel3(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
+            ApplyMusicOption(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
             RebuildPauseMenuPageInPlace::Do(self);
             return;
         case PAUSE_MENU_CHOICE_SPEAKERS:
             g_saveData->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
-            ApplySoundOptionFlag(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
+            ApplySpeakersOption(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
             RebuildPauseMenuPageInPlace::Do(self);
             return;
         case PAUSE_MENU_CHOICE_CENTER_SCREEN:

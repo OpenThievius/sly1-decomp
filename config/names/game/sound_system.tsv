@@ -20,8 +20,8 @@ func_001BEA78	StopLevelMusic	in state LEVEL_MUSIC_PLAYING stops g_levelMusicVoic
 func_001BEAC8	StoreLevelMusicBank	StartSoundBankLoad's callback for the level music: stores the bank handle in g_levelMusicBank and sets g_levelMusicState to LEVEL_MUSIC_LOADED, or clears g_levelMusicKey and the state when the handle is 0
 func_001BEB10	LoadLevelMusic	LoadWorld passes it World::levelMusic: unless the same key (idA ^ idB) is already loaded or loading, waits out a load in flight, unloads the old music (UnloadLevelMusic), decodes the record's disc location and starts an asynchronous bank load (StartSoundBankLoad) whose callback is StoreLevelMusicBank; state LEVEL_MUSIC_LOADING
 func_001BEC58	StartLevelMusic	LoadWorld calls it with World::levelMusic after every object has started: LoadLevelMusic, waits for the load with PollIopCommands, then starts sound 0 of the music's bank at full volume (StartSoundVoice) into g_levelMusicVoice and sets LEVEL_MUSIC_PLAYING
-func_001BECF8	SilenceVolumeChannel2	SetVolumeChannelFactor(2, 1, 0.0); RestoreVolumeChannel2 sets it back to 1.0
-func_001BED20	RestoreVolumeChannel2	SetVolumeChannelFactor(2, 1, 1.0), undoing SilenceVolumeChannel2
+func_001BECF8	SilenceLevelMusic	SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 0.0): LoadWorld calls it when the level property World::musicOn is 0, and RunAnimationEvent for event 3
+func_001BED20	RestoreLevelMusic	SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 1.0), undoing SilenceLevelMusic; RunAnimationEvent calls it for event 2
 func_001BED48	PauseLevelMusic	sends g_levelMusicVoice IOP command 0x13 (PauseIopVoice); SetPauseMenuOpen and SetWarpMenuOpen call it as they open, in A Deadly Dance only
 func_001BED70	ResumeLevelMusic	sends g_levelMusicVoice IOP command 0x14 (ResumeIopVoice); SetPauseMenuOpen and SetWarpMenuOpen call it as they close, in A Deadly Dance only
 func_001BED98	AllocateSoundLevelEntry	pops a 12-byte entry from the free list at world+0x1BB8, zeroes it and appends it to the list at world+0x1BC4
@@ -52,14 +52,14 @@ func_001BFAF8	StartSoundRecordVoice	after a record is built: stores the entry in
 func_001BFBF8	ScheduleAmbientSoundRecord	sets the record's next start (+0x74) to the clock plus a random delay between +0x78 and +0x7C and, without a source object, places it at a random angle and a distance between +0x80 and +0x84 around the listener (GetSoundListenerPosition)
 func_001BFCD8	StartSoundEffect	starts a sound by entry index into D_00245020: skips it when the entry's bank is nonzero and differs from the world's +0x1D70, builds and links a tracked record (func_001BF6B8, func_001BF920) when a handle or position is given, otherwise starts an untracked voice with func_0011D598
 func_001BFFC8	MarkSoundRecordIfIdMatches	callback taking a record pointer and an id packed in a 64-bit key: when guard is 0 and the record's id (+4) still equals the id, sets the record's flag at +0x48 to 1
-func_001C0000	SetVolumeChannel6Factors	sets factors 0, 2 and 3 of volume channel 6 to the value, and factor 1 too when the flag is set
+func_001C0000	SetWorldFadeVolume	sets the world-fade row (6) of the volume factors to the value for channels 0, 2 and 3, and for the music (1) too when the flag is set; UpdateScreenFade fades it from 1 to 0 as the screen fades out for a world load, sparing the music when the same level reloads
 func_001C0070	UpdateSoundEmitters	walks the world's emitter list, stops or restarts each entry's voice (func_0011D600 / func_0011D598) by its distance to the listener against its range, sets its volume and pan, and steps a music level ramp D_00274738 toward its target
-func_001C05D0	SetIopVolumeChannel8	sends volume channel 8 to the IOP as the value times 1024 (SetIopVolumeChannel)
+func_001C05D0	SetMasterVolume	sends the master volume channel [inference: it covers all the game's sound] (IOP_VOLUME_CHANNEL_MASTER, 8; PAL's 16) to the IOP as the value times 1024 (SetIopVolumeChannel); ReloadLevel mutes it and ResetVolumeChannelFactors sets it back to 1
 func_001C0600	ApplyVolumeChannelFactors	multiplies the 11 factors of one column of D_00274838, clamps the product to 0..1 and passes it times 1024 to SetIopVolumeChannel for that column
 func_001C06A0	SetVolumeChannelFactor	stores a float at [row][column] of D_00274838 and re-applies that column with ApplyVolumeChannelFactors
 func_001C06D8	ResetVolumeChannelFactors	copies the default table D_00274758 over D_00274838 (0xB0 bytes), sets channel 8 to full and re-applies columns 0..3
-func_001C0760	SilenceVolumeChannel3	sets factor 1 of volume channel 3 to 0.0 when the flag is set and to 1.0 otherwise
-func_001C0790	ApplySoundOptionFlag	passes whether its argument is nonzero to SetIopSoundOptionFlag; ResetVolumeChannelFactors, ResumeAtSavedLevel and ActivatePauseMenuSelection call it with the save data's option bit 0x40
+func_001C0760	ApplyMusicOption	the Music option: sets the VOLUME_ROW_MUSIC_OPTION factor of the music channel to 0.0 when the save data's GAME_OPTION_MUSIC_OFF is set and to 1.0 otherwise (ResetVolumeChannelFactors, ResumeAtSavedLevel, ActivatePauseMenuSelection)
+func_001C0790	ApplySpeakersOption	the Speakers option: passes whether its argument (the save data's GAME_OPTION_SPEAKERS_MONO) is nonzero to SetIopMonoOutput; ResetVolumeChannelFactors, ResumeAtSavedLevel and ActivatePauseMenuSelection call it
 func_001C07B0	StopAllSoundsAndWait	stops the world's sound records, ClearSoundLevels, ClearMusicParams, then polls the IOP commands until none are left and syncs the disc read
 func_001C0808	StopWorldSoundRecords	walks the world's list at +0x1BAC calling StopSoundRecord on each object with item, then PollIopCommands
 func_001C08B0	PushIopChannel2Setting	while fewer than 4 pairs are stacked, applies a setting to IOP channel 2 (func_0011E328/func_0011E360) and pushes the pair on the stack at +0x2328

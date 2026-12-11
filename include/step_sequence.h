@@ -87,7 +87,7 @@ struct StepSequence : PlacedObject {
     s32 startPending;       // 0x324: a property: start as soon as Sly allows it and no fade runs (UpdateStepSequence)
     s32 interruptBlocked;   // 0x328: a property: another triggered sequence does not skip this one while it runs (UpdateStepSequence)
     s32 buttonSkipBlocked;  // 0x32C: a property: L1/R1 does not skip it (HandleStepSequenceSkipButtons, ControlPlayer)
-    s32 dimsVolume;         // 0x330: a property: a cutscene lowers volume row SEQUENCE_DIMMED_VOLUME_ROW while it runs
+    s32 dimsVolume;         // 0x330: a property: a cutscene lowers volume row VOLUME_ROW_SEQUENCE_DIM while it runs
     u8 pad334[0x340 - 0x334];
 };
 

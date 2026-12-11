@@ -10,6 +10,7 @@
 // begin and end.
 // Its name is ours, after the class.
 #include "common.h"
+#include "sound_volume_channel.h"
 #include "id_linked_object.h"
 #include "game_clock.h"
 #include "screen_fade.h"
@@ -98,8 +99,7 @@ enum StepWaitFlag {
 };
 
 #define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting sequence or an offered replay lasts before going idle
-// The volume row a cutscene with dimsVolume dips (both columns) while it runs, and how far.
-#define SEQUENCE_DIMMED_VOLUME_ROW 9
+// How far a cutscene with dimsVolume dips the effects and the music (VOLUME_ROW_SEQUENCE_DIM) while it runs.
 #define SEQUENCE_DIMMED_VOLUME 0.6f
 
 // Other files' data, and this file's, defined at its end.
@@ -260,8 +260,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             StopAnimationPlayer(self->animationPlayer);
         }
         if (self->mode == SEQUENCE_MODE_CUTSCENE && self->dimsVolume != 0) {
-            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, 1.0f);
-            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, 1.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_EFFECTS, 1.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, 1.0f);
         }
         break;
     case SEQUENCE_STATE_CLOSING:
@@ -299,8 +299,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             AcquirePadSelectFlag(g_currentWorld);
             SetBinocucomSubject(&g_binocucomScreen, 0);
             if (self->dimsVolume != 0) {
-                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, SEQUENCE_DIMMED_VOLUME);
-                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, SEQUENCE_DIMMED_VOLUME);
+                SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_EFFECTS, SEQUENCE_DIMMED_VOLUME);
+                SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, SEQUENCE_DIMMED_VOLUME);
             }
         } else {
             PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);

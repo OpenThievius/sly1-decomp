@@ -4994,7 +4994,7 @@
      "address": "2448",
      "metadata": {
       "virtual_address": "1168712",
-      "demangled_name": "SetIopSoundOptionFlag"
+      "demangled_name": "SetIopMonoOutput"
      }
     },
     {
@@ -35774,7 +35774,7 @@
      "address": "2840",
      "metadata": {
       "virtual_address": "1833456",
-      "demangled_name": "SilenceVolumeChannel2"
+      "demangled_name": "SilenceLevelMusic"
      }
     },
     {
@@ -35784,7 +35784,7 @@
      "address": "2880",
      "metadata": {
       "virtual_address": "1833496",
-      "demangled_name": "RestoreVolumeChannel2"
+      "demangled_name": "RestoreLevelMusic"
      }
     },
     {
@@ -36103,7 +36103,7 @@
      "address": "7712",
      "metadata": {
       "virtual_address": "1838328",
-      "demangled_name": "SetVolumeChannel6Factors"
+      "demangled_name": "SetWorldFadeVolume"
      }
     },
     {
@@ -36123,7 +36123,7 @@
      "address": "9200",
      "metadata": {
       "virtual_address": "1839816",
-      "demangled_name": "SetIopVolumeChannel8"
+      "demangled_name": "SetMasterVolume"
      }
     },
     {
@@ -36163,7 +36163,7 @@
      "address": "9600",
      "metadata": {
       "virtual_address": "1840216",
-      "demangled_name": "SilenceVolumeChannel3"
+      "demangled_name": "ApplyMusicOption"
      }
     },
     {
@@ -36173,7 +36173,7 @@
      "address": "9648",
      "metadata": {
       "virtual_address": "1840264",
-      "demangled_name": "ApplySoundOptionFlag"
+      "demangled_name": "ApplySpeakersOption"
      }
     },
     {

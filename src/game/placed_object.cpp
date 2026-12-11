@@ -5148,7 +5148,7 @@ LINKER_REMNANT(func_0012D5C8);
 // the on/off sense of the paired kinds below. *out = 1 asks the caller to stop stepping.
 // 0 plays a sound chosen at random from a SoundChoice (never the same twice, skipped while a
 // looping one is still playing), at a target object or with default ranges; 1 stops that sound; 2 / 3 restore /
-// silence volume channel 2; 4 and 7 set the time and speed, then re-seek the event cursor and
+// silence the level music; 4 and 7 set the time and speed, then re-seek the event cursor and
 // settle the pose sources; 5 sets the speed; 6 chooses a step sequence's state; 8 stops the player
 // (*out = 1); 9 / 10 show / hide an object, with a fade if a time is given; 11 jumps to a time and
 // stops (speed 0); 12 / 13 push / remove an object's camera controller; 14 / 15 set the player's
@@ -5235,11 +5235,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             StopSoundRecord(self->sound, 0);
         }
         break;
-    case ANIM_EVENT_RESTORE_VOLUME_CHANNEL_2:
-        RestoreVolumeChannel2();
+    case ANIM_EVENT_RESTORE_MUSIC:
+        RestoreLevelMusic();
         break;
-    case ANIM_EVENT_SILENCE_VOLUME_CHANNEL_2:
-        SilenceVolumeChannel2();
+    case ANIM_EVENT_SILENCE_MUSIC:
+        SilenceLevelMusic();
         break;
     case ANIM_EVENT_HOLD_AT_TIME:
         self->time = ClampRange::Of(event->time.f, 0.0f, anim->length);
