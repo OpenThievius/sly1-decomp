@@ -251,7 +251,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     // the active-set solver's friction items).
     ColliderContactItemFn clampContactLimit;
     void* collectContacts;                  // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...)
-    void* releaseContacts;                  // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, ReleaseTriggerZoneContacts)
+    void* releaseContacts;                  // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts)
     ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
     void* m42;                              // 0x118: slot 66, 0 in every class
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)

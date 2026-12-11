@@ -43,8 +43,8 @@ func_00101EB0	ApplyScriptListedPoseSources	builtin: one argument forwarded to Ap
 func_00101F60	ReleaseScriptPlayerAttachment	builtin: two arguments forwarded to ReleasePlayerAttachment, empty result
 func_00102030	ClearScriptAttachedSetTrackedNodes	host function: no arguments, calls ClearAttachedSetTrackedNodes on its object, returns the empty result
 func_001020D0	HandleScriptMaskedColliderActivation	builtin without arguments: calls slot 72 (HandleMaskedColliderActivation) on the object, empty result
-func_00102178	SetScriptTriggerZoneEntry	builtin: four arguments forwarded to func_00140750 (SetTriggerZoneEntry), empty result
-func_00102268	SetScriptZoneColliderEntry	builtin: four arguments forwarded to func_00140770 (SetZoneColliderEntry), empty result
+func_00102178	SetScriptSwitchWalkerTarget	builtin of the switch (class 0x28), also run at load: four arguments forwarded to SetSwitchWalkerTarget, empty result
+func_00102268	SetScriptTriggerVolumeWalkerTarget	builtin of the trigger volume (class 0x29), also run at load: four arguments forwarded to SetTriggerVolumeWalkerTarget, empty result
 func_00102358	ActivateScriptSwitchedColliderUnlessActive	builtin without arguments: calls ActivateSwitchedColliderUnlessActive, empty result
 func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit) returned as a script bool
 func_001024B0	SetScriptAlarmStateFromMessage	builtin of the alarm (class 0x2F): one argument (an alarm message: 0 sound, 1 silence, 2 disable) forwarded to SetAlarmStateFromMessage, empty result

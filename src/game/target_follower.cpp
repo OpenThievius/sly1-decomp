@@ -692,7 +692,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
 // object) to -1.
 void InitFollowableObject(FollowableObject* self)
 {
-    InitZoneCollider(self);
+    InitTriggerVolume(self);
     self->zone.duration = 0;
     self->anchorId = -1;
     self->tuneObjectId = -1;

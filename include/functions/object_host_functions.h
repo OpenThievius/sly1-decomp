@@ -108,8 +108,8 @@ ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, Script
 ScriptValue ReleaseScriptPlayerAttachment(void* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptAttachedSetTrackedNodes(AttachedSet* obj, s32 count, ScriptValue* args);
 ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptTriggerZoneEntry(TriggerZone* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptZoneColliderEntry(ZoneCollider* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptSwitchWalkerTarget(TriggerZone* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptTriggerVolumeWalkerTarget(ZoneCollider* obj, s32 count, ScriptValue* args);
 ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAlarmStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args);

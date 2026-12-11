@@ -555,7 +555,7 @@
      "address": "8368",
      "metadata": {
       "virtual_address": "1057144",
-      "demangled_name": "SetScriptTriggerZoneEntry"
+      "demangled_name": "SetScriptSwitchWalkerTarget"
      }
     },
     {
@@ -565,7 +565,7 @@
      "address": "8608",
      "metadata": {
       "virtual_address": "1057384",
-      "demangled_name": "SetScriptZoneColliderEntry"
+      "demangled_name": "SetScriptTriggerVolumeWalkerTarget"
      }
     },
     {
@@ -11990,7 +11990,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1307616",
-      "demangled_name": "InitTriggerZone"
+      "demangled_name": "InitSwitch"
      }
     },
     {
@@ -12000,7 +12000,7 @@
      "address": "9240",
      "metadata": {
       "virtual_address": "1307664",
-      "demangled_name": "LoadTriggerZone"
+      "demangled_name": "LoadSwitch"
      }
     },
     {
@@ -12010,7 +12010,7 @@
      "address": "9288",
      "metadata": {
       "virtual_address": "1307712",
-      "demangled_name": "AddTriggerZoneQuad"
+      "demangled_name": "AddSwitchSlidePoint"
      }
     },
     {
@@ -12020,7 +12020,7 @@
      "address": "9440",
      "metadata": {
       "virtual_address": "1307864",
-      "demangled_name": "AddTriggerZoneRotation"
+      "demangled_name": "AddSwitchLeverRotation"
      }
     },
     {
@@ -12030,7 +12030,7 @@
      "address": "9624",
      "metadata": {
       "virtual_address": "1308048",
-      "demangled_name": "StartTriggerZone"
+      "demangled_name": "StartSwitch"
      }
     },
     {
@@ -12040,7 +12040,7 @@
      "address": "10696",
      "metadata": {
       "virtual_address": "1309120",
-      "demangled_name": "CopyTriggerZone"
+      "demangled_name": "CopySwitch"
      }
     },
     {
@@ -12050,7 +12050,7 @@
      "address": "10752",
      "metadata": {
       "virtual_address": "1309176",
-      "demangled_name": "SetTriggerZoneMode"
+      "demangled_name": "SetSwitchMode"
      }
     },
     {
@@ -12060,7 +12060,7 @@
      "address": "10784",
      "metadata": {
       "virtual_address": "1309208",
-      "demangled_name": "PassesTriggerFilters"
+      "demangled_name": "PassesSwitchFilters"
      }
     },
     {
@@ -12070,7 +12070,7 @@
      "address": "11176",
      "metadata": {
       "virtual_address": "1309600",
-      "demangled_name": "FindNearestStoredPoint"
+      "demangled_name": "FindNearestSwitchSlidePoint"
      }
     },
     {
@@ -12080,7 +12080,7 @@
      "address": "11336",
      "metadata": {
       "virtual_address": "1309760",
-      "demangled_name": "FindLargestEntryIndex"
+      "demangled_name": "FindNearestSwitchLeverRotation"
      }
     },
     {
@@ -12090,7 +12090,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "1309968",
-      "demangled_name": "StepTriggerZone"
+      "demangled_name": "StepSwitch"
      }
     },
     {
@@ -12100,7 +12100,7 @@
      "address": "11760",
      "metadata": {
       "virtual_address": "1310184",
-      "demangled_name": "ReleaseTriggerZoneContacts"
+      "demangled_name": "RebuildSwitchLimitContacts"
      }
     },
     {
@@ -12110,7 +12110,7 @@
      "address": "12328",
      "metadata": {
       "virtual_address": "1310752",
-      "demangled_name": "UpdateTriggerZone"
+      "demangled_name": "UpdateSwitch"
      }
     },
     {
@@ -12120,7 +12120,7 @@
      "address": "13104",
      "metadata": {
       "virtual_address": "1311528",
-      "demangled_name": "HandleTriggerZoneEvent"
+      "demangled_name": "HandleSwitchEvent"
      }
     },
     {
@@ -12130,7 +12130,7 @@
      "address": "13232",
      "metadata": {
       "virtual_address": "1311656",
-      "demangled_name": "InitZoneCollider"
+      "demangled_name": "InitTriggerVolume"
      }
     },
     {
@@ -12140,7 +12140,7 @@
      "address": "13320",
      "metadata": {
       "virtual_address": "1311744",
-      "demangled_name": "LoadZoneCollider"
+      "demangled_name": "LoadTriggerVolume"
      }
     },
     {
@@ -12150,7 +12150,7 @@
      "address": "13384",
      "metadata": {
       "virtual_address": "1311808",
-      "demangled_name": "StartZoneCollider"
+      "demangled_name": "StartTriggerVolume"
      }
     },
     {
@@ -12160,7 +12160,7 @@
      "address": "13576",
      "metadata": {
       "virtual_address": "1312000",
-      "demangled_name": "CopyZoneCollider"
+      "demangled_name": "CopyTriggerVolume"
      }
     },
     {
@@ -12170,7 +12170,7 @@
      "address": "13632",
      "metadata": {
       "virtual_address": "1312056",
-      "demangled_name": "SetZoneColliderMode"
+      "demangled_name": "SetTriggerVolumeMode"
      }
     },
     {
@@ -12180,7 +12180,7 @@
      "address": "13664",
      "metadata": {
       "virtual_address": "1312088",
-      "demangled_name": "UpdateZoneCollider"
+      "demangled_name": "UpdateTriggerVolume"
      }
     },
     {
@@ -12190,7 +12190,7 @@
      "address": "14424",
      "metadata": {
       "virtual_address": "1312848",
-      "demangled_name": "TestListedEntriesAccepted"
+      "demangled_name": "ListTriggerVolumeInside"
      }
     },
     {
@@ -12210,7 +12210,7 @@
      "address": "14584",
      "metadata": {
       "virtual_address": "1313008",
-      "demangled_name": "AppendTriggerZoneFirstQueue"
+      "demangled_name": "AppendSwitchFirstQueue"
      }
     },
     {
@@ -12220,7 +12220,7 @@
      "address": "14624",
      "metadata": {
       "virtual_address": "1313048",
-      "demangled_name": "AppendZoneColliderFirstQueue"
+      "demangled_name": "AppendTriggerVolumeFirstQueue"
      }
     },
     {
@@ -12240,7 +12240,7 @@
      "address": "14696",
      "metadata": {
       "virtual_address": "1313120",
-      "demangled_name": "AppendTriggerZoneSecondQueue"
+      "demangled_name": "AppendSwitchSecondQueue"
      }
     },
     {
@@ -12250,7 +12250,7 @@
      "address": "14736",
      "metadata": {
       "virtual_address": "1313160",
-      "demangled_name": "AppendZoneColliderSecondQueue"
+      "demangled_name": "AppendTriggerVolumeSecondQueue"
      }
     },
     {
@@ -12260,7 +12260,7 @@
      "address": "14776",
      "metadata": {
       "virtual_address": "1313200",
-      "demangled_name": "AddIncludedId"
+      "demangled_name": "AddSwitchIncludedId"
      }
     },
     {
@@ -12270,7 +12270,7 @@
      "address": "14808",
      "metadata": {
       "virtual_address": "1313232",
-      "demangled_name": "AddExcludedId"
+      "demangled_name": "AddSwitchExcludedId"
      }
     },
     {
@@ -12280,7 +12280,7 @@
      "address": "14840",
      "metadata": {
       "virtual_address": "1313264",
-      "demangled_name": "AddIncludedKind"
+      "demangled_name": "AddSwitchIncludedKind"
      }
     },
     {
@@ -12290,7 +12290,7 @@
      "address": "14872",
      "metadata": {
       "virtual_address": "1313296",
-      "demangled_name": "AddExcludedKind"
+      "demangled_name": "AddSwitchExcludedKind"
      }
     },
     {
@@ -12300,7 +12300,7 @@
      "address": "14904",
      "metadata": {
       "virtual_address": "1313328",
-      "demangled_name": "AddZoneColliderId"
+      "demangled_name": "AddTriggerVolumeWatchedId"
      }
     },
     {
@@ -12310,7 +12310,7 @@
      "address": "14936",
      "metadata": {
       "virtual_address": "1313360",
-      "demangled_name": "SetTriggerZoneEntry"
+      "demangled_name": "SetSwitchWalkerTarget"
      }
     },
     {
@@ -12320,7 +12320,7 @@
      "address": "14968",
      "metadata": {
       "virtual_address": "1313392",
-      "demangled_name": "SetZoneColliderEntry"
+      "demangled_name": "SetTriggerVolumeWalkerTarget"
      }
     }
    ],

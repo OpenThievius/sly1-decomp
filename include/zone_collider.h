@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x29 (descriptor g_zoneColliderClass, 0x7A0 bytes) and its child 0x2A (g_followableObjectClass, 0x7C0 bytes): a
-// collision trigger like class 0x28 that watches a short list of objects it looks up by id. It
+// Class 0x29 (descriptor g_zoneColliderClass, 0x7A0 bytes), the trigger volume, and its child 0x2A
+// (g_followableObjectClass, 0x7C0 bytes): a volume (a sphere or a plane tree) that is not solid and
+// is on while one of the objects it watches (looked up by id, or the active switched collider when it lists none) is inside
+// it; like the switch (class 0x28) it then plays its clips and sends its walker targets. It
 // embeds the same 0x1CC-byte zone record as class 0x28 (TriggerZoneRecord, include/trigger_zone.h), at +0x5C0 instead
 // of +0x554. Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef ZONE_COLLIDER_H
@@ -16,11 +18,11 @@ struct ZoneCollider : Collider {
     s32 ids[8];             // 0x554
     s32 countObjs;          // 0x574: the objects slot 16 found
     s32 objs[8];            // 0x578: (the objects as the loop stores them)
-    s32 countInside;        // 0x598: the objects inside at the last update (UpdateZoneCollider keeps them)
-    void* inside[8];        // 0x59C: TestListedEntriesAccepted hands each to a script list
+    s32 countInside;        // 0x598: the objects inside at the last update (UpdateTriggerVolume keeps them)
+    void* inside[8];        // 0x59C: ListTriggerVolumeInside hands each to a script list
     s32 testsActiveCollider; // 0x5BC: set to 1 when there are no ids
     TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, 0013E950, 0013EA38, 0013EB68)
-    s32 timedModeNext;      // 0x78C: UpdateZoneCollider's next mode when a timed mode 2 runs out (1 if set, else 0)
+    s32 timedModeNext;      // 0x78C: UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)
     s32 reportInside;       // 0x790: tested by slot 10 (then zone.f13C = 1)
     u8 pad794[0x7A0 - 0x794];
 };
@@ -39,10 +41,10 @@ struct FollowableObject : ZoneCollider {
 typedef char check_ZoneCollider[sizeof(ZoneCollider) == 0x7A0 ? 1 : -1];
 typedef char check_FollowableObject[sizeof(FollowableObject) == 0x7C0 ? 1 : -1];
 
-void InitZoneCollider(ZoneCollider* self);                          // slot 0
-void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src);       // slot 9
-void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream);  // slot 10
-void StartZoneCollider(ZoneCollider* self);                         // slot 16
+void InitTriggerVolume(ZoneCollider* self);                          // slot 0
+void CopyTriggerVolume(ZoneCollider* self, ZoneCollider* src);       // slot 9
+void LoadTriggerVolume(ZoneCollider* self, BufferedStream* stream);  // slot 10
+void StartTriggerVolume(ZoneCollider* self);                         // slot 16
 void InitFollowableObject(FollowableObject* self);                  // slot 0
 void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg); // slot 13
 void ResolveFollowableObjectLinks(FollowableObject* self);          // slot 15

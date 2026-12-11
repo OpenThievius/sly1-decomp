@@ -471,7 +471,7 @@ D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the s
 D_00248DC0	g_setScriptValueAttachmentArgKinds	argument-kind list the script host function SetScriptValueAttachment hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD0	g_setScriptElementsScrollScaleArgKinds	argument-kind list the script host function SetScriptElementsScrollScale hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD8	g_startScriptSoundWithParamsArgKinds	argument-kind list the script host function StartScriptSoundWithParams hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptTriggerZoneEntry, SetScriptZoneColliderEntry, AddScriptAlarmWalkerTarget, AddScriptPatrolStopWalkerTarget
+D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptSwitchWalkerTarget, SetScriptTriggerVolumeWalkerTarget, AddScriptAlarmWalkerTarget, AddScriptPatrolStopWalkerTarget
 D_00248E00	g_createScriptAnimationPlayerArgKinds	argument-kind list the script host function CreateScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E10	g_findOrCreateScriptSeekedAnimationPlayerArgKinds	argument-kind list the script host function FindOrCreateScriptSeekedAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E28	g_seekScriptAnimationPlayerArgKinds	argument-kind list the script host function SeekScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
@@ -523,7 +523,7 @@ D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the GCC vtable of the memory reader's base class, its entry 1 being ReadNothing; nothing builds that class, the memory reader's own table is g_memoryReaderMethods
 D_00249D98	g_memoryReaderMethods	method table installed in the MemoryReader FillRingBufferFromMemory builds; slot 1 is ReadMemoryReader
-D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestStoredPoint (func_0013F8A0) starts the nearest distance from its first word, and returns it when the object stores no point
+D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint (func_0013F8A0) starts the nearest distance from its first word, and returns it when the object stores no point
 D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDiscPath copies to the start of its buffer before appending the name
 D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)

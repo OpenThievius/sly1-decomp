@@ -2285,7 +2285,7 @@ emulation of matching/build/swarm/w5-1D2518/lalloc2.py (g11 worktree) (2026-11-0
 
 ### A pointer set after a call, and a call in each arm (func_0013FAE8)
 
-ReleaseTriggerZoneContacts (2026-11-10, matched from a 62.5% near miss that had been blamed on
+RebuildSwitchLimitContacts (2026-11-10, matched from a 62.5% near miss that had been blamed on
 the first loop's registers and the tail's layout):
 
 - **A variable assigned before a call crosses it.** `where = &p;` written before the

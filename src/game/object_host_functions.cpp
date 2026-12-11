@@ -735,9 +735,9 @@ ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count,
     return result;
 }
 
-// Script call: reads four integers and sets that entry of the trigger zone's zone table
-// (SetTriggerZoneEntry).
-ScriptValue SetScriptTriggerZoneEntry(TriggerZone* obj, s32 count, ScriptValue* args)
+// Script call: reads four integers and sets that walker target of the switch's zone record
+// (SetSwitchWalkerTarget).
+ScriptValue SetScriptSwitchWalkerTarget(TriggerZone* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -747,14 +747,14 @@ ScriptValue SetScriptTriggerZoneEntry(TriggerZone* obj, s32 count, ScriptValue* 
     s32 state;
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
-    SetTriggerZoneEntry(obj, flag, id, key, state);
+    SetSwitchWalkerTarget(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script call: reads four integers and sets that entry of the zone collider's zone table
-// (SetZoneColliderEntry).
-ScriptValue SetScriptZoneColliderEntry(ZoneCollider* obj, s32 count, ScriptValue* args)
+// Script call: reads four integers and sets that walker target of the trigger volume's zone record
+// (SetTriggerVolumeWalkerTarget).
+ScriptValue SetScriptTriggerVolumeWalkerTarget(ZoneCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -764,7 +764,7 @@ ScriptValue SetScriptZoneColliderEntry(ZoneCollider* obj, s32 count, ScriptValue
     s32 state;
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
-    SetZoneColliderEntry(obj, flag, id, key, state);
+    SetTriggerVolumeWalkerTarget(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3068,12 +3068,12 @@ void FillObjectPropertyTable()
     // modes.
     p->type = ARG_WORD | 0x32; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 1360; p->putter = (sptr)SetTimedState; p->offset = (sptr)SetTimedState; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1380; p->putter = 1380; p->offset = 1380; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerZoneFirstQueue; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerZoneSecondQueue; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddIncludedId; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddExcludedId; p++;
-    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddIncludedKind; p++;
-    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddExcludedKind; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchFirstQueue; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchSecondQueue; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchIncludedId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchExcludedId; p++;
+    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchIncludedKind; p++;
+    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchExcludedKind; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1660; p->putter = 1660; p->offset = 1660; p->floatValue = 1.0f; p++;
     p->type = ARG_WORD | 0x9; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1360; p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1644; p->floatValue = 1.0f; p++;
@@ -3081,23 +3081,23 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1676; p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1680; p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1648; p->intValue = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptTriggerZoneEntry; p->putter = 4; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptSwitchWalkerTarget; p->putter = 4; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = 1684; p++;
-    p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1664; p->putter = (sptr)SetTriggerZoneMode; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendZoneColliderFirstQueue; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendZoneColliderSecondQueue; p++;
+    p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1664; p->putter = (sptr)SetSwitchMode; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerVolumeFirstQueue; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerVolumeSecondQueue; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1768; p->putter = 1768; p->offset = 1768; p->floatValue = 1.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1752; p->floatValue = 1.0f; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1780; p->intValue = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1784; p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1756; p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1932; p->putter = 1932; p->offset = 1932; p->intValue = 1; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddZoneColliderId; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptZoneColliderEntry; p->putter = 4; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTriggerVolumeWatchedId; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptTriggerVolumeWalkerTarget; p->putter = 4; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1936; p->putter = 1936; p->offset = 1936; p->intValue = 0; p++;
-    p->type = ARG_LIST | ARG_OBJECT | 0x1; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)TestListedEntriesAccepted; p++;
+    p->type = ARG_LIST | ARG_OBJECT | 0x1; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListTriggerVolumeInside; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = 1792; p++;
-    p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1772; p->putter = (sptr)SetZoneColliderMode; p++;
+    p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 1772; p->putter = (sptr)SetTriggerVolumeMode; p++;
     // Switched colliders, lookup ids, object sets and state triggers.
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 1360; p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->putter = 0; p++;

@@ -16,7 +16,7 @@ func_00123C90	AddAlarmBoxId	appends an id to the alarm's first list (up to 4), w
 func_00123CB8	AddAlarmDeviceId	appends an id to the alarm's second list (up to 16), whose objects of kind 0x30 become its security devices
 func_00123CE0	AddAlarmGuardId	appends an id to the alarm's third list (up to 6), whose objects of kind 8 (guards) are told the alarm (AddAgentAlarm)
 func_00123D08	AddAlarmWalkerTarget	adds or updates an entry of the alarm's 8-entry walker targets at 0x630 (count 0x62C) with UpsertKeyedEntry: an object's state walker and the state it goes to when the alarm starts or stops sounding (SetGatheredWalkerTargets)
-func_00123D40	ListAlarmDevices	script getter: appends each security device of the alarm (0x5C0, count 0x5BC) to the script list (AppendPropertyToScriptList), 0 as soon as one is refused, else 1; same walk as TestListedEntriesAccepted
+func_00123D40	ListAlarmDevices	script getter: appends each security device of the alarm (0x5C0, count 0x5BC) to the script list (AppendPropertyToScriptList), 0 as soon as one is refused, else 1; same walk as ListTriggerVolumeInside
 func_00123DC0	IsVelocityNegligible	true when the squared length of the vector is below 4.0 (a speed under 2); MovePlacedObject tests the velocity at +0x150 with it, as do SetPlacedObjectVelocity, IsObjectTreeAtRest and MoveEffect
 func_00123E00	IsSpinNegligible	true when the squared length of the vector is below 0.0004 (under 0.02); MovePlacedObject tests the spin at +0x160 with it, as do SetPlacedObjectSpin, IsObjectTreeAtRest and MoveEffect
 func_00123E48	IsAccelerationNegligible	true when the squared length of the vector is below 25.0 (under 5); MovePlacedObject tests the acceleration at +0x170 with it after IsVelocityNegligible, and MoveEffect
