@@ -728,52 +728,52 @@ void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait)
 // script fill in its values.
 
 // Adds a QUEUE_ENTRY_FIND_OBJECT entry for the object with the id.
-void* AddQueueEntryKind0(void* self, s32 id)
+void* AddQueueFindObjectEntry(void* self, s32 id)
 {
     return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FIND_OBJECT, id, 1);
 }
 
 // Adds a QUEUE_ENTRY_PLACE_PLAYER entry: the player is put at the arrival point or node with the id.
-void* AddQueueEntryKind1(void* self, s32 id)
+void* AddQueuePlacePlayerEntry(void* self, s32 id)
 {
     return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_PLACE_PLAYER, id, 1);
 }
 
 // Adds a QUEUE_ENTRY_LOOK_AT_NODE entry: the player looks at the node with the id.
-void* AddQueueEntryKind10(void* self, s32 id)
+void* AddQueueLookAtNodeEntry(void* self, s32 id)
 {
     return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_LOOK_AT_NODE, id, 1);
 }
 
 // Adds a QUEUE_ENTRY_SCRIPT_EVENT entry, which sends SCRIPT_EVENT_QUEUE_SIGNAL with the value.
-void AddQueueEntryKind2(void* self, s32 value)
+void AddQueueScriptEventEntry(void* self, s32 value)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_SCRIPT_EVENT, -1, 1);
     entry->value = value;
 }
 
 // Adds a QUEUE_ENTRY_FORCE_CAMERA_ZONE entry: the camera zone with the id is forced on.
-void* AddQueueEntryKind3(void* self, s32 id)
+void* AddQueueForceCameraZoneEntry(void* self, s32 id)
 {
     return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FORCE_CAMERA_ZONE, id, 1);
 }
 
 // Adds a QUEUE_ENTRY_WAIT entry of the given seconds, facing the node with the id.
-void AddQueueEntryKind4(void* self, s32 id, f32 time)
+void AddQueueWaitEntry(void* self, s32 id, f32 time)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_WAIT, id, 0);
     entry->valueF = time;
 }
 
 // Adds a QUEUE_ENTRY_PLAY_ANIMATION entry for the animation with the id.
-void* AddQueueEntryKind9(EntryQueue* self, s32 id, s32 noWait)
+void* AddQueuePlayAnimationEntry(EntryQueue* self, s32 id, s32 noWait)
 {
     return AddQueueEntry(self, QUEUE_ENTRY_PLAY_ANIMATION, id, noWait);
 }
 
 // Adds a QUEUE_ENTRY_JUMP entry onto the node with the id: how its velocity is taken
 // (QueueJumpVelocity) and the player's landHard.
-void AddQueueEntryKind5(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait)
+void AddQueueJumpEntry(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_JUMP, id, noWait);
     entry->value = velocityMode;
@@ -781,35 +781,35 @@ void AddQueueEntryKind5(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard
 }
 
 // Adds a QUEUE_ENTRY_WALK_TO_NODE entry toward the node with the id, at the stick level given.
-void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel)
+void AddQueueWalkToNodeEntry(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_WALK_TO_NODE, id, noWait);
     entry->valueF = stickLevel;
 }
 
 // Adds a QUEUE_ENTRY_FOLLOW_AIM_CURVE entry toward the node with the id (the value is not read).
-void AddQueueEntryKind7(EntryQueue* self, s32 id, s32 noWait, f32 value)
+void AddQueueFollowAimCurveEntry(EntryQueue* self, s32 id, s32 noWait, f32 value)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_FOLLOW_AIM_CURVE, id, noWait);
     entry->valueF = value;
 }
 
 // Adds a QUEUE_ENTRY_MOVE entry making the move given (QueueMove).
-void AddQueueEntryKind8(void* self, s32 id, s32 move, s32 noWait)
+void AddQueueMoveEntry(void* self, s32 id, s32 move, s32 noWait)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_MOVE, id, noWait);
     entry->value = move;
 }
 
 // Adds a QUEUE_ENTRY_CLOCK_SCALE entry, setting the game clock's speed to the given scale.
-void AddQueueEntryKind11(void* self, f32 scale)
+void AddQueueClockScaleEntry(void* self, f32 scale)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_CLOCK_SCALE, -1, 1);
     entry->valueF = scale;
 }
 
 // Adds a QUEUE_ENTRY_WAIT_LEAP_END entry; gives the entry back as a number.
-s32 AddQueueEntryKind12(void* self)
+s32 AddQueueWaitLeapEndEntry(void* self)
 {
     return (s32)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_WAIT_LEAP_END, -1, 0);
 }

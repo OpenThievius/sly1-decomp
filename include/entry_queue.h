@@ -47,7 +47,7 @@ enum QueueMove {
 // A 0x14-byte entry of the queue's buffer (0x80 of them, AddQueueEntry): its kind, an id, whether
 // the queue runs on without waiting for it (AdvanceEntryQueue) and one or two values.
 struct QueueEntry {
-    s32 kind;               // 0x00: QueueEntryKind (the adders, AddQueueEntryKind0 .. AddQueueEntryKind12)
+    s32 kind;               // 0x00: QueueEntryKind (the adders, AddQueueFindObjectEntry .. AddQueueWaitLeapEndEntry)
     s32 id;                 // 0x04: the object (node) the entry acts on, -1 for none
     s32 noWait;             // 0x08: the queue starts the next entry without waiting for this one
     union {

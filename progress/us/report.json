@@ -22569,7 +22569,7 @@
      "address": "5680",
      "metadata": {
       "virtual_address": "1560520",
-      "demangled_name": "AddQueueEntryKind0"
+      "demangled_name": "AddQueueFindObjectEntry"
      }
     },
     {
@@ -22579,7 +22579,7 @@
      "address": "5720",
      "metadata": {
       "virtual_address": "1560560",
-      "demangled_name": "AddQueueEntryKind1"
+      "demangled_name": "AddQueuePlacePlayerEntry"
      }
     },
     {
@@ -22589,7 +22589,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1560600",
-      "demangled_name": "AddQueueEntryKind10"
+      "demangled_name": "AddQueueLookAtNodeEntry"
      }
     },
     {
@@ -22599,7 +22599,7 @@
      "address": "5800",
      "metadata": {
       "virtual_address": "1560640",
-      "demangled_name": "AddQueueEntryKind2"
+      "demangled_name": "AddQueueScriptEventEntry"
      }
     },
     {
@@ -22609,7 +22609,7 @@
      "address": "5856",
      "metadata": {
       "virtual_address": "1560696",
-      "demangled_name": "AddQueueEntryKind3"
+      "demangled_name": "AddQueueForceCameraZoneEntry"
      }
     },
     {
@@ -22619,7 +22619,7 @@
      "address": "5896",
      "metadata": {
       "virtual_address": "1560736",
-      "demangled_name": "AddQueueEntryKind4"
+      "demangled_name": "AddQueueWaitEntry"
      }
     },
     {
@@ -22629,7 +22629,7 @@
      "address": "5952",
      "metadata": {
       "virtual_address": "1560792",
-      "demangled_name": "AddQueueEntryKind9"
+      "demangled_name": "AddQueuePlayAnimationEntry"
      }
     },
     {
@@ -22639,7 +22639,7 @@
      "address": "5992",
      "metadata": {
       "virtual_address": "1560832",
-      "demangled_name": "AddQueueEntryKind5"
+      "demangled_name": "AddQueueJumpEntry"
      }
     },
     {
@@ -22649,7 +22649,7 @@
      "address": "6064",
      "metadata": {
       "virtual_address": "1560904",
-      "demangled_name": "AddQueueEntryKind6"
+      "demangled_name": "AddQueueWalkToNodeEntry"
      }
     },
     {
@@ -22659,7 +22659,7 @@
      "address": "6120",
      "metadata": {
       "virtual_address": "1560960",
-      "demangled_name": "AddQueueEntryKind7"
+      "demangled_name": "AddQueueFollowAimCurveEntry"
      }
     },
     {
@@ -22669,7 +22669,7 @@
      "address": "6176",
      "metadata": {
       "virtual_address": "1561016",
-      "demangled_name": "AddQueueEntryKind8"
+      "demangled_name": "AddQueueMoveEntry"
      }
     },
     {
@@ -22679,7 +22679,7 @@
      "address": "6224",
      "metadata": {
       "virtual_address": "1561064",
-      "demangled_name": "AddQueueEntryKind11"
+      "demangled_name": "AddQueueClockScaleEntry"
      }
     },
     {
@@ -22689,7 +22689,7 @@
      "address": "6280",
      "metadata": {
       "virtual_address": "1561120",
-      "demangled_name": "AddQueueEntryKind12"
+      "demangled_name": "AddQueueWaitLeapEndEntry"
      }
     }
    ],

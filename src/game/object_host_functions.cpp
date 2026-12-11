@@ -2352,7 +2352,7 @@ ScriptValue AddScriptQueueEntryKind0(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 id;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
-    AddQueueEntryKind0(obj, id);
+    AddQueueFindObjectEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2365,7 +2365,7 @@ ScriptValue AddScriptQueueEntryKind1(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 id;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
-    AddQueueEntryKind1(obj, id);
+    AddQueuePlacePlayerEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2378,7 +2378,7 @@ ScriptValue AddScriptQueueEntryKind10(EntryQueue* obj, s32 count, ScriptValue* a
     s32 id;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
-    AddQueueEntryKind10(obj, id);
+    AddQueueLookAtNodeEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2391,7 +2391,7 @@ ScriptValue AddScriptQueueEntryKind2(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 event;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &event);
-    AddQueueEntryKind2(obj, event);
+    AddQueueScriptEventEntry(obj, event);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2404,7 +2404,7 @@ ScriptValue AddScriptQueueEntryKind3(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 id;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
-    AddQueueEntryKind3(obj, id);
+    AddQueueForceCameraZoneEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2418,13 +2418,13 @@ ScriptValue AddScriptQueueEntryKind4(EntryQueue* obj, s32 count, ScriptValue* ar
     f32 time;
     kinds = g_addScriptQueueEntryKind4ArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &id, &time);
-    AddQueueEntryKind4(obj, id, time);
+    AddQueueWaitEntry(obj, id, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: adds an entry of kind 5 to the entry queue from four integers
-// (AddQueueEntryKind5).
+// (AddQueueJumpEntry).
 ScriptValue AddScriptQueueEntryKind5(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2435,13 +2435,13 @@ ScriptValue AddScriptQueueEntryKind5(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 noWait;
     kinds = g_addScriptQueueEntryKind5ArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &id, &velocityMode, &landHard, &noWait);
-    AddQueueEntryKind5(obj, id, velocityMode, landHard, noWait);
+    AddQueueJumpEntry(obj, id, velocityMode, landHard, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: adds an entry of kind 6 to the entry queue from two integers and a float
-// (AddQueueEntryKind6).
+// (AddQueueWalkToNodeEntry).
 ScriptValue AddScriptQueueEntryKind6(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2451,13 +2451,13 @@ ScriptValue AddScriptQueueEntryKind6(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 noWait;
     kinds = g_addScriptQueueEntryKind6ArgKinds.kinds;
     result = StoreScriptArgumentsVa(3, args, &kinds, &id, &value, &noWait);
-    AddQueueEntryKind6(obj, id, noWait, value);
+    AddQueueWalkToNodeEntry(obj, id, noWait, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: adds an entry of kind 7 to the entry queue from two integers and a float
-// (AddQueueEntryKind7).
+// (AddQueueFollowAimCurveEntry).
 ScriptValue AddScriptQueueEntryKind7(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2467,13 +2467,13 @@ ScriptValue AddScriptQueueEntryKind7(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 noWait;
     kinds = g_addScriptQueueEntryKind6ArgKinds.kinds;
     result = StoreScriptArgumentsVa(3, args, &kinds, &id, &value, &noWait);
-    AddQueueEntryKind7(obj, id, noWait, value);
+    AddQueueFollowAimCurveEntry(obj, id, noWait, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: adds an entry of kind 8 to the entry queue from three integers
-// (AddQueueEntryKind8).
+// (AddQueueMoveEntry).
 ScriptValue AddScriptQueueEntryKind8(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2483,7 +2483,7 @@ ScriptValue AddScriptQueueEntryKind8(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 noWait;
     kinds = g_addScriptQueueEntryKind8ArgKinds.kinds;
     result = StoreScriptArgumentsVa(3, args, &kinds, &id, &action, &noWait);
-    AddQueueEntryKind8(obj, id, action, noWait);
+    AddQueueMoveEntry(obj, id, action, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2497,7 +2497,7 @@ ScriptValue AddScriptQueueEntryKind9(EntryQueue* obj, s32 count, ScriptValue* ar
     s32 noWait;
     kinds = g_addScriptQueueEntryKind9ArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &id, &noWait);
-    AddQueueEntryKind9(obj, id, noWait);
+    AddQueuePlayAnimationEntry(obj, id, noWait);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2510,7 +2510,7 @@ ScriptValue AddScriptQueueEntryKind11(EntryQueue* obj, s32 count, ScriptValue* a
     f32 clockScale;
     kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &clockScale);
-    AddQueueEntryKind11(obj, clockScale);
+    AddQueueClockScaleEntry(obj, clockScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2520,7 +2520,7 @@ ScriptValue AddScriptQueueEntryKind12(EntryQueue* obj, s32 count, ScriptValue* a
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    AddQueueEntryKind12(obj);
+    AddQueueWaitLeapEndEntry(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
