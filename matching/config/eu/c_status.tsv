@@ -2065,8 +2065,8 @@ func_0017FE00	func_00180460	match
 func_0017FE48	func_001804A8	match	
 func_0017FE90	func_001804F0	match	
 func_0017FEC0	func_00180520	match	
-func_00180108	func_00180768	match	version-specific
-func_00180398	func_001809F8	match	version-specific
+func_00180108	func_00180768	match	
+func_00180398	func_001809F8	match	
 func_00180E38	func_00181498	match	
 func_00180E90	func_001814F0	match	
 func_00180EB0	func_00181510	match	
