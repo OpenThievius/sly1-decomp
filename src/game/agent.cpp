@@ -2215,10 +2215,10 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 // Script built-in: sets the attack angle limit from degrees (stored in radians, times pi/180).
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees) { self->attackAngleLimit = degrees * RADIANS_PER_DEGREE; }
 
-// Script built-in: hands a state trigger to the agent's squad.
-void AddAgentStateTrigger(Agent* self, StateTrigger* trigger)
+// Script built-in (and ResolveAlarmObjects): hands an alarm to the agent's squad, which sets its state.
+void AddAgentAlarm(Agent* self, StateTrigger* alarm)
 {
-    AddGuardSquadStateTrigger(self->squad, trigger);
+    AddGuardSquadAlarm(self->squad, alarm);
 }
 
 // Script built-in: adds a group of four clip ids (at most 8 groups); EnterAgentState looks for

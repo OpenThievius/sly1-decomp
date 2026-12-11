@@ -31,7 +31,7 @@ struct MaskedQueueEntry {
 
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
 struct MaskedColliderDescriptor : ColliderDescriptor {
-    void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; ReleaseCountedObject, ReleasePooledHolder)
+    void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleasePooledHolder)
     void* m49;                                       // 0x134: slot 73, 0 in this class and every class under it
 };
 
@@ -82,7 +82,7 @@ struct PlayerFlaggedCollider : MaskedCollider {
 typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 ? 1 : -1];
 
 struct CountedObject : PlayerFlaggedCollider {
-    StateTrigger* counter;           // 0x6C0: told when the object is done (CountStateTriggerDone)
+    StateTrigger* alarm;             // 0x6C0: the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
     u8 pad6C4[0x6D0 - 0x6C4];
 };
 

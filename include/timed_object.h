@@ -73,7 +73,7 @@ struct TimedObjectDescriptor : ColliderDescriptor {
     void (*setAlarmMode)(TimedObject* self, s32 alarmMode);  // 0x134: slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
     void (*shutDown)(TimedObject* self);                     // 0x138: slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
     void (*switchToAlarm)(TimedObject* self);                // 0x13C: slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
-    void (*setAlarm)(TimedObject* self, StateTrigger* alarm); // 0x140: slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveStateTriggerObjects)
+    void (*setAlarm)(TimedObject* self, StateTrigger* alarm); // 0x140: slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
     void (*enterState)(TimedObject* self, s32 state);        // 0x144: slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
@@ -82,7 +82,7 @@ struct TimedObject : Collider {
     s32 alarmMode;          // 0x554: 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
     s32 state;              // 0x558: a SecurityDeviceState, -1 at set-up
     f32 stateStartTime;     // 0x55C: the time the state was entered
-    s32 initialState;       // 0x560: the state slot 77 is called with when the device starts; -1 waits for the alarm to arm it (ResetStateTriggerOutputModes)
+    s32 initialState;       // 0x560: the state slot 77 is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)
     ObjectIdList acceptedObjectIds; // 0x564: object ids that trip it (AddSecurityDeviceAcceptedObjectId)
     ObjectIdList excludedObjectIds; // 0x578: object ids it ignores (AddSecurityDeviceExcludedObjectId)
     ObjectIdList acceptedClassIds; // 0x58C: class ids that trip it (AddSecurityDeviceAcceptedClassId)

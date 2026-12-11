@@ -792,23 +792,23 @@ ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue*
     return result;
 }
 
-// Script function: sets the state trigger's state from a message value, mapping 0, 1 and 2 to its
-// states 2, 0 and 1 and ignoring others.
-ScriptValue SetScriptStateTriggerStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args)
+// Script function: sets the alarm's state from a message (AlarmMessage): 0 sounds it, 1 silences
+// it (idle), 2 disables it; others are ignored.
+ScriptValue SetScriptAlarmStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 message;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &message);
-    SetStateTriggerStateFromMessage(obj, message);
+    SetAlarmStateFromMessage(obj, message);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script call: reads four integers and upserts them as an entry of the state trigger's table of
-// at most 8 entries (AddStateTriggerTableEntry).
-ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, ScriptValue* args)
+// Script call: reads four integers and upserts them as an entry of the alarm's walker targets, at
+// most 8 (AddAlarmWalkerTarget).
+ScriptValue AddScriptAlarmWalkerTarget(StateTrigger* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -818,7 +818,7 @@ ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, Script
     s32 state;
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
-    AddStateTriggerTableEntry(obj, flag, id, key, state);
+    AddAlarmWalkerTarget(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3107,15 +3107,15 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1360; p->floatValue = 100.0f; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddObjectSetKey; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddStateTriggerCountedId; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddStateTriggerItemId; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddStateTriggerAgentId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmBoxId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmDeviceId; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmGuardId; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1576; p->putter = 1576; p->offset = 1576; p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1376; p->putter = 1376; p->offset = 1376; p->intValue = 0; p++;
     p->type = ARG_WORD | 0x29; p->flags = PROP_GET_FIELD; p->getter = 1360; p++;
-    p->type = ARG_LIST | ARG_OBJECT | 0x30; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)TestStateTriggerItemsAccepted; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptStateTriggerStateFromMessage; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptStateTriggerTableEntry; p->putter = 4; p++;
+    p->type = ARG_LIST | ARG_OBJECT | 0x30; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListAlarmDevices; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAlarmStateFromMessage; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptAlarmWalkerTarget; p->putter = 4; p++;
     p->type = ARG_OBJECT | 0x2F; p->flags = PROP_GET_FIELD; p->getter = 1728; p++;
     // Timed objects and timed groups; id filters.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedObjectId; p++;

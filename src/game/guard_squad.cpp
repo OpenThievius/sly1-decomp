@@ -23,6 +23,7 @@
 #include "asm_func.h"
 #include "globals.h"
 #include "guard_squad.h"
+#include "state_trigger.h"
 #include "patrol_stop.h"
 #include "functions/guard_squad.h"
 #include "functions/base_object.h"
@@ -322,32 +323,32 @@ s32 AreGuardSquadMembersDoneSearching(GuardSquad* self)
     return result;
 }
 
-// Adds a state trigger to the squad's list of at most 4 unless it is already in it.
-void AddGuardSquadStateTrigger(GuardSquad* self, StateTrigger* trigger)
+// Adds an alarm to the squad's list of at most 4 unless it is already in it.
+void AddGuardSquadAlarm(GuardSquad* self, StateTrigger* alarm)
 {
-    for (s32 i = 0; i < self->triggerCount; i++)
-        if (trigger == self->triggers[i]) return;
-    s32 n = self->triggerCount;
+    for (s32 i = 0; i < self->alarmCount; i++)
+        if (alarm == self->alarms[i]) return;
+    s32 n = self->alarmCount;
     if ((u32)n < 4) {
-        self->triggers[n] = trigger;
-        self->triggerCount = n + 1;
+        self->alarms[n] = alarm;
+        self->alarmCount = n + 1;
     }
 }
 
-// Passes a mode to each of the squad's state triggers; SetGuardSquadState sends 0 on entering the
-// alert, 1 on calm and 2 on empty.
-void SetGuardSquadTriggerStates(GuardSquad* self, s32 mode)
+// Passes a message to each of the squad's alarms: SetGuardSquadState sounds them on entering the
+// alert, silences them (idle) on calm and disables them on empty, when every guard is gone.
+void SetGuardSquadAlarmStates(GuardSquad* self, s32 mode)
 {
-    for (s32 i = 0; i < self->triggerCount; i++) {
-        SetStateTriggerStateFromMessage(self->triggers[i], mode);
+    for (s32 i = 0; i < self->alarmCount; i++) {
+        SetAlarmStateFromMessage(self->alarms[i], mode);
     }
 }
 
 // Changes the squad's state. Leaving the alert removes its sound level and gives each member a
 // random lose-target time; leaving the search gives each a random search end time. Entering the
-// alert pushes the sound level 0x6B, sets the trigger states and the members' alertReactTime;
-// entering the search assigns the members' search spots, and calm and empty set the triggers'
-// states to 1 and 2.
+// alert pushes the sound level 0x6B, sounds the squad's alarms and sets the members'
+// alertReactTime; entering the search assigns the members' search spots, and calm and empty
+// silence and disable the alarms.
 void SetGuardSquadState(GuardSquad* self, s32 newState)
 {
     if (self->state == newState)
@@ -371,13 +372,13 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
         }
         break;
     }
-    // Entering the alert pushes its sound level and tells the triggers; a member that sees the
+    // Entering the alert pushes its sound level and sounds the alarms; a member that sees the
     // target reacts at once, the others after a random delay. Entering the search hands out the
     // search spots.
     switch (newState) {
     case AGENT_SQUAD_STATE_ALERTED:
         self->alertSoundLevel = PushSoundLevel(0x6B);
-        SetGuardSquadTriggerStates(self, 0);
+        SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SOUND);
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];
             if (member->desc08()->canSeeTarget(member) != 0) {
@@ -392,10 +393,10 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
         AssignGuardSquadSearchSpots(self);
         break;
     case AGENT_SQUAD_STATE_CALM:
-        SetGuardSquadTriggerStates(self, 1);
+        SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SILENCE);
         break;
     case AGENT_SQUAD_STATE_EMPTY:
-        SetGuardSquadTriggerStates(self, 2);
+        SetGuardSquadAlarmStates(self, ALARM_MESSAGE_DISABLE);
         break;
     }
     self->state = newState;

@@ -471,7 +471,7 @@ D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the s
 D_00248DC0	g_setScriptValueAttachmentArgKinds	argument-kind list the script host function SetScriptValueAttachment hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD0	g_setScriptElementsScrollScaleArgKinds	argument-kind list the script host function SetScriptElementsScrollScale hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD8	g_startScriptSoundWithParamsArgKinds	argument-kind list the script host function StartScriptSoundWithParams hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptTriggerZoneEntry, SetScriptZoneColliderEntry, AddScriptStateTriggerTableEntry, AddScriptPatrolStopWalkerTarget
+D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the script host function SetScriptTransformObjectKeyedValue hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptTriggerZoneEntry, SetScriptZoneColliderEntry, AddScriptAlarmWalkerTarget, AddScriptPatrolStopWalkerTarget
 D_00248E00	g_createScriptAnimationPlayerArgKinds	argument-kind list the script host function CreateScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E10	g_findOrCreateScriptSeekedAnimationPlayerArgKinds	argument-kind list the script host function FindOrCreateScriptSeekedAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E28	g_seekScriptAnimationPlayerArgKinds	argument-kind list the script host function SeekScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
@@ -917,7 +917,7 @@ D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData-
 D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
-D_002623D8	g_activeStateTriggerCounter	the counter SetStateTriggerState increments when a state trigger becomes active and releases when an active one is done; ResetGameSession clears it and RunPendingWorldLoad resets it after a level loads
+D_002623D8	g_activeStateTriggerCounter	the counter SetAlarmState increments when a state trigger becomes active and releases when an active one is done; ResetGameSession clears it and RunPendingWorldLoad resets it after a level loads
 D_002623DC	g_timerRateExponent	the exponent the best-time screen's timer rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0)
 D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the color register value of its GIF packets (r|g<<8|b<<16|a<<24)
 D_002623E8	g_morphStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildMorphTargetPacket indexes by the header's count and writes before the data copy

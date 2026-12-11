@@ -117,7 +117,7 @@ void InitSecurityDevice(TimedObject* self)
     self->state = SECURITY_DEVICE_STATE_NONE;
 }
 
-// Slot 76: sets the alarm the security device sets sounding when it trips (ResolveStateTriggerObjects).
+// Slot 76: sets the alarm the security device sets sounding when it trips (ResolveAlarmObjects).
 void SetSecurityDeviceAlarm(TimedObject* self, void* alarm)
 {
     self->alarm = (StateTrigger*)alarm;
@@ -133,7 +133,7 @@ void EnterSecurityDeviceState(TimedObject* self, s32 state)
     if (self->state == state) return;
     if (self->state == SECURITY_DEVICE_STATE_ARMED && state == SECURITY_DEVICE_STATE_TRIPPED) {
         if (self->alarm != 0) {
-            SetStateTriggerStateFromMessage(self->alarm, 0);
+            SetAlarmStateFromMessage(self->alarm, ALARM_MESSAGE_SOUND);
             if (self->state != SECURITY_DEVICE_STATE_ARMED) state = self->state;
         }
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
@@ -1141,7 +1141,7 @@ void ShutDownSearchlight(SequencedObject* self)
     }
     StateTrigger* alarm = self->alarm;
     if (alarm != 0) {
-        if (alarm->state == 1) {
+        if (alarm->state == ALARM_STATE_DISABLED) {
             if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
                 self->keptOff = alarm->state;
             }
@@ -1395,7 +1395,7 @@ void ShutDownFloorSensor(BlinkObject* self)
     }
     StateTrigger* alarm = self->alarm;
     if (alarm != 0) {
-        if (alarm->state == 1) {
+        if (alarm->state == ALARM_STATE_DISABLED) {
             if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
                 self->keptOff = alarm->state;
             }

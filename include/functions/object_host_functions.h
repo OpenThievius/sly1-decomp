@@ -112,8 +112,8 @@ ScriptValue SetScriptTriggerZoneEntry(TriggerZone* obj, s32 count, ScriptValue* 
 ScriptValue SetScriptZoneColliderEntry(ZoneCollider* obj, s32 count, ScriptValue* args);
 ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptStateTriggerStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptStateTriggerTableEntry(StateTrigger* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptAlarmStateFromMessage(StateTrigger* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptAlarmWalkerTarget(StateTrigger* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptSecurityDeviceAlarmMode(TimedObject* obj, s32 count, ScriptValue* args);
 ScriptValue ShutDownScriptSecurityDevice(TimedObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptLaserFadeInTime(TimedGroup* obj, s32 count, ScriptValue* args);

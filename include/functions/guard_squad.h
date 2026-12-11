@@ -24,8 +24,8 @@ void UpdateGuardSquad(GuardSquad* self);
 s32 ChooseGuardSquadState(GuardSquad* self);
 s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self);
 s32 AreGuardSquadMembersDoneSearching(GuardSquad* self);
-void AddGuardSquadStateTrigger(GuardSquad* self, StateTrigger* trigger);
-void SetGuardSquadTriggerStates(GuardSquad* self, s32 mode);
+void AddGuardSquadAlarm(GuardSquad* self, StateTrigger* alarm);
+void SetGuardSquadAlarmStates(GuardSquad* self, s32 mode);
 void SetGuardSquadState(GuardSquad* self, s32 newState);
 void AssignGuardSquadSearchSpots(GuardSquad* self);
 

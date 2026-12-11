@@ -82,7 +82,7 @@ void SetAgentDecoyTarget(Agent* self, void* value);
 void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end);
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item);
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees);
-void AddAgentStateTrigger(Agent* self, StateTrigger* trigger);
+void AddAgentAlarm(Agent* self, StateTrigger* alarm);
 void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3);
 void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts);
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);

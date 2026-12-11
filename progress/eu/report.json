@@ -595,7 +595,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1057968",
-      "demangled_name": "SetScriptStateTriggerStateFromMessage"
+      "demangled_name": "SetScriptAlarmStateFromMessage"
      }
     },
     {
@@ -605,7 +605,7 @@
      "address": "9368",
      "metadata": {
       "virtual_address": "1058144",
-      "demangled_name": "AddScriptStateTriggerTableEntry"
+      "demangled_name": "AddScriptAlarmWalkerTarget"
      }
     },
     {
@@ -6706,7 +6706,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1193184",
-      "demangled_name": "ReleaseCountedObject"
+      "demangled_name": "BreakAlarmBox"
      }
     },
     {
@@ -6716,7 +6716,7 @@
      "address": "64",
      "metadata": {
       "virtual_address": "1193248",
-      "demangled_name": "SetCountedObjectCounter"
+      "demangled_name": "SetAlarmBoxAlarm"
      }
     },
     {
@@ -6726,7 +6726,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1193256",
-      "demangled_name": "InitStateTrigger"
+      "demangled_name": "InitAlarm"
      }
     },
     {
@@ -6736,7 +6736,7 @@
      "address": "136",
      "metadata": {
       "virtual_address": "1193320",
-      "demangled_name": "StartStateTrigger"
+      "demangled_name": "StartAlarm"
      }
     },
     {
@@ -6746,7 +6746,7 @@
      "address": "384",
      "metadata": {
       "virtual_address": "1193568",
-      "demangled_name": "CopyStateTrigger"
+      "demangled_name": "CopyAlarm"
      }
     },
     {
@@ -6756,7 +6756,7 @@
      "address": "440",
      "metadata": {
       "virtual_address": "1193624",
-      "demangled_name": "UpdateStateTrigger"
+      "demangled_name": "UpdateAlarm"
      }
     },
     {
@@ -6766,7 +6766,7 @@
      "address": "776",
      "metadata": {
       "virtual_address": "1193960",
-      "demangled_name": "ResolveStateTriggerObjects"
+      "demangled_name": "ResolveAlarmObjects"
      }
     },
     {
@@ -6776,7 +6776,7 @@
      "address": "1224",
      "metadata": {
       "virtual_address": "1194408",
-      "demangled_name": "SetStateTriggerState"
+      "demangled_name": "SetAlarmState"
      }
     },
     {
@@ -6786,7 +6786,7 @@
      "address": "1776",
      "metadata": {
       "virtual_address": "1194960",
-      "demangled_name": "SetStateTriggerStateFromMessage"
+      "demangled_name": "SetAlarmStateFromMessage"
      }
     },
     {
@@ -6796,7 +6796,7 @@
      "address": "1880",
      "metadata": {
       "virtual_address": "1195064",
-      "demangled_name": "CountStateTriggerDone"
+      "demangled_name": "CountBrokenAlarmBox"
      }
     },
     {
@@ -6806,7 +6806,7 @@
      "address": "1896",
      "metadata": {
       "virtual_address": "1195080",
-      "demangled_name": "ResetStateTriggerOutputModes"
+      "demangled_name": "ResetAlarmDevices"
      }
     },
     {
@@ -6816,7 +6816,7 @@
      "address": "2032",
      "metadata": {
       "virtual_address": "1195216",
-      "demangled_name": "EndStateTriggerOutputs"
+      "demangled_name": "ShutDownAlarmDevices"
      }
     },
     {
@@ -6826,7 +6826,7 @@
      "address": "2144",
      "metadata": {
       "virtual_address": "1195328",
-      "demangled_name": "FinishStateTriggerOutputs"
+      "demangled_name": "SwitchAlarmDevicesToAlarm"
      }
     },
     {
@@ -6836,7 +6836,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1195440",
-      "demangled_name": "AddStateTriggerCountedId"
+      "demangled_name": "AddAlarmBoxId"
      }
     },
     {
@@ -6846,7 +6846,7 @@
      "address": "2296",
      "metadata": {
       "virtual_address": "1195480",
-      "demangled_name": "AddStateTriggerItemId"
+      "demangled_name": "AddAlarmDeviceId"
      }
     },
     {
@@ -6856,7 +6856,7 @@
      "address": "2336",
      "metadata": {
       "virtual_address": "1195520",
-      "demangled_name": "AddStateTriggerAgentId"
+      "demangled_name": "AddAlarmGuardId"
      }
     },
     {
@@ -6866,7 +6866,7 @@
      "address": "2376",
      "metadata": {
       "virtual_address": "1195560",
-      "demangled_name": "AddStateTriggerTableEntry"
+      "demangled_name": "AddAlarmWalkerTarget"
      }
     },
     {
@@ -6876,7 +6876,7 @@
      "address": "2432",
      "metadata": {
       "virtual_address": "1195616",
-      "demangled_name": "TestStateTriggerItemsAccepted"
+      "demangled_name": "ListAlarmDevices"
      }
     },
     {
@@ -38052,7 +38052,7 @@
      "address": "15864",
      "metadata": {
       "virtual_address": "1882680",
-      "demangled_name": "AddAgentStateTrigger"
+      "demangled_name": "AddAgentAlarm"
      }
     },
     {
@@ -38322,7 +38322,7 @@
      "address": "2152",
      "metadata": {
       "virtual_address": "1887000",
-      "demangled_name": "AddGuardSquadStateTrigger"
+      "demangled_name": "AddGuardSquadAlarm"
      }
     },
     {
@@ -38332,7 +38332,7 @@
      "address": "2232",
      "metadata": {
       "virtual_address": "1887080",
-      "demangled_name": "SetGuardSquadTriggerStates"
+      "demangled_name": "SetGuardSquadAlarmStates"
      }
     },
     {

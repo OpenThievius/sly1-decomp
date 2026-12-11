@@ -31,8 +31,8 @@ struct GuardSquad : BaseObject {
     f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState)
     GuardGroup members;     // 0x58: its guards (their squad is set to it)
     GuardGroup searchSpots; // 0xE0: objects whose positions and headings are its search spots
-    s32 triggerCount;       // 0x168: the state triggers at 0x16C (AddGuardSquadStateTrigger adds one once)
-    StateTrigger* triggers[4]; // 0x16C
+    s32 alarmCount;         // 0x168: the alarms at 0x16C (AddGuardSquadAlarm adds one once)
+    StateTrigger* alarms[4]; // 0x16C: the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
     s32 queued;             // 0x17C: an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 waitingStopGroupId; // 0x180: the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
     SoundLevelEntry* alertSoundLevel; // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]

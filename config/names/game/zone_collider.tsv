@@ -6,7 +6,7 @@ func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject 
 func_0013CE80	AttachMaskedColliderChildren	the call StartMaskedCollider queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3
 func_0013D068	UpdateMaskedCollider	slot 17 of class 0x20: runs UpdateCollider, then when the flag at 0x678 is set clears it and calls the object's slot at 0x48 of its table
 func_0013D0B0	HandleMaskedColliderEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
-func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; ReleaseCountedObject and ReleasePooledHolder reach it
+func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; BreakAlarmBox and ReleasePooledHolder reach it
 func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table D_00261420 with func_00141040 / func_001410A0
 func_0013D868	AddMaskedColliderKeyKind0	appends (key, kind 0) to the at most 16 slots of a masked collider counted at +0x550
 func_0013D8B0	AddMaskedColliderKeyKind1	appends (key, kind 1) to the at most 16 slots of a masked collider counted at +0x550
@@ -45,7 +45,7 @@ func_0013EAE0	DeferZoneRecordActivation	called with mode 0 it queues itself on t
 func_0013EB30	SetZoneEntry	passes the zone's keyed table at 0x14C (8 entries, count 0x148) and four arguments to UpsertKeyedEntry
 func_0013EB68	SetZoneMode	changes the zone's mode (0x12C), stamps the clock, resets the owner's tries and runs the enter step on 0 to 1 and the leave step on a change to 0
 func_0013EC00	UpsertKeyedEntry	finds the 16-byte entry whose first key matches and second key matches or is -1 and stores a value in one of two fields by a flag, else appends a new entry (up to the capacity)
-func_0013ECB0	SetGatheredWalkerTargets	for each 16-byte entry gathers the objects of the entry's id (GatherObjectsByMode, kind 0x304), finds the handle the entry names and gives it the target at +8 (flag set) or +0xC with SetStateWalkerTarget; RunZoneRecordEntries, SetStateTriggerState and others call it
+func_0013ECB0	SetGatheredWalkerTargets	for each 16-byte entry gathers the objects of the entry's id (GatherObjectsByMode, kind 0x304), finds the handle the entry names and gives it the target at +8 (flag set) or +0xC with SetStateWalkerTarget; RunZoneRecordEntries, SetAlarmState and others call it
 func_0013ED90	RunZoneRecordEntries	plays each queued animation entry of the zone record's pair (FindOrCreateSeekedAnimationPlayer, direction from the time at 0x118), sets the walker targets of the table at 0x14C (SetGatheredWalkerTargets) and steps the sequence at 0x140; ActivateZoneRecord passes pair 0, DeactivateZoneRecord pair 1
 func_0013EF50	ActivateZoneRecord	sends the owner script event 2 (0x16 when forced), plays the sound when 0x134 is clear, runs the entries of pair 0, sets zone mode 2 unless 0x13C is set, sets the flag bit 0x120 and sends the owner notice 0xC; SetZoneMode and DeferZoneRecordActivation call it
 func_0013F070	DeactivateZoneRecord	sends the owner script event 3, runs the entries of pair 1 (RunZoneRecordEntries) and sends the owner notice 13; SetZoneMode calls it
