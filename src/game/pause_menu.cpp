@@ -140,11 +140,16 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT = 27,
 };
 
-// Levels the pause menu tells apart (LEVEL_KEY, game_progress.h).
-#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // the two race levels (FindRaceStateWalker)
-#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)
-#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // its level music pauses with the menu
-#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // leaving it goes through its chest hunt manager [inference: Treasure in the Depths]
+// Levels the pause menu tells apart (LEVEL_KEY, game_progress.h), named by their titles in
+// g_levelInfos.
+#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // "At the Dog Track": the two race levels (FindRaceStateWalker)
+#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)        // "A Desperate Race"
+#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // "A Deadly Dance": its level music pauses with the menu
+#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // "Treasure in the Depths": leaving it goes through its chest hunt manager
+#define LEVEL_KEY_PIRANHA_LAKE LEVEL_KEY(3, 4)  // "Piranha Lake", "Down Home Cooking" and "Burning Rubber": they offer
+#define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the menu
+#define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
+#define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the menu
 
 // The menu's layers of pages (PauseMenu::want): the highest layer asking for a page shows it.
 enum PauseMenuLayer {
@@ -300,12 +305,29 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 // The file's .data, from 0x269CD8, and the strings of its menus, which open its .rodata. The
 // style (ConstructMenuBoxStyle, the static initializer, builds it) and the buffers the menus'
 // labels are written into at run time are zeros until then.
-s32 g_pauseMenuCandidates[8] = { 3, 18, 19, 20, 4, 5, 21, 9 };
-s32 g_yesNoItems[2] = { 0, 1 };
-s32 g_messagePageItems[2] = { 2, 0 };
-s32 g_cardSlotItems[4] = { 10, 11, 12, 17 };
-s32 g_optionsMenuCandidates[10] = { 6, 7, 8, 15, 16, 13, 14, 23, 17, 0 };
-s32 g_controlsMenuItems[4] = { 24, 25, 26, 17 };
+// The main page's choices, of which BuildPauseMenuPage keeps those the game allows (Exit Level
+// may become Exit to Hideout).
+s32 g_pauseMenuCandidates[8] = {
+    PAUSE_MENU_CHOICE_RETURN_TO_GAME, PAUSE_MENU_CHOICE_RESTART_RACE, PAUSE_MENU_CHOICE_RESTART_SPRINT,
+    PAUSE_MENU_CHOICE_RESTART_LEVEL, PAUSE_MENU_CHOICE_VIEW_MAP, PAUSE_MENU_CHOICE_OPTIONS,
+    PAUSE_MENU_CHOICE_EXIT_LEVEL, PAUSE_MENU_CHOICE_QUIT
+};
+s32 g_yesNoItems[2] = { PAUSE_MENU_CHOICE_YES, PAUSE_MENU_CHOICE_NO };
+// A notice's one choice ("Continue"); the second word is never shown (the pages count 1).
+s32 g_messagePageItems[2] = { PAUSE_MENU_CHOICE_CONTINUE, 0 };
+s32 g_cardSlotItems[4] = {
+    PAUSE_MENU_CHOICE_SAVE_SLOT_0, PAUSE_MENU_CHOICE_SAVE_SLOT_1, PAUSE_MENU_CHOICE_SAVE_SLOT_2, PAUSE_MENU_CHOICE_BACK
+};
+// The options page's choices, of which BuildPauseMenuPage keeps those the game allows (New Game on
+// the title screen only, Save Game elsewhere); it never reads the last word.
+s32 g_optionsMenuCandidates[10] = {
+    PAUSE_MENU_CHOICE_NEW_GAME, PAUSE_MENU_CHOICE_LOAD_GAME, PAUSE_MENU_CHOICE_SAVE_GAME, PAUSE_MENU_CHOICE_MUSIC,
+    PAUSE_MENU_CHOICE_SPEAKERS, PAUSE_MENU_CHOICE_VIBRATION, PAUSE_MENU_CHOICE_CENTER_SCREEN, PAUSE_MENU_CHOICE_CONTROLS,
+    PAUSE_MENU_CHOICE_BACK, 0
+};
+s32 g_controlsMenuItems[4] = {
+    PAUSE_MENU_CHOICE_LOOK_CONTROL, PAUSE_MENU_CHOICE_TURRET_CONTROL, PAUSE_MENU_CHOICE_JET_PACK_CONTROL, PAUSE_MENU_CHOICE_BACK
+};
 #ifdef VERSION_EU
 // PAL: 35 pages, their titles text ids (0x53 to 0x74, then 0xBD), where US has 33 with pointers
 // to the strings: page n's title is PAL_TEXT_PAGE_TITLES + n, the same message as US's title (with
@@ -790,7 +812,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
                 s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
                 show = 0;
-                if (levelKey == LEVEL_KEY(3, 4) || levelKey == LEVEL_KEY(3, 7) || levelKey == LEVEL_KEY(5, 2)) {
+                if (levelKey == LEVEL_KEY_PIRANHA_LAKE || levelKey == LEVEL_KEY_DOWN_HOME_COOKING || levelKey == LEVEL_KEY_BURNING_RUBBER) {
                     show = 1;
                 }
                 break;
@@ -952,11 +974,11 @@ void BuildPauseMenuPage(PauseMenu* self)
             case PAUSE_MENU_CHOICE_RESTART_SPRINT:
                 show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
-            // Restart Level: in three levels only.
+            // Restart Level: in Piranha Lake, Down Home Cooking and Burning Rubber only.
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
                 s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
                 show = 0;
-                if (levelKey == LEVEL_KEY(3, 4) || levelKey == LEVEL_KEY(3, 7) || levelKey == LEVEL_KEY(5, 2)) {
+                if (levelKey == LEVEL_KEY_PIRANHA_LAKE || levelKey == LEVEL_KEY_DOWN_HOME_COOKING || levelKey == LEVEL_KEY_BURNING_RUBBER) {
                     show = 1;
                 }
                 break;
@@ -1320,17 +1342,17 @@ void UpdatePauseMenu(PauseMenu* self)
 {
     MenuPage* row = &g_pauseMenuPages[self->page];
 
-    // The counter captions show on the main page, except in seven special levels (the races,
-    // the restartable levels and others with counters of their own).
+    // The four counter captions show on the main page, except in seven levels (the chest hunt, the
+    // two races, the three restartable levels and Bentley Comes Through).
     s32 showCounters = 0;
     switch (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex)) {
     case LEVEL_KEY_CHEST_HUNT:
     case LEVEL_KEY_RACE_A:
-    case LEVEL_KEY(3, 4):
-    case LEVEL_KEY(3, 7):
+    case LEVEL_KEY_PIRANHA_LAKE:
+    case LEVEL_KEY_DOWN_HOME_COOKING:
     case LEVEL_KEY_RACE_B:
-    case LEVEL_KEY(5, 2):
-    case LEVEL_KEY(5, 4):
+    case LEVEL_KEY_BURNING_RUBBER:
+    case LEVEL_KEY_BENTLEY_COMES_THROUGH:
         break;
     default:
         showCounters = self->page == PAUSE_MENU_PAGE_PAUSED;
