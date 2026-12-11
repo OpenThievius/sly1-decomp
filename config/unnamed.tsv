@@ -56,7 +56,6 @@ D_00279440	no reader	defined or declared, never read in C)
 D_0027AEB4	no reader	defined or declared, never read in C)
 D_0027B0A8	no reader	defined or declared, never read in C)
 D_0027B180	no reader	only mentioned in comments; the code does not use it or names the object locally)
-D_0027B380	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_002C2A10	no reader	defined or declared, never read in C)
 D_002C2A24	no reader	defined or declared, never read in C)
 D_0062A7C0	role not shown	a .bss word nothing writes (always 0), tested only with g_discCallbackPending in EndDiscCommand

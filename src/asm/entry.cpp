@@ -16,8 +16,8 @@
 //   3. $sp takes that stack pointer, and the prologue jumps to RunProgram (C), which does all
 //      the rest and never returns.
 // The order of step 2 is the kernel's: the main thread's stack and the block the kernel writes
-// the program's arguments into (D_0027B380) both lie in .bss, so .bss is cleared before the
-// kernel makes the thread, not after [inference: the kernel fills the block as it makes the
+// the program's arguments into (g_programArguments) both lie in .bss, so .bss is cleared before
+// the kernel makes the thread, not after [inference: the kernel fills the block as it makes the
 // thread; the entry only reads it afterwards].
 //
 // The kernel calls without a stub in src/sdk/system_calls.cpp (system calls 0x3C, 0x3D and
@@ -56,7 +56,7 @@ struct ProgramArguments {
     s32 count;
     s32 words[1];
 };
-extern "C" ProgramArguments D_0027B380;
+extern "C" ProgramArguments g_programArguments;
 
 extern "C" s32 EnableInterrupts(void);
 extern "C" void SyncDataCache(s32 mode);
@@ -116,7 +116,7 @@ static void ZeroRange(u8* start, u8* end)
 extern "C" u8* SetUpMainThread(void)
 {
     ZeroRange(_bss_start, _end);
-    return KernelSetUpMainThread(g_globalPointer, _stack, (s32)_stack_size, &D_0027B380,
+    return KernelSetUpMainThread(g_globalPointer, _stack, (s32)_stack_size, &g_programArguments,
                                  EndMainThread);
 }
 
@@ -135,7 +135,7 @@ extern "C" void RunProgram(void)
     InitKernelLibrary();
     SyncDataCache(0);
     EnableInterrupts();
-    RunMainLoop(D_0027B380.count, (s32)D_0027B380.words);
+    RunMainLoop(g_programArguments.count, (s32)g_programArguments.words);
     TerminateProgram(0);
 }
 

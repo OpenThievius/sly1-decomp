@@ -2021,6 +2021,7 @@
 #define g_triplePayloadRefCounts                          D_0027B310
 #define g_activeListFrames                                D_0027B314
 #define g_systemCallError                                 D_0027B328
+#define g_programArguments                                D_0027B380
 #define g_iopCommandRpc                                   D_0027B4C8
 #define g_iopBankLoadRpc                                  D_0027B4F0
 #define g_sharedRangeRecord                               D_0027B520

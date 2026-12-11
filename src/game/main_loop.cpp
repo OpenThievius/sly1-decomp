@@ -87,7 +87,8 @@ enum LightGroupFlag {
 // RunStartupInitializers' progress bar starts after the first three initializers (placed objects,
 // heap, DMA: what it needs to draw [inference]).
 #define STARTUP_FIRST_SHOWN 3
-// The screen owner the startup holds [inference: SetScreenOwner's codes are not named elsewhere].
+// The screen owner the startup holds (SetScreenOwner's codes: 1 the startup, 2 a world load, 3 the
+// render frames, 4 a movie).
 #define SCREEN_OWNER_STARTUP 1
 
 // The objects CompareObjectsForSort orders: by the words at 0x304 and 0x308, then flag bit 38, then
@@ -175,6 +176,12 @@ const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
     "sio2man.irx", "padman.irx", "mcman.irx",
     "mcserv.irx", "libsd.irx", "989snd.irx",
 };
+// The start-up, in RunStartupInitializers' order: the heap and the DMA channels; the render thread
+// (created, not started) and the display with its interrupt handlers; the IOP reset and its modules;
+// the disc check, the pad and the button codes; the render frames, the font, the script builtins,
+// the camera, the sound system, the screen elements, the element stack and the object lists' link
+// offsets; the VU0 and VU1 microprograms; the alpha packets and group markers; the clock's tick count;
+// the memory card; the session reset that opens the title screen; and the movie decode thread.
 StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     InitPlacedObjectModule, InitHeap, InitDmaChannels, CreateRenderThread, InitDisplay, LoadIopModules,
     InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
@@ -183,6 +190,8 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     SetObjectListLinkOffsets, SendVif0StartupPacket, SendVif1StartupPacket, InitAlphaStatePackets,
     InitGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,
 };
+// RunMainLoop's arguments, from the program's argument block (g_programArguments); nothing reads
+// them, so no argument changes how the game runs.
 s32 g_mainArgumentCount;
 s32 g_mainArguments;
 
@@ -463,10 +472,22 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     BuildYawPitchMatrix(angles[0], angles[1], rot);
 }
 
-// The game's top-level loop; never returns. After the constructors and startup initializers, each
-// frame it plays queued movies, runs a pending world load, updates pad, memory card and element
-// stack and, while a world exists, advances the clock, updates the camera, runs the world's frame
-// lists and deferred requests, draws the screen elements and submits the frame.
+// The game's top-level loop, called by the program's entry (EnterProgram) with the argument block's
+// count and words; never returns. It runs the C++ constructors and the startup initializers once,
+// then each pass is one frame:
+//   1. a queued movie plays (unless a fade-out is running), before and after a pending world load
+//      (RunPendingWorldLoad: a level change, a reload, the title); each first waits for the render
+//      thread to finish the frames it holds (DrainRenderFrames);
+//   2. the pad is polled (UpdatePadConnection), a button code entered in full runs, the memory card
+//      and the element stack (title, pause, map and menus) step, and the save's play time grows by
+//      the game step of the previous frame (AddElapsedTime: 0 while paused);
+//   3. while a world is loaded, its frame: the camera's place in the world's tree, a render frame
+//      begun (BeginRenderFrame waits until the render thread has drawn one of its two frames, which
+//      paces the loop to the display), the game clock advanced, the world's update (UpdateWorld,
+//      through its class's slot), its frame lists, the screen elements' queued draws, the deferred
+//      requests, the screen elements drawn, and the frame handed to the render thread;
+//   4. g_frameCount counts the pass, with a world or without.
+// No world means no clock and no frame: the title screen comes from a world load too.
 extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 {
     // Start-up: constructors, arguments, then the startup initializers.
@@ -573,10 +594,13 @@ void SendVif1StartupPacket()
     g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
-// Runs the table of 29 startup initializers in order behind a load-progress bar: from the fourth one
-// on, the bar is updated before each call with the steps left (from 26 down), then set to 0 and
-// ended. Holds screen owner 1 while it runs. RunMainLoop calls it once at boot. PAL counts every
-// initializer (from 29 down) and updates the bar once the GIF channel is set up.
+// Runs the table of 29 startup initializers in order behind a load-progress bar, holding screen
+// owner 1. RunMainLoop calls it once at boot. The count of steps left goes down by one per
+// initializer from 26 (PAL's 29); from the fourth initializer on (PAL: once the GIF channel is set,
+// which is the same call) the bar takes it before each call, so US gives 23 down to -2, PAL 26 down
+// to 1; then 0, and the bar ends. Nothing in the game's code sets LoadProgress::active, which
+// UpdateLoadProgress needs, so the bar is never drawn [inference: no writer of the field but the
+// clears of Begin- and EndLoadProgress].
 void RunStartupInitializers(void)
 {
     ProgressFrame frame;

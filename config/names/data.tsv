@@ -2012,6 +2012,7 @@ D_0027B30C	g_pairPayloadRefCounts	g_payloadRefCounts[3]: the reference counts of
 D_0027B310	g_triplePayloadRefCounts	the triple pool's reference count bytes (InitPayloadPools allocates one per slot); AddRefTriplePayload and ReleaseTriplePayload index it by (address - pool origin) / 12
 D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item to the next one; list_iter.h declares it as the ListFrame chain head.
 D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendSignalFor clears it before the call and copies it into the state record after
+D_0027B380	g_programArguments	the program's argument block: EnterProgram (func_00100008) passes its address to system call 0x3C, which makes the main thread, then reads its first word as RunMainLoop's argument count and passes the address of the word after it as the arguments
 D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (id 0x123456); SendIopCommandAndWait and FlushIopCommandBuffer call over it
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
 D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initializes and returns for objects without their own f284 (placed_object.cpp 3484)
