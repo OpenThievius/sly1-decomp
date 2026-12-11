@@ -2447,7 +2447,7 @@ func_00192990	func_00193518	match
 func_001929D0	func_00193558	match	
 func_001929F8	func_00193580	match	
 func_00192A28	func_001935B0	match	
-func_00192A38	func_001935C0	match	version-specific
+func_00192A38	func_001935C0	match	
 func_00192A70	func_001935F8	match	
 func_00192B58	func_001936E0	match	
 func_00192C58	func_001937E0	match	
