@@ -48,9 +48,9 @@ the difference:
 1. **A type.** A struct PAL lays out differently has `#ifdef VERSION_EU` fields in its header, the
    `#else` branch US's text unchanged, so that one body builds each version's offsets
    (`ScreenElement`, `BinocucomScreen`, `PortraitArc` in include/screen_element.h; PAL's fourth
-   word of `TextBoxLayout`). A PAL view of a US type (the `Pal` structs left in
-   include/pal_screen_element.h) belongs to the older form below; it goes once no definition reads
-   it. PAL's own types that view no US type (`PalTextReader`, `PalTextLines`) stay.
+   word of `TextBoxLayout`). A PAL view of a US type (a `Pal` struct of the older form below) goes
+   once no definition reads it. PAL's own types that view no US type (`PalTextReader`,
+   `PalTextLines`) stay.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
    (`ARC_POINT_COUNT`, `ARC_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
@@ -84,7 +84,10 @@ the difference:
    under `#ifdef VERSION_EU` where PAL has it among the file's code, one only US has under
    `#ifndef VERSION_EU`. Where PAL's code still calls a function it lacks by its US name (the
    function that takes its place, `layout/eu/names.tsv`), the declaration stays outside the
-   conditional.
+   conditional. That works only from a file that does not define the replacement (other files'
+   code, the method tables): in the defining file, PAL's code calls the replacement by its PAL
+   name, since the build would rename both names to the same symbol (SetElementModeFollowingFade
+   and InitPromptElement in screen_element.cpp).
 6. **Another order.** Where PAL orders a run of functions differently, the run is written in each
    version's order: `#ifdef VERSION_EU`, PAL's run, `#else`, US's, `#endif`. GCC writes a
    function's literals as it compiles it, so PAL's `.rodata` follows its code only then. One run

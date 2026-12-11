@@ -106,4 +106,12 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self);
 void ConstructScreenTextStyles(s32 initialize, s32 priority);
 void ConstructScreenTextStylesAtStartup(void);
 
+#ifdef VERSION_EU
+void SetScreenElementByteText(ScreenElement* self, const char* s);
+void SetScreenElementWideText(ScreenElement* self, u16* s);
+void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
+void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode);
+void RebuildPromptWideText(PromptElement* self);
+#endif
+
 #endif

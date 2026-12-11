@@ -55,6 +55,21 @@
 #include "functions/font.h"
 #include "functions/game_progress.h"
 #include "screen_to_gs.h"
+#ifdef VERSION_EU
+#include "pal_text_reader.h"
+#include "pal_language.h"
+
+// The functions PAL's code below calls that only PAL has and that their files' headers do not
+// declare: world.cpp's text lookup (its PAL definition) and the setter of the text layout's fourth
+// word (binocucom.cpp's, inline there); and SumTextWidth as its PAL definition reads PAL's reader.
+// A layout is passed as a TextBoxLayout, cast where PAL's code holds it in another type.
+f32 SumTextWidth(PalTextReader* self);
+const char* GetTextTableEntry(s32 i);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
+// PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
+// function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
+void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* p);
+#endif
 
 // A text's color with no tint (the top byte is the alpha).
 #define TEXT_COLOR_NO_TINT 0xFF808080
@@ -62,9 +77,14 @@
 #define FONT_ID_COUNTER 2
 #define FONT_ID_FALLBACK_A 3
 #define FONT_ID_FALLBACK_B 4
-// The screen's lines are 1.1 layout units high.
+// The screen's lines are 1.1 layout units high (PAL's 0.915: 512 lines down its 468.6 units).
+#ifdef VERSION_EU
+#define SCREEN_LINE_HEIGHT 0.9152542352676392f
+#define SCREEN_LINES_PER_UNIT 1.0925925970077515f    // 1 / SCREEN_LINE_HEIGHT
+#else
 #define SCREEN_LINE_HEIGHT 1.1f
 #define SCREEN_LINES_PER_UNIT 0.9090909f    // 1 / SCREEN_LINE_HEIGHT
+#endif
 // The counter font's icon letters ([inference] from what each counter shows).
 #define COUNTER_GLYPH_LIFE 'L'
 #define COUNTER_GLYPH_CLUE_BOTTLE '?'
@@ -167,6 +187,10 @@ void StepTimer(TimerElement* self, f32 value);
 void FormatCounterCaption(CounterCaption* self);
 void RebuildPromptText(PromptElement* self);
 void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
+#ifdef VERSION_EU
+void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
+void RebuildPromptWideText(PromptElement* self);
+#endif
 // The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (matching/docs/VERSIONS.md).
 #ifdef VERSION_EU
 typedef u8 GlyphChar;
@@ -188,7 +212,11 @@ void SetupScreenElementText(ScreenElement* self)
     self->font = g_defaultFont;
     self->scale = 1.0f;
     self->color = color;
+#ifdef VERSION_EU
+    self->wideText[0] = 0;
+#else
     self->text[0] = 0;
+#endif
 }
 
 // The slide's easing, 2p - p * p: a quadratic's coefficients, constant first, as Quadratic16
@@ -264,6 +292,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     self->vt->setMode(self, mode);
 }
 
+#ifndef VERSION_EU
 // Sets the element's text (slot 8): copies it in (or clears the text for none or an empty one) and
 // sizes the element to the text measured at its scale.
 void SetScreenElementText(ScreenElement* self, const char* text)
@@ -280,11 +309,94 @@ void SetScreenElementText(ScreenElement* self, const char* text)
     SetScreenElementSize(self, width, height);
     PopFontScale(self->font);
 }
+#endif
+
+#ifdef VERSION_EU
+// Only in PAL: sets the element's text from an 8-bit string: a string that is set and not empty is
+// widened into the text at +0x8, otherwise the text is cleared; then the element's setText (slot 8)
+// is called with the 16-bit text.
+void SetScreenElementByteText(ScreenElement* self, const char* s)
+{
+    if (s != 0 && GetStringLength(s) != 0) {
+        CopyStringToWide(self->wideText, (u8*)s);
+    } else {
+        self->wideText[0] = 0;
+    }
+    self->vt->setText(self, (const char*)self->wideText);
+}
+
+// Only in PAL: sets the element's 16-bit text: a string that is set and not empty (GetWideStringLength,
+// its length) is copied to the text at +0x8, laid out at the element's font scale into the line
+// record at +0x408, and the size taken from the record; otherwise the text is cleared and the
+// size is zero.
+void SetScreenElementWideText(ScreenElement* self, u16* s)
+{
+    if (s != 0 && GetWideStringLength(s) != 0) {
+        CopyWideString(self->wideText, s);
+        f32 scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(self->wideText, self->font, 0);
+        BreakTextIntoLines(&reader, &self->lines, 0.0f);
+        SetScreenElementSize(self, self->lines.width, self->lines.height);
+        PopFontScale(self->font);
+    } else {
+        self->wideText[0] = 0;
+        SetScreenElementSize(self, 0.0f, 0.0f);
+    }
+}
+#endif
 
 // Rewrites the element's text with the escapes it needs to draw: a character the element's font
 // lacks is drawn in font 3 or 4, whichever has it ("&<font key><char>&."), and the digits after a
 // '/' (the "of 5" of "3/5") are drawn small and gold ("^05~b2a83d" ... "~.^."). Runs after a
 // counter caption's text is built.
+#ifdef VERSION_EU
+// PAL: the text to rewrite is passed (FormatCounterCaption's buffer), and the result goes in
+// through SetScreenElementByteText, which widens it.
+void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
+{
+    char buf[0x200];
+    char* dst = buf;
+    u8 c;
+    while (*s != 0) {
+        // A character the font lacks borrows font 3 or 4
+        Font* font = self->font;
+        if (font->Has(*s) == 0) {
+            Font* fallbackA = GetFontById(FONT_ID_FALLBACK_A);
+            if (fallbackA->Has(*s) != 0) {
+                dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_A], *s);
+                goto next;
+            }
+            Font* fallbackB = GetFontById(FONT_ID_FALLBACK_B);
+            if (fallbackB->Has(*s) != 0) {
+                dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_B], *s);
+                goto next;
+            }
+        }
+        // A '/' before digits: the digits in the small style
+        c = *s;
+        if (c == '/') {
+            if ((g_charClassFlags[s[1]] & CHAR_CLASS_DIGIT) != 0) {
+                dst += FormatToString(dst, "^05~b2a83d/");
+                s++;
+                while (*s != 0 && (g_charClassFlags[*s] & CHAR_CLASS_DIGIT) != 0) {
+                    *dst++ = *s++;
+                }
+                dst += FormatToString(dst, "~.^.");
+                s--;
+            } else {
+                *dst++ = c;
+            }
+        } else {
+            *dst++ = c;
+        }
+    next:
+        s++;
+    }
+    *dst = 0;
+    SetScreenElementByteText(self, buf);
+}
+#else
 void SubstituteScreenElementGlyphs(ScreenElement* self)
 {
     char rewritten[0x200];
@@ -326,6 +438,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self)
     *dst = 0;
     CopyString(self->text, rewritten);
 }
+#endif
 
 // Sets the scale the element's text is measured and drawn at.
 void SetScreenElementScale(ScreenElement* self, f32 scale)
@@ -335,6 +448,46 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
 
 // Draws a text element (slot 9): its frame, if it has one, then its text at its place and size, in
 // its color and at its scale. An element with no text draws nothing.
+#ifdef VERSION_EU
+// PAL: the 16-bit text, drawn through PAL's reader into a layout linked to the element's line
+// record (0x408), with the layout's fourth word cleared (SetTextLayoutVerticalPlacement).
+
+// The layout and, after it, the word its color is passed through.
+struct PalElementTextLayout {
+    TextBoxLayout box;       // 0x00
+    s32 color;                  // 0x20
+};
+
+void DrawScreenElementText(ScreenElement* self)
+{
+    PalElementTextLayout layout;
+    if (self->wideText[0] != 0) {
+        PalTextLines* lines = &self->lines;
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 color = self->color;
+        layout.box.Pos(self->x, self->y);
+        layout.box.Size(width, height);
+        layout.color = color;
+        layout.box.Color(&layout.color);
+        layout.box.SetHorizontalAlign((s32)lines);
+        layout.box.SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement((TextBoxLayout*)&layout, 0);
+        FrameStyle* frame = self->frame;
+        if (frame != 0) {
+            Font* frameFont = frame->font;
+            if (frameFont != 0) {
+                frameFont->DrawFrame(frame, (TextBoxLayout*)&layout, &g_gsPacketWriter);
+            }
+        }
+        f32 scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(self->wideText, self->font, 0);
+        DrawWrappedAlignedText(&reader, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawScreenElementText(ScreenElement* self)
 {
     TextBoxLayout layout;
@@ -360,6 +513,7 @@ void DrawScreenElementText(ScreenElement* self)
         PopFontScale(self->font);
     }
 }
+#endif
 
 LINKER_REMNANT(func_001AA890);
 
@@ -685,6 +839,18 @@ void UpdateCounterCaption(CounterCaption* self)
         self->doneArg = 0;
     }
     FormatCounterCaption(self);
+#ifdef VERSION_EU
+    if (self->wideText[0] != 0) {
+        PushFontScale(self->font, self->scale, self->scale);
+        PalTextReader reader(self->wideText, self->font, 0);
+        f32 width = SumTextWidth(&reader);
+        f32 height = (f32)self->font->height * self->font->sy;
+        SetScreenElementSize(self, width, height);
+        PopFontScale(self->font);
+    } else {
+        SetScreenElementSize(self, 0.0f, 0.0f);
+    }
+#else
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
         TextReader reader(self->text, self->font);
@@ -695,6 +861,7 @@ void UpdateCounterCaption(CounterCaption* self)
     } else {
         SetScreenElementSize(self, 0.0f, 0.0f);
     }
+#endif
 }
 
 // A color word read whole or byte by byte.
@@ -704,6 +871,42 @@ union PackedColor {
 };
 
 // Draws the counter caption's text, faded with the pause menu while that is up.
+#ifdef VERSION_EU
+// PAL: the 16-bit text through PAL's reader, the layout linked to the element's line record and
+// its fourth word cleared.
+void DrawCounterCaption(CounterCaption* self)
+{
+    TextBoxLayout layout;
+    PackedColor faded;
+    Quad4 color;    // its first word is the color Color reads
+
+    if (self->wideText[0] == 0) {
+        return;
+    }
+    PauseMenu* pauseMenu = &g_pauseMenuElement;
+    f32 fade = 1.0f;
+    if (pauseMenu->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        fade = pauseMenu->fade;
+    }
+    faded.word = self->colorWord;
+    void* lines = &self->lines;
+    faded.bytes.c[3] = (u8)(s32)(fade * 255.0f);
+    s32 colorWord = faded.word.v;
+    f32 width = self->w;
+    f32 height = self->h;
+    layout.Pos(self->x, self->y);
+    layout.Size(width, height);
+    color.w[0] = colorWord;
+    layout.Color(&color.w[0]);
+    SetTextLayoutHorizontalAlign(&layout, lines);
+    layout.SetVerticalAlign(0);
+    SetTextLayoutVerticalPlacement(&layout, 0);
+    PushFontScale(self->font, self->scale, self->scale);
+    PalTextReader reader(self->wideText, self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    PopFontScale(self->font);
+}
+#else
 void DrawCounterCaption(CounterCaption* self)
 {
     TextBoxLayout layout;
@@ -734,12 +937,93 @@ void DrawCounterCaption(CounterCaption* self)
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
+#endif
 
 // Builds a counter caption's text from the counter it shows and the shown value, in the counter
 // font's icon letters ([inference] each letter is the counter's icon): the value with its icon and,
 // where the counter has one, its total ("3/5"); a row of five pips for the second hit count; a
 // percentage for the completion caption. Lives, keys and coins show nothing where they do not
 // apply. Then adds the glyph escapes (SubstituteScreenElementGlyphs).
+#ifdef VERSION_EU
+// PAL: the text is built in a buffer of its own, which SubstituteScreenElementGlyphs sets.
+void FormatCounterCaption(CounterCaption* self)
+{
+    char text[0x200];
+    switch (self->index) {
+    case SCREEN_ELEMENT_LIVES:
+        FormatToStringBounded(text, 0x200, "%c%d", COUNTER_GLYPH_LIFE, self->shown);
+        break;
+    // Clue bottles found of the level's, the icon changing once all are found
+    case SCREEN_ELEMENT_CLUE_BOTTLES:
+        if (*self->limit != 0) {
+            FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit,
+                          self->shown < *self->limit ? COUNTER_GLYPH_CLUE_BOTTLE : COUNTER_GLYPH_ALL_CLUE_BOTTLES);
+        } else {
+            text[0] = 0;
+        }
+        break;
+    // Treasure keys of the episode, in episodes 1 to 4
+    case SCREEN_ELEMENT_KEYS:
+        if ((u32)(g_saveData->episodeIndex - 1) < 4) {
+            FormatToStringBounded(text, 0x200, "%d%c", self->shown, COUNTER_GLYPH_KEY);
+        } else {
+            text[0] = 0;
+        }
+        break;
+    // Coins, where the world has them
+    case SCREEN_ELEMENT_COINS:
+        if (g_currentWorld->coinsEnabled != 0) {
+            FormatToStringBounded(text, 0x200, "%c%d", COUNTER_GLYPH_COIN, self->shown);
+        } else {
+            text[0] = 0;
+        }
+        break;
+    case SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT:
+        FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'V');
+        break;
+    case SCREEN_ELEMENT_MINIGAME_COUNT:
+        FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'N');
+        break;
+    case SCREEN_ELEMENT_RACE_LAP:
+        FormatToStringBounded(text, 0x200, "%c%d/%d", 'F', self->shown, *self->limit);
+        break;
+    case SCREEN_ELEMENT_NITRO_COUNT:
+        FormatToStringBounded(text, 0x200, "%c%d", 'N', self->shown);
+        break;
+    case SCREEN_ELEMENT_RACE_PLACE:
+        FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'V');
+        break;
+    // The two tallies count to the path followers' goal
+    case SCREEN_ELEMENT_FIRST_TALLY:
+        FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, g_pathFollowerTallyGoal, 'V');
+        break;
+    case SCREEN_ELEMENT_SECOND_TALLY:
+        FormatToStringBounded(text, 0x200, "%c%d/%d", 'N', self->shown, g_pathFollowerTallyGoal);
+        break;
+    case SCREEN_ELEMENT_HIT_COUNT_A:
+        FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'd');
+        break;
+    // A row of five pips after its icon, filled up to the count
+    case SCREEN_ELEMENT_HIT_COUNT_B:
+        FormatToStringBounded(text, 0x200, "%c%c%c%c%c%c", 's',
+                      self->shown >= 1 ? 'b' : 'm', self->shown >= 2 ? 'b' : 'm',
+                      self->shown >= 3 ? 'b' : 'm', self->shown >= 4 ? 'b' : 'm',
+                      self->shown >= 5 ? 'b' : 'm');
+        break;
+    // [inference] never reached: index 14 is the gauge bar, not a counter caption
+    case SCREEN_ELEMENT_GAUGE_BAR:
+        FormatToStringBounded(text, 0x200, "rstuv");
+        break;
+    case SCREEN_ELEMENT_SWAMP_SKIFF_FUEL:
+        FormatToStringBounded(text, 0x200, "%c%d/5", 'F', self->shown);
+        break;
+    case SCREEN_ELEMENT_COMPLETION_PERCENT:
+        FormatToStringBounded(text, 0x200, "%d%%", self->shown);
+        break;
+    }
+    SubstituteScreenElementGlyphs(self, (u8*)text);
+}
+#else
 void FormatCounterCaption(CounterCaption* self)
 {
     switch (self->index) {
@@ -816,6 +1100,7 @@ void FormatCounterCaption(CounterCaption* self)
     }
     SubstituteScreenElementGlyphs(self);
 }
+#endif
 
 // How long a caption stays before sliding out (its hold time, slot 12): 2.5 s while the game
 // clock runs, otherwise 0 (it stays until hidden).
@@ -871,6 +1156,47 @@ union TimerDrawScratch {
 
 // Draws the timer: its frame box, the clock icon, then the time text after it, in the warning
 // color once the timer has warned.
+#ifdef VERSION_EU
+// PAL: the time after the icon is the 16-bit text from its second character, drawn through PAL's
+// reader; the layout's fourth word is cleared.
+void DrawTimerElement(TimerElement* self)
+{
+    TextBoxLayout layout;
+    TimerDrawScratch scratch;
+    S32P warnColor;
+    if (self->wideText[0] != 0) {
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 color = self->color;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        scratch.color = color;
+        layout.Color(&scratch.color);
+        layout.SetHorizontalAlign(0);
+        layout.SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(&layout, 0);
+        FrameStyle* frame = self->frame;
+        if (frame != 0 && frame->font != 0) {
+            frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
+        }
+        PushFontScale(self->font, self->scale, self->scale);
+        scratch.icon[0] = TIMER_GLYPH_CLOCK;
+        scratch.icon[1] = 0;
+        DrawFontString(self->font, scratch.icon, &layout, 0, &g_gsPacketWriter);
+        // The time follows the icon, from the element's top
+        f32 textX = self->x + MeasureFontString(self->font, scratch.icon);
+        layout.y = self->y;
+        layout.x = textX;
+        if (self->warned != 0) {
+            warnColor = self->warnColor;
+            *(S32P*)&layout.color = warnColor;
+        }
+        PalTextReader reader(&self->wideText[1], self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout layout;
@@ -906,6 +1232,7 @@ void DrawTimerElement(TimerElement* self)
         PopFontScale(self->font);
     }
 }
+#endif
 
 // Starts the timer at startTime with no limit, warning or callbacks, counting down one second per
 // second, in gray, and shows it (not yet counting: StartTimerCounting).
@@ -956,9 +1283,13 @@ void StopTimer(TimerElement* self)
 // Steps the timer by dt (UpdateTimerElement each frame, StartTimer with 0): while counting it
 // ticks (once a second, or twice a second in the last ten seconds of a countdown), advances the
 // time by dt * rate, warns once at warnAt and ends at the limit (sound, stopped, onEnd); then
-// rebuilds its text and size when a shown digit changes.
+// rebuilds its text and size when a shown digit changes (PAL: formats it into a buffer of its own
+// and sets it through SetScreenElementByteText).
 void StepTimer(TimerElement* self, f32 dt)
 {
+#ifdef VERSION_EU
+    char text[16];
+#endif
     f32 shownTime = __builtin_fabsf(self->time);
     s32 oldSecond = (s32)shownTime;
     s32 oldTenths = (s32)(shownTime * 10.0f);
@@ -1057,6 +1388,11 @@ void StepTimer(TimerElement* self, f32 dt)
     }
     if (show)
     {
+#ifdef VERSION_EU
+        FormatToStringBounded(text, sizeof(text), "%c%d%c%s%d", TIMER_GLYPH_CLOCK, high, separator,
+                              (low < 10 && !withTenths) ? "0" : "", low);
+        SetScreenElementByteText(self, text);
+#else
         FormatToStringBounded(self->text, 0x200, "%c%d%c%s%d", TIMER_GLYPH_CLOCK, high, separator,
                               (low < 10 && !withTenths) ? "0" : "", low);
         PushFontScale(self->font, self->scale, self->scale);
@@ -1064,6 +1400,7 @@ void StepTimer(TimerElement* self, f32 dt)
         Font* font = self->font;
         SetScreenElementSize(self, width, (f32)font->height * font->sy);
         PopFontScale(self->font);
+#endif
     }
 }
 
@@ -1228,6 +1565,9 @@ void DrawGauge(GaugeBar* self)
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
+#ifdef VERSION_EU
+    SetTextLayoutVerticalPlacement(&layout, 0);
+#endif
     {
         // The fill's color starts as the dark bar's
         Rgba4 fillColor;
@@ -1258,8 +1598,13 @@ void DrawGauge(GaugeBar* self)
     layout.y = self->y + self->letterY + dy;
     layout.w = 0.0f;
     layout.h = 0.0f;
+#ifdef VERSION_EU
+    layout.verticalAlign = TEXT_ALIGN_CENTER;
+    layout.verticalPlacement = TEXT_ALIGN_CENTER;
+#else
     layout.horizontalAlign = TEXT_ALIGN_CENTER;
     layout.verticalAlign = TEXT_ALIGN_CENTER;
+#endif
     char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
     DrawFontString(self->font, letter, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
@@ -1282,6 +1627,7 @@ void InitFramedElement(ButtonHintElement* self)
     }
 }
 
+#ifndef VERSION_EU
 // Copies the text (or clears it for none or an empty one) and sizes the element to the text
 // measured at the element's scale; an empty text has height 0.
 void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
@@ -1298,9 +1644,67 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
     SetScreenElementSize(self, width, (self->text[0] != 0) ? height : 0.0f);
     PopFontScale(self->font);
 }
+#endif
 
 // Draws the element's frame and text, both faded by multiplying their alpha by the element's
 // blend (the frame style's color is restored afterwards).
+#ifdef VERSION_EU
+// PAL: the 16-bit text through PAL's reader; the layout is linked to the element's line record
+// and has a fourth word (SetTextLayoutVerticalPlacement).
+
+// PAL's layout (LayoutBuilder) with its line record and PAL's setter of its vertical alignment.
+struct PalFadedFrameLayout : LayoutBuilder {
+    void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+};
+// Draws a frame style's box behind a layout through its font (US StyleDrawerBuilder).
+struct PalFrameStyleDrawer {
+    static void Draw(FrameStyle* frame, PalFadedFrameLayout* layout, PacketWriter* writer)
+    {
+        Font* frameFont = frame->font;
+        if (frameFont != 0) {
+            frameFont->DrawFrame(frame, (TextBoxLayout*)layout, writer);
+        }
+    }
+};
+
+void DrawElementWithFadedFrame(ButtonHintElement* self)
+{
+    S32P fadedColor;
+    PalFadedFrameLayout layout;
+    if (self->wideText[0] != 0) {
+        PalTextLines* lines = &self->lines;
+        fadedColor = self->colorWord;
+        ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 held = fadedColor.v;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        {
+            S32P colorWord;
+            colorWord.v = held;
+            layout.Color(&colorWord.v);
+        }
+        layout.Link(lines);
+        layout.SetVerticalAlign(0);
+        layout.SetVerticalPlacement(0);
+        FrameStyle* frame = self->frame;
+        f32 scale;
+        if (frame != 0) {
+            S32P saved = *(S32P*)&frame->color;
+            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            PalFrameStyleDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            *(S32P*)&self->frame->color = saved;
+        }
+        scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(self->wideText, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
     S32P fadedColor;
@@ -1333,6 +1737,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         PopFontScale(self->font);
     }
 }
+#endif
 
 FrameStyle g_pointerCaptionStyle = {0};
 
@@ -1352,6 +1757,29 @@ void InitPointerTextCaption(PointerTextCaption* self)
 // Sets the caption's text, keeping only its pointer (setText slot): at once while hidden; while
 // on screen (modes 1 to 3) a different text waits and the caption slides out first, the text
 // being applied when it is hidden (SetElementModeApplyingPendingText).
+#ifdef VERSION_EU
+// PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings).
+void SetElementTextAfterSlideOut(PointerTextCaption* self, u16* text)
+{
+    switch (self->mode) {
+    case SCREEN_ELEMENT_MODE_HIDDEN:
+        SetScreenElementWideText(self, text);
+        return;
+    case SCREEN_ELEMENT_MODE_SLIDING_IN:
+    case SCREEN_ELEMENT_MODE_SHOWN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        break;
+    default:
+        return;
+    }
+    if (CompareWideStrings(self->wideText, text) == 0) {
+        return;
+    }
+    self->pendingText = text;
+    self->pending = 1;
+    self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
+}
+#else
 void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text)
 {
     switch (self->mode) {
@@ -1371,6 +1799,7 @@ void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text)
         self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
     }
 }
+#endif
 
 // Sets the caption's mode (setMode slot): when it becomes hidden with a text waiting, it takes
 // the text and slides in again instead.
@@ -1378,7 +1807,11 @@ void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 mode)
 {
     if (self->pending != 0 && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         self->pending = 0;
+#ifdef VERSION_EU
+        SetScreenElementWideText(self, self->pendingText);
+#else
         SetScreenElementText(self, self->pendingText);
+#endif
         mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
     }
     SetScreenElementMode(self, mode);
@@ -1432,7 +1865,11 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     default:
         return;
     }
+#ifdef VERSION_EU
+    length = GetWideStringLength(self->wideText);
+#else
     length = GetStringLength(self->text);
+#endif
     if (length == 0) {
         return;
     }
@@ -1450,6 +1887,9 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         layout.Color(gray);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
+#ifdef VERSION_EU
+        SetTextLayoutVerticalPlacement(&layout, 0);
+#endif
         Font* frameFont = self->frame->font;
         if (frameFont != 0) {
             frameFont->DrawFrame(self->frame, &layout, &g_gsPacketWriter);
@@ -1458,7 +1898,11 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     // Each character slides in a step after the one before it
     self->font->Begin(0, &g_gsPacketWriter);
     for (i = 0; i < length; i++) {
+#ifdef VERSION_EU
+        s32 ch = self->wideText[i];
+#else
         s32 ch = self->text[i];
+#endif
         f32 advance;
         progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
@@ -1489,6 +1933,33 @@ void InitCopiedTextCaption(CopiedTextCaption* self)
 // Sets the caption's text, copying it (setText slot): at once while hidden; while on screen
 // (modes 1 to 3) a different text, or any text once one already waits, is copied aside and the
 // caption slides out first, the text being applied when it is hidden.
+#ifdef VERSION_EU
+// PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings, CopyWideString).
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text)
+{
+    switch (self->mode) {
+    case SCREEN_ELEMENT_MODE_HIDDEN:
+        SetScreenElementWideText(self, text);
+        return;
+    case SCREEN_ELEMENT_MODE_SLIDING_IN:
+    case SCREEN_ELEMENT_MODE_SHOWN:
+    case SCREEN_ELEMENT_MODE_SLIDING_OUT:
+        break;
+    default:
+        return;
+    }
+    if (self->pending == 0 && CompareWideStrings(self->wideText, text) == 0) {
+        return;
+    }
+    self->pending = 1;
+    if (text != 0) {
+        CopyWideString(self->pendingText, text);
+    } else {
+        self->pendingText[0] = 0;
+    }
+    self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
+}
+#else
 void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text)
 {
     switch (self->mode) {
@@ -1513,6 +1984,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text
     }
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }
+#endif
 
 // The goals' glyphs in font 3 (key, vault) and font 1 (sprint), the first of each pair for a goal
 // done, the second for one still to do; a sprint's best time follows its glyph, in the pale gold
@@ -1559,6 +2031,18 @@ void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas)
 
 // Sets the text to a level's name and goal glyphs from its id (the episode in the bits above 8,
 // the level in the low byte), or "<unknown>" for -1.
+#ifdef VERSION_EU
+// PAL: the name and glyphs are built as a 16-bit text (SetElementWideTextFromEntry), and
+// "<unknown>" is set through SetScreenElementByteText.
+void SetElementTextFromPackedEntry(ScreenElement* self, s32 packed)
+{
+    if (packed != -1) {
+        SetElementWideTextFromEntry(self, packed >> 8, (u8)packed);
+        return;
+    }
+    SetScreenElementByteText(self, "<unknown>");
+}
+#else
 void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId)
 {
     if (levelId != -1) {
@@ -1567,6 +2051,7 @@ void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId)
         self->vt->setText(self, "<unknown>");
     }
 }
+#endif
 
 #ifndef VERSION_EU
 // US only: PAL builds a 16-bit text instead (SetElementWideTextFromEntry, matching/docs/VERSIONS.md).
@@ -1589,8 +2074,40 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 }
 #endif
 
+#ifdef VERSION_EU
+// Only in PAL (US SetElementTextFromEntry): looks up a level's record and name by its episode and
+// level, builds the 16-bit name followed by a space and the glyphs of its goals, if any, and
+// passes it to the element's setText (slot 8).
+// The two buffers the text is built in.
+struct LevelEntryText {
+    u16 name[0x80];             // 0x00: the level's name, then the glyphs
+    char glyphs[0x40];          // 0x100: the goals' glyphs (FormatFlagGlyphs)
+};
+
+void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
+{
+    LevelEntryText buffers;
+    s32 levelId = (episode << 8) | level;
+    LevelRecord* record = &g_saveData->episodes[episode].levels[level];
+    u32 levelHas = GetLevelFlags(levelId);
+    CopyWideString(buffers.name, (const u16*)GetLevelName(levelId));
+    char* glyphs = buffers.glyphs;
+    FormatFlagGlyphs(glyphs, record, levelHas);
+    if (GetStringLength(glyphs) != 0) {
+        AppendStringToWide(buffers.name, (const u8*)" ");
+        AppendStringToWide(buffers.name, (const u8*)glyphs);
+    }
+    self->vt->setText(self, (const char*)buffers.name);
+}
+#endif
+
 // The names the level picker shows, by level (the first, empty, for none).
+#ifdef VERSION_EU
+// PAL: the entries are string ids (and -1 for the first), where US has pointers to the strings.
+const char* g_episodeTitles[6] = { (const char*)-1, (const char*)0xB1, (const char*)0xB3, (const char*)0xB5, (const char*)0xB7, (const char*)0xB9 };
+#else
 const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
+#endif
 
 #ifndef VERSION_EU
 // US only: PAL builds a 16-bit text instead (SetEpisodeSummaryWideText, matching/docs/VERSIONS.md).
@@ -1615,6 +2132,35 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 }
 #endif
 
+#ifdef VERSION_EU
+// Only in PAL: formats up to three counts of the episode's record (its keys, vaults and sprints, by
+// CountEpisodeLevelFlags) into an 8-bit buffer with US SetEpisodeSummaryText's three formats,
+// appends it to the episode's name from the text table widened to 16 bits, and hands that to the
+// element's setText (slot 8).
+void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
+{
+    char counts[0x80];
+    u16 text[0x80];
+    s32 keys, vaults, sprints;
+    CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
+    EpisodeRecord* record = &g_saveData->episodes[episode];
+    char* end = counts;
+    counts[0] = 0;
+    if (keys != 0) {
+        end += FormatToString(end, " &1%d^10~b2a83d/%d~.^.&.&3k&.", record->keysFound, keys);
+    }
+    if (vaults != 0) {
+        end += FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", keys != 0 ? " " : "", record->vaultsOpened, vaults);
+    }
+    if (sprints != 0) {
+        FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys != 0 || vaults != 0) ? " " : "", record->sprintsBeaten, sprints);
+    }
+    CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_episodeTitles[episode]));
+    AppendStringToWide(text, (const u8*)counts);
+    self->vt->setText(self, (const char*)text);
+}
+#endif
+
 // Sets the element's mode. Hiding it with a copied text waiting (the slide-out of
 // SetElementTextCopiedAfterSlideOut has ended) applies that text and slides it in again instead;
 // hiding it for good ends the announcement.
@@ -1622,7 +2168,11 @@ void SetElementModeApplyingCopiedText(CopiedTextCaption* self, s32 mode)
 {
     if (self->pending != 0 && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         self->pending = 0;
+#ifdef VERSION_EU
+        SetScreenElementWideText(self, self->pendingText);
+#else
         SetScreenElementText(self, self->pendingText);
+#endif
         mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
     }
     if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -1650,8 +2200,12 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
     }
 }
 
-// The letterbox's bar at the bottom of the screen at full blend.
+// The letterbox's bar at the bottom of the screen at full blend (PAL's on its 468.6-unit screen).
+#ifdef VERSION_EU
+#define LETTERBOX_HEIGHT 54.305084f
+#else
 #define LETTERBOX_HEIGHT 66.40001f
+#endif
 // The depth the screen's sprites and lines are drawn at, in front of everything.
 #define GS_DEPTH_NEAREST 0x0FFFFFF0
 
@@ -1663,6 +2217,83 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // Draws a message element: its text, faded by the element's blend, with a translucent black bar
 // behind it at the bottom of the screen when it is not an announcement; hidden while the Binocucom's
 // view is on screen.
+#ifdef VERSION_EU
+// PAL: the 16-bit text through PAL's reader, and the layout's fourth word cleared; the letterbox's
+// blend is read through its label (g_letterboxBlend).
+
+// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalMessageLayout : LayoutBuilder {
+    void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
+};
+extern f32 g_letterboxBlend;
+
+void DrawMessageElement(CopiedTextCaption* self)
+{
+    S32P textColor;
+    PalMessageLayout layout;
+    S32P color;
+    f32 fade;
+    f32 dropY;
+    f32 textScale;
+    if (self->wideText[0] == 0) {
+        return;
+    }
+    // Hidden under the Binocucom's view
+    BinocucomScreen* binocucom = &g_binocucomScreen;
+    if (binocucom->mode != 0) {
+        if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
+            return;
+        }
+    }
+    // An announcement drops with the letterbox's bar; a message fades with its blend
+    if (self->announce != 0) {
+        fade = 1.0f;
+        dropY = (fade - g_letterboxBlend) * LETTERBOX_HEIGHT;
+    } else {
+        fade = self->blend;
+        dropY = 0.0f;
+    }
+    // the element's color with its alpha scaled by the fade
+    textColor = self->colorWord;
+    ColorAlpha(&textColor) = (u8)((f32)ColorAlpha(&textColor) * fade);
+    f32 width = self->w;
+    f32 height = self->h;
+    s32 colorBits = textColor.v;
+    layout.Pos(self->shownX, self->shownY + dropY);
+    layout.Size(width, height);
+    color.v = colorBits;
+    layout.Color(&color.v);
+    layout.SetHorizontalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    layout.SetVerticalPlacement(0);
+    // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
+    // over a map page of the warp menu)
+    if (self->announce == 0) {
+        PacketWriter* gs = &g_gsPacketWriter;
+        f32 barFade = fade;
+        WarpPageList* mapScreens = &g_mapScreenList;
+        if (mapScreens->open != 0 && mapScreens->current != 0 && mapScreens->current->mode == 2) {
+            barFade = 1.0f;
+        }
+        ((u8*)&color)[0] = 0;
+        ((u8*)&color)[1] = 0;
+        ((u8*)&color)[2] = 0;
+        ColorAlpha(&color) = (u8)(barFade * 64.0f);
+        f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
+        BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+        AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
+        AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+        AddGifRgbaEntry(gs, color.v);
+        AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), 0xFFFFFF0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0xFFFFFF0, 0);
+    }
+    textScale = self->scale;
+    PushFontScale(self->font, textScale, textScale);
+    PalTextReader reader(self->wideText, self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    PopFontScale(self->font);
+}
+#else
 void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
@@ -1727,6 +2358,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
+#endif
 
 // The font of the replay prompt's pulsing glyph and of the cycling glyphs [inference: the button
 // and icon glyphs].
@@ -1738,7 +2370,11 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(FONT_ID_COUNTER)->Clone(1.0f, 1.0f);
+#ifdef VERSION_EU
+    SetScreenElementByteText(self, "B");
+#else
     self->vt->setText(self, "B");
+#endif
     self->flag = 0;
 }
 
@@ -1777,6 +2413,9 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     layout.Color(&color.w[0]);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
+#ifdef VERSION_EU
+    SetTextLayoutVerticalPlacement(&layout, 0);
+#endif
     DrawFontString(font, "L", &layout, 0, &g_gsPacketWriter);
     PopFontScale(font);
 }
@@ -1811,7 +2450,11 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
                         CopiedTextCaption* caption = &g_copiedTextCaption;
                         caption->pending = 0;
                         caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
+#ifdef VERSION_EU
+                        SetElementWideTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+#else
                         SetElementTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+#endif
                         caption->announce = 1;
                         SetScreenElementHoldTime(caption, 0.0f);
                         caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
@@ -1881,7 +2524,12 @@ void InitTitleElement(TitleElement* self)
     if (self->icon != 0) {
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
+#ifdef VERSION_EU
+        const char* text = GetTextTableEntry(0xB);     // the game's title
+        self->vt->setText(self, text);
+#else
         self->vt->setText(self, "Sly Cooper\nand the Thievius Raccoonus");
+#endif
     }
 }
 
@@ -1917,8 +2565,15 @@ void DrawTitleElement(TitleElement* self)
 
 f32 g_promptFontScaleX = 0.7f;
 f32 g_promptFontScaleY[2] = { 0.6f, 0.0f };
+#ifdef VERSION_EU
+// PAL: the three entries are string ids (0, 1, 3), where US has pointers to the strings.
+const char* g_promptTexts[3] = { (const char*)0x0, (const char*)0x1, (const char*)0x3 };
+// PAL: a string id (0), where US has a pointer to a string.
+const char* g_noControllerText = (const char*)0x0;
+#else
 const char* g_promptTexts[3] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
 const char* g_noControllerText = "No Controller";
+#endif
 FrameStyle g_promptStyle = {0};
 
 // The pad record's connection mode once a controller is connected and ready [inference].
@@ -1944,11 +2599,15 @@ void InitPromptElement(PromptElement* self)
         offersResume = 1;
     }
     self->offersResume = offersResume;
+#ifdef VERSION_EU
+    RebuildPromptWideText(self);
+#else
     RebuildPromptText(self);
+#endif
 }
 
 #ifndef VERSION_EU
-// US only: PAL builds a 16-bit text instead (func_eu_001AED58, matching/docs/VERSIONS.md).
+// US only: PAL builds a 16-bit text instead (RebuildPromptWideText, matching/docs/VERSIONS.md).
 // Rebuilds the prompt's text: in gray, "Press START" for a new game or to resume it over "Press
 // SELECT button for Menu" when a controller is connected, otherwise "No Controller" in red; then
 // sizes the element to the text.
@@ -1996,6 +2655,39 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
 }
 #endif
 
+#ifdef VERSION_EU
+// Only in PAL (US RebuildPromptText): builds the prompt's 16-bit text on the stack from PAL's text
+// table (a line, a separator, an optional third), sets the color at +0x518 (gray with a
+// controller, red without) and passes the text to the element's setText (slot 8).
+void RebuildPromptWideText(PromptElement* self)
+{
+    u16 text[256];
+    Rgba4 c;
+    if (self->controllerConnected != 0) {
+        c.r = 0x6F;
+        c.g = 0x6F;
+        c.b = 0x6F;
+        c.a = 0xFF;
+        *(Rgba4*)&self->rgba = c;
+        CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
+        AppendStringToWide(text, (const u8*)"\n");
+        AppendWideString(text, (u16*)GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
+        if (g_languageCount >= 2) {
+            AppendStringToWide(text, (const u8*)"\n");
+            AppendWideString(text, (u16*)GetTextTableEntry(5));
+        }
+    } else {
+        c.r = 0x6F;
+        c.g = 0x1F;
+        c.b = 0x1F;
+        c.a = 0xFF;
+        *(Rgba4*)&self->rgba = c;
+        CopyWideString(text, (const u16*)GetTextTableEntry(4));     // "No Controller" [inference]
+    }
+    self->vt->setText(self, (const char*)text);
+}
+#endif
+
 // Per-frame update of the prompt: on the title screen it rebuilds its text when a controller has
 // been connected or disconnected or the resume offer has changed, then updates the slide.
 void UpdatePromptElement(PromptElement* self)
@@ -2009,7 +2701,11 @@ void UpdatePromptElement(PromptElement* self)
         if ((controllerConnected == 0) != (self->controllerConnected == 0) || (offersResume == 0) != (self->offersResume == 0)) {
             self->controllerConnected = controllerConnected;
             self->offersResume = offersResume;
+#ifdef VERSION_EU
+            RebuildPromptWideText(self);
+#else
             RebuildPromptText(self);
+#endif
         }
     }
     UpdateScreenElementSlide(self);
@@ -2022,6 +2718,9 @@ void DrawPromptElement(PromptElement* self)
     LayoutBuilder layout;
     S32P pulsingColor;
     S32P color;
+#ifdef VERSION_EU
+    PalTextLines* lines = &self->lines;
+#endif
 
     f32 pulse = Sine(g_elapsedTime * 3.0f);
     pulsingColor = self->colorWord;
@@ -2035,14 +2734,26 @@ void DrawPromptElement(PromptElement* self)
     layout.Size(width, height);
     color.v = colorBits;
     layout.Color(&color.v);
+#ifdef VERSION_EU
+    // PAL's layout: the line record, then the horizontal alignment (right), then the vertical
+    layout.SetHorizontalAlign((s32)lines);
+    layout.SetVerticalAlign(TEXT_ALIGN_END);
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
+#else
     layout.SetHorizontalAlign(TEXT_ALIGN_END);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
+#endif
     if (self->frame != 0) {
         StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
+#ifdef VERSION_EU
+    PalTextReader reader(&self->wideText[0], self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+#else
     TextReader reader(&self->text[0], self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+#endif
     PopFontScale(self->font);
 }
 
@@ -2082,6 +2793,23 @@ f32 g_letterGlyphScale = 1.3f;
 
 // Sets up one of the Mz. Ruby game's two glyphs: the counters' font, its glyph as text, and its
 // size at the glyph's full scale.
+#ifdef VERSION_EU
+// PAL: the glyph is set as a 16-bit text through the element's setText, which sizes it.
+void InitLetterGlyphElement(BeatGlyphElement* self)
+{
+    u16 glyph[2];
+    SetupScreenElementText(self);
+    self->font = GetFontById(FONT_ID_COUNTER);
+    if ((u8*)self == (u8*)&g_mzRubyResponseGlyphElement) {
+        glyph[1] = 0;
+        glyph[0] = MZ_RUBY_RESPONSE_GLYPH;
+    } else if ((u8*)self == (u8*)&g_mzRubyCallGlyphElement) {
+        glyph[1] = 0;
+        glyph[0] = MZ_RUBY_CALL_GLYPH;
+    }
+    self->vt->setText(self, (const char*)glyph);
+}
+#else
 void InitLetterGlyphElement(BeatGlyphElement* self)
 {
     SetupScreenElementText(self);
@@ -2097,10 +2825,55 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
     self->h = (f32)font->height * font->sy;
     PopFontScale(self->font);
 }
+#endif
 
 // Draws a Mz. Ruby glyph popping up: since it appeared its size follows a parabola from 0 up to
 // g_letterGlyphScale (1.3), then down to 1 g_letterPopDuration later, where it stays; times the
 // element's scale. Nothing is drawn at size 0.
+#ifdef VERSION_EU
+// PAL: the 16-bit text through PAL's reader, with the layout's fourth word set. PAL never sets the
+// size it hands to the layout: its two floats are read before they are written (they sit in $f20
+// and $f21).
+
+// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalLetterGlyphLayout : LayoutBuilder {
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+};
+
+void DrawLetterGlyphElement(ScreenElement* self)
+{
+    PopCurve curve;
+    s32 color;
+    f32 width;      // never set: PAL passes whatever $f20 and $f21 hold
+    f32 height;
+    f32 size = 1.0f;
+    curve.start = g_letterGlyphScale;
+    curve.none = 0;
+    curve.k = (1.0f - g_letterGlyphScale) / (g_letterPopDuration * g_letterPopDuration);
+    f32 peakTime = Fpu::Sqrt(g_letterGlyphScale / curve.k);
+    f32 age = g_elapsedTime - self->since;
+    if (!(peakTime + g_letterPopDuration < age)) {
+        f32 sincePeak = age - peakTime;
+        size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
+    }
+    size *= self->scale;
+    if (!(size <= 0.0f)) {
+        PushFontScale(self->font, size, size);
+        PalTextReader reader(self->wideText, self->font, 0);
+        PalLetterGlyphLayout layout;
+        s32 colorBits = self->color;
+        layout.Pos(self->x, self->y);
+        layout.Size(width, height);
+        color = colorBits;
+        layout.Color((s32*)&color);
+        layout.SetHorizontalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalPlacement(TEXT_ALIGN_START);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawLetterGlyphElement(ScreenElement* self)
 {
     PopCurve curve;
@@ -2135,11 +2908,36 @@ void DrawLetterGlyphElement(ScreenElement* self)
         PopFontScale(self->font);
     }
 }
+#endif
 
 f32 g_cyclingGlyphElementScale = 0.7f;
 
 // Sets up the completion percent's element: the icons' font at 0.7, slides of 0.25 s with no hold,
 // and the current cycling glyph as its text, whose visible flag (its first byte) is then cleared.
+#ifdef VERSION_EU
+// PAL: the glyph is a 16-bit text of one character, and the visible flag cleared is its first
+// 16-bit character.
+void InitCyclingGlyphElement(CyclingGlyphElement* self)
+{
+    f32 slideTime = 0.25f;
+    u16 glyphText[2];
+    s32 glyph;
+
+    SetupScreenElementText(self);
+    SetScreenElementSlideInTime(self, slideTime);
+    SetScreenElementSlideOutTime(self, slideTime);
+    SetScreenElementHoldTime(self, 0.0f);
+    Font* font = GetFontById(FONT_ID_ICONS);
+    f32 scale = *(f32*)&g_cyclingGlyphElementScale;
+    self->font = font;
+    SetScreenElementScale(self, scale);
+    glyph = GetCyclingGlyph();
+    glyphText[1] = 0;
+    glyphText[0] = glyph;
+    self->vt->setText(self, (const char*)glyphText);
+    self->wideText[0] = 0;
+}
+#else
 void InitCyclingGlyphElement(CyclingGlyphElement* self)
 {
     f32 slideTime = 0.25f;
@@ -2156,6 +2954,7 @@ void InitCyclingGlyphElement(CyclingGlyphElement* self)
     self->vt->setText(self, glyphText);
     self->text[0] = 0;
 }
+#endif
 
 // Sets the element's mode; hiding it also clears its flag (shown with the letterbox).
 void SetElementModeClearingFlag(CyclingGlyphElement* self, s32 mode)
@@ -2214,14 +3013,22 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     layout.Color(color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
+#ifdef VERSION_EU
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
+#endif
     // the glyph, then the percent in font 1, pale gold, at 0.7
     format = "%c&1^07~b2a83d%d%%&.";
     textStart = text;
     glyph = GetCyclingGlyph();
     FormatToString(textStart, format, glyph, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
+#ifdef VERSION_EU
+    PalTextReader reader((u8*)textStart, self->font, 0);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+#else
     TextReader reader(textStart, self->font);
     DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+#endif
     PopFontScale(self->font);
 }
 
@@ -2242,10 +3049,11 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
     if (priority == 0xFFFF && initialize) {
         s32 i;
-        // the three arrays' element constructions, empty
-        for (i = 0x38; i != -1; i--) {
+        // the three arrays' element constructions, empty: by their lengths [inference] the two
+        // portrait arcs' points (57, PAL's 69) and the stacked captions' four items
+        for (i = sizeof(g_leftArcElement.pts) / sizeof(PortraitArcPoint) - 1; i != -1; i--) {
         }
-        for (i = 0x38; i != -1; i--) {
+        for (i = sizeof(g_rightArcElement.pts) / sizeof(PortraitArcPoint) - 1; i != -1; i--) {
         }
         for (i = 3; i != -1; i--) {
         }

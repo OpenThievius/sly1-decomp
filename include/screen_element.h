@@ -178,10 +178,7 @@ struct ScreenElement {
 #ifdef VERSION_EU
     // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
     // `color` is at 0x518 and every field after it 0x310 later than in US
-    union {
-        u16 wideText[0x200];                // PAL 0x008: its first character is the visible flag
-        char text[0x400];                   // PAL 0x008: the same bytes, as US's functions that PAL lacks (SetScreenElementText, RebuildPromptText) still name them in PAL's unit
-    };
+    u16 wideText[0x200];                    // PAL 0x008: its first character is the visible flag
     PalTextLines lines;                     // PAL 0x408: the text's line breaks
 #else
     char text[0x200];                       // 0x08: the text; its first byte is the element's visible flag
@@ -300,7 +297,7 @@ struct ButtonHintElement : ScreenElement {
 struct PointerTextCaption : ScreenElement {
     s32 pending;                // 0x260: a new text waits
 #ifdef VERSION_EU
-    u16* pendingText;           // PAL 0x574: a 16-bit text (PalPointerTextCaption, SetScreenElementWideText takes it)
+    u16* pendingText;           // PAL 0x574: a 16-bit text (SetScreenElementWideText takes it)
 #else
     const char* pendingText;    // 0x264
 #endif
