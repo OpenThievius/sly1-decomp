@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x4D (descriptor 0x640 bytes, parent 0x02), an object that registers itself in its
-// level's list at +0x1CC0 and keeps a list of its own at +0x624. Written for this project from
-// what retail's code does (matching/config/us/classes.tsv).
+// Class 0x4D (descriptor 0x640 bytes, parent 0x02), the particle system: the particles of one
+// effect spawner (EffectSpawner::particleOwner), kept in chunks of 0x2C (OwnedRecord, from the
+// world's pool at +0x1B40), moved each frame (MoveWorldListedObject) and drawn as camera-facing
+// sprites by the VU1 particle microprograms (WriteListedObjectParticlePacket). Its look (texture
+// frames, colors, the curves of size, opacity, frame and color weight over a particle's age, the
+// sprite kind) comes from the spawner's record (ApplyLookSourceToListedObject). The unused ones wait
+// on the world's list at +0x1CC0, the ones in use on the list at +0x1CB4. Written for this project
+// from what retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Its methods also use two of class 0x02's fields (include/placed_object.h):
@@ -32,33 +37,39 @@ struct OffsetList {
 };
 
 struct WorldListedObject : PlacedObject {
-    EffectSpawner* source;       // 0x2D0: the object a copy was taken from (CopyWorldListedObject)
+    EffectSpawner* spawner; // 0x2D0: the spawner it was copied from (CopyWorldListedObject); drawn at each of its feeders
     u8 pad2D4[0x2E0 - 0x2D4];
-    u8 curve2E0[0x10];      // 0x2E0: remapped from the source's +0x140 (ApplyLookSourceToListedObject)
-    u8 curve2F0[0x10];      // 0x2F0: remapped from the source's +0x110
+    u8 sizeCurve[0x10];     // 0x2E0: a particle's size over its age in seconds (the spawn record's +0x140, remapped)
+    u8 opacityCurve[0x10];  // 0x2F0: its opacity, likewise (+0x110)
     union {
-        Quad16 registerCurve; // 0x300: the curve the texture register is stepped by: zeroed, then the
-                              // source's (LookSourceTail::registerCurve) or a rate (ApplyLookSourceToListedObject)
+        Quad16 frameCurve;  // 0x300: the texture frame added to a particle's first frame over its age: zeroed, then
+                            // the record's (LookSourceTail::frameCurve) or a rate (ApplyLookSourceToListedObject)
         struct {
-            f32 registerStart;  // 0x300: its constant term
-            f32 registerRate;   // 0x304: its rate
+            f32 frameStart; // 0x300: its constant term
+            f32 frameRate;  // 0x304: its rate: frames a second
         };
     };
-    u8 curve310[0x10];      // 0x310: remapped from the source's +0x160
-    s32 mode;               // 0x320: 2 gives each owned record an extra record (AcquireOwnedRecord); 1 when the source is still
+    u8 colorWeightCurve[0x10]; // 0x310: the weight of a particle's color with pairedColors (+0x160, remapped)
+    s32 motionMode;         // 0x320: how its particles move (ParticleMotionMode): 2 gives each chunk an extra record
+                            // (AcquireOwnedRecord); 1 when the record's motion is still
     u8 pad324[0x330 - 0x324];
-    u8 spin[0x50];          // 0x330: zeroed, then filled from the source by FillLookDirectionBlock unless mode is set
-    AnimRecord* flagRecord; // 0x380: its anim record (AssignAnimRecord); UpdateWorldListedObject and UpdateMatchingListedObjects test its mask
-    s32 regCount;           // 0x384: a power of two up to 16 (RebuildAnimRecordEntries)
+    u8 velocityStep[0x50];  // 0x330: the VelocityStep its moving particles take each step: zeroed, then filled from
+                            // the record (FillVelocityStep) for PARTICLE_MOTION_MOVING
+    AnimRecord* textureRecord; // 0x380: the record of its particles' textures and blend (AssignAnimRecord);
+                            // UpdateWorldListedObject and UpdateMatchingListedObjects test its area mask
+    s32 frameCount;         // 0x384: the texture frames, a power of two up to 16 (RebuildAnimRecordEntries)
     u8 pad388[0x390 - 0x388];
-    TextureRegWrite regs[32]; // 0x390: one for each texture entry, the first ones doubled to fill regCount
-    s32 colorCount;         // 0x590: the colors in color: the source's (ApplyLookSourceToListedObject), or 1 taken from the record (AssignAnimRecord)
-    u8 color[32][4];        // 0x594: halved bytes: the source's colors last first, or the record's bytes 4..7
-    s32 pairedColors;       // 0x614: copied from the source's +0x184 (ApplyLookSourceToListedObject)
-    s32 particleMode;       // 0x618: from the source's +0x190
-    f32 f61C;               // 0x61C: from the source's +0x194
-    s32 particleCount;      // 0x620: cleared by ResetFirstListedObject
-    OffsetList members;     // 0x624
+    TextureRegWrite frames[32]; // 0x390: one TEX0 write for each texture entry, the first ones doubled to fill frameCount
+    s32 colorCount;         // 0x590: the colors in colors: the record's (ApplyLookSourceToListedObject), or 1 taken from
+                            // the texture record (AssignAnimRecord)
+    u8 colors[32][4];       // 0x594: halved bytes (the GS's 0x80 is full): the record's colors last first, or the
+                            // texture record's bytes 4..7
+    s32 pairedColors;       // 0x614: the colors go in pairs: each particle takes an even index and is drawn with
+                            // the next color, scaled by colorWeightCurve (the microprograms' flag bit 0)
+    s32 spriteKind;         // 0x618: the microprogram its particles are drawn with (ParticleSpriteKind)
+    f32 stretchScale;       // 0x61C: a stretched particle spans its velocity times this times the frame step
+    s32 particleCount;      // 0x620: the live particles of all its chunks; cleared by ResetFirstListedObject
+    OffsetList chunks;      // 0x624: its particle chunks (OwnedRecord), linked at OwnedRecord::next
     WorldListedObject* next; // 0x630: in World::registeredListedObjects (UpdateMatchingListedObjects)
     u8 pad634[0x640 - 0x634];
 };

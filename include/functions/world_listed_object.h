@@ -28,7 +28,7 @@ void RebuildAnimRecordEntries(WorldListedObject* self);
 void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src);
 void UpdateWorldListedObject(WorldListedObject* self, f32 dt);
 void CopyWorldListedObject(WorldListedObject* self, BaseObject* src);
-s32 FilterParticleVerticesVu0(const f32* spinMatrix, u128 dtBits, Vec4* pos, Vec4* extra, Vec4* items, s32 count, s32 mode, void* lowBound, void* highBound);
+s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, Vec4* looks, s32 count, s32 mode, void* lowBound, void* highBound);
 void StepListedObjectParticles(WorldListedObject* self, f32 dt);
 void MoveWorldListedObject(WorldListedObject* self, f32 dt);
 void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, ScaledBlockSource* src);

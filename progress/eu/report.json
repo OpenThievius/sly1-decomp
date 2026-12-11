@@ -16981,7 +16981,7 @@
      "address": "5824",
      "metadata": {
       "virtual_address": "1401664",
-      "demangled_name": "RandomizeEffectSpawnerDelay"
+      "demangled_name": "RandomizeEffectSpawnerRate"
      }
     },
     {
@@ -17220,7 +17220,7 @@
      "address": "14880",
      "metadata": {
       "virtual_address": "1410720",
-      "demangled_name": "FillLookDirectionBlock"
+      "demangled_name": "FillVelocityStep"
      }
     },
     {
@@ -17230,7 +17230,7 @@
      "address": "15032",
      "metadata": {
       "virtual_address": "1410872",
-      "demangled_name": "TurnMatrixBySpin"
+      "demangled_name": "BuildVelocityStepMatrix"
      }
     },
     {

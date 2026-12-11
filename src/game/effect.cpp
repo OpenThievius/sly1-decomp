@@ -81,38 +81,6 @@
 // An entry of the effect kinds' tables of functions (src/game/class_descriptors.cpp).
 typedef void (*Fn_Table)();
 
-// The effect kinds, the numbers CreateEffect takes, named after their tables (GetEffectKindTable;
-// include/effect.h says what each does). There is no kind 1.
-enum EffectKind {
-    EFFECT_KIND_BASIC = 0,
-    EFFECT_KIND_FALLING = 2,
-    EFFECT_KIND_RISING = 3,
-    EFFECT_KIND_IMPACT = 4,             // the flash where a falling effect lands (EndEffectWithImpact)
-    EFFECT_KIND_GROWING = 5,
-    EFFECT_KIND_SHRINKING_FALL = 6,
-    EFFECT_KIND_DROPPING = 7,
-    EFFECT_KIND_STREAK = 8,
-    EFFECT_KIND_SCALED = 9,
-    EFFECT_KIND_TRAIL_SEGMENT = 10,     // one piece of a trail (SplitTrailSegment makes the next)
-    EFFECT_KIND_SPAWNING = 11,
-    EFFECT_KIND_FOLLOW_UP = 12,
-    EFFECT_KIND_WIDE_TRAIL_SEGMENT = 13,
-    EFFECT_KIND_SHORT_FALLING = 14,
-    EFFECT_KIND_EMITTER = 15,
-    EFFECT_KIND_CAMERA_SPACE = 16,
-    EFFECT_KIND_LONG_STREAK = 17,
-    EFFECT_KIND_PHASED = 18,
-    EFFECT_KIND_PROJECTILE = 19,
-    EFFECT_KIND_HIT_MARK = 20,
-    EFFECT_KIND_TUMBLING = 21,
-    EFFECT_KIND_AIMED = 22,
-    EFFECT_KIND_STREAKED = 23,
-    EFFECT_KIND_SPINNING = 24,          // the one kind with its own radius, bounce and friction
-    EFFECT_KIND_FACING = 25,
-    EFFECT_KIND_DELAYED = 26,
-    EFFECT_KIND_MESSAGE = 27,
-};
-
 // What a trail segment's far end follows (Effect::mode).
 enum TrailAnchor {
     TRAIL_ANCHOR_FIXED = 0,             // its own point prevPos, carried by the velocity
@@ -747,14 +715,14 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
 }
 
 // The four rows MoveEffect builds a turn in: first the spin's unit axis and its rotation matrix,
-// then the three rows TurnMatrixBySpin fills to carry the velocity through a step.
+// then the three rows BuildVelocityStepMatrix fills to carry the velocity through a step.
 struct EffectFrame {
     Vec4 r[4];
 };
 
 // Slot 3 (move) of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
 // over dt about its axis (when it is not negligible); then, when the effect moves or accelerates,
-// the velocity is carried through a step (drag and acceleration, TurnMatrixBySpin) and the position
+// the velocity is carried through a step (drag and acceleration, BuildVelocityStepMatrix) and the position
 // moved along it. prevPos keeps last frame's point for the sweeps.
 void MoveEffect(Effect* self, f32 dt)
 {
@@ -774,7 +742,7 @@ void MoveEffect(Effect* self, f32 dt)
     }
     self->prevPos = self->pos;
     if (IsVelocityNegligible(&self->velocity) == 0 || IsAccelerationNegligible(&self->acceleration) == 0) {
-        TurnMatrixBySpin((EffectSpinRecord*)&self->drag, dt, (f32*)&frame);
+        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, (f32*)&frame);
         u128 velocity = Vu0::Transform(frame, Vu0::Q(self->velocity), 1.0f);
         Vu0::Q(self->velocity) = velocity;
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), velocity, Vu0::Scalar(dt));
@@ -1501,7 +1469,7 @@ void RunEffectEndCallback(Effect* self)
 {
     if (self->life < g_gameTime - self->start) {
         RemoveEffect(self);
-        self->params->fn60(self->source);
+        self->params->onArrive(self->source);
     }
 }
 
@@ -2204,7 +2172,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 {
     // The highest value the record's size curve a + b t + c t^2 reaches for t in 0..1: at either
     // end, or at the vertex when the curve bends.
-    f32* sizeCurve = src->poly1C0;
+    f32* sizeCurve = src->effectSizeCurve;
     f32 speed = self->scaleCurve[0];
     f32 peak = sizeCurve[0];
     f32 a = peak;

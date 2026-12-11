@@ -133,7 +133,6 @@ include/target_follower.h:TargetFollower.f584	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f588	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
-include/world_listed_object.h:WorldListedObject.f61C	role not shown	copied from the source's +0x194 and uploaded as a VU1 word)
 src/sdk/command_channel.cpp:CommandChannel.f20	no reader	
 src/sdk/command_channel.cpp:CommandChannel.f24	no reader	
 src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
@@ -173,10 +172,7 @@ src/sdk/remote_call.cpp:ServiceRecord.f18	no reader
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	
 src/sdk/remote_call.cpp:ServiceRecord.fC	no reader	
 src/game/collider.cpp:ColliderMoveNote.q20	no reader	not written by SetColliderPosition; listeners read only the first two fields (MoveNotice)
-src/game/effect_spawner.cpp:BroadcastMessage.f34	no reader	no C function reads it
 src/game/effect_spawner.cpp:MemberTargetObject.f20	no reader	no C function reads it
-src/game/effect_spawner.cpp:ParticleChunk.f1080	no reader	no C function reads it
-src/game/effect_spawner.cpp:ParticleChunk.f108C	no reader	no C function reads it
 src/game/effect_spawner.cpp:SplashTail.f08	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
 src/game/effect_spawner.cpp:SplashTail.f0C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
 src/game/effect_spawner.cpp:SplashTail.f1C	role not shown	brace-initialized values of the splash burst's spawn record whose meaning the code does not show
@@ -188,4 +184,3 @@ src/game/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedO
 src/game/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/game/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
 src/game/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
-src/game/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)

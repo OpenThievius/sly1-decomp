@@ -54,7 +54,7 @@ func_001A0C50	InitShortFallingEffect	slot 0 of the kind-14 table D_00219DC0: Ini
 func_001A0C98	InitCameraSpaceEffect	slot 0 of the kind-16 table D_00219E00: InitEffect, its place in camera space at +0x120 (func_001441C0), a random velocity from its parameter block's ranges, the block's life and size curve
 func_001A0D60	MoveCameraSpaceEffect	slot 3 of the kind-16 table: steers the camera-space place at +0x120 to its parameter block's point in the life left (func_00130540) and converts it to the world place +0x80 (func_00144128)
 func_001A0DF0	DrawCameraSpaceEffect	slot 5 of the kind-16 table: converts the camera-space place to the world, turns the placement by the time and draws it with DrawEffectAt
-func_001A0F88	RunEffectEndCallback	slot 4 of the 0x219E00 effect table: once the effect's life has elapsed (life < now - start) it runs RemoveEffect and then calls params->fn60 with its stored owner (+0x134)
+func_001A0F88	RunEffectEndCallback	slot 4 of the 0x219E00 effect table: once the effect's life has elapsed (life < now - start) it runs RemoveEffect and then calls params->onArrive with its stored owner (+0x134)
 func_001A0FE8	InitEmitterEffect	slot 0 of the kind-15 table D_00219DE0: InitEffect, a life of 2.0 and the fade D_00275C50
 func_001A1030	MoveEmitterEffect	slot 3 of the kind-15 table: moves the place and velocity along fixed quadratic curves of its life fraction
 func_001A11C0	UpdateEmitterEffect	slot 4 of the kind-15 table: spins its placement by the rate at +0xA4 and, each time it faces the camera, creates a kind-16 effect at its offset from the object at +0x120, counting +0x124 down and removing itself at 0

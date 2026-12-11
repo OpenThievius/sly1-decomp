@@ -3711,7 +3711,7 @@
 #define SetEffectSpawnerEnabled                           func_00156000
 #define GetEffectSpawnerEnabled                           func_00156030
 #define GetEffectSpawnerHeld                              func_00156060
-#define RandomizeEffectSpawnerDelay                       func_00156088
+#define RandomizeEffectSpawnerRate                        func_00156088
 #define SetEffectSpawnerLimit                             func_00156108
 #define SetEffectSpawnerTriggered                         func_00156178
 #define SetSpawnRecordKind                                func_00156188
@@ -3734,8 +3734,8 @@
 #define SpawnBriefEffectAt                                func_00158108
 #define AddRangeEntry                                     func_00158198
 #define ResolveSpawnRecordTargets                         func_00158288
-#define FillLookDirectionBlock                            func_001583E8
-#define TurnMatrixBySpin                                  func_00158480
+#define FillVelocityStep                                  func_001583E8
+#define BuildVelocityStepMatrix                           func_00158480
 #define StartMemberObject                                 func_001585F8
 #define ComputeChainedWorldFrame                          func_00158630
 #define SendEmptyMessage                                  func_00158730

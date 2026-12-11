@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x50 (descriptor 0x350 bytes, parent 0x02), an object that owns a 0x200-byte record
-// (+0x2D0) shared with its copies and resolves the objects its ids name after loading. Written
-// for this project from what retail's code does (matching/config/us/classes.tsv).
+// Class 0x50 (descriptor 0x350 bytes, parent 0x02), the effect spawner: a placed object that
+// makes effects (include/effect.h) or particles (the particle system, class 0x4D) from a 0x200-byte
+// spawn record (+0x2D0) shared with its copies, at a rate it paces by its mode
+// (UpdateEffectSpawner), and resolves the objects its ids name after loading. Written for this
+// project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Class 0x4D's slot 23 also copies class 0x02's float at 0x80
@@ -25,12 +27,17 @@ struct ParticleRange {
 
 struct RecordMember;   // transform_object.h
 
-// The record the object points to (LoadEffectSpawner makes it, GetOwnSpawnRecord makes it the object's
-// own before a change, ResolveEffectSpawnerLinks fills it from the ids).
+// The spawn record the spawner points to (LoadEffectSpawner makes it, GetOwnSpawnRecord makes it
+// the spawner's own before a change, ResolveEffectSpawnerLinks fills it from the ids). Its parts,
+// in order: the shape the points are chosen on (0x10..0x84, SpawnShape in effect_spawner.cpp), the
+// placement and motion block (0xA0..0x120, EffectSpawnData), the particles' look (0x130..0x1AC,
+// the particle system's, ApplyLookSourceToListedObject) and the effects' parameters (0x1B0..0x200,
+// SpawnRecordEffects). Several views of it exist in effect_spawner.cpp, each naming the part its
+// reader uses (LookSource, SpawnRecordParts, SpawnRecordView, SpawnArraysRecord, ...).
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // 0x00: objects sharing it
     u8 pad04[0x10 - 0x04];
-    s32 kind;               // 0x10: 3, 4 seen
+    s32 kind;               // 0x10: the shape the points are chosen on (SpawnShapeKind: point, box, curve, segments, mesh)
     u8 pad14[0x20 - 0x14];
     union {
         struct {
@@ -44,38 +51,60 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)
         f32 box20[8];       // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
     };
-    u8 pad40[0x78 - 0x40];
+    u8 pad40[0x50 - 0x40];
+    s32 directionMode;      // 0x50: how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)
+    u8 pad54[0x60 - 0x54];
+    Vec4 direction;         // 0x60: the shape's direction (a point for DIR_AWAY_FROM_POINT)
+    ParticleRange jitter;   // 0x70: how far each point is pushed along its direction (ChooseSpawnPosition)
     SpawnFrame* frame;      // 0x78: a frame the record's points are placed in (GenerateSpawnSetupPair)
-    BaseObject* target;     // 0x7C
-    s32 secondVelocityMode; // 0x80: how the second end of a setup pair takes its velocity (1, 2 or 3)
-    u8 pad84[0x110 - 0x84];
-    Quad16 effectAlphaCurve; // 0x110: copied into the alpha curve of each effect it makes (SpawnRecordEffects)
+    BaseObject* target;     // 0x7C: the object whose frame the points are given in (the spawner itself unless an id names another)
+    s32 anchorMotionMode;   // 0x80: how much of the target's motion a spawn takes (AnchorMotionMode: ConvertSpawnToAnchorSpace, GenerateSpawnSetupPair)
+    u8 pad84[0xA0 - 0x84];
+    ParticleRange speed;    // 0xA0: the range of each spawn's speed (SpawnPlacement::speed)
+    u8 padA8[0x110 - 0xA8];
+    Quad16 effectAlphaCurve; // 0x110: the opacity over the fraction of life: each effect's alpha curve (SpawnRecordEffects), a particle's opacity (the particle system's first curve)
     s32 effectMode;         // 0x120: 1 when the record spawns individual effects
     u8 pad124[0x130 - 0x124];
     union {
         struct {
-            s32 motionMode;         // 0x130: what the listed object its particles go to takes as its mode (ApplyLookSourceToListedObject): 0 they move (their look direction is filled), 1 still, 2 each has a second end (GenerateSpawnSetupPair) and needs a render slot (EmitParticleChunk, SpawnEffectsFromRecord)
-            u8 pad134[0x178 - 0x134];
-            s32 randomSecondFrame;  // 0x178: set, each particle gets a random second frame
-            u8 pad17C[0x188 - 0x17C];
+            s32 motionMode;         // 0x130: how its particles move (the particle system's motionMode, ApplyLookSourceToListedObject):
+                                    // 0 by the velocity step, 1 still, 2 each along a curve to a second end
+                                    // (GenerateSpawnSetupPair), which needs an extra record (EmitParticleChunk)
+            s32 textureKey;         // 0x134: the key of the particles' texture record (AssignAnimRecord)
+            u8 pad138[0x140 - 0x138];
+            f32 sizeCurve[4];       // 0x140: a particle's size over the fraction of its life (LookSourceTail::sizeCurve)
+            f32 frameCurve[4];      // 0x150: its texture frame over its age (LookSourceTail::frameCurve)
+            f32 colorWeightCurve[4]; // 0x160: its color's weight with pairedColors (LookSourceTail::colorWeightCurve)
+            s32 framesOverLife;     // 0x170: nonzero, the texture frames run through once over the life
+            f32 frameCycleTime;     // 0x174: nonzero, the time the texture frames run through once in
+            s32 randomFirstFrame;   // 0x178: set, each particle starts at a random texture frame (EmitParticleChunk)
+            s32 colorCount;         // 0x17C
+            u8* colors;             // 0x180: four bytes each; each particle takes one at random
+            s32 pairedColors;       // 0x184: the colors go in pairs (WorldListedObject::pairedColors)
             s32 memberId;           // 0x188: the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
         };
         CappedWordList streamIds;    // 0x130: the ids the record reads from the stream
     };
     RecordMember* member;   // 0x18C: the member object the record belongs to (its rec at 0x90 is this record)
-    u8 pad190[0x198 - 0x190];
-    s32 skipCameraFacing;   // 0x198: clear, a particle's second frame turns toward the camera (EmitParticleChunk)
-    ParticleRange range19C; // 0x19C: the range of a particle's second frame
-    s32 randomTurn;         // 0x1A4: set, each particle gets a random turn
+    s32 spriteKind;         // 0x190: how its particles are drawn (ParticleSpriteKind: plain, stretched, spinning)
+    f32 stretchScale;       // 0x194: a stretched particle spans its velocity times this times the frame step
+    s32 fixedTurnDirection; // 0x198: clear, a spinning sprite moving up the screen turns the other way (EmitParticleChunk)
+    ParticleRange turnRateRange; // 0x19C: the range of a spinning sprite's turn rate, in radians a second
+    s32 randomAngle;        // 0x1A4: set, each spinning sprite starts at a random angle
     u8 pad1A8[0x1B0 - 0x1A8];
-    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (StartEffectSpawner); with
-                            // effectMode 1, a record member's point events are kind 0x14 for 4 and 0x24 for 2
+    s32 effectKind;         // 0x1B0: the EffectKind each spawn is made as, -1 for particles; set, starting the
+                            // spawner sets effectMode (StartEffectSpawner). A record member's spawn message at a
+                            // water surface also sets the scale for kind 4 and the collider for kind 2
                             // (BroadcastPointEvent, UpdatePlayerWaterContact)
-    u8 pad1B4[0x1C0 - 0x1B4];
-    f32 poly1C0[3];         // 0x1C0: a quadratic (AimEffectAtNearestObject)
-    u8 pad1CC[0x1D8 - 0x1CC];
-    BaseObject* found[3];   // 0x1D8: objects named by the ids
-    u8 pad1E4[0x1E8 - 0x1E4];
+    s32 trailKind;          // 0x1B4: the kind of effect trailing each effect (SetTrailSegmentAnchor), -1 for none
+    u8 pad1B8[0x1C0 - 0x1B8];
+    f32 effectSizeCurve[3]; // 0x1C0: each effect's size curve over the fraction of its life, k0 replaced by a scale drawn from effectScaleRange (SpawnRecordEffects, AimEffectAtNearestObject)
+    u8 pad1CC[0x1D0 - 0x1CC];
+    ParticleRange effectScaleRange; // 0x1D0: the range each effect's scale is drawn from (SpawnRecordEffects)
+    BaseObject* found[3];   // 0x1D8: the objects the spawner's ids name: the object each effect shows (Effect::object),
+                            // the object a projectile's hit mark shows (CopyEffectSourceIds) and the
+                            // collider each effect is tested against (Effect::target)
+    s32 ownerExclusive;     // 0x1E4: AcquireEffectOwner's exclusive: 1 takes an owner whose effects collide (CollideEffects)
     f32 boundsMargin;       // 0x1E8
     u8 pad1EC[0x1F0 - 0x1EC];
     union {
@@ -100,36 +129,40 @@ struct EffectSpawner : PlacedObject {
     s32 remaining;          // 0x2D8: -1 at setup
     union {
         struct {
-            f32 delayMin;   // 0x2DC: 10.0 at setup
-            f32 delayMax;   // 0x2E0: 10.0 at setup
+            f32 delayMin;    // 0x2DC: 10.0 at setup
+            f32 delayMax;    // 0x2E0: 10.0 at setup
         };
-        ParticleRange delay;      // 0x2DC: where the first delay is taken from
+        ParticleRange delay;  // 0x2DC: the range rate is drawn from: spawns a second, or a burst's count (SPAWNER_BURST)
     };
     s32 scaleByVolume;      // 0x2E4: set, the volume of the record's box scales the rate
     f32 chance;             // 0x2E8: the chance a burst is followed by a hold (StartEffectSpawner, UpdateEffectSpawner)
     ParticleRange holdTime; // 0x2EC: how long such a hold lasts
-    f32 targetCount;        // 0x2F4
+    f32 targetCount;        // 0x2F4: nonzero, the live particles or effects kept topped up to it (SPAWNER_KEEP_COUNT)
     union {
-        s64 key2F8;         // 0x2F8: the two ids, tested together against -1
-        s32 linkIds[2];     // 0x2F8, 0x2FC
+        s64 firstIds;       // 0x2F8: targetId and objectId, tested together against -1
+        struct {
+            s32 targetId;   // 0x2F8: the object the record's points are placed in (EffectSpawnerRecord::target); -1, the spawner itself
+            s32 objectId;   // 0x2FC: the object each effect shows (EffectSpawnerRecord::found[0])
+        };
     };
-    s32 id300;              // 0x300
-    s32 id304;              // 0x304
+    s32 colliderId;         // 0x300: the collider each effect is tested against (found[2], kept only when of class 0x03)
+    s32 hitMarkId;          // 0x304: the object a projectile effect's hit mark shows (found[1])
     s32 triggered;          // 0x308: set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner
-    s32 id30C;              // 0x30C
+    s32 linkSourceId;       // 0x30C: an object whose word at 0x34 becomes the record's linkCount and whose object at 0x18 its target
     s32 sharedId;           // 0x310: -1 at setup
     ObjectList feeders;     // 0x314: the spawners that feed this shared one (StartEffectSpawner), linked through feederLink
     EffectSpawner* feederLink[2]; // 0x320: this spawner's link in a shared spawner's feeder list: next, previous
-    f32 rate;               // 0x328: a random delay (StartEffectSpawner)
-    f32 rateInterval;       // 0x32C
-    f32 nextRateTime;       // 0x330
+    f32 rate;               // 0x328: spawns a second (SPAWNER_STEADY, SPAWNER_KEEP_COUNT), a burst's count (SPAWNER_BURST) or 60 times
+                            // the spawns a second (SPAWNER_BURST_RATE), drawn from delay (StartEffectSpawner, RandomizeEffectSpawnerRate)
+    f32 rateInterval;       // 0x32C: how often a steady spawner draws a new rate (1.0)
+    f32 nextRateTime;       // 0x330: when it next does (TIME_NEVER for a burst spawner)
     f32 rateScale;          // 0x334: the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 heldUntil;          // 0x340: the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup
-    BaseObject* effectOwner; // 0x344: objects it must let go of when told (slot 13)
-    BaseObject* particleOwner; // 0x348
-    s32 changed;            // 0x34C
+    BaseObject* effectOwner; // 0x344: the effect owner (class 0x1E) its effects go to, which it listens to; let go when it ends (slot 13)
+    BaseObject* particleOwner; // 0x348: the particle system (class 0x4D) its particles go to, likewise
+    s32 changed;            // 0x34C: set when its record or settings change; the next update hands the record's look to its owners and redraws the rate (RandomizeEffectSpawnerRate)
 };
 
 typedef char check_EffectSpawner[sizeof(EffectSpawner) == 0x350 ? 1 : -1];
