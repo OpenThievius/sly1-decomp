@@ -247,6 +247,7 @@ Vec4 g_clipVolumePlanes[6] = {
 };
 World* g_currentWorld = 0;
 u32 g_scriptStreamExtras = 0;
+// The level's image data and its header (ReadBufferedBlockHeader, ReadBufferedBlockBody).
 u8* g_bufferedBlockData = 0;
 #ifdef VERSION_EU
 // PAL only: the text table's entries (LoadTextTable sets it, GetTextTableEntry bounds by it).
@@ -1075,13 +1076,22 @@ void ResetWorldSubsystems(World* world)
     }
 }
 
-// Reads the header of a block from a buffered stream (two ints, a size and a key, in the stream's
-// mode) and allocates front memory of that size for the block, adjusting the bytes left to read.
+// Reads the level file's header, the first two words of its stream (RunPendingWorldLoad calls it
+// before LoadWorld): the size of the level's image data, which ends the file
+// (ReadBufferedBlockBody), and a key that is only compared. It allocates the image data's buffer at
+// once, the first front allocation after ResetFrontMemory, so the buffer lands at the same address
+// on every load. load says whether to read the image data this time. RunPendingWorldLoad passes
+// whether the level changes: when the same level loads again, the data of the last load is still
+// in that buffer, and the sector stream stops requesting the disc that many bytes early
+// (g_bufferedBlockStart, the packed bytes from the image data to the file's end that the last load
+// measured), taking them off the load progress too. Another kind of stream reads the data again
+// when the key differs from the last one's. The buffer is taken here, before the rest of the file,
+// because the image and palette records LoadScreenResources reads hold addresses inside it.
 void ReadBufferedBlockHeader(s32 load, BufferedStream* self)
 {
     s32 size;
     s32 key;
-    if (self->mode == 1) {
+    if (self->mode == BUFFERED_STREAM_MODE_SECTORS) {
         if (load == 0) {
             ReduceBufferedStreamBytesLeft(self, g_bufferedBlockStart);
             self->bytesToRead -= g_bufferedBlockStart;
@@ -1104,8 +1114,10 @@ void ReadBufferedBlockHeader(s32 load, BufferedStream* self)
     g_bufferedBlockLoad = load;
 }
 
-// When a block load is wanted, notes where the block starts, aligns to 16 bytes and reads the
-// block's bytes into its buffer.
+// The end of a world load (LoadWorld, after the objects): when ReadBufferedBlockHeader asked for
+// it, notes how many packed bytes of the file are left (g_bufferedBlockStart, for the next load of
+// the same level), skips to the next multiple of 16 and reads the level's image data, the pixels
+// and colors the image and palette records (LoadImageRecordsA, LoadImageRecordsB) point into.
 void ReadBufferedBlockBody(BufferedStream* self)
 {
     if (g_bufferedBlockLoad != 0) {
@@ -1726,14 +1738,19 @@ void FillPickupDropPool(World* self)
     }
 }
 
-// Loads a level's world from its stream and brings it to a running state. In order:
+// Loads a level's world from its stream and brings it to a running state (slot 10 of the world's
+// class; RunPendingWorldLoad calls it once ReadBufferedBlockHeader has read the file's first two
+// words). In order:
 //  1. resets the assist controller and the script value pools; reads the script stream extras
-//     byte and the world's sound bank id, skips a block;
-//  2. creates the camera (type 0x6D) and the pools of 10 (type 0x1E) and 0x28 (type 0x4D) helper
-//     records, taking each out of its parent's list (slot 3);
+//     byte and the world's sound bank id, then a count of extra blocks (SkipBufferedBlocks skips
+//     all but one of them, and only when the extras byte is set);
+//  2. creates the camera (CLASS_CAMERA) and the pools of 10 effect owners and 0x28 world-listed
+//     objects, taking each pooled one out of its parent's list (slot 3);
 //  3. reads the script entry table, the property records, the optional commentary record, the
-//     credits text, the optional level music, the screen resources and the placed objects (PAL
-//     also reads its text table after the skipped block and 14 key records after the level music);
+//     credits text, the optional level music, the screen resources (LoadScreenResources: the
+//     palette and image records first) and the tree of objects (ReadSlotObjects), then the image
+//     data that ends the file (ReadBufferedBlockBody); PAL also reads its text table after the
+//     extra blocks and 14 key records after the level music;
 //  4. loads the sound bank if the id is >= 0, silences the level music when the level has it off
 //     (musicOn; the end of RunPendingWorldLoad restores it), requests the level music and sends
 //     the resident images;
@@ -1743,8 +1760,9 @@ void FillPickupDropPool(World* self)
 //     0x0F of every object in the main list (rootObjects) that has one, runs the queued calls
 //     again, calls method 0x10 of every object of that list (walked under a ListFrame so the list
 //     may change), and runs the queued calls a third time;
-//  7. updates the level-entry assist, resumes the element stack, and when no map screen is
-//     current on a level other than 0 reserves 0x80000 bytes of zeroed front memory;
+//  7. updates the level-entry assist, resumes the element stack, and outside episode 0 (the splash
+//     screen, Paris and the hideout), when no map screen is current, moves the front cursor on by
+//     0x80000 zeroed bytes;
 //  8. places the camera, updates the world's contacts, starts the level music and the
 //     world's sound entries.
 void LoadWorld(World* self, BufferedStream* stream)
@@ -1835,7 +1853,9 @@ void LoadWorld(World* self, BufferedStream* stream)
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (g_mapScreenList.current == 0 && g_saveData->episodeIndex != 0) {
-        AllocateZeroedFrontMemory(0x80000);  // 512 KiB, zeroed, for the level's use [inference]
+        // 512 KiB, zeroed; the address is dropped and nothing finds the block again, so every
+        // later front allocation of the level lands above it
+        AllocateZeroedFrontMemory(0x80000);
     }
     UpdateCameraLocation(g_camera);
     UpdateWorldContacts(self, 0);

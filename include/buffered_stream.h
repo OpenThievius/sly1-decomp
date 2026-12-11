@@ -22,6 +22,20 @@
 
 #include "common.h"
 
+// What a stream reads from (BufferedStream::mode).
+enum BufferedStreamMode {
+    BUFFERED_STREAM_MODE_CLOSED = -1,
+    BUFFERED_STREAM_MODE_FILE = 0,      // a file opened through the IOP
+    BUFFERED_STREAM_MODE_SECTORS = 1,   // whole disc sectors into a ring of chunks
+    BUFFERED_STREAM_MODE_MEMORY = 2,    // a block already in memory
+};
+
+// BufferedStream::flags.
+enum BufferedStreamFlag {
+    BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC = 2,    // read the disc through the low-level reader
+    BUFFERED_STREAM_FLAG_PACKED = 4,            // the data is packed (UnpackBufferedStream)
+};
+
 struct BufferedStream {
     s32 flags;              // 0x00: BufferedStreamFlag bits (InitBufferedStream's last argument)
     s32 mode;               // 0x04: BufferedStreamMode; -1 while closed (InitBufferedStream, CloseBufferedStream)

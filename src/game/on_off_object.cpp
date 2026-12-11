@@ -1281,7 +1281,8 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             progressColor3.v = 0x3F3F;
             progressColor4.v = 0x3F;
             InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
-            InitBufferedStream(&stream, 0x340C00, g_packetBufferMemory, 6);
+            InitBufferedStream(&stream, 0x340C00, g_packetBufferMemory,
+                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
             stream.SetOwner(&progress);
             if (stream.owner != 0) BeginLoadProgress((LoadProgress*)stream.owner);
             if (OpenBufferedSectorStreamRange(&stream, &key) == 0) {
