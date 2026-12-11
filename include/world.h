@@ -41,7 +41,7 @@ struct UpdatedObject {
     u8 pad20[0x34 - 0x20];
     UpdatedObject* firstChild; // 0x34: the first child
     u8 pad38[0x228 - 0x38];
-    s32 tries;              // 0x228: how often IsObjectTreeAtRest failed it
+    s32 tries;              // 0x228: a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ClearRootTries)
     u8 pad22C[0x30C];
     u64 flags;              // 0x538: bit 63 asks for UpdateTouchingParts
 };
@@ -93,7 +93,7 @@ struct World : BaseObject {
     ObjectList bodies;      // 0x3C: the bodies, linked at Collider::bodyLink (offset 0x2D0)
     ObjectList rootObjects; // 0x48: the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // 0x54: the placed objects without a parent (RegisterPlacedObject)
-    UpdatedObjectList pendingStarts; // 0x60: the objects IsObjectTreeAtRest tries to start
+    UpdatedObjectList pendingStarts; // 0x60: the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame
     UpdatedObjectList updatedObjects; // 0x6C: the objects updated every frame
     ObjectList steppedRootObjects; // 0x78: the placed objects without a parent that are on the frame step clock (+0x294 set)
     ObjectList hashLists[0x200]; // 0x84: the 0x200 hash lists (link offset 0xC, InitWorldHashLists)

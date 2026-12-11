@@ -169,9 +169,10 @@ void StepMemoryChecksum(void)
 }
 
 // The world update's frame-time half (UpdateWorld, when the frame has time): the memory checksum
-// step, the controlled object's control slot (with the real pad when routing bit 2 gives it the
-// pad), the world's object lists, then the object trees, animation players and level ramps that
-// run on frame time, then the delayed messages, the sound emitters and the queued calls.
+// step, the controlled object's control slot (with the real pad when PAD_ROUTING_PLAYER gives it
+// the pad: Sly, or what he drives), the groups woken or frozen (UpdateWorldObjectLists), then the
+// awake roots' object trees, the animation players and the level ramps that run on frame time,
+// then the delayed messages, the sound emitters and the queued calls.
 void UpdateWorldDeltaLists(World* self, f32 dt)
 {
     StepMemoryChecksum();
@@ -277,12 +278,26 @@ void StepWorldValueTowardTarget(World* self, f32 dt)
     }
 }
 
-// Once a frame, from the main loop: the world's update. The step-clock lists run first; then, when
-// the frame has time, the frame-time lists, the parts' previous positions, the first contact pass
-// and collider groups, each object's update and the second contact pass, the at-rest count of the
-// pending object trees, each object's post-update, the delayed script calls, queued calls and
-// animators. Every frame, paused or not, the active follower hears of it, the ended animation
-// players are released, the camera updates and the world's value eases toward its target.
+// Once a frame, from the main loop through the world's class slot: the world's update. It reads
+// the game clock itself (dt, its argument, is not read). Two clocks drive it: the step-clock lists
+// take g_gameClock.step and so run while paused (the root objects on their own frame-step clock,
+// the listed objects' animation players, the step-clock level ramps); the work of step 2 below
+// takes g_gameClock.dt and is skipped while it is 0. In order:
+//   1. the step-clock lists (UpdateWorldStepLists);
+//   2. with game time: the frame-time lists (UpdateWorldDeltaLists: the checksum step, the
+//      controlled object's control slot with the routed pad, the groups woken or frozen by their
+//      distance to the camera, the awake object trees, animation players and level ramps, delayed
+//      messages, sound emitters, queued calls); the parts' previous positions; the first contact
+//      pass and collision solve; each updated object's update slot; the second contact pass and
+//      solve; the rest count of each awake root (World::pendingStarts); each updated object's
+//      post-update; the delayed script calls, queued calls and animators;
+//   3. every frame, paused or not: the active follower hears of it, the ended animation players
+//      are released, the camera updates and the world's value eases toward its target.
+// Objects sleep in two ways: a group away from the camera (no member in the camera's area within
+// its fade distance, unless one is forced on) is frozen and leaves the awake and updated lists
+// (UpdateGroupsNearCamera); an awake root at rest two frames in a row is no longer stepped, nor its
+// group solved if all of it rests, in the collision solve's first pass (ProcessColliderGroups),
+// until something moves it and clears its count (ClearRootTries).
 void UpdateWorld(World* self, f32 dt)
 {
     ListFrame walk;
@@ -302,7 +317,7 @@ void UpdateWorld(World* self, f32 dt)
         g_activeListFrames = walk.prev;
         UpdateWorldContacts(self, 1);
         ProcessColliderGroups(self, 6, g_gameClock.dt);
-        // Count up to two frames that each pending object tree spends at rest; motion resets it.
+        // Count up to two frames that each awake root spends at rest; motion resets it.
         BeginActorWalk::Of(&walk, &self->pendingStarts);
         for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
             if (obj->tries < 2) {

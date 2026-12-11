@@ -210,7 +210,7 @@ struct PlacedObject : BaseObject {
                             // a position by
     RampProfile* rotationRamp; // 0x220: &g_defaultRotationRamp until set; the ramp of the link record's angle
     LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
-    s32 tries;              // 0x228: as UpdatedObject::tries; UpdateTimedState tests it, ClearRootTries clears the root's
+    s32 tries;              // 0x228: as UpdatedObject::tries, the frames at rest of a root; UpdateTimedState tests it, ClearRootTries clears the root's
     union {
         u8 model[0x26C - 0x22C];   // 0x22C: the object's model block: ReadPlacedObjectModel reads it,
                                     // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
@@ -317,7 +317,7 @@ enum PlacedFlagBit {
                                           // QueuePlacedObjectModelParts' fixed part positions)
     PLACED_FLAG_ON_SET_BIT = 35,          // the onSet bit-field: Collider::colliderFlags bit 60, copied (UpdateAttachedSet)
     PLACED_FLAG_CAMERA_TRACKED_BIT = 36,  // in the camera's object list while attached (SetObjectCameraTracked)
-    PLACED_FLAG_IN_START_LISTS_BIT = 37,  // a root in the world's pendingStarts (and updatedObjects): its group is active
+    PLACED_FLAG_IN_START_LISTS_BIT = 37,  // a root in the world's pendingStarts (and updatedObjects): its group is active, awake
     PLACED_FLAG_FROZEN_BIT = 38,          // frozen, and so are its children (SetPlacedObjectFrozen)
     PLACED_FLAG_REGROUP_QUEUED_BIT = 39,  // in the world's regroup queue (QueueObjectForRegroup)
     PLACED_FLAG_GROUP_MODE_SHIFT = 40,    // two bits: a PlacedGroupMode
