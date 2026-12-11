@@ -89,20 +89,23 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" void WriteDisplayRegisters(void* self);
 
-// The file's .data (0x262480 to 0x2626D0): the word HandleVblankStart reads, the display's two
-// records (0x28 bytes each, read by ApplyFieldDisplayOffset, aligned to 16 after the 4-byte
-// g_displayFieldCountdown) and its two pairs of packets, the frame counter and modes. Then its
-// .bss (0x2BE460 to 0x2BE478), the statics the display code shares with HandleVblankStart and
-// HandleGsFinish.
+// The file's .data (0x262480 to 0x2626D0): the word HandleVblankStart reads, then the double buffer
+// SetUpDoubleBuffer fills (graph.c's GsDBuff, 0x230 bytes from g_displayRegisters, in retail's
+// labels): the two display register records (0x28 bytes each, read by ApplyFieldDisplayOffset,
+// aligned to 16 after the 4-byte g_displayFieldCountdown), then each drawing environment: its GIF
+// tag (what SendDrawEnvironment sends), its FRAME_1 write (the environment's start, which
+// SetFieldDrawOffset is given) and the rest from its ZBUF_1 write on; then the frame counter and
+// modes. Then its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with
+// HandleVblankStart and HandleGsFinish.
 s32 g_displayFieldReload = 0xF;
 s32 g_displayFieldCountdown = 0;
 DisplayRegs g_displayRegisters[2] __attribute__((aligned(16))) = { { 0 } };
-u8 g_drawEnvPacket0[16] = { 0 };
-u8 g_fieldOffsetPacket0[16] = { 0 };
-u8 g_drawEnvBlockEven[208] = { 0 };
-u8 g_drawEnvPacket1[16] = { 0 };
-u8 g_fieldOffsetPacket1[16] = { 0 };
-u8 g_drawEnvBlockOdd[208] = { 0 };
+u8 g_drawEnvTag0[16] = { 0 };
+u8 g_drawEnv0[16] = { 0 };
+u8 g_drawEnv0Zbuf[208] = { 0 };
+u8 g_drawEnvTag1[16] = { 0 };
+u8 g_drawEnv1[16] = { 0 };
+u8 g_drawEnv1Zbuf[208] = { 0 };
 s32 g_displayFrameCounter = 0;
 s32 g_drawFieldParity = 0;
 s32 g_displayFieldParity = 0;
@@ -209,9 +212,9 @@ void FlipDisplayFrame(void)
     // drawn
     u8* packet;
     if (g_displayFrameCounter & 1) {
-        packet = g_fieldOffsetPacket0;
+        packet = g_drawEnv0;
     } else {
-        packet = g_fieldOffsetPacket1;
+        packet = g_drawEnv1;
     }
     SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
@@ -239,17 +242,17 @@ void ApplyPendingDisplayFlip(void)
         g_drawFieldParity = (field == 0);
         u8* packet;
         if (g_displayFrameCounter & 1) {
-            packet = g_fieldOffsetPacket1;
+            packet = g_drawEnv1;
         } else {
-            packet = g_fieldOffsetPacket0;
+            packet = g_drawEnv0;
         }
         SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncDataCache(0);
         u8* drawEnv;
         if (g_displayFrameCounter & 1) {
-            drawEnv = g_drawEnvPacket1;
+            drawEnv = g_drawEnvTag1;
         } else {
-            drawEnv = g_drawEnvPacket0;
+            drawEnv = g_drawEnvTag0;
         }
         SendDrawEnvironment(drawEnv);
     }
@@ -274,9 +277,9 @@ void ResetDisplayBuffers(void)
     g_drawFieldParity = (field == 0);
     u8* packet;
     if (g_displayFrameCounter & 1) {
-        packet = g_fieldOffsetPacket0;
+        packet = g_drawEnv0;
     } else {
-        packet = g_fieldOffsetPacket1;
+        packet = g_drawEnv1;
     }
     SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
@@ -334,10 +337,15 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
     EndGifPacket(&packet);
 }
 
-// Sets the display up once at start: resets the GS, sets up a 640x224 double buffer (PAL's
-// 640x256), prepares the three black screen-clear packets, creates the vertical-blank and GS
-// FINISH semaphores and hooks their interrupt handlers, initializes the mesh queue and resets the
-// display buffers.
+// Sets the display up once at start: resets the GS (interlaced, frame mode: each field shows every
+// line of a buffer), sets up a 640x224 double buffer (PAL's 640x256) of 32-bit pixels with a
+// 32-bit z buffer tested GREATER, prepares the three black screen-clear packets, creates the
+// vertical-blank and GS FINISH semaphores and hooks their interrupt handlers, initializes the mesh
+// queue and resets the display buffers.
+// GS memory, in 8 KB pages: the two frame buffers at pages 0 and 70 (PAL 0 and 80), the z buffer
+// at page 140 (PAL 160) up to 210 (PAL 240); the level's images from page 240 (block 0x1E00,
+// texture_upload.cpp) to the end, and the masked-image uploads from page 160 (block 0x1400) up to
+// the images, over the z buffer's pages.
 void InitDisplay(void)
 {
     Rgba4 black;
@@ -386,9 +394,9 @@ void SendPacketToBothBuffers(void* chain)
     do {
         void* drawEnv;
         if (((i + g_displayFrameCounter) & 1) != 0) {
-            drawEnv = g_drawEnvPacket0;
+            drawEnv = g_drawEnvTag0;
         } else {
-            drawEnv = g_drawEnvPacket1;
+            drawEnv = g_drawEnvTag1;
         }
         SendDrawEnvironment(drawEnv);
         i++;

@@ -18437,7 +18437,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1436528",
-      "demangled_name": "PackFrameColors"
+      "demangled_name": "CaptureStaticLighting"
      }
     },
     {
@@ -18567,7 +18567,7 @@
      "address": "3192",
      "metadata": {
       "virtual_address": "1439720",
-      "demangled_name": "BlitFrameToDisplay"
+      "demangled_name": "BlendPreviousFrame"
      }
     },
     {

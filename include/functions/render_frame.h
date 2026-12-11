@@ -9,7 +9,7 @@
 struct PacketWriter;
 struct RenderFrame;
 
-s32 PackFrameColors(s32 cause);
+s32 CaptureStaticLighting(s32 cause);
 void InitRenderFrames(void);
 void BeginRenderFrame(void);
 void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end);
@@ -22,7 +22,7 @@ void RunRenderThread(void);
 void SendRenderFrameToDma(RenderFrame* self, s32 flag);
 void ReleaseFrameNodes(RenderFrame* self);
 void DrainRenderFrames(s32 flag);
-void BlitFrameToDisplay(void);
+void BlendPreviousFrame(void);
 void ConstructPacketWriters(s32 initialize, s32 priority);
 void ResetPacketWriters(void);
 

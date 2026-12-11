@@ -53,16 +53,17 @@
 #include "gs_registers.h"
 #include "ee_registers.h"
 #include "screen_to_gs.h"
+#include "gs_display.h"
 
 // The two render frames: the game builds one while the render thread draws the other.
 #define RENDER_FRAME_COUNT 2
 // Each frame's buffers in their memory blocks: the GS packet (in quadwords and in bytes), the VIF
-// packet and the frame data.
+// packet and the light capture records (0x10600 bytes, 4,192 records of LightCaptureRecord).
 #define GS_PACKET_QUADWORDS 0x8000
 #define VIF_PACKET_QUADWORDS 0x10000
 #define GS_PACKET_BYTES (GS_PACKET_QUADWORDS * 16)
 #define VIF_PACKET_BYTES (VIF_PACKET_QUADWORDS * 16)
-#define FRAME_DATA_BYTES 0x10600
+#define LIGHT_CAPTURE_BYTES 0x10600
 // The link offsets of the three release lists' items: released objects, detached records and
 // deferred range records.
 #define RELEASED_OBJECT_LINK 0x630
@@ -131,7 +132,7 @@ extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern s32 g_frameReadySemaphore;
-extern s32 g_drawFrameData;
+extern s32 g_drawLightCaptures;
 extern void* g_maskedImagesPacket;
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
@@ -139,24 +140,24 @@ extern s32 g_frameDoneSemaphore;
 extern volatile s32 g_renderThreadWaiting;
 extern RenderFrame* g_drawingFrame;
 extern s32 g_fieldOffsetMode;
-extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
+extern u8 g_vifPacketMemory[], g_lightCaptureMemory[];
 extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
 extern s32 g_displayFrameCounter;
 extern s32 g_displayFieldParity;
-// The two display buffers' register records (display.cpp): FRAME at +0 and DISPFB-style
-// words chosen by the frame counter's parity.
-extern u8 g_fieldOffsetPacket0[];
-extern u8 g_drawEnvBlockEven[];
-extern u8 g_fieldOffsetPacket1[];
-extern u8 g_drawEnvBlockOdd[];
+// The two drawing environments' register writes (display.cpp, as A+D quadwords): each one's FRAME_1
+// word, then from its ZBUF_1 word on; environment 0 draws while the frame counter is even.
+extern u8 g_drawEnv0[];
+extern u8 g_drawEnv0Zbuf[];
+extern u8 g_drawEnv1[];
+extern u8 g_drawEnv1Zbuf[];
 
 extern "C" s32 PostSemaphore(s32 sema);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-void BlitFrameToDisplay(void);
+void BlendPreviousFrame(void);
 void ReleaseFrameNodes(RenderFrame* self);
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
@@ -170,27 +171,35 @@ template <class T> struct NextInList {
     }
 };
 
-// A frame's color record, as PackFrameColors reads it: 64-byte entries whose quadwords at +0x10
-// and +0x20 hold colors as four words, a run of color quadwords, and where the packed colors go.
-struct FrameColorEntry {
+// The static lighting a strip's light cache keeps. When DrawModelPart recollects a lit strip's lights
+// (lighting mode 3), it adds one of these records to the frame and starts g_litBatchSecondProgram
+// for the static lights alone with a FLUSHE carrying the interrupt bit; the VIF1 then stalls and
+// CaptureStaticLighting copies the lit colors out of VU1 data memory into the strip's cache, whose
+// packets a later frame sends (modes 0 and 1) instead of lighting the strip again.
+// A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position).
+struct LitVertex {
     u8 pad00[0x10];
     Quad16 firstColor;             // 0x10
     Quad16 secondColor;            // 0x20
     u8 pad30[0x40 - 0x30];
 };
 
-struct FrameColorOutput {
+// Where a strip's light cache takes the colors (MeshRangeCache's unpack cursors, placed_object_model.cpp).
+struct LightCacheColors {
     u8 pad00[0x08];
-    u32* firstPacked;             // 0x08: the packed firstColor of each entry
+    u32* firstPacked;             // 0x08: the packed firstColor of each vertex
     u8 pad0C[0x14 - 0x0C];
     u32* secondPacked;             // 0x14: the packed secondColor, then two words on, the packed run
 };
 
-struct FrameColorRecord {
-    FrameColorEntry* begin;   // 0x00
-    FrameColorEntry* end;     // 0x04
-    Quad16* run;              // 0x08: one quadword for each entry
-    FrameColorOutput* out;    // 0x0C
+// One record of the frame's light captures, as DrawModelPart writes it: VU1 data memory addresses
+// (from 0x1100C000) of the strip's lit vertices and of a run of color quadwords, one a vertex, and
+// the strip's cache.
+struct LightCaptureRecord {
+    LitVertex* begin;           // 0x00
+    LitVertex* end;             // 0x04
+    Quad16* run;                // 0x08: one quadword for each vertex
+    LightCacheColors* out;      // 0x0C
 };
 
 // A color as four words, packed into one: each word a byte, the first lowest.
@@ -200,15 +209,16 @@ static inline u32 PackColor(Quad16 color)
 }
 
 // The VIF1 interrupt handler (a VIFcode's interrupt bit stalls the VIF1 in the frame's packet):
-// packs the colors of the frame's current record (g_drawFrameData) into the words the packet
-// reads next, moves on to the next record, then lets the VIF1 go on (FBRST's STC).
-s32 PackFrameColors(s32 cause)
+// packs the lit colors of the frame's current light capture record (g_drawLightCaptures) from VU1
+// data memory into the strip's light cache, moves on to the next record, then lets the VIF1 go on
+// (FBRST's STC).
+s32 CaptureStaticLighting(s32 cause)
 {
-    FrameColorRecord* record = (FrameColorRecord*)g_drawFrameData;
-    FrameColorEntry* begin = record->begin;
-    FrameColorEntry* end = record->end;
-    FrameColorOutput* output = record->out;
-    FrameColorEntry* entry;
+    LightCaptureRecord* record = (LightCaptureRecord*)g_drawLightCaptures;
+    LitVertex* begin = record->begin;
+    LitVertex* end = record->end;
+    LightCacheColors* output = record->out;
+    LitVertex* entry;
     u32* dst = output->firstPacked;
     for (entry = begin; entry < end; entry++) {
         *dst++ = PackColor(entry->firstColor);
@@ -219,19 +229,19 @@ s32 PackFrameColors(s32 cause)
     }
     s32 entryCount = end - begin;
     dst += 2;
-    Quad16* run = ((FrameColorRecord*)g_drawFrameData)->run;
+    Quad16* run = ((LightCaptureRecord*)g_drawLightCaptures)->run;
     Quad16* runEnd = run + entryCount;
     for (Quad16* quad = run; quad < runEnd; quad++) {
         *dst++ = PackColor(*quad);
     }
-    g_drawFrameData += sizeof(FrameColorRecord);
+    g_drawLightCaptures += sizeof(LightCaptureRecord);
     *(volatile u32*)VIF1_FBRST = VIF_FBRST_STC;
     SyncAndEnableInterrupts();
     return -1;
 }
 
 // Sets up double-buffered rendering: gives each of the two render frames its GS and VIF packet
-// buffers and release lists, installs the VIF1 interrupt handler (PackFrameColors), creates the
+// buffers and release lists, installs the VIF1 interrupt handler (CaptureStaticLighting), creates the
 // frame-ready and frame-done semaphores, writes a CRC-32 table (polynomial 0xEDB88320) into the
 // packet buffer memory and starts the render thread.
 void InitRenderFrames(void)
@@ -239,9 +249,9 @@ void InitRenderFrames(void)
     // Each frame's packet buffers, frame data and the lists of what it holds back until drawn.
     for (u32 i = 0; i < RENDER_FRAME_COUNT; i++) {
         RenderFrame* frame = &g_renderFrames[i];
-        frame->bufA = g_packetBufferMemory + i * GS_PACKET_BYTES;
-        frame->bufB = g_vifPacketMemory + i * VIF_PACKET_BYTES;
-        frame->frameData = g_renderFrameDataMemory + i * FRAME_DATA_BYTES;
+        frame->gsPacket = g_packetBufferMemory + i * GS_PACKET_BYTES;
+        frame->vifPacket = g_vifPacketMemory + i * VIF_PACKET_BYTES;
+        frame->lightCaptures = g_lightCaptureMemory + i * LIGHT_CAPTURE_BYTES;
         SetListLinkOffset(&frame->releasedObjects, RELEASED_OBJECT_LINK);
         SetListLinkOffset(&frame->detachedRecords, DETACHED_RECORD_LINK);
         SetListLinkOffset(&frame->deferredReleases, DEFERRED_RELEASE_LINK);
@@ -249,7 +259,7 @@ void InitRenderFrames(void)
     SetListLinkOffset(&g_deferredReleaseListA, RELEASED_OBJECT_LINK);
     SetListLinkOffset(&g_deferredReleaseListB, DETACHED_RECORD_LINK);
     SetListLinkOffset(&g_deferredReleaseListC, DEFERRED_RELEASE_LINK);
-    AddInterruptHandler(INTC_CAUSE_VIF1, (void (*)(void))PackFrameColors, 0);
+    AddInterruptHandler(INTC_CAUSE_VIF1, (void (*)(void))CaptureStaticLighting, 0);
     EnableInterruptCause(INTC_CAUSE_VIF1);
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
@@ -268,8 +278,9 @@ void InitRenderFrames(void)
 }
 
 // Starts building a frame: waits until a frame is free (the done semaphore), takes the next of
-// the two render frames, releases the nodes it held (ReleaseFrameNodes), resets its flags and
-// image mask from the camera and points the GS and VIF packet writers at its buffers.
+// the two render frames, releases the nodes it held (ReleaseFrameNodes), clears its uploaded fonts
+// and masked-image flag, takes the camera's area mask as its image mask, points the GS and VIF
+// packet writers at its buffers and the light captures at its records.
 void BeginRenderFrame(void)
 {
     SetScreenOwner(SCREEN_OWNER_RENDER_FRAMES);
@@ -283,12 +294,12 @@ void BeginRenderFrame(void)
     ReleaseFrameNodes(g_buildFrame);
     RenderFrame* frame = g_buildFrame;
     s32 areaMask = g_camera->areaMask;
-    frame->flags = 0;
+    frame->uploadedFonts = 0;
     frame->imageMask = areaMask;
     frame->hasMaskedImages = 0;
-    UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->bufA);
-    UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->bufB);
-    g_buildFrameData = (Quad4*)g_buildFrame->frameData;
+    UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
+    UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
+    g_buildLightCaptures = (Quad4*)g_buildFrame->lightCaptures;
     BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
     BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
 }
@@ -346,7 +357,7 @@ void SubmitRenderFrame(void)
     ClearList(&g_deferredReleaseListB);
     g_buildFrame->deferredReleases = g_deferredReleaseListC;
     ClearList(&g_deferredReleaseListC);
-    g_buildFrameData = 0;
+    g_buildLightCaptures = 0;
     g_buildFrame = 0;
     PostSemaphore(g_frameReadySemaphore);
 }
@@ -355,7 +366,7 @@ void SubmitRenderFrame(void)
 // images, starts their DMA chain.
 void ActivateRenderFrame(RenderFrame* self)
 {
-    g_drawFrameData = self->frameDataWord;
+    g_drawLightCaptures = self->lightCapturesWord;
     SwitchActiveImageMask(self->imageMask);
     if (self->hasMaskedImages != 0 && g_maskedImagesPacket != 0) {
         // PATH3 intermittent, so the images flow between the VIF1's packets
@@ -389,9 +400,10 @@ void VerifyCodeChecksum(void)
     }
 }
 
-// The render thread's loop: waits for a frame to be ready, sends its VIF and GIF packets to the
-// hardware, blits the result to the display (BlitFrameToDisplay), signals the frame is done and
-// flips the displayed frame. It first verifies a checksum of the game code (VerifyCodeChecksum).
+// The render thread's loop: waits for a frame to be ready, sends its VIF packet (the world) and then
+// its GS packet (the screen elements) to the hardware, blends the previous frame into it
+// (BlendPreviousFrame), signals the frame is done and flips the displayed frame. It first verifies
+// a checksum of the game code (VerifyCodeChecksum).
 void RunRenderThread(void)
 {
     VerifyCodeChecksum();
@@ -406,14 +418,14 @@ void RunRenderThread(void)
         }
         ActivateRenderFrame(g_drawingFrame);
         ApplyPendingDisplayFlip();
-        SendGsPacketAndWait(g_vif1Channel, g_drawingFrame->bufB);
+        SendGsPacketAndWait(g_vif1Channel, g_drawingFrame->vifPacket);
         *(volatile s32*)GIF_MODE = 0;
-        SendGsPacketAndWait(g_gifChannel, g_drawingFrame->bufA);
-        BlitFrameToDisplay();
+        SendGsPacketAndWait(g_gifChannel, g_drawingFrame->gsPacket);
+        BlendPreviousFrame();
         WaitDmaChannel(g_vif1Channel, 0, 0);
         PostSemaphore(g_frameDoneSemaphore);
         FlipDisplayFrame();
-        g_fieldOffsetMode = 1;
+        g_fieldOffsetMode = DISPLAY_FIELD_MODE_REARM;
     }
 }
 
@@ -422,10 +434,10 @@ void RunRenderThread(void)
 void SendRenderFrameToDma(RenderFrame* self, s32 flag)
 {
     ActivateRenderFrame(self);
-    SendGsPacketAndWait(g_vif1Channel, self->bufB);
+    SendGsPacketAndWait(g_vif1Channel, self->vifPacket);
     if (flag != 0) {
         *(volatile s32*)GIF_MODE = 0;
-        SendGsPacketAndWait(g_gifChannel, self->bufA);
+        SendGsPacketAndWait(g_gifChannel, self->gsPacket);
     }
 }
 
@@ -486,10 +498,10 @@ void DrainRenderFrames(s32 flag)
     if (flag != 0 && g_drawingFrame != 0) {
         for (s32 redraw = 0; redraw < 3; redraw++) {
             SendRenderFrameToDma(g_drawingFrame, 1);
-            BlitFrameToDisplay();
+            BlendPreviousFrame();
             FlipDisplayFrame();
         }
-        g_fieldOffsetMode = 3;
+        g_fieldOffsetMode = DISPLAY_FIELD_MODE_FLIP_IN_VBLANK;
     }
     RenderFrame* frame = g_renderFrames;
     do {
@@ -530,24 +542,27 @@ static inline u64 TextureFromFrame(const u64& frame)
 #define BLIT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV)
 #define BLIT_FIELD_HALF_LINE 8
 
-// Writes a GS packet that copies the finished frame buffer onto the displayed one, blended, as a
-// strip of 32-pixel-wide sprites over the whole picture, sampling half a line down on the even
-// field, and waits for the DMA to send it. RunRenderThread runs it after each frame.
-void BlitFrameToDisplay(void)
+// Blends the frame on display into the one just drawn: a GS packet that draws the displayed frame
+// buffer, as a texture, over the new one at a fixed alpha of 0x30 (the new picture keeps 0x50/0x80
+// of itself and takes 0x30/0x80 of the old), in 32-pixel-wide sprites over the whole picture,
+// sampling half a line down on the even field (the old picture was drawn for the other field),
+// and waits for the DMA to send it. RunRenderThread runs it after each frame's VIF and GS packets,
+// so the screen elements are blended too.
+void BlendPreviousFrame(void)
 {
     PacketWriter writer;
     Quad16 packet[100];
     InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 100, packet);
     BeginDmaTag(&writer);
-    // Set up a textured copy between the two buffers: z writes masked, the other buffer's FRAME
-    // as the texture, bilinear filtering, the depth test always passing, the top and bottom lines
-    // left out of the scissor.
+    // Set up a textured copy between the two buffers: z writes masked, the displayed buffer's
+    // FRAME as the texture, bilinear filtering, the depth test always passing, the top and bottom
+    // lines left out of the scissor.
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
-    u64 zbuf = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnvBlockOdd : g_drawEnvBlockEven);
+    u64 zbuf = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnv1Zbuf : g_drawEnv0Zbuf);
     AddGifRegisterWrite(&writer, GS_TEXFLUSH, (u64)0);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
-    u64 sourceFrame = *(u64*)((g_displayFrameCounter & 1) ? g_fieldOffsetPacket0 : g_fieldOffsetPacket1);
+    u64 sourceFrame = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnv0 : g_drawEnv1);
     AddGifRegisterWrite(&writer, GS_TEX0_1, TextureFromFrame(sourceFrame));
     AddGifRegisterWrite(&writer, GS_TEX1_1, (u64)BLIT_TEX1);
     AddGifRegisterWrite(&writer, GS_CLAMP_1, (u64)BLIT_CLAMP);
@@ -596,8 +611,8 @@ void ResetPacketWriters(void)
 GsWriterState g_gsPacketWriter = {0};
 VifWriterState g_vifPacketWriter = {0};
 s32 g_frameCount = 1;
-Quad4* g_buildFrameData = 0;
-s32 g_drawFrameData = 0;
+Quad4* g_buildLightCaptures = 0;
+s32 g_drawLightCaptures = 0;
 RenderFrame* g_buildFrame = 0;
 // What the frame being built releases; SubmitRenderFrame moves each list into the frame's own.
 ObjectList g_deferredReleaseListA = {};

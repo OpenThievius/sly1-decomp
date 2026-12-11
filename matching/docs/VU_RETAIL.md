@@ -174,7 +174,7 @@ execute 89 of VU0's 89 reachable pairs, 1,440 of the group program's 1,875 (77%)
 alternate program's 730 (93%); `--coverage` lists the rest.
 
 `replay STATE.p2s ...` runs real frames: a PCSX2 savestate is a zip whose `eeMemory.bin` is the
-EE's main memory, where each of the two frames' VIF1 DMA chains starts at its RenderFrame's bufB
+EE's main memory, where each of the two frames' VIF1 DMA chains starts at its RenderFrame's vifPacket
 (g_renderFrames). The chain is walked as the DMA controller sends it (without TTE), its
 references to retail's blocks replaced by the programs under test, and fed to the simulator: 1,900
 to 4,900 programs a frame. Four states of the US game (in a level, a key flying to a lock with

@@ -863,8 +863,8 @@ D_00261E30	g_assistTuningKeyFound	the tuning of a level whose treasure key is fo
 D_00261E90	g_assistTuningNoCarryOver	the tuning of the prologue, the last episode and the hubs: the assist level starts at 0 on entering; the AssistTuning ResetAssistForLevel selects when the save's f19D8 is 0 or 5 or f19DC is 1
 D_00261EF0	g_assistController	the assist controller (AssistController): the level's assist tuning and its coin and extra-life countdowns; the 0x24-byte record ResetAssistForLevel sets up and DropRewardPickups counts down: count ranges, two counts and the table of level bands
 D_00261F14	g_vif0Channel	handle func_00152810 gets from func_002027A0(0) (DMA channel 0, VIF0); main_loop.cpp sets bit 0x40 in its first word
-D_00261F18	g_vif1Channel	handle from func_002027A0(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (bufB)
-D_00261F1C	g_gifChannel	handle from func_002027A0(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (bufA)
+D_00261F18	g_vif1Channel	handle from func_002027A0(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (RenderFrame::vifPacket)
+D_00261F1C	g_gifChannel	handle from func_002027A0(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (RenderFrame::gsPacket)
 D_00261F20	g_fromSprChannel	handle from func_002027A0(8) (DMA channel 8, fromSPR), stored once by func_00152810
 D_00261F24	g_toSprChannel	handle from func_002027A0(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawPlacedObjectParts multiplies by to map 0..1 coordinates to -1..1
@@ -894,11 +894,11 @@ D_00262260	g_fontCount	number of font records: set by func_001B2DF8 (anim_record
 D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; func_0015D8A8 initializes each and registers it by id in g_fonts
 D_00262268	g_fonts	five font pointers by id, filled by func_0015D8A8 and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from func_0015C1C0(0) and read by screen_element.cpp as the default font
-D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawColoredTriangles emit GS packets into; BeginRenderFrame points it at the build frame's bufA (0x8000 bytes)
-D_002622A8	g_vifPacketWriter	writer the VIF-code helpers (WriteVifMscal, WriteVifBaseOffset, ReserveWriterSpace) append to; BeginRenderFrame points it at bufB (0x10000 bytes)
+D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawColoredTriangles emit GS packets into; BeginRenderFrame points it at the build frame's gsPacket (0x8000 quadwords)
+D_002622A8	g_vifPacketWriter	writer the VIF-code helpers (WriteVifMscal, WriteVifBaseOffset, ReserveWriterSpace) append to; BeginRenderFrame points it at the build frame's vifPacket (0x10000 quadwords)
 D_002622CC	g_frameCount	starts at 1 and RunMainLoop adds one after every frame; g_lightingChangeFrame records it
-D_002622D0	g_buildFrameData	the i10 buffer of the frame being built, stored by BeginRenderFrame and cleared when the frame is submitted
-D_002622D4	g_drawFrameData	the i10 buffer of the frame being drawn, stored by func_0015ED50 at the start of the render thread's draw
+D_002622D0	g_buildLightCaptures	where the frame being built writes its next light capture record: BeginRenderFrame points it at the frame's records, DrawModelPart adds one (VU1 addresses of a strip's lit colors and the strip's cache) when it recollects the strip's lights, SubmitRenderFrame clears it
+D_002622D4	g_drawLightCaptures	the light capture record CaptureStaticLighting reads at the next VIF1 interrupt: ActivateRenderFrame sets it to the drawn frame's records, each interrupt moves it on by a record
 D_002622D8	g_buildFrame	points at the RenderFrame func_0015E9F0 took for the frame being built; func_0015CAB8 tests and sets bits of its flags, func_0015EC68 hands it over and clears the pointer
 D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a removed listed world object is appended to (world_listed_object.cpp); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
 D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachOwnedRecord appends detached owned records to; SubmitRenderFrame hands it to the frame's l2C and clears it
@@ -930,12 +930,12 @@ D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's 
 D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown D_00262484 with in display mode 1
 D_00262484	g_displayFieldCountdown	count of fields: reloaded from g_displayFieldReload by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
 D_00262490	g_displayRegisters	two 0x28-byte display register records (double buffered): InitDisplay sets them up, HandleVblankStart writes the one chosen by the frame counter's low bit (WriteDisplayRegisters), ApplyFieldDisplayOffset reads their pmode, display and dispfb, and the pause menu's screen-position page edits them
-D_002624E0	g_drawEnvPacket0	16-byte packet SendPacketToBothBuffers and ApplyPendingDisplayFlip pass to SendDrawEnvironment for one frame-counter parity
-D_002624F0	g_fieldOffsetPacket0	16-byte packet FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers pass to SetFieldDrawOffset (offset 0x800, 0x800, field parity) for one frame-counter parity
-D_00262500	g_drawEnvBlockEven	208-byte block whose first u64 is the frame register value the render-frame packet reads when g_displayFrameCounter is even
-D_002625D0	g_drawEnvPacket1	16-byte packet SendPacketToBothBuffers and ApplyPendingDisplayFlip pass to SendDrawEnvironment for the other frame-counter parity
-D_002625E0	g_fieldOffsetPacket1	16-byte packet passed to SetFieldDrawOffset for the other frame-counter parity
-D_002625F0	g_drawEnvBlockOdd	208-byte block whose first u64 is the frame register value the render-frame packet reads when g_displayFrameCounter is odd
+D_002624E0	g_drawEnvTag0	the GIF tag of drawing environment 0 in the double buffer SetUpDoubleBuffer fills from g_displayRegisters (GsDBuff's drawTag0, +0x50): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
+D_002624F0	g_drawEnv0	drawing environment 0's start, its FRAME_1 A+D write (GsDBuff's draw0, +0x60): FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers pass it to SetFieldDrawOffset, which sets its XYOFFSET_1 for the field; BlendPreviousFrame reads its FRAME word as the texture when environment 1 draws
+D_00262500	g_drawEnv0Zbuf	drawing environment 0 from its ZBUF_1 write on (and the clear words after it, GsDBuff's +0x70): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is even
+D_002625D0	g_drawEnvTag1	the GIF tag of drawing environment 1 (GsDBuff's drawTag1, +0x140): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
+D_002625E0	g_drawEnv1	drawing environment 1's start, its FRAME_1 A+D write (GsDBuff's draw1, +0x150), passed to SetFieldDrawOffset; BlendPreviousFrame reads its FRAME word as the texture when environment 0 draws
+D_002625F0	g_drawEnv1Zbuf	drawing environment 1 from its ZBUF_1 write on (GsDBuff's +0x160): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is odd
 D_002626C0	g_displayFrameCounter	incremented in func_001685B8 and FlipDisplayFrame; its parity selects the display record
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
@@ -2046,16 +2046,16 @@ D_002C2A28	g_heapLock	InitRecursiveLock is called on it from the heap init (func
 D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopBackMemoryMark decrements it, and the heap init sets it to -1.
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
-D_002C3B00	g_packetBufferMemory	memory InitRenderFrames splits into the two 0x80000-byte GS packet buffers (bufA); also used first as the CRC table and as the stream buffer of the movie player and the buffered stream
+D_002C3B00	g_packetBufferMemory	memory InitRenderFrames splits into the two 0x80000-byte GS packet buffers (RenderFrame::gsPacket); also used first as the CRC table and as the stream buffer of the movie player and the buffered stream
 D_002CBB40	g_movieDataRingBuffer	the 0xC000-byte buffer InitRingBuffer sets up as the movie's data ring (movie_player.cpp 791)
 D_002D7B40	g_movieDecoderWork	assigned to the player's decoderWork (1040)
-D_003C3B00	g_vifPacketMemory	memory InitRenderFrames splits into the two 0x100000-byte VIF packet buffers (bufB) of the render frames
+D_003C3B00	g_vifPacketMemory	memory InitRenderFrames splits into the two 0x100000-byte VIF packet buffers (RenderFrame::vifPacket) of the render frames
 D_0042AAC0	g_movieVideoRingBuffer	the 0x30000-byte buffer (uncached address) InitRingBuffer sets up as the video ring (1042)
 D_0045AAC0	g_moviePictureBuffer	assigned to the player's picture (1041)
 D_00586AC0	g_movieUploadPacket	assigned to the player's uploadPacket (1053)
 D_005A2D40	g_movieDrawPacket	assigned to the player's drawPacket (1054)
 D_005A2E60	g_movieCrcTable	the table the init builds with the 0xFFFFFFFF-seeded crc loop and the CRC update reads one word per byte from (movie_player.cpp 1059, 1079)
-D_005C3B00	g_renderFrameDataMemory	memory InitRenderFrames splits into the two 0x10600-byte per-frame data blocks (f10) of the render frames
+D_005C3B00	g_lightCaptureMemory	memory InitRenderFrames splits into the two render frames' 0x10600-byte blocks of light capture records (RenderFrame::lightCaptures)
 D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and func_0019D4B0 sorts into buckets by group
 D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
 D_00604780	g_groupConstantsUploaded	UploadGroupConstants sends the first table while it is 0; PrepareFlushedGroup sets it to 1 (233, 261)

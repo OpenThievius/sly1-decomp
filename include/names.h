@@ -906,8 +906,8 @@
 #define g_gsPacketWriter                                  D_00262280
 #define g_vifPacketWriter                                 D_002622A8
 #define g_frameCount                                      D_002622CC
-#define g_buildFrameData                                  D_002622D0
-#define g_drawFrameData                                   D_002622D4
+#define g_buildLightCaptures                              D_002622D0
+#define g_drawLightCaptures                               D_002622D4
 #define g_buildFrame                                      D_002622D8
 #define g_deferredReleaseListA                            D_002622E0
 #define g_deferredReleaseListB                            D_002622F0
@@ -939,12 +939,12 @@
 #define g_displayFieldReload                              D_00262480
 #define g_displayFieldCountdown                           D_00262484
 #define g_displayRegisters                                D_00262490
-#define g_drawEnvPacket0                                  D_002624E0
-#define g_fieldOffsetPacket0                              D_002624F0
-#define g_drawEnvBlockEven                                D_00262500
-#define g_drawEnvPacket1                                  D_002625D0
-#define g_fieldOffsetPacket1                              D_002625E0
-#define g_drawEnvBlockOdd                                 D_002625F0
+#define g_drawEnvTag0                                     D_002624E0
+#define g_drawEnv0                                        D_002624F0
+#define g_drawEnv0Zbuf                                    D_00262500
+#define g_drawEnvTag1                                     D_002625D0
+#define g_drawEnv1                                        D_002625E0
+#define g_drawEnv1Zbuf                                    D_002625F0
 #define g_displayFrameCounter                             D_002626C0
 #define g_drawFieldParity                                 D_002626C4
 #define g_displayFieldParity                              D_002626C8
@@ -2064,7 +2064,7 @@
 #define g_movieUploadPacket                               D_00586AC0
 #define g_movieDrawPacket                                 D_005A2D40
 #define g_movieCrcTable                                   D_005A2E60
-#define g_renderFrameDataMemory                           D_005C3B00
+#define g_lightCaptureMemory                              D_005C3B00
 #define g_deferredRequests                                D_005E4700
 #define g_defaultSwitchedColliderData                     D_00604700
 #define g_groupConstantsUploaded                          D_00604780
@@ -3842,7 +3842,7 @@
 #define MeasureText                                       func_0015E290
 #define DrawAlignedText                                   func_0015E318
 #define UploadAllFontImages                               func_0015E5F0
-#define PackFrameColors                                   func_0015E6A8
+#define CaptureStaticLighting                             func_0015E6A8
 #define InitRenderFrames                                  func_0015E810
 #define BeginRenderFrame                                  func_0015E9F0
 #define AddDmaRefTagIfChanged                             func_0015EAE0
@@ -3855,7 +3855,7 @@
 #define SendRenderFrameToDma                              func_0015EF88
 #define ReleaseFrameNodes                                 func_0015EFE8
 #define DrainRenderFrames                                 func_0015F210
-#define BlitFrameToDisplay                                func_0015F320
+#define BlendPreviousFrame                                func_0015F320
 #define ConstructPacketWriters                            func_0015F618
 #define ResetPacketWriters                                func_0015F658
 #define QueueObjectForRegroup                             func_0015F678

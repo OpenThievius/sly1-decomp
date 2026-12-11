@@ -1542,18 +1542,18 @@ struct PartSkin {
     u8 pad0[4];
     ModelBone* bones;     // 0x04
     u8 pad8[0x38 - 0x8];
-    u32 flags;              // 0x38
-    u8 r, g, b, a;          // 0x3C
+    u32 flags;              // 0x38: 1 hides the outlines, 2 draws them in r, g, b, a (DrawModelPart)
+    u8 r, g, b, a;          // 0x3C: the outline color with flag 2
     s32 count;              // 0x40
     s32* words;             // 0x44
 };
 struct MeshRangeCache {
     s32 firstQwc;           // 0x00: a cached packet DrawModelPart sends by reference (its size in
     u8* firstPacket;        // 0x04  quadwords and address) when the lights did not change (mode 0)
-    u8 pad08[4];
+    u32* firstColors;       // 0x08: where CaptureStaticLighting writes the first packet's colors
     s32 secondQwc;          // 0x0C: and one it sends then and when only some changed (mode 1)
     u8* secondPacket;       // 0x10
-    u8 pad14[4];
+    u32* secondColors;      // 0x14: the same for the second packet
     f32 lastTime;           // 0x18
     s32 count;              // 0x1C
     void* nodes[4];         // 0x20
@@ -1905,9 +1905,9 @@ slow:
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
-            // Recollected: the static lights, then (the FLUSHE raising an interrupt) a record of
-            // where this batch's lit results sit in VU1 memory, for building the strip's cache
-            // [inference], then all the lights.
+            // Recollected: the static lights, then (the FLUSHE raising an interrupt) a light capture
+            // record of where this batch's lit colors sit in VU1 memory, from which
+            // CaptureStaticLighting fills the strip's cache, then all the lights.
             case 3: {
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < staticLightCount; k++) {
@@ -1917,7 +1917,7 @@ slow:
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
                 {
                     s32 base = g_vu1BufferBase;
-                    u32* record = (u32*)g_buildFrameData++;
+                    u32* record = (u32*)g_buildLightCaptures++;
                     record[0] = ((base + strip->unpack->off[0]) << 4) + VU1_DATA_MEMORY;
                     record[1] = ((base + strip->unpack->off[1]) << 4) + VU1_DATA_MEMORY;
                     record[2] = ((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY;

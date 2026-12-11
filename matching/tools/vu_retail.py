@@ -2425,7 +2425,7 @@ def coverage(prog):
 # --------------------------------------------------------------------------------------------
 # A PCSX2 savestate (.p2s) is a zip archive; its member eeMemory.bin is the EE's 32 MiB of main
 # memory. The game builds each frame's VIF1 stream in a DMA chain whose first tag is the frame's
-# bufB (RenderFrame, include/render_frame.h; g_renderFrames, two frames), and RunRenderThread
+# vifPacket (RenderFrame, include/render_frame.h; g_renderFrames, two frames), and RunRenderThread
 # sends it without TTE: the VIF gets each tag's data only. The chain refers to the microprogram
 # blocks in the executable's .vutext, which a replay on our programs replaces by ours.
 

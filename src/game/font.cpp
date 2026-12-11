@@ -534,7 +534,7 @@ f32 Font::Width(s32 key)
 // (tracked by the font's mask bit); returns whether it added them.
 s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
 {
-    s32 added = (g_buildFrame->flags & self->mask) == 0;
+    s32 added = (g_buildFrame->uploadedFonts & self->mask) == 0;
     if (added != 0) {
         CloseDmaTag(writer);
         AddDmaRefTag(writer, self->imageTagCount, self->imageTagData);
@@ -544,7 +544,7 @@ s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
             AddDmaRefTag(writer, self->imgB->blockCount, self->imgB->data);
         }
         BeginDmaTag(writer);
-        g_buildFrame->flags |= self->mask;
+        g_buildFrame->uploadedFonts |= self->mask;
     }
     return added;
 }
