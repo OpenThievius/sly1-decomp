@@ -391,8 +391,8 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];
         edge->anim = (Animation*)ReadBufferedS8(stream);
-        edge->a = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
-        edge->b = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
+        edge->from = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
+        edge->to = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
         edge->flags = ReadBufferedS32(stream);
         edge->weight = ReadBufferedFloat(stream);
     }
@@ -450,14 +450,14 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
     walker->playFlags = playFlags;
     walker->speed = 1.0f;
     walker->owner = self;
-    walker->nextEntry = -1;
+    walker->nextState = -1;
     AppendToList(&self->world->walkerHandles, walker);
 
     AppendToList(&self->walkers, walker);
     if (startKey != -1) {
         s32 entry = FindStateEntryIndexOrZero(self, startKey);
-        walker->currentEntry = entry;
-        walker->index = entry;
+        walker->currentState = entry;
+        walker->targetState = entry;
         NotifyStateWalkerChange(walker, -1, entry);
     }
     StartNextStateWalkerEdge(walker);
@@ -467,7 +467,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
 }
 
 // The walker in the graph's list that drives object, or 0.
-void* FindListNodeByKey(StateGraph* self, void* object)
+void* FindStateWalkerForObject(StateGraph* self, void* object)
 {
     ListFrame unusedFrame;
     for (StateWalker* node = (StateWalker*)self->walkers.head; node != 0; node = node->next) {
@@ -531,8 +531,8 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
     } else {
         target = -1;
     }
-    if (target != self->index) {
-        self->index = target;
+    if (target != self->targetState) {
+        self->targetState = target;
         StateEdge* edge = self->edge;
         if (edge != 0 && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
             CommitStateWalkerArrival(self);
@@ -548,7 +548,7 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
 // Gives through *out the key of the state the walker is heading for, or -1.
 void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
-    s32 entry = self->index;
+    s32 entry = self->targetState;
     s32 key;
     if (entry >= 0) {
         key = self->owner->states[entry].key;
@@ -561,7 +561,7 @@ void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 // Gives through *out the key of the state the walker is in, or -1.
 void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
-    s32 entry = self->currentEntry;
+    s32 entry = self->currentState;
     s32 key;
     if (entry >= 0) {
         key = self->owner->states[entry].key;
@@ -576,8 +576,8 @@ void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 void GetStateWalkerNextKey(StateWalker* self, s32* out)
 {
     s32 key;
-    if (self->nextEntry >= 0) {
-        key = self->owner->states[self->nextEntry].key;
+    if (self->nextState >= 0) {
+        key = self->owner->states[self->nextState].key;
     } else {
         key = -1;
     }
@@ -598,16 +598,16 @@ void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 void TeleportStateWalker(StateWalker* self, s32 key)
 {
     s32 entry = FindStateEntryIndexOrZero(self->owner, key);
-    if (self->currentEntry == entry) {
-        s32 target = self->index;
+    if (self->currentState == entry) {
+        s32 target = self->targetState;
         if (target == entry || target == -1) {
             return;
         }
     }
-    NotifyStateWalkerChange(self, self->currentEntry, entry);
-    self->index = entry;
-    self->currentEntry = entry;
-    self->nextEntry = -1;
+    NotifyStateWalkerChange(self, self->currentState, entry);
+    self->targetState = entry;
+    self->currentState = entry;
+    self->nextState = -1;
     StartNextStateWalkerEdge(self);
 }
 
@@ -622,11 +622,11 @@ void StartNextStateWalkerEdge(StateWalker* self)
     StateGraph* graph = self->owner;
     PushBackMemoryMark();
     // At the target already: go on to the state's next target.
-    if (self->index == self->currentEntry)
+    if (self->targetState == self->currentState)
     {
-        self->index = graph->states[self->index].nextTarget;
+        self->targetState = graph->states[self->targetState].nextTarget;
     }
-    s32 target = self->index;
+    s32 target = self->targetState;
     if (target == -1)
     {
         goto fail;
@@ -634,7 +634,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
     {
         // Breadth-first: each state's distance in steps from the current one, until the target is
         // reached; a loop edge at the current state counts as one step.
-        s32 current = self->currentEntry;
+        s32 current = self->currentState;
         s32* distance = (s32*)AllocateBackMemory(graph->stateCount * sizeof(s32));
         s32 i;
         s32 j;
@@ -650,14 +650,14 @@ void StartNextStateWalkerEdge(StateWalker* self)
             for (j = 0; j < graph->edgeCount; j++)
             {
                 edge = &graph->edges[j];
-                if (distance[edge->a] == level - 1 && distance[edge->b] < 0)
+                if (distance[edge->from] == level - 1 && distance[edge->to] < 0)
                 {
-                    distance[edge->b] = level;
+                    distance[edge->to] = level;
                     changed = 1;
                 }
-                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->b] == level - 1 && distance[edge->a] < 0)
+                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->to] == level - 1 && distance[edge->from] < 0)
                 {
-                    distance[edge->a] = level;
+                    distance[edge->from] = level;
                     changed = 1;
                 }
             }
@@ -666,7 +666,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 for (j = 0; j < graph->edgeCount; j++)
                 {
                     edge = &graph->edges[j];
-                    if (edge->a == current && edge->b == current)
+                    if (edge->from == current && edge->to == current)
                     {
                         distance[current] = 1;
                         changed = 1;
@@ -685,7 +685,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
         }
         if (distance[target] < 0)
         {
-            self->index = -1;
+            self->targetState = -1;
             goto fail;
         }
         // Keep only the target at the final distance, then number back from the target the
@@ -703,13 +703,13 @@ void StartNextStateWalkerEdge(StateWalker* self)
             for (j = 0; j < graph->edgeCount; j++)
             {
                 edge = &graph->edges[j];
-                if (distance[edge->b] == level - 1 && distance[edge->a] == step - 1)
+                if (distance[edge->to] == level - 1 && distance[edge->from] == step - 1)
                 {
-                    distance[edge->a] = level;
+                    distance[edge->from] = level;
                 }
-                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->a] == level - 1 && distance[edge->b] == step - 1)
+                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->from] == level - 1 && distance[edge->to] == step - 1)
                 {
-                    distance[edge->b] = level;
+                    distance[edge->to] = level;
                 }
             }
         }
@@ -723,11 +723,11 @@ void StartNextStateWalkerEdge(StateWalker* self)
             for (j = 0; j < graph->edgeCount; j++)
             {
                 StateEdge* candidate = &graph->edges[j];
-                if (distance[candidate->b] == level && candidate->a == current)
+                if (distance[candidate->to] == level && candidate->from == current)
                 {
                     candidates[candidateCount++] = candidate;
                 }
-                else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->a] == level && candidate->b == current)
+                else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->from] == level && candidate->to == current)
                 {
                     candidates[candidateCount++] = candidate;
                 }
@@ -751,15 +751,15 @@ void StartNextStateWalkerEdge(StateWalker* self)
             {
                 break;
             }
-            if (chosen->a == current)
+            if (chosen->from == current)
             {
-                NotifyStateWalkerChange(self, self->currentEntry, chosen->b);
-                self->currentEntry = current = chosen->b;
+                NotifyStateWalkerChange(self, self->currentState, chosen->to);
+                self->currentState = current = chosen->to;
             }
             else
             {
-                NotifyStateWalkerChange(self, self->currentEntry, chosen->a);
-                self->currentEntry = current = chosen->a;
+                NotifyStateWalkerChange(self, self->currentState, chosen->from);
+                self->currentState = current = chosen->from;
             }
             if (current == target)
             {
@@ -773,15 +773,15 @@ void StartNextStateWalkerEdge(StateWalker* self)
         {
             f32 startTime;
             f32 rate;
-            if (chosen->a == current)
+            if (chosen->from == current)
             {
-                self->nextEntry = chosen->b;
+                self->nextState = chosen->to;
                 startTime = 0.0f;
                 rate = self->speed;
             }
             else
             {
-                self->nextEntry = chosen->a;
+                self->nextState = chosen->from;
                 rate = -self->speed;
                 startTime = chosen->anim->length;
             }
@@ -821,9 +821,9 @@ done:
 // one.
 void CommitStateWalkerArrival(StateWalker* self)
 {
-    NotifyStateWalkerChange(self, self->currentEntry, self->nextEntry);
-    self->currentEntry = self->nextEntry;
-    self->nextEntry = -1;
+    NotifyStateWalkerChange(self, self->currentState, self->nextState);
+    self->currentState = self->nextState;
+    self->nextState = -1;
 }
 
 // Callback on the walker's animation player: when its own player reaches the end of the edge's

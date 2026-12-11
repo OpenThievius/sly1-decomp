@@ -17,14 +17,14 @@ struct StateEntry {
 
 struct Animation;
 
-// An edge of the graph (0x14 bytes): the animation that plays along it (0 for a jump taken at once),
-// its two states (walked from a to b, and backwards from b to a when STATE_EDGE_FLAG_TWO_WAY is
-// set), its flags (StateEdge flags, state_walker.cpp) and its weight in the random choice among
-// edges on equally short ways (StartNextStateWalkerEdge).
+// An edge of the graph (0x14 bytes): the animation that plays along it (0 for a jump taken at
+// once), its two states (walked forwards, and backwards too when STATE_EDGE_FLAG_TWO_WAY is set),
+// its flags (state_walker.cpp) and its weight in the random choice among edges on equally short
+// ways (StartNextStateWalkerEdge).
 struct StateEdge {
     Animation* anim;        // 0x00: its id picks the object the first walker drives (SpawnInitialStateWalker)
-    s32 a;                  // 0x04
-    s32 b;                  // 0x08
+    s32 from;               // 0x04: the state index its animation starts at
+    s32 to;                 // 0x08: the state index its animation ends at
     u32 flags;              // 0x0C
     f32 weight;             // 0x10
 };

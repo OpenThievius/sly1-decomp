@@ -35,7 +35,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream);
 void StartStateGraph(StateGraph* self);
 void SpawnInitialStateWalker(StateGraph* self);
 StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playFlags);
-void* FindListNodeByKey(StateGraph* self, void* object);
+void* FindStateWalkerForObject(StateGraph* self, void* object);
 s32 FindStateEntryIndex(StateGraph* self, s32 key);
 s32 FindStateEntryIndexOrZero(void* self, s32 key);
 u32 GetStateEntryKey(StateGraph* self, s32 index);

@@ -5245,7 +5245,7 @@
 #define StartStateGraph                                   func_001B61A8
 #define SpawnInitialStateWalker                           func_001B61F0
 #define CreateStateWalker                                 func_001B6290
-#define FindListNodeByKey                                 func_001B6388
+#define FindStateWalkerForObject                          func_001B6388
 #define FindStateEntryIndex                               func_001B63C0
 #define FindStateEntryIndexOrZero                         func_001B63F8
 #define GetStateEntryKey                                  func_001B6420

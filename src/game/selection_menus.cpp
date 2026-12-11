@@ -377,7 +377,7 @@ void ShowHideoutCaptions(Hideout* self)
     StateWalker* walker = self->walkers[0].walker;
 
     // The name caption, once the walker has arrived.
-    if (walker->currentEntry != walker->index) {
+    if (walker->currentState != walker->targetState) {
         SetScreenElementByteText(&g_copiedTextCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(PAL_TEXT_BENTLEY));
@@ -412,7 +412,7 @@ void ShowHideoutCaptions(Hideout* self)
     StateWalker* walker = self->walkers[0].walker;
 
     // The name caption, once the walker has arrived.
-    if (walker->currentEntry != walker->index) {
+    if (walker->currentState != walker->targetState) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
@@ -689,7 +689,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     // otherwise.
     f32 arriveTimeout = 0.3f;
     if (hideout->keyIndex == CHOICE_KEY_CONFIRMED
-        && (walker->currentEntry == walker->index || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
+        && (walker->currentState == walker->targetState || arriveTimeout <= g_gameClock.time - hideout->choiceTime)) {
         s32 choice = hideout->choice;
         if (choice == CHOICE_MOVIES) {
             if (g_movieSelector.mode != 0) {
@@ -706,7 +706,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         return;
     }
     // Arrived: the pause menu, confirming the choice, or moving it.
-    if (walker->currentEntry != walker->index) {
+    if (walker->currentState != walker->targetState) {
         return;
     }
     if ((pad->pressed & PAD_BUTTON_START)

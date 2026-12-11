@@ -223,7 +223,7 @@ and 19/20 invert their on/off then. Role words marked (inf) are inference.
 | 0x2B | none | Stops the streamed voice | StopStreamVoice |
 | 0x2C | optional 0x20-byte block (key record; stored as 0 when two key words equal) | Starts the key record's stream voice, a spoken line (a streamed sound, DISC.md) | ReadOptionalKeyRecord; StartStreamVoice |
 | 0x2D | s16 object id, s16 key | Selects a value entry by key on the object | SelectValueEntryByKey |
-| 0x2E | s16 id A, s16 id B, s16 value | Finds object A and B, finds or creates a state walker between them and sets its target to value | FindListNodeByKey; CreateStateWalker; SetStateWalkerTarget |
+| 0x2E | s16 id A, s16 id B, s16 value | Finds object A and B, finds or creates a state walker between them and sets its target to value | FindStateWalkerForObject; CreateStateWalker; SetStateWalkerTarget |
 | 0x2F | s16 id A, s16 id B | Finds the state walker of A for B and destroys it | DestroyStateWalker |
 | 0x30 | allocated 16: s16 id, s16 target id, s16 value, f32 | Builds a request (owner/position from the target, or the object's parent, or its world position; optional second object; optional float) and passes it to the object's descriptor slot 0x1B | IsObjectOfKind; GetObjectWorldPosition; desc slot m1B |
 | 0x31 | none | Shows the letterbox bars (one more hold) | ShowLetterbox |

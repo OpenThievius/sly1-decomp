@@ -5553,7 +5553,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             break;
         }
         walked = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.hi, scope);
-        walker = FindListNodeByKey((StateGraph*)graph, walked);
+        walker = FindStateWalkerForObject((StateGraph*)graph, walked);
         if (walker == 0) {
             walker = CreateStateWalker((StateGraph*)graph, walked, event->secondArg.h.lo, 1);
         }
@@ -5568,7 +5568,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         Collider* graph = (Collider*)FindFirstObjectByIdMode4(world, event->firstArg.i, scope);
         if (graph != 0) {
-            walker = FindListNodeByKey((StateGraph*)graph, (Collider*)FindFirstObjectByIdMode4(world, event->secondArg.i, scope));
+            walker = FindStateWalkerForObject((StateGraph*)graph, (Collider*)FindFirstObjectByIdMode4(world, event->secondArg.i, scope));
         }
         if (walker != 0) {
             DestroyStateWalker((StateWalker*)walker);
