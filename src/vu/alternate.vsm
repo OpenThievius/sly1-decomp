@@ -24,8 +24,9 @@
 ; A record's layout, from TOP (world_listed_object.cpp):
 ;   +0          x: first point, y: end of the points (both from TOP), z: the point count
 ;   +1..+4      four curves of the age, (k0, k1, k2) each: k0 + k1 age + k2 age^2. They give the
-;               opacity (clamped to 0..1), the size, the color index (truncated) and the
-;               weight between two colors (clamped to 0..1)
+;               opacity (clamped to 0..1), the size, the texture frame added to the point's
+;               texture base (truncated, then masked to the entry count) and the weight
+;               between two colors (clamped to 0..1)
 ;   +5          the view: x, y the sprite's extent per unit of size, z the stretch per second,
 ;               w the current time
 ;   +6          x: flags (bit 0: blend two colors), z: the number of texture entries (a power
@@ -51,8 +52,8 @@
 ;   vi4 TOP, vi5 0x8000 (ADC), vi6 the point, vi7 the end, vi8 the flags, vi9 the texture index
 ;   mask, vi13 0x80 (MAC: x negative)
 ;   vf2, vf3 the projection's scale and offset, vf4 the view
-;   vf5, vf6, vf7 the curves' k0, k1, k2, one curve per field (x opacity, y size, z color
-;   index, w color weight)
+;   vf5, vf6, vf7 the curves' k0, k1, k2, one curve per field (x opacity, y size, z texture
+;   frame, w color weight)
 ;   vf8 x: the fade, z: the stretch per frame (view.z * time step), w: the time step
 ;   vf9..vf12 the camera's matrix, vf13..vf16 the record's matrix
 
@@ -222,7 +223,7 @@ Alt_particleSt:
 ; next entry down by the color weight; then the opacity and fade as for the plain sprites.
 ;
 ; Per point: vf17 the position, then in the record's space; vf18 (_, age, _, age^2), then the
-; color index, then the texture entry; vf19 the curves; vf20 the velocity, then the stretch,
+; texture frame, then the texture entry; vf19 the curves; vf20 the velocity, then the stretch,
 ; then point + stretch; vf21 the side; vf22, vf23 squared lengths, then the corners with vf24,
 ; vf25; vf26 a scale; vf27 the color; vf31 E.
 ; ---------------------------------------------------------------------------------------------
@@ -370,7 +371,7 @@ Alt_p1Hidden:
 ; Per draw: vf17..vf20 the unit corners (-1,-1), (1,-1), (-1,1), (1,1) (z 0; vf17.w the fade),
 ; vf8 = (0, +1/4 turn, -1/4 turn), vi13 0xE0 (MAC: x, y, z negative).
 ; Per point: vf21 the position, then the clip-space center; vf22 (_, age, _, age^2), then the
-; color index, entries and ST; vf23 the curves; vf24 the color; vf25 the angle +- a quarter
+; texture frame, entries and ST; vf23 the curves; vf24 the color; vf25 the angle +- a quarter
 ; turn, then a scale; vf26..vf29 the corners; vf30 (cos, sin) * size, w the angle; vf31
 ; (-sin, cos) * size.
 ; ---------------------------------------------------------------------------------------------
