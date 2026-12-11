@@ -1,0 +1,19 @@
+symbol	name	evidence
+func_001CB5B8	CreateGuardSquad	creates a class 0x89 record (CreateTypedRecord, id 0x436) and queues GroupGuardSquadPatrolStops on it in the world; StartAgent calls it
+func_001CB618	InitGuardSquad	slot 0 of the 0x89 class: after the base set-up (InitObject) it sets waitingStopGroupId (+0x180) to -1, no patrol stop group waited for
+func_001CB648	AddGuardSquadMember	appends an object to the 0x89 record's member list (at most 16), first setting the state to 0 (SetGuardSquadState) when the list was empty; StartAgent and RegisterAgent call it
+func_001CB6A8	AddGuardSquadMemberId	appends a value to the wanted list of the 0x89 object's first group (0x58 block) while it has fewer than 16
+func_001CB6D0	AddGuardSquadSearchSpotId	appends a value to the wanted list of the 0x89 object's second group (0xE0 block) while it has fewer than 16
+func_001CB6F8	RemoveGuardSquadMember	removes an object from the 0x89 record's member list, closing the gap with CopyMemory, and sets the state to 3 (SetGuardSquadState) when it is empty; UnregisterAgent and EnterSeekingAgentState call it
+func_001CB7A0	ResolveGuardSquadIds	slot 15 of the 0x89 class: looks each wanted id of both groups up with func_0015A448 and appends what it finds to the group (setting the owner for the first group)
+func_001CB8B8	GroupGuardSquadPatrolStops	queued by CreateGuardSquad: gathers the patrol stops of each member's patrolClip (GatherAnimationEventObjects) and gives each stop without a group a new PatrolStopGroup owned by the squad, joined by the later members' stops of the same groupId
+func_001CBAA0	QueueGuardSquadUpdate	unless the 0x89 record is in state 3 or already queued (+0x17C), marks it and queues UpdateGuardSquad on the world; UpdateAgent calls it
+func_001CBAF8	GetGuardSquadTarget	the target (slot 98) of the 0x89 record's first member
+func_001CBB20	UpdateGuardSquad	the queued update of a 0x89 record: clears the queued mark, stores DoesAnyGuardSquadMemberSeeTarget at +0x188 and changes state (SetGuardSquadState) until ChooseGuardSquadState keeps the current one
+func_001CBB88	ChooseGuardSquadState	the next state of a 0x89 record from +0x188: 0 and 1 go to 2 when it is set (0 plays sound 0x3F unless every member is of kind 9), 2 to 1 when it clears, 1 to 0 when AreGuardSquadMembersDoneSearching agrees
+func_001CBCB8	DoesAnyGuardSquadMemberSeeTarget	1 when a member's slot 0x16C (CanAgentSeeTarget's slot) answers nonzero, keeping the first member's target position (GetGuardSquadTarget, +0x140) at +0x40; else 0
+func_001CBD58	AreGuardSquadMembersDoneSearching	asks each member's slot 0x170 (AnswerAgentSearchPoll): an answer of 2 returns 1 at once, one of 0 makes the result 0, otherwise 1
+func_001CBE20	AddGuardSquadStateTrigger	adds a value to the 0x89 record's trigger list (count +0x168, at most 4) unless it is already there; AddAgentStateTrigger calls it
+func_001CBE70	SetGuardSquadTriggerStates	passes a mode to each object of the trigger list (+0x168) with SetStateTriggerStateFromMessage; SetGuardSquadState sends 1, 0 and 2 on entering states 0, 2 and 3
+func_001CBEE8	SetGuardSquadState	changes the 0x89 record's state (+0x50, its clock time +0x54): leaving 2 drops its sound level and gives each member a random time at +0xC00, leaving 1 one at +0xBF4; entering 2 pushes sound level 0x6B and stamps +0xBF8, 1 runs func_001CC120, 0 and 3 set the triggers (SetGuardSquadTriggerStates)
+func_001CC120	AssignGuardSquadSearchSpots	sends the squad's members to search spots around where the target was last seen, on entering AGENT_SQUAD_STATE_SEARCHING; gives each member of the squad the position and heading (+0x900, +0x910) of the nearest unused object of its list, and spaces the members left over on a ring around the target position at random angles

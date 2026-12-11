@@ -206,7 +206,8 @@ src/sdk/iop_reset.cpp	001F9AD8	001F9EE8	0024EB90	002771D8	00628E40	-
 src/game/timed_object.cpp	001AECB0	001B1AC8	0024CFC0	002744B8	-	-
 src/game/trail_ribbon.cpp	001C29E8	001C3390	-	00274998	-	-
 src/game/turning_collider.cpp	001C4458	001C5F18	0024D588	00274AD0	-	-
-src/game/agent.cpp	001C6F48	001CC410	0024D650	00274C20	-	-
+src/game/agent.cpp	001C6F48	001CB5B8	0024D650	00274C20	-	-
+src/game/guard_squad.cpp	001CB5B8	001CC410	0024DA94	00274D08	-	-
 src/game/range_record.cpp	001B1AC8	001B2988	0024D164	002744F0	-	-
 src/game/anim_record.cpp	001B2988	001B5588	0024D170	002744F8	-	-
 src/game/state_walker.cpp	001B5588	001B7968	0024D268	00274548	-	-

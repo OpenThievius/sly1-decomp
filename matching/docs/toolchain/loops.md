@@ -1283,7 +1283,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001BC978 | collider.cpp | 9-17 |
 | func_001C57C8 | turning_collider.cpp | 8-17 |
 | func_001C9AF8 | agent.cpp | 10-31 |
-| func_001CC120 | agent.cpp | 9-**15** |
+| func_001CC120 | guard_squad.cpp | 9-**15** |
 | func_001CC490 | player_link.cpp | 9-19 |
 | func_001CF158 | player_target.cpp | 13-18 |
 | func_001CFFD0 | player_target.cpp | 12-31 |

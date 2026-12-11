@@ -499,7 +499,7 @@ Three independent causes, each fixed at its own pass; the function matched once 
   an if, gives `movn` into count's register or a `slt` that reads n's register: CSE makes the
   longer-lived n the copy's canonical register. Retail's `move s0,s7; slt v0,s7,v1; movz
   s0,v1,v0` is `static inline s32 MinOfCounts(s32 a, s32 b) { return a < b ? a : b; }` called
-  as `MinOfCounts(maxOut, count)` (the helper player.cpp and agent.cpp already have).
+  as `MinOfCounts(maxOut, count)` (the helper player.cpp and guard_squad.cpp already have).
 - **StoreX instead of ToBits for a float member.** With `*(u32*)&l->length =
   Vu0::ToBits(...)` the qmfc2's GPR is a local-alloc quantity that dies at the store, right
   before the reload of `node1.links` from its frame slot. local-alloc first tries each quantity

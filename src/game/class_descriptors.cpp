@@ -16,6 +16,7 @@
 #include "screen_element.h"
 #include "cursor_animator.h"
 #include "functions/agent.h"
+#include "functions/guard_squad.h"
 #include "functions/agent_registration.h"
 #include "functions/anim_record.h"
 #include "functions/portrait_arc.h"

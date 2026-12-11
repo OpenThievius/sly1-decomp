@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guards' states (agent.cpp). Written for this project from what retail's code does: each
-// guard (Agent::state) changes state by ChooseAgentState, from its own state, its squad's state
-// (GuardSquad::state) and the clock; the squad changes by ChooseGuardSquadState, from whether any
-// of its guards sees the target.
+// The guards' states (agent.cpp) and their squads' (guard_squad.cpp). Written for this project
+// from what retail's code does: each guard (Agent::state) changes state by ChooseAgentState, from
+// its own state, its squad's state (GuardSquad::state) and the clock; the squad changes by
+// ChooseGuardSquadState, from whether any of its guards sees the target.
 #ifndef AGENT_STATE_H
 #define AGENT_STATE_H
 
@@ -40,6 +40,13 @@ enum GuardSquadState {
     AGENT_SQUAD_STATE_SEARCHING = 1,    // no guard sees the target any more: they search where it was last seen
     AGENT_SQUAD_STATE_ALERTED = 2,      // a guard sees the target
     AGENT_SQUAD_STATE_EMPTY = 3,        // no guards (and the state of a guard with no squad)
+};
+
+// A guard's answer to its squad's search poll (slot answerSearchPoll, AreGuardSquadMembersDoneSearching).
+enum AgentSearchAnswer {
+    AGENT_SEARCH_GOING_ON = 0,  // still searching: the squad keeps searching
+    AGENT_SEARCH_DONE = 1,      // done, if every other member is too
+    AGENT_SEARCH_OVER_NOW = 2,  // ends the squad's search at once
 };
 
 #endif

@@ -84,6 +84,7 @@
 #include "functions/clockwerk_boss.h"
 #include "functions/zone_collider.h"
 #include "functions/agent.h"
+#include "functions/guard_squad.h"
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"

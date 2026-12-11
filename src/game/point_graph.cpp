@@ -55,6 +55,7 @@
 #include "functions/math_helpers.h"
 #include "functions/world.h"
 #include "functions/agent.h"
+#include "functions/guard_squad.h"
 #include "object_event.h"
 #include "dma_channel.h"
 #include "agent_state.h"
