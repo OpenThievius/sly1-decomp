@@ -86,7 +86,7 @@ void PopIopChannel2Setting(World* self);
 void SetIopChannel2Setting(World* self, s32 index, s32 value);
 void AddWorldSoundEntry(World* self, s32 sound);
 void SetLastWorldSoundEntryFromPoint(World* self, Point2* point);
-void SetLastWorldSoundEntryValues(World* self, U64P* repeat);
+void SetLastWorldSoundEntryValues(World* self, U64P* interval);
 void StartWorldSoundEntries(World* self);
 void SetCachedVoiceParam(s32 index, s32 value);
 s32 GetCachedVoiceParam(s32 index);

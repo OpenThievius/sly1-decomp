@@ -1501,14 +1501,14 @@ D_002746A0	g_defaultLookPoint	the state walker's look point (1000,0,0) when ther
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderAttachedSetContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
 D_002746E0	g_anchorPresets	eight AnchorPreset records GetAnchorPreset(index) copies from
-D_00274720	g_stagedBankState	0 idle, 1 loading, 2 loaded, 3 voice playing: written by func_001BEB10, func_001BEAC8, func_001BEC58, func_001BEA78, func_001BE1E8
-D_00274724	g_stagedBankRecord	the record pointer func_001BEB10 last requested, compared with the next request; cleared by func_001BEAC8
-D_00274728	g_stagedBankVoice	the voice PlayStagedBank starts on the staged bank, which StopStagedBankVoice and UnloadStagedBank stop and clear
+D_00274720	g_levelMusicState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: RequestStagedBank sets 1, StoreStagedBankHandle 2 (or 0 when the load failed), PlayStagedBank 3 once it starts sound 0 of the bank, StopStagedBankVoice 2 again and UnloadStagedBank 0; the bank is World::stagedBank, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetCachedVoiceParam)
+D_00274724	g_levelMusicKey	the KeyRecord RequestStagedBank last requested (World::stagedBank of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreStagedBankHandle clears it when the load fails
+D_00274728	g_levelMusicVoice	the voice PlayStagedBank starts from sound 0 of the level music's bank at full volume; StopStagedBankVoice and UnloadStagedBank stop it, the pause and warp menus pause and resume it (PauseStagedBankVoice), and SetCachedVoiceParam and RefreshCachedVoiceParam write and read its parameters (Mz. Ruby's music sections)
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and OpenKeyRecord store; HasStreamVoice tests it and StopStreamVoice stops and clears it
 D_00274730	g_streamVoicePending	set to 1 by OpenKeyRecord when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
 D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundEmitters
 D_00274738	g_previousSoundLevel	PushSoundLevel and RemoveSoundLevelAndRecompute keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
-D_0027473C	g_stagedBankHandle	the loaded bank handle func_001BEAC8 stores; unloaded by func_001BE1E8
+D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreStagedBankHandle stores when StartSoundBankLoad's reply arrives and UnloadStagedBank unloads (UnloadSoundBank)
 D_00274740	g_loadedSoundBank	index of the bank func_001BE268 has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
 D_00274748	g_soundEmitterUpdateDisabled	word IsSoundEmitterUpdateDisabled returns; InitSoundSystem sets it
@@ -1517,8 +1517,8 @@ D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSou
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
 D_00274758	g_defaultVolumeChannelFactors	the 0xB0-byte initial values ResetVolumeChannelFactors copies into g_volumeChannelFactors
 D_00274808	g_iopChannel2Values	the six values SetIopChannelValue(2, ...) is given, indexed by an IOP channel-2 setting
-D_00274820	g_defaultSoundRepeat	8 bytes (two floats 4 and 6) AddWorldSoundEntry stores in the new entry's repeat field
-D_00274828	g_defaultSoundRange	8 bytes (two floats 3000 and 8000) AddWorldSoundEntry stores in the new entry's range field
+D_00274820	g_defaultSoundInterval	two floats, 4 and 6, AddWorldSoundEntry stores as a new level sound's interval: the low and high seconds between its plays, which StartWorldSoundEntries passes to StartSoundEffect as interval and ScheduleAmbientSoundRecord draws from
+D_00274828	g_defaultSoundDistance	two floats, 3000 and 8000, AddWorldSoundEntry stores as a new level sound's distance: the low and high distance from the listener at which ScheduleAmbientSoundRecord places each play (StartSoundEffect's ambientDistance)
 D_00274830	g_randomWalkPosition	the position StepBiasedRandomWalk adds each step's value to
 D_00274838	g_volumeChannelFactors	the 11 x 4 float table SetVolumeChannelFactor writes and ApplyVolumeChannelFactors reads; ResetVolumeChannelFactors fills it from the defaults
 D_002748E8	g_worldSoundHandle	the PlayingSound slot StartWorldSoundEntries passes to StartSoundEffect for every entry
@@ -2065,7 +2065,7 @@ D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the pro
 D_00604790	g_soundBankHandles	bank handle per bank index, set by func_001BE268; cleared by func_001BF130
 D_006047B0	g_soundBankLoaded	per-bank flag func_001BE268 sets after loading, tested by func_001BE568
 D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) func_001BE268 fills for every entry of a loaded bank; func_001BE568 returns it
-D_006053E0	g_cachedVoiceParams	array SetCachedVoiceParam writes and GetCachedVoiceParam and RefreshCachedVoiceParam read by index
+D_006053E0	g_musicParams	the eight parameters of the level music's voice as last set or read: SetCachedVoiceParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, RefreshCachedVoiceParam reads one back (GetVoiceParam) and GetCachedVoiceParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached
 D_006054C0	g_sprChainTagsB	the 8 DMA tags of the second scratchpad transfer's chain (MakeSprTransfer(1)), read uncached
 D_00605548	g_lastPhaseSoundId	the sound id (0x47-0x4A) PlayPhaseCrossingSound last played; a repeat is replaced by the next id (turning_collider.cpp 235-239)

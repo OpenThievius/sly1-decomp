@@ -54,7 +54,7 @@ enum IopCommandId
     IOP_CMD_BANKS_CHANGED = 0x8,
     IOP_CMD_SET_VOLUME_CHANNEL = 0x9,
     IOP_CMD_GET_VOLUME_CHANNEL = 0xA,
-    IOP_CMD_SET_OPTION_FLAG = 0xB,
+    IOP_CMD_SET_MONO_OUTPUT = 0xB,   // the Speakers option
     IOP_CMD_STARTUP_0D = 0xD,
     IOP_CMD_SET_CHANNEL_VALUE = 0xE,
     IOP_CMD_SET_CHANNEL_VALUE_PAIR = 0xF,
@@ -522,11 +522,12 @@ s32 GetIopVolumeChannel(s32 channel)
 LINKER_REMNANT(func_eu_0011D540);
 #endif
 
-// Queues IOP command 11 with a flag taken from the save data's option bit 0x40.
+// Queues IOP command 11: the Speakers option, 1 for mono and 0 for stereo (the save data's
+// GAME_OPTION_SPEAKERS_MONO, through ApplySoundOptionFlag).
 void SetIopSoundOptionFlag(s32 flag)
 {
     s32 args = flag;
-    QueueIopCommand(IOP_CMD_SET_OPTION_FLAG, sizeof(args), &args, 0, 0);
+    QueueIopCommand(IOP_CMD_SET_MONO_OUTPUT, sizeof(args), &args, 0, 0);
 }
 
 LINKER_REMNANT(func_0011D510);
@@ -551,16 +552,18 @@ void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2)
     QueueIopCommand(IOP_CMD_CHANNEL_CONFIG, sizeof(args), &args, 0, 0);
 }
 
-// Starts a sound voice (IOP command 0x11) from a bank handle, a sound index and four parameters;
-// returns the voice handle the other voice functions take.
-s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 word4, s32 word5)
+// Starts a sound voice (IOP command 0x11) from a bank handle and a sound index, with a volume in
+// 1/1024ths and a pitch in 1524ths of an octave (StartSoundEffect's bare voices pass both; the
+// records start at 0 and set them after) and two more words (word3 is -1 for the level music,
+// otherwise 0); returns the voice handle the other voice functions take.
+s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 word5)
 {
     s32 args[6];
     args[0] = bank;
     args[1] = sound;
     args[2] = volume;
     args[3] = word3;
-    args[4] = word4;
+    args[4] = pitch;
     args[5] = word5;
     return SendIopCommandAndWait(IOP_CMD_START_VOICE, sizeof(args), args);
 }
@@ -871,31 +874,34 @@ void StopAllIopSounds()
 
 LINKER_REMNANT(func_0011E040);
 
-// Starts a streamed voice (IOP command 0x2C) from a location, two packed halfword pairs and three
-// flags (PAL's four) and returns its voice handle.
+// Starts a streamed voice (IOP command 0x2C) from a disc location and returns its voice handle.
+// Word 2 packs the volume (1/1024ths, its high half) with word2Low, word 3 two more halfwords;
+// volumeChannel is the IOP volume channel [inference: the game's callers pass 2, the voices'
+// channel]; the last word is 1 from OpenKeyRecord, which then asks for the stream's callback,
+// and 0 from StartLockedStreamVoice. PAL adds a word before it.
 #ifdef VERSION_EU
-s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7)
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 word7)
 {
     PackedCommandArgs args;
     args.w0 = location;
     args.w1 = word1;
-    args.w2 = (word2High << 16) | (word2Low & 0xFFFF);
+    args.w2 = (volume << 16) | (word2Low & 0xFFFF);
     args.w3 = (word3High << 16) | (word3Low & 0xFFFF);
-    args.w4 = word4;
+    args.w4 = volumeChannel;
     args.w5 = word5;
     args.w6 = word6;
     args.w7 = word7;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #else
-s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6)
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6)
 {
     PackedCommandArgs args;
     args.w0 = location;
     args.w1 = word1;
-    args.w2 = (word2High << 16) | (word2Low & 0xFFFF);
+    args.w2 = (volume << 16) | (word2Low & 0xFFFF);
     args.w3 = (word3High << 16) | (word3Low & 0xFFFF);
-    args.w4 = word4;
+    args.w4 = volumeChannel;
     args.w5 = word5;
     args.w6 = word6;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);

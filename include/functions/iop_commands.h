@@ -22,7 +22,7 @@ s32 GetIopVolumeChannel(s32 channel);
 void SetIopSoundOptionFlag(s32 flag);
 void QueueIopCommandD(s32 word0, s32 word1);
 void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2);
-s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 word4, s32 word5);
+s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 word5);
 void StopSoundVoice(s32 voice);
 void PauseIopVoice(s32 voice);
 void ResumeIopVoice(s32 voice);
@@ -43,9 +43,9 @@ void FlushIopCommandBuffer(void);
 s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3);
 void StopAllIopSounds();
 #ifdef VERSION_EU
-s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7);
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 word7);
 #else
-s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6);
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6);
 #endif
 void QueryIopStreamVoice(s32 voice);
 void WaitForIopSoundStop(s32 value);

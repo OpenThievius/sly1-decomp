@@ -67,21 +67,21 @@ struct FreeSlot { FreeSlot* next; };
 // A pool of free records of one size (PopFreeSlot takes the first, PopZeroedFreeSlot clears it).
 struct FreeListPool { s32 size; u8* base; FreeSlot* head; };
 
-// A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
 // A sound of the level (20 bytes; AddWorldSoundEntry appends one, StartWorldSoundEntries starts them all):
-// the sound and two pairs of floats handed to StartSoundEffect as blocks.
+// an ambient sound repeating at random, its two pairs of floats handed to StartSoundEffect as blocks.
 struct WorldSoundEntry {
     s32 sound;              // 0x00: its g_soundEntries row
-    U64P repeat;            // 0x04: the repeat interval and a second float (4.0, 6.0 at first)
+    U64P interval;          // 0x04: the low and high seconds between its plays (4.0, 6.0 at first)
     union {
-        U64P range;         // 0x0C: (3000.0, 8000.0) at first
+        U64P distance;      // 0x0C: the low and high distance from the listener it plays at (3000.0, 8000.0 at first)
         struct {
-            f32 range0;     // 0x0C: SetLastWorldSoundEntryFromPoint sets 8000 - 50 y
-            f32 range1;     // 0x10: SetLastWorldSoundEntryFromPoint sets 8000 - 50 x
+            f32 distanceLow;  // 0x0C: SetLastWorldSoundEntryFromPoint sets 8000 - 50 y
+            f32 distanceHigh; // 0x10: SetLastWorldSoundEntryFromPoint sets 8000 - 50 x
         };
     };
 };
 
+// A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
 struct IopChannelSetting { s32 index; s32 value; };   // base: the records' block (InitSlotPool)
 
 // A batch of copies of one object (PushCloneBatch): how many are left and the copies.
@@ -162,8 +162,8 @@ struct World : BaseObject {
     };
     f32 lightingParamB;     // 0x1D68
     f32 lightingParamA;     // 0x1D6C
-    s32 soundBank;          // 0x1D70: -1
-    KeyRecord* stagedBank;  // 0x1D74: the staged sound bank (RequestStagedBank, PlayStagedBank)
+    s32 soundBank;          // 0x1D70: the level's sound bank (-1 for none), loaded by LoadWorld; StartSoundEffect drops sounds of other banks but 0
+    KeyRecord* stagedBank;  // 0x1D74: the level music, its bank's disc location (RequestStagedBank, PlayStagedBank)
     s32 volumeChannel2On;   // 0x1D78: 0 silences volume channel 2 at load (LoadWorld)
     f32 volumeChannel1Factor; // 0x1D7C
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)
@@ -187,7 +187,7 @@ struct World : BaseObject {
     f32 timerDuration;      // 0x230C: the Master Thief Sprint's time in seconds (SetBestTimeState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitCommentaryPromptElement)
     void* commentaryRecord; // 0x2310
     void* creditsText;      // 0x2314
-    f32 soundLevel;         // 0x2318
+    f32 soundLevel;         // 0x2318: a script property: SetWorldSoundLevel sends it to the IOP as it is (no +20), overriding the stepping (g_previousSoundLevel = -100)
     s32 padSelectHolds;     // 0x231C: how many holds of the pad select flag
     s32 letterboxHolds;     // 0x2320: how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
     void* activeFollower;   // 0x2324
