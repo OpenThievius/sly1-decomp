@@ -2271,18 +2271,18 @@ func_0018B988	func_0018BFF0	match	rodata
 func_0018BC90	func_0018C2F8	match	
 func_0018BD00	func_0018C368	match	
 func_0018BD58	func_0018C3C0	match	
-func_0018BDC8	func_0018C430	match	version-specific
+func_0018BDC8	func_0018C430	match	
 func_0018BFA8	func_0018C610	match	
 func_0018C028	func_0018C690	match	
 func_0018C178	func_0018C7E0	match	
 func_0018C1A8	func_0018C810	match	
 func_0018C1E8	func_0018C850	match	
-func_0018C250	func_0018C8B8	match	version-specific
+func_0018C250	func_0018C8B8	match	
 func_0018C420	func_0018CA88	match	
 func_0018C568	func_0018CBD0	match	
 func_0018C638	func_0018CCA0	match	
 func_0018C770	func_0018CDD8	match	
-func_0018C7F8	func_0018CE60	match	version-specific
+func_0018C7F8	func_0018CE60	match	
 func_0018C888	func_0018CEF0	match	
 func_0018C9C0	func_0018D028	match	
 func_0018CA10	func_0018D078	match	

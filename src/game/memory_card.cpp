@@ -788,13 +788,21 @@ s32 GetKeyedDataSize(KeyRecord* record)
     return 0;
 }
 
-// The save files' names.
+// The save files' names: the directory is named after the disc's serial (US's SCUS-97198, PAL's
+// SCES-50917), the title is the game's name in each version.
+#ifdef VERSION_EU
+#define SAVE_DIRECTORY_NAME "BESCES-50917YAOTWTD!"
+#define SAVE_TITLE "Sly Raccoon"
+#else
+#define SAVE_DIRECTORY_NAME "BASCUS-97198YAOTWTD!"
+#define SAVE_TITLE "Sly Cooper"
+#endif
 extern const char g_cardRootPath[8] = "/";
-extern const char g_saveDirectoryPath[24] = "/BASCUS-97198YAOTWTD!";
-extern const char g_saveFilePath[48] = "/BASCUS-97198YAOTWTD!/BASCUS-97198YAOTWTD!";
-extern const char g_saveTitle[16] = "Sly Cooper";
+extern const char g_saveDirectoryPath[24] = "/" SAVE_DIRECTORY_NAME;
+extern const char g_saveFilePath[48] = "/" SAVE_DIRECTORY_NAME "/" SAVE_DIRECTORY_NAME;
+extern const char g_saveTitle[16] = SAVE_TITLE;
 extern const char g_saveSlotPathFormat[16] = "/%s/%s%d";
-extern const char g_saveDirectoryName[24] = "BASCUS-97198YAOTWTD!";
+extern const char g_saveDirectoryName[24] = SAVE_DIRECTORY_NAME;
 extern const char g_saveSlotBaseName[8] = "save";
 
 // Creates the game's save on the card: checks the card has the blocks needed, then makes the
@@ -820,7 +828,7 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
     result = CreateMemoryCardDirectory(self, (void*)dir);
     if (result == MEMORY_CARD_OK) {
         const char* title = g_saveTitle;
-        result = CreateMemoryCardFile(self, (void*)g_saveFilePath, (void*)title, sizeof("Sly Cooper") - 1);
+        result = CreateMemoryCardFile(self, (void*)g_saveFilePath, (void*)title, sizeof(SAVE_TITLE) - 1);
         if (result == MEMORY_CARD_OK) {
             result = WriteMemoryCardSaveHeader(self, (void*)dir, (void*)title);
             if (result == MEMORY_CARD_OK) {
@@ -1203,6 +1211,13 @@ s32 PollMemoryCard(MemoryCard* self)
             self->targetState = MEMORY_CARD_STATE_UNFORMATTED;
         break;
     }
+#ifdef VERSION_EU
+    // PAL: a card of another type (PS1 or PocketStation) is treated as no card
+    if ((result == MEMORY_CARD_OK || result == MEMORY_CARD_UNFORMATTED) && self->cardType != CARD_TYPE_PS2) {
+        self->targetState = MEMORY_CARD_STATE_NO_CARD;
+        result = MEMORY_CARD_NO_CARD;
+    }
+#endif
     self->nextPollTime = g_gameClock.elapsed + MEMORY_CARD_POLL_INTERVAL;
     return result;
 }
