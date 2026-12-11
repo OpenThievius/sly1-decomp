@@ -60,7 +60,14 @@
 #include "functions/object_list.h"
 #include "random_range_low.h"
 #include "sound_entry.h"
+#include "sound_volume_channel.h"
 #include "math_constants.h"
+
+#ifdef VERSION_EU
+// PAL's own signatures of iop_commands.cpp's functions (its header gives US's).
+void InitIopCommandChannels(s32 flags);
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7);
+#endif
 
 // Sound ids StartSoundEffect takes besides the indexes into g_soundEntries.
 enum SoundEffectId {
@@ -336,7 +343,11 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (DecodeKeyLocation(key, self) == 0) {
         return;
     }
+#ifdef VERSION_EU
+    s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 0);
+#else
     s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0);
+#endif
     if (voice == 0) {
         return;
     }
@@ -377,7 +388,11 @@ void OpenKeyRecord(KeyRecord* self)
     if (hasLocation == 0) {
         return;
     }
+#ifdef VERSION_EU
+    s32 voice = StartStreamedVoice(location.first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 1);
+#else
     s32 voice = StartStreamedVoice(location.first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 1);
+#endif
     if (voice == 0) {
         return;
     }
@@ -720,7 +735,11 @@ void RemoveSoundLevelAndRecompute(SoundLevelEntry* self)
 void InitSoundSystem(void)
 {
     FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
+#ifdef VERSION_EU
+    InitIopCommandChannels(2);  // PAL's debug prints off (bit 1)
+#else
     InitIopCommandChannels();
+#endif
     EnsureSoundBankLoaded(0);
     EnableIopDiscAccess(1, 0x2000, 1, 1);
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
@@ -1263,11 +1282,11 @@ void UpdateSoundEmitters(void)
     ListWalkSteps::End(&it);
 }
 
-// Sets IOP volume channel 8 (16 in PAL) to volume, scaled by 1024; on_off_object.cpp turns it
-// down to 0, ResetVolumeChannelFactors back to 1.
+// Sets IOP volume channel 8 (16 in PAL), the master channel, to volume, scaled by 1024;
+// on_off_object.cpp turns it down to 0, ResetVolumeChannelFactors back to 1.
 void SetIopVolumeChannel8(f32 volume)
 {
-    SetIopVolumeChannel(8, (s32)(volume * VOICE_VOLUME_SCALE));
+    SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, (s32)(volume * VOICE_VOLUME_SCALE));
 }
 
 // Sets the IOP volume of a channel to the product of that channel's column of every row of
