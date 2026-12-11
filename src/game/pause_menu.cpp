@@ -235,7 +235,7 @@ extern char g_jetPackControlChoiceLabel[];
 extern "C" s32 ConvertFloatToU32(f32 value);
 extern "C" f32 Sine(f32 x);
 GlyphMark* FindSubstring(char* s, char* t);
-s32 GetCyclingGlyph(void);
+s32 GetSavingIconGlyph(void);
 
 // This file's functions, in the order they are defined.
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
@@ -1590,7 +1590,7 @@ void UpdatePauseMenu(PauseMenu* self)
             scan++;
         }
         if (found) {
-            scan[2] = GetCyclingGlyph();
+            scan[2] = GetSavingIconGlyph();
         }
 #else
         GlyphMark* icon;
@@ -1599,7 +1599,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         icon = FindSubstring(row->title, "&2");
         if (icon != 0) {
-            icon->glyph = GetCyclingGlyph();
+            icon->glyph = GetSavingIconGlyph();
         }
 #endif
         break;
@@ -2468,7 +2468,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             break;
         case PAUSE_MENU_PAGE_NONE:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
-            g_cyclingGlyphElement.vt->show(&g_cyclingGlyphElement);
+            g_savingIconElement.vt->show(&g_savingIconElement);
             break;
         }
         StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);

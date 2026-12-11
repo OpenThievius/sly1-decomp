@@ -1090,7 +1090,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_stackedCaptionGroup,
     (void*)&g_mzRubyCallGlyphElement,
     (void*)&g_mzRubyResponseGlyphElement,
-    (void*)&g_cyclingGlyphElement,
+    (void*)&g_savingIconElement,
     (void*)&g_completionPercentCaption,
     0,
 };

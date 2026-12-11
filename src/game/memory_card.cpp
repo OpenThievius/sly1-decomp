@@ -907,7 +907,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 
 // The autosave: when a save slot is in use, the first time opens the pause menu's autosave notice
 // (with no page waiting on it, so its Cross starts the save itself); once the player has seen it,
-// starts SaveGameToMemoryCardSlot as a background job and shows the cycling saving glyph. Called on
+// starts SaveGameToMemoryCardSlot as a background job and shows the saving icon (g_savingIconElement). Called on
 // a treasure key, a vault's page (not the Police File), each boss beaten, a new best sprint time or
 // the last sprint beaten, the hideout's first step sequence (sequences[0]), and after a change of
 // level (RunPendingWorldLoad, when the slot's saved level differs).
@@ -920,8 +920,8 @@ void StartMemoryCardSave(MemoryCard* self)
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
-            CyclingGlyphElement* glyph = &g_cyclingGlyphElement;
-            ((S32P*)&glyph->flag)->v = 0;
+            SavingIconElement* glyph = &g_savingIconElement;
+            ((S32P*)&glyph->withLetterbox)->v = 0;
             glyph->vt->show(glyph);
         }
     }

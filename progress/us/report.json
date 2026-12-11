@@ -32403,7 +32403,7 @@
      "address": "17648",
      "metadata": {
       "virtual_address": "1763160",
-      "demangled_name": "InitCyclingGlyphElement"
+      "demangled_name": "InitSavingIconElement"
      }
     },
     {
@@ -32413,7 +32413,7 @@
      "address": "17808",
      "metadata": {
       "virtual_address": "1763320",
-      "demangled_name": "SetElementModeClearingFlag"
+      "demangled_name": "SetSavingIconElementMode"
      }
     },
     {
@@ -32423,7 +32423,7 @@
      "address": "17848",
      "metadata": {
       "virtual_address": "1763360",
-      "demangled_name": "DrawCyclingGlyphElement"
+      "demangled_name": "DrawSavingIconElement"
      }
     },
     {
@@ -32433,7 +32433,7 @@
      "address": "18336",
      "metadata": {
       "virtual_address": "1763848",
-      "demangled_name": "GetCyclingGlyph"
+      "demangled_name": "GetSavingIconGlyph"
      }
     },
     {

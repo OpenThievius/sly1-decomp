@@ -95,7 +95,7 @@
 #define g_timerElementMethods                             D_00218510
 #define g_letterboxElementMethods                         D_00218560
 #define g_letterGlyphElementMethods                       D_002185B0
-#define g_cyclingGlyphElementMethods                      D_00218600
+#define g_savingIconElementMethods                        D_00218600
 #define g_coloredTriangleSetClass                         D_00218650
 #define g_pauseMenuElementMethods                         D_002186D0
 #define g_stackedCaptionGroupMethods                      D_00218720
@@ -1455,7 +1455,7 @@
 #define g_stackedCaptionGroup                             D_00272E08
 #define g_mzRubyCallGlyphElement                          D_002739F0
 #define g_mzRubyResponseGlyphElement                      D_00273C50
-#define g_cyclingGlyphElement                             D_00273EB0
+#define g_savingIconElement                               D_00273EB0
 #define g_completionPercentCaption                        D_00274118
 #define g_slideEaseOutCoefficients                        D_002743A0
 #define g_gaugeBarX                                       D_002743B0
@@ -1477,8 +1477,8 @@
 #define g_promptStyle                                     D_00274488
 #define g_letterPopDuration                               D_002744A4
 #define g_letterGlyphScale                                D_002744A8
-#define g_cyclingGlyphElementScale                        D_002744AC
-#define g_cyclingGlyphSet                                 D_002744B0
+#define g_savingIconElementScale                          D_002744AC
+#define g_savingIconGlyphs                                D_002744B0
 #define g_laserLinks                                      D_002744B8
 #define g_laserStaggerDirty                               D_002744D0
 #define g_searchlightLinks                                D_002744D8
@@ -5096,10 +5096,10 @@
 #define DrawLineSegment                                   func_001AE3B8
 #define InitLetterGlyphElement                            func_001AE510
 #define DrawLetterGlyphElement                            func_001AE5E0
-#define InitCyclingGlyphElement                           func_001AE758
-#define SetElementModeClearingFlag                        func_001AE7F8
-#define DrawCyclingGlyphElement                           func_001AE820
-#define GetCyclingGlyph                                   func_001AEA08
+#define InitSavingIconElement                             func_001AE758
+#define SetSavingIconElementMode                          func_001AE7F8
+#define DrawSavingIconElement                             func_001AE820
+#define GetSavingIconGlyph                                func_001AEA08
 #define ConstructScreenTextStyles                         func_001AEA70
 #define ConstructScreenTextStylesAtStartup                func_001AEC90
 #define InitSecurityDevice                                func_001AECB0

@@ -48,7 +48,7 @@ extern const ScreenElementMethods g_promptElementMethods;
 extern const ScreenElementMethods g_timerElementMethods;
 extern const ScreenElementMethods g_letterboxElementMethods;
 extern const ScreenElementMethods g_letterGlyphElementMethods;
-extern const ScreenElementMethods g_cyclingGlyphElementMethods;
+extern const ScreenElementMethods g_savingIconElementMethods;
 extern const ScreenElementMethods g_pauseMenuElementMethods;
 extern const ScreenElementMethods g_stackedCaptionGroupMethods;
 extern const ScreenElementMethods g_arcElementMethods;
@@ -64,13 +64,13 @@ void InitScreenElement();
 // Data defined by this file.
 // The elements' vertical margin (ElementPlace::dy): how far an element sits from the screen's top
 // or bottom edge, or from the edge of the element it is anchored to (PAL's screen is 468.6 units
-// high to US's 492.8); and the cycling glyph's from the screen's bottom edge.
+// high to US's 492.8); and the saving icon's from the screen's bottom edge.
 #ifdef VERSION_EU
 #define ELEMENT_MARGIN_Y 14.0f
-#define CYCLING_GLYPH_MARGIN_Y 7.0f
+#define SAVING_ICON_MARGIN_Y 7.0f
 #else
 #define ELEMENT_MARGIN_Y 20.0f
-#define CYCLING_GLYPH_MARGIN_Y 20.0f
+#define SAVING_ICON_MARGIN_Y 20.0f
 #endif
 // Where each element goes (ElementPlace, PlaceScreenElement). The HUD's counters sit along the top:
 // lives in the middle (the nitro count below it), the clue bottles at the right with the keys below
@@ -115,7 +115,7 @@ ElementPlaceTable g_elementPlaces = {
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_STACKED_CAPTIONS
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_CALL
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_RESPONSE
-        { 18.0f, -CYCLING_GLYPH_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_CYCLING_GLYPH
+        { 18.0f, -SAVING_ICON_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SAVING_ICON
         { 0.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_COMPLETION_PERCENT
     },
     0,
@@ -158,7 +158,7 @@ PromptElement g_promptElement;
 StackedCaptionGroup g_stackedCaptionGroup;
 BeatGlyphElement g_mzRubyCallGlyphElement;
 BeatGlyphElement g_mzRubyResponseGlyphElement;
-CyclingGlyphElement g_cyclingGlyphElement;
+SavingIconElement g_savingIconElement;
 CounterCaption g_completionPercentCaption;
 
 // Sets the method table of each screen element (captions, gauges, timer, prompts, menus,
@@ -201,7 +201,7 @@ void InstallScreenElements()
     g_stackedCaptionGroup.vt = &g_stackedCaptionGroupMethods;
     g_mzRubyCallGlyphElement.vt = &g_letterGlyphElementMethods;
     g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
-    g_cyclingGlyphElement.vt = &g_cyclingGlyphElementMethods;
+    g_savingIconElement.vt = &g_savingIconElementMethods;
     g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
     // Then each element's set-up (slot 0) with its index, last to first
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -269,7 +269,7 @@ void QueueEachScreenElementDraw(void)
     }
 }
 
-// Draws every shown screen element (slot 9), then the screen fade and the cycling glyph element
+// Draws every shown screen element (slot 9), then the screen fade and the saving icon
 // over them.
 void DrawScreenElements(void)
 {
@@ -280,7 +280,7 @@ void DrawScreenElements(void)
         }
     }
     DrawScreenFade(&g_screenFade);
-    DrawCyclingGlyphElement(&g_cyclingGlyphElement);
+    DrawSavingIconElement(&g_savingIconElement);
 }
 
 // Sets up a screen element from its placement record number: slide times of 0.25, the default

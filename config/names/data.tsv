@@ -86,7 +86,7 @@ D_002184C0	g_promptElementMethods	screen-element table (InitPromptElement, Updat
 D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateTimerElement, DrawTimerElement) screen_element_set.cpp stores in g_timerElement
 D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement, DrawLetterboxElement)
 D_002185B0	g_letterGlyphElementMethods	screen-element table (InitLetterGlyphElement, DrawLetterGlyphElement), used by two elements
-D_00218600	g_cyclingGlyphElementMethods	screen-element table (InitCyclingGlyphElement)
+D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
 D_00218650	g_coloredTriangleSetClass	class descriptor of ColoredTriangleSet (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
 D_00218720	g_stackedCaptionGroupMethods	screen-element table (InitItemColumn, SetupItemColumn, DrawItemColumn) screen_element_set.cpp stores in g_stackedCaptionGroup
@@ -1436,8 +1436,8 @@ D_00271558	g_rightArcElement	the right speaker's portrait arc (PortraitArc, SCRE
 D_002717A8	g_rightArcMode	a label at g_rightArcElement's mode (+0x250); UpdateStepSequence waits for both arcs to be hidden (0)
 D_002717CC	g_rightArcSpeaker	a label at g_rightArcElement's current (+0x274, PortraitArc::current); see g_leftArcSpeaker
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
-D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the cycling glyph and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows
-D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the cycling glyph, shown (mode 2) while the letterbox is too, keeps its flag for its first 2 seconds
+D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows
+D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the saving icon, shown (mode 2) while the letterbox is too, keeps withLetterbox for its first 2 seconds
 D_00272430	g_firstTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x432
 D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x431
 D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (screen_element_set.cpp); the warp menu hides it with vt->m15
@@ -1446,7 +1446,7 @@ D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods;
 D_00272E08	g_stackedCaptionGroup	t217d.h: an object holding four sub-elements of one kind stacked and drawn together (StackedCaptionGroup)
 D_002739F0	g_mzRubyCallGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off)
 D_00273C50	g_mzRubyResponseGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off)
-D_00273EB0	g_cyclingGlyphElement	screen element whose table is g_cyclingGlyphElementMethods; the pause menu shows it with vt->m14
+D_00273EB0	g_savingIconElement	the saving icon: StartMemoryCardSave and the autosave notice's choice show it as a save starts as a background job; its glyphs are the icons font's "a" and "b" (g_savingIconGlyphs), the icon the autosave notice's text "When the following icon appears, your progress is being saved" shows as "&2a&."; it hides once the job has ended (DrawSavingIconElement)
 D_00274118	g_completionPercentCaption	caption whose own count is set to ComputeCompletionPercent(g_saveData) and shown by the pause menu pages 0, 11, 17 (pause_menu.cpp)
 D_002743A0	g_slideEaseOutCoefficients	quadratic (0 + 2p - p*p) UpdateScreenElementSlide evaluates at the slide progress p; an ease-out curve
 D_002743B0	g_gaugeBarX	bar x at scale 1 (18): InitGauge stores it times the scale in barX
@@ -1468,8 +1468,8 @@ D_00274484	g_noControllerText	the "No Controller" text RebuildPromptText copies 
 D_00274488	g_promptStyle	the frame style (FrameStyle) InitPromptElement stores as its frame; built by ConstructScreenTextStyles
 D_002744A4	g_letterPopDuration	the letter glyph's size curve: k = (1 - start)/(it^2), and the pop lasts peak + it seconds
 D_002744A8	g_letterGlyphScale	1.3: the font scale InitLetterGlyphElement and its draw push for the glyph
-D_002744AC	g_cyclingGlyphElementScale	InitCyclingGlyphElement passes it to SetScreenElementScale
-D_002744B0	g_cyclingGlyphSet	GlyphCycleTable whose string ("ab") DrawCyclingGlyphElement takes the length of as the glyph count and cycles through
+D_002744AC	g_savingIconElementScale	InitSavingIconElement passes it to SetScreenElementScale
+D_002744B0	g_savingIconGlyphs	GlyphCycleTable whose string ("ab") DrawSavingIconElement takes the length of as the glyph count and cycles through
 D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveObjectLinks: a laser's beam objects for idle mode (+0xAE4, id 0x28A) and alarm mode (+0xAE8, id 0x28B), which DrawLaser picks by state
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only timed_object.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)

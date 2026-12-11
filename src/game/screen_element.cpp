@@ -174,8 +174,8 @@ extern const char* g_promptTexts[];
 extern const char* g_noControllerText;
 extern const char* g_episodeTitles[];
 extern f32 g_letterGlyphScale;
-extern f32 g_cyclingGlyphElementScale;
-extern GlyphCycleTable g_cyclingGlyphSet;
+extern f32 g_savingIconElementScale;
+extern GlyphCycleTable g_savingIconGlyphs;
 
 void StepTimer(TimerElement* self, f32 value);
 void FormatCounterCaption(CounterCaption* self);
@@ -185,13 +185,13 @@ void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
 void RebuildPromptWideText(PromptElement* self);
 #endif
-// The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (matching/docs/VERSIONS.md).
+// The letter GetSavingIconGlyph picks: PAL reads the table's bytes unsigned (matching/docs/VERSIONS.md).
 #ifdef VERSION_EU
 typedef u8 GlyphChar;
 #else
 typedef s8 GlyphChar;
 #endif
-GlyphChar GetCyclingGlyph(void);
+GlyphChar GetSavingIconGlyph(void);
 void ConstructScreenTextStyles(s32 a, s32 b);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 CompareStrings(const char* a, const char* b);
@@ -2438,7 +2438,7 @@ void InitLetterboxElement(LetterboxElement* self)
 // Sets the letterbox's mode, as the screen fade allows: while the screen fades out the bars stay
 // as they are; while it fades in they come up only on entering a new level, at once, and with
 // them the copied caption announces the level's name and goals (outside Paris and step
-// sequences). Hiding the bars hides the announcement and the cycling glyph too.
+// sequences). Hiding the bars hides the announcement and the saving icon too.
 void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
 {
     if (self->mode != mode) {
@@ -2470,15 +2470,15 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
                 }
             }
         }
-        // Going away takes the announcement and the cycling glyph with it
+        // Going away takes the announcement and the saving icon with it
         if (self->mode != mode && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
             CopiedTextCaption* announcement = &g_copiedTextCaption;
             if (announcement->announce != 0) {
                 announcement->vt->setMode(announcement, SCREEN_ELEMENT_MODE_HIDDEN);
             }
-            CyclingGlyphElement* cyclingGlyph = &g_cyclingGlyphElement;
-            if (cyclingGlyph->flag != 0) {
-                cyclingGlyph->vt->setMode(cyclingGlyph, SCREEN_ELEMENT_MODE_HIDDEN);
+            SavingIconElement* savingIcon = &g_savingIconElement;
+            if (savingIcon->withLetterbox != 0) {
+                savingIcon->vt->setMode(savingIcon, SCREEN_ELEMENT_MODE_HIDDEN);
             }
         }
     }
@@ -2919,14 +2919,14 @@ void DrawLetterGlyphElement(ScreenElement* self)
 }
 #endif
 
-f32 g_cyclingGlyphElementScale = 0.7f;
+f32 g_savingIconElementScale = 0.7f;
 
-// Sets up the completion percent's element: the icons' font at 0.7, slides of 0.25 s with no hold,
-// and the current cycling glyph as its text, whose visible flag (its first byte) is then cleared.
+// Sets up the saving icon: the icons' font at 0.7, slides of 0.25 s with no hold, and the icon's
+// current glyph as its text (sizing it), whose visible flag (its first byte) is then cleared.
 #ifdef VERSION_EU
 // PAL: the glyph is a 16-bit text of one character, and the visible flag cleared is its first
 // 16-bit character.
-void InitCyclingGlyphElement(CyclingGlyphElement* self)
+void InitSavingIconElement(SavingIconElement* self)
 {
     f32 slideTime = 0.25f;
     u16 glyphText[2];
@@ -2937,17 +2937,17 @@ void InitCyclingGlyphElement(CyclingGlyphElement* self)
     SetScreenElementSlideOutTime(self, slideTime);
     SetScreenElementHoldTime(self, 0.0f);
     Font* font = GetFontById(FONT_ID_ICONS);
-    f32 scale = *(f32*)&g_cyclingGlyphElementScale;
+    f32 scale = *(f32*)&g_savingIconElementScale;
     self->font = font;
     SetScreenElementScale(self, scale);
-    glyph = GetCyclingGlyph();
+    glyph = GetSavingIconGlyph();
     glyphText[1] = 0;
     glyphText[0] = glyph;
     self->vt->setText(self, (const char*)glyphText);
     self->wideText[0] = 0;
 }
 #else
-void InitCyclingGlyphElement(CyclingGlyphElement* self)
+void InitSavingIconElement(SavingIconElement* self)
 {
     f32 slideTime = 0.25f;
     char glyphText[2];
@@ -2957,27 +2957,29 @@ void InitCyclingGlyphElement(CyclingGlyphElement* self)
     SetScreenElementSlideOutTime(self, slideTime);
     SetScreenElementHoldTime(self, 0.0f);
     self->font = GetFontById(FONT_ID_ICONS);
-    SetScreenElementScale(self, g_cyclingGlyphElementScale);
-    glyphText[0] = GetCyclingGlyph();
+    SetScreenElementScale(self, g_savingIconElementScale);
+    glyphText[0] = GetSavingIconGlyph();
     glyphText[1] = 0;
     self->vt->setText(self, glyphText);
     self->text[0] = 0;
 }
 #endif
 
-// Sets the element's mode; hiding it also clears its flag (shown with the letterbox).
-void SetElementModeClearingFlag(CyclingGlyphElement* self, s32 mode)
+// Sets the saving icon's mode; hiding it also ends its ride on the letterbox (withLetterbox).
+void SetSavingIconElementMode(SavingIconElement* self, s32 mode)
 {
     if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-        self->flag = 0;
+        self->withLetterbox = 0;
     }
     SetScreenElementMode(self, mode);
 }
 
-// Draws the completion percent with the cycling glyph in front, dropped with the letterbox's bar
-// while its flag is set. Shown with the letterbox it keeps the flag for 2 s; shown on its own it
-// hides itself a second after it appeared once the background job (the save) has ended.
-void DrawCyclingGlyphElement(CyclingGlyphElement* self)
+// Draws the saving icon, the icons' font's 'a' and 'b' in turn (the icon the autosave notice shows,
+// "When the following icon appears, your progress is being saved"), and after it the completion
+// percent in pale gold, dropped with the letterbox's bar while withLetterbox is set. Shown while
+// the letterbox is up it keeps withLetterbox for its first 2 s; otherwise it hides itself once it
+// has been up a second and the background job (the save, StartMemoryCardSave) has ended.
+void DrawSavingIconElement(SavingIconElement* self)
 {
     TextBoxLayout layout;
     s32 color[4];
@@ -2998,10 +3000,10 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     age = g_elapsedTime - self->since;
     if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
         if (g_letterboxElement.mode == self->mode) {
-            self->flag = age < 2.0f;
+            self->withLetterbox = age < 2.0f;
         }
     }
-    if (self->flag != 0) {
+    if (self->withLetterbox != 0) {
         dropY = (1.0f - g_letterboxElement.blend) * LETTERBOX_HEIGHT;
     } else {
         dropY = 0.0f;
@@ -3028,7 +3030,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     // the glyph, then the percent in font 1, pale gold, at 0.7
     format = "%c&1^07~b2a83d%d%%&.";
     textStart = text;
-    glyph = GetCyclingGlyph();
+    glyph = GetSavingIconGlyph();
     FormatToString(textStart, format, glyph, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU
@@ -3041,14 +3043,15 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     PopFontScale(self->font);
 }
 
-GlyphCycleTable g_cyclingGlyphSet = { (s8*)"ab", 0 };
+GlyphCycleTable g_savingIconGlyphs = { (s8*)"ab", 0 };
 
-// The glyph of the cycling set ("ab") to show now: the next one every 0.2 s of elapsed time.
-GlyphChar GetCyclingGlyph(void)
+// The saving icon's glyph to show now, of g_savingIconGlyphs ("ab"): the next one every 0.2 s of
+// elapsed time. The autosave notice's title shows the same glyph (UpdatePauseMenu).
+GlyphChar GetSavingIconGlyph(void)
 {
     s32 step = (s32)(g_elapsedTime * 5.0f);
-    u32 glyphCount = GetStringLength((const char*)g_cyclingGlyphSet.p);
-    return g_cyclingGlyphSet.p[(u32)step % glyphCount];
+    u32 glyphCount = GetStringLength((const char*)g_savingIconGlyphs.p);
+    return g_savingIconGlyphs.p[(u32)step % glyphCount];
 }
 
 // The file's static initializer: on the construction pass at the highest priority it walks the

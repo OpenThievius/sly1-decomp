@@ -89,7 +89,7 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_STACKED_CAPTIONS = 32,
     SCREEN_ELEMENT_MZ_RUBY_CALL = 33,
     SCREEN_ELEMENT_MZ_RUBY_RESPONSE = 34,
-    SCREEN_ELEMENT_CYCLING_GLYPH = 35,
+    SCREEN_ELEMENT_SAVING_ICON = 35,
     SCREEN_ELEMENT_COMPLETION_PERCENT = 36,
     SCREEN_ELEMENT_COUNT = 37,
     SCREEN_ELEMENT_NONE = -1        // ElementPlace::anchor: placed against the screen alone
@@ -369,9 +369,15 @@ struct LetterboxElement : ScreenElement {
 struct BeatGlyphElement : ScreenElement {
 };
 
-// g_cyclingGlyphElementMethods.
-struct CyclingGlyphElement : ScreenElement {
-    s32 flag;                   // 0x260
+// The saving icon (g_savingIconElementMethods, g_savingIconElement): shown at the bottom while a
+// save runs as a background job (StartMemoryCardSave, the autosave notice's choice), its glyph
+// cycling through 'a' and 'b' of the icons' font with the completion percent after it
+// (DrawSavingIconElement). The autosave notice's text names it: "When the following icon appears,
+// your progress is being saved" over the same glyph.
+struct SavingIconElement : ScreenElement {
+    s32 withLetterbox;          // 0x260: 1 while it rides down with the letterbox's bar: its first 2 s while the letterbox is shown
+                                //        (DrawSavingIconElement); cleared by StartMemoryCardSave and when hidden; hiding the
+                                //        letterbox hides it while set (SetElementModeFollowingFade)
 };
 
 // One of the 57 points down a portrait arc's half circle (1 / 57 apart in y, on the unit circle):
@@ -655,7 +661,7 @@ extern PromptElement g_promptElement;        // g_promptElementMethods
 extern StackedCaptionGroup g_stackedCaptionGroup; // g_stackedCaptionGroupMethods
 extern BeatGlyphElement g_mzRubyCallGlyphElement; // g_letterGlyphElementMethods
 extern BeatGlyphElement g_mzRubyResponseGlyphElement; // g_letterGlyphElementMethods
-extern CyclingGlyphElement g_cyclingGlyphElement; // g_cyclingGlyphElementMethods
+extern SavingIconElement g_savingIconElement; // g_savingIconElementMethods
 extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionMethods
 
 #ifdef VERSION_EU
