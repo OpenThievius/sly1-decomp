@@ -135,10 +135,10 @@ extern const ClassDescriptor<48> g_stateWalkerGroupClass;
 extern const ClassDescriptor<84> g_vaultClass;
 extern const ClassDescriptor<28> g_gatherTargetClass;
 extern const ClassDescriptor<72> g_objectGathererClass;
-extern const ClassDescriptor<48> g_pairControllerClass;
-extern const ClassDescriptor<84> g_walkerColliderClass;
-extern const ClassDescriptor<72> g_pairedObjectClass;
-extern const ClassDescriptor<72> g_hitTargetClass;
+extern const ClassDescriptor<48> g_chestHuntManagerClass;
+extern const ClassDescriptor<84> g_submarineClass;
+extern const ClassDescriptor<72> g_crabClass;
+extern const ClassDescriptor<72> g_treasureChestClass;
 extern const ClassDescriptor<72> g_soundStateObjectClass;
 extern const ClassDescriptor<72> g_objectCreatorClass;
 extern const ClassDescriptor<72> g_pooledObjectClass;
@@ -417,7 +417,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_bombRoosterAgentClass,
     &g_mzRubyBossClass,
     &g_tintBlendColliderClass,
-    &g_walkerColliderClass,
+    &g_submarineClass,
     &g_turretClass,
     &g_vaultClass,
     &g_swampSkiffClass,
@@ -462,8 +462,8 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_explosiveHatClass,
     &g_objectCyclerClass,
     &g_objectGathererClass,
-    &g_pairedObjectClass,
-    &g_hitTargetClass,
+    &g_crabClass,
+    &g_treasureChestClass,
     &g_soundStateObjectClass,
     &g_objectCreatorClass,
     &g_pooledObjectClass,
@@ -491,7 +491,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_stateWalkerObjectClass,
     &g_stateWalkerGroupClass,
     &g_chainLinkClass,
-    &g_pairControllerClass,
+    &g_chestHuntManagerClass,
     &g_scalingVolumeClass,
     &g_textureRenderObjectClass,
     &g_patrolStopClass,
@@ -1062,7 +1062,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_clueBottleCaption,
     (void*)&g_keyCountCaption,
     (void*)&g_coinCountCaption,
-    (void*)&g_pairControllerCountCaption,
+    (void*)&g_chestCountCaption,
     (void*)&g_minigameCountCaption,
     (void*)&g_raceLapCaption,
     (void*)&g_nitroCountCaption,

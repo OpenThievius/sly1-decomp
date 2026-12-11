@@ -71,7 +71,7 @@ struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
 struct EffectSpawner;    // effect_spawner.h
-struct PairController;   // pair_controller.h
+struct ChestHuntManager;   // pair_controller.h
 struct MzRubyTimeline;   // class 0x90 (mz_ruby_timeline.h)
 struct PadRecord;        // pad_record.h
 struct AimSpot;          // class 0x75 (transform_object.h)
@@ -1008,29 +1008,34 @@ struct TintBlendCollider : TurningCollider {
 };
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 
-struct WalkerCollider : SwitchedCollider {
-    s32 state;              // 0x610: the walker's state, -1 at set-up
-    s32 subState;           // 0x614: the walker's sub-state, -1 at set-up
+// Class 0x15 (pair_controller.cpp), the submarine Sly drives in Treasure in the Depths
+// [inference: the chest hunt manager watches it, and the job is the game's twin-stick submarine
+// job]: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
+// [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
+// the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
+struct Submarine : SwitchedCollider {
+    s32 state;              // 0x610: its SubmarineState, -1 at set-up
+    s32 aimState;           // 0x614: its SubmarineAimState, -1 at set-up
     f32 heading;            // 0x618: the heading of the left stick
     f32 stickLength;        // 0x61C: how far the left stick is pushed
     f32 aimHeading;         // 0x620: the heading of the second stick
     f32 aimLength;          // 0x624: how far the second stick is pushed
     f32 speedScale;         // 0x628: the scale of the stick length in the move offset
     u8 pad62C[0x630 - 0x62C];
-    Vec4 moveOffset;        // 0x630: the offset ControlWalkerCollider computes from the heading (ComputePolarOffset)
+    Vec4 moveOffset;        // 0x630: the offset ControlSubmarine computes from the heading (ComputePolarOffset)
     StateGraph* stateGraph; // 0x640: the graph of the state walker
     StateWalker* stateWalker; // 0x644: the walker that follows the state
     s32* stateSound;        // 0x648: the sound of the state
-    PlacedObject* aimedPart; // 0x64C: link 0x291; ControlWalkerCollider turns it toward aimHeading
-    StateGraph* subStateGraph; // 0x650: the graph of the sub-state walker
-    StateWalker* subStateWalker; // 0x654: the walker that follows the sub-state
-    s32* subStateSound;     // 0x658: the sound of the sub-state
+    PlacedObject* aimedPart; // 0x64C: link 0x291; ControlSubmarine turns it toward aimHeading
+    StateGraph* aimStateGraph; // 0x650: the graph of the aim state walker
+    StateWalker* aimStateWalker; // 0x654: the walker that follows the aim state
+    s32* aimStateSound;     // 0x658: the sound of the aim state
     EffectSpawner* stopSpawnerA; // 0x65C: link 0x297; the effect spawner a message of code 0x295 turns off (with sound 0x152)
     EffectSpawner* stopSpawnerB; // 0x660: link 0x298; the same for code 0x296
-    void* spawnerScope;     // 0x664: link 0x299; the object StartWalkerCollider gathers the effect spawners (id 0x50) under
+    void* spawnerScope;     // 0x664: link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
     s32 spawnerCount;       // 0x668: how many effect spawners spawners holds
     EffectSpawner* spawners[3]; // 0x66C: the effect spawners gathered at start
-    PairController* controller; // 0x678: the pair controller watching it (ResolvePairControllerLinks); without one StartWalkerCollider turns it off
+    ChestHuntManager* controller; // 0x678: the chest hunt manager watching it (ResolveChestHuntManagerLinks); without one StartSubmarine turns it off
     Animation* exitAnimation; // 0x67C: link 0x29B; played on entering state 3, which begins the level exit
     Animation* startAnimation; // 0x680: link 0x29A; played on entering state 2, the state it starts in
     AnimationPlayer* stateAnimPlayer; // 0x684: the animation player of the state
@@ -1038,7 +1043,7 @@ struct WalkerCollider : SwitchedCollider {
     u8 pad68C[0x690 - 0x68C];
 };
 
-typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
+typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 
 // Class 0x16, the turret: a fixed launcher aimed through the Binocucom's turret sight (the only user
 // of BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched
@@ -1438,7 +1443,7 @@ typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];
 typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
-typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
+typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 typedef char check_Turret[sizeof(Turret) == 0x660 ? 1 : -1];
 typedef char check_Vault[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];

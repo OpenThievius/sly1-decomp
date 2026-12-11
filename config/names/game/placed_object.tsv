@@ -217,7 +217,7 @@ func_0012B2B8	SetProjectileEventFlags	stores its argument in the event-flag byte
 func_0012B2C0	GetProjectileEventFlags	stores the event-flag byte of ATTACK_KIND_PROJECTILE (+0x2B3)
 func_0012B2D0	SetDiveLandingEventFlags	stores its argument in the event-flag byte DeliverObjectEvent gives an ATTACK_KIND_DIVE_LANDING event (+0x2B4)
 func_0012B2D8	GetDiveLandingEventFlags	stores the event-flag byte of ATTACK_KIND_DIVE_LANDING (+0x2B4)
-func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectEvent asks: takes the event when its flags (ObjectEvent +0x0C) are non-zero, the test HandleObjectEvent and HandlePairedHit return too
+func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectEvent asks: takes the event when its flags (ObjectEvent +0x0C) are non-zero, the test HandleObjectEvent and HandleCrabHit return too
 func_0012B2F8	SelectValueEntryByKey	looks the key up in the (key, value) table at +0x2BC; -1 clears mode3 of the attachment at +0x2C0, a hit makes it (table D_002195B0), sets mode3 to 3 and gives it the value
 func_0012B420	SetObjectCameraTracked	sets or clears bit 36 of the flags at +0x2C8 and, when that changes it on an attached object, adds it to or removes it from the camera's objects (AddCameraObject, RemoveCameraObject)
 func_0012B4C8	SetPlacedObjectFrameStepClock	sets +0x294, which puts a parentless object in the world's list at +0x78 instead of +0x54 and makes ApplyPoseSourcePosition use g_frameStep instead of g_frameDt; an attached root is taken out of and put back in its list (slots 3 and 2) around the change

@@ -2153,7 +2153,7 @@ void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
 }
 
 // Sets the spin from three floats through method 0x21.
-void SetPlacedObjectSpinFromFloats(PairedObject* self, f32 x, f32 y, f32 z)
+void SetPlacedObjectSpinFromFloats(Crab* self, f32 x, f32 y, f32 z)
 {
     f32 v[3];
     v[0] = x;

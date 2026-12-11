@@ -62,7 +62,7 @@ void StartTimerCounting(TimerElement* self);
 void StopTimer(TimerElement* self);
 void StepTimer(TimerElement* self, f32 dt);
 void SetTimerState(TimerElement* self, s32 state);
-f32 GetPairCaptionHoldTime(void);
+f32 GetChestCountCaptionHoldTime(void);
 f32 GetMinigameCountCaptionHoldTime(void);
 f32 GetSwampSkiffFuelCaptionHoldTime(void);
 void InitGauge(GaugeBar* self);

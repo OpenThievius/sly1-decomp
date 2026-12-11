@@ -4,10 +4,10 @@
 // picks its kind's table of functions, the 27 tables at 0x219C20 in
 // src/game/class_descriptors.cpp), with their VU0 helpers. It starts at an exact edge
 // (group_marker.cpp's end). Its end is NOT proved by retail: the cut at 0x1A3AE0 follows the change
-// of role only, from the effects to the walker collider (class 0x15) and the unrelated families
+// of role only, from the effects to the submarine (class 0x15) and the unrelated families
 // of pair_controller.cpp, which no function on either side calls across. Retail's data allows it:
 // the last of this file's .rodata (FLT_MAX at 0x24C9BC) and .data (g_facingEffectFadeRange) are read before
-// 0x1A3598, the next file's first (0x24C9C0, g_walkerColliderLoadLinks) from 0x1A3B20 on, and no gap of
+// 0x1A3598, the next file's first (0x24C9C0, g_submarineLoadLinks) from 0x1A3B20 on, and no gap of
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
 // 0x1A3B20, or the two could be one file. Its name is ours, after its role.
 #include "common.h"
@@ -74,7 +74,7 @@
 #include "functions/zone_collider.h"
 #include "functions/player.h"
 
-// A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
+// A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).
 #include "clamped_quadratic.h"
 #include "math_constants.h"
 
@@ -269,7 +269,7 @@ Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 Vec4 g_phaseFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[4] = { CLASS_OBJECT_CYCLER, CLASS_SWITCHED_COLLIDER, CLASS_PAIRED_OBJECT, CLASS_HIT_TARGET };
+s32 g_effectImpactIgnoredKinds[4] = { CLASS_OBJECT_CYCLER, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
 f32 g_tumbleSpinCurve[4] = { 0.0f, -0.01f, 0.0f, 0.0f };
 

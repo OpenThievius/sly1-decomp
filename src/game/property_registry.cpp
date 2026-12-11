@@ -939,7 +939,7 @@ extern const PropertyEntry g_tintBlendColliderProperties[158] = {
     PROP(0x1BA, 284), PROP(0x2F7, 709), PROP(0x2F8, 710), PROP(0x2F9, 711),
     PROP(0x425, 1028), PROP(0x426, 1029),
 };
-extern const PropertyEntry g_walkerColliderProperties[154] = {
+extern const PropertyEntry g_submarineProperties[154] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2890,7 +2890,7 @@ extern const PropertyEntry g_objectGathererProperties[160] = {
     PROP(0x322, 753), PROP(0x323, 754), PROP(0x324, 755), PROP(0x325, 756),
     PROP(0x326, 757), PROP(0x327, 758), PROP(0x328, 759), PROP(0x329, 760),
 };
-extern const PropertyEntry g_pairedObjectProperties[150] = {
+extern const PropertyEntry g_crabProperties[150] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2930,7 +2930,7 @@ extern const PropertyEntry g_pairedObjectProperties[150] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148), PROP(0x353, 805),
 };
-extern const PropertyEntry g_hitTargetProperties[153] = {
+extern const PropertyEntry g_treasureChestProperties[153] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3989,7 +3989,7 @@ extern const PropertyEntry g_chainLinkProperties[135] = {
     PROP(0x32A, 763), PROP(0x32B, 764), PROP(0x32C, 765), PROP(0x32D, 766),
     PROP(0x32E, 767), PROP(0x32F, 769), PROP(0x330, 770),
 };
-extern const PropertyEntry g_pairControllerProperties[160] = {
+extern const PropertyEntry g_chestHuntManagerProperties[160] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4878,7 +4878,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_raleighBossProperties },
     { 203, g_muggshotBossProperties }, { 201, g_pandaKingBossProperties }, { 201, g_seekingAgentProperties }, { 198, g_piranhaAgentProperties },
     { 198, g_worldListedAgentProperties }, { 199, g_chickenAgentProperties }, { 198, g_bombRoosterAgentProperties }, { 207, g_mzRubyBossProperties },
-    { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
+    { 158, g_tintBlendColliderProperties }, { 154, g_submarineProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_jetpackProperties },
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
@@ -4889,14 +4889,14 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
     { 152, g_flaggedObjectProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },
-    { 167, g_objectCyclerProperties }, { 160, g_objectGathererProperties }, { 150, g_pairedObjectProperties }, { 153, g_hitTargetProperties },
+    { 167, g_objectCyclerProperties }, { 160, g_objectGathererProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_worldListedObjectProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },
     { 200, g_effectSpawnerProperties }, { 149, g_coneVolumeProperties }, { 127, g_drawForwardingObjectProperties }, { 127, g_objectGroupProperties },
     { 128, g_cameraPositionedObjectProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },
     { 134, g_coinPickupProperties }, { 133, g_treasureKeyProperties }, { 134, g_sprintHourglassProperties }, { 133, g_nitroPickupProperties },
-    { 127, g_stateWalkerObjectProperties }, { 130, g_stateWalkerGroupProperties }, { 135, g_chainLinkProperties }, { 160, g_pairControllerProperties },
+    { 127, g_stateWalkerObjectProperties }, { 130, g_stateWalkerGroupProperties }, { 135, g_chainLinkProperties }, { 160, g_chestHuntManagerProperties },
     { 128, g_scalingVolumeProperties }, { 127, g_textureRenderObjectProperties }, { 130, g_patrolStopProperties }, { 163, g_cameraZoneProperties },
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },
     { 149, g_chickenHuntManagerProperties }, { 127, g_hideoutProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },

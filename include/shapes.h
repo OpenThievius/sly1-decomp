@@ -52,7 +52,7 @@ struct __attribute__((packed)) U32P {
 };
 
 // A pointer read and written with lwl/lwr, as U32P reads a word (a caption's child:
-// SetPairControllerState, StartWarpPage).
+// SetChestHuntState, StartWarpPage).
 struct __attribute__((packed)) PtrP {
     void* v;                // 0x00
 };

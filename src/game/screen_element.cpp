@@ -783,7 +783,7 @@ void InitCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_COINS:
         self->target = &g_saveData->coins;
         break;
-    case SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT:
+    case SCREEN_ELEMENT_CHEST_COUNT:
     case SCREEN_ELEMENT_MINIGAME_COUNT:
     case SCREEN_ELEMENT_RACE_LAP:
     case SCREEN_ELEMENT_NITRO_COUNT:
@@ -972,7 +972,7 @@ void FormatCounterCaption(CounterCaption* self)
             text[0] = 0;
         }
         break;
-    case SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT:
+    case SCREEN_ELEMENT_CHEST_COUNT:
         FormatToStringBounded(text, 0x200, "%d/%d%c", self->shown, *self->limit, 'V');
         break;
     case SCREEN_ELEMENT_MINIGAME_COUNT:
@@ -1049,7 +1049,7 @@ void FormatCounterCaption(CounterCaption* self)
             self->text[0] = 0;
         }
         break;
-    case SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT:
+    case SCREEN_ELEMENT_CHEST_COUNT:
         FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit, 'V');
         break;
     case SCREEN_ELEMENT_MINIGAME_COUNT:
@@ -1407,8 +1407,8 @@ void SetTimerState(TimerElement* self, s32 state)
     }
 }
 
-// The pair controller's count caption stays until hidden (hold time 0).
-f32 GetPairCaptionHoldTime(void)
+// The chest hunt manager's count caption stays until hidden (hold time 0).
+f32 GetChestCountCaptionHoldTime(void)
 {
     return 0.0f;
 }

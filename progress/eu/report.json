@@ -30262,7 +30262,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1722408",
-      "demangled_name": "InitWalkerCollider"
+      "demangled_name": "InitSubmarine"
      }
     },
     {
@@ -30272,7 +30272,7 @@
      "address": "64",
      "metadata": {
       "virtual_address": "1722472",
-      "demangled_name": "LoadWalkerCollider"
+      "demangled_name": "LoadSubmarine"
      }
     },
     {
@@ -30282,7 +30282,7 @@
      "address": "120",
      "metadata": {
       "virtual_address": "1722528",
-      "demangled_name": "StartWalkerCollider"
+      "demangled_name": "StartSubmarine"
      }
     },
     {
@@ -30292,7 +30292,7 @@
      "address": "352",
      "metadata": {
       "virtual_address": "1722760",
-      "demangled_name": "ControlWalkerCollider"
+      "demangled_name": "ControlSubmarine"
      }
     },
     {
@@ -30302,7 +30302,7 @@
      "address": "608",
      "metadata": {
       "virtual_address": "1723016",
-      "demangled_name": "UpdateWalkerCollider"
+      "demangled_name": "UpdateSubmarine"
      }
     },
     {
@@ -30312,7 +30312,7 @@
      "address": "1120",
      "metadata": {
       "virtual_address": "1723528",
-      "demangled_name": "ReadWalkerColliderInput"
+      "demangled_name": "ReadSubmarineInput"
      }
     },
     {
@@ -30322,7 +30322,7 @@
      "address": "1280",
      "metadata": {
       "virtual_address": "1723688",
-      "demangled_name": "ChooseWalkerColliderState"
+      "demangled_name": "ChooseSubmarineState"
      }
     },
     {
@@ -30332,7 +30332,7 @@
      "address": "1424",
      "metadata": {
       "virtual_address": "1723832",
-      "demangled_name": "SetWalkerColliderState"
+      "demangled_name": "SetSubmarineState"
      }
     },
     {
@@ -30342,7 +30342,7 @@
      "address": "1912",
      "metadata": {
       "virtual_address": "1724320",
-      "demangled_name": "ChooseWalkerColliderSubState"
+      "demangled_name": "ChooseSubmarineAimState"
      }
     },
     {
@@ -30352,7 +30352,7 @@
      "address": "2024",
      "metadata": {
       "virtual_address": "1724432",
-      "demangled_name": "SetWalkerColliderSubState"
+      "demangled_name": "SetSubmarineAimState"
      }
     },
     {
@@ -30362,7 +30362,7 @@
      "address": "2280",
      "metadata": {
       "virtual_address": "1724688",
-      "demangled_name": "HandleWalkerColliderNotification"
+      "demangled_name": "HandleSubmarineNotification"
      }
     },
     {
@@ -30372,7 +30372,7 @@
      "address": "2568",
      "metadata": {
       "virtual_address": "1724976",
-      "demangled_name": "StepWalkerCollider"
+      "demangled_name": "StepSubmarine"
      }
     },
     {
@@ -30382,7 +30382,7 @@
      "address": "2648",
      "metadata": {
       "virtual_address": "1725056",
-      "demangled_name": "ResolveWalkerColliderContact"
+      "demangled_name": "ResolveSubmarineContact"
      }
     },
     {
@@ -30392,7 +30392,7 @@
      "address": "2776",
      "metadata": {
       "virtual_address": "1725184",
-      "demangled_name": "ComputeWalkerColliderContactValue"
+      "demangled_name": "ComputeSubmarineContactValue"
      }
     },
     {
@@ -30402,7 +30402,7 @@
      "address": "2864",
      "metadata": {
       "virtual_address": "1725272",
-      "demangled_name": "ComputeWalkerColliderImpulseResponse"
+      "demangled_name": "ComputeSubmarineImpulseResponse"
      }
     },
     {
@@ -30412,7 +30412,7 @@
      "address": "3120",
      "metadata": {
       "virtual_address": "1725528",
-      "demangled_name": "IsWalkerColliderCameraFree"
+      "demangled_name": "IsSubmarineCameraFree"
      }
     },
     {
@@ -30422,7 +30422,7 @@
      "address": "3128",
      "metadata": {
       "virtual_address": "1725536",
-      "demangled_name": "InitPairController"
+      "demangled_name": "InitChestHuntManager"
      }
     },
     {
@@ -30432,7 +30432,7 @@
      "address": "3448",
      "metadata": {
       "virtual_address": "1725856",
-      "demangled_name": "SetPairControllerFirstTemplateId"
+      "demangled_name": "SetChestHuntChestTemplateId"
      }
     },
     {
@@ -30442,7 +30442,7 @@
      "address": "3456",
      "metadata": {
       "virtual_address": "1725864",
-      "demangled_name": "SetPairControllerSecondTemplateId"
+      "demangled_name": "SetChestHuntCrabTemplateId"
      }
     },
     {
@@ -30452,7 +30452,7 @@
      "address": "3464",
      "metadata": {
       "virtual_address": "1725872",
-      "demangled_name": "SetPairControllerHostId"
+      "demangled_name": "SetChestHuntSubmarineId"
      }
     },
     {
@@ -30462,7 +30462,7 @@
      "address": "3472",
      "metadata": {
       "virtual_address": "1725880",
-      "demangled_name": "SetPairControllerExtraId"
+      "demangled_name": "SetChestHuntTargetId"
      }
     },
     {
@@ -30472,7 +30472,7 @@
      "address": "3480",
      "metadata": {
       "virtual_address": "1725888",
-      "demangled_name": "AppendPairControllerId"
+      "demangled_name": "AppendChestHuntTubeId"
      }
     },
     {
@@ -30492,7 +30492,7 @@
      "address": "3552",
      "metadata": {
       "virtual_address": "1725960",
-      "demangled_name": "ResolvePairControllerLinks"
+      "demangled_name": "ResolveChestHuntManagerLinks"
      }
     },
     {
@@ -30502,7 +30502,7 @@
      "address": "4176",
      "metadata": {
       "virtual_address": "1726584",
-      "demangled_name": "BlendPairControllerPose"
+      "demangled_name": "BlendChestHuntManagerPose"
      }
     },
     {
@@ -30512,7 +30512,7 @@
      "address": "4456",
      "metadata": {
       "virtual_address": "1726864",
-      "demangled_name": "UpdatePairController"
+      "demangled_name": "UpdateChestHuntManager"
      }
     },
     {
@@ -30522,7 +30522,7 @@
      "address": "4736",
      "metadata": {
       "virtual_address": "1727144",
-      "demangled_name": "ShowPairControllerElement"
+      "demangled_name": "ShowChestHuntCount"
      }
     },
     {
@@ -30532,7 +30532,7 @@
      "address": "4832",
      "metadata": {
       "virtual_address": "1727240",
-      "demangled_name": "ChoosePairControllerState"
+      "demangled_name": "ChooseChestHuntState"
      }
     },
     {
@@ -30542,7 +30542,7 @@
      "address": "5136",
      "metadata": {
       "virtual_address": "1727544",
-      "demangled_name": "SetPairControllerState"
+      "demangled_name": "SetChestHuntState"
      }
     },
     {
@@ -30552,7 +30552,7 @@
      "address": "5696",
      "metadata": {
       "virtual_address": "1728104",
-      "demangled_name": "SpawnPairedObject"
+      "demangled_name": "SpawnTreasureChest"
      }
     },
     {
@@ -30562,7 +30562,7 @@
      "address": "6680",
      "metadata": {
       "virtual_address": "1729088",
-      "demangled_name": "StartPairedObjects"
+      "demangled_name": "ReleaseCrabFromTube"
      }
     },
     {
@@ -30572,7 +30572,7 @@
      "address": "7296",
      "metadata": {
       "virtual_address": "1729704",
-      "demangled_name": "UpdatePairControllerTuning"
+      "demangled_name": "UpdateChestHuntTuning"
      }
     },
     {
@@ -30582,7 +30582,7 @@
      "address": "8264",
      "metadata": {
       "virtual_address": "1730672",
-      "demangled_name": "RemoveFinishedHitTarget"
+      "demangled_name": "RemoveOpenedTreasureChest"
      }
     },
     {
@@ -30592,7 +30592,7 @@
      "address": "8536",
      "metadata": {
       "virtual_address": "1730944",
-      "demangled_name": "ReleasePairedAttachment"
+      "demangled_name": "ReleaseCrabTube"
      }
     },
     {
@@ -30602,7 +30602,7 @@
      "address": "8624",
      "metadata": {
       "virtual_address": "1731032",
-      "demangled_name": "AttachPairedPartner"
+      "demangled_name": "GrabCrabChest"
      }
     },
     {
@@ -30612,7 +30612,7 @@
      "address": "8816",
      "metadata": {
       "virtual_address": "1731224",
-      "demangled_name": "DetachPairedPartner"
+      "demangled_name": "DropCrabChest"
      }
     },
     {
@@ -30622,7 +30622,7 @@
      "address": "8952",
      "metadata": {
       "virtual_address": "1731360",
-      "demangled_name": "ActivatePairedAttachment"
+      "demangled_name": "ActivateCrabTube"
      }
     },
     {
@@ -30632,7 +30632,7 @@
      "address": "8984",
      "metadata": {
       "virtual_address": "1731392",
-      "demangled_name": "FinishPairedObjectTransition"
+      "demangled_name": "DeliverCrabChest"
      }
     },
     {
@@ -30642,7 +30642,7 @@
      "address": "9368",
      "metadata": {
       "virtual_address": "1731776",
-      "demangled_name": "RemovePairedObject"
+      "demangled_name": "RemoveHitCrab"
      }
     },
     {
@@ -30652,7 +30652,7 @@
      "address": "9648",
      "metadata": {
       "virtual_address": "1732056",
-      "demangled_name": "PairWithNearestFreeObject"
+      "demangled_name": "PairCrabWithNearestChest"
      }
     },
     {
@@ -30662,7 +30662,7 @@
      "address": "9864",
      "metadata": {
       "virtual_address": "1732272",
-      "demangled_name": "LinkPairedObjects"
+      "demangled_name": "LinkCrabAndChest"
      }
     },
     {
@@ -30672,7 +30672,7 @@
      "address": "10072",
      "metadata": {
       "virtual_address": "1732480",
-      "demangled_name": "PairWithNearestWaitingObject"
+      "demangled_name": "PairChestWithNearestCrab"
      }
     },
     {
@@ -30682,7 +30682,7 @@
      "address": "10312",
      "metadata": {
       "virtual_address": "1732720",
-      "demangled_name": "AssignNearestListedObjectToPair"
+      "demangled_name": "AssignNearestTubeToCrab"
      }
     },
     {
@@ -30692,7 +30692,7 @@
      "address": "10520",
      "metadata": {
       "virtual_address": "1732928",
-      "demangled_name": "RandomizePairedObjectOffset"
+      "demangled_name": "RandomizeCrabRoamPoint"
      }
     },
     {
@@ -30702,7 +30702,7 @@
      "address": "10656",
      "metadata": {
       "virtual_address": "1733064",
-      "demangled_name": "GetPairControllerPose"
+      "demangled_name": "GetChestHuntManagerPose"
      }
     },
     {
@@ -30712,7 +30712,7 @@
      "address": "10680",
      "metadata": {
       "virtual_address": "1733088",
-      "demangled_name": "InitPairedObject"
+      "demangled_name": "InitCrab"
      }
     },
     {
@@ -30722,7 +30722,7 @@
      "address": "10776",
      "metadata": {
       "virtual_address": "1733184",
-      "demangled_name": "LoadPairedObject"
+      "demangled_name": "LoadCrab"
      }
     },
     {
@@ -30732,7 +30732,7 @@
      "address": "10848",
      "metadata": {
       "virtual_address": "1733256",
-      "demangled_name": "CopyPairedObject"
+      "demangled_name": "CopyCrab"
      }
     },
     {
@@ -30742,7 +30742,7 @@
      "address": "10920",
      "metadata": {
       "virtual_address": "1733328",
-      "demangled_name": "StartPairedObject"
+      "demangled_name": "StartCrab"
      }
     },
     {
@@ -30752,7 +30752,7 @@
      "address": "10984",
      "metadata": {
       "virtual_address": "1733392",
-      "demangled_name": "UpdatePairedObject"
+      "demangled_name": "UpdateCrab"
      }
     },
     {
@@ -30762,7 +30762,7 @@
      "address": "11432",
      "metadata": {
       "virtual_address": "1733840",
-      "demangled_name": "SteerPairedObjectWithinArea"
+      "demangled_name": "SteerCrabWithinArea"
      }
     },
     {
@@ -30772,7 +30772,7 @@
      "address": "12056",
      "metadata": {
       "virtual_address": "1734464",
-      "demangled_name": "ChoosePairedObjectState"
+      "demangled_name": "ChooseCrabState"
      }
     },
     {
@@ -30782,7 +30782,7 @@
      "address": "12544",
      "metadata": {
       "virtual_address": "1734952",
-      "demangled_name": "SetPairedState"
+      "demangled_name": "SetCrabState"
      }
     },
     {
@@ -30792,7 +30792,7 @@
      "address": "13056",
      "metadata": {
       "virtual_address": "1735464",
-      "demangled_name": "HandlePairedHit"
+      "demangled_name": "HandleCrabHit"
      }
     },
     {
@@ -30802,7 +30802,7 @@
      "address": "13384",
      "metadata": {
       "virtual_address": "1735792",
-      "demangled_name": "FindHitTargetChild"
+      "demangled_name": "FindTouchedTreasureChest"
      }
     },
     {
@@ -30812,7 +30812,7 @@
      "address": "13480",
      "metadata": {
       "virtual_address": "1735888",
-      "demangled_name": "InitHitTarget"
+      "demangled_name": "InitTreasureChest"
      }
     },
     {
@@ -30822,7 +30822,7 @@
      "address": "13608",
      "metadata": {
       "virtual_address": "1736016",
-      "demangled_name": "LoadHitTarget"
+      "demangled_name": "LoadTreasureChest"
      }
     },
     {
@@ -30832,7 +30832,7 @@
      "address": "13680",
      "metadata": {
       "virtual_address": "1736088",
-      "demangled_name": "CopyHitTarget"
+      "demangled_name": "CopyTreasureChest"
      }
     },
     {
@@ -30842,7 +30842,7 @@
      "address": "13752",
      "metadata": {
       "virtual_address": "1736160",
-      "demangled_name": "StartHitTarget"
+      "demangled_name": "StartTreasureChest"
      }
     },
     {
@@ -30852,7 +30852,7 @@
      "address": "13896",
      "metadata": {
       "virtual_address": "1736304",
-      "demangled_name": "UpdateHitTarget"
+      "demangled_name": "UpdateTreasureChest"
      }
     },
     {
@@ -30862,7 +30862,7 @@
      "address": "14160",
      "metadata": {
       "virtual_address": "1736568",
-      "demangled_name": "StepHitTarget"
+      "demangled_name": "StepTreasureChest"
      }
     },
     {
@@ -30872,7 +30872,7 @@
      "address": "14256",
      "metadata": {
       "virtual_address": "1736664",
-      "demangled_name": "ComputeHitTargetContactValue"
+      "demangled_name": "ComputeTreasureChestContactValue"
      }
     },
     {
@@ -30882,7 +30882,7 @@
      "address": "14288",
      "metadata": {
       "virtual_address": "1736696",
-      "demangled_name": "ApplyHitTargetHit"
+      "demangled_name": "ApplyTreasureChestHit"
      }
     },
     {
@@ -30892,7 +30892,7 @@
      "address": "14656",
      "metadata": {
       "virtual_address": "1737064",
-      "demangled_name": "ChooseHitTargetState"
+      "demangled_name": "ChooseTreasureChestState"
      }
     },
     {
@@ -30902,7 +30902,7 @@
      "address": "14752",
      "metadata": {
       "virtual_address": "1737160",
-      "demangled_name": "SetHitTargetState"
+      "demangled_name": "SetTreasureChestState"
      }
     },
     {
@@ -32069,7 +32069,7 @@
      "address": "7304",
      "metadata": {
       "virtual_address": "1756216",
-      "demangled_name": "GetPairCaptionHoldTime"
+      "demangled_name": "GetChestCountCaptionHoldTime"
      }
     },
     {

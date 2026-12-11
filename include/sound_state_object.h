@@ -13,12 +13,12 @@ struct __attribute__((packed)) PackedWord8 {
     u64 v;
 };
 
-struct PairController;  // pair_controller.h
+struct ChestHuntManager;  // pair_controller.h
 
 struct SoundStateObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitSoundStateObject)
     f32 stateTime;  // 0x554: the time of the last state change (SetSoundStateObjectState)
-    PairController* controller; // 0x558: the pair controller that keeps it in its lists (ResolvePairControllerLinks); no reader
+    ChestHuntManager* controller; // 0x558: the chest hunt manager that keeps it in its lists (ResolveChestHuntManagerLinks); no reader
     StateGraph* soundGraph; // 0x55C: the graph of its sound states (slot 16 starts a walker on it)
     StateWalker* soundWalker; // 0x560: that walker (CreateStateWalker); SetSoundStateObjectState moves it to each state's sound
     BaseObject* anchorChild; // 0x564: the first child of kind 0x7E (slot 16)

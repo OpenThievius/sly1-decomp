@@ -8,12 +8,12 @@
 
 #include "collider.h"
 
-struct PairController;  // pair_controller.h
+struct ChestHuntManager;  // pair_controller.h
 
 struct ObjectCreator : Collider {
     s32 state;      // 0x550: -1 at set-up (InitObjectCreator)
     f32 stateTime;  // 0x554: the time of the last state change (SetObjectCreatorState)
-    PairController* controller; // 0x558: the pair controller whose watched object the key flies to (ResolvePairControllerLinks); without one slot 16 takes it out of the world
+    ChestHuntManager* controller; // 0x558: the chest hunt manager whose watched object the key flies to (ResolveChestHuntManagerLinks); without one slot 16 takes it out of the world
     PlacedObject* created;  // 0x55C: the level's treasure key, found among its children by slot 16 (FindFirstObjectByIdGathered)
     Animation* startAnimation; // 0x560
     AnimationPlayer* activeHandle; // 0x564: the handle SetObjectCreatorState starts (CreateAnimationPlayerWithoutPresetTargets)

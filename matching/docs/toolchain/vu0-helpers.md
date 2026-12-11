@@ -136,7 +136,7 @@ What retail shows, and what the compiler does:
 
 - **The two-term dot.** `vmul.xy` then `vaddy.x` (DotXY) is a dot of x and y; with
   a vector and itself and then Sqrt it is a length on the ground plane, retail's most
-  common use (func_001A9868, the pair controller's nearest-object searches, the gauge
+  common use (func_001A9868, the chest hunt manager's nearest-object searches, the gauge
   agent's goals).
 - **A word stored from qmfc2.** Retail's `qmfc2` followed by `sw` of the word (a
   float stored as bits: func_00160EA0's plane distances, the camera's ground length)

@@ -152,7 +152,7 @@ struct BodyContact {
     f32 depth;              // 0x90: how far the two ends are pressed into each other; PlaceColliderClearOfContacts moves on while it is below -2
     f32 friction;           // 0x94: the surface pair's friction; set by a body's slot 60 (ComputeTurningColliderContactValue: 1.5 or 0)
     f32 bounce;             // 0x98: the surface pair's bounce; cleared with it (ComputeAgentContactValue sets a float); class 0x43's slot 60
-                            // scales it by 0.6 (ComputeHitTargetContactValue)
+                            // scales it by 0.6 (ComputeTreasureChestContactValue)
     s32 kind;               // 0x9C: 8 and 9 are dropped when a part stops colliding (DropColliderContacts)
     union {
         void* featureEnd0;  // 0xA0: the mesh feature end 0 touches (a vertex for kinds 1 and 10, an edge for 2 and 3);
@@ -303,7 +303,7 @@ struct Collider : PlacedObject {
                             // frame (slot 21 carries it over); set by SetColliderAnchors
     union {
         s32 linearAnchorMode;        // 0x450: a body sums up 3 and 3 in flag bit 54 (SetColliderAnchors)
-        Vec4 linearAnchorModeQuad;   // 0x450: class 0x15's ComputeWalkerColliderImpulseResponse keeps it as one quad
+        Vec4 linearAnchorModeQuad;   // 0x450: class 0x15's ComputeSubmarineImpulseResponse keeps it as one quad
     };
     Vec4 angularAnchor;    // 0x460: the same with angularAnchorMode on the angular ones (angular velocity,
                             // torque); in the parent's frame; set by SetColliderAnchors

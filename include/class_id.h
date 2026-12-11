@@ -25,7 +25,7 @@ enum ClassId {
     CLASS_BOMB_ROOSTER_AGENT = 0x12,                // g_bombRoosterAgentClass
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
     CLASS_TINT_BLEND_COLLIDER = 0x14,               // g_tintBlendColliderClass
-    CLASS_WALKER_COLLIDER = 0x15,                   // g_walkerColliderClass
+    CLASS_SUBMARINE = 0x15,                         // g_submarineClass: the submarine of Treasure in the Depths [inference] (Submarine, switched_collider.h)
     CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass
     CLASS_SWAMP_SKIFF = 0x18,                       // g_swampSkiffClass
@@ -33,7 +33,7 @@ enum ClassId {
     CLASS_MODE_WALKER_OBJECT = 0x1A,                // g_modeWalkerObjectClass
     CLASS_JETPACK = 0x1B,                           // g_jetpackClass
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,            // g_mzRubyDodgeColliderClass
-    CLASS_HACKING_AVATAR = 0x1D,                // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)
+    CLASS_HACKING_AVATAR = 0x1D,                    // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)
     CLASS_EFFECT_OWNER = 0x1E,                      // g_effectOwnerClass
     CLASS_ATTACHED_SET = 0x1F,                      // g_attachedSetClass
     CLASS_MASKED_COLLIDER = 0x20,                   // g_maskedColliderClass
@@ -70,8 +70,8 @@ enum ClassId {
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (child_group_object.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
     CLASS_OBJECT_GATHERER = 0x41,                   // g_objectGathererClass: the items a pooled holder aims at once Sly collects them
-    CLASS_PAIRED_OBJECT = 0x42,                     // g_pairedObjectClass
-    CLASS_HIT_TARGET = 0x43,                        // g_hitTargetClass
+    CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (paired_object.h)
+    CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (hit_target.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass
     CLASS_OBJECT_CREATOR = 0x45,                    // g_objectCreatorClass
     CLASS_POOLED_OBJECT = 0x46,                     // g_pooledObjectClass: pooled_object.h
@@ -99,7 +99,7 @@ enum ClassId {
     CLASS_STATE_WALKER_OBJECT = 0x5C,               // g_stateWalkerObjectClass
     CLASS_STATE_WALKER_GROUP = 0x5D,                // g_stateWalkerGroupClass
     CLASS_CHAIN_LINK = 0x5E,                        // g_chainLinkClass
-    CLASS_PAIR_CONTROLLER = 0x5F,                   // g_pairControllerClass
+    CLASS_CHEST_HUNT_MANAGER = 0x5F,                // g_chestHuntManagerClass: Treasure in the Depths' manager [inference] (pair_controller.h)
     CLASS_SCALING_VOLUME = 0x60,                    // g_scalingVolumeClass
     CLASS_TEXTURE_RENDER_OBJECT = 0x61,             // g_textureRenderObjectClass
     CLASS_PATROL_STOP = 0x62,                       // g_patrolStopClass: patrol_stop.h

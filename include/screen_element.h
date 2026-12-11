@@ -53,7 +53,7 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_CLUE_BOTTLES = 4,
     SCREEN_ELEMENT_KEYS = 5,
     SCREEN_ELEMENT_COINS = 6,
-    SCREEN_ELEMENT_PAIR_CONTROLLER_COUNT = 7,
+    SCREEN_ELEMENT_CHEST_COUNT = 7,
     SCREEN_ELEMENT_MINIGAME_COUNT = 8,
     SCREEN_ELEMENT_RACE_LAP = 9,
     SCREEN_ELEMENT_NITRO_COUNT = 10,
@@ -594,7 +594,7 @@ extern CounterCaption g_livesCaption;        // g_livesCaptionMethods
 extern CounterCaption g_clueBottleCaption;   // g_clueBottleCaptionMethods
 extern CounterCaption g_keyCountCaption;     // g_keyCountCaptionMethods
 extern CounterCaption g_coinCountCaption;    // g_coinCountCaptionMethods
-extern CounterCaption g_pairControllerCountCaption; // g_pairControllerCountCaptionMethods
+extern CounterCaption g_chestCountCaption; // g_chestCountCaptionMethods
 extern CounterCaption g_minigameCountCaption; // g_minigameCountCaptionMethods
 extern CounterCaption g_raceLapCaption;      // g_raceLapCaptionMethods
 extern CounterCaption g_nitroCountCaption;   // g_nitroCountCaptionMethods

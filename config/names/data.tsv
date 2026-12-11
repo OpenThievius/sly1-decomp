@@ -65,7 +65,7 @@ D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (scre
 D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_clueBottleCaption
 D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_keyCountCaption
 D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_coinCountCaption
-D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
+D_00217F70	g_chestCountCaptionMethods	plain-caption table InstallScreenElements stores in g_chestCountCaption
 D_00217FC0	g_minigameCountCaptionMethods	plain-caption table screen_element_set.cpp stores in g_minigameCountCaption
 D_00218010	g_nitroCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_nitroCountCaption
 D_00218060	g_racePlaceCaptionMethods	plain-caption table InstallScreenElements stores in g_racePlaceCaption
@@ -215,10 +215,10 @@ D_0021D108	g_stateWalkerGroupClass	class descriptor of StateWalkerGroup (class_d
 D_0021D1D8	g_vaultClass	class descriptor of Vault, class 0x17 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Vault methods and its parent chain is read from the descriptor). Identified as the game's vault: it becomes the player's target once every clue bottle of the level is found, and opened it gives a VaultReward, whose all-pages value is what the button code players know as "Unlock All Thievius Raccoonus Pages" stores (SetVaultRewards)
 D_0021D338	g_gatherTargetClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterGatherTarget and UnregisterGatherTarget keep it in the world's list at +0x1C6C, which ChooseObjectGathererCandidate walks
 D_0021D3B8	g_objectGathererClass	class descriptor of ObjectGatherer (include/object_gatherer.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021D4E8	g_pairControllerClass	class descriptor of PairController (include/pair_controller.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021D5B8	g_walkerColliderClass	class descriptor of WalkerCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WalkerCollider methods and its parent chain is read from the descriptor)
-D_0021D718	g_pairedObjectClass	class descriptor of PairedObject (include/paired_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021D848	g_hitTargetClass	class descriptor of HitTarget (include/hit_target.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021D4E8	g_chestHuntManagerClass	class descriptor of ChestHuntManager (include/pair_controller.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021D5B8	g_submarineClass	class descriptor of Submarine (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Submarine methods and its parent chain is read from the descriptor)
+D_0021D718	g_crabClass	class descriptor of Crab (include/paired_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021D848	g_treasureChestClass	class descriptor of TreasureChest (include/hit_target.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D978	g_soundStateObjectClass	class descriptor of SoundStateObject (include/sound_state_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021DAA8	g_objectCreatorClass	class descriptor of ObjectCreator (include/object_creator.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021DBD8	g_pooledObjectClass	class descriptor of PooledObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PooledObject methods and its parent chain is read from the descriptor)
@@ -305,7 +305,7 @@ D_00226BA8	g_chickenAgentProperties	the 199 (property id, descriptor) pairs of c
 D_002271E0	g_bombRoosterAgentProperties	the 198 (property id, descriptor) pairs of class g_bombRoosterAgentClass in g_classPropertyLists[18]; ObjectProperties indexes that registry by the object's class id
 D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_classPropertyLists[19]; ObjectProperties indexes that registry by the object's class id
 D_00227E88	g_tintBlendColliderProperties	the 158 (property id, descriptor) pairs of class g_tintBlendColliderClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
-D_00228378	g_walkerColliderProperties	the 154 (property id, descriptor) pairs of class g_walkerColliderClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
+D_00228378	g_submarineProperties	the 154 (property id, descriptor) pairs of class g_submarineClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
 D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g_turretClass in g_classPropertyLists[22]; ObjectProperties indexes that registry by the object's class id
 D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_classPropertyLists[0x17]; ObjectProperties indexes that registry by the object's class id
 D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_classPropertyLists[24]; ObjectProperties indexes that registry by the object's class id
@@ -349,8 +349,8 @@ D_00235550	g_timedContactListObjectProperties	the 179 (property id, descriptor) 
 D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_classPropertyLists[63]; ObjectProperties indexes that registry by the object's class id
 D_00236030	g_objectCyclerProperties	the 167 (property id, descriptor) pairs of class g_objectCyclerClass in g_classPropertyLists[64]; ObjectProperties indexes that registry by the object's class id
 D_00236568	g_objectGathererProperties	the 160 (property id, descriptor) pairs of class g_objectGathererClass in g_classPropertyLists[65]; ObjectProperties indexes that registry by the object's class id
-D_00236A68	g_pairedObjectProperties	the 150 (property id, descriptor) pairs of class g_pairedObjectClass in g_classPropertyLists[66]; ObjectProperties indexes that registry by the object's class id
-D_00236F18	g_hitTargetProperties	the 153 (property id, descriptor) pairs of class g_hitTargetClass in g_classPropertyLists[67]; ObjectProperties indexes that registry by the object's class id
+D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_crabClass in g_classPropertyLists[66]; ObjectProperties indexes that registry by the object's class id
+D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_classPropertyLists[67]; ObjectProperties indexes that registry by the object's class id
 D_002373E0	g_soundStateObjectProperties	the 149 (property id, descriptor) pairs of class g_soundStateObjectClass in g_classPropertyLists[68]; ObjectProperties indexes that registry by the object's class id
 D_00237888	g_objectCreatorProperties	the 149 (property id, descriptor) pairs of class g_objectCreatorClass in g_classPropertyLists[69]; ObjectProperties indexes that registry by the object's class id
 D_00237D30	g_pooledObjectProperties	the 155 (property id, descriptor) pairs of class g_pooledObjectClass in g_classPropertyLists[70]; ObjectProperties indexes that registry by the object's class id
@@ -377,7 +377,7 @@ D_0023DA90	g_nitroPickupProperties	the 133 (property id, descriptor) pairs of cl
 D_0023DEB8	g_stateWalkerObjectProperties	the 127 (property id, descriptor) pairs of class g_stateWalkerObjectClass in g_classPropertyLists[92]; ObjectProperties indexes that registry by the object's class id
 D_0023E2B0	g_stateWalkerGroupProperties	the 130 (property id, descriptor) pairs of class g_stateWalkerGroupClass in g_classPropertyLists[93]; ObjectProperties indexes that registry by the object's class id
 D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of class g_chainLinkClass in g_classPropertyLists[94]; ObjectProperties indexes that registry by the object's class id
-D_0023EAF8	g_pairControllerProperties	the 160 (property id, descriptor) pairs of class g_pairControllerClass in g_classPropertyLists[95]; ObjectProperties indexes that registry by the object's class id
+D_0023EAF8	g_chestHuntManagerProperties	the 160 (property id, descriptor) pairs of class g_chestHuntManagerClass in g_classPropertyLists[95]; ObjectProperties indexes that registry by the object's class id
 D_0023EFF8	g_scalingVolumeProperties	the 128 (property id, descriptor) pairs of class g_scalingVolumeClass in g_classPropertyLists[96]; ObjectProperties indexes that registry by the object's class id
 D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_classPropertyLists[97]; ObjectProperties indexes that registry by the object's class id
 D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_classPropertyLists[98]; ObjectProperties indexes that registry by the object's class id
@@ -594,8 +594,8 @@ D_0024B3E0	g_pathJoinFormat	"%s/%s" format the save code builds directory/name p
 D_0024B3E8	g_iconSysFileName	"icon.sys": the name WriteMemoryCardSaveHeader joins to its directory with g_pathJoinFormat
 D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA channel (include/stream_sink.h, TransferSink)
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
-D_0024C9C0	g_walkerControlRamp	ramp profile (30, 0, 0.2, 0) ControlWalkerCollider copies into its local ramp (f.ramp)
-D_0024C9D0	g_pairControllerPoseTable	pose table InitPairController copies into the controller after the base set-up
+D_0024C9C0	g_submarineControlRamp	ramp profile (30, 0, 0.2, 0) ControlSubmarine copies into its local ramp (f.ramp)
+D_0024C9D0	g_chestHuntPoseTable	pose table InitChestHuntManager copies into the controller after the base set-up
 D_0024D2A8	g_randomWalkSteps	table StepBiasedRandomWalk copies (steps of -5 or +1) and indexes by a random row and the walk position
 D_0024D350	g_randomWalkRows	table StepBiasedRandomWalk copies and indexes with the walk position plus 12 to pick the row
 D_0024DCB0	g_levelCredits0100	the credits text of the LevelEntry for level 0x0100 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
@@ -1368,14 +1368,14 @@ D_0026B740	g_facingEffectNearCurve	quadratic curve (0, 0.75, 0) DrawFacingEffect
 D_0026B750	g_facingEffectNearRange	range (1, 5) clamp of g_facingEffectNearCurve in DrawFacingEffect
 D_0026B760	g_facingEffectFadeCurve	quadratic curve (0.5, 0, 0.5) DrawFacingEffect evaluates at distance*0.001, clamped by g_facingEffectFadeRange, and multiplies the alpha
 D_0026B770	g_facingEffectFadeRange	range (0.5, 1) clamp of g_facingEffectFadeCurve in DrawFacingEffect
-D_0026B778	g_walkerColliderLoadLinks	two ObjectLink records LoadWalkerCollider resolves
-D_0026B790	g_walkerColliderStartLinks	six ObjectLink records StartWalkerCollider resolves
-D_0026B7D8	g_walkerTurnRamp	ramp profile (20, 0, 0.3, 0) StepWalkerCollider passes to TurnColliderTowardRotation
-D_0026B7E8	g_pairedObjectLinks	the six-entry ObjectLink table LoadPairedObject resolves
-D_0026B830	g_hitTargetLoadLinks	the one-entry ObjectLink table LoadHitTarget resolves
-D_0026B840	g_hitTargetStartLinks	the one-entry ObjectLink table StartHitTarget resolves
-D_0026B850	g_hitTargetTurnRamp	ramp profile (2, 0, 0.7, 0) StepHitTarget passes to TurnColliderTowardRotation
-D_0026B860	g_hitTargetStateIds	ten ids (0x2A4 ...) SetHitTargetState indexes by the new state to pick the item to use
+D_0026B778	g_submarineLoadLinks	two ObjectLink records LoadSubmarine resolves
+D_0026B790	g_submarineStartLinks	six ObjectLink records StartSubmarine resolves
+D_0026B7D8	g_submarineTurnRamp	ramp profile (20, 0, 0.3, 0) StepSubmarine passes to TurnColliderTowardRotation
+D_0026B7E8	g_crabLinks	the six-entry ObjectLink table LoadCrab resolves
+D_0026B830	g_treasureChestLoadLinks	the one-entry ObjectLink table LoadTreasureChest resolves
+D_0026B840	g_treasureChestStartLinks	the one-entry ObjectLink table StartTreasureChest resolves
+D_0026B850	g_treasureChestTurnRamp	ramp profile (2, 0, 0.7, 0) StepTreasureChest passes to TurnColliderTowardRotation
+D_0026B860	g_treasureChestStateIds	ten ids (0x2A4 ...) SetTreasureChestState indexes by the new state to pick the item to use
 D_0026B888	g_soundStateObjectLinks	the one-entry ObjectLink table LoadSoundStateObject resolves
 D_0026B898	g_soundStateSoundIds	two sound ids (688, 689) SetSoundStateObjectState indexes by state and passes with the object's sound handle
 D_0026B8A0	g_objectCreatorLinks	the one-entry ObjectLink table LoadObjectCreator resolves
@@ -1386,7 +1386,7 @@ D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCapti
 D_0026C948	g_clueBottleCaption	screen element 4, the counter caption InitCounterCaption points at the level's clueBottlesFound out of World::clueBottleCount
 D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
-D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->spawnLimit, shown by ShowPairControllerElement when the menus are clear
+D_0026D0C8	g_chestCountCaption	caption ChestHuntManager sets in state 2: target=&self->f3C4, limit=&self->spawnLimit, shown by ShowChestHuntCount when the menus are clear
 D_0026D348	g_minigameCountCaption	a plain caption (CounterCaption) whose target counter HandleChickenHuntManagerNotification points at the gauge manager's amount and HandleSwampSkiffNotification at the gauge collider's +0x680
 D_0026D5C8	g_raceLapCaption	screen element 9: HandlePathFollowerActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
 D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandlePathFollowerActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)

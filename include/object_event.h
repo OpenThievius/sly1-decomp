@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The event an object sends to another through class 0x02's slot 45 (PlacedObjectDescriptor::handleEvent):
 // HasObjectEventFlags, class 0x03's HandleObjectEvent (collider.h) and their overrides (the guards',
-// the bosses', clue bottles', hit targets'...). Its senders (the player's attacks, guards, shots,
+// the bosses', clue bottles', treasure chests'...). Its senders (the player's attacks, guards, shots,
 // blasts, held and blinking objects) build it on their stacks, 0x40 bytes cleared, and hand it to
 // DeliverObjectEvent, which picks the object it reaches and its flags. Written for this project
 // from what retail's code does (matching/build/swarm/st3/groups.tsv, g1452, g2011).
@@ -22,7 +22,7 @@ enum ObjectEventFlag {
     OBJECT_EVENT_FLAG_RECOIL = 0x2,         // the cane bounces off (PLAYER_CANE_MODE_RECOIL_A/B)
     OBJECT_EVENT_FLAG_ABSORB = 0x4,         // the object takes the event without reacting: a masked collider neither moves nor counts it, a struck switch is not turned on
     OBJECT_EVENT_FLAG_KNOCK = 0x8,          // pushes the object (HandleObjectEvent applies an impulse at pos from velocity)
-    OBJECT_EVENT_FLAG_STRIKE = 0x10,        // collects a clue bottle or a pickup, steps a hit target, breaks a group of children
+    OBJECT_EVENT_FLAG_STRIKE = 0x10,        // collects a clue bottle or a pickup, steps a treasure chest, breaks a group of children
     OBJECT_EVENT_FLAG_DAMAGE = 0x20,        // costs a guard or a boss a hit; the receiver clears it once taken
 };
 

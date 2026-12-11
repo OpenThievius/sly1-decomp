@@ -30,7 +30,7 @@ struct SlotMessage {
     };
     BaseObject* owner;      // 0x04
     u8 pad08[0x10 - 0x08];
-    Vec4 va;                // 0x10: as floats (kind 6: HandlePairedHit, ApplyHitTargetHit)
+    Vec4 va;                // 0x10: as floats (kind 6: HandleCrabHit, ApplyTreasureChestHit)
     Vec4 vb;                // 0x20
     f32 scale;              // 0x30: a scale (flags 8 and 0x10): RunAnimationEvent's event 48; an effect spawner
                             // takes it as its effects' scale (SpawnMessage::scale); a zone's releaseScale (kind 9,

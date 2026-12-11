@@ -144,7 +144,7 @@ enum PauseMenuChoice {
 #define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // the two race levels (FindRaceStateWalker)
 #define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)
 #define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // its level music pauses with the menu
-#define LEVEL_KEY_PAIR_EXIT LEVEL_KEY(1, 6)     // leaving it goes through its pair controller
+#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // leaving it goes through its chest hunt manager [inference: Treasure in the Depths]
 
 // The menu's layers of pages (PauseMenu::want): the highest layer asking for a page shows it.
 enum PauseMenuLayer {
@@ -153,12 +153,12 @@ enum PauseMenuLayer {
     PAUSE_MENU_LAYER_COUNT = 3,
 };
 
-// The pause menu's font, its menu-move sound, and the pair controller that LEVEL_KEY_PAIR_EXIT
+// The pause menu's font, its menu-move sound, and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
 // is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
 #define SOUND_MENU_MOVE 0x79
-#define PAIR_EXIT_CONTROLLER_ID 0x5F
-#define PAIR_EXIT_CONTROLLER_STATE 6
+#define CHEST_HUNT_MANAGER_CLASS_ID 0x5F
+#define CHEST_HUNT_EXIT_STATE 6
 
 // The limits of the screen-position page, in DISPLAY's DX and DY units.
 #ifdef VERSION_EU
@@ -1264,12 +1264,12 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
 
 // Leaves the level from the pause menu (Restart and Exit choices), in a fade style: restart
 // reloads the level just played (showing the lives counter); otherwise BeginLevelExit takes the
-// player out. In LEVEL_KEY_PAIR_EXIT, leaving hands over to its pair controller instead.
+// player out. In LEVEL_KEY_CHEST_HUNT, leaving hands over to its chest hunt manager instead.
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 {
     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
     s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-    if (levelKey == LEVEL_KEY_PAIR_EXIT) {
+    if (levelKey == LEVEL_KEY_CHEST_HUNT) {
         if (restart != 0) {
             FadeRequest request;
             request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -1279,8 +1279,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
-            void* controller = FindFirstObjectByIdGathered(g_currentWorld, OBJECT_SEARCH_WORLD, PAIR_EXIT_CONTROLLER_ID, 0);
-            SetPairControllerState((PairController*)controller, PAIR_EXIT_CONTROLLER_STATE);
+            void* controller = FindFirstObjectByIdGathered(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, 0);
+            SetChestHuntState((ChestHuntManager*)controller, CHEST_HUNT_EXIT_STATE);
         }
         return;
     }
@@ -1324,7 +1324,7 @@ void UpdatePauseMenu(PauseMenu* self)
     // the restartable levels and others with counters of their own).
     s32 showCounters = 0;
     switch (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex)) {
-    case LEVEL_KEY_PAIR_EXIT:
+    case LEVEL_KEY_CHEST_HUNT:
     case LEVEL_KEY_RACE_A:
     case LEVEL_KEY(3, 4):
     case LEVEL_KEY(3, 7):
