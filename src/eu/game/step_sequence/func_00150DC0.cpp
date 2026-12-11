@@ -5,11 +5,10 @@
 // Binocucom screen's typing speed and text color sit at 0x57C/0x580 (its PAL layout).
 
 u32 GetWideStringLength(u16* a);
-void SetBinocucomTargetZoomPercent(PalBinocucomScreen* a, f32 b);
-void SetBinocucomSubject(PalBinocucomScreen* a, BaseObject* b);
+void SetBinocucomTargetZoomPercent(BinocucomScreen* a, f32 b);
+void SetBinocucomSubject(BinocucomScreen* a, BaseObject* b);
 
 // The Binocucom screen in its PAL layout.
-#define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
 
 // Starts one step of a step sequence; see the US definition for what each step type does.
 void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
@@ -90,11 +89,11 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
         // The caption, typed in the speaker's color so that it ends with the clip or the duration.
         caption = (u16*)msg->text;
         if (caption && *caption) {
-            g_palBinocucomScreen.vt->setText((ScreenElement*)&g_palBinocucomScreen, (const char*)caption);
+            g_binocucomScreen.vt->setText((ScreenElement*)&g_binocucomScreen, (const char*)caption);
             if (speaker) {
-                *(Rgba4*)&g_palBinocucomScreen.textColor = speaker->colorBytes;
+                *(Rgba4*)&g_binocucomScreen.textColor = speaker->colorBytes;
             } else {
-                g_palBinocucomScreen.textColor = CAPTION_DEFAULT_COLOR;
+                g_binocucomScreen.textColor = CAPTION_DEFAULT_COLOR;
             }
             if (self->animationPlayer) {
                 if (msg->animationId == -1) {
@@ -107,15 +106,15 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
             }
             // The typing speed.
             if (0.0f < duration) {
-                g_palBinocucomScreen.charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + CAPTION_TYPING_SLACK) / duration;
+                g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
-                g_palBinocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
+                g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
             }
             self->waitFlags |= STEP_WAIT_TEXT;
         }
         // The zoom (arg1 percent) and the time limit (arg2 seconds), when given.
         if (msg->arg1.f >= 0.0f) {
-            SetBinocucomTargetZoomPercent(&g_palBinocucomScreen, msg->arg1.f + 1.0f);
+            SetBinocucomTargetZoomPercent(&g_binocucomScreen, msg->arg1.f + 1.0f);
             self->waitFlags |= STEP_WAIT_ZOOM;
         }
         if (msg->arg2.f >= 0.0f) {
@@ -125,7 +124,7 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
         // What the Binocucom looks at, and what the camera is anchored to.
         if (msg->subjectId != -1) {
             BaseObject* subject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
-            SetBinocucomSubject(&g_palBinocucomScreen, subject);
+            SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
             g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);

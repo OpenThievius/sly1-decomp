@@ -7,7 +7,7 @@
 // edge and the shown part of its half circle, one row per point.
 void WriteArcOutlineVertices(PalPortraitArc* self, PacketWriter* packet, s32 depth)
 {
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         f32 top = self->shownY;
         f32 left = self->shownX;
         s32 gsLeft = PalScreenToGs::X(left);

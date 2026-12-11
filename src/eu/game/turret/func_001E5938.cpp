@@ -42,9 +42,9 @@ void AimTurret(Turret* self)
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             aimPoint = hit.point;
             if (IsObjectOfKind(found->root, CLASS_SEEKING_AGENT) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
-                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_RED;
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
             } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
-                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
                 // Climb from the hit part toward the root until one of the linked objects
                 BaseObject* part = found;
@@ -61,16 +61,16 @@ void AimTurret(Turret* self)
                     part = part->parent;
                 }
                 if (part != 0) {
-                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
+                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
                 } else {
-                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_BLUE;
+                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
                 }
             }
         } else {
             // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
             target->point = rayEnd;
-            ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_BLUE;
+            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
             aimPoint = rayEnd;
         }
         PopBackMemoryMark();

@@ -13,14 +13,14 @@ void ApplyArcTarget(PalPortraitArc* self)
         return;
     }
     if (previous != 0) {
-        if (!(((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
+        if (!(((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
             previous->desc->removeFromParent(previous);
         }
     }
     self->current = self->target;
     if (self->current != 0) {
         self->current->desc->addToParent(self->current);
-        if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue(self->current, self);
         }
         ((PlacedObject*)self->current)->flags |= PLACED_FLAG_HIDDEN;

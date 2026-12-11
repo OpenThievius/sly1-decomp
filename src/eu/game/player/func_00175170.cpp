@@ -214,7 +214,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Binocucom down: give the camera back and close the screen if it is open.
         case PLAYER_STATE_BINOCUCOM:
             RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
-            if (((PalBinocucomScreen*)&g_binocucomScreen)->open != 0) {
+            if (g_binocucomScreen.open != 0) {
                 PopStackElement(&g_elementStack);
             }
             break;
@@ -1065,7 +1065,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
-            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = (StepSequence*)self->pendingCaption;
+            g_binocucomScreen.sequence = (StepSequence*)self->pendingCaption;
             self->pendingCaption = 0;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;

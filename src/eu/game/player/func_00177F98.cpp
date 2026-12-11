@@ -5,7 +5,7 @@
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
     if (node->mode == SEQUENCE_MODE_FRAMED_CAPTION || node->mode == SEQUENCE_MODE_CUTSCENE) {
-        ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = (StepSequence*)node;
+        g_binocucomScreen.sequence = (StepSequence*)node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
     }

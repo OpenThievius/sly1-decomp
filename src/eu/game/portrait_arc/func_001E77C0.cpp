@@ -24,7 +24,7 @@ void UpdateArc(PalPortraitArc* self)
         }
         else if (self->target != 0)
         {
-            mode = ((PalBinocucomScreen*)&g_binocucomScreen)->mode != SCREEN_ELEMENT_MODE_HIDDEN;
+            mode = ((BinocucomScreen*)&g_binocucomScreen)->mode != SCREEN_ELEMENT_MODE_HIDDEN;
         }
         break;
     case SCREEN_ELEMENT_MODE_SLIDING_OUT:
@@ -67,7 +67,7 @@ void UpdateArc(PalPortraitArc* self)
             }
             break;
         }
-        if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
+        if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION)
         {
             // The pulse eases from 1 down to its target (pulseTarget, never written, so 0); there it
             // starts again at 1 with new speeds

@@ -16,7 +16,7 @@ void DrawArcOutlinePacket(PalArcDrawRequest* request)
     if (first == last) {
         return;
     }
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
             f32 zoomGoal = g_camera->zoomGoal;

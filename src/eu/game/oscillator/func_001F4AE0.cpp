@@ -20,8 +20,8 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     // Binocucom or a conversation's text box is up; then on as the other states.
     case LEVEL_EXIT_STATE_ANNOUNCING:
         if (g_mapScreenListOpen == 0) {
-            if (g_pauseMenuOpen != 0 || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_LOOK || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CONVERSATION
-                || (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION && ((PalBinocucomScreen*)&g_binocucomScreen)->text[0] != 0)) {
+            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+                || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.wideText[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);

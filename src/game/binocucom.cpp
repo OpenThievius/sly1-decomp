@@ -59,6 +59,25 @@
 #include "functions/math_helpers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
+#ifdef VERSION_EU
+#include "debug_assert.h"
+#include "pal_screen_element.h"
+
+// The functions PAL's code below calls that only PAL has: its text functions (font.cpp's and
+// text_format.cpp's PAL definitions, declared here until those files declare them in their
+// headers), and the layout's vertical placement, defined at the end of this file. A reader or a
+// layout is typed as each caller passes it.
+f32 SumTextWidth(PalTextReader* reader);
+void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
+void BreakTextIntoLines(void* buf, void* list, f32 lim);
+void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
+void DrawWrappedAlignedText(void* reader, TextBoxLayout* layout, TextBoxLayout* frame, PacketWriter* gs);
+s32 GetTextReaderLength(void* reader);
+s32 GetWideStringLength(const char* s);
+s32 CopyWideString(void* dst, const char* src);
+void AppendStringToWide(u16* dst, const u8* src);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
+#endif
 
 // A parabola across the screen: At(u) = constant + u * (linear + u * quadratic), u running from 0
 // at the left edge to 1 at the right.
@@ -93,7 +112,11 @@ struct NotchedEdge {
 };
 
 // The copied caption's announce flag (CopiedTextCaption::announce), an unaligned word.
+#ifdef VERSION_EU
+struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
+#else
 struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 announce; };
+#endif
 
 // The vault-reward bit of the current episode's blueprints (GetEpisodeBlueprintsReward).
 struct EpisodeRewardMask { s32 mask; };
@@ -190,7 +213,16 @@ enum { GS_DEPTH_NEAREST = 0x0FFFFFF0 };
 // always fails and a failing pixel still writes the frame), and the drawing rectangle over the
 // whole field.
 #define BINOCUCOM_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
-#define BINOCUCOM_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 223)
+#define BINOCUCOM_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
+// The bottom edge of the lens view at the screen's sides, 212 above the screen's bottom (y 280.8
+// in US): where the bottom band and the rim along it end.
+#define LENS_BOTTOM_Y (SCREEN_HEIGHT - 212.0f)
+// The reticle's window: the field's lines from y 8 down to 120 above the screen's bottom.
+#ifdef VERSION_EU
+#define BINOCUCOM_SCISSOR_RETICLE GS_SCISSOR(0, 639, 4, 190)
+#else
+#define BINOCUCOM_SCISSOR_RETICLE GS_SCISSOR(0, 639, 3, 169)
+#endif
 // The compass's ticks and labels draw only inside its window: color only (the destination's
 // alpha kept), where the destination alpha's top bit is set (DrawBinocucomCompass marks it).
 #define BINOCUCOM_TEST_COMPASS_WINDOW GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
@@ -221,7 +253,7 @@ struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; retur
 // built by the static initializer (ConstructBinocucomStatics); their bytes are zero until then.
 s32 g_binocucomStickLabelOffset[4] = { 75, 0, 0, 0 };
 Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f, 0.0f };          // y 80 at the sides, 8 at the middle
-Parabola g_binocucomBottomEdgeParabola = { 280.800018f, 376.0f, -376.0f, 0.0f };  // y 280.8 at the sides, 374.8 at the middle
+Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f, 0.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
 Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f, 0.0f };             // 8 above the center at the ends, 18 at the middle
 BinocucomColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
 BinocucomColor g_binocucomBlue(0x00, 0x52, 0x7E, 0x80);
@@ -235,7 +267,12 @@ BinocucomColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
 BinocucomColor D_00261118(0x2F, 0x72, 0x3E, 0x80);
 s32 g_binocucomMarkerRewardMasks[2] = { -268435456, -268435456 };
 // The eight compass points, read by SetupBinocucomScreen and DrawBinocucomCompass.
+#ifdef VERSION_EU
+// PAL: the eight entries are string ids (0x47 to 0x4E), where US has pointers to the strings.
+const char* g_binocucomCompassPoints[8] = { (const char*)0x47, (const char*)0x48, (const char*)0x49, (const char*)0x4A, (const char*)0x4B, (const char*)0x4C, (const char*)0x4D, (const char*)0x4E };
+#else
 const char* g_binocucomCompassPoints[8] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
+#endif
 BuiltFrameStyle g_binocucomTextFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
 BuiltFrameStyle g_binocucomPointLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);
 f32 g_pointLabelNearestScale = 1.0f;
@@ -363,10 +400,19 @@ void SetupBinocucomScreen(BinocucomScreen* self)
         self->frame->font = GetFontById(2);
     }
     // The widest compass point sets the compass's label width.
+#ifdef VERSION_EU
+    // PAL's points are text ids, each measured through a text reader.
+    g_binocucomCompassLabelWidth = 0.0f;
+    for (u32 i = 0; i < 8; i++) {
+        PalTextReader reader(((s32*)g_binocucomCompassPoints)[i], self->compassFont, 0);
+        g_binocucomCompassLabelWidth = SumTextWidth(&reader) >? g_binocucomCompassLabelWidth;
+    }
+#else
     g_binocucomCompassLabelWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[0]);
     for (u32 i = 1; i < 8; i++) {
         g_binocucomCompassLabelWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[i]) >? g_binocucomCompassLabelWidth;
     }
+#endif
     self->state = -1;
     self->sequence = 0;
     SetBinocucomState(self, BINOCUCOM_STATE_OFF);
@@ -409,7 +455,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(80.0f), GS_DEPTH_NEAREST, 0);
     // The bottom band: from the screen's bottom up to the bottom edge (its ends at y 280.8).
     AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), ScreenToGs::Y(280.800018f), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y), GS_DEPTH_NEAREST, 0);
     u = stepWidth;
     for (i = 1; i < 24; i++) {
         f32 x = u * SCREEN_WIDTH;
@@ -420,7 +466,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
         AddGifXyzfEntry(&gs, gsX, ScreenToGs::Y(y), GS_DEPTH_NEAREST, 0);
     }
     AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(280.800018f), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y), GS_DEPTH_NEAREST, 0);
     DetachPacketBufferCopy(&gs, &self->lensMaskQwc, 0, &self->lensMaskPacket, 0x15);
     PopBackMemoryMark();
 }
@@ -430,6 +476,131 @@ void SetupBinocucomScreen(BinocucomScreen* self)
 // and the names of the three compass points nearest the camera's heading (eight points, 45
 // degrees apart) side by side, sliding with it, the middle one brightening as it comes to the
 // center.
+#ifdef VERSION_EU
+// PAL: the object's small font and tick scroll sit 0x28C later (0x59C, 0x5A0); each compass point
+// is a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
+// (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear
+// (func_eu_001374E0) and the screen is PAL's 468.6 units (256 lines a field) high.
+
+// The full-screen layout the compass points are drawn in: the screen's size, a color written into
+// a four-word buffer and passed by the buffer's address, and the other words cleared.
+struct CompassStripLayout {
+    static s32* Words(Quad4& q)
+    {
+        return q.w;
+    }
+
+    static void Reset(TextBoxLayout* l, s32 color)
+    {
+        Quad4 col;
+        l->Pos(0.0f, 0.0f);
+        l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
+        col.w[0] = color;
+        l->Color(Words(col));
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(l, 0);
+    }
+};
+
+// As US's (DrawBinocucomCompass), on PAL's screen: the window at y 8 to 42.2 is lines 4 to 22.
+void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
+{
+    s32 i;
+    f32 windowLeft = 273.0f;
+    f32 tickBottom = 42.181820f;
+    f32 tickTop = 8.0f;
+    f32 windowWidth = 94.0f;
+    f32 tickSpacing = 0.1f;     // of the window's width
+    f32 tickWidth = 7.52000046f;
+
+    // The window: the compass's strip, its destination alpha cleared, then set inside a triangle
+    // pointing down; what follows is drawn only there.
+    BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 6, GIF_REGS6(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST));
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(273, 366, 4, 22));
+    AddGifRgbaEntry(gs, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(273.0f), ScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(367.0f), ScreenToGs::Y(42.181820f), 0, 0);
+    BeginGifTag(gs, GS_PRIM_TRIANGLE | GS_PRIM_BLEND, 4, GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRgbaEntry(gs, 0x80000000);
+    AddGifXyzfEntry(gs, ScreenToGs::X(273.0f), ScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(367.0f), ScreenToGs::Y(8.0f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_CENTER_X), ScreenToGs::Y(42.181820f), 0, 0);
+
+    // Eleven tick marks in the dark blue, scrolled left by compassScroll spacings.
+    BeginGifTag(gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
+    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COMPASS_WINDOW);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRgbaEntry(gs, *(u32*)&g_binocucomDarkBlue);
+    BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_ANTIALIAS, 1, GIF_REG_XYZF2);
+    for (i = 0; i < 11; i++) {
+        f32 x = windowLeft + ((f32)i - self->compassScroll) * tickSpacing * windowWidth;
+        s32 tickLeft = ScreenToGs::X(x);
+        x += tickWidth;
+        AddGifXyzfNoDrawEntry(gs, tickLeft, ScreenToGs::Y(tickTop), 0, 0);
+        s32 tickRight = ScreenToGs::X(x);
+        AddGifXyzfNoDrawEntry(gs, tickRight, ScreenToGs::Y(tickTop), 0, 0);
+        s32 bottomY = ScreenToGs::Y(tickBottom);
+        AddGifXyzfEntry(gs, tickLeft, bottomY, 0, 0);
+        AddGifXyzfEntry(gs, tickRight, bottomY, 0, 0);
+    }
+
+    // The faced compass point and its neighbors, each centered in its slot, sliding with the
+    // heading (US's comment).
+    s32 gray = 0xFF808080;
+    f32 leftShare = 0.5f;
+    f32 labelTop = 6.0f;
+    f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
+    f32 slotWidth = g_binocucomCompassLabelWidth + 4.0f;
+    s32 faced = (s32)(heading / (PI / 4.0f));
+    s32 previous = (faced + 7) & 7;
+    s32 next = (faced + 1) & 7;
+    f32 acrossSector = WrapModulo(heading, PI / 4.0f) / (PI / 4.0f);
+    PalTextReader facedText(((s32*)g_binocucomCompassPoints)[faced], self->compassFont, 0);
+    PalTextReader previousText(((s32*)g_binocucomCompassPoints)[previous], self->compassFont, 0);
+    PalTextReader nextText(((s32*)g_binocucomCompassPoints)[next], self->compassFont, 0);
+    PalTextBoxLayout layout;
+    f32 facedWidth = SumTextWidth(&facedText);
+    f32 slide = acrossSector * slotWidth;
+    f32 previousWidth = SumTextWidth(&previousText);
+    f32 nextWidth = SumTextWidth(&nextText);
+    f32 previousMargin = (slotWidth - previousWidth) * leftShare;
+    f32 facedMargin = (slotWidth - facedWidth) * leftShare;
+    f32 nextMargin = (slotWidth - nextWidth) * leftShare;
+    f32 facedX = SCREEN_CENTER_X - (slide - facedMargin);
+    f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
+    f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);
+
+    CompassStripLayout::Reset(&layout, gray);
+
+    // The neighbors in blue.
+    layout.h = (f32)self->compassFont->height * self->compassFont->sy;
+    layout.w = g_binocucomCompassLabelWidth;
+    *(BinocucomColor*)&layout.color = BinocucomColor(g_binocucomBlue);
+    layout.x = previousX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&previousText, &layout, 0, gs);
+    layout.x = nextX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&nextText, &layout, 0, gs);
+
+    // The faced point from blue toward light blue along 4f - 4f^2 (written out, as US's).
+    {
+        Parabola brightness = { 0.0f, 4.0f, -4.0f };
+        f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
+        *(BinocucomColor*)&layout.color = BinocucomColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
+    }
+    layout.x = facedX;
+    layout.y = labelTop;
+    DrawWrappedAlignedText(&facedText, &layout, 0, gs);
+
+    // The drawing rectangle back over PAL's whole field.
+    BeginGifTag(gs, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_FULL_SCREEN);
+}
+#else
 void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
 {
     TextBoxLayout layout;
@@ -539,8 +710,14 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_FULL_SCREEN);
 }
+#endif
 
+#ifdef VERSION_EU
+// PAL: four bytes; PAL's float literals follow it at 0x24C524 (its label is four bytes long).
+extern const char g_characterFormat[4] = "%c";
+#else
 extern const char g_characterFormat[8] = "%c";
+#endif
 #ifndef VERSION_EU
 // PAL reads Move and Zoom as text ids 0x4F and 0x50.
 extern const char g_moveLabel[8] = "Move";
@@ -584,6 +761,112 @@ enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 
 // The Binocucom's zoom gauge: eight bands lit up to the camera's zoom; and in state 1 the two
 // stick glyphs (larger while pushed) with "Move" and "Zoom" beside them, its controls.
+#ifdef VERSION_EU
+// PAL: the Binocucom screen's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
+// label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the layout
+// has a fourth word (0x1C, func_eu_001374E0), and the words US writes at 0x14 and 0x18 are at 0x18
+// and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50) read into text readers (0xC0 bytes,
+// func_eu_0015DD18) and drawn with func_eu_0015E7E0, in the player's language.
+
+// The full-screen layout, its color written into a four-word buffer.
+struct ControlLabelsLayout {
+    static void Reset(TextBoxLayout* l, s32 color)
+    {
+        Quad4 col;
+        l->Pos(0.0f, 0.0f);
+        l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
+        s32* word = col.w;
+        *word = color;
+        l->Color(word);
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(l, 0);
+    }
+};
+
+void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
+{
+    BeginGifTag(gs, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_ANTIALIAS, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    // The zoom gauge, as US draws it (DrawBinocucomZoomGaugeAndLabels), above PAL's y 348.6.
+    for (s32 i = 0; i < 8; i++) {
+        f32 zoom = g_camera->targetController.zoomFraction;
+        const BinocucomColor* const lit = &g_binocucomBlue;
+        const BinocucomColor* const dim = &g_binocucomDarkBlue;
+        f32 bandHeight = 1.0f / 15.0f;
+        f32 gaugeBottom = 348.610168f;
+        f32 meanWeight = 0.5f;
+        f32 bandStart = (f32)i * (1.0f / 9.0f);
+        f32 bandEnd = bandStart + bandHeight;
+        f32 bottomHalfWidth = (1.0f - bandStart) * 55.0f - 9.0f;
+        f32 topHalfWidth = ((1.0f - bandEnd) * 55.0f + 1.0f) - 9.0f;
+        f32 bottomY = gaugeBottom - bandStart * 60.0f;
+        f32 topY = gaugeBottom - bandEnd * 60.0f;
+        BinocucomColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
+        AddGifRgbaEntry(gs, *(u32*)&color);
+        s32 bottomLeft = ScreenToGs::X(SCREEN_CENTER_X - bottomHalfWidth);
+        s32 gsBottomY = ScreenToGs::Y(bottomY);
+        AddGifXyzfNoDrawEntry(gs, bottomLeft, gsBottomY, 0, 0);
+        AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(bottomHalfWidth + SCREEN_CENTER_X), gsBottomY, 0, 0);
+        s32 gsTopY = ScreenToGs::Y(topY);
+        AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_CENTER_X - topHalfWidth), gsTopY, 0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(topHalfWidth + SCREEN_CENTER_X), gsTopY, 0, 0);
+    }
+    if (self->state != BINOCUCOM_STATE_LOOK) {
+        return;
+    }
+    // The two stick glyphs and the "Move" and "Zoom" labels, as US's, the labels read from the
+    // text table (ids 0x4F and 0x50).
+    char glyph[16];
+    PalTextBoxLayout layout;
+    f32 rowY = 366.610168f;
+    ControlLabelsLayout::Reset(&layout, 0xFF808080);
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
+    Font* glyphFont = GetFontById(1);
+    Font* textFont = GetFontById(0);
+    FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
+    PalTextBoxLayout* centered = &layout;
+    centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (PalTextBoxLayout)
+    centered->palVerticalAlign = TEXT_ALIGN_CENTER;
+    layout.w = 0.0f;
+    layout.h = 0.0f;
+    f32 glyphScale = 0.4f;
+    if (self->open != 0 && pad->stickMagnitude != 0.0f) {
+        glyphScale = 0.5f;
+    }
+    PushFontScale(glyphFont, glyphScale, glyphScale);
+    layout.x = 265.0f;
+    layout.y = rowY;
+    DrawFontString(glyphFont, glyph, (TextBoxLayout*)&layout, 0, gs);
+    PopFontScale(glyphFont);
+    FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
+    glyphScale = 0.4f;
+    if (self->open != 0 && pad->secondStickMagnitude != 0.0f) {
+        glyphScale = 0.5f;
+    }
+    PushFontScale(glyphFont, glyphScale, glyphScale);
+    layout.x = 375.0f;
+    layout.y = rowY;
+    DrawFontString(glyphFont, glyph, (TextBoxLayout*)&layout, 0, gs);
+    PopFontScale(glyphFont);
+    *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
+    PushFontScale(textFont, 0.6f, 0.6f);
+    PalTextBoxLayout& moveLabel = layout;
+    moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
+    layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
+    layout.y = rowY;
+    PalTextReader moveText(0x4F, textFont, 0);
+    DrawWrappedAlignedText(&moveText, &layout, 0, gs);
+    layout.verticalAlign = TEXT_ALIGN_START;
+    layout.x = (f32)(g_binocucomStickLabelOffset[0] + 320);
+    layout.y = rowY;
+    PalTextReader zoomText(0x50, textFont, 0);
+    DrawWrappedAlignedText(&zoomText, &layout, 0, gs);
+    PopFontScale(textFont);
+}
+#else
 void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
 {
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
@@ -666,6 +949,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     DrawFontString(textFont, g_zoomLabel, &layout, 0, gs);
     PopFontScale(textFont);
 }
+#endif
 
 // Draws the Binocucom's reticle into the GS packet: two curved brackets above and below its center
 // (along g_binocucomReticleEdge) in colors blended along a traveling wave between the reticle
@@ -690,7 +974,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 3, 169));
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_RETICLE);
 
     // The color wave turns faster while the right stick is pushed up or down (backward when down).
     pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
@@ -911,9 +1195,9 @@ void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(84.0f), 0, 0);
 
     AddGifRgbaEntry(gs, edgeColor.Word());
-    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(280.800018f), 0, 0);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y), 0, 0);
     AddGifRgbaEntry(gs, middleColor.Word());
-    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(276.800018f), 0, 0);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y - 4.0f), 0, 0);
     u = stepWidth;
     for (i = 1; i < 24; i++)
     {
@@ -928,9 +1212,9 @@ void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
         AddGifXyzfEntry(gs, gsX, ScreenToGs::Y(innerY), 0, 0);
     }
     AddGifRgbaEntry(gs, edgeColor.Word());
-    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(280.800018f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y), 0, 0);
     AddGifRgbaEntry(gs, middleColor.Word());
-    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(276.800018f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y - 4.0f), 0, 0);
 
     // The outer strips, the next 4 toward the center, middleColor to outerColor.
     AddGifRgbaEntry(gs, middleColor.Word());
@@ -957,9 +1241,9 @@ void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(88.0f), 0, 0);
 
     AddGifRgbaEntry(gs, middleColor.Word());
-    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(276.800018f), 0, 0);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y - 4.0f), 0, 0);
     AddGifRgbaEntry(gs, outerColor.Word());
-    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(272.800018f), 0, 0);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y - 8.0f), 0, 0);
     u = stepWidth;
     for (i = 1; i < 24; i++)
     {
@@ -975,9 +1259,9 @@ void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
         AddGifXyzfEntry(gs, gsX, ScreenToGs::Y(outerY), 0, 0);
     }
     AddGifRgbaEntry(gs, middleColor.Word());
-    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(276.800018f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y - 4.0f), 0, 0);
     AddGifRgbaEntry(gs, outerColor.Word());
-    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(272.800018f), 0, 0);
+    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y - 8.0f), 0, 0);
 }
 
 // Sort comparison of two objects by distance from the camera: 1 when the first one's world
@@ -1029,6 +1313,118 @@ struct LabelFrameDrawer {
 // read-outs [inference: the guards' data cards]: each gathered point the camera sees within 4000
 // is labeled at its place on the screen with its text (spaces for underscores), the one nearest
 // the focus point larger and opaque; the points out of view are reset (ResetTextPointToHalf).
+#ifdef VERSION_EU
+// PAL's own definition: a label's name is read into a text reader (0xC0 bytes, func_eu_0015DCB8)
+// and laid out into the Binocucom screen's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)
+// places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
+// word to clear (func_eu_001374E0); the reader is drawn (func_eu_0015E7E0), and the screen is PAL's
+// 468.6 units (256 lines a field) high.
+
+struct MarkerLabelLayout {
+    static s32* Words(Quad4& q)
+    {
+        return q.w;
+    }
+
+    static void Reset(TextBoxLayout* l)
+    {
+        Quad4 col;
+        l->Pos(0.0f, 0.0f);
+        l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
+        Words(col)[0] = 0xFF808080;
+        l->Color(Words(col));
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(l, 0);
+    }
+};
+
+void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
+{
+    TextPointObject* points[32];
+    Vec4 position;
+    Vec4 projected;
+    s32 i;
+    s32 shown = 0;
+    TextPointObject* nearest = 0;
+    // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
+    // projected nearest the focus point the main one.
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
+    SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
+    f32 nearestDistance = F32_MAX;
+    for (i = 0; i < count; i++) {
+        TextPointObject* point = points[i];
+        ConvertPositionToWorld(point, &position);
+        Camera* camera = g_camera;
+        Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
+        if (4000.0f < Vu0::ToFloat(Vu0::Length(fromCamera))) {
+            continue;
+        }
+        u128 ones = Vu0::Ones();
+        Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
+        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
+            ResetTextPointToHalf(point);
+        } else {
+            points[shown++] = point;
+            ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+            Vu0::Vec fromFocus = Vu0::Sub(Vu0::Vec::Of(projected), Vu0::Vec::Of(g_pointLabelFocusPoint));
+            f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromFocus, fromFocus)));
+            if (distance < nearestDistance) {
+                nearest = point;
+                nearestDistance = distance;
+            }
+        }
+    }
+    // Each label: its text with spaces for underscores, faded and shrunk away from the projected's
+    // center (the others more), framed, with a pointer line down to the point.
+    for (i = 0; i < shown; i++) {
+        TextPointObject* point = points[i];
+        ConvertPositionToWorld(point, &position);
+        PalTextBoxLayout layout;
+        FrameStyle style;
+        const f32* alphaCurve = g_pointLabelAlphaParabola;
+        const ValueRange* unitRange = &g_unitRange;
+        ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+        Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
+        f32 distance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
+        f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
+        f32 alpha = unitRange->Limit(curve);
+        if (point != nearest) {
+            alpha *= g_pointLabelOtherAlpha;
+        }
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, 0);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, 0);
+        PushFontScale(self->font, point->labelScale, point->labelScale);
+        MarkerLabelLayout::Reset(&layout);
+        PalTextReader reader((u16*)point->text, self->font, 0);
+        BreakTextIntoLines(&reader, &self->lines, g_pointLabelWidth * point->labelScale);
+        f32 height = self->lines.height;
+        f32 x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X + g_pointLabelOffsetX * point->labelScale;
+        f32 y = projected.y * -234.305084f + 234.305084f + g_pointLabelOffsetY * point->labelScale - height;
+        layout.x = x;
+        layout.y = y;
+        layout.w = g_pointLabelWidth * point->labelScale;
+        layout.h = height;
+        layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
+        style = g_binocucomPointLabelStyle;
+        Font* frameFont = GetFontById(2);
+        style.font = frameFont;
+        ColorAlpha(&style.color) = (s32)(alpha * (f32)ColorAlpha(&style.color));
+        style.paddingX *= point->labelScale;
+        style.paddingY *= point->labelScale;
+        StyleDrawer::Draw(&style, &layout, gs);
+        ColorAlpha(&layout.color) = (s32)(alpha * (f32)ColorAlpha(&layout.color));
+        DrawWrappedAlignedText(&reader, &layout, 0, gs);
+        BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+        AddGifRgbaEntry(gs, self->frame->color);
+        AddGifXyzfEntry(gs, ScreenToGs::X(x + g_pointLabelLeaderOffsetX * point->labelScale), ScreenToGs::Y(y + self->lines.height + g_pointLabelLeaderOffsetY * point->labelScale), 0, 0);
+        y = projected.y * -234.305084f + 234.305084f;
+        x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X;
+        AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+        PopFontScale(self->font);
+    }
+}
+#else
 void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 {
     TextPointObject* points[32];
@@ -1133,6 +1529,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         PopFontScale(self->font);
     }
 }
+#endif
 
 // Draws, in state 1, what the vault rewards add to the Binocucom's view: with the Computer Hacking
 // reward the text points' labels, and with the episode's blueprints the four arrows (left, right,
@@ -1177,7 +1574,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, PacketWriter* gs)
                 for (s32 corner = 0; corner < 4; corner++)
                 {
                     s32 gsX = ScreenToGs::X(g_binocucomArrowCornersX[i][corner] + SCREEN_CENTER_X);
-                    s32 gsY = ScreenToGs::Y(g_binocucomArrowCornersY[i][corner] + 415.8000183f);
+                    s32 gsY = ScreenToGs::Y(g_binocucomArrowCornersY[i][corner] + (SCREEN_HEIGHT - 77.0f));
                     AddGifXyzfEntry(gs, gsX, gsY, 0, 0);
                 }
             }
@@ -1608,6 +2005,32 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // Slot 8 (setText) of the Binocucom screen: copies the text (empty when null or empty), wraps it
 // to the text box's width, records the character index of each line break in lineBreaks and
 // stamps the time the text was set (the typing starts there).
+#ifdef VERSION_EU
+// PAL: 16-bit text (func_eu_001E3018/001E3050), the line record at 0x408, state and textSince at
+// 0x570/0x578, line breaks laid out by func_eu_0015E4A8, no line-start scan.
+
+void SetBinocucomText(BinocucomScreen* self, const char* text)
+{
+    f32 scale;
+    f32 width;
+
+    if (text != 0 && GetWideStringLength(text) != 0) {
+        CopyWideString(self->wideText, text);
+        // Wrap it at the size it is drawn at, into the line record.
+        scale = 1.0f;
+        if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(self->wideText, self->font, 0);
+        width = TEXT_WIDTH;
+        if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) width = TEXT_WIDTH_CUTSCENE;
+        BreakTextIntoLines(&reader, &self->lines, width);
+        PopFontScale(self->font);
+    } else {
+        self->wideText[0] = 0;
+    }
+    self->textSince = g_gameClock.time;
+}
+#else
 void SetBinocucomText(BinocucomScreen* self, const char* text)
 {
     s32 index;
@@ -1641,16 +2064,26 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
     }
     self->textSince = g_gameClock.time;
 }
+#endif
 
 // True when the text is empty or the typing (the time since it was set times the characters per
 // second) has reached its last character.
 s32 IsBinocucomTextTyped(BinocucomScreen* self)
 {
+#ifdef VERSION_EU
+    // PAL's text is 16-bit, read by a text reader of its own.
+    if (self->wideText[0] == 0) {
+        return 1;
+    }
+    PalTextReader reader(self->wideText, self->font, 0);
+    s32 length = CountTextChars((TextReader*)&reader);
+#else
     if (self->text[0] == 0) {
         return 1;
     }
     TextReader reader(self->text, self->font);
     s32 length = CountTextChars(&reader);
+#endif
     s32 typed = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
     return typed >= length;
 }
@@ -1747,6 +2180,208 @@ struct PlacedLayout {
 // them). Everything goes into g_gsPacketWriter: the view or the reticle by state, then the text
 // box, the text typed so far (a cursor blinking at its end) scrolled to the line being typed, and
 // the pulsing button glyph.
+#ifdef VERSION_EU
+// PAL's own definition: the Binocucom screen's fields sit later (state 0x570, frame 0x520, color 0x580, glyph
+// 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, func_eu_0015DCB8, and PAL's copy
+// and append, func_eu_001E3050, func_eu_001E3178); the line breaks are a record of their own (0x408,
+// laid out by func_eu_0015E4A8 in SetBinocucomText), copied whole and cut at the line being typed
+// when the box is shorter than the Binocucom screen element (h, 0x548), as every state's box is;
+// the layout has a fourth word (func_eu_001374E0), the text's layout takes the copied record in
+// its first word, and the screen is PAL's 468.6 units (256 lines a field) high.
+//
+// The record is copied first and its address taken after, before the cut: retail sets the pointer
+// from the block move's own destination register (`addiu a2,sp,0x520 ... move s5,a2`), the copy
+// PRE makes of a frame address computed again after the move. That needs the first CSE to see the
+// pointer's set and the walk in different paths, or it folds the walk's base into the frame
+// (`addiu a0,sp,0x538`) and nothing is left for PRE. Retail's code holds no label there; the
+// compiled-out assertion before the walk ends the path with its loop notes (matching/docs/toolchain/gcse.md,
+// "A frame address computed after a block move").
+
+struct PalPlacedLayout {
+    static s32* Words(Quad4& q)
+    {
+        return q.w;
+    }
+
+    static TextBoxLayout* Set(TextBoxLayout* l, f32 x, f32 y, f32 w, f32 h, s32 color, s32 lineRecord)
+    {
+        Quad4 col;
+        l->Pos(x, y);
+        l->Size(w, h);
+        col.w[0] = color;
+        l->Color(Words(col));
+        l->SetHorizontalAlign(lineRecord);  // PAL's line record, in the US horizontal alignment's word
+        l->SetVerticalAlign(0);
+        SetTextLayoutVerticalPlacement(l, 0);
+        return l;
+    }
+};
+
+// State 4's box is 54 lower (US 40).
+
+void DrawBinocucomScreen(BinocucomScreen* self)
+{
+    if (AreMenusClosed() == 0) {
+        return;
+    }
+    // The view: everything in states 1 and 2, the reticle alone in state 5.
+    switch (self->state) {
+    case BINOCUCOM_STATE_LOOK:
+    case BINOCUCOM_STATE_CONVERSATION:
+        DrawBinocucomReticle(self, &g_gsPacketWriter);
+        // The lens mask, sent by reference after the reticle, as US's.
+        AddDmaRefTag(&g_gsPacketWriter, self->lensMaskQwc, self->lensMaskPacket);
+        DrawBinocucomCompass(self, &g_gsPacketWriter);
+        DrawBinocucomZoomGaugeAndLabels(self, &g_gsPacketWriter);
+        DrawBinocucomRim(self, &g_gsPacketWriter);
+        DrawBinocucomRewardOverlays(self, &g_gsPacketWriter);
+        break;
+    case BINOCUCOM_STATE_CUTSCENE_CAPTION:
+        break;
+    case BINOCUCOM_STATE_TURRET_SIGHT:
+        DrawBinocucomReticle(self, &g_gsPacketWriter);
+        break;
+    }
+    // The text box, at the text's size (state 3 draws nothing without a text).
+    f32 scale = 1.0f;
+    if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        scale = TEXT_SCALE_CUTSCENE;
+    }
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->wideText[0] == 0) {
+        return;
+    }
+    PushFontScale(self->font, scale, scale);
+    Rgba4 color = *(Rgba4*)&self->textColor;
+    Rgba4 frameColor;
+    if (self->frame != 0) {
+        frameColor = *(Rgba4*)&self->frame->color;
+    } else {
+        *(u32*)&frameColor = 0;
+    }
+    f32 shiftY = 0.0f;
+    f32 shiftX = 0.0f;
+    f32 lineHeight = (f32)self->font->height * self->font->sy;
+    f32 width = TEXT_WIDTH;
+    f32 height = lineHeight * 3.0f;
+    switch (self->state) {
+    case BINOCUCOM_STATE_FRAMED_CAPTION:
+        shiftY = -8.0f;
+        break;
+    case BINOCUCOM_STATE_CUTSCENE_CAPTION:
+        height = lineHeight + lineHeight;
+        width = TEXT_WIDTH_CUTSCENE;
+        shiftX = -50.0f;
+        shiftY = 54.0f;
+        break;
+    }
+    s32 boxColor = TEXT_BOX_GRAY;
+    PalTextBoxLayout box;
+    PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, 0);
+    // Faded out as far as the speakers' portrait windows are not yet blended in.
+    f32 fade = 1.0f;
+    if (g_leftArcElement.target != 0) {
+        fade = g_leftArcElement.blend <? fade;
+    }
+    if (g_rightArcElement.target != 0) {
+        fade = g_rightArcElement.blend <? fade;
+    }
+    if (fade < 1.0f) {
+        u8 alpha = ByteLerp::Of(0, color.a, fade);
+        Rgba4 faded = color;
+        faded.a = alpha;
+        color = faded;
+        alpha = ByteLerp::Of(0, frameColor.a, fade);
+        Rgba4 fadedFrame = frameColor;
+        fadedFrame.a = alpha;
+        frameColor = fadedFrame;
+    }
+    // State 3 frames the box.
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != 0) {
+        FrameStyle* style = self->frame;
+        Rgba4 saved = *(Rgba4*)&style->color;
+        *(Rgba4*)&style->color = frameColor;
+        StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
+        *(Rgba4*)&self->frame->color = saved;
+    }
+    // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
+    // end (blinking once all is typed).
+    if (self->wideText[0] != 0) {
+        PalTextReader all(self->wideText, self->font, 0);
+        s32 total = CountTextChars((TextReader*)&all);
+        s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
+        u16 text[0x200];
+        PalTextLines lines = self->lines;
+        if (!(shown < total)) {
+            shown = total;
+        }
+        f32 lineTyped = 0.0f;
+        CopyWideString(text, (const char*)self->wideText);
+        PalTextReader typed(text, self->font, 0);
+        SeekTextReader((TextReader*)&typed, shown);
+        if (height < self->h) {
+            s32 typedLength = GetTextReaderLength(&typed);
+            PalTextLines* p = &lines;
+            // The walk reads at most the record's 32 lines. Retail's code keeps the compiled-out
+            // macro's loop notes (matching/docs/toolchain/gcse.md, "A frame address computed after a block move").
+            ASSERT(p->count <= 32);
+            s32 i = 1;
+            for (s32* start = &p->lines[1].start; i < lines.count; i++, start += 2) {
+                if (typedLength < *start) {
+                    lines.count = i;
+                    lines.height = (f32)i * ((f32)self->font->height * self->font->sy);
+                    break;
+                }
+            }
+            s32 row = lines.count;
+            if (row > 0 && row < self->lines.count) {
+                f32 start = (f32)self->lines.lines[row - 1].start / self->charsPerSecond;
+                f32 end = (f32)self->lines.lines[row].start / self->charsPerSecond;
+                lineTyped = ((g_gameClock.time - self->textSince) - start) / (end - start);
+            }
+        }
+        s32 cursor;
+        if (shown < total) {
+            cursor = 1;
+        } else {
+            cursor = (s32)(g_gameClock.time * 4.0f) & 1;
+        }
+        if (cursor != 0) {
+            AppendStringToWide(text, (const u8*)TEXT_CURSOR);
+        }
+        f32 textHeight = ((f32)lines.count + lineTyped) * ((f32)self->font->height * self->font->sy);
+        PalTextBoxLayout layout;
+        f32 noScroll = 0.0f;
+        PalPlacedLayout::Set(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - (noScroll >? (textHeight - height)),
+                                   width, textHeight, *(s32*)&color, (s32)&lines);
+        DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
+    }
+    PopFontScale(self->font);
+    // The button glyph, pulsing in size.
+    if (self->buttonGlyph != 0) {
+        char glyph[2] = { self->buttonGlyph, 0 };
+        f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
+        f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
+        Font* font = GetFontById(1);
+        f32 x;
+        f32 y;
+        if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+            x = GLYPH_X_CUTSCENE;
+            y = GLYPH_Y;
+        } else {
+            x = shiftX + GLYPH_X;
+            y = shiftY + GLYPH_Y;
+        }
+        PushFontScale(font, size, size);
+        s32 glyphColor = TEXT_BOX_GRAY;
+        PalTextBoxLayout at;
+        PalTextBoxLayout* l = (PalTextBoxLayout*)PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
+        l->verticalAlign = TEXT_ALIGN_CENTER;
+        l->palVerticalAlign = TEXT_ALIGN_CENTER;
+        DrawFontString(font, glyph, (TextBoxLayout*)l, 0, &g_gsPacketWriter);
+        PopFontScale(font);
+    }
+}
+#else
 void DrawBinocucomScreen(BinocucomScreen* self)
 {
     if (AreMenusClosed() == 0) {
@@ -1909,6 +2544,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         PopFontScale(font);
     }
 }
+#endif
 
 // The reticle's resting center: the middle of the screen across, and 180.4 down, 66 above the
 // screen's middle.
@@ -1983,3 +2619,14 @@ inline void TextBoxLayout::SetVerticalAlign(s32 value)
 {
     verticalAlign = value;
 }
+
+#ifdef VERSION_EU
+// Only in PAL: sets the vertical alignment of PAL's text layout, the word it adds at 0x1C
+// (text_box_layout.h). Inline, as the layout's setters are: retail has it after them, past the
+// file's static initializer, where GCC writes out the inline functions a file still calls
+// (its callers come before it, so none can inline it).
+inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
+{
+    ((PalTextBoxLayout*)self)->palVerticalAlign = v;
+}
+#endif

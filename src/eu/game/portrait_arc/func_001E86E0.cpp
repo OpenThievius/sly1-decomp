@@ -14,7 +14,7 @@ void SetArcTarget(PalPortraitArc* self, void* target)
         SetScreenElementByteText(&g_binocucomScreen, 0);
     }
     self->target = (IdLinkedObject*)target;
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != 0) {
             self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SHOWN);

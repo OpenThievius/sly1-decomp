@@ -26,7 +26,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
         return;
     }
     // Hidden under the Binocucom's view
-    PalBinocucomScreen* binocucom = (PalBinocucomScreen*)&g_binocucomScreen;
+    BinocucomScreen* binocucom = &g_binocucomScreen;
     if (binocucom->mode != 0) {
         if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
             return;

@@ -4,7 +4,6 @@
 // glyph and target zoom at 0x584 and 0x58C (US 0x2F8, 0x300).
 
 // The arcs and the Binocucom screen in their PAL layouts.
-#define g_palBinocucomScreen (*(PalBinocucomScreen*)&g_binocucomScreen)
 #define g_palLeftArcElement (*(PalPortraitArc*)&g_leftArcElement)
 #define g_palRightArcElement (*(PalPortraitArc*)&g_rightArcElement)
 
@@ -37,13 +36,13 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (IsBinocucomTextTyped(&g_binocucomScreen) != 0) flags &= ~(u32)STEP_WAIT_TEXT;
     }
     if (flags & STEP_WAIT_ZOOM) {
-        if (g_camera->targetController.zoomFraction == g_palBinocucomScreen.targetZoom) flags &= ~(u32)STEP_WAIT_ZOOM;
+        if (g_camera->targetController.zoomFraction == g_binocucomScreen.targetZoom) flags &= ~(u32)STEP_WAIT_ZOOM;
     }
     if (flags & STEP_WAIT_DEADLINE) {
         if (self->waitDeadline <= g_gameClock.time) flags &= ~(u32)STEP_WAIT_DEADLINE;
     }
     // The key wait, once it is all that is left.
-    g_palBinocucomScreen.buttonGlyph = 0;
+    g_binocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
         s32 done;
         PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
@@ -79,7 +78,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (done != 0) {
             flags = 0;
         } else {
-            g_palBinocucomScreen.buttonGlyph = g_stepWaitButtonGlyphs[key];
+            g_binocucomScreen.buttonGlyph = g_stepWaitButtonGlyphs[key];
         }
     }
     self->waitFlags = flags;

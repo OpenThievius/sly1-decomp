@@ -12,7 +12,7 @@ void SetArcMode(PalPortraitArc* self, s32 mode)
     SetScreenElementMode((ScreenElement*)self, mode);
     if (oldMode == mode) return;
     if (oldMode == SCREEN_ELEMENT_MODE_HIDDEN) {
-        if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        if (((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             self->place->dy = 0.0f;
             SetScreenElementSize((ScreenElement*)self, 640.0f, 360.0f);
         } else {
@@ -21,7 +21,7 @@ void SetArcMode(PalPortraitArc* self, s32 mode)
         }
     }
     if (mode != SCREEN_ELEMENT_MODE_SHOWN) return;
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) return;
+    if (((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) return;
     self->phase = -1;
     SetArcPhase(self, ARC_PHASE_GONE);
 }

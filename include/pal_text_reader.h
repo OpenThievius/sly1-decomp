@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's text reader and the line record its layout fills (src/eu/game/font/). PAL reads a
-// text of byte or 16-bit characters, so its reader starts with the kind and keeps US's fields
-// (text_reader.h) from the cursor on 4 to 8 bytes later. Only PAL's own definitions use these
-// types. Written for this project from what PAL's code does.
+// PAL's text reader (src/eu/game/font/), with the line record its layout fills in
+// pal_text_lines.h. PAL reads a text of byte or 16-bit characters, so its reader starts with the
+// kind and keeps US's fields (text_reader.h) from the cursor on 4 to 8 bytes later. Only PAL's own
+// definitions use these types. Written for this project from what PAL's code does.
 #ifndef PAL_TEXT_READER_H
 #define PAL_TEXT_READER_H
 
 #include "common.h"
 #include "font.h"
 #include "shapes.h"
+#include "pal_text_lines.h"
 
 // The reader (US TextReader), 0xC0 bytes: built on a byte string (func_eu_0015DC58), a 16-bit
 // string (func_eu_0015DCB8) or a text id (func_eu_0015DD18), then measured or drawn.
@@ -36,23 +37,5 @@ struct PalTextReader {
     s32 plain;                  // 0xB4: nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
     u8 padB8[0xC0 - 0xB8];
 };
-
-// A line of a laid-out text.
-struct PalTextLine {
-    s32 start;                  // the character index the line starts at
-    f32 width;                  // its width, less its trailing spaces
-};
-
-// The line breaks of a laid-out text (BreakTextIntoLines, func_eu_0015E4A8, fills it from a reader
-// and a width limit; PAL's text layout takes it in its word at 0x14, text_box_layout.h).
-struct PalTextLines {
-    f32 limit;                  // 0x00: the width limit it was laid out to, 0 for none
-    f32 width;                  // 0x04: the widest line's width
-    f32 height;                 // 0x08: the lines' height
-    s32 count;                  // 0x0C: lines laid out
-    PalTextLine lines[32];      // 0x10
-};
-
-typedef char check_PalTextLines[sizeof(PalTextLines) == 0x110 ? 1 : -1];   // the element's text record ends at 0x518
 
 #endif

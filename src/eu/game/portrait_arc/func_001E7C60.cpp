@@ -47,7 +47,7 @@ void QueueArcDraw(PalPortraitArc* self)
     f32 zoom;
     f32 zoomGoal;
 
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (self->fade != ARC_FADE_SPEAKING) {
             return;
         }
@@ -62,7 +62,7 @@ void QueueArcDraw(PalPortraitArc* self)
         return;
     }
     // Draw the speaker at its own zoom
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
         zoomGoal = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
@@ -80,7 +80,7 @@ void QueueArcDraw(PalPortraitArc* self)
     {
         f32 side = 150.0f;
         f32 height = 20.0f;
-        switch (((PalBinocucomScreen*)&g_binocucomScreen)->state) {
+        switch (((BinocucomScreen*)&g_binocucomScreen)->state) {
         case BINOCUCOM_STATE_CONVERSATION:
             if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
                 side = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
@@ -124,7 +124,7 @@ void QueueArcDraw(PalPortraitArc* self)
     }
     // Queue the outline packet, draw the speaker (its flag lifted for the draw), then queue
     // the packet that ends the mask
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcDrawRequest request;
         ClearArcDrawRequest(&request);
         request.group = ARC_DRAW_GROUP;
@@ -136,7 +136,7 @@ void QueueArcDraw(PalPortraitArc* self)
     place.scaleX = place.scaleY = 1.0f;
     ((ArcSpeaker*)self->current)->desc02()->applyTransform((ArcSpeaker*)self->current, g_camera, &place);
     ((ArcSpeaker*)self->current)->flags |= PLACED_FLAG_HIDDEN;
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcDrawRequest request;
         ClearArcDrawRequest(&request);
         request.group = ARC_DRAW_GROUP;
@@ -145,7 +145,7 @@ void QueueArcDraw(PalPortraitArc* self)
         QueueDeferredRequest((DeferredRequest*)&request);
     }
 done:
-    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+    if (((BinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraZoom(g_camera, zoom);
         g_camera->zoomGoal = zoomGoal;
     }

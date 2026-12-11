@@ -18,6 +18,9 @@
 #define SCREEN_ELEMENT_H
 
 #include "common.h"
+#ifdef VERSION_EU
+#include "pal_text_lines.h"
+#endif
 struct World;           // world.h
 
 struct AimSpot;         // transform_object.h
@@ -173,14 +176,14 @@ struct ScreenElement {
     const ScreenElementMethods* vt;         // 0x00
     Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
 #ifdef VERSION_EU
-    // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_reader.h), so
+    // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
     // `color` is at 0x518 and every field after it 0x310 later than in US (PalScreenElement,
     // pal_screen_element.h, which PAL's screen element definitions read)
     union {
         u16 wideText[0x200];                // PAL 0x008: its first character is the visible flag
         char text[0x400];                   // PAL 0x008: the same bytes, as US's functions that PAL lacks (SetScreenElementText, RebuildPromptText) still name them in PAL's unit
     };
-    u8 lines[0x110];                        // PAL 0x408: the line record (PalTextLines)
+    PalTextLines lines;                     // PAL 0x408: the text's line breaks
 #else
     char text[0x200];                       // 0x08: the text; its first byte is the element's visible flag
 #endif
@@ -443,14 +446,18 @@ struct BinocucomScreen : ScreenElement {
     f32 textSince;              // 0x268: the clock when the text was set (SetBinocucomText; the typing starts here)
 #ifndef VERSION_EU
     // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
-    // directly, at 0x57C (PalBinocucomScreen, which PAL's Binocucom definitions read)
+    // directly, at 0x57C
     s32 lineCount;              // 0x26C: line breaks found in the text
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
 #endif
     f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
     u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
+#ifdef VERSION_EU
+    u8 buttonGlyph;         // PAL 0x584: read unsigned
+#else
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
+#endif
     u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the object a line names as its subject (SetBinocucomSubject), which the target camera
                                 //        looks at (its label g_binocucomSubject, UpdateTargetCameraController)

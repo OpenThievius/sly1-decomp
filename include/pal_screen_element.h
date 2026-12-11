@@ -183,39 +183,6 @@ struct PalSprintCaption : PalScreenElement {
     s32 f270;                   // 0x580: US's f270
 };
 
-// US BinocucomScreen: its line breaks are the base's record, so its fields from charsPerSecond on sit
-// 0x28C later than in US.
-struct PalBinocucomScreen : PalScreenElement {
-    s32 state;                  // 0x570
-    f32 stateSince;             // 0x574
-    f32 textSince;              // 0x578
-    f32 charsPerSecond;         // 0x57C
-    u32 textColor;              // 0x580
-    u8 buttonGlyph;             // 0x584
-    u8 pad585[0x588 - 0x585];
-    BaseObject* subject;        // 0x588
-    f32 targetZoom;             // 0x58C
-    f32 aimX;                   // 0x590
-    f32 aimY;                   // 0x594
-    f32 colorPhase;             // 0x598
-    Font* compassFont;          // 0x59C
-    f32 compassScroll;          // 0x5A0
-    s32 lensMaskQwc;            // 0x5A4
-    void* lensMaskPacket;       // 0x5A8
-    s32 reticlePalette;         // 0x5AC
-    StepSequence* sequence;     // 0x5B0
-    s32 markersOn;              // 0x5B4
-    s32 savedMarkersOn;         // 0x5B8
-    s32 arrowWanted[4];         // 0x5BC
-    f32 arrowGlow[4];           // 0x5CC
-    f32 lastMarkerTime;         // 0x5DC
-    s32 markerCount;            // 0x5E0
-    BinocucomMarker markers[31];    // 0x5E4
-    u8 pad6DC[0x6E0 - 0x6DC];
-};
-
-typedef char check_PalBinocucomScreen[sizeof(PalBinocucomScreen) == 0x6E0 ? 1 : -1];
-
 // US PauseMenu.
 struct PalPauseMenu : PalScreenElement {
     s32 page;                   // 0x570
