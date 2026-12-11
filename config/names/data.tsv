@@ -1196,15 +1196,15 @@ D_002648A8	g_surfaceBounce	thirteen weight and value pairs, one per surface kind
 D_00264910	g_muggshotBossLoadLinks	the 2-entry ObjectLink table LoadMuggshotBoss resolves (muggshot_boss.cpp 90)
 D_00264928	g_muggshotBossStartLinks	the 3-entry ObjectLink table StartMuggshotBoss resolves (100)
 D_00264950	g_muggshotBossClipIds	the three animation ids StartMuggshotBoss resolves with ResolveAgentClip into fE30 (105)
-D_00264960	g_muggshotBossRingAnchors	the marker ring's 6 RingAnchor records (id, scale, object), copied to front memory into keyedObjects (StartMuggshotBoss)
+D_00264960	g_muggshotBossRingAnchors	the burn ring's 6 RingAnchor records (id, scale, object), copied to front memory into ringAnchors (StartMuggshotBoss) and drawn around by DrawMuggshotBossBurnRing
 D_002649B0	g_muggshotBossBlockerKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
-D_002649C4	g_bossNearestHitRange	150: range passed to FindNearestHitObject
-D_002649C8	g_muggshotBossAimLookaheadTime	0.25: HasMuggshotBossClearLine, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
+D_002649C4	g_muggshotBossLineRadius	150: the radius IsMuggshotBossLineBlocked sweeps his line of fire with (FindNearestHitObject passes it to TestColliderSegmentHit as the segment's radius)
+D_002649C8	g_muggshotBossAimLookaheadTime	0.25: CanMuggshotBossAttackTarget, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
 D_002649D0	g_muggshotBossLeadTimeLimits	{0, 0.25}: UpdateMuggshotBossState in state 14 blends the most lead time from [0] (level factor 1) to [1] (level factor 0) and aims at where the target will be after the smaller of it and the distance's lead
 D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase index fE28 (368)
 D_002649E8	g_muggshotBossRetreatStages	the value AdvanceMuggshotBossPhase stores in fE3C for the phase index (370)
-D_00264A00	g_bossNearCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's near factor
-D_00264A10	g_bossFarCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's far factor
+D_00264A00	g_muggshotBossPaceCurve	(0, 0.00125, 0): UpdateMuggshotBossState in state 12 evaluates it at the target's distance, limited to 0..1, for his blend weight (SetPlayerBlendWeights' walk-to-run amount) at level factor 0, the unassisted pace
+D_00264A10	g_muggshotBossAssistedPaceCurve	(0, 0.0004, 0): the same curve at level factor 1 (GetMuggshotBossLevelFactor, the assisted end), so he speeds up more slowly with distance
 D_00264A20	g_muggshotBossTurnBlendCurve	(1.3, -0.2546, 0): UpdateMuggshotBossState in state 12 evaluates it at |facing - heading|, clamps to g_unitRange and multiplies the weight it gives SetPlayerBlendWeights by it
 D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_FIGHT_1 and FIGHT_2 sets the launched pool object's target z to the boss's z plus it
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target

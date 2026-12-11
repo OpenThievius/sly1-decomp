@@ -25075,7 +25075,7 @@
      "address": "392",
      "metadata": {
       "virtual_address": "1616760",
-      "demangled_name": "DrawMuggshotBossMarkerRing"
+      "demangled_name": "DrawMuggshotBossBurnRing"
      }
     },
     {
@@ -25125,7 +25125,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1617936",
-      "demangled_name": "HasMuggshotBossClearLine"
+      "demangled_name": "CanMuggshotBossAttackTarget"
      }
     },
     {

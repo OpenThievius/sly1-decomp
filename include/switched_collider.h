@@ -855,27 +855,29 @@ struct RaleighBoss : ConeGuard {
     u8 padC94[0xCA0 - 0xC94];
 };
 
-// 0x0C, Muggshot, the boss of episode 2 (MarkBossBeaten(2)): fires his two guns from three
-// places in turn (MuggshotStage, boss_stage.h), retreating after each hit.
+// 0x0C, Muggshot, the boss of episode 2 (MarkBossBeaten(2)): fires his two guns in three fights
+// (MuggshotStage, boss_stage.h). A hurt never uses up a hit (EnterMuggshotBossState): the level's
+// script ends each fight (AdvanceMuggshotBossPhase) and he retreats to the next [inference: when
+// Sly has turned the mirrors' light on him, which burns him].
 struct MuggshotBoss : Agent {
-    s32 busy;               // 0xC10
+    s32 disabled;           // 0xC10: a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
     u8 padC14[0xC20 - 0xC14];
-    PlayerBlendItem blendItems[6]; // 0xC20: the six entries of the clip blend (CreateSixEntryBlend)
+    PlayerBlendItem blendItems[6]; // 0xC20: the six entries of his chase clip's blend (CreateSixEntryBlend)
     RuntimeAnimation* blendView; // 0xE00
-    s32 firstInRange;       // 0xE04: its first clip was in range last frame (UpdateMuggshotBossState)
-    s32 secondInRange;      // 0xE08: the second's
+    s32 footAInFirstRange;  // 0xE04: linkPartA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
+    s32 footBInFirstRange;  // 0xE08: the same for linkPartB
     StateGraph* walkerGraph; // 0xE0C
-    StateWalker* walker;    // 0xE10: his stage walker (MuggshotStage keys)
-    BaseObject* heldObject; // 0xE14
+    StateWalker* walker;    // 0xE10: his stage walker (MuggshotStage keys); a script property
+    BaseObject* returnObject; // 0xE14: a frame (class 0x73) the level's script sets: AGENT_STATE_RETURN heads for it
     ObjectPool* firstPool;  // 0xE18: Muggshot's first gun (link 0x440)
     ObjectPool* secondPool; // 0xE1C: his second gun (link 0x441)
-    s32 keyedCount;         // 0xE20
-    RingAnchor* keyedObjects; // 0xE24: the marker ring's anchors (a copy of g_muggshotBossRingAnchors)
-    s32 phase;              // 0xE28: the number of phases passed
-    s32 drawsRing;          // 0xE2C: set while the marker ring is drawn
-    void* phaseClips[3];    // 0xE30
+    s32 ringAnchorCount;    // 0xE20: the number of ringAnchors
+    RingAnchor* ringAnchors; // 0xE24: the burn ring's anchors (a copy of g_muggshotBossRingAnchors)
+    s32 phase;              // 0xE28: the fights ended (AdvanceMuggshotBossPhase)
+    s32 burning;            // 0xE2C: set between his clip's markers MUGGSHOT_MARKER_BURN_ON and _OFF: the burn ring is drawn
+    void* phaseEndClips[3]; // 0xE30: the clip of each fight's end state (g_muggshotBossClipIds)
     s32 pendingWalkerTarget; // 0xE3C: the walker key to go to when state 16 ends
-    Vec4 launchPoint;       // 0xE40
+    Vec4 launchPoint;       // 0xE40: where his guns aim: the target a lead time ahead (UpdateMuggshotBossState)
 };
 
 // 0x0D, the Panda King, the boss of episode 4 (MarkBossBeaten(4)): each hit lowers his power meter;

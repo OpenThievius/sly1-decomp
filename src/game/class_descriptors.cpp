@@ -2032,7 +2032,7 @@ extern const ClassDescriptor<100> g_muggshotBossClass = { &g_agentClass, CLASS_M
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanMuggshotBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseMuggshotBossState, (Fn_Table)UpdateMuggshotBossState, (Fn_Table)LeaveMuggshotBossState,
-    (Fn_Table)EnterMuggshotBossState, (Fn_Table)HasMuggshotBossClearLine, (Fn_Table)UpdateMuggshotBossGoal, (Fn_Table)BuildAgentPath,
+    (Fn_Table)EnterMuggshotBossState, (Fn_Table)CanMuggshotBossAttackTarget, (Fn_Table)UpdateMuggshotBossGoal, (Fn_Table)BuildAgentPath,
     (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, 0,
 } };
 extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, CLASS_PANDA_KING_BOSS, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC30, {

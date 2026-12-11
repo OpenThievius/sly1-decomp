@@ -26,7 +26,8 @@ enum RaleighPlatformState {
 };
 
 // Muggshot (MuggshotBoss::walker's key): he fights from three places in turn and retreats after
-// each hit (g_muggshotBossRetreatStages).
+// each fight, which the level's script ends (AdvanceMuggshotBossPhase,
+// g_muggshotBossRetreatStages).
 enum MuggshotStage {
     MUGGSHOT_STAGE_START = 0x438,       // stays at home; idle while his squad is calm
     MUGGSHOT_STAGE_WAITING = 0x439,     // stays at home (role not shown)
