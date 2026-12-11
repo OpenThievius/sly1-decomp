@@ -201,10 +201,10 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
 }
 
 // Builds the speed table for traveling a path curve in a set time: at each curve node the speed
-// is limited by the curve's sharpness (from points half a unit either side) and by a ramp toward
-// the end; the times to each node are accumulated and the table is rescaled so the whole path
-// takes the level range 0 to levelLimit (the given duration). Restarts the level at 0 and the
-// walker at its start key.
+// is limited by sqrt(maxAccel / chord), the chord between the points half a unit either side of
+// the node, and by a ramp toward the end; the times to each node are accumulated and the table is
+// rescaled so the whole path takes the level range 0 to levelLimit (the given duration). Restarts
+// the level at 0 and the walker at its start key.
 void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
@@ -220,8 +220,8 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     TangentWeightKey* keys = self->curveTable->keys;
     self->curveTable->count = nodeCount;
     f32* speeds = (f32*)AllocateBackMemory(nodeCount * sizeof(f32));
-    // At each node, the top speed the curve's bend allows (sharper is slower: a chord across the
-    // node shortens), and no more than a ramp toward the end allows.
+    // At each node, the limit sqrt(maxAccel / chord) (the chord across the node is 1 on a
+    // straight run and shorter in a bend), and no more than a ramp toward the end allows.
     for (i = 0; i < nodeCount; i++) {
         if (curve->vt->sampleAtLength != 0) {
             curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &before);

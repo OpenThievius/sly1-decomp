@@ -344,16 +344,18 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
     TrackFollowedMeshVertexVelocities(self);
 }
 
-// Always 3.
+// Slot 85 of class 0x06: the angular anchor mode its contacts' impulse response uses, 3
+// (ANCHOR_LOCKED: no spin from contacts).
 s32 GetTurningColliderContactMode(void) { return 3; }
 
-// Computes the collider's impulse response with its mode (angularAnchorMode) temporarily set to the one
-// the class's method 55 gives.
-void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ContactEnd* hit, ImpulseRow* rows)
+// Computes the collider's impulse response with its angular anchor's mode temporarily set to the
+// one the class's slot 85 (getContactMode) gives: ANCHOR_LOCKED (3) for class 0x06, so that its
+// contacts push it but never spin it; the player overrides it (GetPlayerContactMode).
+void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
     s32 old = self->angularAnchorMode;
     self->angularAnchorMode = self->desc06()->getContactMode(self);
-    ComputeColliderImpulseResponse(self, flags, contact, end, hit, rows);
+    ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
     self->angularAnchorMode = old;
 }
 
@@ -406,8 +408,10 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
 }
 
 // Turns the collider toward its heading matrix at the current frame's step (turnGain), then, when
-// it follows a mesh, adds two constrained forces derived from cross products of its two angular
-// vectors with the arm from the ground contact point (or the probe vertex) to its position.
+// it follows a mesh, adds the acceleration its center has when it turns about the pivot (the
+// ground contact point, or the probe vertex) instead of about itself: with r the arm from the
+// pivot to the center, the tangential part alpha x r and the centripetal part w x (w x r), each
+// limited by the linear anchor. So a turning body swings about its foot.
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
     TurnColliderTowardRotation(self, g_frameDt, &self->headingMatrix, &self->turnGain);

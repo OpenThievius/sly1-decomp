@@ -4368,7 +4368,7 @@
 #define CollectEdgeContacts                               func_00186450
 #define CollectMeshEdgeHitsFromFaces                      func_00186568
 #define GroupEdgesByKey                                   func_001867C8
-#define FindGraphPath                                     func_00186A70
+#define FindEdgeHitPathBetweenFaces                       func_00186A70
 #define CreateMeshPairContacts                            func_00186BA8
 #define CollectMeshHits                                   func_00187260
 #define AddMeshContacts                                   func_001879C0

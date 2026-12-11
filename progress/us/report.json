@@ -24398,7 +24398,7 @@
      "address": "3672",
      "metadata": {
       "virtual_address": "1600112",
-      "demangled_name": "FindGraphPath"
+      "demangled_name": "FindEdgeHitPathBetweenFaces"
      }
     },
     {

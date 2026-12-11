@@ -29,7 +29,7 @@
 // MeshFace::flags marks the contact searches set on the faces they visit and clear on the way out.
 #define MESH_FACE_NEAR 0x1          // CollectMeshEdgeHitsFromFaces: its bounding sphere reaches the collider
 #define MESH_FACE_EDGES_DONE 0x2    // CollectMeshEdgeHitsFromFaces: its edges are collected
-#define MESH_FACE_VISITED 0x4       // FindGraphPath: reached by the search
+#define MESH_FACE_VISITED 0x4       // FindEdgeHitPathBetweenFaces: reached by the search
 #define MESH_FACE_SEEN 0x8          // CreateMeshPairContacts: already scored for this vertex group
 #define MESH_FACE_REACHED 0x10      // CollectMeshHits: the sphere reaches its plane within its bounds
 #define MESH_FACE_EDGES_TESTED 0x20 // CollectMeshHits: its edges are tested
@@ -470,17 +470,17 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
     *outCount = groupCount;
 }
 
-// FindGraphPath's graph: links (a pair of node ids at +4 of the record at 0x58, chained at
-// 0x60), nodes of 0x20 bytes with a visited flag (4) at 0x1C, and the search's steps.
-struct PathEdgeEnds { u8 pad0[4]; s16 first; s16 second; };
-struct PathEdge { u8 pad0[0x58]; PathEdgeEnds* pair; u8 pad1[4]; PathEdge* next; };
-struct PathVertex { u8 pad0[0x1C]; u16 flags; u8 pad1[2]; };
-struct PathSearchStep { PathSearchStep* parent; PathEdge* node; s32 id; };
+// A step of FindEdgeHitPathBetweenFaces's search: the face reached, the hit whose edge led to it
+// and the step it came from.
+struct PathSearchStep { PathSearchStep* parent; MeshHit* via; s32 id; };
 
-// Breadth-first search over a list of edges (pairs of face keys) from face key to target; gives
-// the number of edges of the path found in out (0 when there is none), using bit 4 of each face's
-// flags as the visited mark and clearing it again.
-s32 FindGraphPath(PathVertex* base, s32 key, s32 target, PathEdge* head, PathEdge** out)
+// Breadth-first search over the faces of a mesh (faces), from face key to face target, where a
+// hit of the list (head, linked by next) joins the two faces of its edge (MeshEdge::face): gives
+// the hits of the path found in out, the last step first, and their number (0 when there is
+// none). MESH_FACE_VISITED marks the faces reached and is cleared again. CreateMeshPairContacts
+// runs it on the other mesh's edges that cross this one, between the two faces an edge of this
+// mesh enters and leaves through.
+s32 FindEdgeHitPathBetweenFaces(MeshFace* faces, s32 key, s32 target, MeshHit* head, MeshHit** out)
 {
     PathSearchStep steps[64];
     s32 pathLength;
@@ -488,39 +488,39 @@ s32 FindGraphPath(PathVertex* base, s32 key, s32 target, PathEdge* head, PathEdg
     s32 i;
 
     steps[0].parent = 0;
-    steps[0].node = 0;
+    steps[0].via = 0;
     steps[0].id = key;
-    // Breadth-first: each step's edges lead to the faces not visited yet
+    // Breadth-first: each step's hits lead to the faces not visited yet
     for (i = 0, stepCount = 1; i < stepCount; i++) {
         PathSearchStep* step = &steps[i];
-        PathEdge* edge;
-        for (edge = head; edge != 0; edge = edge->next) {
-            PathEdgeEnds* ends = edge->pair;
+        MeshHit* hit;
+        for (hit = head; hit != 0; hit = hit->next) {
+            MeshEdge* edge = hit->edge;
             s32 id;
-            if (ends->first == step->id) {
-                id = ends->second;
-            } else if (ends->second == step->id) {
-                id = ends->first;
+            if (edge->face[0] == step->id) {
+                id = edge->face[1];
+            } else if (edge->face[1] == step->id) {
+                id = edge->face[0];
             } else {
                 continue;
             }
             if (id == target) {
-                // Found: this edge and the edges back to the start
-                out[0] = edge;
+                // Found: this hit and the hits back to the start
+                out[0] = hit;
                 pathLength = 1;
-                while (step->node != 0) {
-                    out[pathLength] = step->node;
+                while (step->via != 0) {
+                    out[pathLength] = step->via;
                     pathLength++;
                     step = step->parent;
                 }
                 goto done;
             }
-            PathVertex* vertex = &base[id];
-            if ((vertex->flags & MESH_FACE_VISITED) == 0) {
-                vertex->flags |= MESH_FACE_VISITED;
+            MeshFace* reached = &faces[id];
+            if ((reached->flags & MESH_FACE_VISITED) == 0) {
+                reached->flags |= MESH_FACE_VISITED;
                 PathSearchStep* added = &steps[stepCount++];
                 added->parent = step;
-                added->node = edge;
+                added->via = hit;
                 added->id = id;
             }
         }
@@ -529,7 +529,7 @@ s32 FindGraphPath(PathVertex* base, s32 key, s32 target, PathEdge* head, PathEdg
 done:
     // Clear the visited marks
     for (i = 0; i < stepCount; i++) {
-        base[steps[i].id].flags &= ~MESH_FACE_VISITED;
+        faces[steps[i].id].flags &= ~MESH_FACE_VISITED;
     }
     return pathLength;
 }
@@ -549,7 +549,7 @@ static inline f32 DotFloatMoved(Vu0::Vec a, Vu0::Vec b)
 // Builds the contacts between two meshes: collects the edges of each against the other's tree,
 // groups them by vertex and makes a vertex-face contact for the deepest face of each group (and
 // edge-face ones for the other edges of that group), then a contact for each pair of crossing
-// edges found by FindGraphPath using the closest points of the two segments.
+// edges found by FindEdgeHitPathBetweenFaces using the closest points of the two segments.
 void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** list)
 {
     s32 counts[2];
@@ -645,8 +645,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             continue;
         }
         MeshFace* faces = (MeshFace*)other->meshCopy.faces;
-        s32 n = FindGraphPath((PathVertex*)faces, hit->entryFace - faces, hit->exitFace - faces, (PathEdge*)heads[1],
-                              (PathEdge**)path);
+        s32 n = FindEdgeHitPathBetweenFaces(faces, hit->entryFace - faces, hit->exitFace - faces, heads[1], path);
         if (n > 0) {
             for (s32 k = 0; k < n; k++) {
                 MeshHit* h = path[k];
@@ -1117,13 +1116,18 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
     return 1;
 }
 
-// Class 0x03's contact method: each part of this collider against another body.
+// Class 0x03's contact method (slot 57): each part of this collider against a part of another
+// body. sweep is UpdateWorldContacts's pass: 0 for the pass before the objects' updates, 1 for
+// the one after, which also sweeps fast parts (kinds 8 and 9). faceList holds the faceCount nodes
+// of the cut BuildObjectPairContacts made of other's face tree at this body's bounding sphere,
+// cursor its root.
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor, BodyContact** contacts)
 {
     ScopeMarker scope;
     for (Collider* part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
         // Skip a part left out of queries or with no shape (neither a sphere nor a tree), and a pair
-        // in the contact groups when either is in group B
+        // whose parts are both locked to their bodies, or one locked and the other passing through
+        // locked bodies (COLLIDER_FLAG_CONTACT_SOURCE)
         u64 flags = part->colliderFlags;
         if (flags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
             continue;
@@ -1205,11 +1209,14 @@ struct BackMemoryScope {
     ~BackMemoryScope() { PopBackMemoryMark(); }
 };
 
-// For a pair of colliders (the one with the smaller radius is queried against the other's parts):
-// for each part with a plane tree it queries the tree with the point and radius of the other and,
-// where the point is inside, calls slot 57 and 58 of the first collider to make the contacts;
-// then calls slot 58 of the second one against the first's parts. The slots link the contacts
-// they make into one list, whose head it returns.
+// The narrow phase of a pair of bodies (UpdateWorldContacts): the body with the smaller outer
+// radius is tested against each part of the other. A sphere part is handed on as it is; a part
+// with a face tree is first cut at the smaller body's bounding sphere (QueryPlaneTreePoint), and
+// only a part whose surface the sphere straddles (PLANE_TREE_CUT; a sphere wholly outside or
+// wholly inside gives nothing) goes on, with the cut's nodes. The smaller body's slots 57 and 58
+// make the contacts; then the larger body's slot 58 runs against each part of the smaller. The
+// slots link the contacts they make into one list, whose head it returns. sweep is the pass
+// (CollideColliderParts).
 BodyContact* BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep)
 {
     ColliderPair ordered;

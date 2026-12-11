@@ -684,7 +684,7 @@ void ComputeWalkerColliderContactValue(WalkerCollider* self, BodyContact* contac
 // Computes the collision response as the collider's does, except against a hit target or a paired
 // object: for that call its linear anchor is the z axis (mode 1), so the walker pushes them only
 // sideways [inference]; both are restored after.
-void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd* end, ImpulseRow* row)
+void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row)
 {
     Vec4 savedAnchor;
     Vec4 savedAnchorMode;
@@ -697,7 +697,7 @@ void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyCo
             self->linearAnchor = g_unitZVector;
         }
     }
-    ComputeColliderImpulseResponse(self, mode, contact, side, end, row);
+    ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
     self->linearAnchor = savedAnchor;
     self->linearAnchorModeQuad = savedAnchorMode;
 }

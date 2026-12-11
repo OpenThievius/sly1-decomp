@@ -208,7 +208,9 @@ void ApplyLinkConstraint(PlacedObject* self)
         upperBone->desc->recomputeFrame(upperBone);
     }
     // Spins that follow the target's motion (elbow rate from the closing speed, the
-    // rest of the motion as a swing, plus the twist's rate).
+    // rest of the motion as a swing, plus the twist's rate). The elbow's: from the law of
+    // cosines cos(t) = (L^2 - a^2 - b^2) / (2ab), d(cos t) = L dL / (ab), so
+    // dt = -L dL / (ab sin t), dL the target's speed along the shoulder-to-target line.
     if (flags & LINK_CHAIN_FOLLOW_VELOCITY) {
         Vec4 relVel;
         Vec4 spin;

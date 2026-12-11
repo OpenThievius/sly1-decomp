@@ -42,7 +42,10 @@ enum ContactStateBit {
 };
 
 #define SWEEP_AXIS_COUNT 3
-#define SWEEP_AXIS_ENTRIES 0x200    // entries of one axis: a start and an end for each body
+#define SWEEP_AXIS_ENTRIES 0x200    // entries of one axis: a start and an end for each of up to
+                                    // 0x100 bodies, the world's contact tables; AddColliderToSweepAxes
+                                    // does not check it, but zone spawns stop at 0xF7 bodies
+                                    // (IsWorldBodyLimitReached)
 
 // An entry of one of the three sweep axes (SWEEP_AXIS_ENTRIES of them each in sweepAxes): a
 // body's start (0) or end (1) on the axis and the bound it reads.
@@ -282,12 +285,16 @@ struct ContactCursor
     BodyContact* it;
 };
 
-// The world's contact pass for a frame: sorts the sweep axes, then for each updated body not
-// settled and each of its contact rows: rebuilds the pair's contacts when either body's contacts
-// are out of date (BuildObjectPairContacts, clearing the bodies' root tries when the pair gains
-// or loses contacts), else notifies the ends of its contacts. Then every body whose parts are out
-// of date has them release their contacts, every touched body has them collect theirs, and all
-// bodies are settled again.
+// The world's contact pass (UpdateWorld runs it with pass 0 before the objects' updates and 1
+// after; PlaceColliderClearOfContacts with 0): sorts the sweep axes (the broad phase: only pairs
+// whose boxes overlap on all three axes have contact rows, besides CONTACT_PAIR_FORCED pairs,
+// which have them whatever the boxes do), then for each updated body not settled and each of its
+// contact rows: rebuilds the pair's contacts when either body's contacts
+// are out of date (BuildObjectPairContacts, with pass as its sweep flag, clearing the bodies'
+// root tries when the pair gains or loses contacts), else notifies the ends of its contacts again
+// (their velocities refreshed). Then every body whose parts are out of date has them release
+// their contacts (slot 64), every touched body has them collect theirs (slot 63), and all bodies
+// are settled again.
 void UpdateWorldContacts(World* w, s32 pass)
 {
     ContactBody* pair[2];

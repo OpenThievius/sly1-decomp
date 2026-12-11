@@ -25,24 +25,27 @@ enum ActiveSetItemKind {
 
 // An item (0x60 bytes) of the solver: an unknown x in [0, limit] (no upper bound unless
 // `bounded`), its residual and the rate that changes it, its row of the matrix, and the link
-// (+0x4C) of the list it is in. PivotActiveSet moves items between the lists. A body's slot 62
+// (+0x4C) of the list it is in. For a contact item x is the impulse (in the depth pass a
+// displacement) along axis, and the residual the contact's relative speed or depth along it: the solve
+// looks for residual + A x >= 0 with x >= 0, one of the two zero (BuildContactItemRows).
+// PivotActiveSet moves items between the lists. A body's slot 62
 // (ClampTurningColliderContactLimit, ClampPlayerContactLimit, ClampAgentContactLimit) may lower
 // the limit of an item of its contacts: the player lowers it when hurt, an agent clears it for a
 // contact facing up (its normal.z above 0.7).
 struct ActiveSetItem {
-    BodyContact* contact;   // 0x00: the contact it solves, whose axesIndex picks the row of `axes` (AddActiveSetItem)
+    BodyContact* contact;   // 0x00: the contact it solves, whose groupIndex picks its entry of `responses` (AddActiveSetItem)
     u8 pad04[0x10 - 0x04];
-    f32 axis[4];            // 0x10: the item's direction, dotted with each item's axes (AddActiveSetItem)
-    f32* rows[2];           // 0x20: one array of rows for each end of the contact (BuildContactItemRows)
+    f32 axis[4];            // 0x10: the item's direction (a contact's normal, a friction item's sliding direction), dotted with each item's responses (AddActiveSetItem)
+    f32* rows[2];           // 0x20: one array of rows for each end of the contact: each part's change of velocity and spin per unit x (BuildContactItemRows)
     s32 kind;               // 0x28: an ActiveSetItemKind
     s32 bounded;            // 0x2C: nonzero, x stops at `limit` (PivotActiveSet)
     f32 limit;              // 0x30
     f32 x;                  // 0x34: the unknown (SolveActiveSetSystem returns it)
-    f32 val;                // 0x38: the residual; a pending item below -0.01 is pivoted in
-    f32 rate;               // 0x3C: how fast val changes with the active items' step
-    u8 (*axes)[16];         // 0x40: vectors of 16 bytes, one per owner index (AddActiveSetItem)
+    f32 residual;           // 0x38: what is left to cancel; a pending item below -0.01 is pivoted in
+    f32 rate;               // 0x3C: how fast residual changes with the active items' step
+    u8 (*responses)[16];    // 0x40: per contact of the group (BodyContact::groupIndex), the change of its relative velocity per unit x (BuildContactItemRows)
     f32* row;               // 0x44: the item's row of the matrix; 0 until BuildContactItemRows builds it
-    ActiveSetItem* twin;    // 0x48: the item the contact's other end made (AddFrictionItemsAndSolve)
+    ActiveSetItem* twin;    // 0x48: a contact's normal item and the friction item added for it point at each other; the friction item's limit is its twin's x times the friction (AddFrictionItemsAndSolve)
     ActiveSetItem* next;    // 0x4C: the list link (ResetActiveSetSolver clears it and the word after)
     u8 pad50[0x60 - 0x50];
 };

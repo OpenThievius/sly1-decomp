@@ -6,10 +6,10 @@
 
 #include "common.h"
 
+struct ActiveSetItem;
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
-struct ContactEnd;
 union ContactPoints;
 struct GameProgress;
 struct HitTarget;
@@ -40,7 +40,7 @@ void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBod
 void StepWalkerCollider(WalkerCollider* self, f32 dt);
 void ResolveWalkerColliderContact(WalkerCollider* self, ContactPoints* contact, s32 index);
 void ComputeWalkerColliderContactValue(WalkerCollider* self, BodyContact* contact);
-void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd* end, ImpulseRow* row);
+void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row);
 s32 IsWalkerColliderCameraFree(void);
 void InitPairController(PairController* self);
 void SetPairControllerFirstTemplateId(PairController* self, s32 id);

@@ -7,6 +7,7 @@
 #include "common.h"
 #include <vu0.h>
 
+struct ActiveSetItem;
 struct AttachedSet;
 struct BaseObject;
 struct BodyContact;
@@ -15,7 +16,6 @@ struct Collider;
 struct ColliderAttachment;
 struct ColliderPose;
 struct CollisionMesh;
-struct ContactEnd;
 struct HitRequest;
 struct ImpulseRow;
 struct Mat3;
@@ -112,7 +112,7 @@ void SetColliderSkipsTargetMemo(Collider* self, u32 flag);
 void GetColliderSkipsTargetMemo(Collider* self, u32* out);
 void NumberColliderParts(Collider* self, s32* index, Collider** list);
 void ComputeColliderPointVelocity(Collider* body, Vec4* point, ImpulseRow* row, Vec4* out);
-void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ContactEnd* hit, ImpulseRow* rows);
+void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ActiveSetItem* item, ImpulseRow* rows);
 void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider** list, ImpulseRow* rows);
 void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 n, BodyContact** contacts, f32 dt, s32 flags);
 s32 CollectGroupItems(s32 count, Collider** bodies, s32 cap, BodyContact** out);

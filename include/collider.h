@@ -89,12 +89,16 @@ struct ContactEnd {
     Collider* part;              // 0x04
     s32 surface;                 // 0x08: the part's surface kind, which picks the contact's friction and bounce
     u8 pad0C[0x10 - 0x0C];
-    Vec4 point;            // 0x10: handed on with the contact's normal by CollectTouchingObjects
+    Vec4 point;            // 0x10: the touching point in the world: end 0's at the contact's point, end 1's
+                            // depth back along the normal (CreatePooledContact); handed on with the
+                            // contact's normal by CollectTouchingObjects
     Vec4 localPoint;       // 0x20: the point in the part's frame, which RefreshContactEndPoints carries
                             // into point (CreatePooledContact sets it from point)
-    Vec4 velocity;         // 0x30: the velocity of the touching point on this end (NotifyContactEnds,
-                            // NotifyContactEnds, fills it with ComputeObjectMotionInFrame; relativeVelocity is end 0's
-                            // less end 1's); the player adds to it (ResolvePlayerContact)
+    Vec4 velocity;         // 0x30: the velocity of the touching point on this end (NotifyContactEnds fills
+                            // it with ComputeObjectMotionInFrame, then the part's slot 59 and the slot 61
+                            // handler add to it: a deforming mesh's vertex velocities, a walker's push and
+                            // heading velocity (ResolveTurningColliderGroundContact), the player's
+                            // (ResolvePlayerContact)); relativeVelocity is end 0's less end 1's
 };
 
 // A span a collider query writes (CollectTreeNodeSpans collects them from a tree, MergeOverlappingSpans merges
@@ -149,12 +153,14 @@ struct BodyContact {
     };
     void* featureEnd1;      // 0xA4: the feature end 1 touches (a vertex for kind 4, an edge for 3 and 5, a face for 1, 2, 6 and 8)
     u8 padA8[0xB0 - 0xA8];
-    Vec4 relativeVelocity; // 0xB0: the ends' relative velocity (NotifyContactEnds); AddFrictionItemsAndSolve limits it
-    f32 push;               // 0xC0: the push of the last half-step solve (SolveColliderGroupContacts)
-    f32 impulse;            // 0xC4: the impulse of the last velocity solve; slot 67 tells both ends' slot 65
+    Vec4 relativeVelocity; // 0xB0: the ends' relative velocity (NotifyContactEnds); its part along the normal is
+                            // the solve's residual, its part across it the sliding friction works against
+                            // (AddFrictionItemsAndSolve)
+    f32 push;               // 0xC0: x of its item in the half-step solve, the impulse that stops it closing (SolveColliderGroupContacts)
+    f32 impulse;            // 0xC4: x of its item in the velocity solve; slot 67 tells both ends' slot 65
                             // while it is positive, then clears it (NotifyContactHandlers)
-    f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve aims at
-    s32 axesIndex;          // 0xCC: its place in the group solve, the index of its axes in ActiveSetItem::axes (AddActiveSetItem)
+    f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve starts from (negative while closing)
+    s32 groupIndex;         // 0xCC: its place in the group solve (SolveColliderGroupContacts), which picks its entry of ActiveSetItem::responses
     BodyContact* next;      // 0xD0
     u8 fD4[0x0C];           // 0xD4: the tail ExtractContactsByPartMode copies with the rest
 };
@@ -210,17 +216,18 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
     void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // 0xD4: slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
     void (*updateBounds)(Collider* self);                            // 0xD8: slot 50, the box, center and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
-    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: slot 51, run with the frame time by what it is attached to (StepCollider; IgnoreColliderAttachmentStep does nothing)
+    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: slot 51, run with the frame time for each link of what it is attached to by that object's StepCollider (ForwardAttachedSetLinkStep; IgnoreColliderAttachmentStep does nothing)
     void (*copyMeshesInFrame)(Collider* self, void* src, s32 flag);  // 0xE0: slot 52, take src's meshes (CopyColliderMeshesInFrame)
     void (*numberParts)(Collider* self, s32* index, Collider** list); // 0xE4: slot 53 (NumberColliderParts)
-    void* computeImpulseResponse;                                    // 0xE8: slot 54, the change of motion a unit push gives the body (ComputeColliderImpulseResponse)
-    void* addParentVelocityToChildRows;                              // 0xEC: slot 55 (AddParentVelocityToChildRows)
+    void* computeImpulseResponse;                                    // 0xE8: slot 54, the rows of each part's change of velocity and spin a unit x of a solver item gives at the body's end of its contact (ComputeColliderImpulseResponse; BuildContactItemRows calls it as descriptor word 58)
+    void* addParentVelocityToChildRows;                              // 0xEC: slot 55, add to each part's rows what its parent's motion carries along (AddParentVelocityToChildRows)
     s32 (*testMayContact)(Collider* self, Collider* other);          // 0xF0: slot 56, whether the two may touch (TestCollidersMayContact and 11 overrides)
     // 0xF4: slot 57, collide this object with a part of another body (CollideColliderParts);
-    // BuildObjectPairContacts hands it the part, the caller's argument, the number of nodes
-    // the query found, the node list, its last node and the contact list the new contacts join.
-    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
-    // 0xF8: slot 58, the same without the argument, run after slot 57 when set
+    // BuildObjectPairContacts hands it the part, whether to sweep fast parts (UpdateWorldContacts's
+    // pass), the number of nodes the plane-tree cut found, the node list, the cut's root and the
+    // contact list the new contacts join.
+    s32 (*collideParts)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
+    // 0xF8: slot 58, the same without sweeping, run after slot 57 when set
     // (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...).
     s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
     ColliderContactFn addContactVertexBlendVelocity; // 0xFC: slot 59 (AddContactVertexBlendVelocity)
@@ -235,7 +242,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void* releaseContacts;                  // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, ReleaseTriggerZoneContacts)
     ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
     void* m42;                              // 0x118: slot 66, 0 in every class
-    void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, run slot 65 of both ends of each contact (NotifyContactHandlers)
+    void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out); // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
     void* applyAttachedSetContact;          // 0x128: slot 70, push and steer it by the attached set it is in (ApplyColliderAttachedSetContact)

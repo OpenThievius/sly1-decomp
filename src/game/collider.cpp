@@ -977,13 +977,15 @@ void SetColliderSpin(Collider* self, const Vec4* spin)
 
 LINKER_REMNANT(func_001B9AA8);
 
-// Adds force to the collider's linear acceleration.
+// Adds force to the collider's linear acceleration. No mass divides it: the "forces" of the
+// colliders (gravity, the steering helpers, buoyancy) are accelerations, which MovePlacedObject
+// integrates; mass and inertia enter only the contact solve (ComputeColliderImpulseResponse).
 void AddColliderForce(Collider* self, Vec4* force)
 {
     Vu0::Q(self->acceleration) = Vu0::Add(Vu0::Q(*force), Vu0::Q(self->acceleration));
 }
 
-// Adds torque to the collider's angular acceleration.
+// Adds torque to the collider's angular acceleration (as AddColliderForce, no inertia divides it).
 void AddColliderTorque(Collider* self, Vec4* torque)
 {
     Vu0::Q(self->angularAcceleration) = Vu0::Add(Vu0::Q(*torque), Vu0::Q(self->angularAcceleration));
@@ -1988,8 +1990,8 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
     }
 }
 
-// Slot 31 of the collider class, its motion: advances a deforming mesh first, then moves the placed object over
-// dt.
+// Slot 27 of the collider class (move), its motion: advances a deforming mesh first, then moves
+// the placed object over dt.
 void MoveCollider(Collider* self, f32 dt, s32 flag)
 {
     if (self->hook != 0) {
@@ -2004,7 +2006,9 @@ void MoveCollider(Collider* self, f32 dt, s32 flag)
 #define CONTACT_KIND_TWO_SIDED 11
 #define CONTACT_KIND_BOUNDED 12
 
-// The passes of SolveColliderGroupContacts (its flags).
+// The passes of SolveColliderGroupContacts (its flags). UpdateWorld runs ProcessColliderGroups
+// twice a frame: SOLVE_HALF_STEP before the objects' updates (it also steps the bodies), then
+// SOLVE_DEPTH | SOLVE_VELOCITY after them.
 #define SOLVE_HALF_STEP 1   // the half-step integration's solve; stores each contact's push
 #define SOLVE_VELOCITY 2    // the velocity solve; stores each contact's impulse
 #define SOLVE_DEPTH 4       // the position correction of the contacts' depths
@@ -2197,22 +2201,25 @@ void ComputeColliderPointVelocity(Collider* body, Vec4* point, ImpulseRow* row, 
 }
 
 // For one end of a contact, fills the rows (indexed by part number) with the change of velocity
-// and spin a unit impulse along the contact makes on that end's part and each of its ancestors,
-// through each part's anchors. Parts locked to their parent take none of their own, and the walk
-// stops at one locked all the way to the body.
-void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ContactEnd* hit, ImpulseRow* rows)
+// and spin a unit x of a solver item makes on that end's part and each of its ancestors, through
+// each part's anchors: linear = push / mass, angular = invInertia (r x push), r the touching
+// point's offset from the part. Parts locked to their parent take none of their own, and the walk
+// stops at one locked all the way to the body. BuildContactItemRows calls it with the solver
+// item and its flags as mode.
+void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ActiveSetItem* item, ImpulseRow* rows)
 {
     Vec4 push;
     Vec4 linear;
     Vec4 torque;
     Vec4 invMass;
     ContactEnd* end = &c->end[idx];
-    // The impulse acts along the contact point's direction, reversed at end 1 [inference].
+    // The push is the item's axis at end 0 and its opposite at end 1: the two ends take equal
+    // and opposite impulses.
     if (idx == 0) {
-        push = hit->point;
+        push = *(Vec4*)item->axis;
     } else {
         Vu0::Q(linear) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(hit->point), Vu0::Q(linear));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(*(Vec4*)item->axis), Vu0::Q(linear));
     }
     for (Collider* part = c->end[idx].part; part != 0; part = (Collider*)part->parent) {
         if (part->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) {
@@ -2386,7 +2393,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         part->desc03()->numberParts(part, &counts[k], (Collider**)lists[k]);
     }
     for (i = 0; i < n; i++) {
-        contacts[i]->axesIndex = i;
+        contacts[i]->groupIndex = i;
     }
     InitActiveSetSolver(&solver, n);
     for (i = 0; i < n; i++) {
@@ -2409,15 +2416,18 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         }
         AddActiveSetItem(&solver, item);
     }
-    // Depth pass: push the bodies apart and apply the move at once.
+    // Depth pass: push the bodies apart and apply the move at once. x is a displacement here:
+    // depth + A x >= -1 leaves a one-sided contact pressed in by up to 1 [inference: so that it
+    // is still found next frame], a two-sided one at depth 0; each part's move is cut to 100 and
+    // its turn to 1.
     if (flags & SOLVE_DEPTH) {
         for (s32 j = 0; j < n; j++) {
             ActiveSetItem* item = ContactSolverItem(&solver, j);
             BodyContact* c = contacts[j];
             if (item->kind == ACTIVE_SET_KIND_EQUALITY) {
-                item->val = c->depth;
+                item->residual = c->depth;
             } else {
-                item->val = c->depth + 1.0f;
+                item->residual = c->depth + 1.0f;
             }
             LimitContactItemByHandlers(c, item, SOLVE_DEPTH | SOLVE_ITEM_NORMAL, dt);
         }
@@ -2433,23 +2443,26 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         ResetActiveSetSolver(&solver);
     }
     if (flags & SOLVE_HALF_STEP) {
-        // Half-step pass: aim at the contacts' current closing speed.
+        // Half-step pass: relative speed + A x >= 0 along each normal, so no contact keeps
+        // closing; no bounce.
         RefreshContactEndPoints(world, n, contacts);
         NotifyContactEnds(world, n, contacts);
         for (s32 j = 0; j < n; j++) {
             ActiveSetItem* item = ContactSolverItem(&solver, j);
             BodyContact* c = contacts[j];
-            Vu0::StoreX(item->val, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
+            Vu0::StoreX(item->residual, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             LimitContactItemByHandlers(c, item, SOLVE_HALF_STEP | SOLVE_ITEM_NORMAL, dt);
         }
     } else {
-        // Velocity pass: aim at the closing speed with a slightly random bounce.
+        // Velocity pass: aim at the closing speed with a slightly random bounce. With v the
+        // closing speed (negative while closing) and e the bounce, residual = v (1 + e) and the
+        // solve makes v + A x >= -e v, the speed the contact leaves at.
         for (s32 j = 0; j < n; j++) {
             BodyContact* c = contacts[j];
             ActiveSetItem* item = ContactSolverItem(&solver, j);
             Vu0::StoreX(c->closingSpeed, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             f32 bounce = RandomFloatInRange(0.9f, 1.1f);
-            item->val = c->closingSpeed * (c->bounce * bounce + 1.0f);
+            item->residual = c->closingSpeed * (c->bounce * bounce + 1.0f);
             LimitContactItemByHandlers(c, item, SOLVE_VELOCITY | SOLVE_ITEM_NORMAL, dt);
         }
     }
