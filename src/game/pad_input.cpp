@@ -20,7 +20,9 @@
 #include "functions/pair_controller.h"
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
-
+#ifdef VERSION_EU
+void SetScreenElementByteText(ScreenElement* self, const char* s);
+#endif
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
 #define PAD_BUFFER_SIZE 0x100
@@ -93,6 +95,12 @@ extern const char g_scrambledPassword[24];
 #define PASSWORD_LIVES 0
 #define PASSWORD_SCRAMBLE 0x23
 #define PASSWORD_MESSAGE_TIME 10.0f
+// The password's letters as ShowPasswordMessage decodes them: PAL reads them unsigned.
+#ifdef VERSION_EU
+typedef u8 PasswordLetter;
+#else
+typedef char PasswordLetter;
+#endif
 
 // The pad library's calls, and the memory fill.
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -847,19 +855,23 @@ LINKER_REMNANT(func_0016F470);
 void ShowPasswordMessage(void)
 {
     char text[0x40];
-    char password[0x10];
+    PasswordLetter password[0x10];
 
     if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
-                char* letter = password;
-                CopyString(letter, g_scrambledPassword);
+                PasswordLetter* letter = password;
+                CopyString((char*)letter, g_scrambledPassword);
                 while (*letter != 0) {
                     *letter ^= PASSWORD_SCRAMBLE;
                     letter++;
                 }
                 FormatToString(text, g_passwordMessageFormat, password);
+#ifdef VERSION_EU
+                SetScreenElementByteText(&g_buttonHintElement, text);  // PAL's own (func_eu_001AB238), where US calls setText
+#else
                 g_buttonHintElement.vt->setText(&g_buttonHintElement, text);
+#endif
                 SetScreenElementHoldTime(&g_buttonHintElement, PASSWORD_MESSAGE_TIME);
                 g_buttonHintElement.vt->show(&g_buttonHintElement);
             }
