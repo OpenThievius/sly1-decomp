@@ -36,6 +36,12 @@ struct FadeRequestBlock {
     s32 mid;
 };
 
+#ifdef VERSION_EU
+// The element stack read as packed, as PAL writes its resume state: a word store at any alignment
+// (swl/swr) from the stack's address.
+struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
+#endif
+
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern s32 g_previousEpisodeIndex;
 
@@ -288,6 +294,10 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
+#ifdef VERSION_EU
+        // PAL also makes the fade the stack's resume state, with a word store at any alignment
+        ((ElementStackP*)&g_elementStack)->resumeState = ELEMENT_STACK_SCREEN_FADE;
+#endif
         SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
         break;
 
