@@ -1710,7 +1710,7 @@ u8* InitVertexBatch(VertexBatch* batch)
     FillMemory(&batch->x, 0, 0x28);
     FillMemory(batch, 0, 0xB0);
     Camera* camera = g_camera;
-    batch->f98 = 1;
+    batch->cullBackfaces = 1;
     batch->alphaScale = 1.0f;
     batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
     batch->flaggedLightCount = 0;

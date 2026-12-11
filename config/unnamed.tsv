@@ -134,7 +134,6 @@ include/target_follower.h:TargetFollower.f584	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f588	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
-include/vertex_batch.h:VertexBatch.f98	no reader	set to 1 in one place)
 include/world_listed_object.h:WorldListedObject.f61C	role not shown	copied from the source's +0x194 and uploaded as a VU1 word)
 src/sdk/command_channel.cpp:CommandChannel.f20	no reader	
 src/sdk/command_channel.cpp:CommandChannel.f24	no reader	
@@ -187,7 +186,6 @@ src/game/effect_spawner.cpp:SplashTail.f3C	role not shown	brace-initialized valu
 src/game/player_contact.cpp:HitMessage.f30	role not shown	a float in the hit message)
 src/game/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
 src/game/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
-src/game/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
 src/game/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/game/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
 src/game/player.cpp:SpinRampParams.f14	no reader	0x170, as f10

@@ -215,7 +215,7 @@ void DrawTrailRibbon(TrailOwner* self)
     InitVertexBatch(&batch);
     *(u32*)&color = 0xFFFFFFFF; // white
     BeginDmaTag(&g_vifPacketWriter);
-    batch.f98 = 0;
+    batch.cullBackfaces = 0;
     SetVertexBatchTransform(&batch, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
     SetVertexBatchMode(&batch, (u8*)ring->batchMode);
     SelectVertexBatchLights(&batch, ((u8*)&g_zeroVector), ring->target->boundRadius);

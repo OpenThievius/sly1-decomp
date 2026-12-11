@@ -22,7 +22,8 @@ struct VertexBatch {
     f32 alphaScale;         // 0x90: what the VU programs multiply each vertex's alpha by (TOP+9.x); 1.0 at set-up
     s32 lightingMode;       // 0x94: the header's lighting mode (PartHeaderBatch::mode): -1 unlit, 4 lights
                             // collected for the sphere (SelectVertexBatchLights)
-    s32 f98;                // 0x98: DrawTrailRibbon
+    s32 cullBackfaces;      // 0x98: TOP+9.z: 1 drops the triangles facing away (B_CullBackface);
+                            // InitVertexBatch sets it, DrawTrailRibbon clears it
     s32 strongestLight;     // 0x9C: what CollectLightsForSphere gives
     u8 pad0A0[0xAC - 0xA0];
     f32 worldValue;         // 0xAC: 1.0 at set-up; where a model part's header has the world's value
