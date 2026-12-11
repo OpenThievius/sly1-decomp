@@ -471,7 +471,7 @@ void ControlPlayerOnHook(Player* self, void* pad)
     SetPlayerState(self, PLAYER_STATE_SWING, subState);
     SwingPlayerOnHook(self);
     if (self->hookAttachment != 0) {
-        ClearRootTries(self->hookAttachment->target);
+        ResetRootRestFrames(self->hookAttachment->target);
     }
     // Blend the push and idle animations, and play the swing animation at the swing's angle.
     f32 moveTarget;

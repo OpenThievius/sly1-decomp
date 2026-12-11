@@ -409,7 +409,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
 void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
     u32 recordMask = self->flagRecord->maskC;
     u32 areaMask = g_camera->areaMask;
     s32 inArea = 0;

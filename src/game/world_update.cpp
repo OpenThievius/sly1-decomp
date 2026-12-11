@@ -191,7 +191,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     UpdateWorldObjectLists(self);
     {
         ListFrame walk;
-        BeginByteWalk::Of(&walk, (ObjectList*)&self->pendingStarts);
+        BeginByteWalk::Of(&walk, (ObjectList*)&self->activeRoots);
         for (u8* tree = NextByte::Of(&walk); tree != 0; tree = NextByte::Of(&walk)) {
             UpdateObjectTree(tree, dt);
         }
@@ -289,7 +289,7 @@ void StepWorldValueTowardTarget(World* self, f32 dt)
 //      distance to the camera, the awake object trees, animation players and level ramps, delayed
 //      messages, sound emitters, queued calls); the parts' previous positions; the first contact
 //      pass and collision solve; each updated object's update slot; the second contact pass and
-//      solve; the rest count of each awake root (World::pendingStarts); each updated object's
+//      solve; the rest count of each awake root (World::activeRoots); each updated object's
 //      post-update; the delayed script calls, queued calls and animators;
 //   3. every frame, paused or not: the active follower hears of it, the ended animation players
 //      are released, the camera updates and the world's value eases toward its target.
@@ -297,7 +297,7 @@ void StepWorldValueTowardTarget(World* self, f32 dt)
 // its fade distance, unless one is forced on) is frozen and leaves the awake and updated lists
 // (UpdateGroupsNearCamera); an awake root at rest two frames in a row is no longer stepped, nor its
 // group solved if all of it rests, in the collision solve's first pass (ProcessColliderGroups),
-// until something moves it and clears its count (ClearRootTries).
+// until something moves it and clears its count (ResetRootRestFrames).
 void UpdateWorld(World* self, f32 dt)
 {
     ListFrame walk;
@@ -318,13 +318,13 @@ void UpdateWorld(World* self, f32 dt)
         UpdateWorldContacts(self, 1);
         ProcessColliderGroups(self, 6, g_gameClock.dt);
         // Count up to two frames that each awake root spends at rest; motion resets it.
-        BeginActorWalk::Of(&walk, &self->pendingStarts);
+        BeginActorWalk::Of(&walk, &self->activeRoots);
         for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
-            if (obj->tries < 2) {
+            if (obj->restFrames < 2) {
                 if (IsObjectTreeAtRest(obj) != 0) {
-                    obj->tries++;
+                    obj->restFrames++;
                 } else {
-                    ClearRootTries((PlacedObject*)obj);
+                    ResetRootRestFrames((PlacedObject*)obj);
                 }
             }
         }

@@ -927,7 +927,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     if (self->current == 0) return;
     if (self->current->mode != WARP_PAGE_BROWSING) return;
     if (self->current->warpChosen != 0) return;
-    if ((pad->flags & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == PAD_MODE_SEARCHING) {
+    if ((pad->pressed & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == PAD_MODE_SEARCHING) {
         PopStackElement(&g_elementStack);
         ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
@@ -948,7 +948,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
         MoveWarpCursor(self->current, WARP_CURSOR_LEFT);
     } else if (stepX > 0) {
         MoveWarpCursor(self->current, WARP_CURSOR_RIGHT);
-    } else if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+    } else if ((pad->pressed & PAD_BUTTON_CROSS) != 0) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {

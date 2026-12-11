@@ -725,14 +725,14 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     // The second stick: its button (R3) turns the camera to the target's heading; moving it
     // turns the camera by hand (or carries on a turn to that heading). Both play sound 3 [inference:
     // the camera turn sound] and skip the drift.
-    if ((pad->flags & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)) {
+    if ((pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)) {
         ClearPadPressedBits(pad, PAD_BUTTON_R3);
         StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         self->turningToGoal = 1;
         self->goalAngle = WrapAngle(placement->pose.heading);
         self->lastTurnTime = g_gameClock.time;
         self->userTurned = 1;
-    } else if (!(pad->flags & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE) &&
+    } else if (!(pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE) &&
                (0.0f < pad->secondStickMagnitude || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
         if (self->mode != FOLLOW_CAMERA_MODE_FREE) {
             StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);

@@ -727,7 +727,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         }
             break;
         default:
-            done = (pad->flags & g_stepWaitButtonMasks[key]) != 0;
+            done = (pad->pressed & g_stepWaitButtonMasks[key]) != 0;
             break;
         }
         if (done != 0) {

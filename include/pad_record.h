@@ -13,11 +13,11 @@
 #include "value_range.h"
 struct PadPatternPlayer; // pair_controller.cpp
 
-// The bits of a pad's button words (PadRecord::buttons, and flags and released for the buttons just
-// pressed and let go), as PollPadInput builds them: the first button byte of the pad's report in
-// the high half, the second in the low half, inverted so that a bit is set while its button is
-// down. The order is the pad's own (public DualShock 2
-// documentation), and g_padButtonMasks lists them in the order of the pad's pressure bytes.
+// The bits of a pad's button words (PadRecord::buttons, and pressed and released for the buttons
+// just pressed and let go), as PollPadInput builds them: the first button byte of the pad's report
+// in the high half, the second in the low half, inverted so that a bit is set while its button is
+// down. The order is the pad's own (public DualShock 2 documentation), and g_padButtonMasks lists
+// them in the order of the pad's pressure bytes.
 enum PadButton {
     PAD_BUTTON_L2 = 0x0001,
     PAD_BUTTON_R2 = 0x0002,
@@ -110,7 +110,7 @@ struct PadRecord {
         s16 buttonsSigned;  // 0xA8: the same, cleared as a signed half when the pad becomes ready (SetPadConnectionState)
         u16 buttons;        // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     };
-    u16 flags;              // 0xAA: ClearPadPressedBits and nine other files' views
+    u16 pressed;            // 0xAA: the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
     u16 released;           // 0xAC: PollPadInput
     u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog
     u8 padBA[0xBC - 0xBA];

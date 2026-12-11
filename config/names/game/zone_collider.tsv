@@ -21,7 +21,7 @@ func_0013DA80	AddAcceptedKind	appends a kind to the list at 0x658 (up to 4) and 
 func_0013DAB8	AddMaskedColliderListEntry	the setter FillObjectPropertyTable registers: appends the value to the three-entry list at +0x66C (count +0x668) while there is room and sets bit 2 of the mask
 func_0013DAF0	GetMaskedColliderSoundParams	returns the pointer at 0x6B4, setting it up with InitSoundParams first when it is 0
 func_0013DB28	IsObjectAccepted	returns 1 when the mask 0x63C is 0, or bit 0 and the object is the controlled one, or bit 2 and its class flags have 0x20, or bit 1 and it matches an id of 0x644 or a kind of 0x658
-func_0013DC38	UpdateTimedState	slot 17: after the base update, moves state 1 on to 2 once the elapsed clock exceeds limit or tries reaches 2, via SetTimedState
+func_0013DC38	UpdateTimedState	slot 17: after the base update, moves state 1 on to 2 once the game time since the stamp exceeds limit or restFrames reaches 2, via SetTimedState
 func_0013DCA8	HandleTimedStateNotification	slot 13: runs the base message handler, then on message kind 0xF aimed at itself sets state 1
 func_0013DD08	TestTimedStateIgnoresContact	slot 56 (ignoresContact, nonzero excludes the pair) of class 0x27: returns 0 for an object with flag bit 55 (tree-locked), 1 when acceptAll (+0x564) is set, otherwise ignores everything except another class 0x27 object, unless the child's +0x694 is set
 func_0013DD78	SetTimedState	changes the state word at +0x550 only when it differs, stamps the clock D_0026185C, and calls func_00126D60 with param when the state becomes 2 (slot 17 and the message handler call it)
@@ -43,7 +43,7 @@ func_0013E950	CollectZoneChildren	walks the owner's children, sets the zone's ow
 func_0013EA38	StartZoneRecord	the zone record's start (called by StartTriggerVolume): sets mode -1, resolves both pairs' objects with ResolveZoneObjects and, when its flag-table bit is set, schedules func_0013EAE0
 func_0013EAE0	DeferZoneRecordActivation	called with mode 0 it queues itself on the owner's world (AppendQueuedCall, kind 0xC); called back it runs ActivateZoneRecord on the zone record
 func_0013EB30	SetZoneEntry	passes the zone's keyed table at 0x14C (8 entries, count 0x148) and four arguments to UpsertKeyedEntry
-func_0013EB68	SetZoneMode	changes the zone's mode (0x12C), stamps the clock, resets the owner's tries and runs the enter step on 0 to 1 and the leave step on a change to 0
+func_0013EB68	SetZoneMode	changes the zone's mode (0x12C), stamps the clock, resets the owner's rest count and runs the enter step on 0 to 1 and the leave step on a change to 0
 func_0013EC00	UpsertKeyedEntry	finds the 16-byte entry whose first key matches and second key matches or is -1 and stores a value in one of two fields by a flag, else appends a new entry (up to the capacity)
 func_0013ECB0	SetGatheredWalkerTargets	for each 16-byte entry gathers the objects of the entry's id (GatherObjectsByMode, kind 0x304), finds the handle the entry names and gives it the target at +8 (flag set) or +0xC with SetStateWalkerTarget; RunZoneRecordEntries, SetAlarmState and others call it
 func_0013ED90	RunZoneRecordEntries	plays each queued animation entry of the zone record's pair (FindOrCreateSeekedAnimationPlayer, direction from the time at 0x118), sets the walker targets of the table at 0x14C (SetGatheredWalkerTargets) and steps the sequence at 0x140; ActivateZoneRecord passes pair 0, DeactivateZoneRecord pair 1

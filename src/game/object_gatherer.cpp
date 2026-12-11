@@ -1119,13 +1119,13 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             move = VAULT_MOVE_UP;
         else if (stepY > 0)
             move = VAULT_MOVE_DOWN;
-        else if (pad->flags & PAD_BUTTON_CIRCLE)
+        else if (pad->pressed & PAD_BUTTON_CIRCLE)
             move = VAULT_MOVE_NEXT_DIAL;
-        else if (pad->flags & PAD_BUTTON_SQUARE)
+        else if (pad->pressed & PAD_BUTTON_SQUARE)
             move = VAULT_MOVE_PREVIOUS_DIAL;
-        else if (pad->flags & PAD_BUTTON_TRIANGLE)
+        else if (pad->pressed & PAD_BUTTON_TRIANGLE)
             move = VAULT_MOVE_UP;
-        else if (pad->flags & PAD_BUTTON_CROSS)
+        else if (pad->pressed & PAD_BUTTON_CROSS)
             move = VAULT_MOVE_DOWN;
         ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE);
         // Each dial's three keys: selected, turning up, turning down.
@@ -1676,7 +1676,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
             facing = hi;
         }
         self->currentSpeed = facing * speed;
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
         return;
     }
     case GATHERER_STATE_IDLE:

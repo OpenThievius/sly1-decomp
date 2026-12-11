@@ -417,7 +417,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
     } else {
         CollideEffects(self);
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
     g_activeListFrames = walk.prev;
 }
 

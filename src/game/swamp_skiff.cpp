@@ -548,7 +548,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         PopBackMemoryMark();
     }
     Vu0::Q(self->groundNormal) = Vu0::DivX(Vu0::Q(sum), Vu0::Length(Vu0::Q(sum)));
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Picks the unlit tiki torch for the flamethrower: a lookahead time ahead, the flame carrier's
@@ -655,7 +655,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     }
     self->push = pad->stickMagnitude * self->pushStrength;
     // Fire: spend a fuel shot and send the flamethrower to its firing key
-    if (pad->flags & SWAMP_SKIFF_FIRE_BUTTONS) {
+    if (pad->pressed & SWAMP_SKIFF_FIRE_BUTTONS) {
         GetStateWalkerCurrentKey(self->carryWalker, &carryKey);
         GetStateWalkerTargetKey(self->carryWalker, &carryTarget);
         if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey) {

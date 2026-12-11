@@ -1366,14 +1366,14 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
                 s32 stop = 0;
                 if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) {
                     stop = 1;
-                } else if (g_padRecord.flags & MOVIE_SKIP_BUTTONS) {
+                } else if (g_padRecord.pressed & MOVIE_SKIP_BUTTONS) {
                     ClearPadPressedBits(&g_padRecord, MOVIE_SKIP_BUTTONS);
                     stop = 1;
                 }
                 if (stop) break;
 #else
                 if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) break;
-                if (g_padRecord.flags & MOVIE_SKIP_BUTTONS) {
+                if (g_padRecord.pressed & MOVIE_SKIP_BUTTONS) {
                     ClearPadPressedBits(&g_padRecord, MOVIE_SKIP_BUTTONS);
                     break;
                 }

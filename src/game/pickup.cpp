@@ -228,14 +228,14 @@ void ResolveScaledOffsetContact(ScaledOffsetObject* self, BodyContact* contact, 
 }
 
 // Sets the scale and, when it changed, clears the root's state bits, reapplies the offset and
-// clears the root tries.
+// clears the root's rest count.
 void SetOffsetScale(ScaledOffsetObject* self, f32 scale)
 {
     if (scale != self->scale) {
         self->scale = scale;
         ClearRootObjectStateBits(self->world, self, 7);
         ApplyScaledOffset(self);
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
     }
 }
 
@@ -713,7 +713,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                 Effect* effect = CreateEffect(PICKUP_EFFECT_GLINT, 0);
                 if (effect != 0) {
                     self->lastGlintTime = g_gameClock.time;
-                    effect->vt->init(effect, (u8*)&at->pendingStartLink, 1.0f, 0);
+                    effect->vt->init(effect, (u8*)&at->activeRootLink, 1.0f, 0);
                     effect->host = self;
                     f32 minSpin = 1.0f;
                     effect->life = 1.5f / (minSpin >? __builtin_fabsf(self->angularVelocity.z));
@@ -796,7 +796,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         }
         break;
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Sets scale (all four lanes) to the scale a charm is drawn at, a quadratic curve (Curve[0] +

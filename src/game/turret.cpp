@@ -191,7 +191,7 @@ void ControlTurret(Turret* self, void* pad, f32 dt)
     PadRecord emptyPad;
 
     AimTurret(self);
-    if (((PadRecord*)pad)->flags & TURRET_FIRE_BUTTONS) {
+    if (((PadRecord*)pad)->pressed & TURRET_FIRE_BUTTONS) {
         ClearPadPressedBits((PadRecord*)pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }

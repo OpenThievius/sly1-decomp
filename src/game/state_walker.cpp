@@ -873,7 +873,7 @@ void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 // Adds a listener for the walker's messages to its call list (AddCallbackNode on the world).
 void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
 {
-    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*listener)->pendingStartLink.prev, listener);
+    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*listener)->activeRootLink.prev, listener);
 }
 
 // Triggers script event 0xE on the graph with the walker and the keys of the two states (-1 for

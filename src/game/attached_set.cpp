@@ -166,7 +166,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         }
         c->colliderFlags |= COLLIDER_FLAG_RIDING_AFTER;
         if (self->oscillatorPart != 0) {
-            ClearRootTries(c);
+            ResetRootRestFrames(c);
         }
         if (c->colliderFlags & COLLIDER_FLAG_RIDING_BEFORE) {
             continue;

@@ -61,7 +61,7 @@ typedef char check_SweepEntry[sizeof(SweepEntry) == 12 ? 1 : -1];
 // pair table, kept the same at both orders. When the pair becomes active (all of
 // CONTACT_PAIR_ACTIVE, or CONTACT_PAIR_FORCED) a contact row is linked into each table, each
 // keeping the other's head; when it stops being active the rows are unlinked, their contacts
-// freed, the bodies' root tries cleared and the rows returned to the pool.
+// freed, the bodies' roots' rest counts cleared and the rows returned to the pool.
 void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr)
 {
     ContactRow* rowA;
@@ -93,8 +93,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         rowB = UnlinkContactRow(w, &b->head, a);
         if (rowA->head) {
             FreePooledContactChain(w, rowA->head);
-            if (!(rowA->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ClearRootTries(rowA->other);
-            if (!(rowB->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ClearRootTries(rowB->other);
+            if (!(rowA->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ResetRootRestFrames(rowA->other);
+            if (!(rowB->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ResetRootRestFrames(rowB->other);
         }
         PushFreeSlot(&w->contactRowPool, rowA);
         PushFreeSlot(&w->contactRowPool, rowB);
@@ -290,12 +290,11 @@ struct ContactCursor
 // whose boxes overlap on all three axes and that neither side ignores, ContactPairFlag, have
 // contact rows, besides CONTACT_PAIR_FORCED pairs, which have them whatever the boxes do), then
 // for each updated body not settled and each of its contact rows: rebuilds the pair's contacts
-// when either body's contacts
-// are out of date (BuildObjectPairContacts, with pass as its sweep flag, clearing the bodies'
-// root tries when the pair gains or loses contacts), else notifies the ends of its contacts again
-// (their velocities refreshed). Then every body whose parts are out of date has them release
-// their contacts (slot 64), every touched body has them collect theirs (slot 63), and all bodies
-// are settled again.
+// when either body's contacts are out of date (BuildObjectPairContacts, with pass as its sweep
+// flag, clearing the bodies' roots' rest counts when the pair gains or loses contacts), else
+// notifies the ends of its contacts again (their velocities refreshed). Then every body whose
+// parts are out of date has them release their contacts (slot 64), every touched body has them
+// collect theirs (slot 63), and all bodies are settled again.
 void UpdateWorldContacts(World* w, s32 pass)
 {
     ContactBody* pair[2];
@@ -318,12 +317,12 @@ void UpdateWorldContacts(World* w, s32 pass)
         for (; row; row = row->next)
         {
             s32 settled = CONTACT_STATE_SETTLED;
-            u64 inStartLists = PLACED_FLAG_IN_START_LISTS;
+            u64 inActiveLists = PLACED_FLAG_IN_ACTIVE_LISTS;
             u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE;
             u64 touched = COLLIDER_FLAG_CONTACTS_TOUCHED;
             pair[1] = row->other;
             // A lower body that is itself unsettled in the pass handles the pair [inference]
-            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->placedFlags & inStartLists))
+            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->placedFlags & inActiveLists))
             {
                 continue;
             }
@@ -348,11 +347,11 @@ void UpdateWorldContacts(World* w, s32 pass)
                 {
                     if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
                     {
-                        ClearRootTries((PlacedObject*)pair[0]);
+                        ResetRootRestFrames((PlacedObject*)pair[0]);
                     }
                     if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
                     {
-                        ClearRootTries((PlacedObject*)pair[1]);
+                        ResetRootRestFrames((PlacedObject*)pair[1]);
                     }
                 }
             }

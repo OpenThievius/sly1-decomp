@@ -1285,16 +1285,16 @@ void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, 
     ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, (Vec4*)(s32)rem);
 }
 
-// Puts the node at the head of the collider's attached list and resets the root's tries.
+// Puts the node at the head of the collider's attached list and resets the root's rest count.
 void AddColliderAttachment(Collider* self, ColliderAttachment* node)
 {
     node->next = self->attached;
     self->attached = node;
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Removes the node from the collider's attached list, if it is on it, and resets the root's
-// tries.
+// rest count.
 void RemoveColliderAttachment(Collider* self, ColliderAttachment* node)
 {
     ColliderAttachment** link = &self->attached;
@@ -1320,7 +1320,7 @@ void RemoveColliderAttachment(Collider* self, ColliderAttachment* node)
     }
     node->next = 0;
 done:
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // The rows of m, each turned by r, returned by value in the named result out: each row goes to
@@ -2718,10 +2718,10 @@ void ProcessColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s3
 }
 
 // The world's collision solve, each frame: on a stepping pass (flags bit 0) first steps (slot 27)
-// the pending objects that are not colliders or are locked with all their parts, unless they have
+// the awake roots that are not colliders or are locked with all their parts, unless they have
 // settled; then for each group of connected bodies not yet seen, steps its bodies (skipping a
 // group that has all settled) and solves it (ProcessColliderGroup), and wakes the bodies still
-// moving (ClearRootTries).
+// moving (ResetRootRestFrames).
 void ProcessColliderGroups(World* self, s32 flags, f32 dt)
 {
     ListFrame fr;
@@ -2738,10 +2738,10 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     counts.flaggedCount = 0;
     SyncDataCache(0);
     if (flags & SOLVE_HALF_STEP) {
-        ListWalkSteps::Begin(&fr, (ObjectList*)&self->pendingStarts);
+        ListWalkSteps::Begin(&fr, (ObjectList*)&self->activeRoots);
         for (Collider* node = (Collider*)ListWalkSteps::Next(&fr); node; node = (Collider*)ListWalkSteps::Next(&fr)) {
             if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                if (node->tries < 2) {
+                if (node->restFrames < 2) {
                     ((ColliderStepFn)node->desc->move)(node, 0, g_gameClock.dt);
                 }
             }
@@ -2753,13 +2753,13 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         if (body->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) continue;
         CollectConnectedColliders(body, &counts.queuedCount, queue, &counts.flaggedCount, locked);
         if (flags & SOLVE_HALF_STEP) {
-            // Skip a group whose bodies have all settled (tried twice); step the others.
+            // Skip a group whose bodies have all settled (at rest two frames); step the others.
             for (i = 0; i < counts.queuedCount; i++) {
-                if (queue[i]->tries < 2) break;
+                if (queue[i]->restFrames < 2) break;
             }
             if (i >= counts.queuedCount) {
                 for (j = 0; j < counts.flaggedCount; j++) {
-                    if (locked[j]->tries < 2) break;
+                    if (locked[j]->restFrames < 2) break;
                 }
                 if (j >= counts.flaggedCount) continue;
             }
@@ -2770,7 +2770,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         ProcessColliderGroup(self, counts.queuedCount, queue, dt, flags);
         for (i = 0; i < counts.queuedCount; i++) {
             if (!IsObjectTreeAtRest((UpdatedObject*)queue[i])) {
-                ClearRootTries(queue[i]);
+                ResetRootRestFrames(queue[i]);
             }
         }
     }

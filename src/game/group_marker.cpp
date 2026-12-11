@@ -157,7 +157,7 @@ void RunWorldFrameLists(World* self, void* camera)
     ListFrame stepFrame;
     ListFrame fadeFrame;
     // The draw hook of each object waiting to start (the deferred requests start empty)
-    s32 startList = (s32)&self->pendingStarts;
+    s32 startList = (s32)&self->activeRoots;
     startFrame.link = (u8*)startList;
     startFrame.list = (void*)startList;
     s32 outerFrame = (s32)g_activeListFrames;

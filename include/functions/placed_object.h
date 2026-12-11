@@ -172,7 +172,7 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key);
 AnimationPlayer* FindTrackPlayer(PlacedObject* node);
 void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out);
 s32 IsObjectTreeAtRest(UpdatedObject* self);
-void ClearRootTries(PlacedObject* self);
+void ResetRootRestFrames(PlacedObject* self);
 void SetScaledPositionSpring(PlacedObject* self, f32 scale);
 void SetPositionSpring(PlacedObject* self, SpringGains* value);
 void SetScaledVelocitySpring(PlacedObject* self, f32 scale);

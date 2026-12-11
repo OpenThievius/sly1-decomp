@@ -319,7 +319,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
 // Class 0x19's per-frame update: updates it as a switched collider; following its path (mode 1)
 // it sets its pace, moves along the path and aims its heading, idle (mode 0) it wants no speed;
 // in every mode its sound, steering, wheel particles, markers and contacts. Notes when it is
-// upright, and outside idle clears its root tries.
+// upright, and outside idle clears its root's rest count.
 void UpdatePathFollower(PathFollower* self, f32 dt)
 {
     s32 markerPassed = 0;
@@ -345,7 +345,7 @@ void UpdatePathFollower(PathFollower* self, f32 dt)
         self->uprightTime = g_gameTime;
     }
     if (self->mode != PATH_FOLLOWER_MODE_IDLE) {
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
     }
 }
 
@@ -370,7 +370,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         if (g_movieChecksumFailed != 0) {
             self->targetSpeed = self->targetSpeed * 0.4f;
         }
-        if ((pad->flags & PAD_BUTTON_SQUARE) != 0) {
+        if ((pad->pressed & PAD_BUTTON_SQUARE) != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
             switch (self->kind) {
             case PATH_FOLLOWER_KIND_RACE:
@@ -992,7 +992,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
     SetListLinkOffset(&self->rootPlacedObjects, offsetof(PlacedObject, rootListLink));
     SetListLinkOffset(&self->steppedRootObjects, offsetof(PlacedObject, rootListLink));
-    SetListLinkOffset((ObjectList*)&self->pendingStarts, offsetof(PlacedObject, pendingStartLink));
+    SetListLinkOffset((ObjectList*)&self->activeRoots, offsetof(PlacedObject, activeRootLink));
     SetListLinkOffset((ObjectList*)&self->updatedObjects, offsetof(Collider, updatedLink));
     SetListLinkOffset(&self->bodies, offsetof(Collider, bodyLink));
     SetListLinkOffset(&self->animationPlayers, offsetof(AnimationPlayer, next));
@@ -1575,10 +1575,10 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
             if (row->head != 0) {
                 FreePooledContactChain(world, row->head);
                 if (!(row->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                    ClearRootTries(row->other);
+                    ResetRootRestFrames(row->other);
                 }
                 if (!(mirror->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                    ClearRootTries(mirror->other);
+                    ResetRootRestFrames(mirror->other);
                 }
             }
             mirror->head = 0;

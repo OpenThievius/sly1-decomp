@@ -1637,14 +1637,14 @@ CollectMeshHits (2026-11-10):
 ### A load read before a call in its arm: one register for two variables, and reorg's slots (func_00185498)
 
 - **What differed.** func_00185498 sets an aim attachment's key from the owner's distance to the
-  target: the far key (`lw s1,72(s0)`), or, after ClearRootTries(owner), the near key. Retail
+  target: the far key (`lw s1,72(s0)`), or, after ResetRootRestFrames(owner), the near key. Retail
   keeps the owner and the key in one register (s1) and fills the `bc1f`'s delay slot with the
   call arm's `move a0,s1` (reorg's eager fill from the branch target, the branch then aimed past
   it), and the `jal`'s slot with `lw s1,68(s0)`. Ours (the near key read after the call, the
   owner's variable reused for the key to share s1) left the `bc1f` slot empty: fill_simple_delay_slots,
   which runs before the eager fill, takes the `jal`'s slot from the insns before it, so the
   `move a0,s1` went there and the target thread began with the call.
-- **Mechanism.** With the near key read before the call (`key = self->f44; ClearRootTries(owner);`),
+- **Mechanism.** With the near key read before the call (`key = self->f44; ResetRootRestFrames(owner);`),
   sched1 puts the argument copy first (`$4 = owner`, then `key = [self+0x44]`, one cycle,
   .sched insns 110 then 106), so the owner dies where the key is born: no conflict, and
   global-alloc gives the key the owner's s1. reorg's backward fill of the `jal` then takes the

@@ -410,7 +410,7 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 // animation drives takes its position attachment's position and velocity; while exiting it does
 // not jump there but closes the distance by a ramp whose speeds add the attachment's speed toward
 // it. It then steps the state and sub-state until ChooseWalkerColliderState and
-// ChooseWalkerColliderSubState agree, and clears the root tries.
+// ChooseWalkerColliderSubState agree, and clears the root's rest count.
 void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
 {
     UpdateSwitchedCollider(self, dt);
@@ -455,7 +455,7 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
     while ((nextSubState = ChooseWalkerColliderSubState(self)) != self->subState) {
         SetWalkerColliderSubState(self, nextSubState);
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Reads the pad record's two stick magnitudes into the collider; a stick pushed past its threshold

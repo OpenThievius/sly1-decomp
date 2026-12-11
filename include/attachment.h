@@ -54,7 +54,7 @@ typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 // GetOwnerRotation, ...; class_descriptors.cpp defines it).
 extern const AttachmentMethods g_ownerPoseSourceMethods;
 
-// The link in the owner's list (an unaligned doubleword, as PlacedObject::pendingStartLink and the others).
+// The link in the owner's list (an unaligned doubleword, as PlacedObject::activeRootLink and the others).
 struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
     Attachment* prev;            // 0x04

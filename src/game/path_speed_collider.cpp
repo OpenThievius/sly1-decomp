@@ -142,7 +142,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
             SetStateWalkerTarget(self->walker, PATH_SPEED_KEY_NEAR_END);
         }
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Moves the path-speed object (its class's move slot, each frame) to the point and velocity its

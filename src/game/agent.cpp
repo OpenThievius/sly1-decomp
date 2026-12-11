@@ -585,7 +585,7 @@ void UpdateAgent(Agent* self, f32 dt)
         BuildShortestArcRotation(&g_unitZVector, &push, &floorTilt);
         MulRotationInto(self, floorTilt, headingTurn);
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
     self->usesStartPhase = 0;
 }
 

@@ -214,7 +214,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         idle = 0;
     }
     // L2 and R2 step to the next usable power-up; clearing lastPowerUp first always shows its label
-    if (idle && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+    if (idle && (pad->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
         s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
         g_saveData->lastPowerUp = POWER_UP_NONE;
         SelectPowerUp(next);
@@ -242,7 +242,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         } else if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowMotionOn = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
-            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowMotionOn = 1;
             }
@@ -267,7 +267,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         case PLAYER_STATE_STAND:
         case PLAYER_STATE_RUN:
         case PLAYER_STATE_AIR:
-            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
                     SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
@@ -278,14 +278,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
     case POWER_UP_STUN:
         if ((u32)self->state < PLAYER_STATE_AIR) {
-            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
             }
@@ -296,7 +296,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             // With a mine out, Triangle turns Sly toward it and sets it off; else it drops one
             if (IsObjectAttached(self->mine)) {
@@ -321,10 +321,10 @@ s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
     s32 left;
     s32 idx;
 
-    if ((self->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
+    if ((self->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
         return start;
     }
-    step = (self->flags & PAD_BUTTON_L2) ? -1 : 1;
+    step = (self->pressed & PAD_BUTTON_L2) ? -1 : 1;
     ClearPadPressedBits(self, PAD_BUTTON_L2 | PAD_BUTTON_R2);
     idx = start;
     left = count;

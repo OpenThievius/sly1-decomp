@@ -288,7 +288,7 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt)
         }
     }
     HandleStepSequenceSkipButtons(self, pad);
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,

@@ -521,7 +521,7 @@ s32 PollPadInput(PadRecord* self)
             CopyMemory(self->pressure, report + PAD_REPORT_PRESSURE, sizeof(self->pressure));
         }
         current = self->buttons;
-        self->flags = current & ~previous;
+        self->pressed = current & ~previous;
         self->released = previous & ~current;
         // The sticks, once the pad is in analog mode.
         if (self->connectionStep >= PAD_STEP_ANALOG) {
@@ -563,12 +563,12 @@ s32 PollPadInput(PadRecord* self)
     return result;
 }
 
-// Marks the given buttons' fresh presses as used (PadRecord::flags), so that no other reader
+// Marks the given buttons' fresh presses as used (PadRecord::pressed), so that no other reader
 // takes them this frame.
 void ClearPadPressedBits(PadRecord* self, u32 buttons)
 {
     u16 mask = buttons;
-    self->flags &= ~mask;
+    self->pressed &= ~mask;
 }
 
 // Starts the vibration pattern of the given duration on the pad, when vibration is on and the pad
@@ -616,7 +616,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
     f32 base;
     if (AxisStep(self, vertical) == 0) {
         // Not stepping: a fresh d-pad press, or the stick pushed fully and mostly along the axis.
-        u16 pressed = self->flags;
+        u16 pressed = self->pressed;
         if (pressed & AxisNegativeButton(vertical)) {
             ClearPadPressedBits(self, AxisNegativeButton(vertical));
             AxisStep(self, vertical) = -1;

@@ -450,7 +450,7 @@ void UpdatePlayerAimTarget(Player* self)
 void HandlePlayerSquareButton(Player* self, PadRecord* pad)
 {
     s32 mayAttack = 1;
-    s32 pressed = pad->flags & PAD_BUTTON_SQUARE;
+    s32 pressed = pad->pressed & PAD_BUTTON_SQUARE;
     // What the state allows: swinging lets go on a press, most states allow no attack, standing
     // switches a running attack to its standing form.
     switch (self->state) {

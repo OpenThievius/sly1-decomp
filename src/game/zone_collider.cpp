@@ -636,7 +636,7 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
 }
 
 // Slot 17: updates the collider; a released object (state 1) times out to state 2 once it has
-// been tried twice or its time limit has passed.
+// been at rest two frames or its time limit has passed.
 void UpdateTimedState(TimedStateObject* self, f32 dt)
 {
     s32 next;
@@ -645,7 +645,7 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
     next = self->state;
     if (next != 0) {
         if (next == 1) {
-            if (self->tries >= 2 || self->limit < g_gameTime - self->stamp) {
+            if (self->restFrames >= 2 || self->limit < g_gameTime - self->stamp) {
                 next = 2;
             }
         }
@@ -1138,7 +1138,7 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
     }
     self->mode = mode;
     self->stamp = g_gameClock.time;
-    ClearRootTries(self->owner);
+    ResetRootRestFrames(self->owner);
     if (activate != 0) {
         ActivateZoneRecord(self, 0, 0);
     }
@@ -1783,7 +1783,7 @@ void UpdateSwitch(Switch* self, f32 dt)
                 else if (index == 1 && !mode) nextMode = ZONE_MODE_ON;
             }
             if (self->targetIndex != index) {
-                ClearRootTries(self);
+                ResetRootRestFrames(self);
                 self->targetIndex = index;
             }
             break;

@@ -117,7 +117,7 @@ void UpdateElementStack(ElementStack* self)
     // The title screen: Start resumes the newest save (or a new game), Select opens the options;
     // in PAL, Triangle opens the language page when more than one language is offered.
     case ELEMENT_STACK_TITLE: {
-        u32 pressed = pad->flags;
+        u32 pressed = pad->pressed;
         if (pressed & PAD_BUTTON_START) {
             CardSlot* newestSlot;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
@@ -154,12 +154,12 @@ void UpdateElementStack(ElementStack* self)
         if (g_padSelectFlags & PAD_SELECT_SCENE) break;
         if (g_screenFade.mode) break;
         {
-            u32 pressed = pad->flags;
+            u32 pressed = pad->pressed;
             if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && 5.0f <= g_gameClock.time)) {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_START);
-            } else if ((pressed = pad->flags) & PAD_BUTTON_SELECT) {
+            } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
                 WarpPageList* map = &g_mapScreenList;
                 WarpPage* page = map->current;
                 if (page == 0) break;

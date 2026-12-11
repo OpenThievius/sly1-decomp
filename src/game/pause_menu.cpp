@@ -1396,12 +1396,12 @@ void UpdatePauseMenu(PauseMenu* self)
         return;
     }
     // Triangle or Start cancels, Square erases the slot under the cursor, Cross accepts.
-    if (pad->flags & (PAD_BUTTON_START | PAD_BUTTON_TRIANGLE)) {
+    if (pad->pressed & (PAD_BUTTON_START | PAD_BUTTON_TRIANGLE)) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START | PAD_BUTTON_TRIANGLE);
         CancelPauseMenuPage(self);
         return;
     }
-    if (pad->flags & PAD_BUTTON_SQUARE) {
+    if (pad->pressed & PAD_BUTTON_SQUARE) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_SQUARE);
         if (self->page == PAUSE_MENU_PAGE_SAVE_GAME || self->page == PAUSE_MENU_PAGE_NEW_GAME) {
             CardSlot* slot = &g_memoryCard.slots[row->items[self->cursor] - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
@@ -1412,7 +1412,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         return;
     }
-    if (pad->flags & PAD_BUTTON_CROSS) {
+    if (pad->pressed & PAD_BUTTON_CROSS) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         ActivatePauseMenuSelection(self);
         return;

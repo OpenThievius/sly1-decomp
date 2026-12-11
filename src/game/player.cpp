@@ -2426,7 +2426,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     // A stick push or a face button lets go of anything the animation carries; otherwise the
     // frame is ignored.
     if (HasAnimationDrivenAttachment(self)) {
-        if (!(0.0f < pad->stickMagnitude) && (pad->flags & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
+        if (!(0.0f < pad->stickMagnitude) && (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
             return;
         }
         ReleaseAnimationDrivenAttachments(self);
@@ -2470,7 +2470,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (self->state != PLAYER_STATE_HURT) {
         if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
             EntryQueue* queue = self->entryQueue;
-            if ((g_padRecord.flags & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+            if ((g_padRecord.pressed & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
                 s32 start = queue->entryIndex;
                 if (start >= 0) {
                     for (s32 i = start; i < queue->entryCount; i++) {
@@ -2510,7 +2510,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     s32 doubleJump = 0;
     s32 jump = 0;
     WrapAngle(self->stickHeading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x));
-    if (pad->flags & PAD_BUTTON_CROSS) {
+    if (pad->pressed & PAD_BUTTON_CROSS) {
         switch (self->state) {
         case PLAYER_STATE_CONTEXT:
             if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
@@ -2584,7 +2584,7 @@ held:
     s32 circleHeld = pad->buttons & PAD_BUTTON_CIRCLE;
     s32 divePressed = 0;
     // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
-    if (pad->flags & PAD_BUTTON_TRIANGLE) {
+    if (pad->pressed & PAD_BUTTON_TRIANGLE) {
         divePressed = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
@@ -2595,21 +2595,21 @@ held:
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = g_binocucomScreen.sequence;
-        if (seq != 0 && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
+        if (seq != 0 && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 toggleBinocucom = 1;
             }
             SkipRemainingSteps(g_binocucomScreen.sequence);
             ClearPadPressedBits(routedPad, PAD_BUTTON_L1 | PAD_BUTTON_R1);
-        } else if (self->binocucomBlocked != 0 || (pad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
+        } else if (self->binocucomBlocked != 0 || (pad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 if (g_binocucomScreen.sequence == 0) {
                     self->pendingCaption = 0;
                     toggleBinocucom = 1;
                 }
             } else if (g_binocucomScreen.sequence == 0) {
-                if ((pad->flags & PAD_BUTTON_L1) && g_replayPromptSequence != 0 && (self->binocucomBlocked == 0 || g_replayPromptSequence->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
+                if ((pad->pressed & PAD_BUTTON_L1) && g_replayPromptSequence != 0 && (self->binocucomBlocked == 0 || g_replayPromptSequence->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
                     SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
                 } else if (self->binocucomBlocked == 0) {
                     self->pendingCaption = 0;
@@ -2628,7 +2628,7 @@ held:
         // Hurt: the Lucky Charm lets X stamp a press that ends the hit early.
         case PLAYER_STATE_HURT:
             if (HasLuckyCharm()) {
-                if (pad->flags & PAD_BUTTON_CROSS) {
+                if (pad->pressed & PAD_BUTTON_CROSS) {
                     ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
                     self->buttonPressTime = g_gameClock.time;
                 }
@@ -2666,7 +2666,7 @@ held:
                     sub = target;
                     break;
                 }
-                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                if (pad->pressed & PAD_BUTTON_CIRCLE) {
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
@@ -2705,7 +2705,7 @@ held:
                     sub = target;
                     break;
                 }
-                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                if (pad->pressed & PAD_BUTTON_CIRCLE) {
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
@@ -2738,7 +2738,7 @@ held:
                     sub = target;
                     break;
                 }
-                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                if (pad->pressed & PAD_BUTTON_CIRCLE) {
                     StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
@@ -2757,13 +2757,13 @@ held:
             s32 ready = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
                 && (sub != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (ready) {
-                if (pad->flags & PAD_BUTTON_CIRCLE) {
+                if (pad->pressed & PAD_BUTTON_CIRCLE) {
                     ClearPadPressedBits(pad, PAD_BUTTON_CIRCLE);
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
-                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->flags & PAD_BUTTON_SQUARE)) {
+                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->pressed & PAD_BUTTON_SQUARE)) {
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = PLAYER_SUBSTATE_JUMP_ATTACK;
                     ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
@@ -3056,7 +3056,7 @@ void UpdatePlayer(Player* self, f32 dt)
     ((ContactedObject*)self)->desc->buildHeadingMatrix((ContactedObject*)self);
     ForgetReleasedGrabTargets(self);
     UpdatePlayerWaterContact(self);
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
     // Cane reaching out: catch the hook when the cane's sweep passes near it, or grab the
     // climbing path when the sweep crosses it.
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {

@@ -419,7 +419,7 @@ void* ResolveAimTarget(AimAttachment* self)
 }
 
 // The aim attachment's key from the owner's distance to the target: the far key beyond the aim
-// range, else the near key, after clearing the root's tries. The owner is resorted in its list
+// range, else the near key, after clearing the root's rest count. The owner is resorted in its list
 // when the key changes.
 void SwitchAimByTargetDistance(AimAttachment* self)
 {
@@ -432,7 +432,7 @@ void SwitchAimByTargetDistance(AimAttachment* self)
             key = self->farKey;
         } else {
             key = self->nearKey;
-            ClearRootTries(owner);
+            ResetRootRestFrames(owner);
         }
         if (key != self->key) {
             self->key = key;

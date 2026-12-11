@@ -629,7 +629,7 @@ void SetColliderFrozen(Collider* self, s32 frozen)
 
 // Each frame (UpdateWorldObjectLists): decides for each group (a root heading its own link list)
 // whether it is active, and starts or stops the members whose state changes: unfrozen and put in
-// the world's pendingStarts (and updatedObjects), or frozen and taken out.
+// the world's activeRoots (and updatedObjects), or frozen and taken out.
 void UpdateGroupsNearCamera(World* world)
 {
     for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root != 0; root = (PlacedObject*)root->rootListLink.next) {
@@ -667,19 +667,19 @@ void UpdateGroupsNearCamera(World* world)
         if (member == 0) {
             continue;
         }
-        u64 activeBit = (u64)active << PLACED_FLAG_IN_START_LISTS_BIT;
-        u64 keepMask = ~PLACED_FLAG_IN_START_LISTS;
+        u64 activeBit = (u64)active << PLACED_FLAG_IN_ACTIVE_LISTS_BIT;
+        u64 keepMask = ~PLACED_FLAG_IN_ACTIVE_LISTS;
         while (member != 0) {
-            if (active != ((member->flags & PLACED_FLAG_IN_START_LISTS) != 0)) {
+            if (active != ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
                 if (active != 0) {
                     SetObjectTreeFrozen(member, 0);
-                    AppendToList((ObjectList*)&world->pendingStarts, member);
+                    AppendToList((ObjectList*)&world->activeRoots, member);
                     if (member->desc->flags & CLASS_FLAG_COLLIDER) {
                         AppendToList((ObjectList*)&world->updatedObjects, member);
                     }
                 } else {
                     SetObjectTreeFrozen(member, 1);
-                    RemoveFromList((ObjectList*)&world->pendingStarts, member);
+                    RemoveFromList((ObjectList*)&world->activeRoots, member);
                     if (member->desc->flags & CLASS_FLAG_COLLIDER) {
                         RemoveFromList((ObjectList*)&world->updatedObjects, member);
                     }

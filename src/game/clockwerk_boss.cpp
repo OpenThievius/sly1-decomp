@@ -399,7 +399,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         if (clipPlayer == 0 || clipPlayer->speed == 0.0f) {
             self->desc05()->finishHit(self);
         } else {
-            if (pad->flags & PAD_BUTTON_CROSS) {
+            if (pad->pressed & PAD_BUTTON_CROSS) {
                 ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
                 self->buttonPressTime = g_gameTime;
             }
@@ -553,7 +553,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         self->thirdTurnedPart->desc02()->setRotation(self->thirdTurnedPart, &eased);
     }
     HandleStepSequenceSkipButtons(self, pad);
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Finishes a charm hit (class slot finishHit): the switched collider's own finish, which spends a

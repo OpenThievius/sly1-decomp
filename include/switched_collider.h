@@ -732,7 +732,7 @@ struct Agent : TurningCollider {
     s32 projectilePoolId;   // 0xB08
     ObjectPool* projectilePool; // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
     s32 defeatedFlagIndex;  // 0xB10: its bit in the flag table, set when it is defeated so that it stays gone
-    s32 usesStartPhase;     // 0xB14: set at set-up, cleared once ClearRootTries has run
+    s32 usesStartPhase;     // 0xB14: set at set-up, cleared once ResetRootRestFrames has run
     f32 startPhase;         // 0xB18: the fraction of the clip a state-2 clip starts at
     s32 usesPitch;          // 0xB1C: set when it faces with a pitch as well as a yaw
     f32 pitchAimLift;       // 0xB20: added to the height difference to its goal when it pitches toward a target (the pursuit states, FaceAgentAlongPath) [inference: aims at the target's body, not its feet]

@@ -709,13 +709,13 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     if (walker->currentEntry != walker->index) {
         return;
     }
-    if ((pad->flags & PAD_BUTTON_START)
+    if ((pad->pressed & PAD_BUTTON_START)
         || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((pad->flags & HIDEOUT_CONFIRM_BUTTONS) != 0) {
+    if ((pad->pressed & HIDEOUT_CONFIRM_BUTTONS) != 0) {
         ClearPadPressedBits(pad, HIDEOUT_CONFIRM_BUTTONS);
         ConfirmHideoutChoice(hideout);
         return;
@@ -892,13 +892,13 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     s32 stepY;
 
     // Close, or play the cursor's movie.
-    if ((pad->flags & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
+    if ((pad->pressed & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
         || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
         ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
     }
-    if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+    if ((pad->pressed & PAD_BUTTON_CROSS) != 0) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
         if (IsMovieUnlocked(self->cursor) != 0) {
             QueueMovieByIndex(self->cursor);

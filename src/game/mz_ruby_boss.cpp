@@ -214,7 +214,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
     }
     // A face button pressed now: keep it when it is the next note and lands within the window.
     if (self->judging != 0) {
-        u32 pressed = in->flags;
+        u32 pressed = in->pressed;
         if (pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) {
             s32 note;
             s32 onTime;

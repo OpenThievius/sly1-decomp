@@ -7919,7 +7919,7 @@
      "address": "27192",
      "metadata": {
       "virtual_address": "1220088",
-      "demangled_name": "ClearRootTries"
+      "demangled_name": "ResetRootRestFrames"
      }
     },
     {

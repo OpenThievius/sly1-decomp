@@ -149,7 +149,7 @@ void CloseStreamReader(StreamReader* self);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void ClearRootTries(PlacedObject* self);
+void ResetRootRestFrames(PlacedObject* self);
 void ResolveFollowRecordObjects(PlacedObject* self);
 void SetAimTarget(PlacedObject* self, void* b);
 void StartAnimationFromContext(PlacedObject* self);
@@ -755,8 +755,8 @@ void RegisterPlacedObject(PlacedObject* self)
             AppendToList(&world->steppedRootObjects, self);
         } else {
             AppendToList(&world->rootPlacedObjects, self);
-            self->flags |= PLACED_FLAG_IN_START_LISTS;
-            AppendToList((ObjectList*)&world->pendingStarts, self);
+            self->flags |= PLACED_FLAG_IN_ACTIVE_LISTS;
+            AppendToList((ObjectList*)&world->activeRoots, self);
             if (self->desc->flags & CLASS_FLAG_COLLIDER) AppendToList((ObjectList*)&world->updatedObjects, self);
             // Alone in its link list at first, then merged with the members of its link groups
             s32 group = self->linkGroupCount;
@@ -786,7 +786,7 @@ void RegisterPlacedObject(PlacedObject* self)
     if (self->rangeRecord) AppendToList(&self->world->rangeRecords, self->rangeRecord);
     if (self->desc->recomputeFrame) self->desc->recomputeFrame(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_REGISTERED, 0, 0);
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
 }
 
 // Slot 5 (detach) of a placed object, when it leaves the live tree: unregisters it from the world
@@ -817,9 +817,9 @@ void UnregisterPlacedObject(PlacedObject* self)
         } else {
             RemoveFromList((ObjectList*)&world->rootPlacedObjects, self);
             u64 flags = self->flags;
-            if ((flags & PLACED_FLAG_IN_START_LISTS) != 0) {
-                self->flags = flags & ~PLACED_FLAG_IN_START_LISTS;
-                RemoveFromList((ObjectList*)&world->pendingStarts, self);
+            if ((flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0) {
+                self->flags = flags & ~PLACED_FLAG_IN_ACTIVE_LISTS;
+                RemoveFromList((ObjectList*)&world->activeRoots, self);
                 if ((self->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
                     RemoveFromList((ObjectList*)&world->updatedObjects, self);
                 }
@@ -841,7 +841,7 @@ void UnregisterPlacedObject(PlacedObject* self)
             setFrozen(self, 0);
         }
     }
-    ClearRootTries(self);
+    ResetRootRestFrames(self);
     self->root = 0;
     TriggerScriptEvent(self, SCRIPT_EVENT_UNREGISTERED, 0, 0);
 }
@@ -1818,7 +1818,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from,
     ScaledTransform out;
     const Vec4* fallback = &g_zeroVector;
     Vu0::Q(basis.r[2]) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(*(Vec4*)&viewer->pendingStartLink));
+    Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(*(Vec4*)&viewer->activeRootLink));
     u128 side = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
     Vu0::Q(basis.r[1]) = side;
     u128 len = Vu0::Length(side);
@@ -2010,8 +2010,8 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     PlacedObject* savedLinkListOwner = self->linkListOwner;
     PlacedObject* savedRoot = self->root;
     ObjectListLink savedRootListLink = self->rootListLink;
-    u64 savedFlagBit = (self->flags >> PLACED_FLAG_IN_START_LISTS_BIT) & 1;
-    ObjectListLink savedPendingStartLink = self->pendingStartLink;
+    u64 savedFlagBit = (self->flags >> PLACED_FLAG_IN_ACTIVE_LISTS_BIT) & 1;
+    ObjectListLink savedActiveRootLink = self->activeRootLink;
     ObjectListLink savedLinkListEntry = self->linkListEntry;
     ObjectList savedLinkList = self->linkList;
     ObjectList savedAttachments = self->attachments;
@@ -2023,12 +2023,12 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     // Put them back; the copy has no children of its own yet
     ClearList(&self->children);
     self->rootListLink = savedRootListLink;
-    self->pendingStartLink = savedPendingStartLink;
+    self->activeRootLink = savedActiveRootLink;
     self->linkListEntry = savedLinkListEntry;
     self->linkList = savedLinkList;
     self->linkListOwner = savedLinkListOwner;
     self->root = savedRoot;
-    self->flags = (self->flags & ~PLACED_FLAG_IN_START_LISTS) | ((u64)savedFlagBit << PLACED_FLAG_IN_START_LISTS_BIT);
+    self->flags = (self->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | ((u64)savedFlagBit << PLACED_FLAG_IN_ACTIVE_LISTS_BIT);
     self->attachments = savedAttachments;
     self->desc02()->chooseActiveAttachments(self);
     // Its own copies of the source's attachments and records
@@ -2117,7 +2117,7 @@ void SetPlacedObjectRotation(PlacedObject* self, Mat3* src)
 }
 
 // Stores the velocity, settles the position attachment's modes and, when the velocity is not
-// negligible, clears the root tries.
+// negligible, clears the root's rest count.
 void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
 {
     self->velocity = *src;
@@ -2125,7 +2125,7 @@ void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
         SettlePoseSourceModes(self->positionAttachment);
     }
     if (IsVelocityNegligible(src) == 0) {
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
     }
 }
 
@@ -2140,7 +2140,7 @@ void SetPlacedObjectVelocityFromFloats(ObjectCycler* self, f32 x, f32 y, f32 z)
 }
 
 // Stores the spin, settles the orientation attachment's modes and, when the spin is not negligible,
-// clears the root tries.
+// clears the root's rest count.
 void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
 {
     self->angularVelocity = *src;
@@ -2148,7 +2148,7 @@ void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
         SettlePoseSourceModes(self->orientationAttachment);
     }
     if (IsSpinNegligible(src) == 0) {
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
     }
 }
 
@@ -3145,7 +3145,7 @@ void EnsureAimAttachment(PlacedObject* self)
 
 // Chooses which of the object's attachments drive it: the first one with a position mode, an
 // orientation mode and a matrix mode set (ignoring mode 0), plus one per value slot. When the
-// position or orientation attachment changes it clears the root tries and settles the new
+// position or orientation attachment changes it clears the root's rest count and settles the new
 // attachment's modes.
 void ChooseActiveAttachments(PlacedObject* self)
 {
@@ -3188,7 +3188,7 @@ void ChooseActiveAttachments(PlacedObject* self)
     // A new position or orientation source has its modes settled
     self->matrixAttachment = matrixSource;
     if (positionSource != self->positionAttachment || rotationSource != self->orientationAttachment) {
-        ClearRootTries(self);
+        ResetRootRestFrames(self);
         if (positionSource != self->positionAttachment) {
             self->positionAttachment = positionSource;
             if (positionSource) SettlePoseSourceModes(positionSource);
@@ -3325,9 +3325,9 @@ s32 IsObjectTreeAtRest(UpdatedObject* self)
 }
 
 // Resets the try count of the object's root, if it has one.
-void ClearRootTries(PlacedObject* self)
+void ResetRootRestFrames(PlacedObject* self)
 {
-    if (self->root != 0) self->root->tries = 0;
+    if (self->root != 0) self->root->restFrames = 0;
 }
 
 // Fills frame->r with the default spring at defaults scaled by scale, component by component, for
@@ -6007,7 +6007,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     }
     // The roots may move again; a loop puts the followers of open curves back at their start
     for (i = 0; i < self->rootCount; i++) {
-        ClearRootTries(self->roots[i]);
+        ResetRootRestFrames(self->roots[i]);
     }
     if (looped != 0) {
         for (follower = (TrackFollowAttachment*)self->followers.head; follower != 0; follower = (TrackFollowAttachment*)follower->playerLink.lo) {
@@ -6259,7 +6259,7 @@ void AddAnimationPlayerCallback(AnimationPlayer* self, void* notify, void* arg)
 // Registers on the player the callback taken from the object slot points to, with slot as argument.
 void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot)
 {
-    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->pendingStartLink.prev, slot);
+    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->activeRootLink.prev, slot);
 }
 
 // Initializes the collider with anchors (3, 0, 3, 0) and no id.
@@ -6307,7 +6307,7 @@ void StartIdFilterObject(IdFilterObject* self)
         g_activeListFrames = (ListFrame*)walk.prev; // more than one child
         return;
     }
-    TransformPointBetweenFrames(self, 0, (Vec4*)&child->pendingStartLink, &self->pos);
+    TransformPointBetweenFrames(self, 0, (Vec4*)&child->activeRootLink, &self->pos);
     self->mode = ID_FILTER_AT_POINT;
     child->desc->removeFromParent(child);
     g_activeListFrames = (ListFrame*)walk.prev;
@@ -6329,7 +6329,7 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
             break;
         case ID_FILTER_AT_FOUND: {
             PlacedObject* found = self->found;
-            TransformPointBetweenFrames((PlacedObject*)found->parent, 0, (Vec4*)&found->pendingStartLink, &location);
+            TransformPointBetweenFrames((PlacedObject*)found->parent, 0, (Vec4*)&found->activeRootLink, &location);
             self->pendingTarget->desc02()->setPosition(self->pendingTarget, &location);
             break;
         }
@@ -6395,7 +6395,7 @@ void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which)
                     break;
                 case ID_FILTER_AT_FOUND: {
                     PlacedObject* node = self->found;
-                    TransformPointBetweenFrames((PlacedObject*)node->parent, 0, (Vec4*)&node->pendingStartLink, &loc);
+                    TransformPointBetweenFrames((PlacedObject*)node->parent, 0, (Vec4*)&node->activeRootLink, &loc);
                     break;
                 }
                 }

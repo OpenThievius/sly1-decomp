@@ -269,7 +269,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &turn, &turn);
             MatrixToAxisAngle(&turn, &angle, &axis);
             BuildAxisAngleMatrix(&axis, g_modeWalkerAimShare * angle, &self->followAttachment->rot);
-            ClearRootTries(self);
+            ResetRootRestFrames(self);
         }
     }
 }

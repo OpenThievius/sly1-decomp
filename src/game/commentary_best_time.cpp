@@ -209,7 +209,7 @@ void UpdateBestTimeState(SprintCaption* self)
         if (self->pressed == 0) {
             break;
         }
-        if (g_padRecord.flags & PAD_BUTTON_L1) {
+        if (g_padRecord.pressed & PAD_BUTTON_L1) {
             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
             StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {

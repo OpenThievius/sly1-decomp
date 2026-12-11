@@ -429,9 +429,9 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_activeStepSequence;
     if (sequence != 0 && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
-        && (routedPad->flags & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
+        && (routedPad->pressed & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
         SkipRemainingSteps(sequence);
-    } else if ((pad->flags & STEP_SKIP_BUTTONS) != 0 && g_replayPromptSequence != 0) {
+    } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptSequence != 0) {
         SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
     }
     ClearPadPressedBits(pad, STEP_SKIP_BUTTONS);

@@ -2917,7 +2917,7 @@
 #define FindTrackPlayer                                   func_00129CA8
 #define AddMatrixAttachment                               func_00129D00
 #define IsObjectTreeAtRest                                func_00129D70
-#define ClearRootTries                                    func_00129DF8
+#define ResetRootRestFrames                               func_00129DF8
 #define SetScaledPositionSpring                           func_00129E10
 #define SetPositionSpring                                 func_00129E88
 #define SetScaledVelocitySpring                           func_00129EE0
