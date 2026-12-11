@@ -3062,7 +3062,7 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
     if (priority == 0xFFFF && initialize) {
         s32 i;
         // the three arrays' element constructions, empty: by their lengths [inference] the two
-        // portrait arcs' points (57, PAL's 69) and the stacked captions' four items
+        // portrait arcs' points (57, PAL's 69) and the item column's four items
         for (i = sizeof(g_leftArcElement.pts) / sizeof(PortraitArcPoint) - 1; i != -1; i--) {
         }
         for (i = sizeof(g_rightArcElement.pts) / sizeof(PortraitArcPoint) - 1; i != -1; i--) {

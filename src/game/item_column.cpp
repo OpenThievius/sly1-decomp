@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The item column, 0x14ABD0 to 0x14B0C0 (no .rodata, .data or .bss of its own): a screen
-// element (its method table g_stackedCaptionGroupMethods) that stacks four items, their set-up, update, slide,
+// element (its method table g_itemColumnMethods) that stacks four items, their set-up, update, slide,
 // draw, resize and clear, and PostItemColumnEntry. Its edges are not proved by retail, only by
 // the change of role: the camera's controllers before it (camera_controller.cpp) and the
 // symmetric solve after it (symmetric_solve.cpp). The functions from 0x14A7B8 to 0x14B6A8 read
@@ -34,7 +34,7 @@
 
 extern f32 g_timeScale;
 
-// The number of items a column owns (StackedCaptionGroup::items).
+// The number of items a column owns (ItemColumn::items).
 #define ITEM_COLUMN_ITEM_COUNT 4
 // The shortest hold an item is shown for: one frame (PAL's display runs at 50 Hz).
 #ifdef VERSION_EU
@@ -43,13 +43,13 @@ extern f32 g_timeScale;
 #define ITEM_COLUMN_MIN_HOLD (1.0f / 60.0f)
 #endif
 
-// Initializer of the item column: the stacked-captions screen element, owning four button-hint
-// items (method table g_buttonHintElementMethods), each initialized in turn.
-void InitItemColumn(StackedCaptionGroup* self)
+// Initializer of the item column (slot 0): the screen element SCREEN_ELEMENT_ITEM_COLUMN, owning
+// four items with the base table g_buttonHintElementMethods, each initialized in turn.
+void InitItemColumn(ItemColumn* self)
 {
     u32 i;
 
-    InitScreenElement(self, SCREEN_ELEMENT_STACKED_CAPTIONS);
+    InitScreenElement(self, SCREEN_ELEMENT_ITEM_COLUMN);
     ButtonHintElement* item = self->items;
     for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt = &g_buttonHintElementMethods;
@@ -60,7 +60,7 @@ void InitItemColumn(StackedCaptionGroup* self)
 
 // Sets the column up: its text, then each of its four items (font scale 0.8, PAL's element scale
 // 0.5, one second to slide in and out, no hold time).
-void SetupItemColumn(StackedCaptionGroup* self)
+void SetupItemColumn(ItemColumn* self)
 {
     ButtonHintElement* item;
     u32 i;
@@ -83,8 +83,9 @@ void SetupItemColumn(StackedCaptionGroup* self)
     }
 }
 
-// Gives the column and each of its four items the new clock.
-void UpdateItemColumn(StackedCaptionGroup* self, f32* clock)
+// Gives the column and each of its four items the new clock (slot 17, setClock): the animation
+// that posts the lines runs them on its own time (ANIM_EVENT_RESIZE_CAPTIONS).
+void SetItemColumnClock(ItemColumn* self, f32* clock)
 {
     SetScreenElementClock(self, clock);
     ButtonHintElement* item = self->items;
@@ -95,7 +96,7 @@ void UpdateItemColumn(StackedCaptionGroup* self, f32* clock)
 }
 
 // Updates the column's slide and then that of each item shown.
-void UpdateItemColumnSlide(StackedCaptionGroup* self)
+void UpdateItemColumnSlide(ItemColumn* self)
 {
     UpdateScreenElementSlide(self);
     for (s32 i = 0; i < self->count; i++) {
@@ -107,7 +108,7 @@ void UpdateItemColumnSlide(StackedCaptionGroup* self)
 // Draws the column's items stacked downward from its position (each placed at the column's x and
 // below the previous one), each with its blend scaled by g_timeScale for the draw only; drawn only
 // while g_elementStack.count is 1 (no menu pushed over the game [inference]).
-void DrawItemColumn(StackedCaptionGroup* self)
+void DrawItemColumn(ItemColumn* self)
 {
     if (g_elementStack.count == 1) {
         f32 itemTop = self->y;
@@ -128,7 +129,7 @@ void DrawItemColumn(StackedCaptionGroup* self)
 
 // Sets the column to show itemCount items, with the place offset (x, y), resizes it to itemCount
 // lines of the font's height (in PAL the first item's font) and shows it.
-void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
+void ResizeItemColumn(ItemColumn* self, s32 itemCount, f32 x, f32 y)
 {
     self->place->dx = x;
     self->place->dy = y;
@@ -142,8 +143,9 @@ void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
 }
 
-// Hides the column (its setMode slot with SCREEN_ELEMENT_MODE_HIDDEN).
-void ClearItemColumn(StackedCaptionGroup* self)
+// Hides the column at once (its setMode slot with SCREEN_ELEMENT_MODE_HIDDEN, as ResetScreenElement
+// does; ANIM_EVENT_CLEAR_CAPTIONS).
+void ResetItemColumn(ItemColumn* self)
 {
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
 }
@@ -152,7 +154,7 @@ void ClearItemColumn(StackedCaptionGroup* self)
 // text is a text id, looked up), resizes the column to the widest item and a line's height times
 // the number of items and, with a hold time, shows the item for that time less its own slide-in
 // and slide-out time (at least one frame, ITEM_COLUMN_MIN_HOLD).
-void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 hold)
+void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold)
 {
     ButtonHintElement* item = &self->items[index];
 #ifdef VERSION_EU

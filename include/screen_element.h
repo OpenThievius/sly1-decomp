@@ -86,7 +86,7 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_SECOND_TALLY = 29,
     SCREEN_ELEMENT_TITLE = 30,
     SCREEN_ELEMENT_PROMPT = 31,
-    SCREEN_ELEMENT_STACKED_CAPTIONS = 32,
+    SCREEN_ELEMENT_ITEM_COLUMN = 32,
     SCREEN_ELEMENT_MZ_RUBY_CALL = 33,
     SCREEN_ELEMENT_MZ_RUBY_RESPONSE = 34,
     SCREEN_ELEMENT_SAVING_ICON = 35,
@@ -186,7 +186,7 @@ typedef f32 (*ElementTimeFn)(ScreenElement* self);
 typedef void (*ElementClockFn)(ScreenElement* self, f32* clock);
 typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 
-// The base element, 0x260 bytes (the four items of g_stackedCaptionGroup are this big).
+// The base element, 0x260 bytes (the four items of g_itemColumn are this big).
 struct ScreenElement {
     const ScreenElementMethods* vt;         // 0x00
     Font* font;                             // 0x04: the font object (GetFontById) the text is drawn with
@@ -592,10 +592,10 @@ struct AimReticle : ScreenElement {
     f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };
 
-// g_stackedCaptionGroupMethods (g_stackedCaptionGroup): the item column, up to four lines of text
+// g_itemColumnMethods (g_itemColumn): the item column, up to four lines of text
 // an animation posts and stacks downward (ANIM_EVENT_RESIZE_CAPTIONS, ANIM_EVENT_POST_CAPTION;
 // item_column.cpp), each its own base element sliding in and out on the animation's clock.
-struct StackedCaptionGroup : ScreenElement {
+struct ItemColumn : ScreenElement {
     s32 count;                  // 0x260: how many of `items` are in use (ResizeItemColumn)
     ButtonHintElement items[4]; // 0x264: 0x260 bytes each (InitItemColumn)
 };
@@ -625,7 +625,7 @@ void SetScreenElementClock(ScreenElement* self, f32* clock);
 
 // The 37 objects, in .data in address order (GCC writes uninitialized globals in the order
 // they are first declared; g_screenElements lists them in its own order). Each is of the variant of
-// its table (g_buttonHintElement and the four sub-elements of g_stackedCaptionGroup have the base's table g_buttonHintElementMethods).
+// its table (g_buttonHintElement and the four sub-elements of g_itemColumn have the base's table g_buttonHintElementMethods).
 extern CounterCaption g_livesCaption;        // g_livesCaptionMethods
 extern CounterCaption g_clueBottleCaption;   // g_clueBottleCaptionMethods
 extern CounterCaption g_keyCountCaption;     // g_keyCountCaptionMethods
@@ -658,7 +658,7 @@ extern CounterCaption g_firstTallyCaption;   // g_firstTallyCaptionMethods
 extern CounterCaption g_secondTallyCaption;  // g_secondTallyCaptionMethods
 extern TitleElement g_titleElement;          // g_titleElementMethods
 extern PromptElement g_promptElement;        // g_promptElementMethods
-extern StackedCaptionGroup g_stackedCaptionGroup; // g_stackedCaptionGroupMethods
+extern ItemColumn g_itemColumn; // g_itemColumnMethods
 extern BeatGlyphElement g_mzRubyCallGlyphElement; // g_letterGlyphElementMethods
 extern BeatGlyphElement g_mzRubyResponseGlyphElement; // g_letterGlyphElementMethods
 extern SavingIconElement g_savingIconElement; // g_savingIconElementMethods
@@ -666,11 +666,11 @@ extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionM
 
 #ifdef VERSION_EU
 // PAL's base is 0x570 bytes: every PAL element object is
-// 0x310 bytes longer than US's (PAL's labels), and g_stackedCaptionGroup's sub-elements with it.
+// 0x310 bytes longer than US's (PAL's labels), and g_itemColumn's sub-elements with it.
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x570 ? 1 : -1];
 typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];
 #else
-// The base is the stride of g_stackedCaptionGroupMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
+// The base is the stride of g_itemColumnMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
 typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
 #endif

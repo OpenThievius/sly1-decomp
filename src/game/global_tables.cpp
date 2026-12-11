@@ -1087,7 +1087,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_secondTallyCaption,
     (void*)&g_titleElement,
     (void*)&g_promptElement,
-    (void*)&g_stackedCaptionGroup,
+    (void*)&g_itemColumn,
     (void*)&g_mzRubyCallGlyphElement,
     (void*)&g_mzRubyResponseGlyphElement,
     (void*)&g_savingIconElement,

@@ -5171,7 +5171,7 @@ LINKER_REMNANT(func_0012D5C8);
 // 47 create / destroy a state walker between two objects; 48 starts a request on an object (anchored to an
 // owner or a world position, with optional extra object and scale, method 0x1B); 49 / 50 show /
 // hide the letterbox bars (ShowLetterbox); 51 queues a movie; 52 to 54 resize, clear, or post to the
-// stacked caption group; 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
+// item column (g_itemColumn); 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
 // with / without its target; 59 binds an entry queue to the player.
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
 {
@@ -5631,15 +5631,15 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         QueueMovie(&g_moviePlayer, event->firstArg.p);
         break;
     case ANIM_EVENT_RESIZE_CAPTIONS:
-        g_stackedCaptionGroup.vt->setClock(&g_stackedCaptionGroup, &self->time);
-        ResizeItemColumn(&g_stackedCaptionGroup, event->secondArg.h.lo, (f32)event->firstArg.h.lo, (f32)event->firstArg.h.hi);
+        g_itemColumn.vt->setClock(&g_itemColumn, &self->time);
+        ResizeItemColumn(&g_itemColumn, event->secondArg.h.lo, (f32)event->firstArg.h.lo, (f32)event->firstArg.h.hi);
         break;
     case ANIM_EVENT_CLEAR_CAPTIONS:
-        g_stackedCaptionGroup.vt->setClock(&g_stackedCaptionGroup, 0);
-        ClearItemColumn(&g_stackedCaptionGroup);
+        g_itemColumn.vt->setClock(&g_itemColumn, 0);
+        ResetItemColumn(&g_itemColumn);
         break;
     case ANIM_EVENT_POST_CAPTION:
-        PostItemColumnEntry(&g_stackedCaptionGroup, event->firstArg.h.lo, (char*)event->secondArg.p, (f32)event->firstArg.h.hi * 0.00390625f);
+        PostItemColumnEntry(&g_itemColumn, event->firstArg.h.lo, (char*)event->secondArg.p, (f32)event->firstArg.h.hi * 0.00390625f);
         break;
     case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK:
     {

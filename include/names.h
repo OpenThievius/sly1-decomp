@@ -98,7 +98,7 @@
 #define g_savingIconElementMethods                        D_00218600
 #define g_coloredTriangleSetClass                         D_00218650
 #define g_pauseMenuElementMethods                         D_002186D0
-#define g_stackedCaptionGroupMethods                      D_00218720
+#define g_itemColumnMethods                               D_00218720
 #define g_attachedSetClass                                D_00218770
 #define g_cameraZoneClass                                 D_002188A0
 #define g_maskedColliderClass                             D_00218970
@@ -1452,7 +1452,7 @@
 #define g_titleElement                                    D_00272930
 #define g_elementBlendLimit                               D_00272B6C
 #define g_promptElement                                   D_00272B98
-#define g_stackedCaptionGroup                             D_00272E08
+#define g_itemColumn                                      D_00272E08
 #define g_mzRubyCallGlyphElement                          D_002739F0
 #define g_mzRubyResponseGlyphElement                      D_00273C50
 #define g_savingIconElement                               D_00273EB0
@@ -3508,11 +3508,11 @@
 #define UpdateValueCameraController                       func_0014AAA0
 #define InitItemColumn                                    func_0014ABD0
 #define SetupItemColumn                                   func_0014AC48
-#define UpdateItemColumn                                  func_0014AD00
+#define SetItemColumnClock                                func_0014AD00
 #define UpdateItemColumnSlide                             func_0014AD70
 #define DrawItemColumn                                    func_0014ADE0
 #define ResizeItemColumn                                  func_0014AEA0
-#define ClearItemColumn                                   func_0014AF10
+#define ResetItemColumn                                   func_0014AF10
 #define PostItemColumnEntry                               func_0014AF38
 #define FactorSymmetricMatrix                             func_0014B0C0
 #define SolveFactoredSystem                               func_0014B3E0

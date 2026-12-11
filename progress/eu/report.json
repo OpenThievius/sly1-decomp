@@ -14546,7 +14546,7 @@
      "address": "280",
      "metadata": {
       "virtual_address": "1355736",
-      "demangled_name": "UpdateItemColumn"
+      "demangled_name": "SetItemColumnClock"
      }
     },
     {
@@ -14586,7 +14586,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1356264",
-      "demangled_name": "ClearItemColumn"
+      "demangled_name": "ResetItemColumn"
      }
     },
     {

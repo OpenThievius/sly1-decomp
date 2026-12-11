@@ -89,7 +89,7 @@ D_002185B0	g_letterGlyphElementMethods	screen-element table (InitLetterGlyphElem
 D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
 D_00218650	g_coloredTriangleSetClass	class descriptor of ColoredTriangleSet (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
-D_00218720	g_stackedCaptionGroupMethods	screen-element table (InitItemColumn, SetupItemColumn, DrawItemColumn) screen_element_set.cpp stores in g_stackedCaptionGroup
+D_00218720	g_itemColumnMethods	screen-element table of the item column (InitItemColumn, SetupItemColumn, UpdateItemColumnSlide, DrawItemColumn, SetItemColumnClock) that screen_element_set.cpp stores in g_itemColumn
 D_00218770	g_attachedSetClass	class descriptor of AttachedSet (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AttachedSet methods and its parent chain is read from the descriptor)
 D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraZone methods and its parent chain is read from the descriptor); a camera zone: on while the active switched collider is inside its face tree, it pushes the camera's follow controller with its settings (SetCameraZoneState)
 D_00218970	g_maskedColliderClass	class descriptor of MaskedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MaskedCollider methods and its parent chain is read from the descriptor)
@@ -1443,7 +1443,7 @@ D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower reset
 D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (screen_element_set.cpp); the warp menu hides it with vt->m15
 D_00272B6C	g_elementBlendLimit	an element's blend is limited to it (t = limit <? blend) before it is drawn
 D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods; the warp menu hides it with vt->m15
-D_00272E08	g_stackedCaptionGroup	t217d.h: an object holding four sub-elements of one kind stacked and drawn together (StackedCaptionGroup)
+D_00272E08	g_itemColumn	the item column (ItemColumn, screen_element.h): four base elements stacked downward that an animation fills line by line (ANIM_EVENT_RESIZE_CAPTIONS, ANIM_EVENT_POST_CAPTION; item_column.cpp)
 D_002739F0	g_mzRubyCallGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off)
 D_00273C50	g_mzRubyResponseGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off)
 D_00273EB0	g_savingIconElement	the saving icon: StartMemoryCardSave and the autosave notice's choice show it as a save starts as a background job; its glyphs are the icons font's "a" and "b" (g_savingIconGlyphs), the icon the autosave notice's text "When the following icon appears, your progress is being saved" shows as "&2a&."; it hides once the job has ended (DrawSavingIconElement)

@@ -50,7 +50,7 @@ extern const ScreenElementMethods g_letterboxElementMethods;
 extern const ScreenElementMethods g_letterGlyphElementMethods;
 extern const ScreenElementMethods g_savingIconElementMethods;
 extern const ScreenElementMethods g_pauseMenuElementMethods;
-extern const ScreenElementMethods g_stackedCaptionGroupMethods;
+extern const ScreenElementMethods g_itemColumnMethods;
 extern const ScreenElementMethods g_arcElementMethods;
 extern const ScreenElementMethods g_binocucomScreenMethods;
 extern const ScreenElementMethods g_spinningSpriteElementMethods;
@@ -112,7 +112,7 @@ ElementPlaceTable g_elementPlaces = {
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SECOND_TALLY
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_TITLE
         { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_PROMPT
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_STACKED_CAPTIONS
+        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_ITEM_COLUMN
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_CALL
         { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_RESPONSE
         { 18.0f, -SAVING_ICON_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SAVING_ICON
@@ -155,7 +155,7 @@ CounterCaption g_firstTallyCaption;
 CounterCaption g_secondTallyCaption;
 TitleElement g_titleElement;
 PromptElement g_promptElement;
-StackedCaptionGroup g_stackedCaptionGroup;
+ItemColumn g_itemColumn;
 BeatGlyphElement g_mzRubyCallGlyphElement;
 BeatGlyphElement g_mzRubyResponseGlyphElement;
 SavingIconElement g_savingIconElement;
@@ -198,7 +198,7 @@ void InstallScreenElements()
     g_titleElement.vt = &g_titleElementMethods;
     g_promptElement.vt = &g_promptElementMethods;
     g_letterboxElement.vt = &g_letterboxElementMethods;
-    g_stackedCaptionGroup.vt = &g_stackedCaptionGroupMethods;
+    g_itemColumn.vt = &g_itemColumnMethods;
     g_mzRubyCallGlyphElement.vt = &g_letterGlyphElementMethods;
     g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
     g_savingIconElement.vt = &g_savingIconElementMethods;

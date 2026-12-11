@@ -6,15 +6,15 @@
 
 #include "common.h"
 
-struct StackedCaptionGroup;
+struct ItemColumn;
 
-void InitItemColumn(StackedCaptionGroup* self);
-void SetupItemColumn(StackedCaptionGroup* self);
-void UpdateItemColumn(StackedCaptionGroup* self, f32* clock);
-void UpdateItemColumnSlide(StackedCaptionGroup* self);
-void DrawItemColumn(StackedCaptionGroup* self);
-void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y);
-void ClearItemColumn(StackedCaptionGroup* self);
-void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 hold);
+void InitItemColumn(ItemColumn* self);
+void SetupItemColumn(ItemColumn* self);
+void SetItemColumnClock(ItemColumn* self, f32* clock);
+void UpdateItemColumnSlide(ItemColumn* self);
+void DrawItemColumn(ItemColumn* self);
+void ResizeItemColumn(ItemColumn* self, s32 itemCount, f32 x, f32 y);
+void ResetItemColumn(ItemColumn* self);
+void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold);
 
 #endif
