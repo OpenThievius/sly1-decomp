@@ -233,6 +233,9 @@ extern f32 g_pathFinishMargin;
 extern f32 g_pathStartMargin;
 extern f32 g_steepSlopeThreshold;
 extern f32 g_pathProbeDistance;
+#ifdef VERSION_EU
+extern s32 g_memoryChecksumFailed;     // PAL's key scene opens all only while it is clear
+#endif
 
 // Other files' functions.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -1180,6 +1183,28 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
         case PLAYER_MARKER_KEYS_OPEN: {
             s32 i;
+#ifdef VERSION_EU
+            // PAL opens them all only when every key is found and the memory checksum has not failed.
+            s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && g_memoryChecksumFailed == 0;
+            for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
+                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
+                if (i < g_currentEpisode->keysFound) {
+                    if (all) {
+                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_ALL);
+                    } else {
+                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_SOME);
+                    }
+                } else {
+                    SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_MISSING);
+                }
+            }
+            if (all) {
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_ALL);
+                g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
+            } else {
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
+            }
+#else
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
                 WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 s32 most = g_currentEpisode->keysFound;
@@ -1199,6 +1224,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             } else {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
             }
+#endif
             f32* marker = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, PLAYER_MARKER_KEYS_RETURN_END);
             if (marker == 0) {
                 break;
