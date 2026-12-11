@@ -148,32 +148,6 @@ struct PalReplayPromptElement : PalScreenElement {
     };
 };
 
-// US PortraitArc. PAL's outline has 69 points where US has 57, so the fields after them sit
-// 0x520 later than in US.
-struct PalPortraitArc : PalScreenElement {
-    s32 fade;                   // 0x570
-    f32 fadeSince;              // 0x574
-    s32 phase;                  // 0x578
-    f32 phaseSince;             // 0x57C
-    IdLinkedObject* target;     // 0x580
-    PlacedObject* current;      // 0x584
-    PlacedObject* special;      // 0x588
-    ConeVolume* light;          // 0x58C
-    PortraitArcPoint pts[69];   // 0x590
-    f32 centerOffsetX;          // 0x116C
-    f32 edgeOffsetX;            // 0x1170
-    f32 tickLength;             // 0x1174
-    f32 tickLength2;            // 0x1178
-    f32 pulse;                  // 0x117C
-    f32 pulseTarget;            // 0x1180
-    f32 pulseA;                 // 0x1184
-    f32 pulseB;                 // 0x1188
-    f32 pulseC;                 // 0x118C
-    f32 size;                   // 0x1190
-};
-
-typedef char check_PalPortraitArc[sizeof(PalPortraitArc) == 0x1194 ? 1 : -1];
-
 // US SprintCaption.
 struct PalSprintCaption : PalScreenElement {
     s32 state;                  // 0x570: a SprintCaptionState

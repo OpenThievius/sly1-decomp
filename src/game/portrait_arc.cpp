@@ -37,10 +37,26 @@
 #include "screen_to_gs.h"
 #include "cone_volume.h"
 #include "id_linked_object.h"
+#ifdef VERSION_EU
+void SetScreenElementByteText(void* self, s32 v);
+#endif
 
-// The arc: 57 points down a half circle of radius 62.7.
+// The arc: 57 points down a half circle of radius 62.7 (PAL's 69, of radius 63.15). Its ticks reach
+// out ARC_TICK_LENGTH past the radius, and a pulse running up it is scaled to just under the point
+// count, so that a pulse of 1 lands on the last point.
+#ifdef VERSION_EU
+#define ARC_POINT_COUNT 69
+#define ARC_RADIUS 63.152542f
+#define ARC_TICK_LENGTH 2.7457628f
+#define ARC_PULSE_SCALE 68.999f
+#else
 #define ARC_POINT_COUNT 57
 #define ARC_RADIUS 62.7f
+#define ARC_TICK_LENGTH 3.3000002f
+#define ARC_PULSE_SCALE 56.999f
+#endif
+// The arc's box: 160 wide, twice the radius high.
+#define ARC_BOX_HEIGHT (2 * ARC_RADIUS)
 
 // A view of the vertices that starts one vertex before the first (0x254): through it, the fields
 // of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colors at 0x3C and 0x40, the
@@ -123,12 +139,12 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Class slot Init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
-// stands against and its center, the 57 points down the half circle and the rates of their flicker.
+// stands against and its center, the points down the half circle and the rates of their flicker.
 void InitArcPoints(PortraitArc* self, s32 kind)
 {
     self->w = 160.0f;
-    self->h = 125.4f;
-    self->tickLength = self->tickLength2 = 3.3000002f;
+    self->h = ARC_BOX_HEIGHT;
+    self->tickLength = self->tickLength2 = ARC_TICK_LENGTH;
     InitScreenElement(self, kind);
     // Which way the half circle bulges: the left arc stands against its box's left edge with its
     // center one radius in from the right, the right arc the other way round
@@ -366,7 +382,7 @@ enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING =
 #define ARC_TEST_DEPTH_ONLY_MARKED GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
 // (0 - 0) * Ad + Cd: the color stays, only the source's alpha is written
 #define ARC_ALPHA_KEEP_COLOR GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST)
-#define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 223)
+#define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
 enum { ARC_DEPTH_NEAREST = 0x0FFFFFF0 };
 
 // Writes the arc's ticks: one blended strip, its color fading in 0.2 s (since fadeSince) to
@@ -534,7 +550,7 @@ void SetArcMode(PortraitArc* self, s32 mode)
             SetScreenElementSize(self, 640.0f, 360.0f);
         } else {
             self->place->dy = -20.0f;
-            SetScreenElementSize(self, 160.0f, 125.4f);
+            SetScreenElementSize(self, 160.0f, ARC_BOX_HEIGHT);
         }
     }
     if (mode != SCREEN_ELEMENT_MODE_SHOWN) return;
@@ -628,8 +644,7 @@ void UpdateArc(PortraitArc* self)
                 }
             }
             // Brighten the point under the pulse (twice as much on the left arc)
-            // (just under the point count, so a pulse of 1 lands on the last point)
-            s32 pulsePoint = (s32)(self->pulse * 56.999f);
+            s32 pulsePoint = (s32)(self->pulse * ARC_PULSE_SCALE);
             f32 boost = RandomFloatInRange(0.1f, 0.2f);
             if (self->index == SCREEN_ELEMENT_LEFT_ARC)
             {
@@ -925,7 +940,11 @@ void SetArcTarget(PortraitArc* self, void* target)
 {
     if (target == self->target) return;
     if (self->target == 0) {
+#ifdef VERSION_EU
+        SetScreenElementByteText(&g_binocucomScreen, 0);    // PAL's own (func_eu_001AB238), where US calls slot 8
+#else
         g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
+#endif
     }
     self->target = (IdLinkedObject*)target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {

@@ -263,11 +263,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Mode 4: a close-up for the portrait arc whose speaker is talking (ARC_FADE_SPEAKING): of the
     // look-at object, else of the arc's special object, placed from the speaker's close-up settings.
     case TARGET_CAMERA_MODE_CLOSE_UP: {
-        PalPortraitArc* s;
-        if (((PalPortraitArc*)&g_leftArcElement)->fade == 1) {
-            s = (PalPortraitArc*)&g_leftArcElement;
+        PortraitArc* s;
+        if (g_leftArcElement.fade == 1) {
+            s = &g_leftArcElement;
         } else {
-            s = (((PalPortraitArc*)&g_rightArcElement)->fade == 1) ? (PalPortraitArc*)&g_rightArcElement : 0;
+            s = (g_rightArcElement.fade == 1) ? &g_rightArcElement : 0;
         }
         PlacedObject* obj = g_binocucomSubject;
         if (obj == 0 && s != 0) {

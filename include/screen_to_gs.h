@@ -22,9 +22,13 @@
 #define SCREEN_CENTER_Y 246.400009f
 #endif
 
-// From layout units to the -1..1 of the projection: 640 units across, 492.8 down.
+// From layout units to the -1..1 of the projection: 640 units across, 492.8 down (PAL's 468.6).
 #define SCREEN_TO_PROJECTION_X 0.003125f        // 2 / 640
+#ifdef VERSION_EU
+#define SCREEN_TO_PROJECTION_Y 0.00426794f      // 2 / 468.6
+#else
 #define SCREEN_TO_PROJECTION_Y 0.00405844161f   // 2 / 492.8
+#endif
 
 // The GS's field in pixels: US's 224 lines, PAL's 256.
 #define GS_FIELD_WIDTH 640

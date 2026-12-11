@@ -394,8 +394,8 @@ struct PortraitArc : ScreenElement {
     PlacedObject* special;      // 0x278: the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
     ConeVolume* light;          // 0x27C: the cone volume CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
 #ifdef VERSION_EU
-    PortraitArcPoint pts[69];   // PAL 0x590: 69 points, the fields after them at 0x116C (PalPortraitArc, which
-                                // PAL's arc definitions read); the object is 0x1198 bytes (PAL's labels 0x276B20, 0x277CB8)
+    PortraitArcPoint pts[69];   // PAL 0x590: 69 points (ARC_POINT_COUNT), the fields after them at 0x116C; the
+                                // object is 0x1198 bytes (PAL's labels 0x276B20, 0x277CB8)
 #else
     PortraitArcPoint pts[57];   // 0x280: the half circle's points
 #endif

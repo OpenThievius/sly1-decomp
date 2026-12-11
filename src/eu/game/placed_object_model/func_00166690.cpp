@@ -35,7 +35,7 @@ void DrawModelPart(PartDrawRequest* self)
         if (part->portraitArc != 0) {
             lightCount = 1;
             staticLightCount = 1;
-            lights[0] = ((PalPortraitArc*)part->portraitArc)->light;
+            lights[0] = part->portraitArc->light;
             header.center = self->center;
             header.mode = 4;
             header.lightCount = 2;

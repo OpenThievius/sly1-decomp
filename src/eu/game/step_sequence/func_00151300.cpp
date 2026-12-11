@@ -3,10 +3,6 @@
 // PAL: the arcs' phase and target at 0x578 and 0x580 (US 0x268, 0x270); the Binocucom screen's button
 // glyph and target zoom at 0x584 and 0x58C (US 0x2F8, 0x300).
 
-// The arcs and the Binocucom screen in their PAL layouts.
-#define g_palLeftArcElement (*(PalPortraitArc*)&g_leftArcElement)
-#define g_palRightArcElement (*(PalPortraitArc*)&g_rightArcElement)
-
 // Tests what the current step still waits for; see the US definition.
 s32 TestStepWaitConditions(StepSequence* self)
 {
@@ -16,12 +12,12 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (nextStep != 0 && nextStep->type == STEP_RIGHT_SPEAKER) {
             if (flags == STEP_WAIT_LEFT_PORTRAIT) return 0;
         }
-        if (g_palLeftArcElement.target == self->leftSpeaker && g_palLeftArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
+        if (g_leftArcElement.target == self->leftSpeaker && g_leftArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
         if (nextStep != 0 && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
-        if (g_palRightArcElement.target == self->rightSpeaker && g_palRightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
+        if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
     }
     if (flags & STEP_WAIT_VOICE_PENDING) {
         if (CheckStreamVoicePending() == 0) flags &= ~(u32)STEP_WAIT_VOICE_PENDING;
