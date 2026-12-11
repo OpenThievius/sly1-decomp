@@ -671,12 +671,12 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
             pulseAmount = g_unitRange.Limit(pulseAmount);
             f32 blend = fade * pulseAmount;
             f32 keep = 1.0f - blend;
-            out.r = (s32)(keep * g_defaultModelColor.r + blend * hitColor.r);
-            out.g = (s32)(keep * g_defaultModelColor.g + blend * hitColor.g);
-            out.b = (s32)(keep * g_defaultModelColor.b + blend * hitColor.b);
-            out.a = g_defaultModelColor.a;
+            out.r = (s32)(keep * g_defaultOutlineColor.r + blend * hitColor.r);
+            out.g = (s32)(keep * g_defaultOutlineColor.g + blend * hitColor.g);
+            out.b = (s32)(keep * g_defaultOutlineColor.b + blend * hitColor.b);
+            out.a = g_defaultOutlineColor.a;
         } else {
-            out = g_defaultModelColor.color;
+            out = g_defaultOutlineColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&out);
         ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)xf);

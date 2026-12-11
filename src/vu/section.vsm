@@ -47,8 +47,8 @@ GUARD_BAND_Y = 18.1
 .global g_unlitBatchFinishProgram, g_unlitKind4BatchFinishProgram
 .global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_rangeRecordProgram
 .global g_listedParticleProgram0, g_listedParticleProgram1, g_listedParticleProgram2
-.global g_morphTargetMode0Program, g_morphTargetMode1Program, g_morphTargetBlendProgram
-.global g_morphTargetTailProgram, g_morphTargetEndProgram
+.global g_outlineMode0Program, g_outlineMode1Program, g_outlineMorphProgram
+.global g_outlineEdgeProgram, g_outlineEndProgram
 
 ; The EE's names in the section.
 .global g_vu0ProgramChain, g_vu1ProgramChain

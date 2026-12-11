@@ -1685,7 +1685,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         }
         u128 toPart = Vu0::Sub(Vu0::Q(request.pos), Vu0::Q(cam->position));
         // Culled by the camera planes (PlaneSigns gives 0xF0 for a sphere inside all four);
-        // fadeCullMode 1 also fades by distance, outer fade first, then the morphs' inner fade
+        // fadeCullMode 1 also fades by distance, outer fade first, then the outlines' inner fade
         if (self->fadeCullMode == 1) {
             Vec4 radiusVec;
             f32 fade;
@@ -1699,7 +1699,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
                 continue;
             }
             request.block.outerFade = baseOuterFade * fade;
-            if (part->nmorphs != 0) {
+            if (part->noutlines != 0) {
                 if (part->innerFadeDistance < part->outerFadeDistance) {
                     if (ComputeCameraDistanceFade(cam, toPart, &fade, part->radius, part->innerFadeDistance) == 0) {
                         request.block.innerFade = 0.0f;

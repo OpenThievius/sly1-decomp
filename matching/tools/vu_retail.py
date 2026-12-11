@@ -2173,8 +2173,8 @@ def scenario_particles(prog, mode, flags=0, points=None):
     return vu, vif
 
 
-def scenario_morph(prog, mode=0, weights=1):
-    """A model part's header, then BuildMorphTargetPacket with `weights` morph weights."""
+def scenario_outline(prog, mode=0, weights=1):
+    """A model part's header, then BuildOutlinePacket (an outline) with `weights` morph weights."""
     vu, vif = prog.vu(1, "vu1_alternate")
     P = VifPacket(prog.entry)
     constants_packet(P)
@@ -2289,8 +2289,8 @@ SCENARIOS = (
     ("particles, stretched, blended colors, varied points", lambda p: scenario_particles(p, 1, 1, PARTICLES_VARIED)[1].runs),
     ("particles, spinning, blended colors, varied points", lambda p: scenario_particles(p, 2, 1, PARTICLES_VARIED)[1].runs),
     ("particles, spinning both ways", lambda p: scenario_particles(p, 2, 0, PARTICLES_SPINNING)[1].runs),
-    ("morph target, mode 0", lambda p: scenario_morph(p, 0)[1].runs),
-    ("morph target, mode 1", lambda p: scenario_morph(p, 1, weights=0)[1].runs),
+    ("outline, mode 0", lambda p: scenario_outline(p, 0)[1].runs),
+    ("outline, mode 1", lambda p: scenario_outline(p, 1, weights=0)[1].runs),
     ("range record", lambda p: scenario_range_record(p)[1].runs),
     ("lit strip crossing the view's edges", lambda p: scenario_lit(p, lights=(1,), strip=True, quad=CROSSING_WIDE)[1].runs),
     ("lit batch crossing, trail ribbon", lambda p: scenario_lit(p, quad=CROSSING_WIDE, ribbon=1)[1].runs),

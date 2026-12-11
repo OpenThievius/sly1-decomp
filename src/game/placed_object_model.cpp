@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The placed objects' models: ReadPlacedObjectModel reads a model from the level stream, the
-// strip-mesh and morph-target packet builders lay out its VU1 batches, the attachments are
+// strip-mesh and outline packet builders lay out its VU1 batches, the attachments are
 // started, bound, copied and updated with their prebuilt DMA chains, and DrawModelPart sends a
-// part's batches each frame. The file ends with the static initializer that builds the default
-// color g_defaultModelColor.
+// part's batches each frame. The file ends with the static initializer that builds the outlines'
+// default color g_defaultOutlineColor.
 #include "common.h"
 #include "cursor_animator.h"
 #include "render_frame.h"
@@ -47,6 +47,7 @@
 #include "functions/anim_record.h"
 #include "placed_model_parts.h"
 #include "math_constants.h"
+#include "gs_registers.h"
 
 // A packet buffer this reader fills (0x24 bytes: the three are 0x24 apart).
 struct ModelPacket {
@@ -58,7 +59,7 @@ struct ModelPacket {
 };
 
 // A placed object's model, read from the level stream (ReadPlacedObjectModel); its parts, their strips,
-// morph targets and link records are model_part.h's.
+// outlines and link records are model_part.h's.
 struct ModelRecord;
 
 // An animator's slot 6 (CursorAnimatorMethods::getOutputs) as the model reader calls it: with the
@@ -125,11 +126,11 @@ struct MovedPointer {
 // The VU1 microprograms the packet builders name, the mesh queue's count and the light count.
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
-extern u8 g_morphTargetMode0Program[];
-extern u8 g_morphTargetMode1Program[];
-extern u8 g_morphTargetBlendProgram[];
-extern u8 g_morphTargetTailProgram[];
-extern u8 g_morphTargetEndProgram[];
+extern u8 g_outlineMode0Program[];
+extern u8 g_outlineMode1Program[];
+extern u8 g_outlineMorphProgram[];
+extern u8 g_outlineEdgeProgram[];
+extern u8 g_outlineEndProgram[];
 extern u8 g_unlitBatchProgram[];
 extern u8 g_unlitBatchFinishProgram[];
 extern u8 g_unlitKind4BatchProgram[];
@@ -156,7 +157,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // This file's functions, named before their definitions.
 void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
 void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
-void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
+void BuildOutlinePacket(MeshBuildState* self, s32 mode, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
 void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
@@ -186,16 +187,18 @@ void ReadBufferedVector3(BufferedStream* src, void* dst);
 void ReadBufferedVector4(BufferedStream* self, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
 
-// The file's .data, from 0x2623E0. g_defaultModelColor is built at startup, by
-// ConstructDefaultRgbaColor and ConstructDefaultRgbaColorAtStartup.
-ColorWord g_defaultModelColor(0x80101010);
+// The file's .data, from 0x2623E0. g_defaultOutlineColor (a near-black) is built at startup, by
+// ConstructDefaultOutlineColor and ConstructDefaultOutlineColorAtStartup. The weight tables are
+// indexed by a mesh's bone count (1 to 4): the VIF UNPACK format of each vertex's weights (S-32 to
+// V4-32) and the STMASK that fills the fields past the count from the row register (zeros).
+ColorWord g_defaultOutlineColor(0x80101010);
 s32 D_002623E4 = 1;
-s32 g_morphStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
-s32 g_morphUnpackAddresses[6] = { -1, 0, 4, 8, 12, 0 };
+s32 g_outlineStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
+s32 g_outlineWeightFormats[6] = { -1, 0, 4, 8, 12, 0 };
 s32 g_stripStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
-s32 g_stripUnpackAddresses[6] = { -1, 0, 4, 8, 12, 0 };
+s32 g_stripWeightFormats[6] = { -1, 0, 4, 8, 12, 0 };
 s32 g_litStripStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
-s32 g_litStripUnpackAddresses[5] = { -1, 0, 4, 8, 12 };
+s32 g_litStripWeightFormats[5] = { -1, 0, 4, 8, 12 };
 s32 g_vu1BufferBase = 0x28;
 
 // ReadPlacedObjectModel's per-part flag word: which optional fields follow.
@@ -239,8 +242,8 @@ enum ModelPartReadFlag {
 //     BuildStripMeshPacket for the other kinds), detaches each into front memory and fixes every
 //     pointer into the moved packets (the mesh queue, the animator outputs and the strip's extra
 //     tables), and builds the VIF packets of the strip.
-//  4. Then the part's morph targets (32 bytes each): vectors, extra words, bones and weight
-//     indices, built by BuildMorphTargetPacket the same way.
+//  4. Then the part's outlines (32 bytes each; DISC.md's line meshes): vertices, edge records,
+//     bones, weights and morph weight indices, built by BuildOutlinePacket the same way.
 //  5. At the end CollectNonNullRefs gathers the parts' animators.
 void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* owner)
 {
@@ -475,10 +478,10 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
                 BuildPartVifPackets(part, strip, (PartPackets*)stripPackets);
                 PopBackMemoryMark();
             }
-            part->nmorphs = ReadBufferedU16(stream);
-            part->morphs = (ModelMorph*)AllocateZeroedFrontMemory(part->nmorphs * sizeof(ModelMorph));
-            for (s32 morphIndex = 0; morphIndex < part->nmorphs; morphIndex++) {
-                ModelMorph* morph = &part->morphs[morphIndex];
+            part->noutlines = ReadBufferedU16(stream);
+            part->outlines = (ModelOutline*)AllocateZeroedFrontMemory(part->noutlines * sizeof(ModelOutline));
+            for (s32 outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
+                ModelOutline* outline = &part->outlines[outlineIndex];
                 s32 n;
                 s32 nvecs;
                 Vec3* vecs;
@@ -494,11 +497,11 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
                 nextra = ReadBufferedU8(stream);
                 extra = AllocateBackMemory(nextra * 4);
                 ReadBufferedStreamBytes(stream, nextra * 4, extra);
-                morph->nbones = ReadBufferedU8(stream);
-                for (n = 0; n < morph->nbones; n++) {
-                    morph->bones[n] = ReadBufferedU8(stream);
+                outline->nbones = ReadBufferedU8(stream);
+                for (n = 0; n < outline->nbones; n++) {
+                    outline->bones[n] = ReadBufferedU8(stream);
                 }
-                s32 size = morph->nbones * nvecs * 4;
+                s32 size = outline->nbones * nvecs * 4;
                 weights = (f32*)AllocateBackMemory(size);
                 ReadBufferedStreamBytes(stream, size, weights);
                 if (self->nweights != 0) {
@@ -517,12 +520,12 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
                 InitPacketWriter((PacketWriter*)&packet);
                 s32 queued = g_meshQueueCount;
                 AllocateTempPacketBuffer((PacketWriter*)&packet, self->nweights * 128 + 0x400);
-                BuildMorphTargetPacket((MeshBuildState*)self, packetIndex++, morph, nvecs, vecs, nextra, extra, ents, verts, weights, (PacketWriter*)&packet);
+                BuildOutlinePacket((MeshBuildState*)self, packetIndex++, outline, nvecs, vecs, nextra, extra, ents, verts, weights, (PacketWriter*)&packet);
                 u8* start;
-                DetachPacketBufferCopy((PacketWriter*)&packet, &morph->qwc, &start, (void**)&morph->addr, 0x13);
-                RemapMeshQueueValues(queued, morph->qwc * 16, start, morph->addr);
+                DetachPacketBufferCopy((PacketWriter*)&packet, &outline->qwc, &start, (void**)&outline->addr, 0x13);
+                RemapMeshQueueValues(queued, outline->qwc * 16, start, outline->addr);
                 // The unpack pointer moves with the packet.
-                morph->unpack = (u16*)((u8*)morph->unpack + (s32)(morph->addr - start));
+                outline->unpack = (u16*)((u8*)outline->unpack + (s32)(outline->addr - start));
                 PopBackMemoryMark();
             }
         }
@@ -544,16 +547,17 @@ void WriteStripMeshMscal(s32 mode, void* writer)
     }
 }
 
-// Writes the VIF MSCAL that starts a morph-target microprogram for a drawn part: mode 0 and mode 1
-// start different programs; any other mode writes nothing.
-void WriteMorphTargetMscal(s32 mode, void* writer)
+// Writes the VIF MSCAL that starts an outline's prologue for a drawn part: mode 0 combines the
+// part's transform with the camera, mode 1 takes both from the other VU1 buffer; any other mode
+// writes nothing.
+void WriteOutlineMscal(s32 mode, void* writer)
 {
     switch (mode) {
     case 0:
-        WriteVifMscal((PacketWriter*)writer, g_morphTargetMode0Program);
+        WriteVifMscal((PacketWriter*)writer, g_outlineMode0Program);
         break;
     case 1:
-        WriteVifMscal((PacketWriter*)writer, g_morphTargetMode1Program);
+        WriteVifMscal((PacketWriter*)writer, g_outlineMode1Program);
         break;
     }
 }
@@ -564,9 +568,16 @@ static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
     return (u64)r | ((u64)g << 8) | ((u64)b << 16) | ((u64)a << 24) | (1ULL << 32);
 }
 
-// Builds the packet of a morph target: a header and a GIF tag, then the target's vectors for the
-// vertices it moves (through the weight entries), so the microprogram can blend them.
-void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
+// Builds the packet of one of a part's outlines, the ink lines drawn along the model's silhouette
+// (alternate.vsm, g_outlineEdgeProgram): at TOP+0x18 a state packet, its GIF tag and ALPHA_1's
+// normal blending (its RGBAQ quadword at 0x1A is not copied: DrawModelPart and
+// BuildAttachmentDmaChain upload the outline color there), then at 0x1B and 0x23 two copies of a
+// pair of GIF tags, each tag a line of two vertices: first an antialiased, blended line tested
+// against depth (GREATER), then the same line writing depth only. After them the outline's
+// vertices (from 0x2B), its bones' weights, the deltas of each morph weight
+// (g_outlineMorphProgram) and the edge records, four vertex indices each (V4-8: the edge b-c and
+// the far corners a and d of its two faces); then the prologue, the edge program and the end.
+void BuildOutlinePacket(MeshBuildState* self, s32 mode, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt)
 {
     PacketWriter gif;
@@ -579,19 +590,22 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32
     FillMemory(hdr->unpack, 0, 0x10);
     InitGifPacket(&gif);
     AllocateTempPacketBuffer(&gif, 8);
-    BeginGifTag(&gif, 0, 1, 0xE);
-    AddGifRegisterWrite(&gif, 0x42, 0x44);
-    AddGifRegisterWrite(&gif, 1, PackRgbaq(g_defaultModelColor.a, g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b));
+    // The state packet: normal blending, then the color, whose quadword the copy leaves out.
+    BeginGifTag(&gif, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&gif, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(&gif, GS_RGBAQ, PackRgbaq(g_defaultOutlineColor.a, g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b));
     CloseGifTag(&gif, 1);
     CopyWordsToWriter(pkt, 0xC, 2, (u32*)gif.begin, 0x18);
     RewindPacketBuffer(&gif);
-    BeginGifTag(&gif, 0xC1, 3, 0x44E);
-    AddGifRegisterWrite(&gif, 0x47, 0x70000);
+    // An edge's two lines: antialiased and blended, then depth only; the edge program fills in
+    // their vertices.
+    BeginGifTag(&gif, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&gif, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
     AddGifXyzfEntry(&gif, 0, 0, 0, 0);
     AddGifXyzfEntry(&gif, 0, 0, 0, 0);
     CloseGifTag(&gif, 0);
-    BeginGifTag(&gif, 1, 3, 0x44E);
-    AddGifRegisterWrite(&gif, 0x47, 0x72001);
+    BeginGifTag(&gif, GS_PRIM_LINE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(&gif, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
     AddGifXyzfEntry(&gif, 0, 0, 0, 0);
     AddGifXyzfEntry(&gif, 0, 0, 0, 0);
     CloseGifTag(&gif, 1);
@@ -613,8 +627,8 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32
         QuadClear::Clear(buf);
         off += vertexCount;
         WriteVifStrow(pkt, buf);
-        WriteVifStmask(pkt, g_morphStmasks[hdr->nbones]);
-        CopyWordsToWriter(pkt, g_morphUnpackAddresses[hdr->nbones], vertexCount, (u32*)data, hdr->unpack[5]);
+        WriteVifStmask(pkt, g_outlineStmasks[hdr->nbones]);
+        CopyWordsToWriter(pkt, g_outlineWeightFormats[hdr->nbones], vertexCount, (u32*)data, hdr->unpack[5]);
         WriteVifStmask(pkt, 0);
     }
     s32 end = off + extra;
@@ -634,16 +648,16 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32
                 out[k].y = target->y - vecs[k].y;
                 out[k].z = target->z - vecs[k].z;
             }
-            WriteVifMscal(pkt, g_morphTargetBlendProgram);
+            WriteVifMscal(pkt, g_outlineMorphProgram);
             WriteVifFlushE(pkt);
         }
     }
     hdr->unpack[2] = off;
     hdr->unpack[3] = end;
     CopyWordsToWriter(pkt, 0xE, extra, (u32*)extraData, hdr->unpack[2]);
-    WriteMorphTargetMscal(mode, pkt);
-    WriteVifMscal(pkt, g_morphTargetTailProgram);
-    WriteVifMscal(pkt, g_morphTargetEndProgram);
+    WriteOutlineMscal(mode, pkt);
+    WriteVifMscal(pkt, g_outlineEdgeProgram);
+    WriteVifMscal(pkt, g_outlineEndProgram);
 }
 
 // Builds the VIF packets of an unlit strip mesh (the lit one is BuildLitStripMeshPacket): the
@@ -781,7 +795,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         FillMemory(buf, 0, 0x10);
         WriteVifStrow(pkt, buf);
         WriteVifStmask(pkt, g_stripStmasks[hdr->nbones]);
-        ReserveVifUnpack(pkt, g_stripUnpackAddresses[hdr->nbones], vertexCount, hdr->unpack->off[3], 0, (u8**)&wOut);
+        ReserveVifUnpack(pkt, g_stripWeightFormats[hdr->nbones], vertexCount, hdr->unpack->off[3], 0, (u8**)&wOut);
         WriteVifStmask(pkt, 0);
         for (i = 0; i < vertexCount; i++) {
             ref = &recs[i];
@@ -953,7 +967,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
         FillMemory(buf, 0, 0x10);
         WriteVifStrow((PacketWriter*)&pkt[0], buf);
         WriteVifStmask((PacketWriter*)&pkt[0], g_litStripStmasks[hdr->nbones]);
-        ReserveVifUnpack((PacketWriter*)&pkt[0], g_litStripUnpackAddresses[hdr->nbones], vertexCount, hdr->unpack->off[3], 0, (u8**)&wOut);
+        ReserveVifUnpack((PacketWriter*)&pkt[0], g_litStripWeightFormats[hdr->nbones], vertexCount, hdr->unpack->off[3], 0, (u8**)&wOut);
         WriteVifStmask((PacketWriter*)&pkt[0], 0);
         for (i = 0; i < vertexCount; i++) {
             ref = &recs[i];
@@ -1126,8 +1140,8 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
 // the other buffer's base is that minus the current one (g_vu1BufferBase).
 #define VU1_BUFFER_FIRST_BASE 0x28
 #define VU1_BUFFER_BASE_SUM 0x23C
-// Where the morph targets' color goes in a buffer.
-#define PART_MORPH_COLOR_ADDRESS 0x1A
+// Where the outline color goes in a buffer: the RGBAQ word of the outline's state packet (TOP+0x18).
+#define PART_OUTLINE_COLOR_ADDRESS 0x1A
 #define VIF_CYCLE_EVERY_FOURTH 4     // STCYCL's write length 4: an unpack fills one quadword of four
 #define PACKET_MEMORY_TAG 0x1A       // AllocateQuadwordBuffer's kind for these packets [inference]
 // Builds the two cached lighting packets of a lit strip (kind 0) of a part that is not skinned,
@@ -1427,7 +1441,7 @@ struct AttachmentDmaResult { u8 pad0[4]; DmaPacketRow* packets; u8 pad8[0x18 - 8
 // Builds (when the object starts) the prebuilt DMA chains DrawModelPart calls for a part drawn
 // unlit or with cached lights: only for a part with no skinning, no morph weights and no bones.
 // For each of the two VU1 buffers the part's first batch can start in, a chain sends each strip's
-// packets (called when the part is linked) and each morph target with the default color, every
+// packets (called when the part is linked) and each outline with the default color, every
 // batch after the first in the other buffer; a part of one batch uses the first chain for both.
 void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx)
 {
@@ -1448,8 +1462,8 @@ void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, voi
     for (i = 0; i < part->nstrips; i++) {
         if (part->strips[i].nbones) return;
     }
-    for (k = 0; k < part->nmorphs; k++) {
-        if (part->morphs[k].nbones) return;
+    for (k = 0; k < part->noutlines; k++) {
+        if (part->outlines[k].nbones) return;
     }
     for (pass = 0; pass < 2; pass++) {
         // The base before the first batch: the first batch flips it to 0x28 in pass 0 and to the
@@ -1489,16 +1503,16 @@ void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, voi
                 break;
             }
         }
-        for (k = 0; k < part->nmorphs; k++) {
-            ModelMorph* morph = &part->morphs[k];
+        for (k = 0; k < part->noutlines; k++) {
+            ModelOutline* outline = &part->outlines[k];
             bufferBase = VU1_BUFFER_BASE_SUM - bufferBase;
             BeginDmaTag(&writer);
             if (batchCount++ > 0) WriteVifBaseOffset(&writer, bufferBase, 0);
             colorWrite.address = 1;
-            colorWrite.data = PackRgbaq(g_defaultModelColor.a, g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
-            CopyWordsToWriter(&writer, 0xC, 1, (u32*)&colorWrite, PART_MORPH_COLOR_ADDRESS);
+            colorWrite.data = PackRgbaq(g_defaultOutlineColor.a, g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
+            CopyWordsToWriter(&writer, 0xC, 1, (u32*)&colorWrite, PART_OUTLINE_COLOR_ADDRESS);
             CloseDmaTag(&writer);
-            AddDmaRefTag(&writer, morph->qwc, morph->addr);
+            AddDmaRefTag(&writer, outline->qwc, outline->addr);
         }
         AddDmaReturnTag(&writer);
         DetachPacketBufferCopy(&writer, &record->qwc[pass], 0, (void**)&record->addr[pass], 0x19);
@@ -1522,7 +1536,7 @@ void FlipVifBaseOffset(void)
 
 // The part drawer DrawPlacedObjectParts runs for each 0x70-byte part of a placed object (ModelPart): it
 // writes the part's header block, its bone matrices and weights and the DMA references of its
-// strips and morph targets.
+// strips and outlines.
 struct ModelBone { u8 pad0[0x50]; Mat4 m; };
 struct PartSkin {
     u8 pad0[4];
@@ -1560,7 +1574,7 @@ struct PartDrawRequest {
     u8 pad0[0x10];
     Mat4A m;                // 0x10
     f32 outerFade;          // 0x50: the request's outer fade (ScaledTransform::outerFade), the header's alphaScale
-    f32 alpha;              // 0x54: its inner fade (times the outer one), the morph targets' alpha
+    f32 alpha;              // 0x54: its inner fade (times the outer one), the outlines' alpha
     u8 pad58[8];
     Quad16 center;          // 0x60
     PartOwner* owner;       // 0x70
@@ -1670,7 +1684,7 @@ static inline u8 LimitModelAlpha(u8 a)
     return 0x80;
 }
 // Draw callback of one model part (queued by QueuePlacedObjectModelParts): builds the DMA/VIF
-// packets that draw the part's strips and morph targets. Parts, in order:
+// packets that draw the part's strips and outlines. Parts, in order:
 //  1. Header batch: the part's matrix and its inverse, fog and the sphere center.
 //  2. Lighting mode header.mode, from the part's flags and its light cache: -1 unlit; 4 the part
 //     has its own light, or is skinned (lights collected for the sphere); 2 no cache, collect
@@ -1688,16 +1702,17 @@ static inline u8 LimitModelAlpha(u8 a)
 //     sends the strip's packets and, for kind 0, the lights per mode (refs to each light's data
 //     and microprogram starts with the lit-batch programs); kinds 1, 6-10 send the data only;
 //     kinds 4 and 5 are sent and then skip the range records.
-//  6. Morph targets (skipped when the skin hides the part or the alpha is <= 0): each opens a
-//     packet with its bones and skin, the color (the skin's, or the default color
-//     g_defaultModelColor) scaled by the request's alpha, and refs the target's packet.
+//  6. Outlines (skipped when the skin hides them or the alpha is <= 0): each opens a packet with
+//     its bones and skin, the outline color (the skin's, or the default color
+//     g_defaultOutlineColor) with its alpha scaled by the request's alpha, and refs the outline's
+//     packet.
 // Packet data is either called (shared in front memory when part->link) or sent by reference.
 void DrawModelPart(PartDrawRequest* self)
 {
     PartHeaderBatch header;
     void* lights[128];
     void* rangeRecords[16];
-    ModelVifQuadword quad; // the strip's center in view space, then the morph targets' color
+    ModelVifQuadword quad; // the strip's center in view space, then the outlines' color
     s32 staticLightCount;
     s32 lightCount;
     s32 rangeRecordCount;
@@ -1708,7 +1723,7 @@ void DrawModelPart(PartDrawRequest* self)
     s32 useCache;
     s32 batchCount;
     s32 i;
-    s32 morphIndex;
+    s32 outlineIndex;
     u32* tag;
     ModelStrip* strip;
     MeshRangeCache* stripCache;
@@ -1801,7 +1816,7 @@ void DrawModelPart(PartDrawRequest* self)
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
             VifPacketWriter::Call(&g_vifPacketWriter, cache->refs[inSecondBuffer]);
             // Each batch flipped the buffer: an even count ends back where it started.
-            if ((part->nstrips + part->nmorphs) & 1) {
+            if ((part->nstrips + part->noutlines) & 1) {
                 return;
             }
             g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
@@ -1984,23 +1999,23 @@ slow:
         }
     }
 
-    // 6. The morph targets, unless hidden: each with its bones, skin words and its color scaled by
-    // the alpha.
+    // 6. The outlines, unless hidden: each with its bones, skin words and its color scaled by the
+    // alpha.
     if (skin != 0 && (skin->flags & 1)) {
         return;
     }
     if (self->alpha <= 0.0f) {
         return;
     }
-    for (morphIndex = 0; morphIndex < part->nmorphs; morphIndex++) {
-        ModelMorph* morph = &part->morphs[morphIndex];
+    for (outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
+        ModelOutline* outline = &part->outlines[outlineIndex];
         s32 skinWordCount;
         if (skin != 0 && (skin->flags & 2)) {
             u8 alpha = LimitModelAlpha((s32)(skin->a * self->alpha));
             quad.hi = 1;
             quad.lo = PackRgbaq(alpha, skin->r, skin->g, skin->b);
         } else {
-            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
+            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->alpha)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
             quad.hi = 1;
         }
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
@@ -2011,21 +2026,21 @@ slow:
         if (batchCount == 1) {
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }
-        if (morph->nbones > 0) {
-            u32 addr = morph->unpack[4];
+        if (outline->nbones > 0) {
+            u32 addr = outline->unpack[4];
             s32 k;
-            for (k = 0; k < morph->nbones; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[morph->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
+            for (k = 0; k < outline->nbones; k++) {
+                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[outline->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
                 addr += 4;
             }
         }
         skinWordCount = skin->count;
         if (skinWordCount > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, morph->unpack[5]);
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, outline->unpack[5]);
         }
-        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &quad, 1, PART_MORPH_COLOR_ADDRESS);
+        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &quad, 1, PART_OUTLINE_COLOR_ADDRESS);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
-        VifPacketWriter::Refs(&g_vifPacketWriter, morph->qwc, morph->addr);
+        VifPacketWriter::Refs(&g_vifPacketWriter, outline->qwc, outline->addr);
     }
 }

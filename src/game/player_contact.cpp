@@ -114,12 +114,12 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
             f32 waveWeight = ClampFloat(waveCurve, g_unitRange.lo, g_unitRange.hi);
             f32 pulseWeight = fadeWeight * waveWeight;
             f32 baseWeight = 1.0f - pulseWeight;
-            tint.r = (u8)(baseWeight * g_defaultModelColor.r + pulseWeight * pulseColor[0]);
-            tint.g = (u8)(baseWeight * g_defaultModelColor.g + pulseWeight * pulseColor[1]);
-            tint.b = (u8)(baseWeight * g_defaultModelColor.b + pulseWeight * pulseColor[2]);
-            tint.a = g_defaultModelColor.a;
+            tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
+            tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
+            tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
+            tint.a = g_defaultOutlineColor.a;
         } else {
-            tint = g_defaultModelColor.color;
+            tint = g_defaultOutlineColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&tint);
     }

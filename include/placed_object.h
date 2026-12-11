@@ -160,7 +160,7 @@ struct PlacedObject : BaseObject {
                             // also a member within fadeDistanceFar + boundRadius (unscaled) and in the
                             // camera's areas keeps its group running (UpdateGroupsNearCamera). FLT_MAX at
                             // set-up, 1e10 when the data leaves it unset
-    f32 fadeDistanceNear;   // 0x84: the same for its innerFade (its parts' morph targets), which is 0
+    f32 fadeDistanceNear;   // 0x84: the same for its innerFade (its parts' outlines), which is 0
                             // beyond it; FLT_MAX at set-up, 2000 (at most fadeDistanceFar) when unset
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
     FaceTreeNode* faceTree; // 0x8C: the face tree a point is tested against for being inside the object

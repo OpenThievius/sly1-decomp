@@ -613,12 +613,12 @@ void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
         pulse = g_jetpackHurtTintPulseCurve[0] + wave * (g_jetpackHurtTintPulseCurve[1] + wave * g_jetpackHurtTintPulseCurve[2]);
         pulse = ClampBetween(pulse, g_unitRange.lo, g_unitRange.hi);
         mix = fadeClamped * pulse;
-        tint.r = (s32)((1.0f - mix) * g_defaultModelColor.r + mix * hurtColor[0]);
-        tint.g = (s32)((1.0f - mix) * g_defaultModelColor.g + mix * hurtColor[1]);
-        tint.b = (s32)((1.0f - mix) * g_defaultModelColor.b + mix * hurtColor[2]);
-        tint.a = g_defaultModelColor.a;
+        tint.r = (s32)((1.0f - mix) * g_defaultOutlineColor.r + mix * hurtColor[0]);
+        tint.g = (s32)((1.0f - mix) * g_defaultOutlineColor.g + mix * hurtColor[1]);
+        tint.b = (s32)((1.0f - mix) * g_defaultOutlineColor.b + mix * hurtColor[2]);
+        tint.a = g_defaultOutlineColor.a;
     } else {
-        tint = g_defaultModelColor.color;
+        tint = g_defaultOutlineColor.color;
     }
     SetObjectTreeRecordValue(self, *(u32*)&tint);
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);

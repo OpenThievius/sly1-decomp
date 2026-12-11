@@ -2,7 +2,7 @@
 // The records the placed objects' model builders and attachments read (placed_object_model.cpp,
 // and the declarations of game_progress.cpp, whose range holds the same prototypes): the mesh
 // build state, a strip's extra pointers, the attachment block and a part's packets. The parts,
-// their strips, morph targets and link records are model_part.h's.
+// their strips, outlines and link records are model_part.h's.
 #ifndef MODEL_BUILD_H
 #define MODEL_BUILD_H
 

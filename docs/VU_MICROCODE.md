@@ -103,7 +103,7 @@ batch, relative to TOP:
 |---|---|---|
 | 0x00..0x0A | FlushVertexBatch (the batch's own first 0xB0 bytes) or DrawModelPart (the part's header) | the transform (0x00..0x03), its rigid inverse (0x04..0x07), the fog terms (0x08, ComputeCameraFogTerms: x is 2^23 plus the fog's constant term, a float whose low mantissa bits carry the integer; y the term multiplied by min(1, z / depth); z the fog's near distance; w x + 0x9000, the base of a vertex the clipper redraws), the alpha scale each vertex's alpha is multiplied by, lighting mode, light count and strongest light (0x09; lighting mode -1 unlit, 1..3, or 4 with lights), the world value (0x0A.w) |
 | 0x0B..0x0D | the packet builders (V4-16) | the unpack header: the first array's address (0x0B.x), the second's or the first frame's (0x0B.y), the bone matrices' and weights' addresses (0x0B.z, w), up to four frame (GIF data) addresses (0x0C), the array stride (0x0D.x: 3 unlit, 4 lit); the programs keep flags in 0x0D.y..w |
-| 0x0E..0x11 | the prologue programs | the transform combined with the camera (written by g_flushBatchProgram / g_morphTargetMode0Program) |
+| 0x0E..0x11 | the prologue programs | the transform combined with the camera (written by g_flushBatchProgram / g_outlineMode0Program) |
 | 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RefreshConeVolumeShape), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
 | 0x24.. | the packet builders | the vertex arrays, interleaved with STCYCL: three quadwords a vertex unlit (UV, color, position; position w is the integer base plus 32768 for a strip restart, else 28672), four lit (normal or UV, color, second color, position); then the bones, weights, deltas and extra streams; then the frames: each a vertex GIF tag (NLOOP = the vertex count, EOP) and a state packet (a GIF tag of A+D writes and its data) |
 
@@ -154,18 +154,21 @@ where it rests on the arithmetic alone. The address names are retail's entry add
 
 ### The alternate program (`g_alternateMicroprogram`)
 
-Sent by PrepareAlternateBlockGroup (marker rows 5, 9, 14, 15).
+Sent by PrepareAlternateBlockGroup (marker rows 5, 9, 14, 15). Besides the particles, it holds the
+programs of the models' outlines: the ink lines along a part's silhouette, drawn after its strips
+(BuildOutlinePacket, DrawModelPart). They are unrelated to the finishing programs' outline mode
+(group_finish.vsm, B_CollectOutline and B_FillOutline), the clipped polygon fan of kind-4 strips.
 
 | Name | Address name | Started by | What it does |
 |---|---|---|---|
 | g_listedParticleProgram0 | D_00000000 | WriteListedObjectParticlePacket (plain particles) | turns each point (ten-quadword slot) into a camera-facing sprite with its color and size from the curves, and kicks one packet |
 | g_listedParticleProgram1 | D_00000398 | the same, stretched | the same, each sprite drawn along its velocity (cross products, ERLENG) |
 | g_listedParticleProgram2 | D_00000880 | the same, spinning | the same, each sprite turned by its spin (ESIN, ESQRT) |
-| g_morphTargetMode0Program | D_00000FA0 | WriteMorphTargetMscal (mode 0) | the same prologue as g_flushBatchProgram |
-| g_morphTargetMode1Program | D_00000FD8 | WriteMorphTargetMscal (mode 1) | the same as g_stripMeshMode1Program |
-| g_morphTargetBlendProgram | D_00001298 | BuildMorphTargetPacket, once per weight | adds a morph weight's deltas to the target's vectors |
-| g_morphTargetTailProgram | D_00001368 | BuildMorphTargetPacket | transforms the target's vectors and kicks its GIF packets (tags at TOP+0x18..0x28) [inference: lines or outlines, from its GIF tags] |
-| g_morphTargetEndProgram | D_00000ED8 | BuildMorphTargetPacket | ends at once (the last MSCAL of the packet) |
+| g_outlineMode0Program | D_00000FA0 | WriteOutlineMscal (mode 0) | the same prologue as g_flushBatchProgram |
+| g_outlineMode1Program | D_00000FD8 | WriteOutlineMscal (mode 1) | the same as g_stripMeshMode1Program |
+| g_outlineMorphProgram | D_00001298 | BuildOutlinePacket, once per morph weight | adds the weight's deltas, times the weight, to the outline's vertices |
+| g_outlineEdgeProgram | D_00001368 | BuildOutlinePacket | skins and projects the outline's vertices, kicks the state packet (TOP+0x18), then for each edge record (a, b, c, d) whose far corners a and d lie on the same side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways: a silhouette edge) writes the edge b-c, pushed out a little, into a pair of GS lines (an antialiased blended line, then a depth-only one; tags at TOP+0x1B and 0x23, alternating) and kicks them |
+| g_outlineEndProgram | D_00000ED8 | BuildOutlinePacket | ends at once (the last MSCAL of the packet) |
 
 ### The versions
 

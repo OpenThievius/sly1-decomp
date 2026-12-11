@@ -389,12 +389,12 @@ void ApplyModeWalkerTint(ModeWalker* self, void* camera, void* transform)
         f32 waveWeight = ClampHelper::Of(waveCurve, g_unitRange.lo, g_unitRange.hi);
         f32 tintWeight = fadeWeight * waveWeight;
         f32 baseWeight = 1.0f - tintWeight;
-        color.r = (u8)(baseWeight * g_defaultModelColor.r + tintWeight * tint[0]);
-        color.g = (u8)(baseWeight * g_defaultModelColor.g + tintWeight * tint[1]);
-        color.b = (u8)(baseWeight * g_defaultModelColor.b + tintWeight * tint[2]);
-        color.a = g_defaultModelColor.a;
+        color.r = (u8)(baseWeight * g_defaultOutlineColor.r + tintWeight * tint[0]);
+        color.g = (u8)(baseWeight * g_defaultOutlineColor.g + tintWeight * tint[1]);
+        color.b = (u8)(baseWeight * g_defaultOutlineColor.b + tintWeight * tint[2]);
+        color.a = g_defaultOutlineColor.a;
     } else {
-        color = g_defaultModelColor.color;
+        color = g_defaultOutlineColor.color;
     }
     SetObjectTreeRecordValue(self, *(u32*)&color);
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);

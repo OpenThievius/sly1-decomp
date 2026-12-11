@@ -9,8 +9,9 @@
 ;   - the listed particles (WriteListedObjectParticlePacket): one program per kind of sprite,
 ;     each turning every point of the record into a four-vertex strip in the record's own GIF
 ;     packet and kicking it once;
-;   - the morph targets (BuildMorphTargetPacket): a prologue that sets up the transform, a blend
-;     per weight, and a tail that projects the target's vectors and kicks outlines along them.
+;   - the outlines (BuildOutlinePacket), the ink lines along a model part's silhouette: a
+;     prologue that sets up the transform, a blend per morph weight, and an edge program that
+;     skins and projects the outline's vertices and kicks a line along each silhouette edge.
 ;
 ; Shared conventions: vf0 = (0, 0, 0, 1) and vf1 = (1, 1, 1, 1) (left by the VU1 startup program;
 ; nothing here writes vf1). Data memory 0 and 1 hold the projection's scale and offset, 4..7 the
@@ -525,10 +526,10 @@ Alt_p2Hidden:
         nop                             | nop
 
 ; =============================================================================================
-; Morph targets
+; Outlines
 ; =============================================================================================
 ;
-; BuildMorphTargetPacket's layout, from TOP:
+; BuildOutlinePacket's layout, from TOP:
 ;   +0..+3      the part's transform (rows), +0..+10 the part's header (batch_header)
 ;   +14..+17    the transform combined with the camera (written by the prologue)
 ;   +22         V4-16: x the first vector, y the end of the vectors, z the first index
@@ -542,10 +543,10 @@ Alt_p2Hidden:
 ;   indices     four bytes per quadword: a run of four vectors a, b, c, d
 
 ; ---------------------------------------------------------------------------------------------
-; g_morphTargetMode0Program: TOP+14..17 = the part's transform times the camera: row k is
+; g_outlineMode0Program: TOP+14..17 = the part's transform times the camera: row k is
 ; camera[0] * T[k].x + camera[1] * T[k].y + camera[2] * T[k].z + camera[3] * T[k].w.
 ; ---------------------------------------------------------------------------------------------
-g_morphTargetMode0Program:
+g_outlineMode0Program:
         nop                             | xtop vi4
         nop                             | lq.xyzw vf2, 4(vi0)
         nop                             | lq.xyzw vf3, 5(vi0)
@@ -576,16 +577,16 @@ g_morphTargetMode0Program:
         nop[e]
         nop
 
-; g_morphTargetEndProgram: the packet's last MSCAL; nothing left to do.
-g_morphTargetEndProgram:
+; g_outlineEndProgram: the packet's last MSCAL; nothing left to do.
+g_outlineEndProgram:
         nop[e]
         nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_morphTargetMode1Program: takes the header and the combined transform from the other buffer
+; g_outlineMode1Program: takes the header and the combined transform from the other buffer
 ; (base 0x23C - TOP): its +0..+10 and +14..+21 to the same places here.
 ; ---------------------------------------------------------------------------------------------
-g_morphTargetMode1Program:
+g_outlineMode1Program:
         nop                             | xtop vi4
         nop                             | iaddiu vi5, vi0, 0x23C
         nop                             | isub vi5, vi5, vi4
@@ -631,11 +632,11 @@ g_morphTargetMode1Program:
         nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_morphTargetBlendProgram, once per weight: vector += delta * weight (per field, xyz), for
+; g_outlineMorphProgram, once per weight: vector += delta * weight (per field, xyz), for
 ; every vector; the weight is the quadword at TOP+23.y + TOP+29.x, the deltas follow TOP+23.z.
 ; Four vectors per pass while four remain, then one at a time.
 ; ---------------------------------------------------------------------------------------------
-g_morphTargetBlendProgram:
+g_outlineMorphProgram:
         nop                             | xtop vi4
         nop                             | ilw.x vi10, 29(vi4)        ; this weight's index
         nop                             | ilw.y vi11, 23(vi4)        ; the weights
@@ -689,7 +690,7 @@ Alt_blendDone:
         nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_morphTargetTailProgram, after the blends:
+; g_outlineEdgeProgram, after the blends:
 ;  1. with bone matrices (TOP+23.x not 0): each vector becomes the sum of its four bones'
 ;     transforms of it (four matrices of four rows from TOP+23.x, translation times 1),
 ;     weighted by its weights quadword (from TOP+23.y, one per vector). The bones stay in
@@ -697,13 +698,14 @@ Alt_blendDone:
 ;  2. each vector through TOP+14..17 (translation times 1), divided by its w: xyz replaced,
 ;     w left as zero, zero, then the w of the quadword before the first vector, repeating;
 ;  3. the state packet at +24 is kicked, then for each index quadword (a, b, c, d): when all
-;     four vectors are inside the unit clip volume (against w = 1) and the faces (a, b, c) and
-;     (b, c, d) turn opposite ways in z (the edge b-c is on the outline), the edge is pushed out
-;     a little across (0.00024 of its 2D normal, outwards by the first face's z) and along,
-;     scaled by 1 / its 2D length, mapped to the screen and written twice into a GIF buffer,
-;     which is kicked; the buffers at +27 and +35 alternate.
+;     four vectors are inside the unit clip volume (against w = 1) and a and d lie on the same
+;     side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways in z: the edge
+;     b-c is on the silhouette), the edge is pushed out a little across (0.00024 of its 2D
+;     normal, outwards by the first face's z) and along, scaled by 1 / its 2D length, mapped to
+;     the screen and written twice into a GIF buffer, which is kicked; the buffers at +27 and
+;     +35 alternate.
 ; ---------------------------------------------------------------------------------------------
-g_morphTargetTailProgram:
+g_outlineEdgeProgram:
         nop                             | xtop vi4
         nop                             | ilw.x vi8, 23(vi4)         ; the bones (0: none)
         nop                             | ilw.x vi5, 22(vi4)

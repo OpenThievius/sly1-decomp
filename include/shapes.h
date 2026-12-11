@@ -62,7 +62,7 @@ struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A color, one byte per channel (g_defaultModelColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
+// A color, one byte per channel (g_defaultOutlineColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
 struct Rgba4 {
     u8 r;                   // 0x00
     u8 g;                   // 0x01
@@ -84,9 +84,9 @@ struct ColorWord {
     ColorWord(u32 v) { rgba = v; }
 };
 
-// The color a model is drawn with when it has none of its own, and the one the tints blend from:
-// 0x80101010 (placed_object_model.cpp defines it, set by its static initializer).
-extern ColorWord g_defaultModelColor;
+// The outlines' color when their skin gives none of its own (DrawModelPart), and the one the hurt
+// and charm tints blend from: 0x80101010 (defined and built at startup in placed_object_model.cpp).
+extern ColorWord g_defaultOutlineColor;
 
 // Three floats: a point or a direction without the fourth word (24 views).
 struct Vec3 {

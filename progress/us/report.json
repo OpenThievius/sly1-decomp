@@ -19545,7 +19545,7 @@
      "address": "4352",
      "metadata": {
       "virtual_address": "1456528",
-      "demangled_name": "WriteMorphTargetMscal"
+      "demangled_name": "WriteOutlineMscal"
      }
     },
     {
@@ -19555,7 +19555,7 @@
      "address": "4440",
      "metadata": {
       "virtual_address": "1456616",
-      "demangled_name": "BuildMorphTargetPacket"
+      "demangled_name": "BuildOutlinePacket"
      }
     },
     {
@@ -19695,7 +19695,7 @@
      "address": "21648",
      "metadata": {
       "virtual_address": "1473824",
-      "demangled_name": "ConstructDefaultRgbaColor"
+      "demangled_name": "ConstructDefaultOutlineColor"
      }
     },
     {
@@ -19705,7 +19705,7 @@
      "address": "21688",
      "metadata": {
       "virtual_address": "1473864",
-      "demangled_name": "ConstructDefaultRgbaColorAtStartup"
+      "demangled_name": "ConstructDefaultOutlineColorAtStartup"
      }
     }
    ],

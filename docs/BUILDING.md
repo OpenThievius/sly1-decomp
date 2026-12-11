@@ -141,7 +141,7 @@ sources are cited, never Sony's manuals, which are confidential.
 | iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
 | system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
 | entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (no C can run before it): the C clears `.bss` and the stack, creates the main thread and the heap with kernel calls, then runs the game |
-| src/vu/: vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, morph targets) | VU microcode of our own structure, assembled by tools/vu.py; no run of five or more instruction pairs equals retail's. The VU0 particle step keeps retail's arithmetic and timing: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
+| src/vu/: vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, the models' outlines) | VU microcode of our own structure, assembled by tools/vu.py; no run of five or more instruction pairs equals retail's. The VU0 particle step keeps retail's arithmetic and timing: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
 
 Each replacement was checked against retail's function, for its results and for its speed.
 

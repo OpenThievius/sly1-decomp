@@ -126,7 +126,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             if (!ComputeCameraDistanceFade(cam, toPart, &request.outerFade, radius, part->outerFadeDistance)) {
                 continue;
             }
-            if (part->nmorphs != 0) {
+            if (part->noutlines != 0) {
                 if (part->innerFadeDistance < part->outerFadeDistance) {
                     if (!ComputeCameraDistanceFade(cam, toPart, &request.alpha, part->radius, part->innerFadeDistance)) {
                         request.alpha = 0.0f;

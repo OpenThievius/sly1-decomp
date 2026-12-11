@@ -90,18 +90,18 @@ Retail's routines shared between the group program's entries:
 | 0x2838, 0x2A28, 0x2A68, 0x2E90, 0x2F28, 0x2F78, 0x3138, 0x3388, 0x3630 | the finishing programs and the range record | the clipper [inference: from the CLIP and clip-flag tests, the divisions and the fans kicked]: 0x2A68 sets its guard-band constants, 0x2F78 and 0x3388 are the clip-and-kick loops (34 and 22 XGKICKs) |
 
 The alternate program, 730 pairs at VU1 0x0000..0x16D0, every pair reached from its entries.
-g_morphTargetMode0Program has its own copy of the matrix routine, at 0x0EE8.
+g_outlineMode0Program has its own copy of the matrix routine, at 0x0EE8.
 
 | Entry | Name | Pairs | GIF packets |
 |---|---|---:|---:|
 | 0x0000 | g_listedParticleProgram0 | 115 | 1 |
 | 0x0398 | g_listedParticleProgram1 | 157 | 1 |
 | 0x0880 | g_listedParticleProgram2 | 203 | 1 |
-| 0x0FA0 | g_morphTargetMode0Program | 30 | |
-| 0x0FD8 | g_morphTargetMode1Program | 43 | |
-| 0x1298 | g_morphTargetBlendProgram | 26 | |
-| 0x1368 | g_morphTargetTailProgram | 154 | 6 |
-| 0x0ED8 | g_morphTargetEndProgram | 2 | |
+| 0x0FA0 | g_outlineMode0Program | 30 | |
+| 0x0FD8 | g_outlineMode1Program | 43 | |
+| 0x1298 | g_outlineMorphProgram | 26 | |
+| 0x1368 | g_outlineEdgeProgram | 154 | 6 |
+| 0x0ED8 | g_outlineEndProgram | 2 | |
 
 ## The simulator
 
@@ -168,7 +168,7 @@ Assumptions not established by the allowed sources, applied alike to retail and 
 packet builders write, from small plausible data (vertices in front of a simple perspective
 camera, the game's own projection constants, one light of each mode, every lighting mode with
 and without lights, particles of each kind with their options, points out of view and spinning
-both ways, a morph target, strips crossing the view's planes and passing behind the camera, a
+both ways, an outline, strips crossing the view's planes and passing behind the camera, a
 range record), and runs retail's programs on it. Every entry runs to its end. Together they
 execute 89 of VU0's 89 reachable pairs, 1,440 of the group program's 1,875 (77%) and 680 of the
 alternate program's 730 (93%); `--coverage` lists the rest.
@@ -213,7 +213,7 @@ absolute and relative to TOP and the pairs involved, for our programs and for re
 
 Retail's own programs show some hazards in real frames: the lit finishing programs write vertex
 data of a packet they kicked about 150 cycles before, the VIF writes the second pass's colors
-into the batch the first finishing program is kicking from, and the morph-target tail program
+into the batch the first finishing program is kicking from, and the outline edge program
 loads from addresses that wrap. A hazard of ours is a failure unless retail's run of the same
 entry shows the same kind; flag-edge and branch hazards are warnings. Every footprint finding is
 a failure.

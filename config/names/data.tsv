@@ -9,13 +9,13 @@ D_000003B0	g_rangeRecordProgram	VU1 micro-memory address BuildRangeRecordPacket 
 D_00000880	g_listedParticleProgram2	VU1 micro-memory address WriteListedObjectParticlePacket gives WriteVifMscal when the object's f618 is 2
 D_00000BF0	g_coneProgramMode0	VU0 microprogram entry RefreshConeVolumeShape sends with WriteVifMscal for mode 0 (after the direction)
 D_00000D30	g_coneProgramMode1	VU0 microprogram entry RefreshConeVolumeShape sends for mode 1 (after the reciprocal fit and position)
-D_00000ED8	g_morphTargetEndProgram	last of the two WriteVifMscal calls that end the morph-target packet builder (after WriteMorphTargetMscal)
+D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlineMscal's prologue and g_outlineEdgeProgram)
 D_00000EF0	g_coneProgramMode23	VU0 microprogram entry RefreshConeVolumeShape sends for modes 2 and 3 (after the ramps and view)
-D_00000FA0	g_morphTargetMode0Program	WriteMorphTargetMscal gives WriteVifMscal this address for mode 0
-D_00000FD8	g_morphTargetMode1Program	WriteMorphTargetMscal gives WriteVifMscal this address for mode 1
+D_00000FA0	g_outlineMode0Program	WriteOutlineMscal gives WriteVifMscal this address for mode 0: the outline's prologue, the part's transform times the camera into TOP+14..17 (alternate.vsm)
+D_00000FD8	g_outlineMode1Program	WriteOutlineMscal gives WriteVifMscal this address for mode 1: the outline's prologue that copies the header and combined transform from the other VU1 buffer (alternate.vsm)
 D_00001210	g_litBatchSecondProgram	second WriteVifMscal address of BuildLitVertexPacket (2142)
-D_00001298	g_morphTargetBlendProgram	WriteVifMscal address given after each target's vertex deltas are unpacked in the morph-target packet builder, before WriteVifFlushE
-D_00001368	g_morphTargetTailProgram	first of the two WriteVifMscal calls that end the morph-target packet builder (after WriteMorphTargetMscal)
+D_00001298	g_outlineMorphProgram	BuildOutlinePacket starts it once per morph weight, after unpacking the weight's index and the outline vertices' deltas (the weighted mesh vertex minus the outline's): adds delta times weight to each outline vertex (alternate.vsm)
+D_00001368	g_outlineEdgeProgram	BuildOutlinePacket starts it after the prologue: skins and projects the outline's vertices, then for each edge record (a, b, c, d) whose far corners a and d lie on the same side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways: a silhouette edge) kicks the edge b-c as two GS lines from the GIF tags at TOP+27 and +35 (alternate.vsm)
 D_000018C0	g_flushBatchProgram	WriteVifMscal address FlushVertexBatch uses (2189)
 D_000018F8	g_stripMeshMode1Program	WriteStripMeshMscal gives WriteVifMscal this address for mode 1 (mode 0 is g_flushBatchProgram)
 D_00001A50	g_unlitBatchProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscal (2042); inferred role from the calling function
@@ -919,13 +919,13 @@ D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here 
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623D8	g_sprintSpeedUpCounter	a counter record whose count (+4) is g_timerRateExponent: SetAlarmState adds one (IncrementCounter) when an alarm starts sounding and takes one off (ReleaseCounterRef) when a sounding alarm is disabled, and the Master Thief Sprint countdown runs at -2 to that power, so each alarm that sounds doubles its speed until its alarm box is broken; ResetGameSession clears both words and RunPendingWorldLoad resets the count; the record's own first word has no reader
 D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
-D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the color register value of its GIF packets (r|g<<8|b<<16|a<<24)
-D_002623E8	g_morphStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildMorphTargetPacket indexes by the header's count and writes before the data copy
-D_00262400	g_morphUnpackAddresses	offsets (-1, 0, 4, 8, 12, 0) BuildMorphTargetPacket indexes by the header's count as the first argument of CopyWordsToWriter
+D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildAttachmentDmaChain upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
+D_002623E8	g_outlineStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
+D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (CopyWordsToWriter's format argument)
 D_00262418	g_stripStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
-D_00262430	g_stripUnpackAddresses	offsets (-1, 0, 4, 8, 12, 0) BuildStripMeshPacket indexes by the header's count as ReserveVifUnpack's first argument
+D_00262430	g_stripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32, 0) BuildStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262448	g_litStripStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
-D_00262460	g_litStripUnpackAddresses	offsets (-1, 0, 4, 8, 12) BuildLitStripMeshPacket indexes by the header's count as ReserveVifUnpack's first argument
+D_00262460	g_litStripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32) BuildLitStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's packet builders send as a VIF BASE command (0x03000000 | value), swapping it between 0x28 (its initial value) and 0x214 (0x23C minus it); SubmitDeferredRequests resets it to 0x214 each frame
 D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown D_00262484 with in display mode 1
 D_00262484	g_displayFieldCountdown	count of fields: reloaded from g_displayFieldReload by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A part of a placed object's model (drawParts, 0x70 bytes each), what it holds (its strips, its
-// morph targets and its link record) and its state (partStates, 0x28 bytes each).
-// ReadPlacedObjectModel reads them, the strip and morph builders fill their packets, the object's
+// outlines and its link record) and its state (partStates, 0x28 bytes each).
+// ReadPlacedObjectModel reads them, the strip and outline builders fill their packets, the object's
 // draw (placed_object.cpp) and the model part collider's (model_part_collider.cpp) queue each part,
 // and DrawModelPart draws it.
 #ifndef MODEL_PART_H
@@ -64,10 +64,13 @@ struct ModelStrip {
     u8* addr[3];            // 0x44: the packets
 };
 
-// One morph target of a part (0x20 bytes each), drawn in the model's color after the strips.
-struct ModelMorph {
-    u16* unpack;            // 0x00: the VU addresses its packet unpacks to (BuildMorphTargetPacket): [0] the
-                            //       vectors, [2] the extra words, [4] the bone matrices, [5] the skin words
+// One outline of a part (0x20 bytes each): the ink lines drawn along the silhouette of the part's
+// mesh, after its strips, in the outline color (g_defaultOutlineColor, or the skin's). Its packet
+// (BuildOutlinePacket) holds the outline's vertices and its edges, and the alternate VU1 program
+// draws an edge whose two faces turn opposite ways on screen (g_outlineEdgeProgram).
+struct ModelOutline {
+    u16* unpack;            // 0x00: the VU addresses its packet unpacks to (BuildOutlinePacket): [0] the
+                            //       vertices, [2] the edge records, [4] the bone matrices, [5] the skin words
     s32 nbones;             // 0x04
     s32 bones[4];           // 0x08
     s32 qwc;                // 0x18: the quadwords of its packet
@@ -83,7 +86,7 @@ struct ModelPart {
                             //       and in a point graph, the part is culled beyond it (scaled by
                             //       rangeScale, plus the part's radius) and its outerFade falls to 0
                             //       over the last 400 scaled units (ComputeCameraDistanceFade)
-    f32 innerFadeDistance;  // 0x20: the same for its morph targets and their innerFade, when it has any
+    f32 innerFadeDistance;  // 0x20: the same for its outlines and their innerFade, when it has any
                             //       (2000 by default; at most the outer)
     f32 dist;               // 0x24: the squared depth it is sorted at; FLT_MAX for its distance to the camera
     s32 skinned;            // 0x28: the model's first byte; set by the lit builder for a strip with bones
@@ -100,8 +103,8 @@ struct ModelPart {
     ModelLink* link;        // 0x54: its link record, or 0: a linked part's packets are called, not sent by reference
     s32 nstrips;            // 0x58
     ModelStrip* strips;     // 0x5C
-    s32 nmorphs;            // 0x60
-    ModelMorph* morphs;     // 0x64
+    s32 noutlines;          // 0x60
+    ModelOutline* outlines; // 0x64
     Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
     PortraitArc* portraitArc; // 0x6C: the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
 };
