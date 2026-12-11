@@ -2577,28 +2577,28 @@ extern const ClassDescriptor<74> g_pathSpeedColliderClass = { &g_playerFlaggedCo
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
-extern const ClassDescriptor<84> g_modeWalkerObjectClass = { &g_pathFollowerClass, CLASS_MODE_WALKER_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC10, {
-    (Fn_Table)InitModeWalkerObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<84> g_turretVanClass = { &g_pathFollowerClass, CLASS_TURRET_VAN, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC10, {
+    (Fn_Table)InitTurretVan, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterSwitchedCollider, (Fn_Table)UnregisterSwitchedCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitchedCollider, (Fn_Table)LoadCollider, 0,
-    0, (Fn_Table)HandleModeWalkerNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartModeWalkerObject, (Fn_Table)UpdateModeWalkerObject, (Fn_Table)RecomputeModeWalker, (Fn_Table)ComputeColliderWorldFrame,
+    0, (Fn_Table)HandleTurretVanNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartTurretVan, (Fn_Table)UpdateTurretVan, (Fn_Table)RecomputeTurretVan, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepPathFollower, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyModeWalkerTint, (Fn_Table)DrawPathFollower, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdatePathFollowerAttachmentFrames,
+    (Fn_Table)ApplyTurretVanTint, (Fn_Table)DrawPathFollower, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdatePathFollowerAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, (Fn_Table)UpdatePathFollowerScreenElements, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdatePathFollowerBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollidePathFollowerWithObject, (Fn_Table)AddContactVertexBlendVelocity,
-    (Fn_Table)ComputePathFollowerContactValue, 0, 0, (Fn_Table)ExtractModeWalkerContacts,
+    (Fn_Table)ComputePathFollowerContactValue, 0, 0, (Fn_Table)ExtractTurretVanContacts,
     (Fn_Table)ReleasePathFollowerContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureModeWalkerTarget, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
-    (Fn_Table)HandleModeWalkerActivation, (Fn_Table)ControlModeWalker, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsModeWalkerImmuneToHit,
-    (Fn_Table)ApplyHitToModeWalker, (Fn_Table)HasModeWalkerAcceptedRequest, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishModeWalker, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureTurretVanTarget, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)HandleTurretVanActivation, (Fn_Table)ControlTurretVan, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsTurretVanImmuneToHit,
+    (Fn_Table)ApplyHitToTurretVan, (Fn_Table)HasTurretVanAcceptedHit, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)FinishTurretVanHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ScreenElementMethods g_spinningSpriteElementMethods = { (ElementIntFn)InitScreenElement, (ElementFn)SetupScreenElementText, (ElementFn)UpdateScreenElementSlide, 0, 0, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawSpinningSpriteElement, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ClassDescriptor<28> g_colorFadeClass = { &g_objectClass, CLASS_COLOR_FADE, 0, 0x60, {

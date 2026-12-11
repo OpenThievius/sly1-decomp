@@ -12,7 +12,7 @@ shared helpers.
   in a GPR. No include/mmi.h: none of pmaxw, pminw, por, qfsrv, mfsa, plzcw or a multu read
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
   ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,
-  HandleModeWalkerActivation, func_00125BF0, SetRandomEffectSpin, InitIdLinkedObject,
+  HandleTurretVanActivation, func_00125BF0, SetRandomEffectSpin, InitIdLinkedObject,
   LaunchContactListObject, SetRangeRecordPosition and SetRangeRecordDirection, InitPlayer,
   MatrixToAxisAngle.
 - **include/system.h** holds the system instructions, as static inline functions (C and C++

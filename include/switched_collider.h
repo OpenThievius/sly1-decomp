@@ -127,7 +127,7 @@ struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
         struct {
-            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or a mode walker is in modes 0, 2 and 3
+            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
@@ -1056,7 +1056,7 @@ typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 // of BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched
 // collider. It pushes the target camera in its cameraMode (1 at set-up; in mode 2 the camera is held
 // within its yaw and pitch ranges); the modes 1 and 2 it uses take their Up from the pause menu's
-// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which class 0x1A (ModeWalker, a path-riding turret)
+// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which class 0x1A (TurretVan, the van's roof turret)
 // also reads. Each control step it aims its pool at what the sight's ray hits (AimTurret); Cross or
 // Square walks its state graph to the fire key (FireTurret), whose animation's launch marker
 // launches the pool's chosen shot (HandleTurretNotification). The reticle turns red on the player
@@ -1230,7 +1230,7 @@ struct PathFollower : SwitchedCollider {
     FollowerObjectSlot wheels[4]; // 0x6B0: the four wheels
     PathCurveObject* path;  // 0x830: the path it follows (SetPathFollowerPath)
     f32 pathLength;         // 0x834: the path's length
-    f32 pathTime;           // 0x838: the time it samples the path at (RecomputeModeWalker)
+    f32 pathTime;           // 0x838: the time it samples the path at (RecomputeTurretVan)
     f32 pathDistance;       // 0x83C: the distance along the path
     f32 sideOffset;         // 0x840: the signed distance from the path's center line
     f32 sideTarget;         // 0x844: the side offset it aims at
@@ -1284,25 +1284,34 @@ struct PathFollower : SwitchedCollider {
     u8 padBA4[0xBB0 - 0xBA4];
 };
 
-struct ModeWalker : PathFollower {
+// Class 0x1A (mode_walker.cpp), the Cooper Van with its roof turret in A Hazardous Path
+// [inference: it is a path follower, the class of the race vehicles (laps, nitros, places;
+// 0x19), that Sly rides on a path the level gives while he aims a reticle (its Up following the
+// pause menu's "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly
+// rides the van's turret while Murray drives a fixed route]. The stick alone moves the reticle;
+// the aim spot nearest it on screen sets the depth (at least 1000) at which the reticle's point is
+// projected into the world, and becomes its target (SteerTurretVanReticle). A hit with a Lucky Charm only flashes it red
+// (TURRET_VAN_MODE_HIT, Cross in the clip's window recovering early); without one Sly is thrown
+// off backward (ThrowPlayerFromTurretVan). Formerly named TurretVan.
+struct TurretVan : PathFollower {
     s32 walkerMode;         // 0xBB0: the walker's mode
     f32 walkerModeTime;     // 0xBB4: the clock when the mode was set
     StateGraph* stateGraph; // 0xBB8: the graph of the walker
     StateWalker* stateWalker; // 0xBBC: a handle (CreateStateWalker)
-    PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_modeWalkerScreenPoint (ControlModeWalker); its position is the pose's (CaptureModeWalkerTarget)
-    PlacedObject* sidePart; // 0xBC4: turned to the camera's side (ControlModeWalker)
+    PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_turretVanScreenPoint (ControlTurretVan); its position is the pose's (CaptureTurretVanTarget)
+    PlacedObject* sidePart; // 0xBC4: turned to the camera's side (ControlTurretVan)
     PlacedObject* playerFrameObject; // 0xBC8: the object whose frame the player takes
-    PlacedObject* followPart; // 0xBCC: follows a share (g_modeWalkerAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateModeWalkerObject)
-    OwnerSnapshotAttachment* followAttachment; // 0xBD0: the matrix attachment AddMatrixAttachment adds to followPart; ControlModeWalker sets its offset and turn
+    PlacedObject* followPart; // 0xBCC: follows a share (g_turretVanAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateTurretVan)
+    OwnerSnapshotAttachment* followAttachment; // 0xBD0: the matrix attachment AddMatrixAttachment adds to followPart; ControlTurretVan sets its offset and turn
     u8 padBD4[0xBE0 - 0xBD4];
-    Vec4 followOffset;      // 0xBE0: followPart's position in aimPart's frame at start (StartModeWalkerObject), turned with aimPart (ControlModeWalker)
+    Vec4 followOffset;      // 0xBE0: followPart's position in aimPart's frame at start (StartTurretVan), turned with aimPart (ControlTurretVan)
     s32 pulseActive;        // 0xBF0: set while the marker pulses
     f32 pulseStartTime;     // 0xBF4: the time the pulse began
     f32 pulseFadeStart;     // 0xBF8: the time the pulse's fade began
-    f32 buttonPressTime;    // 0xBFC: the clock when the button was pressed (ControlModeWalker)
+    f32 buttonPressTime;    // 0xBFC: the clock when the button was pressed (ControlTurretVan)
     s32 pressArmed;         // 0xC00: set by message 0x15E, cleared by 0x15F
     BodyContact* contactChainHead; // 0xC04: the head of its contact chain
-    PlacedObject* pathFrameObject; // 0xC08: the object RecomputeModeWalker turns to follow the path's frame
+    PlacedObject* pathFrameObject; // 0xC08: the object RecomputeTurretVan turns to follow the path's frame
     u8 padC0C[0xC10 - 0xC0C];
 };
 
@@ -1455,7 +1464,7 @@ typedef char check_Turret[sizeof(Turret) == 0x660 ? 1 : -1];
 typedef char check_Vault[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
-typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];
+typedef char check_TurretVan[sizeof(TurretVan) == 0xC10 ? 1 : -1];
 typedef char check_Jetpack[sizeof(Jetpack) == 0x710 ? 1 : -1];
 typedef char check_MzRubyDodgeCollider[sizeof(MzRubyDodgeCollider) == 0x690 ? 1 : -1];
 typedef char check_HackingAvatar[sizeof(HackingAvatar) == 0x760 ? 1 : -1];

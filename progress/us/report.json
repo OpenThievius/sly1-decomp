@@ -23079,7 +23079,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1576808",
-      "demangled_name": "InitModeWalkerObject"
+      "demangled_name": "InitTurretVan"
      }
     },
     {
@@ -23089,7 +23089,7 @@
      "address": "232",
      "metadata": {
       "virtual_address": "1576856",
-      "demangled_name": "StartModeWalkerObject"
+      "demangled_name": "StartTurretVan"
      }
     },
     {
@@ -23099,7 +23099,7 @@
      "address": "456",
      "metadata": {
       "virtual_address": "1577080",
-      "demangled_name": "ControlModeWalker"
+      "demangled_name": "ControlTurretVan"
      }
     },
     {
@@ -23109,7 +23109,7 @@
      "address": "1432",
      "metadata": {
       "virtual_address": "1578056",
-      "demangled_name": "UpdateModeWalkerObject"
+      "demangled_name": "UpdateTurretVan"
      }
     },
     {
@@ -23119,7 +23119,7 @@
      "address": "1960",
      "metadata": {
       "virtual_address": "1578584",
-      "demangled_name": "RecomputeModeWalker"
+      "demangled_name": "RecomputeTurretVan"
      }
     },
     {
@@ -23129,7 +23129,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1578880",
-      "demangled_name": "HandleModeWalkerActivation"
+      "demangled_name": "HandleTurretVanActivation"
      }
     },
     {
@@ -23139,7 +23139,7 @@
      "address": "2408",
      "metadata": {
       "virtual_address": "1579032",
-      "demangled_name": "ApplyModeWalkerTint"
+      "demangled_name": "ApplyTurretVanTint"
      }
     },
     {
@@ -23149,7 +23149,7 @@
      "address": "2984",
      "metadata": {
       "virtual_address": "1579608",
-      "demangled_name": "CaptureModeWalkerTarget"
+      "demangled_name": "CaptureTurretVanTarget"
      }
     },
     {
@@ -23159,7 +23159,7 @@
      "address": "3048",
      "metadata": {
       "virtual_address": "1579672",
-      "demangled_name": "IsModeWalkerImmuneToHit"
+      "demangled_name": "IsTurretVanImmuneToHit"
      }
     },
     {
@@ -23169,7 +23169,7 @@
      "address": "3120",
      "metadata": {
       "virtual_address": "1579744",
-      "demangled_name": "HasModeWalkerAcceptedRequest"
+      "demangled_name": "HasTurretVanAcceptedHit"
      }
     },
     {
@@ -23179,7 +23179,7 @@
      "address": "3136",
      "metadata": {
       "virtual_address": "1579760",
-      "demangled_name": "FinishModeWalker"
+      "demangled_name": "FinishTurretVanHit"
      }
     },
     {
@@ -23189,7 +23189,7 @@
      "address": "3184",
      "metadata": {
       "virtual_address": "1579808",
-      "demangled_name": "LaunchPlayerFromModeWalker"
+      "demangled_name": "ThrowPlayerFromTurretVan"
      }
     },
     {
@@ -23199,7 +23199,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1579976",
-      "demangled_name": "ApplyHitToModeWalker"
+      "demangled_name": "ApplyHitToTurretVan"
      }
     },
     {
@@ -23209,7 +23209,7 @@
      "address": "3704",
      "metadata": {
       "virtual_address": "1580328",
-      "demangled_name": "HandleModeWalkerNotification"
+      "demangled_name": "HandleTurretVanNotification"
      }
     },
     {
@@ -23219,7 +23219,7 @@
      "address": "3800",
      "metadata": {
       "virtual_address": "1580424",
-      "demangled_name": "ExtractModeWalkerContacts"
+      "demangled_name": "ExtractTurretVanContacts"
      }
     },
     {
@@ -23229,7 +23229,7 @@
      "address": "3832",
      "metadata": {
       "virtual_address": "1580456",
-      "demangled_name": "SetModeWalkerMode"
+      "demangled_name": "SetTurretVanMode"
      }
     },
     {
@@ -23239,7 +23239,7 @@
      "address": "4128",
      "metadata": {
       "virtual_address": "1580752",
-      "demangled_name": "SteerWalkerAimAtNearestTarget"
+      "demangled_name": "SteerTurretVanReticle"
      }
     },
     {

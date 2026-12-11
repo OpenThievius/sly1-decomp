@@ -55,7 +55,7 @@ extern ObjectLink g_playerObjectLinks[];
 extern ObjectLink g_jetpackLinks[];
 extern ObjectLink g_clockwerkBossLinks[];
 extern ObjectLink g_clockwerkHeadLinks[];
-extern ObjectLink g_modeWalkerLinks[];
+extern ObjectLink g_turretVanLinks[];
 extern ObjectLink g_pathSpeedColliderLinks[];
 extern ObjectLink g_muggshotBossLoadLinks[];
 extern ObjectLink g_muggshotBossStartLinks[];

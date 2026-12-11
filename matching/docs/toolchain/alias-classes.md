@@ -555,7 +555,7 @@ reference.
 
 ### Rows bound by reference as s128 (func_00181658)
 
-RecomputeModeWalker rotates a basis's three rows by a product matrix, and retail stores each
+RecomputeTurretVan rotates a basis's three rows by a product matrix, and retail stores each
 result three times: to the basis (0x50), to a matrix local (0x80) and to three more 16-byte
 slots at the frame's end (0xB0, 0xC0, 0xD0). The last store of the third group fills the first
 virtual call's delay slot and the group interleaves with the call's loads (`self->fC08`, its

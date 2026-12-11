@@ -3930,7 +3930,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1560; p->putter = 1560; p->offset = 1560; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1564; p->putter = 1564; p->offset = 1564; p++;
     // Path followers, shape and face tree tests, seeking agents, point graphs, path-speed
-    // colliders and mode walkers.
+    // colliders and turret vans.
     p->type = ARG_OBJECT | 0x6E; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2096; p->putter = (sptr)SetPathFollowerPath; p++;
     p->type = ARG_OBJECT | 0x6E; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2120; p->putter = (sptr)SetPathFollowerSecondPath; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2820; p->putter = 2820; p->offset = 2820; p++;
@@ -3961,7 +3961,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1748; p->putter = 1748; p->offset = 1748; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1752; p->putter = 1752; p->offset = 1752; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPathSpeedColliderPath; p->putter = 2; p++;
-    p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2992; p->putter = (sptr)SetModeWalkerMode; p++;
+    p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2992; p->putter = (sptr)SetTurretVanMode; p++;
     // Entry queues and their entries by kind; color fades.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)BindScriptEntryQueueToObject; p->putter = 1; p++;

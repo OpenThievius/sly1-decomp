@@ -549,13 +549,13 @@ struct SprintCaption : ScreenElement {
 
 // g_spinningSpriteElementMethods (g_spinningSpriteElement).
 struct AimReticle : ScreenElement {
-    f32 rateX;                  // 0x260: the aim's speeds, eased to the stick (SteerWalkerAimAtNearestTarget)
+    f32 rateX;                  // 0x260: the aim's speeds, eased to the stick (SteerTurretVanReticle)
     f32 rateY;                  // 0x264
     u8 pad268[0x270 - 0x268];
-    f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (SteerWalkerAimAtNearestTarget); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
-    AimSpot* target;            // 0x280: the class 0x75 object the aim chose last (SteerWalkerAimAtNearestTarget)
-    AnimRecord* icon;           // 0x284: FindAnimRecord(0x36A) (StartModeWalkerObject)
-    f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartModeWalkerObject)
+    f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (SteerTurretVanReticle); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
+    AimSpot* target;            // 0x280: the class 0x75 object the aim chose last (SteerTurretVanReticle)
+    AnimRecord* icon;           // 0x284: FindAnimRecord(0x36A) (StartTurretVan)
+    f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };
 
 // g_stackedCaptionGroupMethods (g_stackedCaptionGroup): four sub-elements of the same kind (g_buttonHintElementMethods) stacked, drawn together.

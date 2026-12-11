@@ -26,11 +26,11 @@ enum ClassId {
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
     CLASS_HOVER_BLASTER = 0x14,                     // g_hoverBlasterClass: the hover blaster [inference] (HoverBlaster, switched_collider.h)
     CLASS_SUBMARINE = 0x15,                         // g_submarineClass: the submarine of Treasure in the Depths [inference] (Submarine, switched_collider.h)
-    CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A ModeWalker is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
+    CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A TurretVan is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass
     CLASS_SWAMP_SKIFF = 0x18,                       // g_swampSkiffClass
-    CLASS_PATH_FOLLOWER = 0x19,                     // g_pathFollowerClass
-    CLASS_MODE_WALKER_OBJECT = 0x1A,                // g_modeWalkerObjectClass
+    CLASS_PATH_FOLLOWER = 0x19,                     // g_pathFollowerClass: a wheeled vehicle on a path: the race's cars, with laps, nitros and places [inference: the Cooper Van and its rivals]
+    CLASS_TURRET_VAN = 0x1A,                        // g_turretVanClass: the van's roof turret [inference] (TurretVan, switched_collider.h)
     CLASS_JETPACK = 0x1B,                           // g_jetpackClass
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,            // g_mzRubyDodgeColliderClass
     CLASS_HACKING_AVATAR = 0x1D,                    // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)

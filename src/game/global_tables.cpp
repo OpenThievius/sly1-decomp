@@ -180,7 +180,7 @@ extern const ClassDescriptor<84> g_jetpackClass;
 extern const ClassDescriptor<72> g_clockwerkBossClass;
 extern const ClassDescriptor<72> g_clockwerkHeadClass;
 extern const ClassDescriptor<74> g_pathSpeedColliderClass;
-extern const ClassDescriptor<84> g_modeWalkerObjectClass;
+extern const ClassDescriptor<84> g_turretVanClass;
 extern const ClassDescriptor<28> g_colorFadeClass;
 extern const ClassDescriptor<84> g_hackingAvatarClass;
 extern const ClassDescriptor<72> g_modelPartColliderClass;
@@ -422,7 +422,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_vaultClass,
     &g_swampSkiffClass,
     &g_pathFollowerClass,
-    &g_modeWalkerObjectClass,
+    &g_turretVanClass,
     &g_jetpackClass,
     &g_mzRubyDodgeColliderClass,
     &g_hackingAvatarClass,

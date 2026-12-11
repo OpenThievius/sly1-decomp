@@ -268,7 +268,7 @@ D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp def
 D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 5 (Clockwerk) in flight [inference]: a flying object with flight and hover blends whose hits take one from the gauge, whose code shares a proved file (clockwerk_boss.cpp, config/us/files.tsv) with ClockwerkHead, which marks world 5's boss beaten (MarkBossBeaten(5))
 D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the boss of world 5 (Clockwerk): SetClockwerkHeadState is one of the five calls of MarkBossBeaten, with world 5, and the class's only object in retail's levels is in level 0x508, the last of world 5
 D_00220958	g_pathSpeedColliderClass	class descriptor of PathSpeedCollider, class 0x24 (class_descriptors.cpp defines it; its method table holds InitPathSpeedCollider, StartPathSpeedCollider, UpdatePathSpeedCollider and MovePathSpeedCollider)
-D_00220A90	g_modeWalkerObjectClass	class descriptor of ModeWalkerObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ModeWalkerObject methods and its parent chain is read from the descriptor)
+D_00220A90	g_turretVanClass	class descriptor of TurretVan (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are TurretVan methods and its parent chain is read from the descriptor)
 D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
 D_00220C40	g_colorFadeClass	class descriptor of ColorFade, class 0x91 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ColorFade methods and its parent chain is read from the descriptor)
 D_00220CC0	g_hackingAvatarClass	class descriptor of HackingAvatar (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HackingAvatar methods and its parent chain is read from the descriptor)
@@ -310,7 +310,7 @@ D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g
 D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_classPropertyLists[0x17]; ObjectProperties indexes that registry by the object's class id
 D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_classPropertyLists[24]; ObjectProperties indexes that registry by the object's class id
 D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_classPropertyLists[25]; ObjectProperties indexes that registry by the object's class id
-D_00229C98	g_modeWalkerObjectProperties	the 177 (property id, descriptor) pairs of class g_modeWalkerObjectClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
+D_00229C98	g_turretVanProperties	the 177 (property id, descriptor) pairs of class g_turretVanClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
 D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_classPropertyLists[27]; ObjectProperties indexes that registry by the object's class id
 D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_classPropertyLists[28]; ObjectProperties indexes that registry by the object's class id
 D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_classPropertyLists[29]; ObjectProperties indexes that registry by the object's class id
@@ -1156,24 +1156,24 @@ D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointO
 D_00264098	g_triangleGroupGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
 D_002640A0	g_triangleGroupBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
 D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; func_001EFEE0 passes it to func_00180398 with its opacity and the teardown code clears it
-D_002640B0	g_modeWalkerLinks	the ten-entry ObjectLink table StartModeWalkerObject passes to ResolveObjectLinks
-D_00264128	g_walkerButtonPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
-D_00264130	g_walkerRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
-D_0026413C	g_modeWalkerAimShare	0.5: ControlModeWalker gives followAttachment this fraction of aimPart's turned offset (rotated followOffset minus followOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
-D_00264140	g_modeWalkerSpringRampCurve	(0, 2, 0): UpdateModeWalkerObject evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales followPart's position and rotation springs by it
-D_00264150	g_modeWalkerPositionSpring	6: UpdateModeWalkerObject gives SetScaledPositionSpring(followPart) the ramp times it
-D_00264154	g_modeWalkerRotationSpring	3: UpdateModeWalkerObject gives SetScaledRotationSpring(followPart) the ramp times it
-D_00264160	g_modeWalkerTintFadeCurve	(1, 0, -0.75): ApplyModeWalkerTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
-D_00264170	g_modeWalkerTintPulseCurve	(0.7, 0.3, 0): ApplyModeWalkerTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
-D_00264180	g_modeWalkerLaunchPoint	(-300, 0, 200): LaunchPlayerFromModeWalker takes it from the walker's frame to the world as the point the player is thrown to
-D_00264190	g_modeWalkerLaunchApexHeight	150: LaunchPlayerFromModeWalker gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
-D_00264198	g_walkerAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
-D_002641A4	g_walkerAimRateScale	1.5: rateX and rateY times dt times it are added to aim[0], aim[1]
-D_002641A8	g_walkerAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
-D_002641B8	g_walkerAlphaRamp	RampProfile that moves alphaScale toward its target
-D_002641C4	g_walkerSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the walker's quad corners
-D_002641C8	g_walkerQuadTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
-D_002641F0	g_walkerQuadCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
+D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
+D_00264128	g_turretVanRecoverPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
+D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
+D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives followAttachment this fraction of aimPart's turned offset (rotated followOffset minus followOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
+D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales followPart's position and rotation springs by it
+D_00264150	g_turretVanPositionSpring	6: UpdateTurretVan gives SetScaledPositionSpring(followPart) the ramp times it
+D_00264154	g_turretVanRotationSpring	3: UpdateTurretVan gives SetScaledRotationSpring(followPart) the ramp times it
+D_00264160	g_turretVanTintFadeCurve	(1, 0, -0.75): ApplyTurretVanTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
+D_00264170	g_turretVanTintPulseCurve	(0.7, 0.3, 0): ApplyTurretVanTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
+D_00264180	g_turretVanThrowPoint	(-300, 0, 200): ThrowPlayerFromTurretVan takes it from the walker's frame to the world as the point the player is thrown to
+D_00264190	g_turretVanThrowApexHeight	150: ThrowPlayerFromTurretVan gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
+D_00264198	g_turretVanAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
+D_002641A4	g_turretVanAimRateScale	1.5: rateX and rateY times dt times it are added to aim[0], aim[1]
+D_002641A8	g_turretVanAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
+D_002641B8	g_turretVanReticleAlphaRamp	RampProfile that moves alphaScale toward its target
+D_002641C4	g_turretVanReticleSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the walker's quad corners
+D_002641C8	g_turretVanReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
+D_002641F0	g_turretVanReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
 D_00264248	g_pathSpeedColliderNearEndLevel	UpdatePathSpeedCollider sends the walker to its near-end key once levelLimit - level falls below it (2.5)
 D_0026424C	g_pathSpeedColliderHitRange	UpdatePathSpeedCollider hits the player within this distance while the walker is at its near-end key (300)
@@ -1428,7 +1428,7 @@ D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x3
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of D_002701F8, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ReceivePlayerNode sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, object_gatherer before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
-D_002708C0	g_modeWalkerScreenPoint	the screen point the mode walker unprojects to place its look target
+D_002708C0	g_turretVanScreenPoint	the screen point the turret van unprojects to place its look target
 D_002708E0	g_leftArcElement	the left speaker's portrait arc (PortraitArc, g_arcElementMethods, SCREEN_ELEMENT_LEFT_ARC): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetArcTarget, SetArcSpecialObject and SetArcFade; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its fade and special object
 D_00270B30	g_leftArcMode	a label at g_leftArcElement's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both arcs to be hidden (0)
 D_00270B54	g_leftArcSpeaker	a label at g_leftArcElement's current (+0x274, PortraitArc::current, the speaker the arc shows); the gauge bar is covered while an arc shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
