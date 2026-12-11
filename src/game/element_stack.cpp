@@ -32,7 +32,7 @@
 #include "functions/oscillator.h"
 #include "functions/world.h"
 #include "functions/element_stack.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 
 // Other files' data.
 extern s32 g_binocucomScreenState;

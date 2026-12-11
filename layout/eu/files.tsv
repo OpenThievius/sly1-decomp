@@ -118,7 +118,8 @@ src/game/vif_writer.cpp	001EF390	001EF978	-	0027F540	-	-
 src/game/value_list_object.cpp	001EF978	001EFCD8	-	-	-	-
 src/game/attached_set.cpp	001EFCD8	001F08B0	-	-	-	-
 src/game/patrol_stop.cpp	001F08B0	001F0D60	-	0027F580	-	-
-src/game/warp_menu.cpp	001F0D60	001F3748	0024FAC0	0027F700	-	-
+src/game/screen_fade.cpp	001F0D60	001F14E8	-	0027F700	-	-
+src/game/warp_menu.cpp	001F14E8	001F3748	0024FAC0	0027F740	-	-
 src/game/oscillator.cpp	001F3748	001F69C4	0024FB10	-	-	-
 src/sdk/memory_compare.cpp	001F69C4	001F6A58	-	-	-	-
 src/sdk/memory_copy.cpp	001F6A58	001F6B08	-	-	-	-

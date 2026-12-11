@@ -7,21 +7,8 @@
 #include "common.h"
 
 struct Camera;
-struct FadeRequest;
-struct FadeRequestBlock;
-struct IdentityKey;
-struct PadRecord;
-struct ScreenFade;
 struct WarpPage;
 
-void ResetScreenFade(ScreenFade* fade);
-void UpdateScreenFade(ScreenFade* self, PadRecord* pad);
-void DrawScreenFade(ScreenFade* self);
-void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style);
-void SetFadeSkipRequest(ScreenFade* dst, FadeRequestBlock* src, s32 style);
-s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode);
-void SetScreenFadeMode(ScreenFade* self, s32 mode);
-void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style);
 s32 GetCurrentWarpEntry(void);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLevel);
 s32 IsWarpEntryReachable(WarpPage* page, s32 entry);

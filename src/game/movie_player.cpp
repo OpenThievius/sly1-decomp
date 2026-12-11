@@ -47,7 +47,7 @@
 #include "functions/sound_system.h"
 #include "functions/text_format.h"
 #include "functions/vector_math.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 #include "functions/game_progress.h"
 
 // A transfer to the IOP's memory, as StartIopDma takes it.

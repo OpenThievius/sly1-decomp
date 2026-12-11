@@ -89,7 +89,7 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/value_list_object.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
 #include "code_checksum.h"

@@ -20,7 +20,7 @@
 #include "pad_record.h"
 #include "screen_fade.h"
 #include "functions/screen_element.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 
 extern ElementPlaceTable g_elementPlaces;
 extern ScreenElement* const g_screenElements[];   // the 37 elements by ScreenElementIndex

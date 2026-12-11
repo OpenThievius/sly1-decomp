@@ -52,7 +52,7 @@
 #include "functions/screen_element.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
 #include "functions/base_object.h"

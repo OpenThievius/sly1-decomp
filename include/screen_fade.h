@@ -5,7 +5,7 @@
 //
 // g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
 // (g_screenFadeMode, its mode) runs to g_scaleTargetSmall, and every reader stays inside those 0x40
-// bytes. warp_menu.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
+// bytes. screen_fade.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
 // UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
 // SetScreenFadeMode.
 //

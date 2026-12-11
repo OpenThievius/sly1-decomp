@@ -94,7 +94,7 @@ enum VolumeChannel { VOLUME_CHANNEL_MUSIC = 1 };
 enum VolumeFactorRow {
     VOLUME_ROW_MUSIC_SILENCE = 2,   // SilenceVolumeChannel2 / RestoreVolumeChannel2
     VOLUME_ROW_MUSIC_OPTION = 3,    // the Music: Off option
-    VOLUME_ROW_WORLD_FADE = 6,      // SetVolumeChannel6Factors (warp_menu's world load fade)
+    VOLUME_ROW_WORLD_FADE = 6,      // SetVolumeChannel6Factors (screen_fade's world load fade)
     VOLUME_ROW_SOUND_LEVEL = 7,     // music faded while the sound level is below 0
     VOLUME_ROW_STREAM_DUCK = 8,     // halved while a locked stream voice plays
 };
@@ -1104,7 +1104,7 @@ void MarkSoundRecordIfIdMatches(s32 reply, s64 callbackArg)
 }
 
 // Sets the world-fade row of the volume factors to factor for channels 0, 2 and 3, and for the
-// music too when includeMusic is set (warp_menu.cpp fades the sound out while a world loads).
+// music too when includeMusic is set (screen_fade.cpp fades the sound out while a world loads).
 void SetVolumeChannel6Factors(s32 includeMusic, f32 factor)
 {
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_FADE, 0, factor);

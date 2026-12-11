@@ -33,6 +33,6 @@ extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
 extern const IdentityKey g_frontEndLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
 #endif
-extern IdentityKey g_loadedLevelKey;           // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
+extern IdentityKey g_loadedLevelKey;           // screen_fade.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
 
 #endif

@@ -28,7 +28,7 @@
 #include "functions/assist_controller.h"
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
-#include "functions/warp_menu.h"
+#include "functions/screen_fade.h"
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
