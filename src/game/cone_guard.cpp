@@ -61,8 +61,8 @@ void InitConeGuard(ConeGuard* self)
     self->sightZoneId = -1;
     self->leashHeight = CONE_GUARD_LEASH_HEIGHT;
     self->zoneId = -1;
-    self->attackRangeMax = CONE_GUARD_ATTACK_RANGE_MAX;
-    self->attackRangeMin = 0;
+    self->attackRange.hi = CONE_GUARD_ATTACK_RANGE_MAX;
+    self->attackRange.lo = 0;
     self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
 }
 

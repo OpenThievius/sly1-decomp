@@ -128,11 +128,11 @@ void InitAgent(Agent* self)
     self->state = AGENT_STATE_NONE;
     self->pathGraphId = -1;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
-    self->attackRangeMax = 300.0f;
+    self->attackRange.hi = 300.0f;
     self->attackCooldownMin = 0.2f;
     self->attackCooldownMax = 0.5f;
     self->attackAngleLimit = 0.17453294f;   // 10 degrees
-    self->attackRangeMin = 0;
+    self->attackRange.lo = 0;
     s32 i;
     for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;
     ValueRange* leapRange = &self->leapFractionRange;
@@ -161,7 +161,7 @@ void InitAgent(Agent* self)
     self->bindingKey = -1;
     self->pushTurnFraction = 1.0f;
     self->fadesOut = 1;
-    self->contactValue = 1.25f;
+    self->groundFriction = 1.25f;
     self->turnsToPush = 1;
 }
 
@@ -241,12 +241,12 @@ void StartAgent(Agent* self)
     // The attack parts: found by id, marked as attack volumes and taken out of the world until an
     // attack uses them.
     for (s32 j = 0; j < self->attackPartCount; j++) {
-        AgentMeshKey* key = &self->attackParts[j];
-        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, key->key, self);
-        key->obj = part;
+        AgentAttackPart* attackPart = &self->attackParts[j];
+        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, attackPart->id, self);
+        attackPart->part = part;
         if (part != 0) {
             part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-            key->obj->desc->removeFromParent(key->obj);
+            attackPart->part->desc->removeFromParent(attackPart->part);
         }
     }
     // The projectile pool: by its id, or the first object pool gathered.
@@ -1197,7 +1197,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
     self->stateLocked = 0;
     self->loopBackArmed = 0;
     for (i = 0; i < self->attackPartCount; i++) {
-        self->attackParts[i].obj->desc->removeFromParent(self->attackParts[i].obj);
+        self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
     }
     switch (self->state) {
     case AGENT_STATE_PATROL:
@@ -1427,8 +1427,9 @@ s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE
 
 // Slot 45 of the agent, an object event on it: ignored while requests are blocked or when it comes
 // from its own projectile; otherwise the generic handler runs. When a damaging hit lands, the agent
-// turns with the push, is hurt (hits left) or defeated, tells its member group where it was hit and
-// which way it is pushed and sends itself OBJECT_NOTIFY_HIT.
+// turns with the push, is hurt (hitsLeft above 0, which uses one up) or defeated, has its member
+// group spawn its hit effects where it was hit, pushed away from the attacker, and sends itself
+// OBJECT_NOTIFY_HIT.
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 {
     SlotMessage msg;
@@ -1442,14 +1443,14 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     if (handled == 0 || (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) == 0) {
         return handled;
     }
-    // The hit counts: the extra clip that answers to the attack, if any, plays as the hurt or
+    // The hit counts: the hit clip that answers to the attack, if any, plays as the hurt or
     // defeat clip.
     void* hitClip = 0;
-    s32 i = self->extraClipCount;
+    s32 i = self->hitClipCount;
     while (--i >= 0) {
-        PendingAgentEntry* entry = &self->extraClips[i];
-        if (entry->mask & ev->attackMask) {
-            hitClip = entry->obj;
+        AgentHitClip* entry = &self->hitClips[i];
+        if (entry->attackMask & ev->attackMask) {
+            hitClip = entry->clip;
             break;
         }
     }
@@ -1463,9 +1464,14 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         }
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
-    // Tell the member group where the agent was hit and in which direction it is pushed.
+    // The member group (FindOrBuildMemberGroup: the member objects under the agent) hands this to
+    // its spawner members (class 0x7A, SendMessageAfterDelay), which take it as a spawn message
+    // (HandleSpawnMessage, effect_spawner.cpp): its first word is not a kind
+    // but the flags SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT (2 | 4), so the spawn goes off at
+    // vb, the agent's position at the hit's height, in the direction va, away from the attacker (or
+    // along the hit's velocity when the source has no position).
     if (self->memberGroup != 0) {
-        msg.kind = 6;   // the hit message [inference]
+        msg.kind = 6;   // SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT
         Vu0::Q(msg.vb) = Vu0::Q(self->worldPos);
         msg.vb.z = ev->pos.z;
         if (ev->source != 0 && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
@@ -1903,7 +1909,7 @@ s32 CanAgentAttackTarget(Agent* self)
     }
     // In range, and facing it closely enough: the angle allowed widens up close.
     f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos))));
-    if (IsInsideRange((ValueRange*)&self->attackRangeMin, dist) == 0) {
+    if (IsInsideRange(&self->attackRange, dist) == 0) {
         return 0;
     }
     f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
@@ -1928,7 +1934,7 @@ void DrawAgent(Agent* self, void* camera, void* matrix)
 }
 
 // The agent's clip tables: one state clip and one secondary clip slot per state (17), and short
-// lists of at most 4 extra clips and attack parts.
+// lists of at most 4 hit clips and attack parts.
 enum {
     AGENT_CLIP_SLOT_COUNT = 17,
     AGENT_SHORT_LIST_CAPACITY = 4,
@@ -1970,15 +1976,15 @@ void* GetAgentStateClip(Agent* self, s32 index)
     return self->stateClips[index].obj;
 }
 
-// Script built-in: adds an extra clip (a hit mask and a clip id) to the agent's list of at most
+// Script built-in: adds a hit clip (an attack mask and a clip id) to the agent's list of at most
 // 4; ResolveAgentClips resolves the ids.
-void AddAgentExtraClip(Agent* self, s32 mask, s32 id)
+void AddAgentExtraClip(Agent* self, s32 attackMask, s32 id)
 {
-    s32 n = self->extraClipCount;
+    s32 n = self->hitClipCount;
     if ((u32)n < AGENT_SHORT_LIST_CAPACITY) {
-        self->extraClipCount = n + 1;
-        PendingAgentEntry* entry = &self->extraClips[n];
-        entry->mask = mask;
+        self->hitClipCount = n + 1;
+        AgentHitClip* entry = &self->hitClips[n];
+        entry->attackMask = attackMask;
         entry->id = id;
     }
 }
@@ -1997,7 +2003,7 @@ void* ResolveAgentClip(Agent* self, s32 id)
     return clip;
 }
 
-// Looks up the animation objects of the 17 state clips and of the extra clip list by their ids and
+// Looks up the animation objects of the 17 state clips and of the hit clip list by their ids and
 // marks each id used (-1).
 void ResolveAgentClips(Agent* self)
 {
@@ -2009,11 +2015,11 @@ void ResolveAgentClips(Agent* self)
         }
     }
 
-    for (s32 i = 0; i < self->extraClipCount; i++) {
-        PendingAgentEntry* extra = &self->extraClips[i];
-        if (extra->id != -1) {
-            extra->obj = ResolveAgentClip(self, extra->id);
-            extra->id = -1;
+    for (s32 i = 0; i < self->hitClipCount; i++) {
+        AgentHitClip* hitClip = &self->hitClips[i];
+        if (hitClip->id != -1) {
+            hitClip->clip = ResolveAgentClip(self, hitClip->id);
+            hitClip->id = -1;
         }
     }
 }
@@ -2052,16 +2058,16 @@ void ResolveAgentSecondaryClips(Agent* self)
     }
 }
 
-// Script built-in: adds an attack part (a part object's key and the hit request kind its contact
+// Script built-in: adds an attack part (a part object's id and the HitKind its contact
 // sends) to the agent's list of at most 4; CollideAgentWithObject tests each entry.
-void AddAgentAttackPart(Agent* self, s32 key, s32 hitKind)
+void AddAgentAttackPart(Agent* self, s32 id, s32 hitKind)
 {
     u32 n = self->attackPartCount;
     if (n < AGENT_SHORT_LIST_CAPACITY) {
         self->attackPartCount = n + 1;
-        AgentMeshKey* part = &self->attackParts[n];
-        part->key = key;
-        part->messageKind = hitKind;
+        AgentAttackPart* part = &self->attackParts[n];
+        part->id = id;
+        part->hitKind = hitKind;
     }
 }
 
@@ -2188,7 +2194,7 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
         out->bounce = bounce;
     } else {
         if (self->desc06()->isGroundContact(self, out, end) != 0) {
-            f32 friction = self->contactValue;
+            f32 friction = self->groundFriction;
             out->bounce = 0.0f;
             out->friction = friction;
         } else {
@@ -2253,16 +2259,16 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
         }
     }
     for (s32 i = 0; i < self->attackPartCount; i++) {
-        AgentMeshKey* attackPart = &self->attackParts[i];
-        if (IsObjectAttached(attackPart->obj) != 0) {
+        AgentAttackPart* attackPart = &self->attackParts[i];
+        if (IsObjectAttached(attackPart->part) != 0) {
             // A sphere collider (flag bit 40) against the part's whole face tree, else the
             // faces the broad phase found.
             if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
-                Collider* part = attackPart->obj;
+                Collider* part = attackPart->part;
                 AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count,
                               part->tree.nodes, 0, &self->attackContacts);
             } else if (faces != 0) {
-                CreateMeshPairContacts(attackPart->obj, other, faceCount, faces, tree, &self->attackContacts);
+                CreateMeshPairContacts(attackPart->part, other, faceCount, faces, tree, &self->attackContacts);
             }
         }
     }
@@ -2310,10 +2316,10 @@ void DeliverAgentAttackHits(Agent* self)
         }
         // Spare the player (or the decoy) for AGENT_PLAYER_ATTACK_GRACE after it starts a cane
         // attack, a dive, a jump attack or a Dive Collection aimed at a part of this guard,
-        // unless the guard sets sparePlayerContacts, so a trade of blows goes to the player.
+        // unless the guard sets ignoresAttackGrace, so a trade of blows goes to the player.
         Player* player = g_player;
         if (target == player || target == self->decoyTarget) {
-            if (self->sparePlayerContacts == 0) {
+            if (self->ignoresAttackGrace == 0) {
                 void* aimed = player->aimTarget;
                 if (aimed != 0) {
                     aimed = ((BaseObject*)aimed)->parent;
@@ -2346,10 +2352,10 @@ void DeliverAgentAttackHits(Agent* self)
         for (BodyContact* contact = head; contact != 0; contact = contact->next) {
             s32 mySide = (contact->end[0].body != (Collider*)self);
             s32 i;
-            AgentMeshKey* attackPart;
+            AgentAttackPart* attackPart;
             for (i = 0; i < self->attackPartCount; i++) {
                 attackPart = &self->attackParts[i];
-                if (attackPart->obj == contact->end[mySide].part && IsObjectAttached(attackPart->obj) != 0) {
+                if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part) != 0) {
                     break;
                 }
             }
@@ -2359,7 +2365,7 @@ void DeliverAgentAttackHits(Agent* self)
                 HitRequest request;
                 Vec4 vel;
                 if (IsObjectOfKind(part, CLASS_SWITCHED_COLLIDER) != 0) {
-                    InitHitRequest(&request, attackPart->messageKind, self);
+                    InitHitRequest(&request, attackPart->hitKind, self);
                     // A knockdown from a flying agent launches with no velocity; a knockback (or a
                     // walking agent's knockdown) launches along the part's motion, boosted, limited
                     // in speed and with a least upward speed.
@@ -2388,7 +2394,7 @@ void DeliverAgentAttackHits(Agent* self)
                     DeliverObjectEvent(&ev, 0, 0);
                 }
                 for (i = 0; i < self->attackPartCount; i++) {
-                    self->attackParts[i].obj->desc->removeFromParent(self->attackParts[i].obj);
+                    self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
                 }
                 break;
             }

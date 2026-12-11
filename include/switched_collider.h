@@ -155,14 +155,19 @@ struct IdObjectSlot {
     BaseObject* obj;        // 0x04
 };
 
+// Agent::clipGroups: clips that blend into one another, so a change of state between two of them
+// starts the new clip at the old one's phase (EnterAgentState, AddAgentClipGroup).
 struct AgentClipGroup {
     s32 ids[4];             // 0x00
 };
 
-struct AgentMeshKey {
-    s32 key;                // 0x00
-    Collider* obj;          // 0x04
-    s32 messageKind;        // 0x08: the kind of message sent to the part touching it
+// Agent::attackParts: a part of the guard (a weapon or limb [inference]) whose contact hits what
+// it touches: kept out of the world except while an attack clip puts it back, and taken out again
+// after its first hit (AddAgentAttackPart, StartAgent, DeliverAgentAttackHits).
+struct AgentAttackPart {
+    s32 id;                 // 0x00: the part's object id (StartAgent looks it up)
+    Collider* part;         // 0x04
+    s32 hitKind;            // 0x08: the HitKind of the hit request a switched collider it touches is sent
 };
 
 // A press Mz. Ruby's dodge collider expects (its list at 0x634): the note's button and the beat
@@ -227,12 +232,13 @@ struct PathMarker {
     s32 c;                  // 0x24
 };
 
-// An entry of class 0x08's second queue at 0xAC8 (AddAgentExtraClip adds one, ResolveAgentClips
-// resolves its id into obj).
-struct PendingAgentEntry {
-    s32 mask;               // 0x00: the message mask the entry answers to
+// Agent::hitClips: a clip that a hit of some attack kinds plays as the hurt or defeat clip
+// (AddAgentExtraClip adds one, ResolveAgentClips resolves its id into clip, HandleAgentObjectEvent
+// picks the last entry whose mask meets the hit's attack mask).
+struct AgentHitClip {
+    s32 attackMask;         // 0x00: the AttackKind bits it answers to
     s32 id;                 // 0x04: -1 once resolved
-    void* obj;              // 0x08
+    void* clip;             // 0x08
 };
 
 // Class 0x10's doubleword at 0xC10, which its slot 9 keeps across the copy as an unaligned
@@ -684,8 +690,7 @@ struct Agent : TurningCollider {
     s32 requestBits;        // 0x72C: bit 0 asks to change state to requestedState, bit 1 to end the second player
     s32 requestedState;     // 0x730: the state ApplyPendingAgentChanges hands to ChangeAgentState (0 from SetAgentPatrolClip)
     PlacedObject* sightOrigin; // 0x734: link 0x50 (g_agentStartLinks); when set, CanFlashlightGuardSeeTarget casts its sight rays from this object's position instead of its own
-    s32 attackRangeMin;     // 0x738: the nearest distance it attacks a target at
-    f32 attackRangeMax;     // 0x73C: the furthest distance it attacks a target at
+    ValueRange attackRange; // 0x738: the distances it attacks a target at (0 to 300 at set-up; CanAgentAttackTarget)
     f32 attackCooldownMin;  // 0x740: the shortest wait after an attack before the next
     f32 attackCooldownMax;  // 0x744: the longest
     f32 nextAttackTime;     // 0x748: the clock before which it does not attack (set on leaving AGENT_STATE_ATTACK)
@@ -717,22 +722,22 @@ struct Agent : TurningCollider {
     Vec4 snappedGoal;       // 0xA50: goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
     s32 pathValid;          // 0xA60: set by BuildAgentPath; cleared when the goal moves more than g_agentGoalReplanDistance, the path graph changes, a leap starts or lands, or the guard unregisters
     f32 pathBuiltTime;      // 0xA64: the clock when BuildAgentPath last built the path; a valid path is built again after g_agentPathRebuildInterval
-    s32 hitsLeft;           // 0xA68: the hits it takes before it is removed
+    s32 hitsLeft;           // 0xA68: the damaging hits it survives: a hit with hitsLeft above 0 hurts it (AGENT_STATE_HURT uses one up), one at 0 defeats it. A property (object_host_functions.cpp, offset 2664), 0 unless the level sets it, so by default one hit defeats a guard; HandleSeekingAgentObjectEvent and DecrementMzRubyBossGauge also write it, and Muggshot's HURT gives one back
     s32 hurtSteers;         // 0xA6C: set, in AGENT_STATE_HURT it steers with rates eased by the hurt clip's progress instead of StepTurningCollider (StepAgent)
-    f32 fadeDelay;          // 0xA70
+    f32 fadeDelay;          // 0xA70: the wait after the defeat clip before it fades out (EnterAgentState, when fadesOut is set)
     PatrolStop* patrolStop; // 0xA74: the patrol stop patrolClip reached (OBJECT_NOTIFY_ANIMATION_OBJECT), whose animation PATROL_ACTION plays
     s32 attackPartCount;    // 0xA78: the number of attackParts (AddAgentAttackPart)
-    AgentMeshKey attackParts[4]; // 0xA7C: the parts of it whose contact hits (each with the request kind it sends)
+    AgentAttackPart attackParts[4]; // 0xA7C: the parts of it whose contact hits (each with the hit kind it sends)
     BodyContact* attackContacts; // 0xAAC: the contacts CollideAgentWithObject gathers; DeliverAgentAttackHits handles
                             // and frees them
     Vec4 launchVelocity;    // 0xAB0: the velocity DeliverAgentAttackHits launches an object with
                             // (LaunchObjectWithAgentVelocity hands it on)
-    s32 sparePlayerContacts; // 0xAC0: DeliverAgentAttackHits lets the player's contacts be while it is set
-    s32 extraClipCount;     // 0xAC4: the number of fAC8 entries (AddAgentExtraClip)
-    PendingAgentEntry extraClips[4]; // 0xAC8
-    s32 hasMemberGroupId;   // 0xAF8
+    s32 ignoresAttackGrace; // 0xAC0: set, its attack parts hit the player even in the first AGENT_PLAYER_ATTACK_GRACE of the player's attack on it (DeliverAgentAttackHits)
+    s32 hitClipCount;       // 0xAC4: the number of hitClips entries (AddAgentExtraClip)
+    AgentHitClip hitClips[4]; // 0xAC8: the clips particular attacks play as the hurt or defeat clip (HandleAgentObjectEvent)
+    s32 hasMemberGroupId;   // 0xAF8: set by SetAgentMemberGroupId: memberGroup is looked up by memberGroupId instead of gathered
     s32 memberGroupId;      // 0xAFC
-    BaseObject* memberGroup; // 0xB00: the object of id fAFC, or the member group (PostLoadAgent)
+    BaseObject* memberGroup; // 0xB00: the object of memberGroupId, or the member objects under the agent (FindOrBuildMemberGroup, PostLoadAgent); its spawner members make the hit effects (HandleAgentObjectEvent)
     s32 hasProjectilePoolId; // 0xB04: a flag (1 from SetAgentProjectilePoolId, tested by StartAgent)
     s32 projectilePoolId;   // 0xB08
     ObjectPool* projectilePool; // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
@@ -775,7 +780,7 @@ struct Agent : TurningCollider {
     u32 requestsBlocked;    // 0xBD8: set to refuse requests and object events
     s32 turnsToPush;        // 0xBDC: 1 at set-up
     ValueRange tauntDelayRange; // 0xBE0: the shortest and longest wait after the player is hit before it taunts
-    f32 contactValue;       // 0xBE8
+    f32 groundFriction;     // 0xBE8: the friction of its ground contacts (ComputeAgentContactValue), 1.25 at set-up
     s32 bindingKey;         // 0xBEC: the id its state player's extra target binding uses (-1 none)
     s32 bindingObject;      // 0xBF0: the object that binding gives the state player
     f32 searchEndTime;      // 0xBF4: the clock when it stops searching after its squad has (g_guardSearchTimeRange)
