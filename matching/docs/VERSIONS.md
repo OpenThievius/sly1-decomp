@@ -177,11 +177,11 @@ data: all 464,563 bytes of PAL's data.
 ### PAL's own data
 
 The class descriptors (`D_00217380`, one row for the whole of src/game/class_descriptors.cpp) match
-through two tables of their own, `src/eu/game/class_descriptors/`: `D_00218330`, whose slot 8
-holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetCaptionTextAndSize` is absent from
-PAL, as is `SetScreenElementText`, which the pairing already sends to the same function), and
-`D_002184C0`, whose slot 16 holds the generic `SetScreenElementMode` where US has
-`SetElementModeRebuildingText`.
+through two tables written per version under `VERSION_EU`: `g_buttonHintElementMethods`, whose
+slot 8 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetCaptionTextAndSize` is
+absent from PAL, as is `SetScreenElementText`, which the pairing already sends to the same
+function), and `g_promptElementMethods`, whose slot 16 holds the generic `SetScreenElementMode`
+where US has `SetElementModeRebuildingText`.
 
 A global PAL holds differently (another value, a string id where US has a pointer, a table with
 other rows) is written the way a function is: its whole definition under `#ifdef VERSION_EU` with
