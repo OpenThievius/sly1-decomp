@@ -1115,7 +1115,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
         case PICKUP_STATE_COLLECTED:
             Effect* effect = CreateEffect(PICKUP_EFFECT_COLLECT, 0);
             if (effect != 0) {
-                effect->params = (const T219C_Params*)g_coinCollectEffectParams;
+                effect->params = (const CollectFlightParams*)g_coinCollectEffectParams;
                 effect->source = self;
                 effect->vt->init(effect, &self->worldPos, 1.0f, 0);
                 effect->object = self;
@@ -1488,7 +1488,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         Effect* effect = CreateEffect(PICKUP_EFFECT_COLLECT, 0);
         if (effect != 0) {
             effect->source = self;
-            effect->params = (const T219C_Params*)g_extraLifeCollectEffectParams;
+            effect->params = (const CollectFlightParams*)g_extraLifeCollectEffectParams;
             effect->vt->init(effect, &self->worldPos, 1.0f, 0);
             effect->object = self;
             effect->rotation[0] = self->worldRot.r[0];

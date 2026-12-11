@@ -17117,7 +17117,7 @@
      "address": "13872",
      "metadata": {
       "virtual_address": "1409016",
-      "demangled_name": "BroadcastPointEvent"
+      "demangled_name": "BroadcastSpawnAtPoint"
      }
     },
     {

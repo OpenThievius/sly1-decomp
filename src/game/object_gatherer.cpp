@@ -207,7 +207,7 @@ ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, 0x5BC } };
 f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;
-T219C_Params g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
+CollectFlightParams g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
 // The vault rewards in the order of Vault::rewardSequences (g_vaultLinks gives each row's sequence
 // link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is
 // VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no vault gives (it is outside VAULT_REWARD_ALL), with

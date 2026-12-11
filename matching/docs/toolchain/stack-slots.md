@@ -341,7 +341,7 @@ retail's layout once its rules are applied:
 
 ### A block's local slot taken by a Scalar's copy; a frame address named before a call (func_00158480)
 
-func_00158480 (TurnMatrixBySpin) went from 86.6% to a match with three changes, each read from
+func_00158480 (BuildVelocityStepMatrix) went from 86.6% to a match with three changes, each read from
 retail's frame offsets and registers:
 
 - **The weight's slot is the axis's.** Retail passes ScaleMatrix's scale as `mfc1 v0; por a2,

@@ -1406,7 +1406,7 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target
 void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    const T219C_Params* params = self->params;
+    const CollectFlightParams* params = self->params;
     ProjectPointToCamera(g_camera, (Vec4*)pos, &self->cameraPoint);
     f32 x = RandomFloatInRange(params->rows[8], params->rows[12]);
     f32 y = RandomFloatInRange(params->rows[9], params->rows[13]);

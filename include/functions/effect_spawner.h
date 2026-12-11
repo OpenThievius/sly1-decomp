@@ -88,7 +88,7 @@ void GenerateSpawnArrays(s32 count, void* record, sptr* out);
 void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetup* second);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
 void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
-void BroadcastPointEvent(void* point, void* obj, f32 value);
+void BroadcastSpawnAtPoint(void* point, void* obj, f32 value);
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength);
 void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);

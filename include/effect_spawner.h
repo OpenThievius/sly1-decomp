@@ -94,8 +94,9 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad1A8[0x1B0 - 0x1A8];
     s32 effectKind;         // 0x1B0: the EffectKind each spawn is made as, -1 for particles; set, starting the
                             // spawner sets effectMode (StartEffectSpawner). A record member's spawn message at a
-                            // water surface also sets the scale for kind 4 and the collider for kind 2
-                            // (BroadcastPointEvent, UpdatePlayerWaterContact)
+                            // landing on a surface set [inference: water] also sets the scale for kind 4 and
+                            // the collider for kind 2
+                            // (BroadcastSpawnAtPoint, UpdatePlayerWaterContact)
     s32 trailKind;          // 0x1B4: the kind of effect trailing each effect (SetTrailSegmentAnchor), -1 for none
     u8 pad1B8[0x1C0 - 0x1B8];
     f32 effectSizeCurve[3]; // 0x1C0: each effect's size curve over the fraction of its life, k0 replaced by a scale drawn from effectScaleRange (SpawnRecordEffects, AimEffectAtNearestObject)
@@ -129,10 +130,10 @@ struct EffectSpawner : PlacedObject {
     s32 remaining;          // 0x2D8: -1 at setup
     union {
         struct {
-            f32 delayMin;    // 0x2DC: 10.0 at setup
-            f32 delayMax;    // 0x2E0: 10.0 at setup
+            f32 rateMin;    // 0x2DC: 10.0 at setup
+            f32 rateMax;    // 0x2E0: 10.0 at setup
         };
-        ParticleRange delay;  // 0x2DC: the range rate is drawn from: spawns a second, or a burst's count (SPAWNER_BURST)
+        ParticleRange rateRange;  // 0x2DC: the range rate is drawn from: spawns a second, or a burst's count (SPAWNER_BURST)
     };
     s32 scaleByVolume;      // 0x2E4: set, the volume of the record's box scales the rate
     f32 chance;             // 0x2E8: the chance a burst is followed by a hold (StartEffectSpawner, UpdateEffectSpawner)
@@ -153,7 +154,7 @@ struct EffectSpawner : PlacedObject {
     ObjectList feeders;     // 0x314: the spawners that feed this shared one (StartEffectSpawner), linked through feederLink
     EffectSpawner* feederLink[2]; // 0x320: this spawner's link in a shared spawner's feeder list: next, previous
     f32 rate;               // 0x328: spawns a second (SPAWNER_STEADY, SPAWNER_KEEP_COUNT), a burst's count (SPAWNER_BURST) or 60 times
-                            // the spawns a second (SPAWNER_BURST_RATE), drawn from delay (StartEffectSpawner, RandomizeEffectSpawnerRate)
+                            // the spawns a second (SPAWNER_BURST_RATE), drawn from rateRange (StartEffectSpawner, RandomizeEffectSpawnerRate)
     f32 rateInterval;       // 0x32C: how often a steady spawner draws a new rate (1.0)
     f32 nextRateTime;       // 0x330: when it next does (TIME_NEVER for a burst spawner)
     f32 rateScale;          // 0x334: the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)

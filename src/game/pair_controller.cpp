@@ -1975,7 +1975,7 @@ void StartTreasureChest(TreasureChest* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, g_treasureChestStartLinks);
     if (self->scaledObject != 0) {
-        self->spawnerInterval = self->scaledObject->delay;
+        self->spawnerInterval = self->scaledObject->rateRange;
     }
     if (self->soundGraph != 0) {
         self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 0);
@@ -2010,11 +2010,11 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
             } else {
                 clamped = scale;
             }
-            f32 delayMin = self->spawnerIntervalMin * clamped;
-            f32 delayMax = self->spawnerIntervalMax * clamped;
+            f32 rateMin = self->spawnerIntervalMin * clamped;
+            f32 rateMax = self->spawnerIntervalMax * clamped;
             EffectSpawner* spawner = self->scaledObject;
-            spawner->delayMin = delayMin;
-            spawner->delayMax = delayMax;
+            spawner->rateMin = rateMin;
+            spawner->rateMax = rateMax;
         } else {
             StopEffectSpawner(self->scaledObject);
         }

@@ -421,7 +421,7 @@ struct Vu0 {
     // float as "f", the result "=r"), stored to a slot of its own as Scalar's is.
     // Retail passes the scale of ScaleMatrix so: mfc1 v0, then the compiler's
     // por a2, zero, v0 and the sq to the slot (MultiplyScriptValues, DivideScriptValues,
-    // TurnMatrixBySpin). No C form puts a float in a 128-bit GPR value: a union goes through
+    // BuildVelocityStepMatrix). No C form puts a float in a 128-bit GPR value: a union goes through
     // memory, and a store to its low word masks the rest.
     // The slot is bound to a local reference, not passed to Q: integrate.c copies Q's reference
     // parameter through a pseudo (it is not read-only) that holds the slot's address, and CSE

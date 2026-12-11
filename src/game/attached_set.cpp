@@ -183,7 +183,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             continue;
         }
         // A newcomer that fell fast: find where it lands on the set, play a splash sound and send
-        // a point event sized by its speed and width.
+        // the record members a spawn message there, scaled by its speed and width (BroadcastSpawnAtPoint).
         Vec4 from;
         Vec4 to;
         ColliderSpan spans[16];
@@ -218,7 +218,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         if (speed < 0.0f) {
             StartSoundEffect(0x22, 0, c, 0, 10.0f, 1.0f, strength, 0.0f, 0.0f, 0, 0);
             Vu0::Q(spans[0].q[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].q[0]), Vu0::Vec::Of(off)).q;
-            BroadcastPointEvent(&spans[0], self, size * strength);
+            BroadcastSpawnAtPoint(&spans[0], self, size * strength);
         }
     }
     // Tell each collider whose riding changed that it got on (10) or off (11).

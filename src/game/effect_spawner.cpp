@@ -132,7 +132,7 @@ enum SpawnMessageFlag {
     SPAWN_MESSAGE_COUNT = 0x80      // the number of effects
 };
 
-// The spawn message BroadcastPointEvent sends each record member (a SpawnMessage's first words).
+// The spawn message BroadcastSpawnAtPoint sends each record member (a SpawnMessage's first words).
 struct BroadcastMessage {
     s32 flags;              // 0x00: SpawnMessageFlag
     u8 pad0[0x1C];
@@ -384,7 +384,7 @@ enum SpawnerMode {
     SPAWNER_STEADY,         // rate spawns a second
     SPAWNER_KEEP_COUNT,     // tops the live particles or effects up to targetCount
     SPAWNER_BURST,          // rate spawns at once, then a new rate (the next burst's count)
-    SPAWNER_BURST_RATE      // rate (60 times a value of delay) * dt a frame: that value a frame at 60 frames a second, until a hold or a stop
+    SPAWNER_BURST_RATE      // rate (60 times a value of rateRange) * dt a frame: that value a frame at 60 frames a second, until a hold or a stop
 };
 // How much of the anchor's (the record's target's) motion a spawn takes
 // (EffectSpawnerRecord::anchorMotionMode, ConvertSpawnToAnchorSpace, GenerateSpawnSetupPair).
@@ -463,14 +463,14 @@ void InitEffectSpawner(EffectSpawner* self)
 {
     InitPlacedObject(self);
     self->remaining = -1;
-    self->delayMax = 10.0f;
+    self->rateMax = 10.0f;
     self->targetId = -1;
     self->objectId = -1;
     self->hitMarkId = -1;
     self->colliderId = -1;
     self->linkSourceId = -1;
     self->mode = SPAWNER_UNSET;
-    self->delayMin = 10.0f;
+    self->rateMin = 10.0f;
     self->heldUntil = -1.0f;
     self->sharedId = -1;
     SetListLinkOffset(&self->feeders, FEEDER_LINK_OFFSET);
@@ -651,7 +651,7 @@ void StartEffectSpawner(EffectSpawner* self)
     switch (self->mode) {
     case SPAWNER_BURST:
         self->nextRateTime = TIME_NEVER;
-        self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi);
+        self->rate = RandomFloatInRange(self->rateRange.lo, self->rateRange.hi);
         if (self->triggered != 0)
             StopEffectSpawner(self);
         else if (RandomFloatInRange(0.0f, 1.0f) <= self->chance)
@@ -659,7 +659,7 @@ void StartEffectSpawner(EffectSpawner* self)
         break;
     case SPAWNER_BURST_RATE:
         self->nextRateTime = TIME_NEVER;
-        self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi) * 60.0f;
+        self->rate = RandomFloatInRange(self->rateRange.lo, self->rateRange.hi) * 60.0f;
         if (self->triggered != 0)
             StopEffectSpawner(self);
         else if (RandomFloatInRange(0.0f, 1.0f) <= self->chance)
@@ -669,7 +669,7 @@ void StartEffectSpawner(EffectSpawner* self)
     case SPAWNER_KEEP_COUNT:
         self->nextRateTime = 1.0f;
         self->rateInterval = 1.0f;
-        self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi);
+        self->rate = RandomFloatInRange(self->rateRange.lo, self->rateRange.hi);
         break;
     }
     self->rateScale = 1.0f;
@@ -703,7 +703,7 @@ void StartEffectSpawner(EffectSpawner* self)
             copy->rec->target = 0;
             copy->mode = self->mode;
             copy->remaining = self->remaining;
-            copy->delay = self->delay;
+            copy->rateRange = self->rateRange;
             copy->scaleByVolume = self->scaleByVolume;
             copy->chance = self->chance;
             copy->holdTime = self->holdTime;
@@ -914,10 +914,10 @@ spawn:
             TakeFromRemaining(self, n);
             if (self->triggered != 0) {
                 StopEffectSpawner(self);
-                self->rate = RandomFloatInRange(self->delayMin, self->delayMax) * 60.0f;
+                self->rate = RandomFloatInRange(self->rateMin, self->rateMax) * 60.0f;
             } else if (RandomFloatInRange(0.0f, 1.0f) <= self->chance) {
                 HoldEffectSpawnerFor(self, RandomFloatInRange(self->holdTime.lo, self->holdTime.hi));
-                self->rate = RandomFloatInRange(self->delayMin, self->delayMax) * 60.0f;
+                self->rate = RandomFloatInRange(self->rateMin, self->rateMax) * 60.0f;
             }
         }
         break;
@@ -931,7 +931,7 @@ spawn:
         } else if (RandomFloatInRange(0.0f, 1.0f) <= self->chance) {
             HoldEffectSpawnerFor(self, RandomFloatInRange(self->holdTime.lo, self->holdTime.hi));
         }
-        self->rate = RandomFloatInRange(self->delayMin, self->delayMax);
+        self->rate = RandomFloatInRange(self->rateMin, self->rateMax);
         break;
     // A steady rate per second, up to the remaining count.
     case SPAWNER_STEADY: {
@@ -979,7 +979,7 @@ spawn:
     }
     // Draw a new rate at its interval.
     if (self->nextRateTime <= g_gameClock.time) {
-        self->rate = RandomFloatInRange(self->delayMin, self->delayMax);
+        self->rate = RandomFloatInRange(self->rateMin, self->rateMax);
         self->nextRateTime = g_gameClock.time + self->rateInterval;
     }
     WrapSpawnerParticlesIntoBox(self);
@@ -1063,15 +1063,16 @@ void GetEffectSpawnerHeld(void* self, s32* out)
 
 // Re-arms the spawner after a change: clears the changed mark, hands the record's look to its
 // particle owner and its margin to its effect owner when they exist, and draws a new rate between
-// delayMin and delayMax (a second; scaled by 60 in SPAWNER_BURST_RATE).
+// rateMin and rateMax (spawns a second, scaled by 60 in SPAWNER_BURST_RATE, or a burst's count in
+// SPAWNER_BURST).
 void RandomizeEffectSpawnerRate(EffectSpawner* self)
 {
     self->changed = 0;
     if (self->particleOwner) ApplySpawnRecordLook((ParticleSystem*)self->particleOwner, (LookSource*)self->rec);
     if (self->effectOwner) CopyEffectOwnerMargin((EffectOwner*)self->effectOwner, self->rec);
     f32 rate;
-    if (self->mode == SPAWNER_BURST_RATE) rate = RandomFloatInRange(self->delayMin, self->delayMax) * 60.0f;
-    else rate = RandomFloatInRange(self->delayMin, self->delayMax);
+    if (self->mode == SPAWNER_BURST_RATE) rate = RandomFloatInRange(self->rateMin, self->rateMax) * 60.0f;
+    else rate = RandomFloatInRange(self->rateMin, self->rateMax);
     self->rate = rate;
 }
 
@@ -1878,11 +1879,12 @@ void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail
 LINKER_REMNANT(func_00157FF0);
 
 // Sends every member of the current world's keyed group 0 (record members) a spawn message at the
-// point, where a body falling fast has landed on a water surface (UpdateAttachedSet): a member
-// whose record makes splash effects (EFFECT_KIND_IMPACT) takes the value as their scale, one that
-// makes droplets (EFFECT_KIND_FALLING) takes obj (the water) as the collider they end in, others
-// only the point (HandleSpawnMessage).
-void BroadcastPointEvent(void* point, void* obj, f32 value)
+// point, where a body falling fast has landed on a surface set that reports landings
+// (UpdateAttachedSet) [inference: water]: a member whose record makes impact effects
+// (EFFECT_KIND_IMPACT) takes the value as their scale, one that makes falling effects
+// (EFFECT_KIND_FALLING) takes obj (the set) as the collider they end in, others only the point
+// (HandleSpawnMessage).
+void BroadcastSpawnAtPoint(void* point, void* obj, f32 value)
 {
     BroadcastMessage frame;
     MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[0];

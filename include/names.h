@@ -3730,7 +3730,7 @@
 #define GenerateSpawnSetupPair                            func_00157B88
 #define SpawnEffectsFromRecord                            func_00157E00
 #define SpawnEffectsAt                                    func_00157EF8
-#define BroadcastPointEvent                               func_00157FF8
+#define BroadcastSpawnAtPoint                             func_00157FF8
 #define SpawnBriefEffectAt                                func_00158108
 #define AddRangeEntry                                     func_00158198
 #define ResolveSpawnRecordTargets                         func_00158288

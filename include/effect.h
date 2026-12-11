@@ -108,7 +108,7 @@ struct EffectEndHook {
 // (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth row
 // (+0x50) with one lq. So g_clueBottleEffectParams starts object_gatherer.cpp's .data on 16, 8
 // bytes after swamp_skiff.cpp's ends (the linker's padding).
-struct __attribute__((aligned(16))) T219C_Params {
+struct __attribute__((aligned(16))) CollectFlightParams {
     f32 rows[24];                   // 0x00
     void (*onArrive)(void* owner);  // 0x60: hands the player what was collected
     u8 pad64[0x70 - 0x64];          // 0x64
@@ -181,7 +181,7 @@ struct Effect {
     };
     s32 startPointId;               // 0x12C: kind 18's point the strip starts at (DrawPhasedEffect)
     union {
-        const T219C_Params* params; // 0x130: kind 16's block
+        const CollectFlightParams* params; // 0x130: kind 16's block
         s32 (*points)(void* src, s32 max, void* out); // 0x130: kind 18's points, from source (DrawPhasedEffect)
         f32 turnAngle;      // 0x130: kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
     };
@@ -193,7 +193,7 @@ struct Effect {
 };
 
 typedef char check_EffectEndHook[sizeof(EffectEndHook) == 0x14 ? 1 : -1];
-typedef char check_T219C_Params[sizeof(T219C_Params) == 0x70 && __alignof__(T219C_Params) == 16 ? 1 : -1];
+typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];
 typedef char check_Effect[sizeof(Effect) == 0x140 ? 1 : -1];
 
 #endif
