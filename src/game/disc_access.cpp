@@ -49,6 +49,14 @@ enum DiscSectorCheckState {
 // The sector size the check's CRC-32 covers.
 #define DISC_SECTOR_SIZE 0x800
 
+// The type NormalizeDiscPath reads the path's characters as: PAL reads them unsigned. (The path
+// stays an s8* parameter in both, so PAL's reads need the casts to it.)
+#ifdef VERSION_EU
+typedef u8 DiscPathChar;
+#else
+typedef s8 DiscPathChar;
+#endif
+
 // Restarts the disc sector check from its first state (waiting for a disc change).
 void ResetDiscSectorCheck(void)
 {
@@ -71,15 +79,15 @@ s32 NormalizeDiscPath(s8* path)
     UppercaseString((char*)path);
     s32 len = GetStringLength((const char*)path);
     if (len != 0) {
-        s8 last = path[len - 1];
+        DiscPathChar last = path[len - 1];
         if (last != '\\' && last != '/') {
             AppendString(path, ";1");
             len = GetStringLength((const char*)path);
         }
     }
-    s8* end = path + len;
-    s8* out = path;
-    s8* in = path;
+    DiscPathChar* end = (DiscPathChar*)path + len;
+    DiscPathChar* out = (DiscPathChar*)path;
+    DiscPathChar* in = (DiscPathChar*)path;
     s32 count = 0;
     s32 componentLength = 0;
     s32 componentLimit = 8;
