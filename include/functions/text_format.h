@@ -11,15 +11,11 @@ struct OutputBuffer;
 struct PaddedOutput;
 struct RecursiveLock;
 
-s32 ParseSignedDecimal(s8* text, s32* out);
-s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va);
 void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str);
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
-s32 GetConversionRadix(s8 conv);
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);
 s32 GetDecimalExponent(double value);
-s8 GetDecimalDigit(double value, s32 valueExponent, s32 place);
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value);
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value);
 void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength);
@@ -40,5 +36,17 @@ void InitRecursiveLock(RecursiveLock* self);
 void EnterRecursiveLock(RecursiveLock* self);
 void LeaveRecursiveLock(RecursiveLock* self);
 void CreateRenderThread(void);
+
+#ifdef VERSION_EU
+u32 GetWideStringLength(const u16* s);
+void* CopyWideString(void* dst, const u16* src);
+u16* AppendWideString(u16* dst, u16* src);
+s32 CompareWideStrings(u16* a, u16* b);
+u16* CopyStringToWide(u16* dst, u8* src);
+u16* AppendStringToWide(u16* dst, const u8* src);
+s32 IsWideCharSpace(s32 wide);
+u32 IsWideCharDigit(s32 wide);
+void UppercaseByteString(u8* s);
+#endif
 
 #endif

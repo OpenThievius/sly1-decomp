@@ -117,15 +117,23 @@ struct PaddedOutput : OutputBuffer {
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
 
+// A character as the formatter and the string functions read it: PAL reads it as an unsigned byte
+// (matching/docs/VERSIONS.md).
+#ifdef VERSION_EU
+typedef u8 FormatChar;
+#else
+typedef s8 FormatChar;
+#endif
+
 s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
 s32 PrintFormattedVa(const char* fmt, void* ap);
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap);
-s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va);
+s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va);
 void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength);
-s32 ParseSignedDecimal(s8* text, s32* out);
+s32 ParseSignedDecimal(FormatChar* text, s32* out);
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
-s32 GetConversionRadix(s8 conv);
+s32 GetConversionRadix(FormatChar conv);
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
 void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str);
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);
@@ -194,7 +202,33 @@ static inline u8* TakeArgSlot(u8** va)
 
 // Reads an optional minus sign and decimal digits from text into *out and gives how many characters
 // were read (a width or precision of a conversion).
-s32 ParseSignedDecimal(s8* text, s32* out)
+#ifdef VERSION_EU
+// PAL reads the characters as unsigned bytes.
+s32 ParseSignedDecimal(FormatChar* text, s32* out)
+{
+    s32 sign = 1;
+    s32 value = 0;
+    s32 count = 0;
+
+    if (*text == '-') {
+        sign = -1;
+    }
+    if (sign == -1) {
+        text++;
+        count = 1;
+    }
+    if ((u32)(*text - '0') < 10) {
+        do {
+            value = value * 10 + (*text - '0');
+            text++;
+            count++;
+        } while ((u32)(*text - '0') < 10);
+    }
+    *out = value * sign;
+    return count;
+}
+#else
+s32 ParseSignedDecimal(FormatChar* text, s32* out)
 {
     s32 sign = 1;
     s32 value = 0;
@@ -218,15 +252,16 @@ s32 ParseSignedDecimal(s8* text, s32* out)
     *out = value * sign;
     return count;
 }
+#endif
 
 // Parses the format conversion starting at the '%' into spec and returns how many characters it
 // used. A small state machine reads the flags (- + space # 0), width and precision (a number or *
 // from the arguments), the length modifier (including vector and matrix counts) and the conversion
 // letter, whose upper case sets the upper flag.
-s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
+s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
 {
     s32 state = FORMAT_PARSE_PERCENT;
-    s8* p = at;
+    FormatChar* p = at;
     s32 next;
 
     FillMemory(spec, 0, sizeof(FormatSpec));
@@ -237,11 +272,11 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
             switch (state) {
             // The '%' (a "%%" is complete at once)
             case FORMAT_PARSE_PERCENT: {
-                s8 percent = *p;
+                FormatChar percent = *p;
                 if (percent != '%') {
                     next = FORMAT_PARSE_DONE;
                 } else {
-                    s8 following = p[1];
+                    FormatChar following = p[1];
                     next = FORMAT_PARSE_FLAGS;
                     if (following == percent) {
                         spec->conv = following;
@@ -458,7 +493,7 @@ s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
 
 // Gives the radix a format conversion letter stands for: 2 for b or B, 8 for o, 16 for x, and 10
 // for d, i, u and anything else.
-s32 GetConversionRadix(s8 conv)
+s32 GetConversionRadix(FormatChar conv)
 {
     switch (conv) {
     case 'd':
@@ -609,7 +644,7 @@ s32 GetDecimalExponent(double value)
 // Gives the character of value's decimal digit at the given place (the power of ten it counts),
 // valueExponent being value's decimal exponent: '0' outside the 15 places that follow the first
 // digit, else value scaled by 10^-place, truncated, modulo 10.
-s8 GetDecimalDigit(double value, s32 valueExponent, s32 place)
+FormatChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
 {
     s32 digit;
     if (valueExponent < place || valueExponent - 15 >= place) {
@@ -681,8 +716,14 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
             *out++ = GetDecimalDigit(rounded, exponent, place--);
         }
         if (spec->conv == 'g' && buf < out) {
+#ifdef VERSION_EU
+            // PAL reads the trailing '0' and '.' as unsigned bytes
+            while (buf < out && ((u8*)out)[-1] == '0') out--;
+            if (buf < out && ((u8*)out)[-1] == '.') out--;
+#else
             while (buf < out && out[-1] == '0') out--;
             if (buf < out && out[-1] == '.') out--;
+#endif
         }
     }
     // The exponent: e, its sign and three digits
@@ -769,7 +810,7 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
         return;
     case 'c': {
         signed char scratch[16];
-        s32 ch = *(s8*)TakeArgSlot(va);
+        s32 ch = *(FormatChar*)TakeArgSlot(va);
         scratch[0] = ch;
         AppendToOutputBuffer(sink, (void*)scratch, 1);
         return;
@@ -862,7 +903,7 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
     void* va = args;
     const char* cursor = fmt;
 
-    if (*cursor != 0) {
+    if (*(const FormatChar*)cursor != 0) {
         do {
             // Copy the text up to the next '%' (or the end), then format that conversion
             char* percent = FindCharInString(cursor, '%');
@@ -877,12 +918,12 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
                 }
                 cursor = percent;
             }
-            if (*cursor == '%') {
-                s32 specLength = ParseFormatSpec((s8*)cursor, &spec, (s32**)&va);
+            if (*(const FormatChar*)cursor == '%') {
+                s32 specLength = ParseFormatSpec((FormatChar*)cursor, &spec, (s32**)&va);
                 FormatConversionArg(&spec, sink, (u8**)&va, cursor, specLength);
                 cursor = cursor + specLength;
             }
-        } while (*cursor != 0);
+        } while (*(const FormatChar*)cursor != 0);
     }
     FlushOutputBuffer(sink);
     return sink->count;
@@ -958,7 +999,7 @@ s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
 LINKER_REMNANT(func_001E20F8);
 
 // The length of a zero-terminated string (strlen).
-extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*s) { s++; length++; } return length; }
+extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }
 
 // Copies src, including its terminator, to dst and gives dst.
 void* CopyString(void* dst, const char* src)
@@ -980,8 +1021,8 @@ void* AppendString(void* dst, const char* src)
 // Gives the first place ch occurs in s, or null.
 char* FindCharInString(const char* s, s32 ch)
 {
-    while (*s != 0) {
-        if ((s8)*s == ch) {
+    while (*(const FormatChar*)s != 0) {
+        if (*(const FormatChar*)s == ch) {
             return (char*)s;
         }
         s++;
@@ -991,6 +1032,127 @@ char* FindCharInString(const char* s, s32 ch)
 
 LINKER_REMNANT(func_001E2210);
 
+#ifdef VERSION_EU
+// PAL's own string functions, in place of UppercaseString: 16-bit strings (GetWideStringLength to
+// AppendStringToWide), the character classes of a 16-bit character, and the upper-casing of a byte
+// string read unsigned.
+
+// Only in PAL: returns the length of a 16-bit zero-terminated string.
+u32 GetWideStringLength(const u16* s)
+{
+    s32 length = 0;
+    if (*s != 0) {
+        do {
+            s++;
+            length++;
+        } while (*s != 0);
+    }
+    return length;
+}
+
+// Only in PAL: copies the 16-bit zero-terminated string src to dst (its length and the terminator,
+// two bytes each, by CopyMemory) and returns dst.
+void* CopyWideString(void* dst, const u16* src)
+{
+    CopyMemory(dst, (void*)src, (GetWideStringLength(src) + 1) * sizeof(u16));
+    return dst;
+}
+
+// Only in PAL: appends the second zero-terminated u16 string to the first (strcat) and returns the
+// first.
+u16* AppendWideString(u16* dst, u16* src)
+{
+    s32 dstLength = GetWideStringLength(dst);
+    s32 srcLength = GetWideStringLength(src);
+    CopyMemory(dst + dstLength, src, (srcLength + 1) * 2);
+    return dst;
+}
+
+// Compares two zero-terminated u16 strings, returning the difference at the first unequal unit, or 0.
+s32 CompareWideStrings(u16* a, u16* b)
+{
+    while (*a != 0 || *b != 0) {
+        s32 difference = *a - *b;
+        if (difference != 0) {
+            return difference;
+        }
+        a++;
+        b++;
+    }
+    return 0;
+}
+
+// Copies the bytes of src into dst as halfwords up to its NUL, writes a 0 halfword after them and returns dst.
+u16* CopyStringToWide(u16* dst, u8* src)
+{
+    u16* out = dst;
+    if (*src != 0) {
+        do {
+            *out = *src;
+            out++;
+            src++;
+        } while (*src != 0);
+    }
+    *out = 0;
+    return dst;
+}
+
+// Only in PAL: appends a byte string to a 16-bit string (each byte widened), returns the destination.
+u16* AppendStringToWide(u16* dst, const u8* src)
+{
+    u16* out = dst + GetWideStringLength(dst);
+    if (*src != 0) {
+        do {
+            *out++ = *src++;
+        } while (*src != 0);
+    }
+    *out = 0;
+    return dst;
+}
+
+// The full-width (ideographic) space.
+#define WIDE_IDEOGRAPHIC_SPACE 0x3000
+
+// Only in PAL: whether a 16-bit character is a space: below 0x80 by the character class table's
+// space flag (CHAR_CLASS_SPACE), otherwise only the ideographic space 0x3000.
+s32 IsWideCharSpace(s32 wide)
+{
+    u16 c = (u16)wide;
+    if (c < 0x80) {
+        return g_charClassFlags[c] & CHAR_CLASS_SPACE;
+    }
+    return c == WIDE_IDEOGRAPHIC_SPACE;
+}
+
+// Only in PAL: whether a 16-bit character is a digit: below 0x80 by the character class table's
+// digit flag (CHAR_CLASS_DIGIT), otherwise the full-width digits 0xFF10 to 0xFF19 (the code plus
+// 0xF0 below 10).
+u32 IsWideCharDigit(s32 wide)
+{
+    u16 c = (u16)wide;
+    if (c < 0x80) {
+        return g_charClassFlags[c] & CHAR_CLASS_DIGIT;
+    }
+    // c - 0xFF10 in 16 bits: below 10 for the full-width digits
+    u16 digit = (u16)(c + 0xF0);
+    return digit < 10;
+}
+
+// Only in PAL, in place of UppercaseString: upper-cases a zero-terminated byte string in place: a
+// character the class table flags as lower case (CHAR_CLASS_LOWER) loses CHAR_CASE_OFFSET.
+void UppercaseByteString(u8* s)
+{
+    while (*s != 0) {
+        u8 c = *s;
+        s32 upper = c - CHAR_CASE_OFFSET;
+        if ((g_charClassFlags[c] & CHAR_CLASS_LOWER) == 0) {
+            upper = c;
+        }
+        *s = upper;
+        s++;
+    }
+}
+#else
 // Turns lower-case letters (as the character class table marks them) into upper case, in place.
 void UppercaseString(char* text)
 {
@@ -1004,6 +1166,7 @@ void UppercaseString(char* text)
         text++;
     }
 }
+#endif
 
 // Creates a system semaphore with the given initial and maximum counts and gives its id.
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
