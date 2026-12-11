@@ -10,8 +10,8 @@
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset. Fields are named for what the code does with them; the naming
 // step may rename them.
-#ifndef PAIR_CONTROLLER_H
-#define PAIR_CONTROLLER_H
+#ifndef CHEST_HUNT_MANAGER_H
+#define CHEST_HUNT_MANAGER_H
 
 #include "placed_object.h"
 

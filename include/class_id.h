@@ -70,8 +70,8 @@ enum ClassId {
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (child_group_object.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
     CLASS_OBJECT_GATHERER = 0x41,                   // g_objectGathererClass: the items a pooled holder aims at once Sly collects them
-    CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (paired_object.h)
-    CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (hit_target.h)
+    CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)
+    CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass
     CLASS_OBJECT_CREATOR = 0x45,                    // g_objectCreatorClass
     CLASS_POOLED_OBJECT = 0x46,                     // g_pooledObjectClass: pooled_object.h
@@ -99,7 +99,7 @@ enum ClassId {
     CLASS_STATE_WALKER_OBJECT = 0x5C,               // g_stateWalkerObjectClass
     CLASS_STATE_WALKER_GROUP = 0x5D,                // g_stateWalkerGroupClass
     CLASS_CHAIN_LINK = 0x5E,                        // g_chainLinkClass
-    CLASS_CHEST_HUNT_MANAGER = 0x5F,                // g_chestHuntManagerClass: Treasure in the Depths' manager [inference] (pair_controller.h)
+    CLASS_CHEST_HUNT_MANAGER = 0x5F,                // g_chestHuntManagerClass: Treasure in the Depths' manager [inference] (chest_hunt_manager.h)
     CLASS_SCALING_VOLUME = 0x60,                    // g_scalingVolumeClass
     CLASS_TEXTURE_RENDER_OBJECT = 0x61,             // g_textureRenderObjectClass
     CLASS_PATROL_STOP = 0x62,                       // g_patrolStopClass: patrol_stop.h

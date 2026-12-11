@@ -12,7 +12,7 @@
 #include "vertex_batch.h"
 #include "value_range.h"
 #include "game_clock.h"
-#include "hit_target.h"
+#include "treasure_chest.h"
 #include "deferred_request.h"
 #include "vu0.h"
 #include "trail_ring.h"

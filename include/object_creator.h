@@ -8,7 +8,7 @@
 
 #include "collider.h"
 
-struct ChestHuntManager;  // pair_controller.h
+struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct ObjectCreator : Collider {
     s32 state;      // 0x550: -1 at set-up (InitObjectCreator)

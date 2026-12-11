@@ -13,7 +13,7 @@ struct __attribute__((packed)) PackedWord8 {
     u64 v;
 };
 
-struct ChestHuntManager;  // pair_controller.h
+struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct SoundStateObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitSoundStateObject)

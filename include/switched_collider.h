@@ -71,7 +71,7 @@ struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
 struct EffectSpawner;    // effect_spawner.h
-struct ChestHuntManager;   // pair_controller.h
+struct ChestHuntManager;   // chest_hunt_manager.h
 struct MzRubyTimeline;   // class 0x90 (mz_ruby_timeline.h)
 struct PadRecord;        // pad_record.h
 struct AimSpot;          // class 0x75 (transform_object.h)

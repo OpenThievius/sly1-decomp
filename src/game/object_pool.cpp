@@ -40,7 +40,7 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "object_event.h"
-#include "hit_target.h"
+#include "treasure_chest.h"
 #include "math_constants.h"
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for

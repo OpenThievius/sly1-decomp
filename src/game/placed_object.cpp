@@ -38,7 +38,7 @@
 #include "pad_record.h"
 #include "movie_player.h"
 #include "object_cycler.h"
-#include "paired_object.h"
+#include "crab.h"
 #include "buffered_stream.h"
 #include "ring_params.h"
 #include "flag_table.h"

@@ -17,7 +17,7 @@
 #include "attachment.h"
 #include "fpu.h"
 #include "hit_request.h"
-#include "hit_target.h"
+#include "treasure_chest.h"
 #include "value_range.h"
 #include "functions/base_object.h"
 #include "functions/child_group_object.h"

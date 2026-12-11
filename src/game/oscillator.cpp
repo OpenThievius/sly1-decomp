@@ -31,7 +31,7 @@
 #include "asm_func.h"
 #include "vu0.h"
 #include "fpu.h"
-#include "hit_target.h"
+#include "treasure_chest.h"
 #include "value_range.h"
 #include "common.h"
 #include "class_id.h"

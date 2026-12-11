@@ -6,15 +6,15 @@
 // counts up through eight steps (0x568) as it is hit, then is done at 9. Written
 // for this project from what retail's code does (matching/config/us/classes.tsv); one struct.
 // Its descriptor has class 0x03's slots (desc03()).
-#ifndef HIT_TARGET_H
-#define HIT_TARGET_H
+#ifndef TREASURE_CHEST_H
+#define TREASURE_CHEST_H
 
 #include "collider.h"
 #include "effect_spawner.h"
 #include "sound_state_object.h"
 #include "time_polynomial.h"
 
-struct ChestHuntManager;  // pair_controller.h
+struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct TreasureChest : Collider {
     s32 state;      // 0x550: -1 at set-up (InitTreasureChest); SetTreasureChestState sets it

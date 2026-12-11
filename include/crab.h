@@ -5,13 +5,13 @@
 // (0x550) and the objects of that state. Written for this project from what retail's code does
 // (matching/config/us/classes.tsv); one struct. Its descriptor
 // has class 0x03's slots, so desc03() is the accessor.
-#ifndef PAIRED_OBJECT_H
-#define PAIRED_OBJECT_H
+#ifndef CRAB_H
+#define CRAB_H
 
 #include "collider.h"
 #include "sound_state_object.h"
 
-struct ChestHuntManager;  // pair_controller.h
+struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct Crab : Collider {
     s32 state;      // 0x550: -1 at set-up (InitCrab); SetCrabState sets it
