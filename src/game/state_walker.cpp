@@ -363,7 +363,7 @@ void PushFreeSlot(FreeListPool* pool, void* slot)
 
 LINKER_REMNANT(func_001B5F48);
 
-// Reads a state graph from a stream: its states (a key and an extra link each, links resolved to
+// Reads a state graph from a stream: its states (a key and a next target each, targets resolved to
 // indexes), its edges (animation flag, the two states, flags and a weight), its property records,
 // and the animation object of each edge that has one (created, loaded and started).
 void LoadStateGraph(StateGraph* self, BufferedStream* stream)
@@ -371,18 +371,18 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     s32 i;
     s32 j;
     SetListLinkOffset(&self->walkers, offsetof(StateWalker, next));
-    // The states, then their extra links turned from keys into indexes.
+    // The states, then their next targets turned from keys into indexes.
     self->stateCount = ReadBufferedU8(stream);
     self->states = (StateEntry*)AllocateFrontMemory(self->stateCount * sizeof(StateEntry));
     for (i = 0; i < self->stateCount; i++) {
         StateEntry* state = &self->states[i];
         state->key = ReadBufferedS16(stream);
-        state->extra = ReadBufferedS16(stream);
+        state->nextTarget = ReadBufferedS16(stream);
     }
     for (i = 0; i < self->stateCount; i++) {
         StateEntry* state = &self->states[i];
-        if (state->extra != -1) {
-            state->extra = FindStateEntryIndexOrZero(self, state->extra);
+        if (state->nextTarget != -1) {
+            state->nextTarget = FindStateEntryIndexOrZero(self, state->nextTarget);
         }
     }
     // The edges; anim holds only whether the edge has an animation until the objects are read.
@@ -441,13 +441,13 @@ void SpawnInitialStateWalker(StateGraph* self)
 
 // Creates a walker on a state graph for an object, takes it from the world's pool and lists it,
 // optionally places it at the state with key startKey (notifying the change), picks its first edge
-// (StartNextStateWalkerEdge) and triggers script event 0x11 with the walker.
-StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playerFlags)
+// (StartNextStateWalkerEdge) and triggers SCRIPT_EVENT_WALKER_CREATED with the walker.
+StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playFlags)
 {
     StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
     walker->object = (BaseObject*)object;
     walker->vt = (void*)&g_stateWalkerMethods;
-    walker->playerFlags = playerFlags;
+    walker->playFlags = playFlags;
     walker->speed = 1.0f;
     walker->owner = self;
     walker->nextEntry = -1;
@@ -503,8 +503,8 @@ u32 GetStateEntryKey(StateGraph* self, s32 index)
 }
 
 // Tears a walker down: stops its animation player, releases its call records, takes it out of
-// the graph's and the world's lists, returns its slot to the pool and triggers script event
-// 0x12 on the graph.
+// the graph's and the world's lists, returns its slot to the pool and triggers
+// SCRIPT_EVENT_WALKER_DESTROYED on the graph.
 void DestroyStateWalker(StateWalker* self)
 {
     StateGraph* owner = self->owner;
@@ -621,10 +621,10 @@ void StartNextStateWalkerEdge(StateWalker* self)
 {
     StateGraph* graph = self->owner;
     PushBackMemoryMark();
-    // At the target already: take the state's extra link as the next target.
+    // At the target already: go on to the state's next target.
     if (self->index == self->currentEntry)
     {
-        self->index = graph->states[self->index].extra;
+        self->index = graph->states[self->index].nextTarget;
     }
     s32 target = self->index;
     if (target == -1)
@@ -790,7 +790,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
             self->player = 0;
             if (chosen->anim != 0)
             {
-                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playerFlags, &self->player);
+                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
                 if (self->player != 0)
                 {
                     AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
@@ -876,7 +876,7 @@ void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
     AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*listener)->activeRootLink.prev, listener);
 }
 
-// Triggers script event 0xE on the graph with the walker and the keys of the two states (-1 for
+// Triggers SCRIPT_EVENT_STATE_CHANGED on the graph with the walker and the keys of the two states (-1 for
 // none) it is moving between.
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
 {
