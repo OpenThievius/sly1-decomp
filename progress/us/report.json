@@ -32912,7 +32912,7 @@
      "address": "9384",
      "metadata": {
       "virtual_address": "1773912",
-      "demangled_name": "InitBlinkObject"
+      "demangled_name": "InitFloorSensor"
      }
     },
     {
@@ -32922,7 +32922,7 @@
      "address": "9456",
      "metadata": {
       "virtual_address": "1773984",
-      "demangled_name": "SetupBlinkObject"
+      "demangled_name": "StartFloorSensor"
      }
     },
     {
@@ -32932,7 +32932,7 @@
      "address": "9608",
      "metadata": {
       "virtual_address": "1774136",
-      "demangled_name": "UpdateBlinkObject"
+      "demangled_name": "UpdateFloorSensor"
      }
     },
     {
@@ -32942,7 +32942,7 @@
      "address": "10120",
      "metadata": {
       "virtual_address": "1774648",
-      "demangled_name": "ChooseBlinkObjectState"
+      "demangled_name": "DetectFloorSensorTouch"
      }
     },
     {
@@ -32952,7 +32952,7 @@
      "address": "10528",
      "metadata": {
       "virtual_address": "1775056",
-      "demangled_name": "SetBlinkObjectMode"
+      "demangled_name": "SetFloorSensorAlarmMode"
      }
     },
     {
@@ -32962,7 +32962,7 @@
      "address": "10584",
      "metadata": {
       "virtual_address": "1775112",
-      "demangled_name": "RequestBlinkObjectEnd"
+      "demangled_name": "ShutDownFloorSensor"
      }
     },
     {
@@ -32972,7 +32972,7 @@
      "address": "10728",
      "metadata": {
       "virtual_address": "1775256",
-      "demangled_name": "FinishBlinkObject"
+      "demangled_name": "SwitchFloorSensorToAlarm"
      }
     },
     {
@@ -32982,7 +32982,7 @@
      "address": "10848",
      "metadata": {
       "virtual_address": "1775376",
-      "demangled_name": "EnterBlinkObjectState"
+      "demangled_name": "EnterFloorSensorState"
      }
     },
     {
@@ -32992,7 +32992,7 @@
      "address": "11240",
      "metadata": {
       "virtual_address": "1775768",
-      "demangled_name": "SetBlinkObjectFrame"
+      "demangled_name": "SetFloorSensorFrame"
      }
     }
    ],

@@ -56,14 +56,14 @@ void ShutDownSearchlight(SequencedObject* self);
 void SwitchSearchlightToAlarm(SequencedObject* self);
 void EnterSearchlightState(SequencedObject* self, s32 state);
 void EnterSearchlightZapStep(SequencedObject* self, s32 step);
-void InitBlinkObject(BlinkObject* self);
-void SetupBlinkObject(BlinkObject* self);
-void UpdateBlinkObject(BlinkObject* self, f32 dt);
-void ChooseBlinkObjectState(BlinkObject* self, s32* state);
-void SetBlinkObjectMode(BlinkObject* self, s32 alarmMode);
-void RequestBlinkObjectEnd(BlinkObject* self);
-void FinishBlinkObject(BlinkObject* self);
-void EnterBlinkObjectState(BlinkObject* self, s32 state);
-void SetBlinkObjectFrame(BlinkObject* self);
+void InitFloorSensor(BlinkObject* self);
+void StartFloorSensor(BlinkObject* self);
+void UpdateFloorSensor(BlinkObject* self, f32 dt);
+void DetectFloorSensorTouch(BlinkObject* self, s32* state);
+void SetFloorSensorAlarmMode(BlinkObject* self, s32 alarmMode);
+void ShutDownFloorSensor(BlinkObject* self);
+void SwitchFloorSensorToAlarm(BlinkObject* self);
+void EnterFloorSensorState(BlinkObject* self, s32 state);
+void SetFloorSensorFrame(BlinkObject* self);
 
 #endif

@@ -1049,11 +1049,11 @@ extern const ClassDescriptor<78> g_sequencedObjectClass = { &g_timedObjectClass,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSearchlightState,
 } };
 extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, CLASS_BLINK_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x620, {
-    (Fn_Table)InitBlinkObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)InitFloorSensor, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)SetupBlinkObject, (Fn_Table)UpdateBlinkObject, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)StartFloorSensor, (Fn_Table)UpdateFloorSensor, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -1067,8 +1067,8 @@ extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, CLA
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
-    (Fn_Table)ChooseBlinkObjectState, (Fn_Table)SetBlinkObjectMode, (Fn_Table)RequestBlinkObjectEnd, (Fn_Table)FinishBlinkObject,
-    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterBlinkObjectState,
+    (Fn_Table)DetectFloorSensorTouch, (Fn_Table)SetFloorSensorAlarmMode, (Fn_Table)ShutDownFloorSensor, (Fn_Table)SwitchFloorSensorToAlarm,
+    (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterFloorSensorState,
 } };
 extern const ClassDescriptor<28> g_aimSpotClass = { &g_transformObjectClass, CLASS_AIM_SPOT, 0, 0xA0, {
     (Fn_Table)InitAimSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

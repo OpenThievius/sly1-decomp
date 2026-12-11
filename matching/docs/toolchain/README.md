@@ -73,7 +73,7 @@ the macros the compiler driver would define.
 - Without it the class has no registers, and an asm naming it fails to compile.
 - It also moves register choices in a few functions that have no VU0 code.
   That is how it got pinned to every file. Only one game function differed:
-  ChooseBlinkObjectState. It had a local that stood for a constant. Written
+  DetectFloorSensorTouch. It had a local that stood for a constant. Written
   plainly, it matches with the option and fails without it.
 - Retail's compiled C goes up to $vf13. Ranges vf13 to vf29 build the same;
   vf30 and vf31 change func_00138C00 ([The VU0 helpers](vu0-helpers.md)).

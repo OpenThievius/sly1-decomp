@@ -48,8 +48,8 @@
 // The sounds the devices start (StartSoundEffect ids).
 #define LASER_HUM_SOUND 0x1A
 #define SEARCHLIGHT_ZAP_SOUND 0x1B
-#define TIMED_SOUND_BLINK_ARMED 15
-#define TIMED_SOUND_BLINK_REPEAT_ARMED 27
+#define FLOOR_SENSOR_ARMED_SOUND 15
+#define FLOOR_SENSOR_ALARM_ARMED_SOUND 27
 
 // A shutdown that comes less than this long after the device's alarm was disabled keeps the
 // device off for good (keptOff).
@@ -1227,29 +1227,29 @@ void EnterSearchlightZapStep(SequencedObject* self, s32 step)
     self->zapStepStartTime = g_gameClock.time;
 }
 
-// Initializer of the blink object: the timed object's, with its three frame ranges and its
+// Initializer of the floor sensor: the security device's, with its three frame ranges and its
 // blink frame unset (-1).
-void InitBlinkObject(BlinkObject* self)
+void InitFloorSensor(BlinkObject* self)
 {
     InitSecurityDevice(self);
-    self->animB.first = -1;
-    self->animB.last = -1;
-    self->animC.first = -1;
-    self->animC.last = -1;
-    self->animA.first = -1;
-    self->animA.last = -1;
+    self->armedFrames.first = -1;
+    self->armedFrames.last = -1;
+    self->alarmFrames.first = -1;
+    self->alarmFrames.last = -1;
+    self->offFrames.first = -1;
+    self->offFrames.last = -1;
     self->blinkFrame = -1;
 }
 
 // Slot 16 of class 0x33, at start: takes the first of its animators that runs through frames
-// (with its record bound) as the one it animates, and enters its initial state.
-void SetupBlinkObject(BlinkObject* self)
+// (with its record bound) as the one that shows its frames, and enters its initial state.
+void StartFloorSensor(BlinkObject* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->elemCount; i++) {
         CursorAnimator* animator = (CursorAnimator*)self->elems[i];
         if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record != 0) {
-            self->blinkAnimator = animator;
+            self->frameAnimator = animator;
             break;
         }
     }
@@ -1258,10 +1258,10 @@ void SetupBlinkObject(BlinkObject* self)
 
 // Slot 17 of class 0x33, every frame: steps the state machine and shows the state's frame.
 // Begin turns armed after beginDuration; armed turns ending (where it blinks) after
-// blinkDuration unless that is negative, and asks the class otherwise
-// (ChooseBlinkObjectState); ending turns off after endDuration; off begins again after
-// restartDelay once the trigger is not held.
-void UpdateBlinkObject(BlinkObject* self, f32 dt)
+// armedDuration unless that is negative, and looks for a touch otherwise
+// (DetectFloorSensorTouch); ending turns off after endDuration; off begins again (in the current
+// mode) after restartDelay unless the alarm's disabling keeps it off.
+void UpdateFloorSensor(BlinkObject* self, f32 dt)
 {
     s32 state;
 
@@ -1274,8 +1274,8 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ARMED:
-        if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
+        if (0.0f <= self->armedDuration) {
+            if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
                 state = SECURITY_DEVICE_STATE_ENDING;
                 break;
             }
@@ -1293,8 +1293,8 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
+        if (0.0f <= self->armedDuration) {
+            if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
                 state = SECURITY_DEVICE_STATE_ALARM_ENDING;
                 break;
             }
@@ -1322,25 +1322,25 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         break;
     }
     self->desc30()->enterState(self, state);
-    SetBlinkObjectFrame(self);
+    SetFloorSensorFrame(self);
 }
 
-// The event a blinking object sends an object other than the player that touched it: itself as
+// The event a floor sensor sends an object other than the player that touched it: itself as
 // source, the toucher as target at its position, and the unit z as velocity.
-inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* blinker, Collider* toucher, const Vec4* velocity)
+inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* sensor, Collider* toucher, const Vec4* velocity)
 {
     FillMemory(ev, 0, sizeof(ObjectEvent));
     ev->target = toucher;
-    ev->source = blinker;
+    ev->source = sensor;
     ev->pos = toucher->worldPos;
     ev->velocity = *velocity;
 }
 
-// Slot 72 of class 0x33, from the armed states: for each contact of the object's body in which
-// this object is the touched part and the other body is one it accepts, trips the object (unless
-// it already did: it stays armed, EnterBlinkObjectState) and, in the repeating states, shocks
-// the player (stopping the track it rides) or sends any other toucher an event.
-void ChooseBlinkObjectState(BlinkObject* self, s32* state)
+// Slot 72 of class 0x33, from the armed states: for each contact of the sensor's body in which
+// this sensor is the touched part and the other body is one it accepts, trips the sensor (unless
+// it already did: it stays armed, EnterFloorSensorState) and, in alarm mode, shocks the player
+// (HIT_KIND_SHOCK, stopping the track the sensor rides) or sends any other toucher an event.
+void DetectFloorSensorTouch(BlinkObject* self, s32* state)
 {
     HitRequest shock;
     ObjectEvent touch;
@@ -1357,7 +1357,7 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* state)
                     ContactEnd* own = &contact->end[side];
                     Collider* toucher = other->body;
                     if (own->part == self && IsObjectInAcceptLists(self, toucher) != 0) {
-                        if (self->resuming == 0) {
+                        if (self->tripped == 0) {
                             *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                         }
                         if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
@@ -1380,15 +1380,15 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* state)
     }
 }
 
-// Slot 73 of class 0x33: sets whether the object repeats and arms it (repeat-armed when it does).
-void SetBlinkObjectMode(BlinkObject* self, s32 alarmMode)
+// Slot 73 of class 0x33: sets the floor sensor's alarm mode and arms it (alarm-armed in alarm mode).
+void SetFloorSensorAlarmMode(BlinkObject* self, s32 alarmMode)
 {
     self->alarmMode = alarmMode;
     self->desc30()->enterState(self, alarmMode == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
-// Slot 74 of class 0x33: the same as ShutDownSearchlight, for a blink object.
-void RequestBlinkObjectEnd(BlinkObject* self)
+// Slot 74 of class 0x33: the same as ShutDownSearchlight, for a floor sensor.
+void ShutDownFloorSensor(BlinkObject* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
         self->desc30()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
@@ -1403,13 +1403,14 @@ void RequestBlinkObjectEnd(BlinkObject* self)
     }
 }
 
-// Slot 75 of class 0x33: the object turns repeating; one without a blink time of its own (a
-// negative blinkDuration) now leaves its armed state for the ending.
-void FinishBlinkObject(BlinkObject* self)
+// Slot 75 of class 0x33, when its alarm sounds: the sensor turns to alarm mode; one without an
+// armed time of its own (a negative armedDuration) now leaves its armed state for the ending,
+// tripping again once it comes back on.
+void SwitchFloorSensorToAlarm(BlinkObject* self)
 {
     self->alarmMode = 1;
-    if (self->blinkDuration < 0.0f) {
-        self->resuming = 0;
+    if (self->armedDuration < 0.0f) {
+        self->tripped = 0;
         switch (self->state) {
         case SECURITY_DEVICE_STATE_ARMED:
             self->desc30()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
@@ -1422,51 +1423,51 @@ void FinishBlinkObject(BlinkObject* self)
 }
 
 // Slot 77 of class 0x33: leaving an armed state stops its sound and keeps its start time;
-// leaving off lets go of the trigger and the trip. The armed states start their sound. A trip
-// marks the object as tripped (resuming) and then puts it straight back into the armed state it
-// came from, with that state's start time, so that its timing goes on.
-void EnterBlinkObjectState(BlinkObject* self, s32 state)
+// leaving off clears keptOff and the trip. The armed states start their sound (15 idle, 27 in
+// alarm mode). A trip marks the sensor as tripped and then puts it straight back into the armed
+// state it came from, with that state's start time, so that its timing goes on.
+void EnterFloorSensorState(BlinkObject* self, s32 state)
 {
     if (self->state == state) return;
     switch (self->state) {
     case SECURITY_DEVICE_STATE_ARMED:
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
         StopSoundRecord(self->sound, 0);
-        self->savedStartTime = self->stateStartTime;
+        self->armedStartTime = self->stateStartTime;
         break;
     case SECURITY_DEVICE_STATE_OFF:
         self->keptOff = 0;
-        self->resuming = 0;
+        self->tripped = 0;
         break;
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ARMED:
-        StartSoundEffect(TIMED_SOUND_BLINK_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(FLOOR_SENSOR_ARMED_SOUND, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
     case SECURITY_DEVICE_STATE_TRIPPED:
     case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-        self->resuming = 1;
+        self->tripped = 1;
         break;
     case SECURITY_DEVICE_STATE_ENDING:
     case SECURITY_DEVICE_STATE_ALARM_BEGIN:
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        StartSoundEffect(TIMED_SOUND_BLINK_REPEAT_ARMED, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(FLOOR_SENSOR_ALARM_ARMED_SOUND, (PlayingSound**)&self->sound, self, 0, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         break;
     }
     EnterSecurityDeviceState(self, state);
-    if (self->resuming != 0 && (state == SECURITY_DEVICE_STATE_TRIPPED || state == SECURITY_DEVICE_STATE_ALARM_TRIPPED)) {
+    if (self->tripped != 0 && (state == SECURITY_DEVICE_STATE_TRIPPED || state == SECURITY_DEVICE_STATE_ALARM_TRIPPED)) {
         self->state = (state == SECURITY_DEVICE_STATE_TRIPPED) ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED;
-        self->stateStartTime = self->savedStartTime;
+        self->stateStartTime = self->armedStartTime;
     }
 }
 
-// Shows the frame of the object's element for its state: range A in begin and off, B while
-// armed, C while repeat-armed, stepped over the range's time from when the state began. The
-// endings blink, blinkRate times a second, between the fixed blinkFrame and the armed state's
+// Shows the floor sensor's frame for its state: offFrames in begin and off, armedFrames while
+// armed, alarmFrames while alarm-armed, stepped over the range's time from when the state began.
+// The endings blink, blinkRate times a second, between the fixed blinkFrame and the armed state's
 // range (timed from when that state began).
-void SetBlinkObjectFrame(BlinkObject* self)
+void SetFloorSensorFrame(BlinkObject* self)
 {
     s32 first, last, mode, frame;
     f32 duration, start;
@@ -1475,27 +1476,27 @@ void SetBlinkObjectFrame(BlinkObject* self)
     case SECURITY_DEVICE_STATE_BEGIN:
     case SECURITY_DEVICE_STATE_ALARM_BEGIN:
     case SECURITY_DEVICE_STATE_OFF:
-        first = self->animA.first;
-        last = self->animA.last;
-        duration = self->animA.duration;
-        mode = self->animA.mode;
+        first = self->offFrames.first;
+        last = self->offFrames.last;
+        duration = self->offFrames.duration;
+        mode = self->offFrames.mode;
         start = self->stateStartTime;
         break;
     case SECURITY_DEVICE_STATE_ARMED:
-        first = self->animB.first;
-        last = self->animB.last;
-        duration = self->animB.duration;
-        mode = self->animB.mode;
+        first = self->armedFrames.first;
+        last = self->armedFrames.last;
+        duration = self->armedFrames.duration;
+        mode = self->armedFrames.mode;
         start = self->stateStartTime;
         break;
     case SECURITY_DEVICE_STATE_ENDING:
         frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
-            first = self->animB.first;
-            last = self->animB.last;
-            duration = self->animB.duration;
-            mode = self->animB.mode;
-            start = self->savedStartTime;
+            first = self->armedFrames.first;
+            last = self->armedFrames.last;
+            duration = self->armedFrames.duration;
+            mode = self->armedFrames.mode;
+            start = self->armedStartTime;
         } else {
             first = self->blinkFrame;
             last = first;
@@ -1504,21 +1505,21 @@ void SetBlinkObjectFrame(BlinkObject* self)
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
-            first = self->animC.first;
-            last = self->animC.last;
-            duration = self->animC.duration;
-            mode = self->animC.mode;
-            start = self->savedStartTime;
+            first = self->alarmFrames.first;
+            last = self->alarmFrames.last;
+            duration = self->alarmFrames.duration;
+            mode = self->alarmFrames.mode;
+            start = self->armedStartTime;
         } else {
             first = self->blinkFrame;
             last = first;
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        first = self->animC.first;
-        last = self->animC.last;
-        duration = self->animC.duration;
-        mode = self->animC.mode;
+        first = self->alarmFrames.first;
+        last = self->alarmFrames.last;
+        duration = self->alarmFrames.duration;
+        mode = self->alarmFrames.mode;
         start = self->stateStartTime;
         break;
     }
@@ -1543,5 +1544,5 @@ void SetBlinkObjectFrame(BlinkObject* self)
         }
         frame += first;
     }
-    SetCursorFrame(&self->blinkAnimator->cursor, frame);
+    SetCursorFrame(&self->frameAnimator->cursor, frame);
 }

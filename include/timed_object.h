@@ -69,7 +69,7 @@ enum SearchlightZapStep {
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
 // 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
 struct TimedObjectDescriptor : ColliderDescriptor {
-    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, ChooseBlinkObjectState)
+    void (*chooseNextState)(TimedObject* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
     void (*setAlarmMode)(TimedObject* self, s32 alarmMode);  // 0x134: slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
     void (*shutDown)(TimedObject* self);                     // 0x138: slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
     void (*switchToAlarm)(TimedObject* self);                // 0x13C: slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
@@ -152,8 +152,8 @@ struct SequencedObject : TimedObject {
     u8 pad5EC[0x5F0 - 0x5EC];
 };
 
-// A range of frames (SetBlinkObjectFrame): the first and the last, the time it takes, and how it
-// loops (0 around, 1 back and forth).
+// A range of a floor sensor's frames (SetFloorSensorFrame): the first and the last, the time it
+// takes, and how it loops (0 around, 1 back and forth).
 struct FrameRange {
     s32 first;              // 0x00: -1 at set-up
     s32 last;               // 0x04: -1 at set-up
@@ -161,17 +161,21 @@ struct FrameRange {
     s32 mode;               // 0x0C
 };
 
+// 0x33, the floor sensor [inference: from the lit frames it shows on a cycle and the shock it
+// gives when touched in alarm mode]: a part that an accepted body touching it trips. It stays
+// armed for armedDuration, blinks out over its end duration (where touching it trips nothing),
+// stays off for restartDelay and comes on again, showing a frame range of its own in each state.
 struct BlinkObject : TimedObject {
-    FrameRange animB;       // 0x5D0
-    FrameRange animC;       // 0x5E0
-    FrameRange animA;       // 0x5F0
-    s32 blinkFrame;         // 0x600: -1 at set-up
-    f32 blinkRate;          // 0x604
-    f32 blinkDuration;      // 0x608
-    f32 restartDelay;       // 0x60C
-    CursorAnimator* blinkAnimator; // 0x610: the frame-run animator of PlacedObject's list at 0x280 that SetBlinkObjectFrame steps
-    f32 savedStartTime;     // 0x614
-    s32 resuming;           // 0x618
+    FrameRange armedFrames; // 0x5D0: shown while armed
+    FrameRange alarmFrames; // 0x5E0: shown while alarm-armed
+    FrameRange offFrames;   // 0x5F0: shown while beginning and off
+    s32 blinkFrame;         // 0x600: the frame the endings alternate with the armed range; -1 at set-up
+    f32 blinkRate;          // 0x604: blinks a second in the endings
+    f32 armedDuration;      // 0x608: how long it stays armed before blinking out; negative, until its alarm switches it to alarm mode (SwitchFloorSensorToAlarm)
+    f32 restartDelay;       // 0x60C: how long it stays off before coming on again
+    CursorAnimator* frameAnimator; // 0x610: the frame-run animator of PlacedObject's list at 0x280 that SetFloorSensorFrame steps
+    f32 armedStartTime;     // 0x614: when the armed state it left began, for the endings' blink
+    s32 tripped;            // 0x618: set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
     u8 pad61C[0x620 - 0x61C];
 };
 
@@ -205,12 +209,12 @@ void SetSearchlightAlarmMode(SequencedObject* self, s32 flag);       // 0x32 slo
 void ShutDownSearchlight(SequencedObject* self);              // 0x32 slot 74
 void SwitchSearchlightToAlarm(SequencedObject* self);                  // 0x32 slot 75
 void EnterSearchlightState(SequencedObject* self, s32 state);   // 0x32 slot 77
-void InitBlinkObject(BlinkObject* self);                            // 0x33 slot 0
-void SetupBlinkObject(BlinkObject* self);                           // 0x33 slot 16
-void UpdateBlinkObject(BlinkObject* self, f32 dt);                  // 0x33 slot 17
-void SetBlinkObjectMode(BlinkObject* self, s32 flag);               // 0x33 slot 73
-void RequestBlinkObjectEnd(BlinkObject* self);                      // 0x33 slot 74
-void FinishBlinkObject(BlinkObject* self);                          // 0x33 slot 75
-void EnterBlinkObjectState(BlinkObject* self, s32 state);           // 0x33 slot 77
+void InitFloorSensor(BlinkObject* self);                            // 0x33 slot 0
+void StartFloorSensor(BlinkObject* self);                           // 0x33 slot 16
+void UpdateFloorSensor(BlinkObject* self, f32 dt);                  // 0x33 slot 17
+void SetFloorSensorAlarmMode(BlinkObject* self, s32 flag);               // 0x33 slot 73
+void ShutDownFloorSensor(BlinkObject* self);                      // 0x33 slot 74
+void SwitchFloorSensorToAlarm(BlinkObject* self);                          // 0x33 slot 75
+void EnterFloorSensorState(BlinkObject* self, s32 state);           // 0x33 slot 77
 
 #endif

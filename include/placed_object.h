@@ -62,12 +62,12 @@ struct StartKeyNode {
     StartKeyNode* next; // 0x04
 };
 
-// An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, SetupBlinkObject): its kind,
+// An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, StartFloorSensor): its kind,
 // then the values ApplyScaledOffset sets in a kind 6. The elements are cursor animators
-// (cursor_animator.h): SetupBlinkObject reads them as CursorAnimator.
+// (cursor_animator.h): StartFloorSensor reads them as CursorAnimator.
 struct PlacedObjectElement {
     u8 pad00[0x08];
-    s32 kind;               // 0x08: SetElementsScrollScale takes kind 6, SetCrossfadeRatioDeep kind 5, SetupBlinkObject kind 1
+    s32 kind;               // 0x08: SetElementsScrollScale takes kind 6, SetCrossfadeRatioDeep kind 5, StartFloorSensor kind 1
     u8 pad0C[0x2C - 0x0C];
     f32 x;                  // 0x2C: ApplyScaledOffset (kind 6)
     f32 y;                  // 0x30
