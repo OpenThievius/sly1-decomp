@@ -61,7 +61,7 @@
 #include "screen_to_gs.h"
 #ifdef VERSION_EU
 #include "debug_assert.h"
-#include "pal_screen_element.h"
+#include "pal_text_reader.h"
 #endif
 
 // A parabola across the screen: At(u) = constant + u * (linear + u * quadratic), u running from 0

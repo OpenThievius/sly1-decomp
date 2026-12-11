@@ -48,9 +48,9 @@ the difference:
 1. **A type.** A struct PAL lays out differently has `#ifdef VERSION_EU` fields in its header, the
    `#else` branch US's text unchanged, so that one body builds each version's offsets
    (`ScreenElement`, `BinocucomScreen`, `PortraitArc` in include/screen_element.h; PAL's fourth
-   word of `TextBoxLayout`). A PAL view of a US type (a `Pal` struct of the older form below) goes
-   once no definition reads it. PAL's own types that view no US type (`PalTextReader`,
-   `PalTextLines`) stay.
+   word of `TextBoxLayout`). No PAL view of a US type (a second struct with PAL's offsets) is
+   written. PAL's own types, which view no US type (`PalTextReader`, `PalTextLines`,
+   `PalMovieStreamHeader`), are named so.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
    (`ARC_POINT_COUNT`, `ARC_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
