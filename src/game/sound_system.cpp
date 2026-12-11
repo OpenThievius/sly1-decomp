@@ -63,12 +63,6 @@
 #include "sound_volume_channel.h"
 #include "math_constants.h"
 
-#ifdef VERSION_EU
-// PAL's own signatures of iop_commands.cpp's functions (its header gives US's).
-void InitIopCommandChannels(s32 flags);
-s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7);
-#endif
-
 // Sound ids StartSoundEffect takes besides the indexes into g_soundEntries.
 enum SoundEffectId {
     SOUND_EFFECT_NONE = -1,         // plays nothing

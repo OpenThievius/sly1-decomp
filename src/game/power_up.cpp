@@ -35,10 +35,7 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/collider.h"
-#ifdef VERSION_EU
-// The function only PAL has that PAL's code below calls (world.cpp's PAL definition).
-const char* GetTextTableEntry(s32 i);
-#endif
+#include "functions/world.h"
 
 extern f32 g_stepScale;
 extern f32 g_frameStep;

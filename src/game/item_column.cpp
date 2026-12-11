@@ -30,11 +30,7 @@
 #include "mul_rotation.h"
 #include "pad_record.h"
 #include "ramp_profile.h"
-#ifdef VERSION_EU
-// The PAL-only text lookup (world.cpp's PAL definition), declared here until that file declares it
-// in its header.
-const char* GetTextTableEntry(s32 i);
-#endif
+#include "functions/world.h"
 
 extern f32 g_timeScale;
 

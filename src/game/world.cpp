@@ -212,7 +212,6 @@ void PlayStagedBank(void* self);
 void StartWorldSoundEntries(World* self);
 #ifdef VERSION_EU
 extern char g_emptyText[];
-void ReadBufferedWideString(BufferedStream* self, void** out);
 #endif
 
 f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };

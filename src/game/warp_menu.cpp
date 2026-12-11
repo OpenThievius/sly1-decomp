@@ -45,11 +45,6 @@
 #include "gs_registers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
-#ifdef VERSION_EU
-// The function PAL's code below calls that only PAL has: the layout's vertical placement
-// (binocucom.cpp's inline, called out of line here).
-void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
-#endif
 
 // The sounds MoveWarpCursor plays: the cursor moved, or it could not.
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
@@ -1164,11 +1159,12 @@ void DrawWarpMenu(WarpPageList* self)
                 layout.SetHorizontalAlign(TEXT_ALIGN_START);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalPlacement(1);
+                DrawFontString(font, (u8*)((flags & 2) ? "k" : "l"), &layout, 0, &g_gsPacketWriter);
 #else
                 layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
-#endif
                 DrawFontString(font, (flags & 2) ? "k" : "l", &layout, 0, &g_gsPacketWriter);
+#endif
                 PopFontScale(font);
             }
         }

@@ -36,12 +36,10 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/switched_collider.h"
+#include "functions/world.h"
 #include "math_constants.h"
 
 #ifdef VERSION_EU
-// The function only PAL has that PAL's code below calls (world.cpp's PAL definition).
-const char* GetLoadedKeyRecord(u32 i);
-
 // PAL: the voices' key record ids, words 4 apart (StartRandomStreamVoice, PAL 0x16DFB4).
 extern const s32 g_streamVoiceKeys[7];
 #else

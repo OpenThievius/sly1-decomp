@@ -46,28 +46,13 @@
 #include "functions/font.h"
 #include "functions/group_marker.h"
 #include "functions/game_progress.h"
+#include "functions/world.h"
 #include "path_race.h"
 #include "screen_to_gs.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
 
-// The functions PAL's code below calls that are not declared for it elsewhere yet (here until their
-// files declare them in their headers): those only PAL has (the text table and the loaded key
-// records, world.cpp; the language's choice, game_progress.cpp; the wide string helpers,
-// text_format.cpp; the wrapped text's draw, font.cpp), PAL's own versions of shared functions
-// (BreakTextIntoLines and SumTextWidth on PAL's text reader, font.cpp), and the layout's setters
-// PAL calls out of line (binocucom.cpp's inline vertical placement, and the horizontal alignment
-// below). A reader is typed as each caller passes it.
-const char* GetTextTableEntry(s32 id);
-const char* GetLoadedKeyRecord(u32 i);
-void SelectLanguage(s32 p);
-u16* CopyStringToWide(u16* dst, u8* src);
-u16* AppendWideString(u16* dst, u16* src);
-void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
-f32 SumTextWidth(PalTextReader* self);
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
-void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 // PAL hands the layout's word at 0x14 the lines it wraps where US passes flags (DrawPauseMenu): the
 // layout's horizontal alignment setter, declared as the free function on that word.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);

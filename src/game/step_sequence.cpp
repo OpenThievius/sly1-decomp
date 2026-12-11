@@ -39,7 +39,8 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 #ifdef VERSION_EU
-void ReadBufferedWideString(BufferedStream* self, void** out);
+// text_format.cpp's, declared here: its header would also declare GetStringLength with the s32 this
+// file's caption timing does not read it as (below).
 u32 GetWideStringLength(const u16* s);
 #endif
 

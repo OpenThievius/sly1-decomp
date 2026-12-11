@@ -17,6 +17,10 @@ struct MovieStream;
 struct PlacedObject;
 struct Vec4;
 
+#ifdef VERSION_EU
+struct PalMovieStreamHeader;
+#endif
+
 void InitContactListObject(ContactListObject* self);
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream);
 void UnregisterContactListObject(ContactListObject* self);
@@ -63,7 +67,6 @@ void FinishMovie(MoviePlayer* self);
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 
 #ifdef VERSION_EU
-struct PalMovieStreamHeader;
 s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
 void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
 s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);

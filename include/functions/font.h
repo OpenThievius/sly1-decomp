@@ -16,15 +16,28 @@ struct TextBoxLayout;
 struct TextReader;
 struct Vec4U;
 
+#ifdef VERSION_EU
+struct PalTextLines;
+struct PalTextReader;
+#endif
+
 void ClearDefaultFont(void);
 s32 IsFontLoaded(s32 id);
 Font* GetFontById(s32 id);
 Font* FindFontByKeyChar(s32 keyChar);
 void CopyFontMetrics(Font* src, Font* dst);
+#ifdef VERSION_EU
+f32 MeasureFontString(Font* self, const u8* text);
+#else
 f32 MeasureFontString(Font* self, const char* text);
+#endif
 f32 MeasureFontStringHeight(Font* self, u8* text, f32 width);
 s32 WrapFontString(Font* self, u8* text, f32 limit);
+#ifdef VERSION_EU
+void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
+#else
 void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
+#endif
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void PopFontScale(Font* font);
 void CopyFont(Font* self, Font* dst);
@@ -32,13 +45,33 @@ s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
 void LoadFont(Font* font, BufferedStream* stream);
 void UploadFontImages(Font* self, BumpAllocator* vram);
+#ifdef VERSION_EU
+FontGlyph* FindFontGlyph(Font* self, u16 key);
+#else
 FontGlyph* FindFontGlyph(Font* self, u8 key);
+#endif
+#ifdef VERSION_EU
+void RewindTextReader(PalTextReader* self);
+#else
 void RewindTextReader(TextReader* self);
+#endif
+#ifdef VERSION_EU
+void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color);
+#else
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
+#endif
 s32 ReadTextChar(TextReader* self);
 s32 CountTextChars(TextReader* self);
+#ifdef VERSION_EU
+void SeekTextReader(PalTextReader* self, s32 count);
+#else
 void SeekTextReader(TextReader* self, s32 count);
+#endif
+#ifdef VERSION_EU
+f32 SumTextWidth(PalTextReader* self);
+#else
 f32 SumTextWidth(TextReader* self);
+#endif
 s32 WrapTextLines(TextReader* self, f32 limit);
 f32 MeasureTextHeight(TextReader* self, f32 limit);
 f32 MeasureTextWidth(TextReader* self);
@@ -47,8 +80,6 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
 void UploadAllFontImages(void);
 
 #ifdef VERSION_EU
-struct PalTextLines;
-struct PalTextReader;
 s32 GetTextReaderOffset(PalTextReader* self);
 s32 GetTextReaderLength(PalTextReader* self);
 s32 PeekTextReaderChar(PalTextReader* self, s32 i);

@@ -255,8 +255,9 @@ many sites, a function-like macro defined once per version that expands to exact
 statement: never a loop, block or `do`-`while`, and no `else` after a use), then a whole definition
 (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`); what only one version has goes under
 `#ifdef` or `#ifndef VERSION_EU` where that version has it, and a run PAL orders differently is
-written in each version's order. A declaration of a function only PAL has agrees with its
-definition, and a cast the folded types make a same-type cast is dropped as PAL's text moves. A
+written in each version's order. A function PAL defines for itself is declared by its file's
+header (`tools/headers.py`: only PAL's, or PAL's own signature, under `#ifdef VERSION_EU`), which
+its callers include, and a cast the folded types make a same-type cast is dropped as PAL's text moves. A
 conditional tests the macro alone, with an optional `#else`
 (`tools/version_units.py` refuses `#elif` and compound tests). Moving PAL's text into the shared
 file is the only restructuring allowed: a body is shared only where the US text, with the types

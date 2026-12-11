@@ -46,4 +46,10 @@ struct TextBoxLayout {
     void SetVerticalAlign(s32 value);
 };
 
+#ifdef VERSION_EU
+// PAL's setter of its vertical alignment (verticalPlacement), a free function, written out like the
+// methods by binocucom.cpp.
+void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
+#endif
+
 #endif

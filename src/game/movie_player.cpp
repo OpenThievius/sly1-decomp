@@ -49,6 +49,7 @@
 #include "functions/vector_math.h"
 #include "functions/screen_fade.h"
 #include "functions/game_progress.h"
+#include "functions/world.h"
 #include "screen_to_gs.h"
 #include "sound_volume_channel.h"
 #ifdef VERSION_EU
@@ -227,10 +228,6 @@ s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
 void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
 s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
 void UpdateIopRingSinkByKind(IopRingSink* self);
-// iop_commands.cpp's OpenIopRing, which takes a sixth word in PAL (its header gives US's), and
-// world.cpp's text table, only in PAL.
-s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5);
-const char* GetTextTableEntry(s32 i);
 extern char g_emptyText[];
 #endif
 

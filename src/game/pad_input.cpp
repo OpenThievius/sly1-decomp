@@ -20,9 +20,7 @@
 #include "functions/pair_controller.h"
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
-#ifdef VERSION_EU
-void SetScreenElementByteText(ScreenElement* self, const char* s);
-#endif
+#include "functions/screen_element.h"
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
 #define PAD_BUFFER_SIZE 0x100

@@ -25,7 +25,11 @@ struct TitleElement;
 void SetupScreenElementText(ScreenElement* self);
 void UpdateScreenElementSlide(ScreenElement* self);
 void SetScreenElementText(ScreenElement* self, const char* text);
+#ifdef VERSION_EU
+void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s);
+#else
 void SubstituteScreenElementGlyphs(ScreenElement* self);
+#endif
 void SetScreenElementScale(ScreenElement* self, f32 scale);
 void DrawScreenElementText(ScreenElement* self);
 f32 GetScreenElementSlideInTime(ScreenElement* self);
@@ -68,14 +72,22 @@ void InitFramedElement(ButtonHintElement* self);
 void SetCaptionTextAndSize(ButtonHintElement* self, const char* text);
 void DrawElementWithFadedFrame(ButtonHintElement* self);
 void InitPointerTextCaption(PointerTextCaption* self);
+#ifdef VERSION_EU
+void SetElementTextAfterSlideOut(PointerTextCaption* self, u16* text);
+#else
 void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text);
+#endif
 void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 mode);
 s32 AreElementsTogetherOrPending(PointerTextCaption* self, ScreenElement* other);
 void ShowElementUnlessTextPending(PointerTextCaption* self);
 void HideElementOrDropPendingText(PointerTextCaption* self);
 void DrawSlidingGlyphElement(PointerTextCaption* self);
 void InitCopiedTextCaption(CopiedTextCaption* self);
+#ifdef VERSION_EU
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text);
+#else
 void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text);
+#endif
 void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas);
 void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId);
 void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level);

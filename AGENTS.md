@@ -41,7 +41,7 @@ Paths are relative to the repository's root.
 | `config/unnamed.tsv` | the globals and fields still named by address or offset, each with the reason (docs/NAMING.md) | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |
-| `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition, those only PAL has under `#ifdef VERSION_EU`. Game files include these and do not declare other files' functions themselves, but for a function only PAL has whose definition is still a file of `src/eu/`: its PAL callers declare it in their `VERSION_EU` block (matching/docs/VERSIONS.md) | `tools/headers.py write` |
+| `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition: those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Game files include these and do not declare other files' functions themselves (matching/docs/VERSIONS.md, rule 4) | `tools/headers.py write` |
 | `include/macro.inc` | label macros for assembly listings, for GNU as | by hand |
 | `src/game/<name>.cpp` | the game's C++, one file per source file found in retail; `layout/us/files.tsv` gives each file's code range and the start of its data | you |
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |

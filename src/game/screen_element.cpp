@@ -59,13 +59,9 @@
 #include "pal_text_reader.h"
 #include "pal_language.h"
 
-// The functions PAL's code below calls that only PAL has and that their files' headers do not
-// declare: world.cpp's text lookup (its PAL definition) and the setter of the text layout's fourth
-// word (binocucom.cpp's, inline there); and SumTextWidth as its PAL definition reads PAL's reader.
-// A layout is passed as a TextBoxLayout, cast where PAL's code holds it in another type.
-f32 SumTextWidth(PalTextReader* self);
+// world.cpp's text lookup, only in PAL, declared here: world.cpp's header forward-declares its own
+// PackedColor, a struct, where this file's is a union.
 const char* GetTextTableEntry(s32 i);
-void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* p);
@@ -1182,9 +1178,9 @@ void DrawTimerElement(TimerElement* self)
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
         scratch.icon[1] = 0;
-        DrawFontString(self->font, scratch.icon, &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, (u8*)scratch.icon, &layout, 0, &g_gsPacketWriter);
         // The time follows the icon, from the element's top
-        f32 textX = self->x + MeasureFontString(self->font, scratch.icon);
+        f32 textX = self->x + MeasureFontString(self->font, (const u8*)scratch.icon);
         layout.y = self->y;
         layout.x = textX;
         if (self->warned != 0) {
@@ -1606,7 +1602,11 @@ void DrawGauge(GaugeBar* self)
     layout.verticalAlign = TEXT_ALIGN_CENTER;
 #endif
     char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
+#ifdef VERSION_EU
+    DrawFontString(self->font, (u8*)letter, &layout, 0, &g_gsPacketWriter);
+#else
     DrawFontString(self->font, letter, &layout, 0, &g_gsPacketWriter);
+#endif
     PopFontScale(self->font);
 }
 
@@ -2405,7 +2405,11 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     Font* font = GetFontById(FONT_ID_ICONS);
     f32 glyphScale = pulse * 0.1f + 0.5f;
     PushFontScale(font, glyphScale, glyphScale);
+#ifdef VERSION_EU
+    f32 width = MeasureFontString(font, (const u8*)"L");
+#else
     f32 width = MeasureFontString(font, "L");
+#endif
     f32 height = (f32)font->height * font->sy;
     layout.Pos(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f);
     layout.Size(width, height);
@@ -2415,8 +2419,10 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
     SetTextLayoutVerticalPlacement(&layout, 0);
-#endif
+    DrawFontString(font, (u8*)"L", &layout, 0, &g_gsPacketWriter);
+#else
     DrawFontString(font, "L", &layout, 0, &g_gsPacketWriter);
+#endif
     PopFontScale(font);
 }
 

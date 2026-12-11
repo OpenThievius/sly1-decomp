@@ -49,11 +49,9 @@
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "functions/text_format.h"
+#include "functions/world.h"
 
-// The text table's entries, which only PAL has (world.cpp's PAL definition, declared here until
-// that file declares it in its header); and PAL's rewind of its own reader, which the readers'
-// constructors call before it.
-const char* GetTextTableEntry(s32 id);
+// PAL's rewind of its own reader, which the readers' constructors call before it.
 void RewindTextReader(PalTextReader* self);
 #endif
 

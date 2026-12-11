@@ -32,10 +32,6 @@
 #include "functions/font.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
-
-// The functions PAL's code below calls that only PAL has, declared here until their files declare
-// them in their headers.
-void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 flag);
 #endif
 
 // The buffer the best time is written into.

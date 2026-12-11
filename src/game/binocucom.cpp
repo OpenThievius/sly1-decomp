@@ -62,20 +62,6 @@
 #ifdef VERSION_EU
 #include "debug_assert.h"
 #include "pal_screen_element.h"
-
-// The functions PAL's code below calls that only PAL has: its text functions (font.cpp's and
-// text_format.cpp's PAL definitions, declared here until those files declare them in their
-// headers), and the layout's vertical placement, defined at the end of this file. A reader or a
-// layout is typed as each caller passes it.
-f32 SumTextWidth(PalTextReader* reader);
-void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
-void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
-s32 GetTextReaderLength(PalTextReader* self);
-u32 GetWideStringLength(const u16* s);
-void* CopyWideString(void* dst, const u16* src);
-u16* AppendStringToWide(u16* dst, const u8* src);
-void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 #endif
 
 // A parabola across the screen: At(u) = constant + u * (linear + u * quadratic), u running from 0
@@ -838,7 +824,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, (u8*)glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
@@ -848,7 +834,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, (u8*)glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
     *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
@@ -2316,7 +2302,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         f32 lineTyped = 0.0f;
         CopyWideString(text, self->wideText);
         PalTextReader typed(text, self->font, 0);
-        SeekTextReader((TextReader*)&typed, shown);
+        SeekTextReader(&typed, shown);
         if (height < self->h) {
             s32 typedLength = GetTextReaderLength(&typed);
             PalTextLines* p = &lines;
@@ -2376,7 +2362,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextBoxLayout* l = PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;
         l->verticalPlacement = TEXT_ALIGN_CENTER;
-        DrawFontString(font, glyph, l, 0, &g_gsPacketWriter);
+        DrawFontString(font, (u8*)glyph, l, 0, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }

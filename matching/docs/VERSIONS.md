@@ -75,15 +75,15 @@ the difference:
    helpers only PAL's text uses go inside its branch, before it. PAL's text keeps its statements;
    a cast that the folded types make a cast to the expression's own type
    (`((PauseMenu*)&g_pauseMenuElement)->page`, `(CopiedTextCaption*)&g_copiedTextCaption`) is
-   dropped as the text moves. The declarations of functions PAL's code calls that only PAL has go
-   in one `VERSION_EU` block after the file's includes, once each: a function only PAL has is
-   declared in its own file's header under `#ifdef VERSION_EU` (`tools/headers.py`) once that file
-   defines it in the shared form, and until then (its definition still a file of `src/eu/`) by its
-   callers, in that block. This is the one exception to "a file declares no other file's
-   functions" (AGENTS.md), and such a declaration must agree with the definition, return and
-   parameter types alike (a call passes what the definition takes, with a cast where PAL's code
-   holds the value in another type); when the defining file moves to the shared form, its callers
-   drop their own declaration and include its header.
+   dropped as the text moves. A function PAL defines for itself is declared in its file's header
+   (`tools/headers.py`, include/functions/<file>.h): one only PAL has under `#ifdef VERSION_EU`,
+   and one both have whose PAL definition takes other types with PAL's prototype under
+   `#ifdef VERSION_EU` and US's under `#else`, so a PAL unit sees PAL's signature alone. PAL's
+   callers include that header, as US's do, and pass what the definition takes (a cast at the call
+   where PAL's code holds the value in another type; a shared statement that passes US's type is
+   written per version, as DrawReplayPromptElement's `(u8*)"L"`). A file declares such a function
+   itself only where the header cannot be included (it would declare another function or a type
+   in a way this file does not read it), with a comment saying why.
 5. **One version only.** A function or global only PAL has (`func_eu_X`, `D_eu_X`) is written
    under `#ifdef VERSION_EU` where PAL has it among the file's code, one only US has under
    `#ifndef VERSION_EU`. Where PAL's code still calls a function it lacks by its US name (the

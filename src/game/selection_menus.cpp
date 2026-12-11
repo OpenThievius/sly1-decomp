@@ -54,17 +54,6 @@
 #include "functions/movie_player.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
-
-// The functions PAL's code below calls that only PAL has (declared here until their files declare
-// them in their headers): the text table and the loaded key records (world.cpp), the byte and
-// episode-summary text setters (screen_element.cpp), the wrapped text's draw (font.cpp) and the
-// layout's vertical placement (binocucom.cpp's inline, called out of line here).
-const char* GetTextTableEntry(s32 id);
-const char* GetLoadedKeyRecord(u32 i);
-void SetScreenElementByteText(ScreenElement* self, const char* s);
-void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode);
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
-void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 #endif
 
 // The hideout's choices: 0 is Bentley's movie selector, 1 to 5 the five episodes.
@@ -1025,7 +1014,7 @@ void DrawMovieSelector(MovieSelector* self)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
             f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
-            DrawFontString(cellFont, letter, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
+            DrawFontString(cellFont, (u8*)letter, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
             PopFontScale(cellFont);
         }
     }
