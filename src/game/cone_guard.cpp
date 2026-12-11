@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The cone guard (class 0x0A), 0x167D68 to 0x168130 (no .rodata, .data or .bss of its own): its
-// set-up, start, draw and free test. Its start is placed_object_model.cpp's proved end (that
+// set-up, start, draw and sight test. Its start is placed_object_model.cpp's proved end (that
 // file's static initializer); its end is not proved by retail, only by the change of role to
 // the display (display.cpp): these four methods read no .rodata or .data, so the cut could lie
 // from 0x167F10 to 0x168130. The name is ours, after its role.
