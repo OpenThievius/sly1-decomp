@@ -236,12 +236,11 @@ credits the padding after it at that size. What US has and PAL lacks (a string, 
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
 shared file, with a comment saying what PAL has instead: `SetElementModeRebuildingText` and three
 other screen element functions, the level names, the pause menu's label tables,
-`g_defaultHideoutChoiceSound`. Any other function PAL lacks (no row of `layout/eu/map.tsv` pairs
-it) that PAL's view still holds is left out by `version_units.unit_text` itself: a class's method
-entirely, a free function as its declaration, since PAL's code may still call by its US name the
-function that takes its place (ReadTextCharAnyWidth for ReadTextChar, which `layout/eu/names.tsv`
-gives the US name's PAL address). A file moved to the convention writes these under `#ifndef
-VERSION_EU` itself (rule 5 above), so the tool leaves them alone.
+`g_defaultHideoutChoiceSound`. Every function PAL lacks (no row of `layout/eu/map.tsv` pairs it)
+is written so (rule 5 above), its declaration kept outside where PAL's code still calls by its US
+name the function that takes its place (ReadTextCharAnyWidth for ReadTextChar, which
+`layout/eu/names.tsv` gives the US name's PAL address); `matching/tools/version_check.py --check`
+fails on one that PAL's view of a file it links still defines.
 
 For the older form, PAL's code decides the order of a unit's functions where it differs from US's
 (`version_units.unit_text`): a run of definitions PAL replaces, with only comments between them,

@@ -16,9 +16,10 @@ counts PAL's finished functions from it. The globals C defines are checked the s
 (matching/tools/data_check.py, matching/config/eu/c_data_status.tsv).
 
 --check needs no toolchain: it fails when a C function of src/ has no row, or
-a row names a function src/ no longer defines, or a whole file only PAL links
-disagrees with its table (version_src.only_problems) (CI runs it through
-matching/tools/progress.py --check).
+a row names a function src/ no longer defines, or a file PAL links still
+defines in PAL's view a function PAL does not have (lacked_problems), or a
+whole file only PAL links disagrees with its table (version_src.only_problems)
+(CI runs it through matching/tools/progress.py --check).
 """
 
 import argparse
@@ -125,6 +126,28 @@ def run():
     return data_check.run()   # the globals C defines: matching/config/eu/c_data_status.tsv
 
 
+def lacked_problems():
+    """A function PAL does not have (no row of layout/eu/map.tsv pairs it) that PAL's view of a
+    shared file it links still defines: the file writes it under `#ifndef VERSION_EU`, keeping its
+    declaration outside where PAL's code still calls the function by that name (the function PAL
+    has in its place, layout/eu/names.tsv). A class's method or constructor counts by its symbol
+    (layout/us/generated.tsv)."""
+    import layout_tables
+    address, _before = version_units.version_layout("eu")
+    us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")
+    problems = []
+    for path in version_units.linked_sources("eu"):
+        seen = version_units.view(path.read_text(), "eu")
+        names = {m.group(1) for m in version_units.definitions(seen)}
+        # a method or constructor with one definition here: overloads of one name are not told apart
+        names |= {n for n, member in version_units.members().items()
+                  if len(version_units.member_spans(seen, member)) == 1}
+        problems += ["PAL lacks %s, but %s does not leave it out under #ifndef VERSION_EU"
+                     % (n, path.relative_to(ROOT) if ROOT in path.parents else path)
+                     for n in sorted(names) if n in us and n not in address]
+    return problems
+
+
 def check_current():
     own_files = version_src.own_files("eu")
     defined = set(defined_in_src()) | set(only_eu())
@@ -136,6 +159,7 @@ def check_current():
     problems += ["%s defines %s, which is not where PAL has a function of its own" % (p.relative_to(ROOT), n)
                  for n, p in only_eu().items()
                  if not version_units.only_of(p) and version_units.unit_of(p) not in own_files.get(n, ())]
+    problems += lacked_problems()
     problems += version_src.only_problems("eu")
     for p in problems:
         print("stale: " + p)

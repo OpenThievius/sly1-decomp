@@ -438,6 +438,44 @@ class VersionInlineTest(unittest.TestCase):
             own = version_units.own_inline(shared, "eu")
         self.assertEqual(sorted(own), ["D_eu_00200000", "func_00100010", "func_00100020", "func_eu_00100100"])
 
+    def test_a_function_pal_lacks_is_left_out_under_its_macro(self):
+        import version_check
+        us = {n: (a, 4, "code") for n, a in (("func_00100010", 0x100010), ("func_00100020", 0x100020),
+                                              ("func_00100030", 0x100030))}
+        layouts = {"eu": ({"func_00100010": 0x100010, "func_00100020": 0x100020}, {})}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, layouts), \
+                mock.patch.object(layout_tables, "read_functions", return_value=us), \
+                mock.patch.object(version_units, "members", return_value={}):
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(self.SHARED)
+            with mock.patch.object(version_units, "linked_sources", return_value=[shared]):
+                problems = version_check.lacked_problems()
+                self.assertEqual(len(problems), 1)
+                self.assertIn("PAL lacks func_00100030", problems[0])
+                shared.write_text(self.SHARED.replace("s32 func_00100030(void) { return 3; }\n",
+                                                      "#ifndef VERSION_EU\ns32 func_00100030(void) { return 3; }\n#endif\n"))
+                self.assertEqual(version_check.lacked_problems(), [])
+
+    def test_a_method_or_constructor_pal_lacks_is_left_out_under_its_macro(self):
+        # members() reads the real layout/us/generated.tsv: Font::Width is func_0015CA60, the
+        # WorldLoadRequest constructor func_001E4E38; PAL's map pairs neither here.
+        import version_check
+        text = ("s32 Font::Width(s32 key)\n{\n    return key;\n}\n"
+                "WorldLoadRequest::WorldLoadRequest(void)\n{\n}\n")
+        us = {"func_0015CA60": (0x15CA60, 8, "code"), "func_001E4E38": (0x1E4E38, 8, "code")}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(version_units._LAYOUTS, {"eu": ({}, {})}), \
+                mock.patch.object(layout_tables, "read_functions", return_value=us):
+            shared = Path(tmp) / "shared.cpp"
+            shared.write_text(text)
+            with mock.patch.object(version_units, "linked_sources", return_value=[shared]):
+                problems = version_check.lacked_problems()
+                shared.write_text("#ifndef VERSION_EU\n" + text + "#endif\n")
+                left_out = version_check.lacked_problems()
+        self.assertEqual(len(problems), 2)
+        self.assertIn("PAL lacks func_0015CA60", problems[0])
+        self.assertIn("PAL lacks func_001E4E38", problems[1])
+        self.assertEqual(left_out, [])
+
     def test_the_unit_keeps_the_conditionals_and_puts_the_older_form_in_the_versions_code(self):
         layouts = {"eu": ({"func_00100010": 0x100010, "func_eu_00100018": 0x100018, "func_00100020": 0x100030,
                            "func_00100030": 0x100040, "func_eu_00100100": 0x100100},

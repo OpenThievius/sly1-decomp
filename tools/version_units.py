@@ -433,48 +433,6 @@ def version_layout(key):
 _LAYOUTS = {}
 
 
-def body_start(text, start):
-    """The index of the `{` that opens the body of the definition starting at `start`."""
-    i = start
-    while i < len(text):
-        j = skip(text, i)
-        if j != i:
-            i = j
-            continue
-        if text[i] == "{":
-            return i
-        i += 1
-    raise VersionSourceError("no body after %r" % text[start:start + 40])
-
-
-def lacked(text, own, key):
-    """[(start, end, replacement)] for each function of the shared file the version does not have
-    (no row of its map.tsv pairs it, and it defines none of its own in its place): a free function
-    is left as its declaration, since the version's code may still call it by that name (the
-    function the version has in its place, layout/<key>/names.tsv); a class's method or
-    constructor, which its class declares, is left out."""
-    address, _before = version_layout(key)
-    us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")
-    free = {m.start(): m.group(1) for m in definitions(text)}
-    names = set(free.values())
-    names |= {f for _file, _sym, f in layout_tables.read_generated(layout_tables.layout_dir(versions.primary()) / "generated.tsv")
-              if member_of(f)}
-    out = []
-    for name in sorted(names):
-        if name not in us or name in address or name in own:
-            continue
-        try:
-            start, end = definition_span(text, name)
-        except VersionSourceError:
-            continue    # a class's method another file defines
-        if free.get(start) == name:
-            piece = text[start:body_start(text, start)].rstrip() + ";"
-        else:
-            piece = ""
-        out.append((start, end, piece + "\n" * (text.count("\n", start, end) - piece.count("\n"))))
-    return out
-
-
 def only_comments(text):
     """Whether text holds nothing but whitespace and comments."""
     i = 0
@@ -503,8 +461,8 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     (layout/<key>/map.tsv; several there in address order), or at the end when that function is
     not in this file. GCC writes a function's literals in the order it compiles them, so the
     version's .rodata follows its code only if its unit does. (A file written for both versions puts
-    each function where the version has it, and needs none of this.) A function of the shared file
-    the version compiles and does not have is left out (lacked()).
+    each function where the version has it, and needs none of this.) A function the version does
+    not have is one the file leaves out under `#ifndef VERSION_<KEY>`.
 
     text: the text to build in place of the shared file's own (a candidate of a search tool, a
     worker's copy), built with the shared file's definitions and checks.
@@ -545,8 +503,6 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
         elif name is not None:
             sources[name] = definitions[name]
     edits = [(start, end, 0, sources[name], True) for (start, end), name in spans]
-    # what the version does not have: left out, or left as a declaration
-    edits += [(start, end, 0, piece, None) for start, end, piece in lacked(seen, definitions, key)]
     for name in own:
         try:
             at = definition_span(seen, before.get(name))[1] if before.get(name) else None
@@ -555,9 +511,6 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
         if at is not None:
             edits.append((at, at, address.get(name, 0), definitions[name], False))
     for start, end, _addr, path, replaces in sorted(edits, key=lambda e: (e[0], e[2]), reverse=True):
-        if replaces is None:
-            text = text[:start] + path + text[end:]
-            continue
         piece = Path(path).read_text().rstrip() + "\n"
         if not replaces:
             piece = "\n\n" + mark(path, 1) + piece
