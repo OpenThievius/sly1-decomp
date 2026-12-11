@@ -63,7 +63,8 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 matching/tools/version_check.py` | checks every C function at its PAL counterpart and writes `matching/config/eu/c_status.tsv` |
-| `python3 matching/tools/check.py src/eu/FILE/FUNC.cpp FUNC` | checks a PAL-only definition, compiled in the unit of its shared file, against PAL |
+| `python3 matching/tools/check.py src/FILE.cpp FUNC --version eu` | checks a function in PAL's unit of its file (`VERSION_EU` defined, the code the file writes for PAL selected), against PAL |
+| `python3 matching/tools/check.py src/eu/FILE/FUNC.cpp FUNC` | checks a PAL definition file of the older form, compiled in the unit of its shared file, against PAL |
 | `python3 matching/tools/version_src.py todo` | lists PAL-only functions not defined yet, with tags and file |
 | `python3 matching/tools/sitesearch.py GENERATOR [--eu] [--summary]` | tries candidate statements at one site of a function (one generator per site), compiling and scoring each; can resume; output in `matching/build/sitesearch/` |
 | `python3 matching/tools/permute.py FILE FUNC [--auto]` | tries all orderings of the lines marked `/*P*/` (or of each run of simple statements), compiling and scoring each; stops on EXACT |
@@ -243,6 +244,23 @@ If an attempt is close but not exact, save it in `matching/nonmatching/` with a 
 and go on to something else. Give up on a function after roughly ten compiles that bring it no
 closer.
 
+### Version differences
+
+PAL's code is written in the shared file, under `VERSION_EU`, at the smallest unit that holds the
+difference (matching/docs/VERSIONS.md, "PAL's own C"): a type laid out per version in its header,
+then a constant named per version (in a shared header only by the owner the migration plan names
+for it, and only where every PAL reader already builds PAL's value; anyone else at the top of their
+own file), then a few whole statements of a body, then a whole definition
+(`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`); what only one version has goes under
+`#ifdef` or `#ifndef VERSION_EU` where that version has it, and a run PAL orders differently is
+written in each version's order. A conditional tests the macro alone, with an optional `#else`
+(`tools/version_units.py` refuses `#elif` and compound tests). Moving PAL's text into the shared
+file is the only restructuring allowed: a body is shared only where the US text, with the types
+and constants per version, is EXACT in PAL (`matching/tools/check.py FILE FUNC --version eu`), and
+the US text stays EXACT in US. The definition files of `src/eu/<file>/` are the older form; add
+none, and move a file whole, in one commit that leaves its folder empty, with `verify.py` and
+`verify.py --version eu` printing `MATCH` with no fewer functions from C.
+
 ### Readable names
 
 Readable names (docs/NAMING.md) change no byte, and the matching tools accept them:
@@ -251,7 +269,7 @@ take either name as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `ver
 definition written either way (through `tools/symbols.py`). Some names stay address names: the
 markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`), which the build checks against
-`layout/us/original_asm.tsv`, and file names (`src/eu/.../func_00142F10.cpp`,
+`layout/us/original_asm.tsv`, and file names (the older form's `src/eu/.../func_00142F10.cpp`,
 `matching/nonmatching/func_X.cpp`). `tools/names.py apply` also rewrites the near misses in
 `matching/nonmatching/`. After any naming change, the full build must still print `MATCH` and
 `matching/tools/version_check.py` give the same counts.

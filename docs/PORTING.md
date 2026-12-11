@@ -112,7 +112,7 @@ change:
 - **Functions defined `inline` in one file and called from others**: the text layout's five
   setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, written out by src/game/binocucom.cpp under
   `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement
-  (src/eu/game/binocucom/func_eu_001374E0.cpp). g++ 2.95 writes them out after the file's static
+  (src/game/binocucom.cpp, under `VERSION_EU`). g++ 2.95 writes them out after the file's static
   initializer, where retail has them, and the other files call that copy. Standard C++ requires an
   inline function's definition in every file that uses it, so a modern compiler may inline every
   call in the defining file, emit no copy, and leave the other files' calls unresolved. A port

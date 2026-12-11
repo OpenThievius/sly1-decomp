@@ -11,7 +11,8 @@ executable: no code, names, maps or splits are taken from other projects or from
   ([BUILDING.md](BUILDING.md)). Both boot and play in PCSX2 with their discs.
 - **Every function is source.** Every function of both versions is C or C++ in `src/`, but the
   ones retail wrote in assembly, which `src/asm/` replaces, and the linker's leftovers of
-  stripped functions, which the build leaves out. PAL's own functions and data are in `src/eu/`.
+  stripped functions, which the build leaves out. PAL's own functions and data are written in the
+  shared files under `VERSION_EU` (the per-function files of `src/eu/` are being moved there).
 - **The VU microprograms are our own** (`src/vu/`, [VU_MICROCODE.md](VU_MICROCODE.md)).
 - **Source files.** The code and data are split into 198 source files named by role
   (`layout/us/files.tsv`).

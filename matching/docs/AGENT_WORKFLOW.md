@@ -72,8 +72,10 @@ function:
      never defines a variable; defining a global is the lead's step (below, "A global defined in C").
 3. `python3 matching/tools/check.py your.cpp func_0011A338` until it prints `EXACT`. Read the `*` lines:
    they are the instructions that differ.
-4. Then `python3 matching/tools/check.py your.cpp func_0011A338 --version eu`. PAL usually has the same
-   code; `DIFFER` there is worth a note, not a reason to change working US C.
+4. Then `python3 matching/tools/check.py your.cpp func_0011A338 --version eu`, which builds your file
+   as PAL's unit of the file that holds the function (`VERSION_EU` defined, as PAL's build compiles
+   it). PAL usually has the same code; `DIFFER` there is worth a note, not a reason to change
+   working US C.
 
 ### What usually moves the bytes
 

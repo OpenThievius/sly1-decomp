@@ -39,16 +39,18 @@ another decompilation: every name here is one we gave.
 Some things always keep the address name. The markers `ASM_FUNC`, `LINKER_REMNANT` and
 `LINKER_REMNANT_AFTER_INIT` name a function by its address (`layout/us/original_asm.tsv` lists
 them). Comments that cite an address on purpose stay as they are. File names stay address names
-too (`src/eu/game/game_clock/func_00142F10.cpp`).
+too (the older form's PAL files, `src/eu/game/game_clock/func_00142F10.cpp`).
 
 The functions only PAL has (`func_eu_XXXXXXXX`) are named the same way. Their row is in the table
-of the shared file their own definition under `src/eu/` is built in (`func_eu_0015DF58`, defined
-in `src/eu/game/font/`, in `config/names/game/font.tsv`), or, for one with no definition of its
-own, in the table of the file that holds the closest function before it that both versions have.
-`check` requires the symbol to be a row of `layout/eu/map.tsv` without a US name, and the name
-follows every other rule (one symbol per name, no Hungarian prefix). `header` writes its macro
-into `include/names.h` with the others, and `apply` writes the readable name in the definitions
-under `src/eu/`, whose file names stay address names. Where a PAL-only function is PAL's version
+of the shared file that defines them, under `VERSION_EU` (`func_eu_001374E0` in
+`config/names/game/binocucom.tsv`) or, in the older form, in a definition file of `src/eu/` built
+in its unit (`func_eu_0015DF58`, defined in `src/eu/game/font/`, in `config/names/game/font.tsv`);
+for one with no definition yet, in the table of the file that holds the closest function before it
+that both versions have. `check` requires the symbol to be a row of `layout/eu/map.tsv` without a
+US name, and the name follows every other rule (one symbol per name, no Hungarian prefix).
+`header` writes its macro into `include/names.h` with the others, and `apply` writes the readable
+name in PAL's code, in the shared files and in the definitions under `src/eu/`, whose file names
+stay address names. Where a PAL-only function is PAL's version
 of something US does another way, its evidence says so. The leftovers of stripped functions
 (`LINKER_REMNANT`) have no role and keep their address names, in both versions.
 
