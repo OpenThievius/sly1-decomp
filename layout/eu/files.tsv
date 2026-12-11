@@ -93,7 +93,7 @@ src/game/collider.cpp	001B8658	001BEED8	0024E640	0027DE10	-	-
 src/game/sound_system.cpp	001BEED8	001C1E88	0024E668	0027DE70	-	-
 src/game/object_properties.cpp	001C1E88	001C36E0	0024E780	0027E040	-	-
 src/game/trail_ribbon.cpp	001C36E0	001C4088	-	0027E0E8	-	-
-src/game/hit_count_collider.cpp	001C4088	001C5150	0024E920	0027E100	-	-
+src/game/hacking_avatar.cpp	001C4088	001C5150	0024E920	0027E100	-	-
 src/game/turning_collider.cpp	001C5150	001C6C10	0024E948	0027E220	-	-
 src/game/player_aim.cpp	001C6C10	001C7C40	0024E960	0027E2E0	-	-
 src/game/agent.cpp	001C7C40	001CC2B0	0024EA10	0027E370	-	-

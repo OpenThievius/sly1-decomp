@@ -38,7 +38,7 @@
 #include "functions/game_progress.h"
 #include "functions/swamp_skiff.h"
 #include "functions/chicken_hunt.h"
-#include "functions/hit_count_collider.h"
+#include "functions/hacking_avatar.h"
 #include "functions/item_column.h"
 #include "functions/link_constraint.h"
 #include "functions/main_loop.h"

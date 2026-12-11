@@ -79,7 +79,7 @@ enum AgentRequestBit {
     AGENT_REQUEST_END_STATE_CLIP = 2,   // the state player ended: stop it
 };
 
-// A quadratic in t (c[0] + t * (c[1] + t * c[2])) padded to 16 bytes, as in hit_count_collider:
+// A quadratic in t (c[0] + t * (c[1] + t * c[2])) padded to 16 bytes, as in hacking_avatar:
 // the file's assembly reads each one as a quadword.
 struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
 

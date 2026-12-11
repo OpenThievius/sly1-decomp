@@ -68,7 +68,7 @@ D_0024E628	0024E628	24	.rodata	src/game/state_walker.cpp
 D_0024E640	0024E640	36	.rodata	src/game/collider.cpp
 D_0024E668	0024E668	272	.rodata	src/game/sound_system.cpp
 D_0024E780	0024E780	408	.rodata	src/game/object_properties.cpp
-D_0024E920	0024E920	40	.rodata	src/game/hit_count_collider.cpp
+D_0024E920	0024E920	40	.rodata	src/game/hacking_avatar.cpp
 D_0024E948	0024E948	16	.rodata	src/game/turning_collider.cpp
 D_0024E960	0024E960	168	.rodata	src/game/player_aim.cpp
 D_0024EA10	0024EA10	1092	.rodata	src/game/agent.cpp
@@ -217,7 +217,7 @@ D_0027DE10	0027DE10	96	.data	src/game/collider.cpp
 D_0027DE70	0027DE70	464	.data	src/game/sound_system.cpp
 D_0027E040	0027E040	164	.data	src/game/object_properties.cpp
 D_0027E0E8	0027E0E8	24	.data	src/game/trail_ribbon.cpp
-D_0027E100	0027E100	288	.data	src/game/hit_count_collider.cpp
+D_0027E100	0027E100	288	.data	src/game/hacking_avatar.cpp
 D_0027E220	0027E220	188	.data	src/game/turning_collider.cpp
 D_0027E2E0	0027E2E0	136	.data	src/game/player_aim.cpp
 D_0027E370	0027E370	232	.data	src/game/agent.cpp

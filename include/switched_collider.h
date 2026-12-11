@@ -1393,7 +1393,7 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     MzRubyBoss* boss;       // 0x68C: Mz. Ruby
 };
 
-// Class 0x1D (hit_count_collider.cpp), Bentley's hacking avatar in Bentley Comes Through
+// Class 0x1D (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through
 // [inference: the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
 // caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
 // pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the

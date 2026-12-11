@@ -32,7 +32,7 @@ address	size	align	before
 0024D264	4	8	src/game/state_walker.cpp .rodata
 0024D2A4	4	8	src/game/sound_system.cpp .rodata
 0024D3B8	8	16	src/game/object_properties.cpp .rodata
-0024D558	8	16	src/game/hit_count_collider.cpp .rodata
+0024D558	8	16	src/game/hacking_avatar.cpp .rodata
 0024D598	8	16	src/game/player_aim.cpp .rodata
 0024D648	8	16	src/game/agent.cpp .rodata
 0024DA98	8	16	src/game/player_target.cpp .rodata

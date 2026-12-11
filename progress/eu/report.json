@@ -36715,7 +36715,7 @@
    }
   },
   {
-   "name": "game/hit_count_collider",
+   "name": "game/hacking_avatar",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "4260",
@@ -36911,7 +36911,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/hit_count_collider.cpp"
+    "source_path": "src/game/hacking_avatar.cpp"
    }
   },
   {

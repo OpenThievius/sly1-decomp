@@ -48,7 +48,7 @@
 #include "functions/flagged_object.h"
 #include "functions/game_progress.h"
 #include "functions/chicken_hunt.h"
-#include "functions/hit_count_collider.h"
+#include "functions/hacking_avatar.h"
 #include "functions/mode_walker.h"
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
