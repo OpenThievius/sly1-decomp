@@ -65,6 +65,9 @@
 #include "min_of.h"
 #include "mesh_collision.h"
 #include "math_constants.h"
+#ifdef VERSION_EU
+#include "pal_language.h"
+#endif
 
 // What an oscillator entry does (OscillatorEntry::kind).
 enum OscillatorEntryKind {
@@ -1051,7 +1054,12 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     GameProgress* progress = g_saveData;
     if (progress->episodeIndex == EPISODE_LAST
         || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
+#ifdef VERSION_EU
+        // PAL's hideout has a 32-byte level key per language, the language being played picking one.
+        StartLevelFade((IdentityKey*)(g_hideoutLevelKey + g_languageIndex * 32), -1, fadeStyle);
+#else
         StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
+#endif
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
         IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
@@ -1256,6 +1264,18 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     // Binocucom or a conversation's text box is up; then on as the other states.
     case LEVEL_EXIT_STATE_ANNOUNCING:
         if (g_mapScreenListOpen == 0) {
+#ifdef VERSION_EU
+            // PAL's Binocucom text is 16-bit.
+            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+                || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.wideText[0] != 0)) {
+                g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+            } else {
+                SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
+                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
+                g_copiedTextCaption.announce = 0;
+                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+            }
+#else
             if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
@@ -1265,6 +1285,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
                 g_copiedTextCaption.announce = 0;
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
+#endif
         }
     case LEVEL_EXIT_STATE_STARTED_INSIDE:
     case LEVEL_EXIT_STATE_STEPPED_OUT:

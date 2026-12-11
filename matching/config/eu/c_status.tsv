@@ -4036,7 +4036,7 @@ func_001F4408	func_001F53F8	match	version-specific
 func_001F4500	func_001F5500	match	
 func_001F4660	func_001F5660	match	
 func_001F4760	func_001F5760	match	
-func_001F4808	func_001F5808	match	version-specific
+func_001F4808	func_001F5808	match	
 func_001F4A30	func_001F5A30	match	
 func_001F4AE0	func_001F5AE0	match	version-specific, rodata
 func_001F4E18	func_001F5E18	match	
