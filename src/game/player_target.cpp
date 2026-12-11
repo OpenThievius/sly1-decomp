@@ -994,10 +994,17 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestLeapTime = leapTime;
         bestCurveLength = curveBestLength;
     }
+#ifdef VERSION_EU
+    // After a failed code checksum, the leap fails four times in five.
+    if (g_codeChecksumFailed != 0 && RandomIntInRange(0, 100) > 20) {
+        return self->subState;
+    }
+#else
     // After a failed code checksum, the leap fails at random once the game has run 30 to 120 s.
     if (g_codeChecksumFailed != 0 && g_gameClock.time > RandomFloatInRange(30.0f, 120.0f)) {
         return self->subState;
     }
+#endif
     s32 substate;
     // Take the winner as the player's target, or play the failure sound and stay.
     switch (kind) {
