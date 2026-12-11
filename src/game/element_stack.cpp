@@ -33,6 +33,9 @@
 #include "functions/world.h"
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
+#ifdef VERSION_EU
+#include "pal_language.h"
+#endif
 
 // Other files' data.
 extern s32 g_binocucomScreenState;
@@ -73,7 +76,8 @@ void ResumeElementStackState(void* self)
 
 // Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit
 // 4 lets the menus have it) and reacts by its state, then hands the pad to the top element. On the
-// title screen Start resumes the newest save (or starts a new game) and Select opens the options;
+// title screen Start resumes the newest save (or starts a new game) and Select opens the options
+// (in PAL, when more than one language is on offer, Triangle the language page);
 // in play Start (or a pulled-out pad) pauses and Select opens the map. The pause eases the game
 // clock down and back up; a paused state with nothing left on the stack resumes play.
 void UpdateElementStack(ElementStack* self)
@@ -108,7 +112,8 @@ void UpdateElementStack(ElementStack* self)
         }
         break;
     }
-    // The title screen: Start resumes the newest save (or a new game), Select opens the options.
+    // The title screen: Start resumes the newest save (or a new game), Select opens the options;
+    // in PAL, Triangle opens the language page when more than one language is offered.
     case ELEMENT_STACK_TITLE: {
         u32 pressed = pad->flags;
         if (pressed & PAD_BUTTON_START) {
@@ -117,6 +122,10 @@ void UpdateElementStack(ElementStack* self)
             newestSlots = g_memoryCard.newestSlotBits;
             g_memoryCard.saveSlotBits = newestSlots;
             if (newestSlots) {
+#ifdef VERSION_EU
+                // PAL: the card's report is shown before its image is applied
+                SetMemoryCardDisplayMode(&g_memoryCard, 1);
+#endif
                 ApplyMemoryCardImage(&g_memoryCard);
             } else {
                 ResetGameProgress(g_saveData);
@@ -128,6 +137,13 @@ void UpdateElementStack(ElementStack* self)
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
             nextState = self->state;
         }
+#ifdef VERSION_EU
+        else if (g_languageCount >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
+            nextState = self->state;
+        }
+#endif
         break;
     }
     // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
