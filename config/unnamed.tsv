@@ -46,7 +46,7 @@ D_00275BF4	role not shown	used as a flag, state word or table whose meaning the 
 D_00275BF8	no reader	eight words (3, 10, 6, 63, 3, 11, 5, 31) after D_00275BF4; defined, no code of US or PAL reads it)
 D_00275DB4	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_00275DC0	no reader	four words (1, 2, 0, 0) after g_mzRubyPendingMusicSection; defined, no code of US or PAL reads it)
-D_00276640	no reader	the float 0.3 after g_warpLabelFontScale; defined, no code of US or PAL reads it)
+D_00276640	no reader	the float 0.3 after g_warpKeyGlyphScale; defined, no code of US or PAL reads it)
 D_00276644	no reader	the float 0.6 after D_00276640; defined, no code of US or PAL reads it)
 D_00276658	no reader	defined or declared, never read in C)
 D_00276660	no reader	defined or declared, never read in C)

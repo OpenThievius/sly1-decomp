@@ -244,9 +244,10 @@ LINKER_REMNANT(func_001F0218);
 
 // Switches the screen fade to a mode (nothing if unchanged): leaving LOADING closes the warp page,
 // IDLE clears the opacity, FADING_OUT sets up the fade out (for the map style the warp cursor of
-// the destination entry; the cut style goes straight to LOADING), LOADING queues the request's
-// world load (and sets the opacity to 1), FADING_IN starts fading back in (for the map style the
-// map page opens, the cut style fades in from black).
+// the destination entry, so the page plays the warp; the cut style goes straight to LOADING),
+// LOADING queues the request's world load (and sets the opacity to 1), FADING_IN starts fading
+// back in (for the map style the new level's map page closes over it, the cut style fades in from
+// black).
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) return;
@@ -272,7 +273,8 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
         break;
 
-    // FADING_OUT: the map style first puts the warp cursor on the destination; without a page or
+    // FADING_OUT: the map style first puts the warp cursor on the destination (its level, or the
+    // hideout's entry for episode 0), which opens the page or starts its WARPING; without a page or
     // a known level it falls back to the quick style. The cut style skips to LOADING.
     case SCREEN_FADE_MODE_FADING_OUT:
         switch (self->style) {
@@ -301,9 +303,11 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
         break;
 
-    // FADING_IN: the map style reopens the map page (the previous episode's when the stack's
-    // resume state equals the style), or turns into the cut style without one; the cut style
-    // fades up from black.
+    // FADING_IN: the map style closes the map page over the new level (CLOSING, which announces the
+    // level), or turns into the cut style without one; the cut style fades up from black. The test
+    // against the stack's resume state is a test for the hideout: ELEMENT_STACK_HIDEOUT has the map
+    // style's number, 2, and StartHideout has just set it. The hideout's pages are not made current
+    // by StartWarpPage (episode 0), so the page of the episode just left is taken.
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:

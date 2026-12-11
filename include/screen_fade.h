@@ -4,7 +4,7 @@
 // and g3641).
 //
 // g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (g_screenFadeMode, its mode) runs to g_scaleTargetSmall, and every reader stays inside those 0x40
+// (g_screenFadeMode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside those 0x40
 // bytes. screen_fade.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
 // UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
 // SetScreenFadeMode.

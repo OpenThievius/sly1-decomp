@@ -1412,9 +1412,9 @@ D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaption
 D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
 D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_replayPromptElementMethods) that shows a pulsing "L" glyph while its owner, a played step sequence in SEQUENCE_STATE_REPLAY_OFFERED, may be replayed with L1 (SetStepSequenceState, ControlPlayer); the manual's bottom-left icon of a repeatable Bentley report, which L1 replays [inference: the glyph's look]
 D_0026F800	g_replayPromptSequence	a label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): ControlPlayer sets it to SEQUENCE_STATE_WAITING on L1, HandleStepSequenceSkipButtons on L1 or R1; a pointer defined in assembly data
-D_0026F808	g_mapScreenList	the screen element t217d.h documents as the map screen's list of objects of kind 0x67 by slot; AreMenusAndFadeClear and func_001E9A68 test its open and mode fields
+D_0026F808	g_mapScreenList	the warp menu (WarpPageList, table g_mapScreenListMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
 D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateLevelExit test it
-D_0026FA68	g_currentWarpPage	the warp page on view: group_marker reads it, player reads its +0x2D0 mode (2 or 3); warp_menu sets it
+D_0026FA68	g_currentWarpPage	a label at g_mapScreenList's current page (+0x260, WarpPageList::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and group_marker.cpp its slot
 D_0026FA90	g_hideoutCaption	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput)
 D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaption's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
 D_0026FCF4	g_hideoutCaptionVoicePlaying	a label at g_hideoutCaption's voicePlaying (+0x264, HideoutCaption::voicePlaying): SetHideoutChoice stores HasStreamVoice() through it after opening a voice line; HandleHideoutCaptionInput and SetHideoutCaptionOpen read the field
@@ -1871,14 +1871,14 @@ D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count f
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
-D_00275FC0	g_scaleTargetSmall	the scaleTarget when s3 is 0 (1.0 otherwise)
-D_00275FC8	g_warpSlotKindMasks	per slot mask tested against the kind bits (comment at IsWarpEntryCounted)
-D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves (4412)
-D_00276250	g_pendingWarpEntry	SetPendingWarpEntry stores its first argument, AnnouncePendingWarpEntry indexes the page's entries with it and resets it to -1
+D_00275FC0	g_warpMenuUnavailableScale	0.5, the scale HandleWarpMenuInput eases the warp menu to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise)
+D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeRecord::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
+D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, marks and anchors
+D_00276250	g_pendingWarpEntry	SetPendingWarpEntry stores its second argument (the entry whose animation UpdateWarpPage played for a warp), AnnouncePendingWarpEntry indexes the page's entries with it and resets it to -1
 D_00276258	g_warpPointRamp	ramp for the smoothPoint approaching targetPoint
-D_00276268	g_warpDimRamp	ramp for each entry's dim toward dimTarget
-D_00276278	g_warpLevelRampKind2	ramp for the available/cursor object levels when openKind is 2; also the scale ramp
-D_00276288	g_warpLevelRamp	the same levels' ramp for other open kinds
+D_00276268	g_warpRingScaleRamp	the ramp UpdateWarpPage eases each entry's ringScale toward ringScaleTarget with
+D_00276278	g_warpMarkRampFromMenu	the ramp UpdateWarpPage eases the entries' available and cursor marks with when the page was opened from the menu (WARP_OPEN_FROM_MENU); HandleWarpMenuInput eases the menu's scale with it too
+D_00276288	g_warpMarkRamp	the same marks' ramp when a fade opened the page (WARP_OPEN_FROM_FADE)
 D_00276298	g_warpCursorTable1	slot 1 of g_warpCursorTables
 D_00276348	g_warpCursorTable2	slot 2 of g_warpCursorTables
 D_002763F8	g_warpCursorTable3	slot 3 of g_warpCursorTables
@@ -1886,10 +1886,10 @@ D_002764A8	g_warpCursorTable4	slot 4 of g_warpCursorTables
 D_00276558	g_warpCursorTable5	slot 5 of g_warpCursorTables
 D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbor tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
 D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initializer and set as the warp menu's frame (4897)
-D_0027663C	g_warpLabelFontScale	times the entry's dim gives the font scale of the warp label
+D_0027663C	g_warpKeyGlyphScale	0.3, times the entry's ringScale the font scale DrawWarpMenu draws a key level's key glyph ("k" or "l", font 3) at
 D_00276648	g_warpCircleScale	multiplies the size for the outer colored circle of a warp entry
 D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle
-D_00276654	g_pendingWarpEntryAtEnd	SetPendingWarpEntry's second argument; AnnouncePendingWarpEntry starts the entry's animation at its length when it is 0 (4464)
+D_00276654	g_pendingWarpEntryReversed	SetPendingWarpEntry's third argument: 1 when the pending entry's animation played in reverse (a warp to it), so AnnouncePendingWarpEntry holds it at its start; 0 holds it at its length
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
 D_0027696C	g_libraryState	the C library's state record: its first word is the error number (GetErrorNumberAddress returns it), +0x58 the random seed SeedRandom and NextRandom use, +0x1D4 the signal table MakeSignalTable allocates
 D_00276970	g_kernelLibraryId	the kernel library identification string "PsIIlibkernl2430" system_calls.cpp defines; IsModuleLoaderMismatched compares its version digits with the IOP module loader version

@@ -82,9 +82,12 @@ struct BeginPageWalk {
     }
 };
 
-f32 g_scaleTargetSmall = 0.5f;
-// The warp page's slot kinds and links.
-s32 g_warpSlotKindMasks[6] = { 0, 2, 4, 4, 4, 0 };
+// The warp menu's scale over an entry that cannot be warped to (1 over one that can; HandleWarpMenuInput).
+f32 g_warpMenuUnavailableScale = 0.5f;
+// By slot (episode), the episode flag that makes WARP_ENTRY_HUB_GATE available: a key lock sets its
+// own flag on the episode when all its keys are found (player.cpp); episode 5 has none. Then the
+// page's links: the open and close animations, and each entry's animation, marks and anchors.
+s32 g_warpHubGateFlags[6] = { 0, 2, 4, 4, 4, 0 };
 ObjectLink g_warpPageLinks[52] = {
     { 0x2, 0x1CB, 0x2E4 },
     { 0x2, 0x1CC, 0x2E8 },
@@ -141,9 +144,9 @@ ObjectLink g_warpPageLinks[52] = {
 };
 s32 g_pendingWarpEntry = -1;
 f32 g_warpPointRamp[4] = { 600.0f, 0.0f, 0.25f, 0.0f };
-f32 g_warpDimRamp[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_warpLevelRampKind2[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_warpLevelRamp[4] = { 1.0f, 0.0f, 0.200000003f, 0.0f };
+f32 g_warpRingScaleRamp[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_warpMarkRampFromMenu[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_warpMarkRamp[4] = { 1.0f, 0.0f, 0.200000003f, 0.0f };
 s32 g_warpCursorTable1[11][4] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },
@@ -215,12 +218,12 @@ s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4]
 // sets g_warpInnerCircleScale.
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
-f32 g_warpLabelFontScale = 0.3f;
+f32 g_warpKeyGlyphScale = 0.3f;
 f32 D_00276640 = 0.3f;   // unread
 f32 D_00276644 = 0.6f;   // unread
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
-s32 g_pendingWarpEntryAtEnd = 0;
+s32 g_pendingWarpEntryReversed = 0;
 char D_00276658[8] = "jojo";
 // The build's date and time, and its stamp, as each version's bytes hold them.
 #ifdef VERSION_EU
@@ -243,11 +246,12 @@ s32 GetCurrentWarpEntry(void)
     return WARP_ENTRY_HIDEOUT;
 }
 
-// True when warp entry `entry` is available on this page: a level entry when the save marks the
-// level of the page's episode (slot) as open (its flag bit 0), the boss entry once the hub is open
-// and an episode flag of the slot's mask (g_warpSlotKindMasks) is set, the hideout always. Slot 5
-// has no entries 1 and 7. The episode and level looked at go to outEpisode and outLevel when given
-// (unset for the boss entry).
+// True when warp entry `entry` can be warped to on this page: a level entry once its level of the
+// page's episode (slot) has been entered (LEVEL_FLAG_VISITED in the save), the hub gate entry once
+// the hub has been entered and the episode has its g_warpHubGateFlags flag, the hideout always.
+// Slot 5 (the last episode, which has no levels 1 and 7) has no entries 1 and 7. The episode and
+// level looked at go to outEpisode and outLevel when given (for the hub gate entry: -1 in PAL,
+// unset in US).
 s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLevel)
 {
 #ifdef VERSION_EU
@@ -270,11 +274,11 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
         if (slot == 5 && (entry == 1 || entry == 7)) {
             allowed = 0;
         }
-        if (entry == WARP_ENTRY_BOSS) {
+        if (entry == WARP_ENTRY_HUB_GATE) {
             if (allowed != 0) {
-                if (g_saveData->episodes[slot].levels[WARP_ENTRY_HUB].flags & 1) {
+                if (g_saveData->episodes[slot].levels[WARP_ENTRY_HUB].flags & LEVEL_FLAG_VISITED) {
                     s32 episodeFlags = g_saveData->episodes[slot].flags;
-                    available = (episodeFlags & g_warpSlotKindMasks[slot]) != 0;
+                    available = (episodeFlags & g_warpHubGateFlags[slot]) != 0;
                 }
             }
         } else {
@@ -286,7 +290,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
             episode = slot;
             available = 0;
             if (allowed != 0) {
-                available = g_saveData->episodes[episode].levels[level].flags & 1;
+                available = g_saveData->episodes[episode].levels[level].flags & LEVEL_FLAG_VISITED;
             }
         }
     }
@@ -299,13 +303,14 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
     return available;
 }
 
-// True when the cursor may stop on the entry: never the boss entry; an entry that is available, or
-// one whose group is open: the hub opens the first levels, the boss entry the later ones (the
-// split depends on the slot).
+// True when the cursor may stop on the entry (and DrawWarpMenu draws its rings): never the hub gate
+// entry; an entry that is available, or a key level whose part of the hub is open even though it
+// has not been entered yet: the hub opens levels 2 to 5 of episode 1 (2 to 4 of episodes 2 to 4),
+// the hub gate levels 6 and 7 (5 to 7). Such a level is shown but HandleWarpMenuInput refuses it.
 s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
 {
     s32 reachable;
-    if (entry == WARP_ENTRY_BOSS) {
+    if (entry == WARP_ENTRY_HUB_GATE) {
         return 0;
     }
     reachable = IsWarpEntryAvailable(page, entry, 0, 0);
@@ -316,7 +321,7 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
                 if (entry < 6) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, 0, 0);
                 } else if (entry < 8) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_BOSS, 0, 0);
+                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, 0, 0);
                 }
             }
             break;
@@ -327,7 +332,7 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
                 if (entry < 5) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, 0, 0);
                 } else if (entry < 8) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_BOSS, 0, 0);
+                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, 0, 0);
                 }
             }
             break;
@@ -337,9 +342,10 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
 }
 
 // Slot 16 of the warp page: starts the placed object, sets its flag bits 40-41 to 1, becomes the
-// map screen list's current page when an episode is under way, and takes its slot from its id
-// (0x1C7 to 1, 0x1C8 to 2, 0x1C9 to 3, 0x1C6 to 4, 0x1CA to 5, else the current episode),
-// registering itself there.
+// map screen list's current page when an episode is under way (in an episode's level), and takes
+// its slot from its id in any level (0x1C7 to 1, 0x1C8 to 2, 0x1C9 to 3, 0x1C6 to 4, 0x1CA to 5;
+// the hideout's five pages need these ids, as HandleHideoutCaptionInput opens nodes[choice]; else
+// the current episode), registering itself there.
 void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
@@ -360,7 +366,7 @@ void StartWarpPage(WarpPage* self)
 }
 
 // Slot 15 of the warp page, after loading: resolves its links, starts its child objects, gives each
-// entry a random phase (0 to 2 pi) and speed (0.5 to 0.7) for its idle spin, clears its dim values,
+// entry a random phase (0 to 2 pi) and speed (0.5 to 0.7) for its idle spin, clears its ring scales,
 // and selects no entry.
 void PostLoadWarpPage(WarpPage* self)
 {
@@ -375,7 +381,7 @@ void PostLoadWarpPage(WarpPage* self)
     }
     WarpEntry* entry = self->entries;
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
-        entry->dim = entry->dimTarget = 0.0f;
+        entry->ringScale = entry->ringScaleTarget = 0.0f;
         entry->phase = RandomFloatInRange(0.0f, TWO_PI);
         entry->speed = RandomFloatInRange(0.5f, 0.7f);
         entry++;
@@ -385,7 +391,7 @@ void PostLoadWarpPage(WarpPage* self)
 }
 
 // Shows the caption of the entry (its level's name; episode 0's level 4 for the hideout, none for
-// the boss entry) and makes it the selected entry.
+// the hub gate entry) and makes it the selected entry.
 void SelectWarpPageEntry(WarpPage* self, s32 entry)
 {
     if (entry == WARP_ENTRY_HIDEOUT) {
@@ -399,17 +405,18 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
     SetWarpPageSelectedEntry(self, entry);
 }
 
-// Stores the warp entry and its at-end flag that the warp page's confirm step reads and clears; the
-// first argument is unused.
-void SetPendingWarpEntry(s32 unused, s32 entry, s32 atEnd)
+// Stores the warp entry whose animation has just played and whether it played in reverse, for
+// AnnouncePendingWarpEntry in the level the warp loads; the first argument (the page) is unused.
+void SetPendingWarpEntry(s32 unused, s32 entry, s32 reversed)
 {
     g_pendingWarpEntry = entry;
-    g_pendingWarpEntryAtEnd = atEnd;
+    g_pendingWarpEntryReversed = reversed;
 }
 
-// When the page closes (SetWarpPageMode) and a warp entry is pending: shows the letterbox and the
-// current level's title caption, plays the entry's animation on the page (from its start or its
-// end), wakes the objects its close animation starts, and clears the pending entry.
+// When the page closes after a warp (SetWarpPageMode, CLOSING) and a warp entry is pending: shows
+// the letterbox and the title caption of the level now being played, holds the entry's animation
+// where the warp left it (at its start after a reverse play, at its end otherwise), wakes the
+// objects the page's close animation starts, and clears the pending entry.
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
@@ -423,11 +430,11 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     caption->announce = 1;
     SetScreenElementHoldTime(caption, 0.0f);
     caption->vt->setMode(caption, 2);
-    // Play the entry's animation, forward or back from its end, and wake what its close starts.
+    // Hold the entry's animation where the warp left it (rate 0), and wake what the close starts.
     Animation* animation = self->entries[g_pendingWarpEntry].animation;
     if (animation != 0) {
         f32 startTime = 0.0f;
-        if (g_pendingWarpEntryAtEnd == 0) startTime = animation->length;
+        if (g_pendingWarpEntryReversed == 0) startTime = animation->length;
         ReplaceAnimationPlayer(animation, self, 0, (AnimationPlayer**)&self->entryPlayer, startTime, 0.0f);
     }
     if (self->closeAnimation != 0) {
@@ -444,8 +451,9 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 
 // Update slot of the warp page, every frame: by mode, CLOSED stops the page's animations and takes
 // it out of the world once both are gone, BROWSING moves the highlight to the cursor's entry and
-// eases the marker point towards it, WARPING plays the chosen entry's animation (backwards to
-// leave the hub's entry); then every entry's dim, spin and mark levels ease towards their targets.
+// eases the marker point towards it, WARPING plays the warp's entry animation once: the
+// destination's in reverse, or, to the hub when no player chose it, the level being left's
+// forwards; then every entry's ring scale, spin and mark levels ease towards their targets.
 void UpdateWarpPage(WarpPage* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -472,7 +480,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             if (IsWarpEntryAvailable(self, self->cursor, 0, 0) != 0) {
                 self->entries[self->cursor].cursorLevel = 1.0f;
             }
-            self->entries[WARP_ENTRY_BOSS].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
+            self->entries[WARP_ENTRY_HUB_GATE].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
             self->lastCursor = self->cursor;
         }
         Vu0::Q(self->smoothPoint) = ApproachPointWithRamp(Vu0::Q(self->smoothPoint), Vu0::Q(self->targetPoint), g_gameClock.step,
@@ -486,12 +494,12 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
             s64 cursor = self->cursor;
-            s32 back = 0;
+            s32 reverse = 0;
             if (cursor != WARP_ENTRY_HUB || self->warpChosen != 0) {
-                back = 1;
+                reverse = 1;
             }
             s32 target;
-            if (back != 0) {
+            if (reverse != 0) {
                 target = self->cursor;
             } else {
                 target = GetCurrentWarpEntry();
@@ -501,19 +509,19 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 self->entries[GetCurrentWarpEntry()].cursorLevel = 0.0f;
                 self->entries[self->cursor].cursorLevel = 1.0f;
                 self->entries[self->cursor].availableLevel = 1.0f;
-                self->entries[WARP_ENTRY_BOSS].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
+                self->entries[WARP_ENTRY_HUB_GATE].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
             }
             if (animation != 0) {
                 f32 start = 0.0f;
-                if (back != 0) {
+                if (reverse != 0) {
                     start = animation->length;
                 }
                 f32 rate = 1.0f;
-                if (back != 0) {
+                if (reverse != 0) {
                     rate = -1.0f;
                 }
                 ReplaceAnimationPlayer(animation, self, 1, (AnimationPlayer**)&self->entryPlayer, start, rate);
-                SetPendingWarpEntry((s32)self, target, back);
+                SetPendingWarpEntry((s32)self, target, reverse);
             }
             self->warpChosen = 0;
             self->lastCursor = self->cursor;
@@ -523,17 +531,17 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     if (self->mode != WARP_PAGE_CLOSED) {
         for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
             WarpEntry* entry = &self->entries[i];
-            entry->dim = ApproachValueWithRamp(entry->dim, entry->dimTarget, g_gameClock.step, (RampProfile*)g_warpDimRamp, 0);
+            entry->ringScale = ApproachValueWithRamp(entry->ringScale, entry->ringScaleTarget, g_gameClock.step, (RampProfile*)g_warpRingScaleRamp, 0);
             entry->phase = WrapAngle(entry->phase + entry->speed * g_gameClock.step);
             PlacedObject* availableMark = entry->availableObject;
             PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark != 0) {
                 availableMark->rampNode->level = ApproachValueWithRamp(availableMark->rampNode->level, entry->availableLevel, dt,
-                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpLevelRampKind2 : g_warpLevelRamp), 0);
+                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpMarkRampFromMenu : g_warpMarkRamp), 0);
             }
             if (cursorMark != 0) {
                 cursorMark->rampNode->level = ApproachValueWithRamp(cursorMark->rampNode->level, entry->cursorLevel, dt,
-                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpLevelRampKind2 : g_warpLevelRamp), 0);
+                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpMarkRampFromMenu : g_warpMarkRamp), 0);
             }
         }
     }
@@ -584,9 +592,10 @@ void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
 }
 
 // Switches the warp page's mode (nothing if unchanged). Leaving OPENING or CLOSING stops its sound,
-// leaving BROWSING hides the caption and undims the entries, leaving CLOSED puts the page in the
-// world and sets each entry's available and cursor marks at once. Then it sets up the new mode;
-// OPENING and CLOSING play the page's open or close animation and fall back to CLOSED without one.
+// leaving BROWSING hides the caption and shrinks every entry's rings away, leaving CLOSED puts the
+// page in the world and sets each entry's available and cursor marks at once. Then it sets up the
+// new mode; OPENING and CLOSING play the page's open or close animation and fall back to CLOSED
+// without one.
 void SetWarpPageMode(WarpPage* self, u32 next)
 {
     s32 i;
@@ -606,7 +615,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
         }
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
-            self->entries[n].dimTarget = 0;
+            self->entries[n].ringScaleTarget = 0;
         }
         break;
     // Leaving CLOSED: show the page and set each entry's lit and cursor marks at once.
@@ -632,7 +641,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 entry->availableLevel = 0;
             }
         }
-        self->entries[WARP_ENTRY_BOSS].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
+        self->entries[WARP_ENTRY_HUB_GATE].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
             WarpEntry* entry = &self->entries[n];
             PlacedObject* availableMark = entry->availableObject;
@@ -655,9 +664,10 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     }
     // Entering the new mode.
     switch (next) {
-    // OPENING: for a fade's warp, play the arrival entry's animation; from the menu, light the
-    // reachable entries, show the cursor's caption and play the open sound; then the page's open
-    // animation.
+    // OPENING: for a fade's warp, hold the warp's entry animation at its hub end (or, toward the
+    // hub, the level being left's at its start); from the menu, hold the hub's at its start, mark
+    // the reachable entries, show the cursor's caption and play the open sound; then the page's
+    // open animation.
     case WARP_PAGE_OPENING: {
         if (self->openKind == WARP_OPEN_FROM_FADE) {
             s32 awayFromHub = self->cursor != WARP_ENTRY_HUB;
@@ -690,7 +700,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                     bright = 1;
                 }
                 entry->brightColors = bright;
-                entry->dim = entry->dimTarget = 0.0f;
+                entry->ringScale = entry->ringScaleTarget = 0.0f;
             }
         }
         self->lastCursor = self->cursor;
@@ -701,7 +711,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         goto closeInstead;
     }
     // CLOSING: hide the caption (with the close sound when leaving by the menu), announce the
-    // level reached and play the close animation.
+    // level a warp reached and play the close animation.
     case WARP_PAGE_CLOSING: {
         if (self->warpChosen == 0) {
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
@@ -719,11 +729,11 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         self->mode = next;
         goto stampTime;
     }
-    // BROWSING: dim every entry but the selected one.
+    // BROWSING: grow the rings of every entry but the selected one, where the marker stands.
     case WARP_PAGE_BROWSING:
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
             if (n != self->selected) {
-                self->entries[n].dimTarget = 1.0f;
+                self->entries[n].ringScaleTarget = 1.0f;
             }
         }
         self->mode = next;
@@ -764,7 +774,8 @@ closeInstead:
 }
 
 // Moves the warp page's cursor: while CLOSED or CLOSING it stores the cursor and the open kind and
-// opens the page; while BROWSING it stores the cursor and starts WARPING when a fade opened it.
+// opens the page; while BROWSING it stores the cursor and starts WARPING when a fade asks for it
+// (the map-style fade's FADING_OUT, after the player confirmed in HandleWarpMenuInput).
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind)
 {
     switch (self->mode) {
@@ -849,7 +860,8 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
 }
 
 // Makes the entry the selected one: the marker's target point becomes the entry's first anchor
-// in the page's frame (or the origin), the entry is undimmed and the previous selection dimmed.
+// in the page's frame (or the origin), the entry's rings shrink away and the previous selection's
+// grow back.
 void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
 {
     if (self->selected == entry) {
@@ -861,10 +873,10 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     } else {
         self->targetPoint = g_zeroVector;
     }
-    self->entries[entry].dimTarget = 0;
+    self->entries[entry].ringScaleTarget = 0;
     s32 previous = self->selected;
     if (previous != -1) {
-        self->entries[previous].dimTarget = 1.0f;
+        self->entries[previous].ringScaleTarget = 1.0f;
     }
     self->selected = entry;
 }
@@ -898,10 +910,13 @@ void InitWarpMenu(WarpPageList* self)
 // The buttons that leave the map.
 #define WARP_MENU_BACK_BUTTONS (PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
 
-// Slot 4 (handlePad): the map's input while it is open on a page: Triangle, Select or Start (or a
-// pulled-out pad) closes it, the d-pad moves the cursor between entries, Cross warps to the entry
-// under it (or closes when it is the level the player is in); the hint shrinks over an entry not
-// yet open.
+// Slot 4 (handlePad): the map's input while it is open on a page that is BROWSING: Triangle, Select
+// or Start (or a pulled-out pad) closes it, the d-pad moves the cursor between entries
+// (MoveWarpCursor), Cross on an available entry other than the player's own marks the warp chosen,
+// closes the map and starts a map-style fade to that level (StartLevelFade, arrival -1: the level's
+// map arrival point, FindArrivalPoint), on an unavailable one gives the refusal sound, and on the
+// player's own entry only closes the map; the menu shrinks to g_warpMenuUnavailableScale over an
+// entry that cannot be warped to.
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 {
     s32 place[2];   // the cursor entry's episode and level
@@ -952,15 +967,16 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     if (available != 0) {
         self->scaleTarget = 1.0f;
     } else {
-        self->scaleTarget = g_scaleTargetSmall;
+        self->scaleTarget = g_warpMenuUnavailableScale;
     }
-    self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpLevelRampKind2, 0);
+    self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpMarkRampFromMenu, 0);
 }
 
 // Slot 3 (setTopOfStack): opening hides the other elements, puts the cursor on the player's level
-// (the hub's entry, or 0 when it is closed, from the hideout) and stops the game (element stack
-// state 7); closing, unless a warp was chosen, plays the page's close and resumes play (state 3).
-// The staged voice of level 0x308 (episode 3, level 8) pauses meanwhile.
+// (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops the game clock
+// (element stack state 7); closing, unless a warp was chosen, plays the page's close and resumes
+// play (state 3, which in the hideout stands for the hideout's state). The staged voice of level
+// 0x308 (episode 3, level 8) pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -1060,9 +1076,10 @@ struct PalPlacedLayout : LayoutBuilder {
 #endif
 
 // Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
-// spinning rings on each reachable entry (bright on entries 0 and 2 to 7, gray on the rest) and,
-// on levels whose flag 2 is set, a glyph of font 3: "k" once the save's flag 2 is set, else "l"
-// (the level's key [inference]).
+// spinning rings on each reachable entry (green on entries 0 and 2 to 7, gray on the rest) and,
+// on levels that have a treasure key (LEVEL_FLAG_KEY in g_levelInfos), a glyph of font 3: "k" once
+// the save has the key, else "l" [inference: a found and an empty key icon]. Vaults and sprints
+// get no glyph here.
 void DrawWarpMenu(WarpPageList* self)
 {
     if (self->current == 0) {
@@ -1099,7 +1116,7 @@ void DrawWarpMenu(WarpPageList* self)
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
         DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + 1.0f, fade);
     }
-    // Each reachable entry: two counter-spinning rings and, on a level with flag 2, its glyph.
+    // Each reachable entry: two counter-spinning rings and, on a level with a key, its key glyph.
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
         WarpEntry* entry = &self->current->entries[i];
         if (entry->reachable == 0) {
@@ -1117,12 +1134,12 @@ void DrawWarpMenu(WarpPageList* self)
         }
         f32 pos[2];
         ProjectWarpEntryToScreen(self->current, i, 0, pos);
-        f32 size = entry->dim * self->blend;
-        // A shown level with flag 2 whose save lacks flag 2 pulses.
+        f32 size = entry->ringScale * self->blend;
+        // Full-size rings of a key level whose key is not found yet pulse.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if ((GetLevelFlags((slot << 8) | i) & 2)
-                && !(g_saveData->episodes[slot].levels[i].flags & 2)) {
+            if ((GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY)
+                && !(g_saveData->episodes[slot].levels[i].flags & LEVEL_FLAG_KEY)) {
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
         }
@@ -1134,11 +1151,11 @@ void DrawWarpMenu(WarpPageList* self)
         DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, (s32*)&b, (s32*)&a, 3);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if (GetLevelFlags((slot << 8) | i) & 2) {
-                f32 scale = entry->dim;
+            if (GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY) {
+                f32 scale = entry->ringScale;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(3);
-                f32 fontScale = g_warpLabelFontScale * scale;
+                f32 fontScale = g_warpKeyGlyphScale * scale;
                 PushFontScale(font, fontScale, fontScale);
 #ifdef VERSION_EU
                 PalPlacedLayout layout;
@@ -1159,11 +1176,11 @@ void DrawWarpMenu(WarpPageList* self)
                 layout.SetHorizontalAlign(TEXT_ALIGN_START);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalPlacement(1);
-                DrawFontString(font, (u8*)((flags & 2) ? "k" : "l"), &layout, 0, &g_gsPacketWriter);
+                DrawFontString(font, (u8*)((flags & LEVEL_FLAG_KEY) ? "k" : "l"), &layout, 0, &g_gsPacketWriter);
 #else
                 layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
-                DrawFontString(font, (flags & 2) ? "k" : "l", &layout, 0, &g_gsPacketWriter);
+                DrawFontString(font, (flags & LEVEL_FLAG_KEY) ? "k" : "l", &layout, 0, &g_gsPacketWriter);
 #endif
                 PopFontScale(font);
             }
