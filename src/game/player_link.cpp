@@ -107,7 +107,7 @@ struct __attribute__((aligned(16))) LinkVector {
 // changes per unit impulse (mass, inverse inertia; the anchor body's impulse the other way), then
 // factors and solves the 3 by 3 system. Each body's velocity and spin change go to out, in its
 // parent's frame.
-void SolvePlayerLinkSystem(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out)
+void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out)
 {
     PlacedObject* bodies[2];
     Vec4 points[2];
@@ -202,7 +202,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 // Places the player swinging on the hook he is bound to: the anchor's frame and motion, the swing's
 // turning about the anchor eased and damped (kicked by a push), its length kept, and the
 // acceleration that gives it, handed to the link's system when there is one.
-void PlacePlayerOnLinkedObject(Player* self)
+void SwingPlayerOnHook(Player* self)
 {
     Vec4 anchorPos;
     Vec4 offset;
@@ -313,7 +313,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     *(u128*)&result = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(springAngular) = nextDir;
     if (self->linkSystem != 0) {
-        SolvePlayerLinkSystem(self, self->linkSystem->target, &anchorPos, (const LinkVector*)&result, (LinkRow*)&self->linkAcceleration);
+        SolveHookSwingImpulse(self, self->linkSystem->target, &anchorPos, (const LinkVector*)&result, (LinkRow*)&self->linkAcceleration);
     } else {
         Vu0::Q(self->linkAcceleration) = Vu0::Q(result);
     }
@@ -338,7 +338,7 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 // Turns the player toward its bound object: adds the collider force, builds the rotation from the z
 // axis to the direction of the object and spins it by the player's heading, and turns the collider
 // toward it with the link turn ramp.
-void TurnPlayerTowardLinkedObject(Player* self)
+void TurnPlayerTowardHook(Player* self)
 {
     Vec4 anchorPos;
     Vec4 toAnchor;
@@ -355,8 +355,8 @@ void TurnPlayerTowardLinkedObject(Player* self)
 }
 
 // Passes the reaction of the hook's swing (Player::linkForce and linkTorque, from
-// SolvePlayerLinkSystem) on to the body the hook hangs from.
-void SyncPlayerTarget(Player* self)
+// SolveHookSwingImpulse) on to the body the hook hangs from.
+void ApplySwingToHookBody(Player* self)
 {
     AddColliderForce(self->linkSystem->target, &self->linkForce);
     AddColliderTorque(self->linkSystem->target, &self->linkTorque);
@@ -374,10 +374,10 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// Per-frame control of the player while it is on a linked object: takes the heading from the object
-// (reversed when linkReversed), compares the camera-relative stick direction with it to see whether
-// the player pushes toward or away along the link, and moves the player accordingly.
-void ControlPlayerOnLinkedObject(Player* self, void* pad)
+// Per-frame control of the player swinging on a hook: takes the hook's heading (reversed when
+// linkReversed), compares the camera-relative stick with it to see whether he pushes toward or away
+// from it, picks the swing sub-state, swings him (SwingPlayerOnHook) and seeks the swing clip.
+void ControlPlayerOnHook(Player* self, void* pad)
 {
     Vec4 anchorPos;
     Vec4 toAnchor;
@@ -386,7 +386,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     f32 stickHeading;
     s32 toward = 0;
     s32 away = 0;
-    GetLinkedObjectHeading(self, &self->heading);
+    GetHookHeading(self, &self->heading);
     if (self->linkReversed != 0) {
         self->heading = WrapAngle(self->heading + PI);
     }
@@ -469,7 +469,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
         break;
     }
     SetPlayerState(self, PLAYER_STATE_SWING, subState);
-    PlacePlayerOnLinkedObject(self);
+    SwingPlayerOnHook(self);
     if (self->linkSystem != 0) {
         ClearRootTries(self->linkSystem->target);
     }
@@ -507,7 +507,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
 // Forgets the hook just let go once the cane's tip is more than 50 from it, so that it can be
 // caught again; with no hook remembered, forgets the climbable just let go once its point nearest
 // the cane's tip lies more than 50 from the origin of its frame (no distance to the tip is taken).
-void ReleaseFarPlayerLinks(Player* self)
+void ForgetReleasedGrabTargets(Player* self)
 {
     Vec4 hookPos;
     Vec4 nearest;
@@ -537,7 +537,7 @@ void ReleaseFarPlayerLinks(Player* self)
 // Holds or lets go of the collider's contact with the collider owning node (the first of node and
 // its parents of a collider class), while that one is attached: forced on when hold is set,
 // unforced otherwise.
-void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 hold)
+void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
 {
     BaseObject* owner = node;
     while (owner != 0) {
@@ -619,7 +619,7 @@ struct HeadingVector {
 
 // Gives the heading, as an angle in the x/y plane, of the bound hook's first axis in the world
 // frame: the way the swing faces.
-void GetLinkedObjectHeading(Player* self, f32* heading)
+void GetHookHeading(Player* self, f32* heading)
 {
     HeadingVector axis;
     HookSpot* hook = self->boundObject;
@@ -631,7 +631,7 @@ void GetLinkedObjectHeading(Player* self, f32* heading)
 // the player's frame: the arm's rotation turns x toward the hook from the part the arm hangs from,
 // tilted by g_linkPoseTiltA; the cane's is a tilt of g_linkPoseTiltB; the arm's position puts the
 // cane tip on the hook's point pushed linkOffset further along that line.
-void ComputePlayerLinkPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
+void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
 {
     Vec4 hookPoint;
     Vec4 heldPoint;
@@ -685,14 +685,14 @@ static inline void MulRotationInto(LinkPoseTarget* obj, const Mat3& a, const Mat
 }
 
 // Per-frame update of the player's link attachments: eases their offset and two rotations back
-// toward zero and identity, applies them on top of the pose from ComputePlayerLinkPose, and applies
+// toward zero and identity, applies them on top of the pose from ComputeHookArmPose, and applies
 // both attachments.
-void UpdatePlayerLinkPose(Player* self)
+void UpdateHookArmPose(Player* self)
 {
     Vec4 armPos;
     Mat3 armRot;
     Mat3 caneRot;
-    ComputePlayerLinkPose(self, &armPos, &armRot, &caneRot);
+    ComputeHookArmPose(self, &armPos, &armRot, &caneRot);
     *(Quad128*)&self->linkPoseOffset = ApproachPointWithRamp(*(Quad128*)&self->linkPoseOffset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, 0);
     ApproachRotationWithRamp(&self->linkArmRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, 0);
     ApproachRotationWithRamp(&self->linkCaneRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, 0);

@@ -4,7 +4,7 @@ func_001EECE0	StartAttachedSet	slot 16 of class 0x1F: starts the placed object, 
 func_001EED68	GetAttachedSetPointMotion	the position and velocity of a point of the attached set at +0x570: the point transformed to its frame (func_00127E60) plus the oscillator's displacement when it has one
 func_001EEE50	ReconcileColliderAttachments	walks an attachment list: adds or removes the collider attachment when flag bits 59 and 60 of the target differ, unlinks nodes whose bit 60 is clear, then clears both bits
 func_001EEF90	UpdateAttachedSet	slot 17 of class 0x1F
-func_001EF3A8	ForwardAttachedSetLinkStep	slot 0xDC of class 0x1F, the slot SyncPlayerTarget and IgnoreColliderAttachmentStep fill: calls slot 46 of the link's target with the set
+func_001EF3A8	ForwardAttachedSetLinkStep	slot 0xDC of class 0x1F, the slot ApplySwingToHookBody and IgnoreColliderAttachmentStep fill: calls slot 46 of the link's target with the set
 func_001EF3D8	HandleAttachedSetNotification	slot 13 of class 0x1F: for message kind 2 either detaches every link (when the message object is itself) or the link whose target is the message object, then RebuildAttachedSet, then the base handler func_00127378
 func_001EF520	RebuildAttachedSet	on the root object of class 0x1F, rebuilds the set at +0x554 from the object itself and the target of every attached link and registers it with the world (func_0015F8B0)
 func_001EF5B8	MeasureAttachedSetContactDepth	cuts the segment through a collider's position (the player's offset from -75 up, the others' from +0x428 to +0x438) with the attached set's tree and returns the length of the first span, with the surface normal and the hit record

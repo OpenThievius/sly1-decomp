@@ -120,7 +120,7 @@ func_001057D8	StepScriptChildGroupObject	builtin without arguments: calls func_0
 func_00105878	LaunchScriptPlayerOnArc	builtin: its three arguments (target, angle, air steer scale) forwarded to LaunchPlayerOnArc, empty result
 func_00105960	DropScriptPlayerFromHold	builtin: no arguments, calls DropPlayerFromHold on the object, empty result
 func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to func_001777F8, an empty function, empty result; its sibling SetScriptPlayerScripted uses the real func_00177800 the same way
-func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to SetPlayerPath, empty result
+func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to GrabClimbable, empty result
 func_00105B60	SetScriptPlayerScripted	builtin: one int argument forwarded to SetPlayerScripted (func_00177800), empty result
 func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument; the only caller that turns the stun on [inference: from the stun clip's script, Player::stunAnim]
 func_00105CC0	DropScriptPlayerExplosiveHat	host function: no arguments, calls DropPlayerExplosiveHat on its object, returns the empty result

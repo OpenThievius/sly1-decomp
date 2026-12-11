@@ -10,11 +10,11 @@ enum PlayerState {
     PLAYER_STATE_STAND = 0,
     PLAYER_STATE_RUN = 1,
     PLAYER_STATE_AIR = 2,           // jumping, falling, the air moves and the leaps
-    PLAYER_STATE_SWING = 3,         // on a hook (ControlPlayerOnLinkedObject)
+    PLAYER_STATE_SWING = 3,         // on a hook (ControlPlayerOnHook)
     PLAYER_STATE_HURT = 4,          // hit by a guard or a hazard, tossed back to safety, or dying
     PLAYER_STATE_WALK_EIGHT_WAY = 5, // moving with an eight-way blend in place of the six-way one
     PLAYER_STATE_CONTEXT = 6,       // a Circle move on a target: sneaking, a barrel, invisibility, a rail, a spire, a vault (Player::targetMode)
-    PLAYER_STATE_CLIMB = 7,         // along a path (SetPlayerPath) [inference: climbing a pipe or a rope]
+    PLAYER_STATE_CLIMB = 7,         // along a path (GrabClimbable) [inference: climbing a pipe or a rope]
     PLAYER_STATE_LEDGE_HANG = 8,
     PLAYER_STATE_KEY_SCENE = 9,     // a treasure key collected, or keys unlocking a door
     PLAYER_STATE_DIVE = 10,         // the Dive power-up on the ground
@@ -49,7 +49,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_CONTEXT_IDLE = 16,
     PLAYER_SUBSTATE_CONTEXT_SNEAK = 17,     // moving along a curve or around a point
     PLAYER_SUBSTATE_CONTEXT_SNEAK_18 = 18,  // 18 and 19: pushing at an open end of a target curve, by the end and the sneak's
-    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerOnTarget); SetPlayerState gives each a sneak clip (Player::sneakAnim18, sneakAnim19 and the reversed pair)
+    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerInContext); SetPlayerState gives each a sneak clip (Player::sneakAnim18, sneakAnim19 and the reversed pair)
     PLAYER_SUBSTATE_CONTEXT_MOVE = 20,      // moving in a barrel, invisible or on a rail
     PLAYER_SUBSTATE_CONTEXT_ENTER = 21,     // turning into place
     // PLAYER_STATE_CLIMB

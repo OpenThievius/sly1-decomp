@@ -31,7 +31,7 @@ func_001B9860	PlaceColliderClearOfContacts	sets the position (slot 29) and refre
 func_001B9940	SetColliderVelocity	slot 32 of class 0x03: calls func_001274F8 and, when the new vector at 0x150 differs from the old by 2.0 or more on an axis, queues the object in the world (func_00138BE0 with 2)
 func_001B99F0	SetColliderSpin	slot 33 of class 0x03: calls func_00127590 and, when the new vector at 0x160 differs from the old by 0.02 or more on an axis, queues the object in the world (func_00138BE0 with 2)
 func_001B9AB0	AddColliderForce	adds a vector to the acceleration at 0x170, which MovePlacedObject integrates (no mass divides it); StepCollider adds gravity with it and the step functions their pulls
-func_001B9AC8	AddColliderTorque	adds a vector to the angular acceleration at 0x180 (no inertia divides it); SteerColliderTowardRotation, func_001B9D10 and SyncPlayerTarget use it
+func_001B9AC8	AddColliderTorque	adds a vector to the angular acceleration at 0x180 (no inertia divides it); SteerColliderTowardRotation, func_001B9D10 and ApplySwingToHookBody use it
 func_001B9AE0	SetColliderAnchors	stores the modes at 0x450 and 0x470 and (when given) the vectors at 0x440 and 0x460, and refreshes the flags with UpdateAnchorModeFlags when the both-3 test changed
 func_001B9B50	ReparentCollider	slot 21 of class 0x03: converts the anchor vectors at 0x440/0x460 out of the old parent's frame (func_001280C0), calls the base func_001245A8, converts them into the new parent's frame and recomputes the body flags
 func_001B9C80	ReframeColliderAnchors	slot 22 of class 0x03: calls func_00124868 with the other object, then rotates the anchor vectors at 0x440/0x460 by the other's matrix at 0xD0 and sets them with their modes through func_001B9AE0

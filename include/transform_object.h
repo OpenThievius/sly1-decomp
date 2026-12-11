@@ -128,7 +128,7 @@ struct HookSpot : AimSpot {
     s32 grabSound;          // 0xA8: 8, played as the player catches it (SetPlayerState)
     s32 releaseSound;       // 0xAC: 9, played as the player lets go (SetPlayerCaneMode)
     f32 linkOffset;         // 0xB0: how far the link's end stands off the hook: it shortens the swing's
-                            // length (PlacePlayerOnLinkedObject) and moves the pose's end out along the link (ComputePlayerLinkPose) [inference]
+                            // length (SwingPlayerOnHook) and moves the pose's end out along the link (ComputeHookArmPose) [inference]
     f32 maxHeightAbove;     // 0xB4: no limit at set-up (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0xB8: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     u8 padBC[0xC0 - 0xBC];

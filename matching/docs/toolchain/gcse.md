@@ -618,7 +618,7 @@ pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (20
 
 ### Eight spilled frame addresses: the table size from their slot order (func_001CC490)
 
-SolvePlayerLinkSystem matched from a size difference (932 against 904 bytes) with `-dF -dG -dL
+SolveHookSwingImpulse matched from a size difference (932 against 904 bytes) with `-dF -dG -dL
 -dl -dg` dumps (2026-11-10). What each difference came from:
 
 - **The size.** Each weight of the two sums read with `ScalarAt` (its "rV" memory operand) was

@@ -38,7 +38,7 @@ struct TargetCurve : PathCurveObject {
     OnOffObject* target;    // 0x48: the object targetId names (its forcedState cleared after loading)
     s32 sneakUsesOnOffObject; // 0x4C: 1 at setup: sneaking along it, the player hands his on-off object to target, or to his own following the curve (SetPlayerState)
     s32 openEnds;           // 0x50: bit 0, the player may go on past the curve's start, bit 1 past its end: the
-                            // stick then leaves it there (ControlPlayerOnTarget) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup
+                            // stick then leaves it there (ControlPlayerInContext) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup
     s32 revealsPlayer;      // 0x54: nonzero, the player sneaking along it is not hidden from agents on either
                             // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
@@ -52,7 +52,7 @@ struct TargetCurve : PathCurveObject {
 // climbed, a height limit and a steering guide's id resolved when it starts.
 struct TargetVector : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetVectors
-    Vec4 sideAxis;          // 0x40: unit X at setup (InitTargetVector); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (PlaceOnPathAt)
+    Vec4 sideAxis;          // 0x40: unit X at setup (InitTargetVector); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
     s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
     s32 climbFlip;          // 0x58: 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
@@ -60,7 +60,7 @@ struct TargetVector : PathCurveObject {
                             // target, no limit at setup (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // 0x64: the id of steerGuide, -1 for none
-    PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerOnPath reads the stick against in place of the climbable's own, when set (StartTargetVector resolves it)
+    PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartTargetVector resolves it)
     u8 pad6C[0x70 - 0x6C];
 };
 
@@ -70,13 +70,13 @@ struct TargetVector : PathCurveObject {
 struct Rail : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in World::rails
     s32 slides;             // 0x40: nonzero on a slick rail: the player slides, the stick is ignored and he runs off the end
-    f32 slideSpeedLimit;    // 0x44: the largest speed along a slick rail (StepPlayerAlongTarget)
-    f32 slideGravityScale;  // 0x48: the slide's push along a slick rail is gravity's pull along it times this (StepPlayerAlongTarget)
+    f32 slideSpeedLimit;    // 0x44: the largest speed along a slick rail (StepPlayerInContext)
+    f32 slideGravityScale;  // 0x48: the slide's push along a slick rail is gravity's pull along it times this (StepPlayerInContext)
     f32 maxHeightAbove;     // 0x4C: how far the player may be above it for it to be a landing
                             // target, no limit at setup (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x50: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // 0x54: the id of steerGuide, -1 for none
-    PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerOnTarget)
+    PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerInContext)
 };
 
 // 0x72: registers itself in the world's list at +0x1C9C (slots 6 and 7, RegisterListedKeepObject)

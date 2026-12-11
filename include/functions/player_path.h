@@ -11,12 +11,12 @@ struct PathPad;
 struct Player;
 struct TargetVector;
 
-void CreatePlayerTwoEntryBlend(Player* self);
-void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length);
-void StepPlayerOnPath(Player* self);
-void ControlPlayerOnPath(Player* self, PathPad* pad);
-void PinPlayerToPath(Player* self);
+void CreatePlayerClimbBlend(Player* self);
+void ComputeClimbFrameAt(Player* self, TargetVector* path, Mat3* out, f32 length);
+void StepPlayerClimbing(Player* self);
+void ControlPlayerClimbing(Player* self, PathPad* pad);
+void PinPlayerToClimbable(Player* self);
 void SetPlayerPadSelectMode(Player* self, s32 mode);
-void SetPlayerPath(Player* self, TargetVector* path);
+void GrabClimbable(Player* self, TargetVector* path);
 
 #endif

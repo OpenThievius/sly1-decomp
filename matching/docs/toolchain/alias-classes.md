@@ -30,7 +30,7 @@ order (2026-11-08, func_00175170):
   dependence on the call is also its dependence on the block's end; with an insn after the call
   the argument moves for registers a later call clobbers count one dependent more, and
   rank_for_schedule's dependent count sets a3 before a1 (a1 then goes in the call's delay
-  slot). State 6/5's `layers = 1` after SetFlaggedLinkContactMask gives retail's
+  slot). State 6/5's `layers = 1` after SetContactForcedWithOwner gives retail's
   TriggerScriptEvent arguments.
 - **The conversion's own priority.** ToFloat's qmfc2 is an asm statement with a cost of 1 and its
   mtc1 a second insn, so its chain to a division is one insn longer than a field's lwc1 and
@@ -64,7 +64,7 @@ lever; the record (here the graph's triangle) is plausibly the original's own ty
 
 An element of a global array (`D[0]`) is MEM_IN_STRUCT_P like a structure's member, so
 fixed_scalar_and_varying_struct_p does not separate its load from a store through a pointer.
-ComputePlayerLinkPose's `BuildAxisAngleMatrix(&g_unitXVector, D_00274DD8[0], rotB)` had its lwc1
+ComputeHookArmPose's `BuildAxisAngleMatrix(&g_unitXVector, D_00274DD8[0], rotB)` had its lwc1
 of the angle after the three `*rotA = r` stores (through a Mat3 parameter), five insns later than
 retail; read as `float D_00274DD8` the load moved above the stores and the function matched. The
 label's second word is 0, the padding before the array D_00274DE0 that the MIPS DATA_ALIGNMENT

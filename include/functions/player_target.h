@@ -28,13 +28,13 @@ f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t);
 s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
-void ControlPlayerOnTarget(Player* self, PadRecord* pad);
+void ControlPlayerInContext(Player* self, PadRecord* pad);
 void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart);
-void UpdatePlayerTargetPhase(Player* self);
-void PinPlayerToTarget(Player* self);
+void UpdatePlayerContextAnimation(Player* self);
+void PinPlayerToSpireOrRail(Player* self);
 void SetPlayerOnOffPhase(Player* self, s32 phase);
 void ResetPlayerOnOffObject(Player* self);
-void StepPlayerAlongTarget(Player* self);
+void StepPlayerInContext(Player* self);
 s32 HasNoAlertedGuardSquad(Player* self);
 
 #endif

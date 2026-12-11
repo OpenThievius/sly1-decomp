@@ -40,25 +40,25 @@ enum PathStickSide {
     PATH_STICK_BACKWARD = 1,
 };
 
-// The stick on a path (ControlPlayerOnPath): past ENGAGE it picks a way, kept until the stick
+// The stick on a path (ControlPlayerClimbing): past ENGAGE it picks a way, kept until the stick
 // falls below RELEASE or points the other way along the path past REVERSE.
 #define PATH_STICK_ENGAGE 0.35f
 #define PATH_STICK_RELEASE 0.25f
 #define PATH_STICK_REVERSE 0.7f
 
-// The two clips of the path blend: slow and fast (CreatePlayerTwoEntryBlend).
+// The two clips of the path blend: slow and fast (CreatePlayerClimbBlend).
 #define PATH_BLEND_CLIP_COUNT 2
 
-// The kind of the contacts that hold the player on the path (PinPlayerToPath): two-sided, holding
+// The kind of the contacts that hold the player on the path (PinPlayerToClimbable): two-sided, holding
 // both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_link.cpp's LINK_CONTACT_TWO_SIDED).
 #define CONTACT_KIND_TWO_SIDED 11
 
-// The player's state animation player (+0x2230) as StepPlayerOnPath reads it while grabbing on
+// The player's state animation player (+0x2230) as StepPlayerClimbing reads it while grabbing on
 // (PLAYER_SUBSTATE_CLIMB_GRAB) or turning round (PLAYER_SUBSTATE_CLIMB_TURN).
 struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
 struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                                     // the animation's length (Animation::length)
 
-// The pad's stick (+0x40, +0x44) as ControlPlayerOnPath reads it.
+// The pad's stick (+0x40, +0x44) as ControlPlayerClimbing reads it.
 struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
 
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
@@ -79,7 +79,7 @@ float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
 // Sets up the player's path animations: each of the two path clips' speed (the forward velocity
 // of linkPartB in it), the blend of the two, and the hand and foot points the player holds the
 // path by, taken from the idle clip and centered between each other.
-void CreatePlayerTwoEntryBlend(Player* self)
+void CreatePlayerClimbBlend(Player* self)
 {
     f32 velocity[4];
     PlayerBlendEntry* entry = self->pathBlendEntries;
@@ -110,13 +110,13 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
     return r;
 }
 
-// The player's frame on its path at a length (SetPlayerPath, StepPlayerOnPath): its forward axis
+// The player's frame on its path at a length (GrabClimbable, StepPlayerClimbing): its forward axis
 // is the path's direction there, its side axis the path's side axis turned along with the path
 // from its start. To turn that axis, lengths are probed alternately behind and ahead of the
 // length (0, +2, -2, +4... steps) until the direction there is not reversed (dot above -0.9)
 // from the start's, and the shortest-arc rotation between the two directions turns it. The
 // frame is turned about when the player is flipped on the path.
-void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
+void ComputeClimbFrameAt(Player* self, TargetVector* path, Mat3* out, f32 length)
 {
     Vec4 startDir;
     Vec4 firstDir;
@@ -208,7 +208,7 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
 // Turns the player toward its frame on the path each frame: the frame at its place along the
 // path is the goal, reached through a spin blend over what is left of the clip while grabbing on
 // or turning round, taken at once otherwise; the turn to it becomes the angular velocity.
-void StepPlayerOnPath(Player* self)
+void StepPlayerClimbing(Player* self)
 {
     Mat3 placed;
     Mat3 goal;
@@ -216,7 +216,7 @@ void StepPlayerOnPath(Player* self)
     Vec4 axis;
     Vec4 angularSpeed;
     Vec4 angle;
-    PlaceOnPathAt(self, self->aimCurve, &placed, self->pathPos);
+    ComputeClimbFrameAt(self, self->aimCurve, &placed, self->pathPos);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         PathWatch* watch = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
@@ -261,7 +261,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 // takes the way padSelectMode forces), picks the sub-state (forward, backward or idle), and sets
 // the speed and the place along the path, slowing before an open path's ends, and the blend of
 // the slow and fast clips.
-void ControlPlayerOnPath(Player* self, PathPad* pad)
+void ControlPlayerClimbing(Player* self, PathPad* pad)
 {
     TargetVector* path = self->aimCurve;
     PathCurve* curve = path->curve;
@@ -476,7 +476,7 @@ static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, V
 // along it, each as deep as the hand point (plus the pose offset) is off the path's point there.
 // They go to the player's contact row with the path's collider, or to its own list extraContacts
 // when the path is not on a collider.
-void PinPlayerToPath(Player* self)
+void PinPlayerToClimbable(Player* self)
 {
     Vec4 pos;
     Vec4 dir;
@@ -538,7 +538,7 @@ void SetPlayerPadSelectMode(Player* self, s32 mode)
 // listener, the new one gets SCRIPT_EVENT_ACTIVATED and the listener), the bound object and
 // aim target are cleared and the place along it is the nearest to the player; then the player is
 // turned to its frame there and moved so that its hand point is on the path.
-void SetPlayerPath(Player* self, TargetVector* path)
+void GrabClimbable(Player* self, TargetVector* path)
 {
     Vec4 pos;
     Mat3 rot;
@@ -562,7 +562,7 @@ void SetPlayerPath(Player* self, TargetVector* path)
         }
     }
     // Turn and move the player so that its hand point is on the path, then grab on.
-    PlaceOnPathAt(self, path, &rot, self->aimCurvePos);
+    ComputeClimbFrameAt(self, path, &rot, self->aimCurvePos);
     self->desc02()->setRotation(self, &rot);
     if (path->curve->vt->sampleAtLength != 0) {
         path->curve->vt->sampleAtLength(path->curve, self->aimCurvePos, &pos, 0);

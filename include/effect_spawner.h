@@ -70,7 +70,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad1A8[0x1B0 - 0x1A8];
     s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (StartEffectSpawner); with
                             // effectMode 1, a record member's point events are kind 0x14 for 4 and 0x24 for 2
-                            // (BroadcastPointEvent, NotifyPlayerGroundObject)
+                            // (BroadcastPointEvent, UpdatePlayerWaterContact)
     u8 pad1B4[0x1C0 - 0x1B4];
     f32 poly1C0[3];         // 0x1C0: a quadratic (AimEffectAtNearestObject)
     u8 pad1CC[0x1D8 - 0x1CC];

@@ -1086,7 +1086,7 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 // it walks along the rail (or slides); reaching aims at the target. Every case ends in
 // SetPlayerState. The sneak and rail cases share the vectors below; scaleSlot holds each scale
 // vector a product uses.
-void ControlPlayerOnTarget(Player* self, PadRecord* pad)
+void ControlPlayerInContext(Player* self, PadRecord* pad)
 {
     // Each vector's use when sneaking, then on a rail.
     Vec4 place;         // the place on the target / the probe in the rail's frame
@@ -1398,7 +1398,7 @@ static inline f32 StateClipPhase(Player* self)
 // the animation blend weights for the target mode (eight- or six-entry blend) and play the
 // phase-crossing sounds for the animation's phase, with the push limit kept in CONTEXT_SNEAK;
 // CONTEXT_IDLE on a track measures both foot probes and collects the spans they touch.
-void UpdatePlayerTargetPhase(Player* self)
+void UpdatePlayerContextAnimation(Player* self)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
@@ -1476,7 +1476,7 @@ void UpdatePlayerTargetPhase(Player* self)
 // spire at the spire's position and, on a rail, at the point of the rail nearest the player, with
 // the rail's direction; when the player moves off the end of an open rail it puts the contact at
 // the end instead (the direction reversed at the far end).
-void PinPlayerToTarget(Player* self)
+void PinPlayerToSpireOrRail(Player* self)
 {
     Vec4 pos;
     Vec4 localPoint;
@@ -1590,7 +1590,7 @@ void ResetPlayerOnOffObject(Player* self)
 // The step of state 6: on a sliding rail, gravity along the rail (scaled by slideGravityScale)
 // drives the player, the push kept within a ramp toward the rail's slide speed limit either way.
 // Then the default steering.
-void StepPlayerAlongTarget(Player* self)
+void StepPlayerInContext(Player* self)
 {
     Vec4 dir;
     Vec4 force;

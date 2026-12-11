@@ -58,7 +58,7 @@ enum VaultReward {
     VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
     VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom shows the text points' labels (DrawBinocucomRewardOverlays) [inference: by the order]
     VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
-    VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerOnTarget); it also allows invisibility itself [inference: by the order]
+    VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerInContext); it also allows invisibility itself [inference: by the order]
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_STUN = 0x8000,             // the last page
     VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten); Circle with nothing to act on (PLAYER_CONTEXT_MODE_INVISIBLE)

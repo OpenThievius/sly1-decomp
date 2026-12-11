@@ -38411,7 +38411,7 @@
      "address": "128",
      "metadata": {
       "virtual_address": "1888648",
-      "demangled_name": "SolvePlayerLinkSystem"
+      "demangled_name": "SolveHookSwingImpulse"
      }
     },
     {
@@ -38421,7 +38421,7 @@
      "address": "1032",
      "metadata": {
       "virtual_address": "1889552",
-      "demangled_name": "PlacePlayerOnLinkedObject"
+      "demangled_name": "SwingPlayerOnHook"
      }
     },
     {
@@ -38431,7 +38431,7 @@
      "address": "2952",
      "metadata": {
       "virtual_address": "1891472",
-      "demangled_name": "TurnPlayerTowardLinkedObject"
+      "demangled_name": "TurnPlayerTowardHook"
      }
     },
     {
@@ -38441,7 +38441,7 @@
      "address": "3192",
      "metadata": {
       "virtual_address": "1891712",
-      "demangled_name": "SyncPlayerTarget"
+      "demangled_name": "ApplySwingToHookBody"
      }
     },
     {
@@ -38451,7 +38451,7 @@
      "address": "3256",
      "metadata": {
       "virtual_address": "1891776",
-      "demangled_name": "ControlPlayerOnLinkedObject"
+      "demangled_name": "ControlPlayerOnHook"
      }
     },
     {
@@ -38461,7 +38461,7 @@
      "address": "4784",
      "metadata": {
       "virtual_address": "1893304",
-      "demangled_name": "ReleaseFarPlayerLinks"
+      "demangled_name": "ForgetReleasedGrabTargets"
      }
     },
     {
@@ -38471,7 +38471,7 @@
      "address": "5072",
      "metadata": {
       "virtual_address": "1893592",
-      "demangled_name": "SetFlaggedLinkContactMask"
+      "demangled_name": "SetContactForcedWithOwner"
      }
     },
     {
@@ -38491,7 +38491,7 @@
      "address": "5912",
      "metadata": {
       "virtual_address": "1894432",
-      "demangled_name": "GetLinkedObjectHeading"
+      "demangled_name": "GetHookHeading"
      }
     },
     {
@@ -38501,7 +38501,7 @@
      "address": "5984",
      "metadata": {
       "virtual_address": "1894504",
-      "demangled_name": "ComputePlayerLinkPose"
+      "demangled_name": "ComputeHookArmPose"
      }
     },
     {
@@ -38511,7 +38511,7 @@
      "address": "6536",
      "metadata": {
       "virtual_address": "1895056",
-      "demangled_name": "UpdatePlayerLinkPose"
+      "demangled_name": "UpdateHookArmPose"
      }
     },
     {
@@ -38681,7 +38681,7 @@
      "address": "8192",
      "metadata": {
       "virtual_address": "1903792",
-      "demangled_name": "ControlPlayerOnTarget"
+      "demangled_name": "ControlPlayerInContext"
      }
     },
     {
@@ -38701,7 +38701,7 @@
      "address": "11432",
      "metadata": {
       "virtual_address": "1907032",
-      "demangled_name": "UpdatePlayerTargetPhase"
+      "demangled_name": "UpdatePlayerContextAnimation"
      }
     },
     {
@@ -38711,7 +38711,7 @@
      "address": "12112",
      "metadata": {
       "virtual_address": "1907712",
-      "demangled_name": "PinPlayerToTarget"
+      "demangled_name": "PinPlayerToSpireOrRail"
      }
     },
     {
@@ -38741,7 +38741,7 @@
      "address": "13088",
      "metadata": {
       "virtual_address": "1908688",
-      "demangled_name": "StepPlayerAlongTarget"
+      "demangled_name": "StepPlayerInContext"
      }
     },
     {
@@ -38791,7 +38791,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1909200",
-      "demangled_name": "CreatePlayerTwoEntryBlend"
+      "demangled_name": "CreatePlayerClimbBlend"
      }
     },
     {
@@ -38801,7 +38801,7 @@
      "address": "320",
      "metadata": {
       "virtual_address": "1909520",
-      "demangled_name": "PlaceOnPathAt"
+      "demangled_name": "ComputeClimbFrameAt"
      }
     },
     {
@@ -38811,7 +38811,7 @@
      "address": "1424",
      "metadata": {
       "virtual_address": "1910624",
-      "demangled_name": "StepPlayerOnPath"
+      "demangled_name": "StepPlayerClimbing"
      }
     },
     {
@@ -38821,7 +38821,7 @@
      "address": "1728",
      "metadata": {
       "virtual_address": "1910928",
-      "demangled_name": "ControlPlayerOnPath"
+      "demangled_name": "ControlPlayerClimbing"
      }
     },
     {
@@ -38831,7 +38831,7 @@
      "address": "4136",
      "metadata": {
       "virtual_address": "1913336",
-      "demangled_name": "PinPlayerToPath"
+      "demangled_name": "PinPlayerToClimbable"
      }
     },
     {
@@ -38851,7 +38851,7 @@
      "address": "4928",
      "metadata": {
       "virtual_address": "1914128",
-      "demangled_name": "SetPlayerPath"
+      "demangled_name": "GrabClimbable"
      }
     }
    ],
@@ -39371,7 +39371,7 @@
      "address": "968",
      "metadata": {
       "virtual_address": "1930128",
-      "demangled_name": "NotifyPlayerGroundObject"
+      "demangled_name": "UpdatePlayerWaterContact"
      }
     },
     {

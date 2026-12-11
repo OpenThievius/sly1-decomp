@@ -176,7 +176,7 @@ struct HitMessage {
 // plane tree (following any oscillator), sends the object a message when the player lands, and
 // calls the hit method of each recent hit object whose height range contains the contact point,
 // at most every 0.05 s per object.
-void NotifyPlayerGroundObject(Player* self)
+void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
     // the player rides an attached set (message 10 names it; HandleAttachedSetNotification's 11 releases it)

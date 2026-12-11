@@ -105,7 +105,7 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
                 shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
             }
             Mat3 frame;
-            PlaceOnPathAt(self, obj, &frame, src->curveDistance);
+            ComputeClimbFrameAt(self, obj, &frame, src->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_targetVectorArcBackOffset[0]));
         } else if (IsObjectOfKind(src->target, CLASS_TARGET_CURVE)) {
             PlaceOnTargetCurve((TargetCurve*)src->target, &endPos, 0, src->curveDistance);

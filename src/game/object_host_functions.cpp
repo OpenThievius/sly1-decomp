@@ -1742,7 +1742,7 @@ ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args
     return result;
 }
 
-// Script function: binds the player to the given path object (SetPlayerPath), a climbable target
+// Script function: binds the player to the given path object (GrabClimbable), a climbable target
 // vector by the fields it reads (the class is not checked) [inference].
 ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
 {
@@ -1751,7 +1751,7 @@ ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
     TargetVector* path;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &path);
-    SetPlayerPath(obj, path);
+    GrabClimbable(obj, path);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

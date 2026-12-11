@@ -589,7 +589,7 @@ void StartPlayer(Player* self)
     ResolveObjectLinks(self, sizeof(g_playerObjectLinks) / sizeof(g_playerObjectLinks[0]), g_playerObjectLinks);
     // The locomotion blends: run, sneak, barrel, link and rail.
     CreateSixEntryBlend(self, self->sixWayItems, &self->sixWayBlend);
-    CreatePlayerTwoEntryBlend(self);
+    CreatePlayerClimbBlend(self);
     CreateEightEntryBlend(self, self->sneakSlots, &self->sneakBlend);
     CreateEightEntryBlend(self, self->sneakReversedSlots, &self->sneakReversedBlend);
     CreateSixEntryBlend(self, self->barrelItems, &self->barrelBlend);
@@ -811,16 +811,16 @@ void StepPlayer(Player* self, f32 dt)
         StepPlayerInAir(self);
         break;
     case PLAYER_STATE_SWING:
-        TurnPlayerTowardLinkedObject(self);
+        TurnPlayerTowardHook(self);
         break;
     case PLAYER_STATE_CLIMB:
-        StepPlayerOnPath(self);
+        StepPlayerClimbing(self);
         break;
     case PLAYER_STATE_HURT:
         StepPlayerHurt(self);
         break;
     case PLAYER_STATE_CONTEXT:
-        StepPlayerAlongTarget(self);
+        StepPlayerInContext(self);
         break;
     case PLAYER_STATE_ROLL:
         switch (self->subState) {
@@ -964,10 +964,10 @@ void ReleasePlayerContacts(Player* self)
     self->extraContacts = 0;
     switch (self->state) {
     case PLAYER_STATE_CLIMB:
-        PinPlayerToPath(self);
+        PinPlayerToClimbable(self);
         break;
     case PLAYER_STATE_CONTEXT:
-        PinPlayerToTarget(self);
+        PinPlayerToSpireOrRail(self);
         break;
     case PLAYER_STATE_LEDGE_HANG: {
         Vec4 pos;
@@ -1856,7 +1856,7 @@ void DrawPlayer(Player* self, void* camera, void* transform)
     }
     if (self->state == PLAYER_STATE_SWING)
     {
-        UpdatePlayerLinkPose(self);
+        UpdateHookArmPose(self);
     }
     DrawTurningCollider(self, camera, transform);
     if (self->trailEnabled)
@@ -2918,16 +2918,16 @@ held:
         break;
     }
     case PLAYER_STATE_SWING:
-        ControlPlayerOnLinkedObject(self, pad);
+        ControlPlayerOnHook(self, pad);
         break;
     case PLAYER_STATE_CLIMB:
-        ControlPlayerOnPath(self, (PathPad*)pad);
+        ControlPlayerClimbing(self, (PathPad*)pad);
         break;
     case PLAYER_STATE_AIR:
         ControlPlayerInAir(self, pad);
         break;
     case PLAYER_STATE_CONTEXT:
-        ControlPlayerOnTarget(self, pad);
+        ControlPlayerInContext(self, pad);
         break;
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_MINE:
@@ -3005,7 +3005,7 @@ void UpdatePlayer(Player* self, f32 dt)
         UpdatePlayerStanding(self);
         break;
     case PLAYER_STATE_CONTEXT:
-        UpdatePlayerTargetPhase(self);
+        UpdatePlayerContextAnimation(self);
         break;
     case PLAYER_STATE_LEDGE_HANG: {
         Vec4 ledgePoint;
@@ -3052,8 +3052,8 @@ void UpdatePlayer(Player* self, f32 dt)
     }
     UpdatePlayerAimTarget(self);
     ((ContactedObject*)self)->desc->buildHeadingMatrix((ContactedObject*)self);
-    ReleaseFarPlayerLinks(self);
-    NotifyPlayerGroundObject(self);
+    ForgetReleasedGrabTargets(self);
+    UpdatePlayerWaterContact(self);
     ClearRootTries(self);
     // Cane reaching out: catch the hook when the cane's sweep passes near it, or grab the
     // climbing path when the sweep crosses it.
@@ -3522,7 +3522,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->penalizedTarget = self->aimCurve;
             }
             StopListeningToGrabbedObject(self, self->aimCurve);
-            SetFlaggedLinkContactMask(self, self->aimCurve, 0);
+            SetContactForcedWithOwner(self, self->aimCurve, 0);
             self->previousAimCurve = self->aimCurve;
             self->previousAimCurvePos = self->aimCurvePos;
             s32 aim = PLAYER_CANE_MODE_NONE;
@@ -3537,7 +3537,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Off a ledge: stop touching the ledge's collider.
         case PLAYER_STATE_LEDGE_HANG:
-            SetFlaggedLinkContactMask(self, self->ledgeCollider, 0);
+            SetContactForcedWithOwner(self, self->ledgeCollider, 0);
             self->ledgeCollider = 0;
             break;
         // Out of a hurt: the tail chains hang normally again, pickups can be reached, and the pulse fades.
@@ -3563,12 +3563,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 StopListeningToGrabbedObject(self, self->targetNode);
-                SetFlaggedLinkContactMask(self, self->targetNode, 0);
+                SetContactForcedWithOwner(self, self->targetNode, 0);
                 self->heldObject = 0;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
                 StopListeningToGrabbedObject(self, self->targetTrack);
-                SetFlaggedLinkContactMask(self, self->targetTrack, 0);
+                SetContactForcedWithOwner(self, self->targetTrack, 0);
                 self->heldObject = 0;
                 break;
             case PLAYER_CONTEXT_MODE_REACH:
@@ -3729,12 +3729,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Mat3 rotA;
             Mat3 rotB;
             f32 heading;
-            ComputePlayerLinkPose(self, &pos, &rotA, &rotB);
+            ComputeHookArmPose(self, &pos, &rotA, &rotB);
             Vu0::Q(self->linkPoseOffset) = Vu0::Sub(Vu0::Q(self->armPartB->pos), Vu0::Q(pos));
             MultiplyMatrices3x3(&rotA, &self->armPartB->rot, &self->linkArmRotation);
             MultiplyMatrices3x3(&rotB, &self->cane->rot, &self->linkCaneRotation);
             ListenToGrabbedObject(self, self->boundObject);
-            GetLinkedObjectHeading(self, &heading);
+            GetHookHeading(self, &heading);
             f32 back = WrapAngle(heading + PI);
             s32 kind = SWING_FACING_FORWARD;
             if (self->boundObject != 0) {
@@ -3775,14 +3775,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            PlacePlayerOnLinkedObject(self);
+            SwingPlayerOnHook(self);
             break;
         }
         // Onto a climbing path: which way up he climbs (fixed, or by the path's slope), his
         // place on it kept off the ends, and the offset of his hands to the path.
         case PLAYER_STATE_CLIMB: {
             ListenToGrabbedObject(self, self->aimCurve);
-            SetFlaggedLinkContactMask(self, self->aimCurve, 1);
+            SetContactForcedWithOwner(self, self->aimCurve, 1);
             self->pathStickSide = -1;
             TargetVector* track = self->aimCurve;
             PathCurve* curve = track->curve;
@@ -3834,7 +3834,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             entrySound = PLAYER_SOUND_LEDGE_GRAB;
-            SetFlaggedLinkContactMask(self, self->ledgeCollider, 1);
+            SetContactForcedWithOwner(self, self->ledgeCollider, 1);
             Vec4 pos;
             Mat3 frame;
             Vec4 minusOne;
@@ -3874,14 +3874,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 ListenToGrabbedObject(self, self->targetNode);
-                SetFlaggedLinkContactMask(self, self->targetNode, 1);
+                SetContactForcedWithOwner(self, self->targetNode, 1);
                 partLayers = PLAYER_PART_LAYER_RIG;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL: {
                 Rail* track = self->targetTrack;
                 partLayers = PLAYER_PART_LAYER_RIG;
                 ListenToGrabbedObject(self, track);
-                SetFlaggedLinkContactMask(self, track, 1);
+                SetContactForcedWithOwner(self, track, 1);
                 self->pathStickSide = -1;
                 Vec4 dir;
                 Vec4 tan;
@@ -3996,7 +3996,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             break;
         }
-        ReleaseFarPlayerLinks(self);
+        ForgetReleasedGrabTargets(self);
     }
 
     // Leaving the old sub-state.
