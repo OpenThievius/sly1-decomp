@@ -516,7 +516,8 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     markers: keep the whole file's assembly markers (include/asm_func.h), for the matching build of
     the version, which includes the version's own assembly; and put a marker for each of
     `remnants` (func_eu_XXXXXXXX: the linker's leftovers only the version has) where a function only
-    the version has goes.
+    the version has goes, unless the file writes that marker in the version's code itself (under
+    VERSION_<KEY>, where the version has it), which places it already.
     """
     def mark(path, line):
         return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
@@ -525,6 +526,9 @@ def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None, m
     # Every position is found in the version's view, whose offsets are the text's; the edits are
     # made to the text, conditionals and all.
     seen = view(text, key)
+    if remnants:
+        written = {name for _kind, name in MARKER.findall(seen)}
+        remnants = [n for n in remnants if n not in written]
     # the line of the shared file a position of `text` is on, past the lines added before it
     added = 1 + bool(lines_root)
     address, before = version_layout(key)

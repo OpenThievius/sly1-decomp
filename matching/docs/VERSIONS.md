@@ -121,10 +121,13 @@ include PAL's own functions, which matching/tools/asm_func.py writes to `matchin
 from PAL's listing under the marker's name, with every function and global the listing names
 written by its US name (or as `func_eu_XXXXXXXX`, `D_eu_XXXXXXXX` where US has none), so that the
 object is renamed to PAL's addresses like the rest of the unit. A marker whose function PAL does
-not have (no row of `layout/eu/map.tsv` pairs it) is left out, and each linker's leftover only PAL
-has (`matching/config/eu/original_asm.tsv`) gets a `LINKER_REMNANT` where PAL's own functions go
-(`tools/version_units.py`, `unit_text`). The sections PAL starts further on than their object
-asks are in `matching/config/eu/link_align.tsv`.
+not have (no row of `layout/eu/map.tsv` pairs it) is left out. A linker's leftover only PAL has
+(`matching/config/eu/original_asm.tsv`) may be written in the shared file, where PAL has it,
+under `#ifdef VERSION_EU` (`LINKER_REMNANT(func_eu_00138840);` after PAL's own
+ReadBufferedWideString in buffered_stream.cpp); each one not yet written so gets a
+`LINKER_REMNANT` where PAL's own functions go (`tools/version_units.py`, `unit_text`), after the
+function both versions have before it. The sections PAL starts further on than their object asks
+are in `matching/config/eu/link_align.tsv`.
 
     python3 matching/tools/check.py src/game/binocucom.cpp DrawBinocucomScreen --version eu   # in PAL's unit
     python3 matching/tools/check.py src/eu/game/game_clock/func_00142F10.cpp func_00142F10    # the older form
