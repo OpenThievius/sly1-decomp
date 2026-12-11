@@ -113,4 +113,10 @@ void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord);
 void AddVertex(VertexBatch* batch, s32 flag);
 void CollectNonNullRefs(RefOwner* owner);
 
+#ifdef VERSION_EU
+void SelectLanguageFromSystem(s32 key);
+void SelectLanguage(s32 p);
+u8* FindLevelInfoByAnyKey(u8* key);
+#endif
+
 #endif

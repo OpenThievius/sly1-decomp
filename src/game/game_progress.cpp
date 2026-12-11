@@ -66,6 +66,11 @@
 #include "functions/screen_fade.h"
 #include "placed_model_parts.h"
 #include "gs_registers.h"
+#ifdef VERSION_EU
+extern char g_emptyText[];
+u32 GetSystemLanguage(void);
+void SelectLanguageFromSystem(s32 key);
+#endif
 
 // The first word of a saved game (GameProgress::type) [inference: its format number].
 #define GAME_PROGRESS_FORMAT 0x12
@@ -347,6 +352,11 @@ s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
 u8 g_activeStateTriggerCounter[4] = { 0 };
 s32 g_timerRateExponent = 0;
+#ifdef VERSION_EU
+// PAL only: the language being played, its index in g_languageIds (SelectLanguage,
+// SelectLanguageFromSystem and RunResetGameSession write it).
+s32 g_languageIndex = 0;
+#endif
 
 // The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
 #ifndef VERSION_EU
@@ -706,10 +716,85 @@ void ResolveLookupIds(IdLookupObject* self)
 void AddLookupId(IdLookupObject* obj, s32 value) { obj->ids[obj->idCount++] = value; }
 
 // Resets the game session, then starts the session object fade (the fade that follows a reset).
-void RunResetGameSession() { ResetGameSessionAndFade(); }
+// PAL first clears the language being played and sets it from the system's language setting.
+void RunResetGameSession()
+{
+#ifdef VERSION_EU
+    g_languageIndex = 0;
+    SelectLanguageFromSystem(GetSystemLanguage());
+#endif
+    ResetGameSessionAndFade();
+}
 
 LINKER_REMNANT(func_00160090);
 
+#ifdef VERSION_EU
+// PAL only: picks the language that matches the system's language setting key, storing its index
+// among the languages offered in g_languageIndex; the table of codes is copied to the stack first.
+void SelectLanguageFromSystem(s32 key)
+{
+    PalSystemLanguageCodes t = g_systemLanguageCodes;
+    for (u32 i = 0; i < PAL_LANGUAGE_COUNT; i++) {
+        if (key == t.codes[g_languageIds[i]]) {
+            g_languageIndex = i;
+            break;
+        }
+    }
+}
+
+// PAL only: selects the language with the game's language id p, storing its index among the
+// languages offered in g_languageIndex.
+void SelectLanguage(s32 p)
+{
+    u32 i = 0;
+    while (i < PAL_LANGUAGE_COUNT) {
+        if (p == g_languageIds[i]) {
+            g_languageIndex = i;
+            break;
+        }
+        i++;
+    }
+}
+
+// PAL only, in place of FindLevelInfoByKey: the level that has the key in any of its five
+// languages (a key the same pointer or with the same two words), or 0.
+u8* FindLevelInfoByAnyKey(u8* key)
+{
+    IdentityKey* wanted = (IdentityKey*)key;
+    s32 same;
+    LevelInfo* level = (LevelInfo*)g_levelInfos;
+    LevelInfo* end = level + LEVEL_INFO_COUNT;
+    do {
+        u32 language = 0;
+        IdentityKey* levelKey = level->keys;
+        do {
+            if (wanted == levelKey) {
+                same = 1;
+            } else if (wanted == 0) {
+                same = 0;
+            } else if (levelKey == 0) {
+                same = 0;
+            } else {
+                s32 wantedWords = wanted->signedWords[2] ^ wanted->signedWords[6];
+                s32 levelWords = levelKey->signedWords[2] ^ levelKey->signedWords[6];
+                same = wantedWords == levelWords;
+            }
+            language++;
+            if (!same) {
+                levelKey++;
+                continue;
+            }
+            return (u8*)level;
+        } while (language < PAL_LANGUAGE_COUNT);
+        level++;
+    } while (level < end);
+    return 0;
+}
+
+LINKER_REMNANT(func_eu_00160710);
+#endif
+
+#ifndef VERSION_EU
 // The level whose world has this key (the key is the first member of a LevelInfo, so callers pass
 // a world key cast to one), or 0.
 LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
@@ -734,6 +819,7 @@ LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
     } while (level < end);
     return 0;
 }
+#endif
 
 // The level with the id ((episode << 8) | level), or 0.
 void* FindLevelInfo(s32 id)
@@ -752,7 +838,18 @@ void* FindLevelInfo(s32 id)
     }
 }
 
-// The name of the level with the id, or "<none>".
+// The name of the level with the id, or "<none>" (PAL: the text of the level's name id, or the
+// empty text).
+#ifdef VERSION_EU
+char* GetLevelName(s32 id)
+{
+    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
+    if (level != 0) {
+        return (char*)GetTextTableEntry(level->nameId);
+    }
+    return g_emptyText;
+}
+#else
 char* GetLevelName(s32 id)
 {
     void* level = FindLevelInfo(id);
@@ -761,19 +858,36 @@ char* GetLevelName(s32 id)
     }
     return (char*)((LevelInfo*)level)->name;
 }
+#endif
 
 LINKER_REMNANT(func_00160178);
 
-// FindLevelInfo of the id.
+// FindLevelInfo of the id (PAL: the key of the language being played in the level found, the
+// level's keys coming first in its entry).
+#ifdef VERSION_EU
+void* LookupLevelInfo(s32 id)
+{
+    u8* level = (u8*)FindLevelInfo(id);
+    if (level == 0) {
+        return 0;
+    }
+    return level + g_languageIndex * sizeof(IdentityKey);  // LevelInfo::keys[language]
+}
+#else
 void* LookupLevelInfo(s32 id)
 {
     return FindLevelInfo(id);
 }
+#endif
 
 // The id of the level whose world has this key, or -1.
 s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
+#ifdef VERSION_EU
+    LevelInfo* level = (LevelInfo*)FindLevelInfoByAnyKey((u8*)worldKey);
+#else
     LevelInfo* level = FindLevelInfoByKey(worldKey);
+#endif
     return level != 0 ? level->id : -1;
 }
 
@@ -914,7 +1028,11 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_VAULT: movie = MOVIE_THIEVIUS_RACCOONUS; break;
     case LEVEL_FLAG_SPRINT: break;  // every sprint: no movie here (UnlockGoalRewards unlocks two)
     }
+#ifdef VERSION_EU
+    StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_SLOW);
+#else
     StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
+#endif
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
     }
@@ -1023,11 +1141,16 @@ void ResetLivesAndCharms(void)
     ResetFlagTable(&g_flagTable);
 }
 
-// Resets the whole game session and fades to the front end's level.
+// Resets the whole game session and fades to the front end's level (PAL: in the language being
+// played).
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
+#ifdef VERSION_EU
+    StartLevelFade((IdentityKey*)&g_frontEndLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_QUICK);
+#else
     StartLevelFade((IdentityKey*)&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
+#endif
 }
 
 // The world object (id 0x494) whose animation players stop when a saved game resumes on the title
@@ -1044,7 +1167,11 @@ void ResumeAtSavedLevel(void)
     // The saved level's key, the front end's level's when there is none.
     SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
+#ifdef VERSION_EU
+        key = (SessionKey*)((IdentityKey*)&g_frontEndLevelKey + g_languageIndex);
+#else
         key = (SessionKey*)&g_frontEndLevelKey;
+#endif
     }
     ClearTwoWords(g_activeStateTriggerCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
