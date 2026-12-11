@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
+// The game's disc access, 0x140790 to 0x140D90: the drive's status, the check that the disc in the
+// drive is still the game's (a CRC-32 of one sector, after a disc change that leaves the drive not
+// ready), the disc paths of the few files the game opens by name (the IOP image and modules,
+// LoadIopModules) and the sector reads that retry until the drive takes them. Every other read is
+// by sector: a key record names the data (its sector and size hidden by XOR, docs/DISC.md), and the
+// buffered stream reads it through StartDiscReadUntilAccepted or
+// StartLowLevelDiscReadUntilAccepted. The name is ours, after its role.
 #include "common.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
@@ -10,9 +17,9 @@
 // The sector check's state, the word just before this file's .data.
 extern s32 g_discSectorCheckState;
 
-// In another stretch of .rodata (global_tables.cpp defines them): the read mode, the checked sector
-// and its CRC-32.
-extern const u32 g_discCheckReadMode;
+// In another stretch of .rodata (global_tables.cpp defines them): the read mode every read here
+// passes, the checked sector and its CRC-32.
+extern const u32 g_discReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[2];
 extern s32 g_pauseMenuMode;
@@ -30,8 +37,8 @@ extern "C" s32 GetDiscStatus();
 s32 TestDiscReadDone(s32 value);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-// The file's .data: the drive's state, the last result of a read request
-// and the read errors.
+// The file's .data: the drive's state, the last result of a read request and the read errors (only
+// word 0 is ever written, with the error after a refused read, and nothing reads them).
 s32 g_discStatus = -1;
 s32 g_lastDiscReadResult = 0;
 s32 g_discReadErrors[6] = { 0, 0, 0, 0, 0, 0 };
@@ -190,7 +197,7 @@ void StepDiscSectorCheck(void)
     case DISC_CHECK_STATE_READ_SECTOR:
         if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_SHOWN) {
             if (RefreshDiscStatus() != 0) {
-                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discCheckReadMode) == 1) {
+                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discReadMode) == 1) {
                     g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
                 }
             }
@@ -244,13 +251,15 @@ void FormatDiscPath(void* self, const char* name, s32 withDevice)
                   withDevice ? (void*)g_discDevicePrefix : (void*)g_emptyPathPrefix, buf);
 }
 
-// Starts a read of count sectors at a sector, retrying until the drive accepts it; after each
-// refusal it syncs and records the read error.
+// Starts a read of count sectors at a sector, retrying until the drive accepts it, with no limit:
+// after each refusal it waits for the drive's current command and records the read error, and
+// nothing else reacts to it. The stream's reads (SectorReadIssue) come here; an error found when a
+// read ends is the stream's own to retry (RefillBufferedStreamFromSectors).
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = StartDiscRead(sector, count, buffer, (ReadMode*)&g_discCheckReadMode);
+        result = StartDiscRead(sector, count, buffer, (ReadMode*)&g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscRead(0); g_discReadErrors[0] = GetDiscReadError(); }
     } while (result != 1);
@@ -261,14 +270,14 @@ void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = ReadDiscSectors(sector, count, buffer, (ReadMode*)&g_discCheckReadMode);
+        result = ReadDiscSectors(sector, count, buffer, (ReadMode*)&g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscNCommand(0); g_discReadErrors[0] = GetDiscError(); }
     } while (result != 1);
 }
 
-// True when the disc read has finished; with 0 it waits for the read, with a positive value it only
-// polls.
+// True when the disc read has finished: with 0 it only polls (StepDiscSectorCheck, once a frame),
+// with any other value it waits for the read to end.
 s32 TestDiscReadDone(s32 value)
 {
     s32 result = SyncDiscRead((u32)value < 1u);

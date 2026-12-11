@@ -580,7 +580,9 @@ extern const u32 g_crc32Table[256] = {
     0xBDBDF21C, 0xCABAC28A, 0x53B39330, 0x24B4A3A6, 0xBAD03605, 0xCDD70693, 0x54DE5729, 0x23D967BF,
     0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94, 0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D
 };
-extern const u32 g_discCheckReadMode = 0x17F;
+// The read mode word every disc read passes (disc_access.cpp), then the sector the disc check
+// reads and the CRC-32 it expects of it.
+extern const u32 g_discReadMode = 0x17F;
 extern const u32 g_discCheckSector = DISC_CHECK_SECTOR;
 extern const u32 g_discCheckExpectedCrc[2] = { DISC_CHECK_EXPECTED_CRC, 0 };
 #ifdef VERSION_EU

@@ -447,7 +447,7 @@
 #define g_soundEntryForcedLoops                           D_00246838
 #define g_classDescriptorTable                            D_00247448
 #define g_crc32Table                                      D_002476A0
-#define g_discCheckReadMode                               D_00247AA0
+#define g_discReadMode                                    D_00247AA0
 #define g_discCheckSector                                 D_00247AA4
 #define g_discCheckExpectedCrc                            D_00247AA8
 #define g_frontEndLevelKey                                D_00247AB0
