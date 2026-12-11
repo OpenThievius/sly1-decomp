@@ -109,9 +109,9 @@ enum CardFileFlag {
 #define BACKGROUND_JOB_URGENT_PRIORITY 1
 #define NO_THREAD (-1)
 
-// A save slot file: its size, the type stamped in its header, and the card's 1 KiB block.
+// A save slot file: a whole GameProgress (its type GAME_PROGRESS_FORMAT, game_progress.h), and the
+// card's 1 KiB block.
 #define SAVE_SLOT_FILE_SIZE 0x1A00
-#define SAVE_SLOT_TYPE 18
 #define CARD_BLOCK_SIZE 1024
 // The blocks a save needs besides its keyed icon: 5 for the files of the directory and 0x15 for
 // the three slots; 2 more for the directory itself on a card the space call reports as new.
@@ -1148,7 +1148,7 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
     if (result == MEMORY_CARD_OK) {
         result = MEMORY_CARD_SHORT_READ;
         if (got == size) {
-            if (image.type != SAVE_SLOT_TYPE || image.size != got) result = MEMORY_CARD_BAD_SAVE;
+            if (image.type != GAME_PROGRESS_FORMAT || image.size != got) result = MEMORY_CARD_BAD_SAVE;
             else if (image.sum != ChecksumGameProgress(&image)) result = MEMORY_CARD_BAD_CHECKSUM;
             else {
                 *out = image;
@@ -1165,7 +1165,7 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
 s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress)
 {
     ProgressHeader* header = (ProgressHeader*)progress;
-    header->type = SAVE_SLOT_TYPE;
+    header->type = GAME_PROGRESS_FORMAT;
     header->size = SAVE_SLOT_FILE_SIZE;
     header->sum = ChecksumGameProgress((GameProgress*)header);
     return CreateMemoryCardFile(owner, name, header, SAVE_SLOT_FILE_SIZE);

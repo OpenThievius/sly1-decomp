@@ -72,9 +72,6 @@ u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);
 #endif
 
-// The first word of a saved game (GameProgress::type) [inference: its format number].
-#define GAME_PROGRESS_FORMAT 0x12
-
 struct CountedArray
 {
     s32 count;
@@ -1041,7 +1038,7 @@ void FadeOutToGoalMovie(s32 goal)
 // The lives Sly has at the start of a game and after a game over.
 #define SLY_STARTING_LIVES 5
 
-// Starts a new saved game: all zeros, then its type (0x12) and size, five lives, no last hint mode,
+// Starts a new saved game: all zeros, then its type (0x12) and size, five lives, no last power-up,
 // and level 0x003 (Paris, France) as the one to play, then applies the pad pattern setting.
 void ResetGameProgress(GameProgress* self)
 {

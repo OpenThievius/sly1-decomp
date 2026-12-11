@@ -2,8 +2,9 @@
 // The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it. Written for
 // this project from what retail's code does.
 //
-// The block is what ChecksumGameProgress sums and ReadMemoryCardSlotFile writes to the memory card (a type,
-// a size, a sum, then the data): after a 0x10-byte head come six episode records of 0x44C bytes
+// The block is the saved game: a save slot file on the memory card holds exactly one
+// (WriteMemoryCardSlotFile writes it, ReadMemoryCardSlotFile reads it back, memory_card.cpp), a
+// type, a size and a sum, then the data: after a 0x10-byte head come six episode records of 0x44C bytes
 // (episode 0 is Paris, with the hideout; 1 to 5 are the game's five episodes), then the game's
 // own words at 0x19D8..0x19FC. Each episode record holds nine level records of 0x78 bytes, one per
 // level of the episode, indexed by the level's number in its id (g_levelInfos: (episode << 8) |
@@ -119,14 +120,17 @@ struct EpisodeRecord {
                             // hub gate entry needs 0x2 (episode 1) or 0x4 (episodes 2 to 4), g_warpHubGateFlags
 };
 
-// The block. The head's words are ChecksumGameProgress's and ReadMemoryCardSlotFile's; the words after the
-// records are read by twenty functions in fourteen files
+// The block. The head's words are ChecksumGameProgress's and the memory card's (WriteMemoryCardSlotFile
+// stamps them, ReadMemoryCardSlotFile checks them); the words after the records are read by twenty
+// functions in fourteen files
 // (matching/build/swarm/st3/groups.tsv, g1481).
 struct GameProgress {
-    s32 type;               // 0x00: ResetGameProgress, ChecksumGameProgress, ReadMemoryCardSlotFile
-    s32 size;               // 0x04
-    s32 sum;                // 0x08: ChecksumGameProgress's checksum (ReadMemoryCardSlotFile keeps a handle there)
-    f32 totalTime;          // 0x0C: EnterLevel, ResumeAtSavedLevel, FormatGameSummary
+    s32 type;               // 0x00: GAME_PROGRESS_FORMAT (ResetGameProgress, WriteMemoryCardSlotFile)
+    s32 size;               // 0x04: 0x1A00, the block's size; a slot file whose size differs is refused
+    s32 sum;                // 0x08: the byte sum of the block from totalTime on (ChecksumGameProgress), stamped
+                            // by WriteMemoryCardSlotFile and checked by ReadMemoryCardSlotFile
+    f32 totalTime;          // 0x0C: seconds played (AddElapsedTime); 0.0 marks an empty save slot
+                            // (ResumeAtSavedLevel, the pause menu's slot pages, FormatGameSummary)
     EpisodeRecord episodes[6]; // 0x10: Paris and the five episodes
     s32 episodeIndex;       // 0x19D8: the episode being played
     s32 levelIndex;         // 0x19DC: the level being played, its number within the episode
@@ -145,6 +149,10 @@ struct GameProgress {
     s32 watchedMovies;      // 0x19F8: MOVIE_BIT of each movie played to the end, which may then be skipped (PlayMovie)
     s32 lastPowerUp;        // 0x19FC: the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none
 };
+
+// GameProgress::type: ResetGameProgress stamps it, WriteMemoryCardSlotFile stamps it again and
+// ReadMemoryCardSlotFile refuses a slot file without it [inference: the save's format number].
+#define GAME_PROGRESS_FORMAT 0x12
 
 typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
