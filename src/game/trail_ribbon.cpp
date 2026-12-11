@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
+// The file from 0x1C29E8 to 0x1C3390 (its .data from 0x274998, the ribbon's texture coordinates,
+// layout/us/files.tsv): the trail ring (TrailRing, trail_ring.h), which keeps the last placements of
+// two edge points of a target (the cane's swing, BlendPlayerPose), and the ribbon drawn through
+// them: a vertex batch of two vertices a point, fading with the point's age, queued in the
+// translucent draw group. Its name is ours, after its role.
 #include "common.h"
 #include "asm_func.h"
 #include "packet_writer.h"

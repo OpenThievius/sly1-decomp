@@ -41,7 +41,11 @@
 struct TexturePacketBuffer : PacketWriter { u8* packet; };
 
 // GS memory in 256-byte blocks (as anim_record.cpp): the level's images from
-// GS_IMAGE_BLOCK_START to the end, the masked-image uploads below them from TEXTURE_UPLOAD_BLOCK_START.
+// GS_IMAGE_BLOCK_START to the end, the masked-image uploads below them from TEXTURE_UPLOAD_BLOCK_START,
+// which lie over the z buffer's pages (display.cpp, InitDisplay: PAL's z buffer exactly, US's from
+// its page 160 on): the frame's masked images, which the background draw group waits for before
+// the depth clear, and the warp pages' uploads, which the last draw group calls
+// (PrepareUnzoomedGroup).
 #define GS_IMAGE_BLOCK_START 0x1E00
 #define GS_MEMORY_BLOCKS 0x4000
 #define TEXTURE_UPLOAD_BLOCK_START 0x1400
