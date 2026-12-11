@@ -975,8 +975,8 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 // Slot 3 (setTopOfStack): opening hides the other elements, puts the cursor on the player's level
 // (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops the game clock
 // (element stack state 7); closing, unless a warp was chosen, plays the page's close and resumes
-// play (state 3, which in the hideout stands for the hideout's state). The staged voice of level
-// 0x308 (episode 3, level 8) pauses meanwhile.
+// play (state 3, which in the hideout stands for the hideout's state). The level music of A Deadly
+// Dance (0x308, episode 3, level 8) pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -995,7 +995,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
         }
         GameProgress* progress = g_saveData;
         if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
-            PauseStagedBankVoice();
+            PauseLevelMusic();
         }
         self->vt->show(self);
         SetPadSelectFlags(PAD_SELECT_MENU);
@@ -1013,7 +1013,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
             GameProgress* progress = g_saveData;
             if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
-                ResumeStagedBankVoice();
+                ResumeLevelMusic();
             }
         }
     }

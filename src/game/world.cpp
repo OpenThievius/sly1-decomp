@@ -188,15 +188,15 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void SetCachedVoiceParam(s32 index, s32 value);
-void RefreshCachedVoiceParam(s32 index, s32 unused);
+void SetMusicParam(s32 index, s32 value);
+void ReadBackMusicParam(s32 index, s32 unused);
 void UpdateColliderBounds(Collider* self);
 void SetWorldActiveFollower(World* self, void* follower);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
 void InitContactTables(World* self);
 void SetWorldGravityZ(World* self, f32 z);
-s32 GetCachedVoiceParam(s32 index);
+s32 GetMusicParam(s32 index);
 void StopAllSoundsAndWait(void);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 SoundLevelEntry* PushSoundLevel(s32 level);
@@ -207,8 +207,8 @@ void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
 void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
 s32 EnsureSoundBankLoaded(s32 bank);
 void SilenceVolumeChannel2(void);
-void RequestStagedBank(KeyRecord* self);
-void PlayStagedBank(void* self);
+void LoadLevelMusic(KeyRecord* self);
+void StartLevelMusic(void* self);
 void StartWorldSoundEntries(World* self);
 #ifdef VERSION_EU
 extern char g_emptyText[];
@@ -1028,7 +1028,7 @@ void InitWorldPools(World* self)
     self->fillBlue = 0x40;
     self->lightingParamB = 50.0f;
     self->soundBank = -1;
-    self->stagedBank = 0;
+    self->levelMusic = 0;
     self->deadlineTime = 15.0f;
     self->timerDuration = 180.0f;
     self->value = 1.0f;
@@ -1120,22 +1120,22 @@ void SetWorldGravityZ(World* self, f32 z)
     Vu0::Q(self->gravity) = Vu0::FromFloats(0.0f, 0.0f, z);
 }
 
-// For the script built-ins: sets cached voice parameter index to value (SetCachedVoiceParam).
-void SetCachedVoiceParamBuiltin(void* self, s32 index, s32 value)
+// For the script built-ins: sets the level music's parameter index to value (SetMusicParam).
+void SetMusicParamBuiltin(void* self, s32 index, s32 value)
 {
-    SetCachedVoiceParam(index, value);
+    SetMusicParam(index, value);
 }
 
-// For the script built-ins: cached voice parameter index (GetCachedVoiceParam).
-s32 GetCachedVoiceParamBuiltin(void* unused, s32 index)
+// For the script built-ins: the level music's parameter index (GetMusicParam).
+s32 GetMusicParamBuiltin(void* unused, s32 index)
 {
-    return GetCachedVoiceParam(index);
+    return GetMusicParam(index);
 }
 
-// For the script built-ins: refreshes cached voice parameter index (RefreshCachedVoiceParam).
-void RefreshCachedVoiceParamBuiltin(void* unused, s32 index, s32 ignored)
+// For the script built-ins: reads the level music's parameter index back (ReadBackMusicParam).
+void ReadBackMusicParamBuiltin(void* unused, s32 index, s32 ignored)
 {
-    RefreshCachedVoiceParam(index, ignored);
+    ReadBackMusicParam(index, ignored);
 }
 
 // Whether the world may not take one more body: true for a collider class (descriptor flag 2) once
@@ -1731,10 +1731,10 @@ void FillPickupDropPool(World* self)
 //  2. creates the camera (type 0x6D) and the pools of 10 (type 0x1E) and 0x28 (type 0x4D) helper
 //     records, taking each out of its parent's list (slot 3);
 //  3. reads the script entry table, the property records, the optional commentary record, the
-//     credits text, the optional staged bank, the screen resources and the placed objects (PAL
-//     also reads its text table after the skipped block and 14 key records after the staged bank);
+//     credits text, the optional level music, the screen resources and the placed objects (PAL
+//     also reads its text table after the skipped block and 14 key records after the level music);
 //  4. loads the sound bank if the id is >= 0, silences volume channel 2 when the world has it off,
-//     requests the staged bank and sends the resident images;
+//     requests the level music and sends the resident images;
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
 //     clear packet with the world's color and scales two floats by 1/255 (0.003921569);
 //  6. fills the pickup drop pool (FillPickupDropPool), then runs the queued calls, calls method
@@ -1743,7 +1743,7 @@ void FillPickupDropPool(World* self)
 //     may change), and runs the queued calls a third time;
 //  7. updates the level-entry assist, resumes the element stack, and when no map screen is
 //     current on a level other than 0 reserves 0x80000 bytes of zeroed front memory;
-//  8. places the camera, updates the world's contacts, plays the staged bank and starts the
+//  8. places the camera, updates the world's contacts, starts the level music and the
 //     world's sound entries.
 void LoadWorld(World* self, BufferedStream* stream)
 {
@@ -1775,7 +1775,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
     ReadOptionalBufferedBlock(stream, (u8**)&self->commentaryRecord);
     ReadBufferedString(stream, (u8**)&self->creditsText);
-    ReadOptionalBufferedBlock(stream, (u8**)&self->stagedBank);
+    ReadOptionalBufferedBlock(stream, (u8**)&self->levelMusic);
 #ifdef VERSION_EU
     for (s32 k = 0; k < 14; k++) {
         ReadOptionalBufferedBlock(stream, (u8**)&g_loadedKeyRecords[k]);
@@ -1791,7 +1791,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     if (self->volumeChannel2On == 0) {
         SilenceVolumeChannel2();
     }
-    RequestStagedBank(self->stagedBank);
+    LoadLevelMusic(self->levelMusic);
     SendResidentImages();
     // 5. Cone volumes and lighting defaults
     if (IsListEmpty(&self->coneVolumes) != 0) {
@@ -1837,7 +1837,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     UpdateCameraLocation(g_camera);
     UpdateWorldContacts(self, 0);
-    PlayStagedBank(self->stagedBank);
+    StartLevelMusic(self->levelMusic);
     StartWorldSoundEntries(self);
 }
 

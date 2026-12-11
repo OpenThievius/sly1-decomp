@@ -5,7 +5,7 @@ func_0011D078	IsIopReplyReady	polls the RPC, then returns 1 when no reply buffer
 func_0011D110	ArmIopReplyBuffer	stores the reply buffer pointer in D_0025C340 and its word count in D_0025C344 and zeroes the first word and the word after the count, which IsIopReplyReady then waits to see filled
 func_0011D140	LoadSoundBankAtLocation	fails with a message while another load is pending, otherwise sends command 3 with a location word and waits for the reply word, which sound_system.cpp keeps as the bank handle
 func_0011D2A8	StartSoundBankLoad	the asynchronous twin of LoadSoundBankAtLocation: stores the callback and its argument in D_0025C390, sets D_0025C388.busy and sends command 3; PollIopCommands calls the callback with the reply (sound_system.cpp passes func_001BEAC8)
-func_0011D420	NotifyIopBanksChanged	queues IOP command 8 without data; EnsureSoundBankLoaded calls it after it loads a bank with LoadSoundBankAtLocation and after it clears an unloaded bank's handle, StoreStagedBankHandle when a staged bank's handle arrives
+func_0011D420	NotifyIopBanksChanged	queues IOP command 8 without data; EnsureSoundBankLoaded calls it after it loads a bank with LoadSoundBankAtLocation and after it clears an unloaded bank's handle, StoreLevelMusicBank when the level music's bank handle arrives
 func_0011D450	UnloadSoundBank	sends command 6 with a bank handle; sound_system.cpp calls it with the bank handle after stopping the voice started from that bank
 func_0011D480	SetIopVolumeChannel	sends command 9 with a channel number and a value; callers pass values scaled by 1024 (the master channel 8 from func_001C05D0, channels 0 to 3 from func_001C0600)
 func_0011D4B8	GetIopVolumeChannel	sends command 10 with a channel number and returns the reply; func_0018E940 saves channels 2 and 8 with it and func_0018EAA0 restores them with SetIopVolumeChannel
@@ -25,7 +25,7 @@ func_0011D798	SetVoiceVolumePan	sends command 0x1B with a voice handle and two w
 func_0011D7D8	GetSoundPitchBase	sends command 0x1C with a bank handle and a sound index and returns the reply, which func_001BF7F8 adds to its scaled pitch term
 func_0011D810	SetVoicePitch	sends command 0x1E with a voice handle and a value func_001BF7F8 clamps to -0x8000..0x7FFF
 func_0011D860	FadeOutSoundVoice	queues IOP command 0x22 with a voice handle and three words; StopSoundRecord sends it with -4, the fade time times 0.24 and 2 when the fade time is not 0 (StopSoundVoice otherwise)
-func_0011D8B0	SetVoiceParam	sends command 0x29 with a voice, a parameter index and a value; func_001C0C08 calls it when the cached D_006053E0[index] changes
+func_0011D8B0	SetVoiceParam	sends command 0x29 with a voice, a parameter index and a value; SetMusicParam calls it for the level music's voice when g_musicParams[index] changes
 func_0011D8F0	GetVoiceParam	sends command 0x28 with a voice and a parameter index and returns the reply, which func_001C0C68 stores in D_006053E0[index]
 func_0011D928	SendIopSoundLevel	queues IOP command 0x27 with one word; every caller passes a sound level plus 0x14 (ClearSoundLevels, ReleaseSoundLevel, InitSoundSystem, UpdateSoundEmitters)
 func_0011D968	SendIopCommandAndWait	copies the argument bytes into D_0025C400, waits for earlier traffic, sends the command id with that buffer over the RPC channel and returns the reply word

@@ -34,6 +34,7 @@
 #include "asm_func.h"
 #include "object_finder.h"
 #include "font_frame.h"
+#include "music_param.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -272,7 +273,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 ruby = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
-                SetCachedVoiceParam(2, 1);
+                SetMusicParam(2, 1); // the music's parameter 2 goes to 1 as she stops the song
                 goto advance; // the entry is spent without the Cross hand-back below
             }
             // A charm takes the hit: Sly pulses until the end of the current response.
@@ -391,7 +392,7 @@ enum MzRubyMusicSync {
 
 // Slot 0 of Mz. Ruby: runs InitAgent, starts at 60 beats a minute with a response delay of 8
 // beats, allocates the 0x400-byte table of beat-synced players, marks the world as holding a beat
-// boss (beatBossLoaded) and stops the staged bank voice.
+// boss (beatBossLoaded) and stops the level music.
 void InitMzRubyBoss(MzRubyBoss* self)
 {
     InitAgent(self);
@@ -404,7 +405,7 @@ void InitMzRubyBoss(MzRubyBoss* self)
     self->responseDelayBeats = 8;
     self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(0x400);
     self->world->beatBossLoaded = 1;
-    StopStagedBankVoice();
+    StopLevelMusic();
     g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED; // start the clock on the first update
     g_mzRubyPendingMusicSection = 0;
 }
@@ -710,7 +711,7 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
 // Slot 13 of Mz. Ruby: her notifications. Her cast clip's throw event launches the note from its
 // pool toward the dodge collider's target for it, with a speed that arrives as Sly's answer is
 // judged; an ended player is dropped from her beat-synced list; a stage change picks the music's
-// section (0 to 10) for the cached voice parameter. Then the agent's own handling runs.
+// section (0 to 10) for the level music's parameter 0. Then the agent's own handling runs.
 void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification* rec)
 {
     Vec4 launchPos;
@@ -718,7 +719,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
     Mat3 targetRot;
     Vec4 targetPos;
     s32 key;
-    s32 voice;
+    s32 section;
 
     switch (kind) {
     // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
@@ -765,24 +766,24 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
         if ((void*)rec == self->walker) {
             GetStateWalkerCurrentKey((StateWalker*)rec, &key);
             switch (key) {
-            case MZ_RUBY_STAGE_INTRO: voice = 0; break;
-            case MZ_RUBY_STAGE_CAST_1: voice = 1; break;
-            case MZ_RUBY_STAGE_SLAM_1: voice = 2; break;
-            case MZ_RUBY_STAGE_AFTER_HIT_1: voice = 3; break;
-            case MZ_RUBY_STAGE_CAST_2: voice = 4; break;
+            case MZ_RUBY_STAGE_INTRO: section = 0; break;
+            case MZ_RUBY_STAGE_CAST_1: section = 1; break;
+            case MZ_RUBY_STAGE_SLAM_1: section = 2; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_1: section = 3; break;
+            case MZ_RUBY_STAGE_CAST_2: section = 4; break;
             case MZ_RUBY_STAGE_SLAM_2:
-            case MZ_RUBY_STAGE_AFTER_HIT_2: voice = 5; break;
-            case MZ_RUBY_STAGE_CAST_3: voice = 6; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_2: section = 5; break;
+            case MZ_RUBY_STAGE_CAST_3: section = 6; break;
             case MZ_RUBY_STAGE_SLAM_3:
-            case MZ_RUBY_STAGE_AFTER_HIT_3: voice = 7; break;
-            case MZ_RUBY_STAGE_CAST_4: voice = 8; break;
-            case MZ_RUBY_STAGE_SLAM_4: voice = 9; break;
-            case MZ_RUBY_STAGE_DEFEATED: voice = 10; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_3: section = 7; break;
+            case MZ_RUBY_STAGE_CAST_4: section = 8; break;
+            case MZ_RUBY_STAGE_SLAM_4: section = 9; break;
+            case MZ_RUBY_STAGE_DEFEATED: section = 10; break;
             }
-            if (voice != GetCachedVoiceParam(0)) {
-                g_mzRubyPendingMusicSection = voice;
+            if (section != GetMusicParam(MUSIC_PARAM_WANTED_SECTION)) {
+                g_mzRubyPendingMusicSection = section;
                 g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REQUESTED;
-                SetCachedVoiceParam(0, voice);
+                SetMusicParam(MUSIC_PARAM_WANTED_SECTION, section);
             }
         }
         break;
@@ -863,8 +864,8 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
     if (self->timeline != 0) RunDueMzRubyTimelineEntries(self->timeline);
     // Wait for the music to report the section asked for before restarting the clock.
     if (g_mzRubyMusicSyncState == MZ_RUBY_MUSIC_REQUESTED) {
-        RefreshCachedVoiceParam(1, 0);
-        if (GetCachedVoiceParam(1) == g_mzRubyPendingMusicSection) g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED;
+        ReadBackMusicParam(MUSIC_PARAM_PLAYING_SECTION, 0);
+        if (GetMusicParam(MUSIC_PARAM_PLAYING_SECTION) == g_mzRubyPendingMusicSection) g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED;
     }
     AppendQueuedCall(self->world, (void*)SyncMzRubyBossPlayersToBeat, self, 0, 0);
 }

@@ -50,7 +50,7 @@ func_001151C0	ForEachScriptListItem	builtin: evaluates args[0] applied to each e
 func_00115398	EvalScriptArgument	builtin: copies args[0] into a pool node and evaluates it as an expression with func_0011A080 in the caller's scope
 func_00115440	MakeScriptVector	builtin: converts three arguments to floats (func_0011B9A8) into a pooled 16-byte block (func_0011C508) and returns it as tag 0x16
 func_00115510	MakeScriptMatrix	builtin: fills the pooled 0x40-byte block of tag 0x17 from 3 or 4 vectors, or from 9 or 16 floats (3x3 or 4x4 with func_001884C0 on the 9 case)
-func_001156B0	SetScriptVoiceParam	builtin: passes its two int arguments to SetCachedVoiceParam and returns the unit tag
+func_001156B0	SetScriptLevelMusicParam	builtin: passes its two int arguments to SetMusicParam and returns the unit tag
 func_00115710	MakeScriptQuadratic	builtin: converts three arguments to floats into a pooled block (AcquireQuadraticPayload) and returns it as tag 0x18, the quadratic's coefficients
 func_001157E0	MakeScriptFloatPair	builtin: converts two arguments to floats into the pooled block of func_0011C858 and returns it as tag 0x19
 func_001158B8	MakeScriptFloatTriple	builtin: converts three arguments to floats into the pooled block of func_0011C968 and returns it as tag 0x1A

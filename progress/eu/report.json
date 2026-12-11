@@ -985,7 +985,7 @@
      "address": "16728",
      "metadata": {
       "virtual_address": "1065504",
-      "demangled_name": "SetScriptCachedVoiceParam"
+      "demangled_name": "SetScriptMusicParam"
      }
     },
     {
@@ -995,7 +995,7 @@
      "address": "16936",
      "metadata": {
       "virtual_address": "1065712",
-      "demangled_name": "GetScriptCachedVoiceParam"
+      "demangled_name": "GetScriptMusicParam"
      }
     },
     {
@@ -1005,7 +1005,7 @@
      "address": "17112",
      "metadata": {
       "virtual_address": "1065888",
-      "demangled_name": "RefreshScriptCachedVoiceParam"
+      "demangled_name": "ReadBackScriptMusicParam"
      }
     },
     {
@@ -2675,7 +2675,7 @@
      "address": "12312",
      "metadata": {
       "virtual_address": "1136304",
-      "demangled_name": "SetScriptVoiceParam"
+      "demangled_name": "SetScriptLevelMusicParam"
      }
     },
     {
@@ -35555,7 +35555,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1830616",
-      "demangled_name": "UnloadStagedBank"
+      "demangled_name": "UnloadLevelMusic"
      }
     },
     {
@@ -35734,7 +35734,7 @@
      "address": "2200",
      "metadata": {
       "virtual_address": "1832816",
-      "demangled_name": "StopStagedBankVoice"
+      "demangled_name": "StopLevelMusic"
      }
     },
     {
@@ -35744,7 +35744,7 @@
      "address": "2280",
      "metadata": {
       "virtual_address": "1832896",
-      "demangled_name": "StoreStagedBankHandle"
+      "demangled_name": "StoreLevelMusicBank"
      }
     },
     {
@@ -35754,7 +35754,7 @@
      "address": "2352",
      "metadata": {
       "virtual_address": "1832968",
-      "demangled_name": "RequestStagedBank"
+      "demangled_name": "LoadLevelMusic"
      }
     },
     {
@@ -35764,7 +35764,7 @@
      "address": "2680",
      "metadata": {
       "virtual_address": "1833296",
-      "demangled_name": "PlayStagedBank"
+      "demangled_name": "StartLevelMusic"
      }
     },
     {
@@ -35794,7 +35794,7 @@
      "address": "2920",
      "metadata": {
       "virtual_address": "1833536",
-      "demangled_name": "PauseStagedBankVoice"
+      "demangled_name": "PauseLevelMusic"
      }
     },
     {
@@ -35804,7 +35804,7 @@
      "address": "2960",
      "metadata": {
       "virtual_address": "1833576",
-      "demangled_name": "ResumeStagedBankVoice"
+      "demangled_name": "ResumeLevelMusic"
      }
     },
     {
@@ -36273,7 +36273,7 @@
      "address": "10792",
      "metadata": {
       "virtual_address": "1841408",
-      "demangled_name": "SetCachedVoiceParam"
+      "demangled_name": "SetMusicParam"
      }
     },
     {
@@ -36283,7 +36283,7 @@
      "address": "10864",
      "metadata": {
       "virtual_address": "1841480",
-      "demangled_name": "GetCachedVoiceParam"
+      "demangled_name": "GetMusicParam"
      }
     },
     {
@@ -36293,7 +36293,7 @@
      "address": "10888",
      "metadata": {
       "virtual_address": "1841504",
-      "demangled_name": "RefreshCachedVoiceParam"
+      "demangled_name": "ReadBackMusicParam"
      }
     },
     {
@@ -36303,7 +36303,7 @@
      "address": "10960",
      "metadata": {
       "virtual_address": "1841576",
-      "demangled_name": "ClearCachedVoiceParams"
+      "demangled_name": "ClearMusicParams"
      }
     },
     {
@@ -40119,7 +40119,7 @@
      "address": "8184",
      "metadata": {
       "virtual_address": "1951656",
-      "demangled_name": "SetCachedVoiceParamBuiltin"
+      "demangled_name": "SetMusicParamBuiltin"
      }
     },
     {
@@ -40129,7 +40129,7 @@
      "address": "8216",
      "metadata": {
       "virtual_address": "1951688",
-      "demangled_name": "GetCachedVoiceParamBuiltin"
+      "demangled_name": "GetMusicParamBuiltin"
      }
     },
     {
@@ -40139,7 +40139,7 @@
      "address": "8248",
      "metadata": {
       "virtual_address": "1951720",
-      "demangled_name": "RefreshCachedVoiceParamBuiltin"
+      "demangled_name": "ReadBackMusicParamBuiltin"
      }
     },
     {

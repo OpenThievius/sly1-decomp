@@ -61,7 +61,7 @@ ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* sco
 ScriptValue EvalScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptVoiceParam(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue SetScriptLevelMusicParam(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptFloatPair(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptFloatTriple(s32 count, ScriptValue* args, ScriptScope* scope);

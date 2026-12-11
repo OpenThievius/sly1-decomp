@@ -132,7 +132,7 @@ ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* sco
 ScriptValue EvalScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptVoiceParam(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue SetScriptLevelMusicParam(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptFloatPair(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptFloatTriple(s32 count, ScriptValue* args, ScriptScope* scope);
@@ -360,7 +360,7 @@ ScriptBuiltin g_scriptBuiltins[125] = {
     { StartScriptPadRecordPattern, 2, 0 },
     { SendScriptPointEventToWorldListener, 2, 0 },
     { SampleScriptAnimation, 7, 0 },
-    { SetScriptVoiceParam, 2, 0 }
+    { SetScriptLevelMusicParam, 2, 0 }
 };
 
 // matrix += operand and matrix -= operand, element by element over the 16 floats.
@@ -1657,10 +1657,10 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// Script built-in: sets the cached voice parameter args[0] to args[1] (SetCachedVoiceParam).
-ScriptValue SetScriptVoiceParam(s32 count, ScriptValue* args, ScriptScope* scope)
+// Script built-in: sets the level music's parameter args[0] to args[1] (SetMusicParam).
+ScriptValue SetScriptLevelMusicParam(s32 count, ScriptValue* args, ScriptScope* scope)
 {
-    SetCachedVoiceParam(args[0].i, args[1].i);
+    SetMusicParam(args[0].i, args[1].i);
     ScriptValue result;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;

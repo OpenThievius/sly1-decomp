@@ -163,7 +163,7 @@ struct World : BaseObject {
     f32 lightingParamB;     // 0x1D68
     f32 lightingParamA;     // 0x1D6C
     s32 soundBank;          // 0x1D70: the level's sound bank (-1 for none), loaded by LoadWorld; StartSoundEffect drops sounds of other banks but 0
-    KeyRecord* stagedBank;  // 0x1D74: the level music, its bank's disc location (RequestStagedBank, PlayStagedBank)
+    KeyRecord* levelMusic;  // 0x1D74: the level music, its bank's disc location (LoadLevelMusic, StartLevelMusic)
     s32 volumeChannel2On;   // 0x1D78: 0 silences volume channel 2 at load (LoadWorld)
     f32 volumeChannel1Factor; // 0x1D7C
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)

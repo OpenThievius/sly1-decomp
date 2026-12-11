@@ -23,11 +23,11 @@
 //   PlayingSound record that UpdateSoundEmitters updates each frame: distance fade and pan from the
 //   listener (GetSoundListenerPosition), Doppler pitch, silencing and restarting by range, ambient
 //   repeats at random times and places, and the end-of-voice polls.
-// - The level music is a bank of its own (World::stagedBank, a disc location in a KeyRecord):
+// - The level music is a bank of its own (World::levelMusic, a disc location in a KeyRecord):
 //   requested while the level loads, started (sound 0 of the bank) once every object has started,
-//   paused by the pause and warp menus, and steered through its eight parameters
-//   (SetCachedVoiceParam: Mz. Ruby's fight picks the section in parameter 0 and waits for
-//   parameter 1 to report it).
+//   paused by the pause and warp menus in A Deadly Dance only (elsewhere it plays on, dimmed with
+//   the slowing clock), and steered through its parameters (SetMusicParam: Mz. Ruby's
+//   fight picks the section in parameter 0 and waits for parameter 1 to report it).
 // - Spoken lines are stream voices read from the disc (OpenKeyRecord), one at a time; a locked
 //   one (StartLockedStreamVoice, the level's bonus commentary) is not interrupted by another and
 //   ducks the other channels.
@@ -92,10 +92,10 @@ enum SoundEffectId {
     SOUND_EFFECT_LOW_LEVEL_DRONE = 0x77, // PlaySoundWithWanderingPitch's sound below level 0 [inference]
 };
 
-// The states of the level music (RequestStagedBank, PlayStagedBank).
+// The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {
     LEVEL_MUSIC_NONE = 0,
-    LEVEL_MUSIC_LOADING = 1,    // StartSoundBankLoad issued, StoreStagedBankHandle not yet called
+    LEVEL_MUSIC_LOADING = 1,    // StartSoundBankLoad issued, StoreLevelMusicBank not yet called
     LEVEL_MUSIC_LOADED = 2,
     LEVEL_MUSIC_PLAYING = 3,    // its voice started
 };
@@ -115,7 +115,7 @@ enum LevelMusicState {
 
 #define SOUND_BANK_COUNT 7
 #define SOUND_ENTRY_COUNT 0x303     // the entries the first load of a bank scans
-#define MUSIC_PARAM_COUNT 8
+#define MUSIC_PARAM_COUNT 8          // the parameters ClearMusicParams resets
 #define WORLD_SOUND_ENTRY_MAX 16
 #define IOP_CHANNEL2_STACK_MAX 4
 #define DISC_READY 2                // WaitDiscReady's answer once the drive is free [inference]
@@ -164,7 +164,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void ClearSoundRecordHandle(PlayingSound** slot);
 void StopWorldSoundRecords(s32 item);
-void ClearCachedVoiceParams(void);
+void ClearMusicParams(void);
 void SilenceVolumeChannel3(s32 flag);
 void ApplySoundOptionFlag(s32 value);
 
@@ -197,8 +197,8 @@ PlayingSound* g_worldSoundHandle = 0;
 s32 g_soundLevelBelowZero = 0;
 
 // Stops the level music's voice, unloads its bank, waits for the IOP commands to drain and
-// resets the music's state. EnsureSoundBankLoaded and RequestStagedBank call it before loading.
-void UnloadStagedBank(void)
+// resets the music's state. EnsureSoundBankLoaded and LoadLevelMusic call it before loading.
+void UnloadLevelMusic(void)
 {
     if (g_levelMusicBank != 0) {
         if (g_levelMusicVoice != 0) {
@@ -242,7 +242,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
             return handle;
         }
     } else {
-        UnloadStagedBank();
+        UnloadLevelMusic();
         if (g_loadedSoundBank >= 0 && (handle = g_soundBankHandles[g_loadedSoundBank]) != 0) {
             UnloadSoundBank(handle);
             while (PollIopCommands() != 0) {
@@ -493,9 +493,9 @@ void ResumeStreamVoice(void)
     }
 }
 
-// Stops the level music's voice if it plays and leaves its bank loaded. RequestStagedBank calls
+// Stops the level music's voice if it plays and leaves its bank loaded. LoadLevelMusic calls
 // it for a null record.
-void StopStagedBankVoice(void)
+void StopLevelMusic(void)
 {
     if (g_levelMusicState == LEVEL_MUSIC_PLAYING) {
         StopSoundVoice(g_levelMusicVoice);
@@ -504,9 +504,9 @@ void StopStagedBankVoice(void)
     }
 }
 
-// IOP reply callback of the level music's bank load (RequestStagedBank): keeps the bank handle and
+// IOP reply callback of the level music's bank load (LoadLevelMusic): keeps the bank handle and
 // marks the music loaded, or forgets the record when the load failed (handle 0).
-void StoreStagedBankHandle(s32 handle, s64 callbackArg)
+void StoreLevelMusicBank(s32 handle, s64 callbackArg)
 {
     g_levelMusicBank = handle;
     if (handle != 0) {
@@ -526,17 +526,17 @@ static inline void WaitForLevelMusicLoad(void)
     }
 }
 
-// Asks for the level music of a key record (World::stagedBank) to be loaded in the background
+// Asks for the level music of a key record (World::levelMusic) to be loaded in the background
 // (nothing when that music is already loaded or loading): lets a load in flight finish, unloads
-// the old music's bank and starts the load of the new one, with StoreStagedBankHandle taking the
+// the old music's bank and starts the load of the new one, with StoreLevelMusicBank taking the
 // handle. A null record stops the music.
-void RequestStagedBank(KeyRecord* self)
+void LoadLevelMusic(KeyRecord* self)
 {
     s32 sameBank;
     s32 hasLocation;
 
     if (self == 0) {
-        StopStagedBankVoice();
+        StopLevelMusic();
         return;
     }
     // The same music (by the record's id words) already loaded or loading: nothing to do.
@@ -556,7 +556,7 @@ void RequestStagedBank(KeyRecord* self)
     }
     // Let a load in flight finish, drop the old bank and start loading the new one.
     WaitForLevelMusicLoad();
-    UnloadStagedBank();
+    UnloadLevelMusic();
     g_levelMusicKey = (s32)self;
     KeyId location;
     ClearKeyId(&location);
@@ -571,15 +571,15 @@ void RequestStagedBank(KeyRecord* self)
     if (hasLocation != 0) {
         g_levelMusicState = LEVEL_MUSIC_LOADING;
         SyncDiscRead(0);
-        StartSoundBankLoad(location.first, 0, StoreStagedBankHandle, 0);
+        StartSoundBankLoad(location.first, 0, StoreLevelMusicBank, 0);
     }
 }
 
 // Requests the level music of a key record, waits for its bank to finish loading and starts its
 // voice (sound 0 of the bank) at full volume. LoadWorld calls it once every object has started.
-void PlayStagedBank(void* self)
+void StartLevelMusic(void* self)
 {
-    RequestStagedBank((KeyRecord*)self);
+    LoadLevelMusic((KeyRecord*)self);
     if (self == 0) return;
     WaitForLevelMusicLoad();
     if (g_levelMusicState == LEVEL_MUSIC_LOADED) {
@@ -603,14 +603,14 @@ void RestoreVolumeChannel2(void)
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 1.0f);
 }
 
-// Pauses the level music (the pause and warp menus as they open); ResumeStagedBankVoice resumes it.
-void PauseStagedBankVoice(void)
+// Pauses the level music (the pause and warp menus as they open); ResumeLevelMusic resumes it.
+void PauseLevelMusic(void)
 {
     PauseIopVoice(g_levelMusicVoice);
 }
 
-// Resumes the level music PauseStagedBankVoice paused.
-void ResumeStagedBankVoice(void)
+// Resumes the level music PauseLevelMusic paused.
+void ResumeLevelMusic(void)
 {
     ResumeIopVoice(g_levelMusicVoice);
 }
@@ -1342,7 +1342,7 @@ void StopAllSoundsAndWait(void)
     StopAllIopSounds();
     StopWorldSoundRecords(0);
     ClearSoundLevels();
-    ClearCachedVoiceParams();
+    ClearMusicParams();
     while (PollIopCommands() != 0) {
     }
     WaitForIopSoundStop(1);
@@ -1450,8 +1450,8 @@ void StartWorldSoundEntries(World* self)
 
 // Sets parameter index of the level music's voice (SetVoiceParam), only when it differs from the
 // value last set or read. Mz. Ruby's fight sets parameter 0 to the section it wants the music to
-// play; the script built-ins reach all eight.
-void SetCachedVoiceParam(s32 index, s32 value)
+// play; the script built-ins pass any index.
+void SetMusicParam(s32 index, s32 value)
 {
     if (value != g_musicParams[index]) {
         g_musicParams[index] = value;
@@ -1460,23 +1460,23 @@ void SetCachedVoiceParam(s32 index, s32 value)
 }
 
 // The value of the level music's parameter index as last set or read back.
-s32 GetCachedVoiceParam(s32 index)
+s32 GetMusicParam(s32 index)
 {
     return g_musicParams[index];
 }
 
 // Reads parameter index back from the level music's voice (GetVoiceParam): Mz. Ruby's fight reads
 // parameter 1 each frame until it reports the section asked for in parameter 0.
-void RefreshCachedVoiceParam(s32 index, s32 ignored)
+void ReadBackMusicParam(s32 index, s32 ignored)
 {
     g_musicParams[index] = GetVoiceParam(g_levelMusicVoice, index);
 }
 
-// Sets the music's eight parameters to 0 (sending those that differ).
-void ClearCachedVoiceParams(void)
+// Sets the music's first eight parameters to 0 (sending those that differ).
+void ClearMusicParams(void)
 {
     for (s32 i = 0; i < MUSIC_PARAM_COUNT; i++) {
-        SetCachedVoiceParam(i, 0);
+        SetMusicParam(i, 0);
     }
 }
 

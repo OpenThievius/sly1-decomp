@@ -136,8 +136,8 @@ extern const Kinds2 g_setScriptIopChannel2SettingArgKinds = { { ARG_WORD, ARG_IN
 extern const PaddedKinds3 g_setScriptEntrySlotValueArgKinds = { { { ARG_LEVEL, ARG_ID, ARG_INT } }, 0 };
 extern const Kinds2 g_getScriptEntrySlotValueArgKinds = { { ARG_LEVEL, ARG_ID } };
 extern const Kinds2 g_showScriptPauseMenuPageWithArgKinds = { { ARG_WORD, ARG_OBJECT } };
-extern const Kinds2 g_setScriptCachedVoiceParamArgKinds = { { ARG_INT, ARG_INT } };
-extern const Kinds2 g_refreshScriptCachedVoiceParamArgKinds = { { ARG_INT, ARG_BOOL } };
+extern const Kinds2 g_setScriptMusicParamArgKinds = { { ARG_INT, ARG_INT } };
+extern const Kinds2 g_readBackScriptMusicParamArgKinds = { { ARG_INT, ARG_BOOL } };
 extern const PaddedKinds3 g_setScriptCameraControllerSettingsArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT } }, 0 };
 extern const PaddedKinds3 g_testScriptSphereInCameraViewArgKinds = { { { ARG_VECTOR, ARG_FLOAT, ARG_FLOAT } }, 0 };
 extern const Kinds2 g_setScriptAgentStateClipIdArgKinds = { { ARG_WORD, ARG_ID } };
@@ -1313,42 +1313,44 @@ ScriptValue RemoveScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Script function: sets a cached voice parameter (index, value).
-ScriptValue SetScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
+// Script function: sets a parameter of the level music (index, value).
+ScriptValue SetScriptMusicParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     s32 index;
     s32 value;
-    kinds = g_setScriptCachedVoiceParamArgKinds;
+    kinds = g_setScriptMusicParamArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
-    SetCachedVoiceParamBuiltin(obj, index, value);
+    SetMusicParamBuiltin(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: gives the cached voice parameter with the given index as an int.
-ScriptValue GetScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
+// Script function: gives the level music's parameter with the given index, as last set or read,
+// as an int.
+ScriptValue GetScriptMusicParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 index;
     kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &index);
-    SetScriptValueInt(&result, GetCachedVoiceParamBuiltin(obj, index));
+    SetScriptValueInt(&result, GetMusicParamBuiltin(obj, index));
     return result;
 }
 
-// Script function: refreshes a cached voice parameter (index, value).
-ScriptValue RefreshScriptCachedVoiceParam(World* obj, s32 count, ScriptValue* args)
+// Script function: reads a parameter of the level music back from the IOP (index, and a word it
+// passes on unused).
+ScriptValue ReadBackScriptMusicParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     s32 index;
     s32 value;
-    kinds = g_refreshScriptCachedVoiceParamArgKinds;
+    kinds = g_readBackScriptMusicParamArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &index, &value);
-    RefreshCachedVoiceParamBuiltin(obj, index, value);
+    ReadBackMusicParamBuiltin(obj, index, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3403,9 +3405,9 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 9044; p->putter = 9044; p->offset = 9044; p++;
     p->type = ARG_INT; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptSoundLevel; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptSoundLevel; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCachedVoiceParam; p->putter = 2; p++;
-    p->type = ARG_INT; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)GetScriptCachedVoiceParam; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RefreshScriptCachedVoiceParam; p->putter = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptMusicParam; p->putter = 2; p++;
+    p->type = ARG_INT; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)GetScriptMusicParam; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ReadBackScriptMusicParam; p->putter = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AcquireScriptPadSelectFlag; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ReleaseScriptPadSelectFlag; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)DisallowScriptVaultRewardBit; p->putter = 1; p++;

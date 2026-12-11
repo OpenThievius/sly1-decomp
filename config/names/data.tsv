@@ -484,8 +484,8 @@ D_00248E90	g_setScriptIopChannel2SettingArgKinds	argument-kind list the script h
 D_00248E98	g_setScriptEntrySlotValueArgKinds	argument-kind list the script host function SetScriptEntrySlotValue hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EA8	g_getScriptEntrySlotValueArgKinds	argument-kind list the script host function GetScriptEntrySlotValue hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptStepSequencePlayedSlot
 D_00248EB0	g_showScriptPauseMenuPageWithArgKinds	argument-kind list the script host function ShowScriptPauseMenuPageWith hands to StoreScriptArguments (object_host_functions.cpp); also read by ForceScriptAgentState
-D_00248EB8	g_setScriptCachedVoiceParamArgKinds	argument-kind list the script host function SetScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248EC0	g_refreshScriptCachedVoiceParamArgKinds	argument-kind list the script host function RefreshScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248EB8	g_setScriptMusicParamArgKinds	argument-kind list the script host function SetScriptMusicParam hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248EC0	g_readBackScriptMusicParamArgKinds	argument-kind list the script host function ReadBackScriptMusicParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by LaunchScriptPlayerOnArc
 D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightGuardLookId, AddScriptVaultReactionKey
@@ -1501,14 +1501,14 @@ D_002746A0	g_defaultLookPoint	the state walker's look point (1000,0,0) when ther
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderAttachedSetContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
 D_002746E0	g_anchorPresets	eight AnchorPreset records GetAnchorPreset(index) copies from
-D_00274720	g_levelMusicState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: RequestStagedBank sets 1, StoreStagedBankHandle 2 (or 0 when the load failed), PlayStagedBank 3 once it starts sound 0 of the bank, StopStagedBankVoice 2 again and UnloadStagedBank 0; the bank is World::stagedBank, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetCachedVoiceParam)
-D_00274724	g_levelMusicKey	the KeyRecord RequestStagedBank last requested (World::stagedBank of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreStagedBankHandle clears it when the load fails
-D_00274728	g_levelMusicVoice	the voice PlayStagedBank starts from sound 0 of the level music's bank at full volume; StopStagedBankVoice and UnloadStagedBank stop it, the pause and warp menus pause and resume it (PauseStagedBankVoice), and SetCachedVoiceParam and RefreshCachedVoiceParam write and read its parameters (Mz. Ruby's music sections)
+D_00274720	g_levelMusicState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: LoadLevelMusic sets 1, StoreLevelMusicBank 2 (or 0 when the load failed), StartLevelMusic 3 once it starts sound 0 of the bank, StopLevelMusic 2 again and UnloadLevelMusic 0; the bank is World::levelMusic, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetMusicParam)
+D_00274724	g_levelMusicKey	the KeyRecord LoadLevelMusic last requested (World::levelMusic of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreLevelMusicBank clears it when the load fails
+D_00274728	g_levelMusicVoice	the voice StartLevelMusic starts from sound 0 of the level music's bank at full volume; StopLevelMusic and UnloadLevelMusic stop it, the pause and warp menus pause and resume it (PauseLevelMusic), and SetMusicParam and ReadBackMusicParam write and read its parameters (Mz. Ruby's music sections)
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and OpenKeyRecord store; HasStreamVoice tests it and StopStreamVoice stops and clears it
 D_00274730	g_streamVoicePending	set to 1 by OpenKeyRecord when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
 D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundEmitters
 D_00274738	g_previousSoundLevel	PushSoundLevel and RemoveSoundLevelAndRecompute keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
-D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreStagedBankHandle stores when StartSoundBankLoad's reply arrives and UnloadStagedBank unloads (UnloadSoundBank)
+D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)
 D_00274740	g_loadedSoundBank	index of the bank func_001BE268 has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
 D_00274748	g_soundEmitterUpdateDisabled	word IsSoundEmitterUpdateDisabled returns; InitSoundSystem sets it
@@ -1862,8 +1862,8 @@ D_00275CE8	g_mzRubyDodgeSounds	four sound ids JudgeMzRubyDodgeInput indexes by f
 D_00275CF8	g_mzRubyBossNoteClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
 D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss resolves (2122)
 D_00275D48	g_mzRubyBossRingAnchors	the burn ring's nine RingAnchor records (id, scale, object) StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...)) into ringAnchors; DrawMzRubyBossBurnRing draws around them
-D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
-D_00275DBC	g_mzRubyPendingMusicSection	the voice number the boss set into cached voice parameter 0
+D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the level music's parameter 1 (ReadBackMusicParam) to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
+D_00275DBC	g_mzRubyPendingMusicSection	the music section the boss set into the level music's parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
@@ -2065,7 +2065,7 @@ D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the pro
 D_00604790	g_soundBankHandles	bank handle per bank index, set by func_001BE268; cleared by func_001BF130
 D_006047B0	g_soundBankLoaded	per-bank flag func_001BE268 sets after loading, tested by func_001BE568
 D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) func_001BE268 fills for every entry of a loaded bank; func_001BE568 returns it
-D_006053E0	g_musicParams	the eight parameters of the level music's voice as last set or read: SetCachedVoiceParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, RefreshCachedVoiceParam reads one back (GetVoiceParam) and GetCachedVoiceParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
+D_006053E0	g_musicParams	the parameters of the level music's voice as last set or read (ClearMusicParams resets the first eight; scripts may pass any index): SetMusicParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, ReadBackMusicParam reads one back (GetVoiceParam) and GetMusicParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached
 D_006054C0	g_sprChainTagsB	the 8 DMA tags of the second scratchpad transfer's chain (MakeSprTransfer(1)), read uncached
 D_00605548	g_lastPhaseSoundId	the sound id (0x47-0x4A) PlayPhaseCrossingSound last played; a repeat is replaced by the next id (turning_collider.cpp 235-239)
@@ -2163,7 +2163,7 @@ D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per
 D_eu_0027ED80	g_textTableEntries	PAL only: the text table, one word per entry allocated by LoadTextTable and filled with the entries' wide strings; GetTextTableEntry returns entry i
 D_eu_0027EDF8	g_emptyKeyRecord	PAL only: the zero key record GetLoadedKeyRecord returns for an id of 14 or more
 D_eu_0027EE8C	g_textTableCount	PAL only: the number of text table entries LoadTextTable reads from the world's stream; GetTextTableEntry returns an entry only below it
-D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalBufferedBlock) after the staged bank; GetLoadedKeyRecord returns record i
+D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalBufferedBlock) after the level music; GetLoadedKeyRecord returns record i
 D_eu_0027F0B0	g_emptyText	PAL only: the empty string GetTextTableEntry returns for an entry out of range, GetLevelName for a missing level and GetMovieTitle for a movie out of range
 D_eu_00284638	g_systemConfigLibraryVersion	PAL only: the 16-byte string "PsIIlibscf  2400" that begins the .data of PAL's own system_configuration.c (GetSystemLanguage, ReadRomVersion); no code reads it, it names the library's version
 D_eu_0028464C	g_toolRomLanguage	PAL only: the byte GetSystemLanguage returns as the console's language when IsRomVersionRegionT finds a tool's ROM, instead of reading the system configuration

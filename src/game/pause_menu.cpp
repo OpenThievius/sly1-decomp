@@ -143,7 +143,7 @@ enum PauseMenuChoice {
 // Levels the pause menu tells apart (LEVEL_KEY, game_progress.h).
 #define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // the two race levels (FindRaceStateWalker)
 #define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)
-#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // the staged voice plays through it
+#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // its level music pauses with the menu
 #define LEVEL_KEY_PAIR_EXIT LEVEL_KEY(1, 6)     // leaving it goes through its pair controller
 
 // The menu's layers of pages (PauseMenu::want): the highest layer asking for a page shows it.
@@ -1220,7 +1220,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 }
 
 // Slot 3 (setTopOfStack): opening (1) slows the game to a pause, or stops it at once in A Deadly
-// Dance (whose staged voice pauses too), during a step sequence or when not playing, and shows the
+// Dance (whose level music pauses too), during a step sequence or when not playing, and shows the
 // menu; closing (0) resumes play, eased back in from the main page, and hides it.
 void SetPauseMenuOpen(PauseMenu* self, s32 open)
 {
@@ -1228,7 +1228,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
     if (open != 0) {
         s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
-            PauseStagedBankVoice();
+            PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_activeStepSequence != 0) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
@@ -1246,7 +1246,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
     } else {
         s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
-            ResumeStagedBankVoice();
+            ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (g_activeStepSequence != 0) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);

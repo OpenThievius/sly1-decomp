@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001BE1E8	UnloadStagedBank	stops the voice D_00274728, unloads the bank D_0027473C (func_0011D450), waits for the IOP commands to finish and clears the state D_00274720, the voice and the handle
+func_001BE1E8	UnloadLevelMusic	stops the level music's voice g_levelMusicVoice, unloads its bank g_levelMusicBank (UnloadSoundBank), drains the IOP commands and sets g_levelMusicState to none; EnsureSoundBankLoaded and LoadLevelMusic call it before another load
 func_001BE268	EnsureSoundBankLoaded	loads bank n (key from D_00244F40, via func_0011D140) unless it is the current D_00274740, unloads the previous bank with func_0011D450, and on first load fills the per-entry flags D_006047D0 for every table entry of that bank; returns the bank handle
 func_001BE4A8	EnsureSoundEntryBankLoaded	passes the bank index stored in the first word of entry idx of the sound table D_00245020 to func_001BE268
 func_001BE4D8	InitSoundParams	allocates a 0x24-byte record with func_0018D5C0 and fills it with defaults: id -1, 3000.0, 300.0, 1.0, zeroes and -1.0 (the same 3000/300/1.0 triple func_001BFCD8 callers pass as ranges and volume)
@@ -16,14 +16,14 @@ func_001BE980	HasStreamVoice	returns whether D_0027472C is nonzero
 func_001BE998	StopStreamVoice	does nothing when locked or without a voice; otherwise stops D_0027472C with func_0011D600, spins while func_0011D708 says it is busy, then clears D_0027472C and D_00274730
 func_001BEA28	PauseStreamVoice	sends g_streamVoice IOP command 0x13 (func_0011D640) when there is one; PushStackElement and SetBinocucomScreenOpen call it when a screen opens
 func_001BEA50	ResumeStreamVoice	sends g_streamVoice IOP command 0x14 (func_0011D670) when there is one; PopStackElement and SetBinocucomScreenOpen call it when a screen closes
-func_001BEA78	StopStagedBankVoice	in state 3 stops the voice D_00274728 with func_0011D600, clears it and goes back to state 2
-func_001BEAC8	StoreStagedBankHandle	load callback: stores the bank handle in D_0027473C and sets state D_00274720 to 2 (loaded), or clears the record and state to 0 when the handle is 0
-func_001BEB10	RequestStagedBank	decodes the record's key and, unless it is the same record as D_00274724 and already staged, unloads the old bank (func_001BE1E8) and starts an asynchronous bank load with func_0011D2A8 whose callback is func_001BEAC8; state D_00274720 becomes 1
-func_001BEC58	PlayStagedBank	requests the record, waits for the load with func_0011CE30 and func_001F6C20, then in state 2 starts a voice on the bank with func_0011D598 into D_00274728 and sets state 3
+func_001BEA78	StopLevelMusic	in state LEVEL_MUSIC_PLAYING stops g_levelMusicVoice (StopSoundVoice), clears it and goes back to LEVEL_MUSIC_LOADED; LoadLevelMusic calls it for a null record and InitMzRubyBoss at her set-up
+func_001BEAC8	StoreLevelMusicBank	StartSoundBankLoad's callback for the level music: stores the bank handle in g_levelMusicBank and sets g_levelMusicState to LEVEL_MUSIC_LOADED, or clears g_levelMusicKey and the state when the handle is 0
+func_001BEB10	LoadLevelMusic	LoadWorld passes it World::levelMusic: unless the same key (idA ^ idB) is already loaded or loading, waits out a load in flight, unloads the old music (UnloadLevelMusic), decodes the record's disc location and starts an asynchronous bank load (StartSoundBankLoad) whose callback is StoreLevelMusicBank; state LEVEL_MUSIC_LOADING
+func_001BEC58	StartLevelMusic	LoadWorld calls it with World::levelMusic after every object has started: LoadLevelMusic, waits for the load with PollIopCommands, then starts sound 0 of the music's bank at full volume (StartSoundVoice) into g_levelMusicVoice and sets LEVEL_MUSIC_PLAYING
 func_001BECF8	SilenceVolumeChannel2	SetVolumeChannelFactor(2, 1, 0.0); RestoreVolumeChannel2 sets it back to 1.0
 func_001BED20	RestoreVolumeChannel2	SetVolumeChannelFactor(2, 1, 1.0), undoing SilenceVolumeChannel2
-func_001BED48	PauseStagedBankVoice	sends g_levelMusicVoice IOP command 0x13 (func_0011D640); SetPauseMenuOpen and SetWarpMenuOpen call it as they open
-func_001BED70	ResumeStagedBankVoice	sends g_levelMusicVoice IOP command 0x14 (func_0011D670); SetPauseMenuOpen and SetWarpMenuOpen call it as they close
+func_001BED48	PauseLevelMusic	sends g_levelMusicVoice IOP command 0x13 (PauseIopVoice); SetPauseMenuOpen and SetWarpMenuOpen call it as they open, in A Deadly Dance only
+func_001BED70	ResumeLevelMusic	sends g_levelMusicVoice IOP command 0x14 (ResumeIopVoice); SetPauseMenuOpen and SetWarpMenuOpen call it as they close, in A Deadly Dance only
 func_001BED98	AllocateSoundLevelEntry	pops a 12-byte entry from the free list at world+0x1BB8, zeroes it and appends it to the list at world+0x1BC4
 func_001BEDF8	RemoveSoundLevelEntry	removes the entry from the list at world+0x1BC4 and returns it to the free list at world+0x1BB8
 func_001BEE48	ClearSoundLevels	walks the list at world+0x1BC4 removing every entry, then applies 0x14 with func_0011D928 and zeroes D_002748EC, D_00274738 and D_00274734
@@ -60,7 +60,7 @@ func_001C06A0	SetVolumeChannelFactor	stores a float at [row][column] of D_002748
 func_001C06D8	ResetVolumeChannelFactors	copies the default table D_00274758 over D_00274838 (0xB0 bytes), sets channel 8 to full and re-applies columns 0..3
 func_001C0760	SilenceVolumeChannel3	sets factor 1 of volume channel 3 to 0.0 when the flag is set and to 1.0 otherwise
 func_001C0790	ApplySoundOptionFlag	passes whether its argument is nonzero to SetIopSoundOptionFlag; ResetVolumeChannelFactors, ResumeAtSavedLevel and ActivatePauseMenuSelection call it with the save data's option bit 0x40
-func_001C07B0	StopAllSoundsAndWait	stops the world's sound records, ClearSoundLevels, ClearCachedVoiceParams, then polls the IOP commands until none are left and syncs the disc read
+func_001C07B0	StopAllSoundsAndWait	stops the world's sound records, ClearSoundLevels, ClearMusicParams, then polls the IOP commands until none are left and syncs the disc read
 func_001C0808	StopWorldSoundRecords	walks the world's list at +0x1BAC calling StopSoundRecord on each object with item, then PollIopCommands
 func_001C08B0	PushIopChannel2Setting	while fewer than 4 pairs are stacked, applies a setting to IOP channel 2 (func_0011E328/func_0011E360) and pushes the pair on the stack at +0x2328
 func_001C0950	PopIopChannel2Setting	drops the top pair of the stack at +0x2328 (keeping one) and re-applies the pair below it to IOP channel 2
@@ -69,10 +69,10 @@ func_001C0A50	AddWorldSoundEntry	appends a key with two constant 8-byte values t
 func_001C0AB8	SetLastWorldSoundEntryFromPoint	sets the two values of the world's last sound entry (+0x1D84, count at +0x1D80) to 8000 - 50 y and 8000 - 50 x of the point
 func_001C0B08	SetLastWorldSoundEntryValues	copies an 8-byte pair into the world's last sound entry at its offset 4 (AddWorldSoundEntry appends the entries)
 func_001C0B38	StartWorldSoundEntries	calls StartSoundEffect once per entry of the array at +0x1D84 with the entry's key and its two stored 8-byte values
-func_001C0C08	SetCachedVoiceParam	stores a value in D_006053E0[index] and calls SetVoiceParam only when it differs from the cached one
-func_001C0C50	GetCachedVoiceParam	returns D_006053E0[index]
-func_001C0C68	RefreshCachedVoiceParam	reloads D_006053E0[i] from GetVoiceParam
-func_001C0CB0	ClearCachedVoiceParams	calls SetCachedVoiceParam(i, 0) for i in 0..7 (StopAllSoundsAndWait calls it)
+func_001C0C08	SetMusicParam	stores a value in g_musicParams[index] and sends it to the level music's voice (SetVoiceParam on g_levelMusicVoice) only when it differs; HandleMzRubyBossNotification writes her stage's section in parameter 0, and the scripts reach it through SetScriptMusicParam
+func_001C0C50	GetMusicParam	returns g_musicParams[index], the level music's parameter as last set or read back
+func_001C0C68	ReadBackMusicParam	reloads g_musicParams[index] from the level music's voice (GetVoiceParam on g_levelMusicVoice); UpdateMzRubyBoss reads parameter 1 back each frame until it equals the section it asked for
+func_001C0CB0	ClearMusicParams	calls SetMusicParam(i, 0) for the first eight parameters; StopAllSoundsAndWait calls it
 func_001C0CF0	StepBiasedRandomWalk	adds a table entry (picked by the random value 0..5 and the current D_00274830) to D_00274830 and returns it
 func_001C0EC0	PlaySoundWithWanderingPitch	when D_002748EC is set, starts sound 0x77 with a pitch of StepBiasedRandomWalk's value over 12
 func_001C0F30	InitIdLinkedObject	slot 0 of class 0x66 (StartIdLinkedObject is its start): InitPlacedObject, then the link id -1 at 0x32C, the color 0x80808080 at 0x2D0 and its default sizes
