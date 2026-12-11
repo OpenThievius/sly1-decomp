@@ -3355,7 +3355,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 7532; p->putter = (sptr)SetWorldLightingParamA; p->offset = 7532; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 7528; p->putter = (sptr)SetWorldLightingParamB; p->offset = 7528; p++;
     p->type = ARG_NONE; p->flags = PROP_LOAD_FIELD; p->offset = 7524; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SnapCurrentCameraZoom; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SnapCurrentCameraFieldOfView; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraNearDistance; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFarDistance; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogNear; p++;
@@ -3416,7 +3416,7 @@ void FillObjectPropertyTable()
     // controllers.
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 64; p->putter = (sptr)SetCameraPosition; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 128; p->putter = (sptr)SetCameraOrientation; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 452; p->putter = (sptr)SnapCameraZoom; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 452; p->putter = (sptr)SnapCameraFieldOfView; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 456; p->putter = 456; p++;
     p->type = ARG_RAMP_PROFILE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 464; p->putter = 464; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 484; p->putter = (sptr)SetCameraNearDistance; p++;

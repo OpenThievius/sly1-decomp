@@ -1766,7 +1766,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 t = (pos + step) / (pos - rest);
                 BuildAxisAngleMatrix(&g_unitXVector, p->heading, &headingTurn);
                 f32 lift = size * scaleMin;
-                MulRotationRowsX(&rot, cam->negatedGroundFrame, headingTurn);
+                MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
                 Vu0::Vec w0 = Vu0::Vec::Scalar(1.0f - t);
                 u128 from = Vu0::Q(p->base);
                 Vu0::Vec w1 = Vu0::Vec::Scalar(t);
@@ -1791,7 +1791,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 }
                 BuildAxisAngleMatrix(&g_unitXVector, p->heading + t * headingChange, &headingTurn);
                 f32 lift = size * scaleMin;
-                MulRotationRowsX(&rot, cam->negatedGroundFrame, headingTurn);
+                MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
                 Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].base), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(lift)).q;
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, draw.m);

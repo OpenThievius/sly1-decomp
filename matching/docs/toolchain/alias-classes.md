@@ -210,7 +210,7 @@ points, a Splat scale and a draw call) matched on 2026-11-09 from 85.4%, with `-
   starts at 79 in a loop with a call (the `-dL` dumps bound it: loop 2's pos - rest, life 1,
   moves at 79 insns) and drops by 3 per register moved. At 77 insns pos - rest moves (79 >= 77),
   and the axis's `%hi` (life 1), next in the list, does not (76 < 77): it moves in the rerun,
-  after cam->negatedGroundFrame's and draw's addresses, which gives retail's preheader order (`addiu s2;
+  after cam->billboardFrame's and draw's addresses, which gives retail's preheader order (`addiu s2;
   addiu s1; lui s7`), as loop 2's (79 insns) already did. With u128 weights the loop is 68 insns
   and the `%hi` moves in the first pass, first; with every operand a Vec it is 91 and the 1.0 is
   not hoisted at all.

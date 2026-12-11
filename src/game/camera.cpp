@@ -101,7 +101,7 @@ void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* plac
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor);
 void UpdateCameraProjection(Camera* self);
-void SnapCurrentCameraZoom(void* object, f32 zoom);
+void SnapCurrentCameraFieldOfView(void* object, f32 fieldOfView);
 void SetCurrentCameraNearDistance(void* object, f32 distance);
 void SetCurrentCameraFarDistance(void* object, f32 distance);
 void SetCurrentCameraFogNear(void* object, f32 distance);
@@ -111,7 +111,7 @@ void SetCurrentCameraFogColor(void* object, void* color);
 void SetCurrentCameraDistanceScale(void* object, f32 scale);
 void SetCameraPosition(void* self, void* value);
 void SetCameraOrientation(void* self, void* orientation);
-void SnapCameraZoom(void* self, f32 zoom);
+void SnapCameraFieldOfView(void* self, f32 fieldOfView);
 void SetCameraNearDistance(void* self, f32 distance);
 void SetCameraFarDistance(Camera* self, f32 value);
 void SetCameraFogNear(Camera* self, f32 value);
@@ -184,12 +184,12 @@ void InitCameraModule(void)
 {
 }
 
-// Gives in out the look-ahead offset: the placement's distance (pose.weight) in front of the
+// Gives in out the look-ahead offset: the placement's distance (pose.lookAheadDistance) in front of the
 // target. pose.heading points back from the target's facing (CaptureColliderPose takes it from the
 // negated forward row, the side a camera behind it sits on), so heading plus pi is the facing.
 void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
 {
-    ComputePolarOffset((Vec3*)out, placement->pose.heading + PI, placement->pose.weight, 0.0f);
+    ComputePolarOffset((Vec3*)out, placement->pose.heading + PI, placement->pose.lookAheadDistance, 0.0f);
 }
 
 // One step of a damped spring pulling pos toward target: the velocity gains
@@ -212,7 +212,7 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, 
 
 // Springs the camera's look-ahead offset (with its velocity) toward the target's look-ahead
 // (ComputeTargetLookAheadOffset) and its look offset (with its velocity) toward zero; for the
-// player the springs depend on its cameraSpringMode. Writes the tracked position, the pose's
+// player the springs depend on its cameraSpringMode. Writes the look-ahead position, the pose's
 // position plus the look-ahead offset, into the placement: the camera looks where the target is
 // heading, and the spring makes that point lag behind a turn.
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement)
@@ -239,7 +239,7 @@ void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacem
         SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
         SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
     }
-    Vu0::Q(placement->trackedPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->lookAheadOffset));
+    Vu0::Q(placement->lookAheadPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->lookAheadOffset));
 }
 
 // Starts the camera's tracking of a target over: the look-ahead offset is set to the target's
@@ -263,7 +263,7 @@ void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, 
     } else {
         ((TargetCaptureFn)(*(void***)target)[TARGET_CAPTURE_SLOT])(target, dt, out);
         ComputeTargetLookAheadOffset(self, target, out, &lookAhead);
-        Vu0::Q(out->trackedPosition) = Vu0::Add(Vu0::Q(out->pose.position), Vu0::Q(lookAhead));
+        Vu0::Q(out->lookAheadPosition) = Vu0::Add(Vu0::Q(out->pose.position), Vu0::Q(lookAhead));
     }
 }
 
@@ -283,7 +283,7 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
 }
 
-// Recomputes the camera's projection from its zoom (the vertical field of view): the tangents of
+// Recomputes the camera's projection from its vertical field of view: the tangents of
 // half of it and of half the horizontal one (times the aspect), the range scale (distanceScale over
 // the field of view, at least 1), the near plane's corner clearance, the projection matrix for the
 // GS field (640x224, PAL's 640x256) with the near and far distances, and the fog terms, then the
@@ -291,9 +291,9 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 void UpdateCameraProjection(Camera* self)
 {
     f32 minRangeScale = 1.0f;
-    f32 halfTan = Tangent(self->zoom * 0.5f);
-    f32 inverseZoom = 1.0f / self->zoom;
-    f32 aspect = self->aspectScale;
+    f32 halfTan = Tangent(self->fieldOfView * 0.5f);
+    f32 inverseZoom = 1.0f / self->fieldOfView;
+    f32 aspect = self->aspectRatio;
     self->projectionScaleY = halfTan;
     self->projectionScaleX = halfTan * aspect;
     self->rangeScale = (minRangeScale >? self->distanceScale * inverseZoom);
@@ -313,11 +313,11 @@ void InitCamera(Camera* self)
     InitObject(self);
     // Zoom and its easing.
     self->distanceScale = 1.0f;
-    self->zoom = 1.0f;
-    self->zoomGoal = 1.0f;
-    self->zoomProfile = g_cameraDefaultRamp;
+    self->fieldOfView = 1.0f;
+    self->fieldOfViewGoal = 1.0f;
+    self->fieldOfViewRamp = g_cameraDefaultRamp;
     // The view's shape, clip distances and fog.
-    self->aspectScale = CAMERA_DEFAULT_ASPECT;
+    self->aspectRatio = CAMERA_DEFAULT_ASPECT;
     self->nearDistance = CAMERA_DEFAULT_NEAR;
     self->farDistance = CAMERA_DEFAULT_FAR;
     self->fogNear = g_cameraDefaultFogNear;
@@ -340,10 +340,10 @@ void InitCamera(Camera* self)
     ResetCamera(self, 1);
 }
 
-// SnapCameraZoom on the current camera.
-void SnapCurrentCameraZoom(void* object, f32 zoom)
+// SnapCameraFieldOfView on the current camera.
+void SnapCurrentCameraFieldOfView(void* object, f32 fieldOfView)
 {
-    SnapCameraZoom(g_camera, zoom);
+    SnapCameraFieldOfView(g_camera, fieldOfView);
 }
 
 // SetCameraNearDistance on the current camera.
@@ -385,13 +385,13 @@ void SetCameraPosition(void* self, void* value)
 // Sets only the camera's orientation (see SetCameraPlacement).
 void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, 0, (const Mat3*)orientation); }
 
-// Sets the zoom and its goal to zoom, so there is no easing, and updates the projection.
-void SnapCameraZoom(void* self, f32 zoom)
+// Sets the field of view and its goal, so there is no easing, and updates the projection.
+void SnapCameraFieldOfView(void* self, f32 fieldOfView)
 {
     Camera* camera = (Camera*)self;
-    camera->zoom = zoom;
-    camera->zoomGoal = zoom;
-    camera->zoomSpeed = 0.0f;
+    camera->fieldOfView = fieldOfView;
+    camera->fieldOfViewGoal = fieldOfView;
+    camera->fieldOfViewSpeed = 0.0f;
     UpdateCameraProjection(camera);
 }
 
@@ -558,7 +558,7 @@ void FadeCameraObstructingParts(Camera* self)
 
 // Per-frame camera update: turns a queued snap into the snapping state, runs the top controller of
 // the stack (updating its target tracking once per target and calling its update with the target
-// record, the pad or a blank one, and dt; again if the top changes), then moves the zoom toward its
+// record, the pad or a blank one, and dt; again if the top changes), then moves the field of view toward its
 // goal or snaps it. endSnap set ends the snap.
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
 {
@@ -604,11 +604,11 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
             } while (controller != previous);
         }
     }
-    // Ease the zoom toward its goal, or snap it.
+    // Ease the field of view toward its goal, or snap it.
     if (self->snapping != 0) {
-        SnapCameraZoom(self, self->zoomGoal);
-    } else if (self->zoom != self->zoomGoal) {
-        self->zoom = ApproachValueClampingVelocity(self->zoom, self->zoomSpeed, self->zoomGoal, dt, &self->zoomProfile, &self->zoomSpeed);
+        SnapCameraFieldOfView(self, self->fieldOfViewGoal);
+    } else if (self->fieldOfView != self->fieldOfViewGoal) {
+        self->fieldOfView = ApproachValueClampingVelocity(self->fieldOfView, self->fieldOfViewSpeed, self->fieldOfViewGoal, dt, &self->fieldOfViewRamp, &self->fieldOfViewSpeed);
         UpdateCameraProjection(self);
     }
     if (endSnap != 0) {
@@ -633,7 +633,7 @@ void BuildCameraGroundFrame(Camera* self)
     Vu0::Q(m.r[0]) = Vu0::MulX(Vu0::Q(self->rotation), Vu0::Scalar(-1.0f));
     Vu0::Q(m.r[1]) = Vu0::MulX(Vu0::Q(self->rotationRow1), Vu0::Scalar(-1.0f));
     m.r[2] = self->rotationRow2;
-    self->negatedGroundFrame = m;
+    self->billboardFrame = m;
 }
 
 // The inverse of ProjectPointToCamera: from the screen offsets screen[0], screen[1] and the depth
@@ -902,8 +902,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
     }
     // The wanted orbit (heading, pitch, distance) and view (yaw, tilt), and the current ones.
     ConvertOffsetToSpherical(eye, focus, &heading, &pitch, &dist);
-    f32 yaw = heading + PI + screenOffsetX * self->zoom * self->aspectScale * 0.5f;
-    f32 tilt = -pitch - screenOffsetY * self->zoom * 0.5f;
+    f32 yaw = heading + PI + screenOffsetX * self->fieldOfView * self->aspectRatio * 0.5f;
+    f32 tilt = -pitch - screenOffsetY * self->fieldOfView * 0.5f;
     ConvertOffsetToSpherical(&self->position, &self->orbitFocus, &curHeading, &curPitch, &curDist);
     VectorToAngles(&self->rotation, &curYaw, &curTilt);
     // Without easing (flag 1 clear, or snapping): take the wanted values as they are.

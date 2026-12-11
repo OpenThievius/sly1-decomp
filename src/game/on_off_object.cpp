@@ -181,7 +181,7 @@ void BlendOnOffCameraPoint(void* block, CameraPlacement* placement, Vec4* out, O
 {
     OnOffCameraBlock* cameraBlock = (OnOffCameraBlock*)block;
     f32 trackedBlend = cameraBlock->trackedBlend;
-    Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(placement->pose.position), Vu0::Scalar(1.0f - trackedBlend), Vu0::Q(placement->trackedPosition), Vu0::Scalar(trackedBlend));
+    Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(placement->pose.position), Vu0::Scalar(1.0f - trackedBlend), Vu0::Q(placement->lookAheadPosition), Vu0::Scalar(trackedBlend));
     if (object != 0) {
         Vec4 railPos;
         OrbitPoly poly;
@@ -520,8 +520,8 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     if (object != 0) {
         f32 zoom = object->zoomOverride;
         if (zoom != 0.0f) {
-            object->savedZoom = g_camera->zoomGoal;
-            g_camera->zoomGoal = zoom;
+            object->savedZoom = g_camera->fieldOfViewGoal;
+            g_camera->fieldOfViewGoal = zoom;
         }
     }
     SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, ((OnOffCameraBlock*)block)->screenOffsetX, ((OnOffCameraBlock*)block)->screenOffsetY);
@@ -533,7 +533,7 @@ void DeactivateOnOffCameraController(OnOffCameraController* self)
     OnOffObject* object = (OnOffObject*)self->ptr;
     if (object != 0) {
         if (object->zoomOverride != 0.0f) {
-            g_camera->zoomGoal = object->savedZoom;
+            g_camera->fieldOfViewGoal = object->savedZoom;
         }
     }
     self->ptr = 0;

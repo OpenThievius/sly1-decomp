@@ -15,17 +15,17 @@
 // update gets each frame: the target's slot 73 (+0x124, TargetCaptureFn) captures the pose
 // (UpdateCamera, GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's
 // sprung look-ahead offset to its position. ComputeTargetLookAheadOffset reads pose.heading (the
-// heading pointing back from the target's facing) and pose.weight (the look-ahead distance).
+// heading pointing back from the target's facing) and pose.lookAheadDistance.
 struct CameraPlacement {
     ColliderPose pose;      // 0x00: what the target's slot 73 captures
-    Vec4 trackedPosition;   // 0x40: pose.position plus the camera's look-ahead offset
+    Vec4 lookAheadPosition; // 0x40: pose.position plus the camera's look-ahead offset
 };
 
 // Player::cameraSpringMode: which springs UpdateCameraTargetTracking runs for the player.
 enum CameraSpringMode {
-    CAMERA_SPRING_NORMAL = 0,       // tracking and look offsets at the normal rates
-    CAMERA_SPRING_SLOW = 1,         // a weak tracking spring; the look offset only slows down
-    CAMERA_SPRING_POSITION_ONLY = 2 // only the tracking offset moves
+    CAMERA_SPRING_NORMAL = 0,       // look-ahead and look offsets at the normal rates
+    CAMERA_SPRING_SLOW = 1,         // a weak look-ahead spring; the look offset only slows down
+    CAMERA_SPRING_POSITION_ONLY = 2 // only the look-ahead offset moves
 };
 
 // RemoveCameraControllers' flags: which fields an entry must match to be removed.
@@ -76,7 +76,7 @@ struct Camera : BaseObject {
         };
         Mat3 rotationMatrix;        // 0x80: the three rows as a matrix
     };
-    f32 rangeScale;         // 0xB0: distanceScale over the zoom, at least 1: zooming in (a narrower
+    f32 rangeScale;         // 0xB0: distanceScale over fieldOfView, at least 1: zooming in (a narrower
                             //       view) pushes every draw and fade distance out by it
                             //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
     u8 padB4[0xC0 - 0xB4];
@@ -100,12 +100,12 @@ struct Camera : BaseObject {
     };
     Vec4 frustum[4];        // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
-    f32 zoom;               // 0x1C4: the vertical field of view in radians (1.0 at set-up);
-                            //       UpdateCameraProjection takes the tangent of half of it
-    f32 zoomGoal;           // 0x1C8: the field of view UpdateCamera eases zoom toward
-    f32 zoomSpeed;          // 0x1CC: the speed of that easing
-    RampProfile zoomProfile; // 0x1D0: the ramp profile of that easing
-    f32 aspectScale;        // 0x1E0: the width over the height of the view (the screen's,
+    f32 fieldOfView;        // 0x1C4: the vertical field of view in radians (1.0 at set-up), the
+                            //       camera's zoom; UpdateCameraProjection takes the tangent of half of it
+    f32 fieldOfViewGoal;    // 0x1C8: the field of view UpdateCamera eases fieldOfView toward
+    f32 fieldOfViewSpeed;   // 0x1CC: the speed of that easing
+    RampProfile fieldOfViewRamp; // 0x1D0: the ramp profile of that easing
+    f32 aspectRatio;        // 0x1E0: the width over the height of the view (the screen's,
                             //       CAMERA_DEFAULT_ASPECT): the horizontal tangent is the vertical times it
     f32 nearDistance;       // 0x1E4: the near clip distance
     f32 farDistance;        // 0x1E8: the far clip distance
@@ -137,7 +137,7 @@ struct Camera : BaseObject {
                             //       (SetCameraAimOffsetFromScreenPoint); sprung toward zero and added to
                             //       the point aimed at (AimCameraAtPointWithSpring)
     Vec4 aimOffsetVelocity; // 0x240: its velocity in that spring; zeroed when the offset is set
-    Vec4 lookAheadOffset;   // 0x250: the offset from the target's pose to the tracked position,
+    Vec4 lookAheadOffset;   // 0x250: the offset from the target's pose to the look-ahead position,
                             //       sprung toward the look-ahead in front of the target
                             //       (UpdateCameraTargetTracking)
     Vec4 lookAheadVelocity; // 0x260: its velocity
@@ -164,10 +164,10 @@ struct Camera : BaseObject {
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
     Mat3 groundFrame;       // 0x370: the backward axis flattened to the ground, the side axis and
-                           //       the up axis (BuildCameraGroundFrame, which also fills negatedGroundFrame)
-    Mat3 negatedGroundFrame; // 0x3A0: the camera's frame turned half a turn about its up axis (forward
-                             //       and left negated): DrawPhasedEffect turns each piece of its strip
-                             //       by it, so the piece faces the camera
+                            //       the up axis (BuildCameraGroundFrame, which also fills billboardFrame)
+    Mat3 billboardFrame;    // 0x3A0: the camera's frame turned half a turn about its up axis (forward
+                            //       and left negated): DrawPhasedEffect turns each piece of its strip
+                            //       by it, so the piece faces the camera
     s32 stackCount;         // 0x3D0: how many entries are in use
     CameraControllerEntry stack[8]; // 0x3D4: the first is in action
     CameraController baseController; // 0x454: g_cameraControllerMethods

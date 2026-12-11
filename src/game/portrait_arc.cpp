@@ -724,9 +724,9 @@ void QueueArcDraw(PortraitArc* self)
     }
     // Draw the speaker at its own zoom
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        zoom = g_camera->zoom;
-        zoomGoal = g_camera->zoomGoal;
-        SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
+        zoom = g_camera->fieldOfView;
+        zoomGoal = g_camera->fieldOfViewGoal;
+        SnapCameraFieldOfView(g_camera, ((ArcSpeaker*)self->current)->zoom);
     }
     // The speaker's place in the arc's box, unprojected at its depth
     {
@@ -807,8 +807,8 @@ void QueueArcDraw(PortraitArc* self)
     }
 done:
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        SnapCameraZoom(g_camera, zoom);
-        g_camera->zoomGoal = zoomGoal;
+        SnapCameraFieldOfView(g_camera, zoom);
+        g_camera->fieldOfViewGoal = zoomGoal;
     }
 }
 
@@ -827,13 +827,13 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
         return;
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
-            f32 zoom = g_camera->zoom;
-            f32 zoomGoal = g_camera->zoomGoal;
-            SnapCameraZoom(g_camera, ((ArcSpeaker*)self->current)->zoom);
+        if (AreFloatsNearlyEqual(g_camera->fieldOfView, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
+            f32 zoom = g_camera->fieldOfView;
+            f32 zoomGoal = g_camera->fieldOfViewGoal;
+            SnapCameraFieldOfView(g_camera, ((ArcSpeaker*)self->current)->zoom);
             WriteCameraMatricesPacket(g_camera);
-            SnapCameraZoom(g_camera, zoom);
-            g_camera->zoomGoal = zoomGoal;
+            SnapCameraFieldOfView(g_camera, zoom);
+            g_camera->fieldOfViewGoal = zoomGoal;
         }
     }
     PushBackMemoryMark();

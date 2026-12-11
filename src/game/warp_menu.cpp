@@ -554,14 +554,14 @@ void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
 {
     ScaledTransform transform;
     Camera* camera = g_camera;
-    f32 savedZoom = camera->zoom;
-    f32 savedZoomGoal = camera->zoomGoal;
-    SnapCameraZoom(camera, WARP_PAGE_ZOOM);
+    f32 savedZoom = camera->fieldOfView;
+    f32 savedZoomGoal = camera->fieldOfViewGoal;
+    SnapCameraFieldOfView(camera, WARP_PAGE_ZOOM);
     BuildPlacedObjectTransform(obj, (Quad16*)xf, &transform);
     BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
     ApplyPlacedObjectTransform(obj, cam, &transform);
-    SnapCameraZoom(g_camera, savedZoom);
-    g_camera->zoomGoal = savedZoomGoal;
+    SnapCameraFieldOfView(g_camera, savedZoom);
+    g_camera->fieldOfViewGoal = savedZoomGoal;
 }
 
 // Slot 13 of the warp page: base handling, then when an animation finishes (notification 5, msg
@@ -1087,9 +1087,9 @@ void DrawWarpMenu(WarpPageList* self)
     }
     // Draw with the camera zoom at 1, as the page itself is (ApplyWarpPageTransform).
     Camera* camera = g_camera;
-    f32 savedZoom = camera->zoom;
-    f32 savedZoomGoal = camera->zoomGoal;
-    SnapCameraZoom(camera, 1.0f);
+    f32 savedZoom = camera->fieldOfView;
+    f32 savedZoomGoal = camera->fieldOfViewGoal;
+    SnapCameraFieldOfView(camera, 1.0f);
     // The marker: a dark spinning shadow ring under the pulsing triangle set, at the smoothed point.
     if (g_coloredTriangleSet != 0) {
         Vec4 v;
@@ -1186,8 +1186,8 @@ void DrawWarpMenu(WarpPageList* self)
             }
         }
     }
-    SnapCameraZoom(g_camera, savedZoom);
-    g_camera->zoomGoal = savedZoomGoal;
+    SnapCameraFieldOfView(g_camera, savedZoom);
+    g_camera->fieldOfViewGoal = savedZoomGoal;
 }
 
 // The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes

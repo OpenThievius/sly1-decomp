@@ -13044,7 +13044,7 @@
      "address": "1664",
      "metadata": {
       "virtual_address": "1324992",
-      "demangled_name": "SnapCurrentCameraZoom"
+      "demangled_name": "SnapCurrentCameraFieldOfView"
      }
     },
     {
@@ -13144,7 +13144,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1325376",
-      "demangled_name": "SnapCameraZoom"
+      "demangled_name": "SnapCameraFieldOfView"
      }
     },
     {

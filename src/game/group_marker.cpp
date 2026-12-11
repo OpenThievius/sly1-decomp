@@ -346,12 +346,12 @@ void PrepareUnzoomedGroup(void)
 
     // Send the camera matrices at the fixed zoom, then put the zoom and its goal back.
     {
-        f32 savedZoom = g_camera->zoom;
-        f32 savedZoomGoal = g_camera->zoomGoal;
-        SnapCameraZoom(g_camera, UNZOOMED_GROUP_ZOOM);
+        f32 savedZoom = g_camera->fieldOfView;
+        f32 savedZoomGoal = g_camera->fieldOfViewGoal;
+        SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_ZOOM);
         WriteCameraMatricesPacket(g_camera);
-        SnapCameraZoom(g_camera, savedZoom);
-        g_camera->zoomGoal = savedZoomGoal;
+        SnapCameraFieldOfView(g_camera, savedZoom);
+        g_camera->fieldOfViewGoal = savedZoomGoal;
     }
 }
 

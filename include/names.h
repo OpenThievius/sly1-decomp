@@ -3373,7 +3373,7 @@
 #define ComputeCameraFogTerms                             func_001434C8
 #define UpdateCameraProjection                            func_00143560
 #define InitCamera                                        func_00143648
-#define SnapCurrentCameraZoom                             func_001437C0
+#define SnapCurrentCameraFieldOfView                      func_001437C0
 #define SetCurrentCameraNearDistance                      func_001437E8
 #define SetCurrentCameraFarDistance                       func_00143810
 #define SetCurrentCameraFogNear                           func_00143838
@@ -3383,7 +3383,7 @@
 #define SetCurrentCameraDistanceScale                     func_001438D8
 #define SetCameraPosition                                 func_00143900
 #define SetCameraOrientation                              func_00143920
-#define SnapCameraZoom                                    func_00143940
+#define SnapCameraFieldOfView                             func_00143940
 #define SetCameraNearDistance                             func_00143968
 #define SetCameraFarDistance                              func_00143988
 #define SetCameraFogNear                                  func_001439A8

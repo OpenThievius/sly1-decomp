@@ -65,7 +65,7 @@ enum TargetCameraMode {
 // g_targetCameraControllerMethods's, 0x60 bytes: the aimed camera of the Binocucom, the turrets and the step
 // sequences' look-at and close-up shots (keyed 6 on the stack), with a stack of four mode numbers
 // (PushStackValue pushes, PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController
-// (slot 0) sets it up from the camera's rotation and zoomGoal, DeactivateTargetCameraController (slot 1)
+// (slot 0) sets it up from the camera's rotation and fieldOfViewGoal, DeactivateTargetCameraController (slot 1)
 // hands the camera its place back. The eye sits behind the target point (g_cameraEyeOffset, 150
 // units; g_binocucomEyeOffset, 25, while Sly looks through the Binocucom) along the view the
 // controller's yaw and pitch give.
@@ -77,10 +77,10 @@ struct TargetCameraController : CameraController {
                             // TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
                             // DrawBinocucomReticle scales text by it (the camera's +0x478)
     f32 zoomSpeed;          // 0x1C: zoomFraction's speed (UpdateTargetCameraController)
-    f32 zoomDivisor;        // 0x20: the greatest magnification: the narrowest field of view is the
+    f32 maxMagnification;   // 0x20: the greatest magnification: the narrowest field of view is the
                             // widest over it (10.0 at set-up, 100.0 while a turret is manned)
-    f32 fieldOfViewMin;     // 0x24: the camera's zoomGoal divided by zoomDivisor, fully zoomed in
-    f32 fieldOfViewMax;     // 0x28: the camera's zoomGoal at activation, not zoomed;
+    f32 fieldOfViewMin;     // 0x24: the camera's fieldOfViewGoal divided by maxMagnification, fully zoomed in
+    f32 fieldOfViewMax;     // 0x28: the camera's fieldOfViewGoal at activation, not zoomed;
                             // DeactivateTargetCameraController gives it back
     f32 savedNearDistance;  // 0x2C: the camera's nearDistance; DeactivateTargetCameraController gives it back
     s32 items[4];           // 0x30: the stack of numbers: TargetCameraMode values

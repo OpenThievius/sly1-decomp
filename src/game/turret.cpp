@@ -212,7 +212,7 @@ void HandleTurretActivation(Turret* self, u8* on)
 {
     HandleSwitchedColliderActivation(self, on);
     if (on != 0) {
-        g_camera->targetController.zoomDivisor = 100.0f;
+        g_camera->targetController.maxMagnification = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
         g_camera->targetController.anchorObject = (BaseObject*)self->cameraAnchor;
@@ -223,7 +223,7 @@ void HandleTurretActivation(Turret* self, u8* on)
         PushStackValue(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
-        g_camera->targetController.zoomDivisor = 10.0f;
+        g_camera->targetController.maxMagnification = 10.0f;
         PopStackElement(&g_elementStack);
         RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
         PopStackValue(&g_camera->targetController);

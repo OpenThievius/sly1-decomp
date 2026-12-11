@@ -207,9 +207,9 @@ struct PlayerNoticePlayer {
     f32 speed;              // 0x18
 };
 
-// The pose (ColliderPose) as FillPlayerPushRecord fills it: the heading, and the weight (0x34)
+// The pose (ColliderPose) as FillPlayerPushRecord fills it: the heading, and the look-ahead distance (0x34)
 // cleared as an integer.
-struct PushRecord { u8 pad00[0x30]; f32 heading; s32 weight; };
+struct PushRecord { u8 pad00[0x30]; f32 heading; s32 lookAheadDistance; };
 
 // The objects the player is told about (GetPlayerInteractFlags, ReceivePlayerNode and the two
 // activation queues): each reads only the word at 0x2D0. GetPlayerInteractFlags and
@@ -2118,7 +2118,7 @@ s32 GetPlayerContactMode(Player* self)
 
 // Fills the pose the camera reads each frame, after the switched collider's. Unless the focus is
 // held, the focus is the point along the path in state 7, or the player's position with a clamped,
-// ramped camera height. The pose offset is eased to zero, and the flags, weight and stamp time are
+// ramped camera height. The pose offset is eased to zero, and the flags, look-ahead distance and stamp time are
 // set by state and sub-state.
 void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 {
@@ -2221,13 +2221,13 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         self->poseStampTime = g_gameClock.time;
     }
     pose->stampTime = self->poseStampTime;
-    // The pose's weight: scaled by a curve of the turn rate while standing, none while dying,
+    // The pose's look-ahead distance: scaled by a curve of the turn rate while standing, none while dying,
     // climbing or rolling.
     switch (self->state) {
     case PLAYER_STATE_STAND: {
         f32 turnRate = __builtin_fabsf(self->angularVelocity.z);
         f32 weight = g_standPoseWeightCurve[0] + turnRate * (g_standPoseWeightCurve[1] + turnRate * g_standPoseWeightCurve[2]);
-        pose->weight = pose->weight * ClampBetween(weight, g_unitRange.lo, g_unitRange.hi);
+        pose->lookAheadDistance = pose->lookAheadDistance * ClampBetween(weight, g_unitRange.lo, g_unitRange.hi);
         break;
     }
     case PLAYER_STATE_HURT:
@@ -2238,12 +2238,12 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         case PLAYER_SUBSTATE_DEATH_DROWN:
         case PLAYER_SUBSTATE_DEATH_PIT:
         case PLAYER_SUBSTATE_DEATH_SINK:
-            pose->weight = 0.0f;
+            pose->lookAheadDistance = 0.0f;
         }
         break;
     case PLAYER_STATE_CLIMB:
     case PLAYER_STATE_ROLL:
-        pose->weight = 0.0f;
+        pose->lookAheadDistance = 0.0f;
         break;
     }
     self->focusPoint = pose->position;
@@ -2275,7 +2275,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     if (self->forcedOnOffObject != self->ownOnOffObject) {
         return;
     }
-    out->weight = 0;
+    out->lookAheadDistance = 0;
     // Where the camera looks while sneaking along a wall: ahead (phase 1) or behind (phase 2)
     // along the curve (or the facing) by the peek weight, or at Sly (phase 0).
     switch (self->onOffPhase) {

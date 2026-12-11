@@ -1109,8 +1109,8 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
 
 LINKER_REMNANT(func_001B9F28);
 
-// Writes a small pose record for the collider (position, velocity, a heading angle taken from its
-// matrix, 100.0 and the game time).
+// Writes a small pose record for the collider (position, velocity, the heading pointing back from
+// its facing, a look-ahead distance of 100.0 and the game time).
 void CaptureColliderPose(Collider* self, ColliderPose* out)
 {
     Mat3 upright;
@@ -1118,7 +1118,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
     out->dir = self->velocity;
     RotateMatrixUpright(&self->worldRot, 0, &upright);
     out->heading = ArctangentOfRatio(-upright.r[0].y, -upright.r[0].x);
-    out->weight = 100.0f;
+    out->lookAheadDistance = 100.0f;
     out->flags = 0;
     out->stampTime = g_gameClock.time;
     out->turnAxis = 0;

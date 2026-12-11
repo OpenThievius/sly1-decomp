@@ -26,7 +26,7 @@ void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, 
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor);
 void UpdateCameraProjection(Camera* self);
 void InitCamera(Camera* self);
-void SnapCurrentCameraZoom(void* object, f32 zoom);
+void SnapCurrentCameraFieldOfView(void* object, f32 fieldOfView);
 void SetCurrentCameraNearDistance(void* object, f32 distance);
 void SetCurrentCameraFarDistance(void* object, f32 distance);
 void SetCurrentCameraFogNear(void* object, f32 distance);
@@ -36,7 +36,7 @@ void SetCurrentCameraFogColor(void* object, void* color);
 void SetCurrentCameraDistanceScale(void* object, f32 scale);
 void SetCameraPosition(void* self, void* value);
 void SetCameraOrientation(void* self, void* orientation);
-void SnapCameraZoom(void* self, f32 zoom);
+void SnapCameraFieldOfView(void* self, f32 fieldOfView);
 void SetCameraNearDistance(void* self, f32 distance);
 void SetCameraFarDistance(Camera* self, f32 value);
 void SetCameraFogNear(Camera* self, f32 value);

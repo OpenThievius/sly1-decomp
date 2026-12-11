@@ -788,7 +788,7 @@ D_002618A0	g_cameraDefaultFogNear	500.0: InitCamera stores it as f1F8, the fog n
 D_002618A4	g_cameraDefaultFogFar	20000.0: InitCamera stores it as f1FC, the fog far value SetCameraFogFar sets
 D_002618A8	g_cameraDefaultFogStrength	0.5: InitCamera stores it as f200, the value SetCameraFogStrength sets (ComputeCameraFogTerms multiplies it by p)
 D_002618B0	g_cameraDefaultFogColor	packed color word 0x80303030 InitCamera stores at +0x204, the fog color (fogColor)
-D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to +0x1D0, the ramp profile the test-yaw approach (ApproachValueClampingVelocity on testYaw) reads
+D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to +0x1D0 (Camera::fieldOfViewRamp), the ramp profile UpdateCamera eases the field of view toward its goal with (ApproachValueClampingVelocity)
 D_002618C8	g_cameraShakeDuration	0.5: the camera shake's length in seconds: UpdateCameraMatrices shakes the view while the time since Camera::shakeStartTime (StartCameraShake) is below it, and divides that time by it for the falloff
 D_002618CC	g_cameraShakeAngularFrequency	50.0 radians a second (about 8 Hz): UpdateCameraMatrices takes the sine of the time since the shake started times it
 D_002618D0	g_cameraShakeFalloffCurve	quadratic curve (1, -2, 1), (1-t)^2 of the shake's time fraction, limited to g_unitRange: the shake's amplitude falls off to 0 over g_cameraShakeDuration (UpdateCameraMatrices)

@@ -30,7 +30,7 @@ enum ScriptArgKind {
     ARG_QUADRATIC = 9,      // three curve coefficients in 16 bytes (tag 0x18), copied from the payload: SetAimYawCurve, SetPositionSpring, BlendQuad fields
     ARG_PAIR = 10,          // two floats, copied from the payload
     ARG_TRIPLE = 11,        // three floats, copied from the payload
-    ARG_RAMP_PROFILE = 12,  // a RampProfile's four floats, loaded only (SetPositionRamp, SetRotationRamp, Camera::zoomProfile); scripts' reads and writes fall to the default case
+    ARG_RAMP_PROFILE = 12,  // a RampProfile's four floats, loaded only (SetPositionRamp, SetRotationRamp, Camera::fieldOfViewRamp); scripts' reads and writes fall to the default case
     ARG_NONE = 13,          // no script value; a raw word when loaded
     ARG_SOUND_ID = 14,      // a sound id
     ARG_LEVEL = 15,         // a level index (the save-progress queries) [inference]

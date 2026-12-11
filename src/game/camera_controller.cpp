@@ -195,13 +195,13 @@ s32 PeekStackValue(TargetCameraController* self)
     return self->items[count - 1];
 }
 
-// Set-up of the target camera controller: the owner, the zoom divisor 10, the distance factor 0.5,
+// Set-up of the target camera controller: the owner, the greatest magnification 10, the distance factor 0.5,
 // no size override and no kept object, and TARGET_CAMERA_MODE_FREE_LOOK on its stack.
 void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 {
     SetCameraControllerOwner(self, owner);
     self->count = 0;
-    self->zoomDivisor = 10.0f;
+    self->maxMagnification = 10.0f;
     PushStackValue(self, TARGET_CAMERA_MODE_FREE_LOOK);
     self->distanceFactor = 0.5f;
     self->sizeOverride = -1.0f;
@@ -210,7 +210,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 
 // Activation (slot 0): takes the camera's current heading as the yaw (the pitch starts at
 // g_cameraStartPitch), stops the turn and zoom, sets the zoom range (the current zoom down to it
-// over zoomDivisor), anchors the look at the target point and sets the close near distance (the
+// over maxMagnification), anchors the look at the target point and sets the close near distance (the
 // old one is kept).
 void ActivateTargetCameraController(TargetCameraController* self)
 {
@@ -221,9 +221,9 @@ void ActivateTargetCameraController(TargetCameraController* self)
     self->pitchSpeed = 0.0f;
     self->zoomFraction = 0.0f;
     self->zoomSpeed = 0.0f;
-    f32 zoom = cam->zoomGoal;
+    f32 zoom = cam->fieldOfViewGoal;
     self->fieldOfViewMax = zoom;
-    self->fieldOfViewMin = zoom / self->zoomDivisor;
+    self->fieldOfViewMin = zoom / self->maxMagnification;
     Vec4 targetPoint = GetCameraControllerTargetPoint(self);
     SetCameraLookAnchor(cam, &targetPoint);
     self->savedNearDistance = cam->nearDistance;
@@ -345,7 +345,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             inView.z = toMid.x;
             f32 fit;
             if (0.0001f < inView.z) {
-                f32 across = 2.0f * Arctangent((__builtin_fabsf(inView.x) + reach) / (inView.z * gc->aspectScale));
+                f32 across = 2.0f * Arctangent((__builtin_fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
                 f32 up = 2.0f * Arctangent((__builtin_fabsf(inView.y) + reach) / inView.z);
                 fit = self->fieldOfViewMax <? (up >? across);
             } else {
@@ -414,8 +414,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
 
     // Apply the zoom to the camera, then place the view by the mode.
     f32 zoom = RangeLerp(&self->fieldOfViewMin, 1.0f - self->zoomFraction);
-    if (AreFloatsNearlyEqual(cam->zoom, zoom, CAMERA_ZOOM_EPSILON) == 0) {
-        SnapCameraZoom(cam, zoom);
+    if (AreFloatsNearlyEqual(cam->fieldOfView, zoom, CAMERA_ZOOM_EPSILON) == 0) {
+        SnapCameraFieldOfView(cam, zoom);
     }
 
     switch (mode) {
@@ -431,7 +431,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             stickX = 0.0f;
         }
         // Zoomed in, the turn is slower (in mode 1) and its speed capped lower.
-        f32 viewZoom = g_camera->zoom;
+        f32 viewZoom = g_camera->fieldOfView;
         f32 speedCap = viewZoom * 1.3f;
         f32 scale = (1.0f - viewZoom) * 0.5f + viewZoom;
         if (mode == TARGET_CAMERA_MODE_FREE_LOOK) {
@@ -575,8 +575,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 length;
         ConvertOffsetToSpherical(&target, &pos, &heading, &tilt, &length);
         // Face back at the framed object, turned so it sits at the speaker's close-up place on screen.
-        f32 viewZoom = cam->zoom;
-        f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectScale * 0.5f;
+        f32 viewZoom = cam->fieldOfView;
+        f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectRatio * 0.5f;
         f32 pitchAngle = -tilt - sy * viewZoom * 0.5f;
         Vec4 off;
         ComputeDirectionFromAngles((Vec3*)&off, heading, tilt, length);
@@ -614,8 +614,8 @@ void DeactivateTargetCameraController(TargetCameraController* self)
     StopSoundRecord(self->zoomSound, 0);
     StopSoundRecord(self->secondSound, CAMERA_SOUND_SECOND_FADE);
     PlaceCameraLookingAt(cam, &eye, &target);
-    if (AreFloatsNearlyEqual(cam->zoom, self->fieldOfViewMax, CAMERA_ZOOM_EPSILON) == 0) {
-        SnapCameraZoom(cam, self->fieldOfViewMax);
+    if (AreFloatsNearlyEqual(cam->fieldOfView, self->fieldOfViewMax, CAMERA_ZOOM_EPSILON) == 0) {
+        SnapCameraFieldOfView(cam, self->fieldOfViewMax);
     }
     self->anchorObject = 0;
     if (cam->nearDistance == TARGET_CAMERA_NEAR_DISTANCE) {

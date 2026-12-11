@@ -1775,13 +1775,13 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
             heading = WrapAngle(heading - g_camera->targetController.yaw);
             f32 elevation = WrapAngle(worldElevation - g_camera->targetController.pitch);
-            if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < heading) {
+            if (g_camera->fieldOfView * (g_camera->aspectRatio * 0.45f) < heading) {
                 self->arrowWanted[ARROW_LEFT] = 1;
-            } else if (heading < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
+            } else if (heading < g_camera->fieldOfView * (g_camera->aspectRatio * -0.45f)) {
                 self->arrowWanted[ARROW_RIGHT] = 1;
-            } else if (g_camera->zoom * 0.45f < elevation) {
+            } else if (g_camera->fieldOfView * 0.45f < elevation) {
                 self->arrowWanted[ARROW_UP] = 1;
-            } else if (elevation < g_camera->zoom * -0.45f) {
+            } else if (elevation < g_camera->fieldOfView * -0.45f) {
                 self->arrowWanted[ARROW_DOWN] = 1;
             }
         }
