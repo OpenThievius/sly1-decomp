@@ -27,7 +27,7 @@
 #include "functions/object_host_functions.h"
 #include "functions/object_properties.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/value_pools.h"

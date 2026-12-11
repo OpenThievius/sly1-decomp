@@ -47,7 +47,6 @@
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
@@ -555,7 +554,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             return;
         }
         Vec4 pos = obj->worldPos;
-        // The arc's target is a caption speaker (pooled_object.cpp's CaptionSpeaker)
+        // The arc's target is a caption speaker (portrait_arc.cpp's ArcSpeaker)
         f32 sy = s->target->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;

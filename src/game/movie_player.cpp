@@ -42,7 +42,7 @@
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/ring_buffer.h"
 #include "functions/sound_system.h"
 #include "functions/text_format.h"

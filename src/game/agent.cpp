@@ -51,7 +51,7 @@
 #include "functions/oscillator.h"
 #include "functions/path_follower.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"

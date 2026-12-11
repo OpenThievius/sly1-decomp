@@ -40,7 +40,12 @@ src/game/selection_menus.cpp	0016AA18	0016C470	0024A7A0	00262718	-	-
 src/game/warp_menu.cpp	001E88D0	001F2758	0024E600	00275B60	006256E0	-
 src/game/oscillator.cpp	001F2758	001F59C4	0024E840	-	-	-
 src/game/screen_element.cpp	001AA268	001AECB0	0024CBD0	002743A0	-	-
-src/game/pooled_object.cpp	0014EE40	001533A8	00249FE0	00261CC8	-	-
+src/game/pooled_object.cpp	0014EE40	001504E0	00249FE0	00261CC8	-	-
+src/game/step_sequence.cpp	001504E0	00151A58	0024A020	00261D08	-	-
+src/game/assist_controller.cpp	00151A58	00152438	-	00261D40	-	-
+src/game/object_list.cpp	00152438	00152810	-	-	-	-
+src/game/packet_writer.cpp	00152810	00152E28	0024A0E0	00261F14	-	-
+src/game/texture_render_object.cpp	00152E28	001533A8	-	-	-	-
 src/game/active_set_solver.cpp	001533A8	001549C8	0024A100	00261F30	-	-
 src/game/effect_spawner.cpp	001549C8	0015AAE0	0024A120	00261F70	0027C010	-
 src/game/object_cycler.cpp	0015AAE0	0015C178	0024A190	00262180	-	-

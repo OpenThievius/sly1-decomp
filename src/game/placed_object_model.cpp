@@ -39,7 +39,7 @@
 #include "functions/link_constraint.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/range_record.h"
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"

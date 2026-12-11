@@ -27,7 +27,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/pose_source.h"
 #include "functions/range_record.h"
 #include "functions/texture_upload.h"

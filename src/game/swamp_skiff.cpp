@@ -64,7 +64,8 @@
 #include "attached_set.h"
 #include "functions/buffered_stream.h"
 #include "functions/player.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
+#include "functions/object_list.h"
 #include "functions/world.h"
 #include "math_constants.h"
 

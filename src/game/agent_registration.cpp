@@ -33,7 +33,7 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "functions/agent.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/warp_menu.h"
 
 // What SetSinCosPair fills: a direction from the two results of ComputeSinCos.

@@ -529,7 +529,7 @@ D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
 D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
-D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); pooled_object.cpp defines it
+D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); packet_writer.cpp defines it
 D_0024A218	g_cyclerNoLandingDistance	{F32_MAX, 0}: FindObjectCyclerGroundPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
 D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelInfos
@@ -1852,7 +1852,7 @@ D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target 
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initializers copy it into their q40 and q3D0 fields
-D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.
+D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (assist_controller.cpp) and func_001EB460 clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in warp_menu.cpp; nothing reads it
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
 D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)

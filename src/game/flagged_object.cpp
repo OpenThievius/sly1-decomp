@@ -25,7 +25,7 @@
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"

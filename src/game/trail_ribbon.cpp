@@ -14,7 +14,7 @@
 #include "functions/group_marker.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/trail_ribbon.h"
 #include "functions/game_progress.h"
 

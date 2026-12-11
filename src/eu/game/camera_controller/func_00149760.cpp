@@ -277,7 +277,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             return;
         }
         Vec4 pos = obj->worldPos;
-        // The arc's target is a caption speaker (pooled_object.cpp's CaptionSpeaker)
+        // The arc's target is a caption speaker (portrait_arc.cpp's ArcSpeaker)
         f32 sy = s->target->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;

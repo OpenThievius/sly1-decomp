@@ -27,7 +27,7 @@
 #include "functions/path_follower.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"

@@ -58,7 +58,7 @@
 #include "functions/object_properties.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/pose_source.h"
 #include "functions/script_machine.h"
 #include "functions/sound_system.h"

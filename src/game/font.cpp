@@ -39,7 +39,7 @@
 #include "vu0.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/game_progress.h"
 #include "font_frame.h"

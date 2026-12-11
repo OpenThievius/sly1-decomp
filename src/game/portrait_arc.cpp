@@ -26,7 +26,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/warp_menu.h"

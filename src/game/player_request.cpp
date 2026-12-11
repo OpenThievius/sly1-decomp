@@ -40,7 +40,7 @@
 #include "functions/target_arc.h"
 #include "functions/player_request.h"
 #include "functions/player_target.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"

@@ -9,7 +9,7 @@
 #include "transform_object.h"
 #include "functions/base_object.h"
 #include "functions/oscillator.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 
 AimSpotList g_aimSpotList = {0};
 

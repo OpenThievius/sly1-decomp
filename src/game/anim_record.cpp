@@ -23,7 +23,7 @@
 #include "functions/heap.h"
 #include "functions/object_pool.h"
 #include "functions/placed_object_model.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"
 #include "functions/world_listed_object.h"

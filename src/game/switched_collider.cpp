@@ -38,7 +38,7 @@
 #include "functions/matrix.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/step_sequence.h"
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"

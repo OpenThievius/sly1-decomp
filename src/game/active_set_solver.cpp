@@ -3,18 +3,19 @@
 // 0x261F30 to 0x261F70; no .bss of its own): DrawPlacedObjectParts, then InitActiveSetSolver to
 // SolveActiveSetSystem, the bounded linear solve the contact code runs for its impulses. Its
 // .rodata provably starts a file: the display-list writer's base vtable g_packetWriterVtable, which
-// pooled_object.cpp's PacketWriter (its one virtual SkipDisplayListWriterSlot) brings, lies just before
+// packet_writer.cpp's PacketWriter (its one virtual SkipDisplayListWriterSlot) brings, lies just before
 // PivotActiveSet's jump table at 0x24A100, and a file's vtables follow all of its functions'
 // literals and jump tables (a test unit built whole puts its vtable after the jump table of a
 // function defined after the class's methods), so that vtable ends the previous file's .rodata.
 // Its .data provably starts a file too: g_unitSquareToClipMatrix, the matrix
 // DrawPlacedObjectParts hands MultiplyMatrices, which reads it with lqc2, is 16-aligned (Mat4A),
-// and pooled_object.cpp's .data starts at 0x261CC8, 8 mod 16, so the matrix cannot lie inside
-// it; the 8 zero bytes before it are the linker's padding. Its start in the code is a choice: any
+// and packet_writer.cpp's .data before it starts at 0x261F14, 4 mod 16 (the range it was cut from
+// at 0x261CC8, 8 mod 16), so the matrix cannot lie inside it; the 8 zero bytes before it are the
+// linker's padding. Its start in the code is a choice: any
 // function start from 0x152E20 (after the vtable's method) to 0x1533A8 links to the same bytes,
 // since the functions between read no .rodata or .data of either file, and DrawPlacedObjectParts,
 // the matrix's one reader, belongs with it. The cut is at DrawPlacedObjectParts, the latest
-// start the data allows (its caller QueuePlacedObjectDraw stays in pooled_object.cpp); the
+// start the data allows (its caller QueuePlacedObjectDraw stays in texture_render_object.cpp); the
 // solver's own functions begin at InitActiveSetSolver. The name is ours, after its role.
 #include "common.h"
 #include "asm_functions.h"
@@ -57,7 +58,8 @@
 #include "functions/collider.h"
 #include "functions/heap.h"
 #include "functions/placed_object_model.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
+#include "functions/packet_writer.h"
 #include "functions/symmetric_solve.h"
 #include "functions/warp_menu.h"
 

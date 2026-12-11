@@ -66,6 +66,8 @@
 #include "functions/player_path.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"
+#include "functions/step_sequence.h"
+#include "functions/assist_controller.h"
 #include "functions/sound_system.h"
 #include "functions/pickup.h"
 #include "functions/state_walker.h"

@@ -23,7 +23,7 @@
 #include "functions/flagged_object.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"

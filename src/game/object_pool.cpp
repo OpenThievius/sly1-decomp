@@ -51,7 +51,7 @@
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/screen_element.h"
 #include "functions/selection_menus.h"
 #include "functions/text_format.h"

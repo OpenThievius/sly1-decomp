@@ -43,7 +43,6 @@
 #include "functions/iop_file_client.h"
 #include "functions/object_gatherer.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
 #include "functions/screen_element.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"

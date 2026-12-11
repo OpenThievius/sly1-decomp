@@ -35,7 +35,7 @@
 #include "functions/game_progress.h"
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/text_format.h"

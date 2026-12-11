@@ -31,7 +31,7 @@
 #include "ee_registers.h"
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "screen_to_gs.h"
 
 struct GsOffset;

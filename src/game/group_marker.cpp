@@ -24,7 +24,7 @@
 #include "asm_func.h"
 #include "functions/effect_spawner.h"
 #include "functions/main_loop.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/render_frame.h"
 #include "functions/warp_menu.h"
 #include "functions/camera.h"

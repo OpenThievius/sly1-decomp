@@ -44,7 +44,8 @@
 #include "functions/system_calls.h"
 #include "thread_params.h"
 #include "functions/text_format.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
+#include "functions/packet_writer.h"
 #include "functions/warp_menu.h"
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.

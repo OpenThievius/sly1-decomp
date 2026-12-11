@@ -42,7 +42,7 @@
 #include "functions/text_format.h"
 #include "functions/texture_upload.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/game_progress.h"
 #include "functions/warp_menu.h"
 #include "gs_display.h"

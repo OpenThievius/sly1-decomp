@@ -4,7 +4,7 @@
 // inlined, as trail_ribbon.cpp has it). Written for this project from what retail's code does.
 //
 // Ranges sit at Agent+0x738, in g_lateralOffsetRange, g_unitRange (the clamp of the g_currentLevel record's
-// word 0x10, pooled_object.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
+// word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
 // g_unitRange as one unaligned doubleword (U64_12A678, U64_12A748): that view stays the file's.
 #ifndef VALUE_RANGE_H
 #define VALUE_RANGE_H
@@ -54,6 +54,6 @@ struct ValueRange {
 typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
 
 extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines it; warp_menu.cpp
-extern ValueRange g_unitRange;               // warp_menu.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, pooled_object.cpp, trail_ribbon.cpp
+extern ValueRange g_unitRange;               // warp_menu.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
 
 #endif

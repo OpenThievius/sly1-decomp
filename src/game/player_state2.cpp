@@ -36,7 +36,7 @@
 #include "functions/player_state2.h"
 #include "functions/player_target.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/target_lists.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"

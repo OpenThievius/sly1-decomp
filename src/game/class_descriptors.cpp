@@ -62,6 +62,8 @@
 #include "functions/player_state2.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"
+#include "functions/step_sequence.h"
+#include "functions/texture_render_object.h"
 #include "functions/pose_source.h"
 #include "functions/range_record.h"
 #include "functions/screen_element.h"

@@ -25,7 +25,7 @@
 #include "functions/anim_record.h"
 #include "functions/display.h"
 #include "functions/heap.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "texture_upload_packet.h"
 #include "dma_chain_block.h"

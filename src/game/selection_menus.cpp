@@ -42,7 +42,7 @@
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
-#include "functions/pooled_object.h"
+#include "functions/step_sequence.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"

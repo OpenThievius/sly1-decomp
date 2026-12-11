@@ -68,7 +68,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):
     a port makes the value's word pointer-sized or hands scripts a handle table;
   - **the hardware's words**: DMA tags and channel addresses (`g_vif0Channel` and the other
-    channels in src/game/pooled_object.cpp, `dma.c`), the uncached `0x20000000` segment, the
+    channels in src/game/packet_writer.cpp, `dma.c`), the uncached `0x20000000` segment, the
     IOP request words and the VU microcode addresses, all of which a port replaces with its own
     graphics, sound and file layers.
 - **128-bit values** are `u128` (`unsigned int` with `mode(TI)`, include/vu0.h): four 32-bit

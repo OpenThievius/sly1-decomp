@@ -51,7 +51,7 @@
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
-#include "functions/pooled_object.h"
+#include "functions/assist_controller.h"
 #include "functions/pose_source.h"
 #include "functions/selection_menus.h"
 #include "functions/sound_system.h"

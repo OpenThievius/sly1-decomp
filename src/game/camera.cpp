@@ -23,7 +23,7 @@
 #include "functions/camera_controller.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
-#include "functions/pooled_object.h"
+#include "functions/packet_writer.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"

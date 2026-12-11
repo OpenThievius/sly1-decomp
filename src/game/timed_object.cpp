@@ -17,7 +17,7 @@
 #include "functions/matrix.h"
 #include "functions/path_follower.h"
 #include "functions/player.h"
-#include "functions/pooled_object.h"
+#include "functions/object_list.h"
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
 #include "functions/timed_object.h"
