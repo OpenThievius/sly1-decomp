@@ -52708,7 +52708,7 @@
      "address": "1008",
      "metadata": {
       "virtual_address": "2136032",
-      "demangled_name": "CopyCardDirectoryReply"
+      "demangled_name": "CopyCardReadReply"
      }
     },
     {

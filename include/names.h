@@ -2142,12 +2142,12 @@
 #define g_padDmaBuffers                                   D_0062ABC0
 #define g_padRequest                                      D_0062ACC0
 #define g_cardClient                                      D_0062AD40
-#define g_cardInfoOutputA                                 D_0062AD68
-#define g_cardInfoOutputB                                 D_0062AD6C
-#define g_cardInfoOutputC                                 D_0062AD70
+#define g_cardInfoTypeOut                                 D_0062AD68
+#define g_cardInfoFreeBlocksOut                           D_0062AD6C
+#define g_cardInfoFormattedOut                            D_0062AD70
 #define g_cardRequestBuffer                               D_0062ADC0
 #define g_cardPathRequestBuffer                           D_0062ADF0
-#define g_cardReplyDirectoryBuffer                        D_0062B240
+#define g_cardTransferBuffer                              D_0062B240
 #define g_cardReplyBuffer                                 D_0062C300
 #define g_blockChainTags                                  D_0062C340
 #define g_programFrameTable                               D_0062C540
@@ -6689,7 +6689,7 @@
 #define OpenCardFile                                      func_002095B0
 #define MakeCardDirectory                                 func_002096E8
 #define CloseCardFile                                     func_00209720
-#define CopyCardDirectoryReply                            func_002097E0
+#define CopyCardReadReply                                 func_002097E0
 #define ReadCardFile                                      func_00209870
 #define WriteCardFile                                     func_00209990
 #define WakeCardWaiter                                    func_00209B10

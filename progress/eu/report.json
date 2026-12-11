@@ -52914,7 +52914,7 @@
      "address": "1008",
      "metadata": {
       "virtual_address": "2141352",
-      "demangled_name": "CopyCardDirectoryReply"
+      "demangled_name": "CopyCardReadReply"
      }
     },
     {

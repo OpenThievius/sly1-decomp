@@ -2133,12 +2133,12 @@ D_0062AAD0	g_padSlots	each port's four slots: the buffer of their two frames, th
 D_0062ABC0	g_padDmaBuffers	[2 ports][4 slots][8 words] 64-byte-aligned DMA buffers OpenPadPort hands out and SendPadDma sends
 D_0062ACC0	g_padRequest	the 64-byte aligned request buffer the pad commands send and receive through
 D_0062AD40	g_cardClient	the remote call client InitMemoryCardClient binds to the memory card server
-D_0062AD68	g_cardInfoOutputA	the output word CopyCardInfoReply stores regs[0] through (memory_card_client.cpp 350, set 389)
-D_0062AD6C	g_cardInfoOutputB	the output word CopyCardInfoReply stores regs[1] through (351, 390)
-D_0062AD70	g_cardInfoOutputC	the output word CopyCardInfoReply stores regs[0x24] through (352, 391)
+D_0062AD68	g_cardInfoTypeOut	where CopyCardInfoReply stores the card information's first word (the reply's word 0): GetCardInfo's first output, which PollMemoryCard and GetMemoryCardFreeBytes point at MemoryCard::cardType and PAL's PollMemoryCard tests against card type 2
+D_0062AD6C	g_cardInfoFreeBlocksOut	where CopyCardInfoReply stores the card information's word 1: GetCardInfo's second output, MemoryCard::freeBlocks, which GetMemoryCardFreeBytes multiplies by 1024 and CreateMemoryCardSaveFiles compares with the blocks a save needs
+D_0062AD70	g_cardInfoFormattedOut	where CopyCardInfoReply stores the card information's word 0x24: GetCardInfo's third output, MemoryCard::formatted, nonzero for which PollMemoryCard asks for the formatted state and zero for the unformatted one
 D_0062ADC0	g_cardRequestBuffer	the 0x30-byte request every memory card call builds its arguments in before CallRemoteService (180, 239, 270-289, 371-393, 463)
 D_0062ADF0	g_cardPathRequestBuffer	the 0x414-byte request holding the path name at +0x14 for the file calls (138, 425, 504)
-D_0062B240	g_cardReplyDirectoryBuffer	the 0x10C0-byte buffer directory and info replies are copied from (238, 373, 392)
+D_0062B240	g_cardTransferBuffer	the 0x10C0-byte buffer the server leaves completion data in: ReadCardFile passes it as the read's reply table (the unaligned head and tail bytes CopyCardReadReply copies) and GetCardInfo as the information table CopyCardInfoReply reads
 D_0062C300	g_cardReplyBuffer	the area every memory card call receives its reply word in (94-110, 145, 340)
 D_0062C340	g_blockChainTags	the 0x200-byte area StartBlockChainToScratchpad builds its DMA tags in and hands to channel 9 (1619-1660)
 D_0062C540	g_programFrameTable	the 0x18-byte FrameTable RegisterProgramFrameInfo registers g_frameInfoList in
