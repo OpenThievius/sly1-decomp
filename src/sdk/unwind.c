@@ -148,8 +148,8 @@ static inline s32 UnlockFrameTables(s32* lock) { return 0; }
 
 s32 CompareStrings(const char* a, const char* b);
 s32 GetStringLength(const char* text);
-void* EnterRuntimeLock(u32 size);
-void LeaveRuntimeLock(void* block);
+void* AllocateRuntimeMemory(u32 size);
+void FreeRuntimeMemory(void* block);
 void AbortProgram(void) __attribute__((noreturn));
 void* FillMemory(void* p, s32 value, s32 size);
 FrameDesc* FindFrameDescription(void* pc);
@@ -287,7 +287,7 @@ FrameDesc** FinishFrameTableSort(FrameList* list, s32 count)
         AbortProgram();
     SortFrames((KeyedArray*)&list->other);
     MergeFrameLists((KeyedArray*)list, (KeyedArray*)&list->other);
-    LeaveRuntimeLock(list->other);
+    FreeRuntimeMemory(list->other);
     return list->items;
 }
 
@@ -360,8 +360,8 @@ void BuildFrameTableIndex(FrameTable* self)
     }
     self->count = count;
     /* Collect them into a list with the code range they cover, then sort the list. */
-    list.items = (FrameDesc**)EnterRuntimeLock(count << 2);
-    list.other = (FrameDesc**)EnterRuntimeLock(count << 2);
+    list.items = (FrameDesc**)AllocateRuntimeMemory(count << 2);
+    list.other = (FrameDesc**)AllocateRuntimeMemory(count << 2);
     list.lo = 0xFFFFFFFF;
     list.count = 0;
     list.otherCount = 0;
@@ -527,7 +527,7 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
             work->state.cfaOffset = offset;
             break;
         case CFA_REMEMBER_STATE: {
-            UnwindWork* copy = (UnwindWork*)EnterRuntimeLock(sizeof(UnwindWork));
+            UnwindWork* copy = (UnwindWork*)AllocateRuntimeMemory(sizeof(UnwindWork));
             *copy = *work;
             work->saved = copy;
             break;
@@ -535,7 +535,7 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
         case CFA_RESTORE_STATE: {
             UnwindWork* copy = work->saved;
             *work = *copy;
-            LeaveRuntimeLock(copy);
+            FreeRuntimeMemory(copy);
             break;
         }
         case CFA_GNU_WINDOW_SAVE: /* registers 16 to 31 at consecutive words */
@@ -581,7 +581,7 @@ FrameTable* DeregisterFrameInfo(void* begin)
             if (table->records == begin) {
                 *slot = table->next;
                 if (table->start != 0)
-                    LeaveRuntimeLock(table->sorted);
+                    FreeRuntimeMemory(table->sorted);
                 return table;
             }
             slot = &table->next;

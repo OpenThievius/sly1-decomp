@@ -74,8 +74,8 @@ extern TerminateHandler g_terminateHandler;
 extern UnexpectedHandler g_unexpectedHandler;
 
 extern "C" ExceptionSlot* GetActiveExceptionSlot();
-extern "C" void* EnterRuntimeLock(u32 size);
-extern "C" void LeaveRuntimeLock(void* p);
+extern "C" void* AllocateRuntimeMemory(u32 size);
+extern "C" void FreeRuntimeMemory(void* p);
 extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
 extern "C" bool IsPointerType(const type_info* type);
 void InvokeTerminateHandler(void) __attribute__((noreturn));
@@ -138,21 +138,21 @@ ThrownException* BeginCatchHandler(void)
     return record;
 }
 
-// Allocates a block under the runtime lock and calls InvokeTerminateHandler when that fails;
+// Allocates a block with AllocateRuntimeMemory and calls InvokeTerminateHandler when that fails;
 // PushThrownException allocates its record with it.
 void* AllocateRuntimeBlockOrTerminate(u32 size)
 {
-    void* block = EnterRuntimeLock(size);
+    void* block = AllocateRuntimeMemory(size);
     if (block == 0)
         InvokeTerminateHandler();
     return block;
 }
 
-// Releases a block through LeaveRuntimeLock; PopThrownException frees its record and buffer with
+// Releases a block through FreeRuntimeMemory; PopThrownException frees its record and buffer with
 // it.
 void FreeRuntimeBlock(void* block)
 {
-    LeaveRuntimeLock(block);
+    FreeRuntimeMemory(block);
 }
 
 // Exception record callback: with MATCH_PREVIOUS returns the type match already found; otherwise

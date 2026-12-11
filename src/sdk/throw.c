@@ -76,7 +76,7 @@ UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
 void* FillMemory(void* p, s32 value, s32 size);
 void* CopyBytes(void* dst, const void* src, s32 n);
 s32 CompareStrings(void* self, s32 other);
-void* EnterRuntimeLock(u32 size);
+void* AllocateRuntimeMemory(u32 size);
 void AbortProgram(void) __attribute__((noreturn));
 
 void AbortOnTerminate(void);
@@ -128,12 +128,12 @@ typedef struct ExceptionBlock {
 
 typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 
-/* Allocates a 0x18-byte node under the runtime lock, calls RunTerminateHook when that fails,
+/* Allocates a 0x18-byte node with AllocateRuntimeMemory, calls RunTerminateHook when that fails,
  * zeroes it and points its field at +4 to its own +0x10; it sits in the exception runtime's
  * unwind table with no direct caller. */
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
-    ExceptionBlock* block = (ExceptionBlock*)EnterRuntimeLock(sizeof(ExceptionBlock));
+    ExceptionBlock* block = (ExceptionBlock*)AllocateRuntimeMemory(sizeof(ExceptionBlock));
     if (block == 0) {
         RunTerminateHook();
     }

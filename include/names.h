@@ -4490,9 +4490,9 @@
 #define AllocateBackMemory                                func_0018D658
 #define AllocateZeroedBackMemory                          func_0018D6A8
 #define PopBackMemoryMark                                 func_0018D6F0
-#define EnterRuntimeLock                                  func_0018D740
+#define AllocateRuntimeMemory                             func_0018D740
 #define AllocateSignalTable                               func_0018D748
-#define LeaveRuntimeLock                                  func_0018D750
+#define FreeRuntimeMemory                                 func_0018D750
 #define AllocateObjectMemory                              func_0018D758
 #define FreeObjectMemory                                  func_0018D778
 #define CopyQuadwords                                     func_0018D780

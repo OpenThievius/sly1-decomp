@@ -25881,7 +25881,7 @@
      "address": "816",
      "metadata": {
       "virtual_address": "1629648",
-      "demangled_name": "EnterRuntimeLock"
+      "demangled_name": "AllocateRuntimeMemory"
      }
     },
     {
@@ -25901,7 +25901,7 @@
      "address": "832",
      "metadata": {
       "virtual_address": "1629664",
-      "demangled_name": "LeaveRuntimeLock"
+      "demangled_name": "FreeRuntimeMemory"
      }
     },
     {

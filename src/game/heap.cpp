@@ -184,9 +184,11 @@ void PopBackMemoryMark(void)
     LeaveRecursiveLock(&g_heapLock);
 }
 
-// The allocation hooks the C runtime calls (throw.c, unwind.c, signal.c): a size in, nothing
-// allocated.
-extern "C" void* EnterRuntimeLock(u32 size)
+// The C++ runtime's allocation hook (throw.c, unwind.c, exception.cpp): a size in, nothing
+// allocated. Every runtime allocation fails, and those that check it terminate the program
+// (AllocateZeroedNodeOrTerminate, AllocateRuntimeBlockOrTerminate; PushThrownException takes the
+// record of a thrown exception from the latter).
+extern "C" void* AllocateRuntimeMemory(u32 size)
 {
     return 0;
 }
@@ -194,8 +196,9 @@ extern "C" void* EnterRuntimeLock(u32 size)
 // The runtime's signal table allocation: none is made.
 extern "C" void* AllocateSignalTable(LibcState* state, s32 size) { return 0; }
 
-// Releases the runtime's lock: nothing to do.
-extern "C" void LeaveRuntimeLock(void* p) {}
+// The C++ runtime's release hook: what AllocateRuntimeMemory gave comes back here, and nothing is
+// done.
+extern "C" void FreeRuntimeMemory(void* p) {}
 
 // The allocator for game objects: zeroed memory from the front of the heap.
 void* AllocateObjectMemory(u32 size)
