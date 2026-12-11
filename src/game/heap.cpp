@@ -2,6 +2,19 @@
 // The game's memory: the heap's bounds, its permanent, front and back cursors (the back one
 // with a stack of marks, under a lock), the copy routines, and the allocation hooks the
 // libraries call.
+//
+// The heap is all of main memory above the program's image and the main thread's stack, up to
+// 32 MB (in US from 0x64C700 to 0x2000000), and it has no free list: three cursors only move.
+//  - Permanent memory sits at the bottom (ReservePermanentMemory: AllocatePacketBuffer's packet
+//    buffers, InitPadRecord's pad buffers) and is never given back.
+//  - Front memory grows up from there: every level's data and objects (the world load,
+//    CreateTypedRecord, operator new through AllocateObjectMemory). It is freed all at once
+//    when the next world loads (ResetWorldSubsystems calls ResetFrontMemory), never block by
+//    block (FreeObjectMemory does nothing).
+//  - Back memory grows down from the top: scratch space a function takes after
+//    PushBackMemoryMark and gives back with PopBackMemoryMark.
+// Nothing checks that the two meet (CheckAllocationSize accepts every size): an allocation past
+// the other cursor is not detected. Every block starts and ends on 16 bytes.
 #include "common.h"
 #include "asm_func.h"
 #include "key_id.h"
@@ -80,7 +93,8 @@ void* ReservePermanentMemory(s32 size)
 
 LINKER_REMNANT(func_0018D4F0);
 
-// Checks nothing: every allocation size is accepted.
+// Checks nothing: every allocation size is accepted, and no allocation looks at the other
+// cursor, so running out of memory goes unnoticed.
 void CheckAllocationSize(s32 size)
 {
 }
