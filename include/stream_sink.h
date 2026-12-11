@@ -6,7 +6,7 @@
 //
 // DrainRingBuffer (src/game/ring_buffer.cpp) calls the sink through its virtual methods, and
 // src/game/movie_player.cpp defines the two classes derived from it (IopRingSink and IpuDmaSink,
-// include/movie_player.h; their vtables and the Put/Idle methods are compiler-generated,
+// include/movie_player.h; their vtables and the Put/ReadsInPlace methods are compiler-generated,
 // layout/us/generated.tsv). One declaration for both files: the compiler's own table is used
 // everywhere, so the call is right with whatever layout the compiler gives it. On retail's
 // compiler the entries are {s16 delta; s16 index; fn}, entry 0 being {offset-to-top, rtti} =
@@ -17,11 +17,12 @@
 #include "common.h"
 
 // Where a transfer's data goes: two virtual methods, which retail's vtables list in this order.
-// Put moves up to `size` bytes and returns how many it took; Idle says whether the sink is idle.
+// Put moves up to `size` bytes and returns how many it took; ReadsInPlace says whether the sink
+// reads the bytes where they lie (a DMA from the ring's memory), so that they stay in use after Put.
 class TransferSink {
 public:
     virtual s32 Put(s32 size, u8* buf) = 0;
-    virtual s32 Idle() = 0;
+    virtual s32 ReadsInPlace() = 0;
 };
 
 #endif

@@ -70,9 +70,9 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
 
 // Moves up to maxBytes bytes (all of the filled bytes where maxBytes is not positive or exceeds
 // them) from the ring buffer into the sink, one contiguous run at a time up to the wrap point.
-// Advances readPos; the moved bytes stay held (until ConsumeSpan) while the sink reports itself
-// idle, else they are free space at once. Gives back the bytes moved. A non-positive maxBytes makes
-// it do a single pass.
+// Advances readPos; the moved bytes stay held (until ConsumeSpan) when the sink reads them in
+// place (ReadsInPlace: a DMA from the ring's memory), else they are free space at once. Gives back
+// the bytes moved. A non-positive maxBytes makes it do a single pass.
 s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
 {
     s32 total = 0;
@@ -89,7 +89,7 @@ s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
         self->readPos += moved;
         self->readPos %= self->size;
         self->filled -= moved;
-        if (sink->Idle() != 0)
+        if (sink->ReadsInPlace() != 0)
             self->held += moved;
         else
             self->space += moved;

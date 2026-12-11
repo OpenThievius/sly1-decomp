@@ -35,7 +35,7 @@ public:
     s32 usedBytes;
     s32 totalWritten;
     s32 Put(s32 size, u8* buf);
-    s32 Idle();
+    s32 ReadsInPlace();
 };
 
 #ifdef VERSION_EU
@@ -54,7 +54,7 @@ struct PalMovieStreamHeader {
 class IpuDmaSink : public TransferSink {
 public:
     s32 Put(s32 size, u8* buf);
-    s32 Idle();
+    s32 ReadsInPlace();
 };
 
 // The stream the movie's data comes through (StartMovieStream, opens it): its

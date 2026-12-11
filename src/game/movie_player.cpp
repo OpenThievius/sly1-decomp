@@ -955,8 +955,8 @@ void UpdateIopRingSink(IopRingSink* self)
 }
 #endif
 
-// Data sink: the IOP ring is never idle.
-s32 IopRingSink::Idle()
+// Data sink: the IOP ring copies the bytes away, so the ring's space is free at once.
+s32 IopRingSink::ReadsInPlace()
 {
     return 0;
 }
@@ -977,8 +977,9 @@ s32 IpuDmaSink::Put(s32 size, u8* data)
     return bytes;
 }
 
-// Data sink: the IPU is always idle.
-s32 IpuDmaSink::Idle()
+// Data sink: the IPU's DMA reads the ring's memory in place, so its bytes stay held until
+// ConsumeSpan.
+s32 IpuDmaSink::ReadsInPlace()
 {
     return 1;
 }

@@ -17,7 +17,7 @@ struct RingBuffer {
     s32 readPos;            // 0x0C: where DrainRingBuffer reads next
     s32 space;              // 0x10: the bytes free to fill (the size at reset)
     s32 filled;             // 0x14: the bytes filled and not drained yet
-    s32 held;               // 0x18: drained to a sink that was not idle, until ConsumeSpan releases them
+    s32 held;               // 0x18: drained to a sink that reads them in place (ReadsInPlace: the IPU's DMA), until ConsumeSpan releases them
     s32 written;            // 0x1C: the bytes filled since the reset
 };
 
