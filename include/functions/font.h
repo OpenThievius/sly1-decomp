@@ -46,4 +46,17 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight);
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
 void UploadAllFontImages(void);
 
+#ifdef VERSION_EU
+struct PalTextLines;
+struct PalTextReader;
+s32 GetTextReaderOffset(PalTextReader* self);
+s32 GetTextReaderLength(PalTextReader* self);
+s32 PeekTextReaderChar(PalTextReader* self, s32 i);
+void StoreTextReaderChar(PalTextReader* self, u16 ch);
+u8* AdvanceTextReader(PalTextReader* self, s32 n);
+s32 ReadTextCharAnyWidth(PalTextReader* self);
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
+#endif
+
 #endif

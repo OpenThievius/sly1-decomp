@@ -17,7 +17,11 @@ struct FontUploadFrame { PacketWriter a; u8 buf[0x100]; };
 // scale it is drawn at and its color.
 struct FrameStyle {
     Font* font;             // 0x00
+#ifdef VERSION_EU
+    u8 glyph;               // 0x04: the same, read unsigned in PAL's build (Font::DrawFrame)
+#else
     s8 glyph;               // 0x04: the character of the font glyph the box is cut from
+#endif
     u8 pad5[3];
     f32 paddingX;           // 0x08
     f32 paddingY;           // 0x0C
