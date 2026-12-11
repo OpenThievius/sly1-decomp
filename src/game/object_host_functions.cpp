@@ -2394,7 +2394,7 @@ ScriptValue AddScriptQueueEntryKind2(EntryQueue* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script function: adds a kind 3 entry (an on/off object to force) to the entry queue.
+// Script function: adds a kind 3 entry (a camera zone to force) to the entry queue.
 ScriptValue AddScriptQueueEntryKind3(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -3701,8 +3701,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 848; p->putter = 848; p->offset = 848; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 852; p->putter = 852; p->offset = 852; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 856; p->putter = 856; p->offset = 856; p++;
-    // On/off objects and followers.
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 864; p->putter = (sptr)SetOnOffObjectBlockValue; p->offset = (sptr)SetOnOffObjectBlockValue; p++;
+    // Camera zones and followers.
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 864; p->putter = (sptr)SetCameraZoneLookScale; p->offset = (sptr)SetCameraZoneLookScale; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 864; p->putter = 864; p->offset = 864; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 896; p->putter = 896; p->offset = 896; p++;
     p->type = ARG_WORD | 0xC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1044; p->putter = 1044; p->offset = 1044; p++;
@@ -3722,7 +3722,7 @@ void FillObjectPropertyTable()
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1104; p->putter = 1104; p->offset = 1104; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1120; p->putter = 1120; p->offset = 1120; p++;
     p->type = ARG_WORD | 0xD; p->flags = PROP_GET_FIELD; p->getter = 916; p++;
-    p->type = ARG_WORD | 0xD; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 920; p->putter = (sptr)SetOnOffObjectForcedState; p->offset = 920; p++;
+    p->type = ARG_WORD | 0xD; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = 920; p->putter = (sptr)SetCameraZoneForcedState; p->offset = 920; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 880; p->putter = 880; p->offset = 880; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 884; p->putter = 884; p->offset = 884; p++;
     p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)FollowObjectById; p->offset = 1400; p++;

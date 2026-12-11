@@ -48,7 +48,7 @@ extern const Fn_Table g_cameraControllerMethods[];
 extern const Fn_Table g_targetCameraControllerMethods[];
 extern const Fn_Table g_frameCameraControllerMethods[];
 extern const Fn_Table g_valueCameraControllerMethods[];
-extern const Fn_Table g_onOffCameraControllerMethods[];
+extern const Fn_Table g_followCameraControllerMethods[];
 extern f32 g_frameStep;
 
 extern "C" f32 Sine(f32 x);
@@ -254,7 +254,7 @@ void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* plac
 
 // Fills out with where target is this frame: the camera's own placement for its current target,
 // otherwise what the target's capture slot gives for the time step dt plus its look-ahead
-// (ActivateOnOffCameraController passes 0).
+// (ActivateFollowCameraController passes 0).
 void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, f32 dt)
 {
     Vec4 lookAhead;
@@ -306,7 +306,7 @@ void UpdateCameraProjection(Camera* self)
 
 // Initializes the camera object: the scale and ramp defaults, the near-clip and fog defaults (a
 // field of view ratio of about 1.3, near 100, far 20000), the identity orientation, the projection,
-// and the five controllers it owns (the base one, the target, frame, value and on/off controllers)
+// and the five controllers it owns (the base one, the target, frame, value and follow controllers)
 // with their method tables and owner; ends with ResetCamera.
 void InitCamera(Camera* self)
 {
@@ -335,8 +335,8 @@ void InitCamera(Camera* self)
     InitFrameCameraController(&self->frameController, self);
     self->valueController.vt = (const CameraControllerVt*)g_valueCameraControllerMethods;
     SetCameraControllerOwner(&self->valueController, self);
-    self->onOffController.vt = (const CameraControllerVt*)g_onOffCameraControllerMethods;
-    SetCameraControllerOwner(&self->onOffController, self);
+    self->followController.vt = (const CameraControllerVt*)g_followCameraControllerMethods;
+    SetCameraControllerOwner(&self->followController, self);
     ResetCamera(self, 1);
 }
 

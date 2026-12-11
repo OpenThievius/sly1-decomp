@@ -133,13 +133,13 @@ void ClearObjectLists()
     ClearList(&g_partList);
 }
 
-// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both
+// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesCameraZone set, both
 // ends open and no height limit.
 void InitTargetCurve(TargetCurve* self)
 {
     InitObject(self);
     self->targetId = -1;
-    self->sneakUsesOnOffObject = 1;
+    self->sneakUsesCameraZone = 1;
     self->openEnds = TARGET_CURVE_BOTH_ENDS_OPEN;
     self->maxHeightAbove = TARGET_NO_LIMIT;
 }
@@ -158,12 +158,12 @@ void UnregisterTargetCurve(TargetCurve* self)
     RemoveFromList(&g_targetCurveList, self);
 }
 
-// After loading: finds the on-off object the curve targets by id (under its parent), keeps it and
+// After loading: finds the camera zone the curve targets by id (under its parent), keeps it and
 // clears its forced state.
 void PostLoadTargetCurve(TargetCurve* self)
 {
     if (self->targetId != -1) {
-        OnOffObject* target = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        CameraZone* target = (CameraZone*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = 0;
     }
@@ -247,13 +247,13 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* 
     *lengthOut = probe.length;
 }
 
-// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no
+// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesCameraZone set and no
 // height limit.
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
     self->targetId = -1;
-    self->sneakUsesOnOffObject = 1;
+    self->sneakUsesCameraZone = 1;
     self->maxHeightAbove = TARGET_NO_LIMIT;
 }
 
@@ -271,12 +271,12 @@ void UnregisterTargetPoint(TargetPoint* self)
     RemoveFromList(&g_targetPointList, self);
 }
 
-// After loading: finds the on-off object the point targets by id (under its parent), keeps it and
+// After loading: finds the camera zone the point targets by id (under its parent), keeps it and
 // clears its forced state.
 void PostLoadTargetPoint(TargetPoint* self)
 {
     if (self->targetId != -1) {
-        OnOffObject* target = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        CameraZone* target = (CameraZone*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = 0;
     }

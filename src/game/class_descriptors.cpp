@@ -145,7 +145,7 @@ extern const Fn_Table g_cameraControllerMethods[6] = { 0, 0, 0, 0, (Fn_Table)Upd
 extern const Fn_Table g_targetCameraControllerMethods[6] = { (Fn_Table)ActivateTargetCameraController, (Fn_Table)DeactivateTargetCameraController, 0, 0, (Fn_Table)UpdateTargetCameraController, 0 };
 extern const Fn_Table g_frameCameraControllerMethods[6] = { (Fn_Table)ActivateFrameCameraController, 0, 0, 0, (Fn_Table)UpdateFrameCameraController, 0 };
 extern const Fn_Table g_valueCameraControllerMethods[6] = { (Fn_Table)ActivateValueCameraController, (Fn_Table)DeactivateValueCameraController, 0, 0, (Fn_Table)UpdateValueCameraController, 0 };
-extern const Fn_Table g_onOffCameraControllerMethods[6] = { (Fn_Table)ActivateOnOffCameraController, (Fn_Table)DeactivateOnOffCameraController, (Fn_Table)NoteOnOffCameraControllerPushed, (Fn_Table)NoteOnOffCameraControllerRemoved, (Fn_Table)UpdateOnOffCameraController, 0 };
+extern const Fn_Table g_followCameraControllerMethods[6] = { (Fn_Table)ActivateFollowCameraController, (Fn_Table)DeactivateFollowCameraController, (Fn_Table)NoteFollowCameraControllerPushed, (Fn_Table)NoteFollowCameraControllerRemoved, (Fn_Table)UpdateFollowCameraController, 0 };
 // The root every chain of parents ends at (matching/tools/classes.py's `root`).
 extern const ClassHead g_classRoot = { 0, 0 };
 extern const ClassDescriptor<28> g_objectClass = { &g_classRoot, CLASS_OBJECT, 0, 0x34, {
@@ -399,17 +399,17 @@ extern const ClassDescriptor<72> g_attachedSetClass = { &g_colliderClass, CLASS_
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAttachedSetHit,
 } };
-extern const ClassDescriptor<48> g_onOffObjectClass = { &g_placedObjectClass, CLASS_ON_OFF_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x470, {
-    (Fn_Table)InitOnOffObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterOnOffObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadOnOffObject, 0,
+extern const ClassDescriptor<48> g_cameraZoneClass = { &g_placedObjectClass, CLASS_CAMERA_ZONE, CLASS_FLAG_PLACED_OBJECT, 0x470, {
+    (Fn_Table)InitCameraZone, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterCameraZone,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadCameraZone, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartOnOffObject, (Fn_Table)UpdateOnOffObject, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
-    (Fn_Table)SetOnOffObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
+    (Fn_Table)StartCameraZone, (Fn_Table)UpdateCameraZone, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)SetCameraZoneFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePlacedObject,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawOnOffObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCameraZone, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };

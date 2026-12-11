@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x63 (descriptor g_onOffObjectClass, 0x470 bytes), a placed object (under 0x02) that is either
-// on or off (a state at 0x394, set by SetOnOffObjectState) and draws a shape from a stream-loaded
-// record. Written for this project from what retail's code does (matching/config/us/classes.tsv).
+// Class 0x63 (descriptor g_cameraZoneClass, 0x470 bytes), a camera zone: a placed object with a
+// volume (the face tree its stream's mesh tables give) that is on while the active switched
+// collider stands inside it (UpdateCameraZoneState; a state at 0x394, set by SetCameraZoneState).
+// Switched on, it pushes the camera's follow controller (Camera::followController) at key
+// CAMERA_KEY_ZONE plus controllerKindBase, with itself as the argument, so the follow camera takes
+// its settings and rail; switched off, it removes it. SetPlayerState also forces zones on: while
+// sneaking along a target curve or round a target point, the zone the target names or, when it
+// names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
+// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone). The type and its file were
+// named OnOffObject / on-off object before their camera role was read. Written for this project
+// from what retail's code does (matching/config/us/classes.tsv).
 //
 // Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
 // placement matrix and position the loader reads at 0xD0 and 0x100.
@@ -12,27 +20,29 @@
 #include "path_curve.h"
 struct SwitchedCollider; // switched_collider.h
 
-// The 0x90 bytes at 0x2F0, copied from the table at g_onOffObjectBlockDefaults at construction:
-// the camera parameters the on/off camera controller (on_off_object.cpp) reads.
-struct __attribute__((aligned(16))) OnOffCameraBlock {
+// The 0x90 bytes at 0x2F0, copied from the table at g_cameraZoneSettingsDefaults at construction:
+// the camera settings the follow camera controller (on_off_object.cpp) reads. With no zone (the
+// follow controller CAMERA_KEY_FOLLOW pushes) GetCameraZoneSettings gives those defaults: the
+// camera 450 back and 125 up from the look point.
+struct __attribute__((aligned(16))) FollowCameraSettings {
     f32 distance;           // 0x00: how far along the rail each side's camera is from the rail
                             // angle (side 1 ahead, side 2 behind); its magnitude is the camera's
                             // distance when it turns freely without a rail
     u8 d4[0xC];
     f32 orbitPoly[12];      // 0x10: the orbit's polynomial rows, one of four floats per coordinate
-                            // (PlaceOnOffCameraOrbit); orbitPoly[8], the z row's constant term, is
+                            // (PlaceFollowCameraOnRail); orbitPoly[8], the z row's constant term, is
                             // also the free camera's height without a rail
     f32 orbitRange[6];      // 0x40: the orbit's range, a low and a high bound per coordinate
     f32 screenOffsetX;      // 0x58: the screen point the camera aims the look point at, handed to
     f32 screenOffsetY;      // 0x5C  SetCameraAimOffsetFromScreenPoint when the controller starts
-    f32 trackedBlend;       // 0x60: 0 to 1, from the target's pose position to its tracked position,
-                            // for the look point (BlendOnOffCameraPoint)
+    f32 lookAheadBlend;     // 0x60: 0 to 1, from the target's pose position to its look-ahead position,
+                            // for the look point (BlendFollowCameraLookPoint)
     f32 turnRate;           // 0x64: the free turn's scale while the placement allows it
     f32 followSpeed;        // 0x68: scales how fast the camera drifts toward a side
     u8 d6C[0x4];
     f32 lookScaleX;         // 0x70: the look point's offset along the rail frame's x, y and z, as a
-    f32 lookScaleY;         // 0x74  scale of the target's frame coordinates (BlendOnOffCameraPoint's
-    f32 lookScaleZ;         // 0x78  linear terms); SetOnOffObjectBlockValue sets x and y to a value
+    f32 lookScaleY;         // 0x74  scale of the target's frame coordinates (BlendFollowCameraLookPoint's
+    f32 lookScaleZ;         // 0x78  linear terms); SetCameraZoneLookScale sets x and y to a value
                             // and z to 1
     u8 d7C[0x4];
     f32 springStiffness;    // 0x80: the distance and height springs' stiffness and damping, times
@@ -40,18 +50,18 @@ struct __attribute__((aligned(16))) OnOffCameraBlock {
     u8 d88[0x8];
 };
 
-typedef char check_OnOffCameraBlock[sizeof(OnOffCameraBlock) == 0x90 ? 1 : -1];
+typedef char check_FollowCameraSettings[sizeof(FollowCameraSettings) == 0x90 ? 1 : -1];
 
 // A quadratic's coefficients (constant, linear, square) and an unused fourth float.
-struct __attribute__((aligned(16))) OnOffQuad {
+struct __attribute__((aligned(16))) CameraZoneQuadratic {
     f32 coef[4];
 };
 
-struct __attribute__((packed)) OnOffPackedPair {
+struct __attribute__((packed)) CameraZonePackedRange {
     u64 v;
 };
 
-struct OnOffObject : PlacedObject {
+struct CameraZone : PlacedObject {
     SwitchedCollider* switchedCollider; // 0x2D0: the switched collider the object last saw active
     s32 meshPointCount;     // 0x2D4: the mesh tables ReadMeshTables reads at load: the points' count,
     void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp),
@@ -59,11 +69,11 @@ struct OnOffObject : PlacedObject {
     void* faceTree;         // 0x2E0: the face tree the active collider is tested against
     PathCurve* curve;       // 0x2E4: the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
     u8 pad2E8[0x2F0 - 0x2E8];
-    OnOffCameraBlock cameraBlock; // 0x2F0
+    FollowCameraSettings cameraSettings; // 0x2F0
     s32 usesCylindricalFrame; // 0x380: nonzero: the camera frame is tracked as an angle
     s32 updatesInAir;       // 0x384: nonzero: the state is updated while the player is in the air
                             // (PLAYER_STATE_AIR); else it stays as it is then, unless forced or the
-                            // camera snaps (UpdateOnOffObjectState)
+                            // camera snaps (UpdateCameraZoneState)
     s32 controllerKindBase; // 0x388: camera controller kind, plus 2
     s32 orbitsPoint;        // 0x38C: nonzero: orbit the point orbitCenter when there is no list
     f32 frameAngleStepLimit; // 0x390: largest angle step per update
@@ -71,8 +81,8 @@ struct OnOffObject : PlacedObject {
     s32 forcedState;        // 0x398: -1 at construction
     f32 stateChangeTime;    // 0x39C: the game time of the last state change
     union {
-        s32 angleBits;      // 0x3A0: the same, cleared as an integer (ResetPlayerOnOffObject)
-        f32 orbitAngle;     // 0x3A0: the angle round the object the camera is at (ComputeOnOffCameraHeading)
+        s32 angleBits;      // 0x3A0: the same, cleared as an integer (ResetPlayerCameraZone)
+        f32 orbitAngle;     // 0x3A0: the angle round the object the camera is at (UpdateCameraZoneRailPosition)
     };
     u8 pad3A4[0x3B0 - 0x3A4];
     Mat3 fixedFrame;        // 0x3B0: the fixed camera frame a stream without a list gives
@@ -96,19 +106,20 @@ struct OnOffObject : PlacedObject {
     s32 skipsGeometryPush;  // 0x440: nonzero: the camera is not pushed out of geometry
     PlacedObject* lookAtObject; // 0x444: an object the camera keeps its view toward
     u8 pad448[0x450 - 0x448];
-    OnOffQuad lookOffsetCurve;         // 0x450
-    OnOffPackedPair lookOffsetRange;   // 0x460
+    CameraZoneQuadratic leadCurve;      // 0x450: the length of the lead toward lookAtObject, a quadratic of
+                                        //       the flat distance to it (UpdateFollowCameraController)
+    CameraZonePackedRange leadRange;    // 0x460: the clamp of that length
     u8 pad468[0x470 - 0x468];
 };
 
-typedef char check_OnOffObject[sizeof(OnOffObject) == 0x470 ? 1 : -1];
+typedef char check_CameraZone[sizeof(CameraZone) == 0x470 ? 1 : -1];
 
-void InitOnOffObject(OnOffObject* self);                  // 0x63 slot 0
-void UnregisterOnOffObject(OnOffObject* self);            // 0x63 slot 7
-void LoadOnOffObject(OnOffObject* self, BufferedStream* stream); // 0x63 slot 10
-void StartOnOffObject(OnOffObject* self);                 // 0x63 slot 16
-void UpdateOnOffObject(OnOffObject* self, f32 dt);        // 0x63 slot 17
-void SetOnOffObjectFrozen(OnOffObject* self, s32 frozen); // 0x63 slot 20
-void DrawOnOffObject(OnOffObject* self, void* arg1, void* arg2); // 0x63 slot 37 (calls the common slot)
+void InitCameraZone(CameraZone* self);                  // 0x63 slot 0
+void UnregisterCameraZone(CameraZone* self);            // 0x63 slot 7
+void LoadCameraZone(CameraZone* self, BufferedStream* stream); // 0x63 slot 10
+void StartCameraZone(CameraZone* self);                 // 0x63 slot 16
+void UpdateCameraZone(CameraZone* self, f32 dt);        // 0x63 slot 17
+void SetCameraZoneFrozen(CameraZone* self, s32 frozen); // 0x63 slot 20
+void DrawCameraZone(CameraZone* self, void* arg1, void* arg2); // 0x63 slot 37 (calls the common slot)
 
 #endif

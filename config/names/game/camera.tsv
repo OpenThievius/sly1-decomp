@@ -61,7 +61,7 @@ func_00145718	AimCameraAtPointWithSpring	puts the eye at a2, springs the offset 
 func_00145810	FindFirstFreeSpan	collects spans of every object with func_0013DFD8, merges them with MergeOverlappingSpans, and returns the first gap in [0,1] wider than thresh through lo/hi
 func_00145950	FindNearestFreePointAround	casts nine rings of directions (pitch steps of pi/8, counts from D_00261928) of length r around the origin, runs FindFirstFreeSpan along each and returns the point with the smallest free start, or the origin
 func_00145B68	ComputeConstrainedPushOut	collects mesh hits within a radius from the colliders' second trees (up to 64), asks the callback for each hit's required clearance, solves the weighted system with SolveActiveSetSystem and returns the origin moved by the weighted sum of hit points, its length clamped to a limit
-func_00145DD8	HasColliderSecondTree	the filter func_00145E68 and FindFreeOnOffCameraScreenSpan pass to the object gathering: accepts an object whose second mesh's tree (0x530) has nodes
+func_00145DD8	HasColliderSecondTree	the filter func_00145E68 and CheckFollowCameraTargetInSight pass to the object gathering: accepts an object whose second mesh's tree (0x530) has nodes
 func_00145DE8	ComputeCameraHitClearance	mesh-hit callback for ComputeConstrainedPushOut: the hit vector's dot with the heading direction minus a distance ramped toward the camera's value minus a constant
 func_00145E68	PushCameraOutOfGeometry	boxes the origin, gathers colliders that have a second tree, and uses ComputeConstrainedPushOut with the speed-derived radius to move the camera's destination out of the geometry, scaled back to a position by the step
 func_00145FB8	PushCameraStackValue	calls PushStackValue on the camera's controller at 0x460

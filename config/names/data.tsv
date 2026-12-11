@@ -45,7 +45,7 @@ D_00217398	g_cameraControllerMethods	method table InitCamera stores in the vt of
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
 D_002173C8	g_frameCameraControllerMethods	method table InitCamera stores in the vt of frameController, the FrameCameraController
 D_002173E0	g_valueCameraControllerMethods	method table InitCamera stores in the vt of valueController, the ValueCameraController
-D_002173F8	g_onOffCameraControllerMethods	method table InitCamera stores in the vt of onOffController, the OnOffCameraController
+D_002173F8	g_followCameraControllerMethods	method table InitCamera stores in the vt of followController (Camera+0x520), the FollowCameraController: ActivateFollowCameraController, DeactivateFollowCameraController, the two notes and UpdateFollowCameraController, the third-person camera a switched collider (CAMERA_KEY_FOLLOW) or a camera zone (CAMERA_KEY_ZONE plus its base) pushes
 D_00217410	g_classRoot	the ClassHead every class descriptor's parent chain ends at (the parent of D_00217418, whose own parent field is the root; matching/tools/classes.py calls it root)
 D_00217418	g_objectClass	class descriptor of Object (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Object methods and its parent chain is read from the descriptor)
 D_00217498	g_placedObjectClass	class descriptor of PlacedObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlacedObject methods and its parent chain is read from the descriptor)
@@ -91,7 +91,7 @@ D_00218650	g_coloredTriangleSetClass	class descriptor of ColoredTriangleSet (inc
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
 D_00218720	g_stackedCaptionGroupMethods	screen-element table (InitItemColumn, SetupItemColumn, DrawItemColumn) screen_element_set.cpp stores in g_stackedCaptionGroup
 D_00218770	g_attachedSetClass	class descriptor of AttachedSet (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AttachedSet methods and its parent chain is read from the descriptor)
-D_002188A0	g_onOffObjectClass	class descriptor of OnOffObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named OnOffObject methods and its parent chain is read from the descriptor)
+D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraZone methods and its parent chain is read from the descriptor); a camera zone: on while the active switched collider is inside its face tree, it pushes the camera's follow controller with its settings (SetCameraZoneState)
 D_00218970	g_maskedColliderClass	class descriptor of MaskedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MaskedCollider methods and its parent chain is read from the descriptor)
 D_00218AA8	g_timedStateClass	class descriptor of TimedState (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TimedState methods and its parent chain is read from the descriptor)
 D_00218BD8	g_playerFlaggedColliderClass	class descriptor of PlayerFlaggedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlayerFlaggedCollider methods and its parent chain is read from the descriptor)
@@ -381,7 +381,7 @@ D_0023EAF8	g_pairControllerProperties	the 160 (property id, descriptor) pairs of
 D_0023EFF8	g_scalingVolumeProperties	the 128 (property id, descriptor) pairs of class g_scalingVolumeClass in g_classPropertyLists[96]; ObjectProperties indexes that registry by the object's class id
 D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_classPropertyLists[97]; ObjectProperties indexes that registry by the object's class id
 D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_classPropertyLists[98]; ObjectProperties indexes that registry by the object's class id
-D_0023FC00	g_onOffObjectProperties	the 163 (property id, descriptor) pairs of class g_onOffObjectClass in g_classPropertyLists[99]; ObjectProperties indexes that registry by the object's class id
+D_0023FC00	g_cameraZoneProperties	the 163 (property id, descriptor) pairs of class g_cameraZoneClass in g_classPropertyLists[99]; ObjectProperties indexes that registry by the object's class id
 D_00240118	g_entryTableObjectProperties	the 136 (property id, descriptor) pairs of class g_entryTableObjectClass in g_classPropertyLists[100]; ObjectProperties indexes that registry by the object's class id
 D_00240558	g_stepSequenceProperties	the 140 (property id, descriptor) pairs of class g_stepSequenceClass in g_classPropertyLists[101]; ObjectProperties indexes that registry by the object's class id
 D_002409B8	g_idLinkedObjectProperties	the 139 (property id, descriptor) pairs of class g_idLinkedObjectClass in g_classPropertyLists[102]; ObjectProperties indexes that registry by the object's class id
@@ -917,7 +917,7 @@ D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData-
 D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
-D_002623D8	g_activeStateTriggerCounter	the counter SetStateTriggerState increments when a state trigger becomes active and releases when an active one is done; ResetGameSession clears it and the on/off object resets it on load
+D_002623D8	g_activeStateTriggerCounter	the counter SetStateTriggerState increments when a state trigger becomes active and releases when an active one is done; ResetGameSession clears it and RunPendingWorldLoad resets it after a level loads
 D_002623DC	g_timerRateExponent	the exponent the best-time screen's timer rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0)
 D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the color register value of its GIF packets (r|g<<8|b<<16|a<<24)
 D_002623E8	g_morphStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildMorphTargetPacket indexes by the header's count and writes before the data copy
@@ -1410,7 +1410,7 @@ D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250
 D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_replayPromptElementMethods) that shows a pulsing "L" glyph while its owner, a played step sequence in SEQUENCE_STATE_REPLAY_OFFERED, may be replayed with L1 (SetStepSequenceState, ControlPlayer); the manual's bottom-left icon of a repeatable Bentley report, which L1 replays [inference: the glyph's look]
 D_0026F800	g_replayPromptSequence	a label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): ControlPlayer sets it to SEQUENCE_STATE_WAITING on L1, HandleStepSequenceSkipButtons on L1 or R1; a pointer defined in assembly data
 D_0026F808	g_mapScreenList	the warp menu (WarpPageList, table g_mapScreenListMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
-D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the on-off camera and UpdateLevelExit test it
+D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the follow camera and UpdateLevelExit test it
 D_0026FA68	g_currentWarpPage	a label at g_mapScreenList's current page (+0x260, WarpPageList::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and group_marker.cpp its slot
 D_0026FA90	g_hideoutCaption	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput)
 D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaption's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
@@ -1641,7 +1641,7 @@ D_00274E50	g_sneakStickGain	1.5: ControlPlayerInContext scales the cosine betwee
 D_00274E54	g_contextEnterTurnLimit	0.25: ControlPlayerInContext keeps PLAYER_SUBSTATE_CONTEXT_ENTER while the player's facing is farther than this (radians) from the sneak's heading
 D_00274E58	g_invisibleMoveStickScale	0.5: ControlPlayerInContext scales the stick level by it under VAULT_REWARD_INVISIBLE_MOVE (invisible movement is slower)
 D_00274E5C	g_railEdgeRampTime	0.2: the ramp time of the end ramps ControlPlayerInContext limits a walk along a rail with
-D_00274E60	g_onOffObjectDefaults	the 0x90-byte block ResetPlayerOnOffObject copies into the on-off object's +0x2F0: ranges at the float maximum and unit scales
+D_00274E60	g_playerCameraZoneSettings	the 0x90-byte FollowCameraSettings ResetPlayerCameraZone copies into the player's own camera zone (Player::ownCameraZone, +0x2F0): ranges at the float maximum and unit scales
 D_00274EF0	g_railSlideSpeedRamp	the RampProfile {2500, 0, 1} StepPlayerInContext limits the push along a slick rail with, toward Rail::slideSpeedLimit either way
 D_00274F00	g_pathFinishMargin	35.0: how far from the climbable's end (its start when Player::pathFlipped) the climbing player's place is held: SetPlayerState's clamp on grabbing and ControlPlayerClimbing's stop ramp
 D_00274F04	g_pathStartMargin	100.0: the same margin at the climbable's start (its end when flipped)
@@ -1816,23 +1816,23 @@ D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDec
 D_00275958	g_mainAndRenderThreads	func_001E2398 stores the current thread id in word 0 and the id of the thread it creates (entry func_0015EE80, stack D_006056D0) in word 1; InitRenderFrames starts word 1.
 D_00275960	g_backgroundJobThread	word set to -1 when the background job finishes and to the new thread's id in StartBackgroundJob
 D_00275964	g_movieDecodeThread	CreateMovieDecodeThread stores the id returned by the thread-create call (entry RunMovieDecodeThread) there and then starts it.
-D_00275970	g_onOffCameraMoveCooldown	the re-aim of the on/off camera does nothing while less than this has passed since lastMoveTime
-D_00275974	g_onOffCameraRetryDelay	2.0 s: FindFreeOnOffCameraScreenSpan compares the clock minus the time stored at +0x60 with it
-D_00275978	g_onOffCameraPushDisabled	defined 0; while it is nonzero UpdateOnOffCameraController does not push the camera out of the geometry (PushCameraOutOfGeometry) and FindFreeOnOffCameraScreenSpan returns at once
-D_00275980	g_onOffObjectBlockDefaults	InitOnOffObject copies this 0x90-byte table into cameraBlock; GetOnOffObjectBlock returns it when there is no object
-D_002759C0	g_onOffCameraOrbitLimits	limits table passed to PlaceOnOffCameraOrbit (+/- float max entries)
-D_00275A10	g_onOffObjectQuad450Default	InitOnOffObject copies it into lookOffsetCurve
-D_00275A20	g_onOffObjectPackDefault	InitOnOffObject copies it into lookOffsetRange
-D_00275A28	g_onOffCameraTurnLimit	2.5: magnitude limit of the turn UpdateOnOffCameraController computes from the offset along the axis
-D_00275A2C	g_onOffCameraAimGain	2.5: the aim's x*|x| is multiplied by it
-D_00275A30	g_onOffCameraStepRate	15: the per-step angle limit is it times the step
-D_00275A40	g_onOffCameraTurnTiltCoefficients	quadratic of y whose clamped value scales the turn
-D_00275A50	g_onOffCameraTurnTiltLimits	ValueRange (1..2) clamp of that factor
-D_00275A58	g_onOffCameraAngleProfileScales	builds the angle ramp: maxSpeed and endSpeed are [0] and [1] times the speed, rampTime is [2]
-D_00275A70	g_onOffCameraTurnBlendCoefficients	quadratic of t, limited to 0..1, that the turn is multiplied by
-D_00275A80	g_onOffCameraFadeRamp	RampProfile view->f44 approaches its target with
-D_00275A90	g_onOffCameraAngleRamp	RampProfile ApproachAngleClampingVelocity uses for the view angle
-D_00275AA0	g_onOffCameraProbeOffsets	five offsets (center, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points FindFreeOnOffCameraScreenSpan tests
+D_00275970	g_followCameraMoveCooldown	the re-aim of the follow camera does nothing while less than this has passed since lastMoveTime
+D_00275974	g_followCameraRetryDelay	2.0 s: CheckFollowCameraTargetInSight compares the clock minus the time stored at +0x60 with it
+D_00275978	g_followCameraPushDisabled	defined 0; while it is nonzero UpdateFollowCameraController does not push the camera out of the geometry (PushCameraOutOfGeometry) and CheckFollowCameraTargetInSight returns at once
+D_00275980	g_cameraZoneSettingsDefaults	InitCameraZone copies the 0x90 bytes from here into a zone's cameraSettings, and GetCameraZoneSettings returns it when the follow controller has no zone: distance -450 and height (orbitPoly[8]) 125 put the free camera 450 back and 125 up; its last 0x50 bytes are g_followCameraOrbitLimits' words
+D_002759C0	g_followCameraOrbitLimits	limits table passed to PlaceFollowCameraOnRail (+/- float max entries); also the last 0x50 bytes of the default settings at g_cameraZoneSettingsDefaults (screen offset (0, -0.1), lookAheadBlend 1, unit scales)
+D_00275A10	g_cameraZoneLeadCurveDefault	the quadratic (0, 0.5, 0) InitCameraZone copies into leadCurve: the follow camera's lead toward the zone's lookAtObject is it of the flat distance (0.5 of it)
+D_00275A20	g_cameraZoneLeadRangeDefault	the range (0, FLT_MAX) InitCameraZone copies into leadRange, the clamp of that lead's length
+D_00275A28	g_followCameraTurnLimit	2.5: magnitude limit of the turn UpdateFollowCameraController computes from the offset along the axis
+D_00275A2C	g_followCameraAimGain	2.5: the aim's x*|x| is multiplied by it
+D_00275A30	g_followCameraStepRate	15: the per-step angle limit is it times the step
+D_00275A40	g_followCameraTurnTiltCoefficients	quadratic of y whose clamped value scales the turn
+D_00275A50	g_followCameraTurnTiltLimits	ValueRange (1..2) clamp of that factor
+D_00275A58	g_followCameraAngleProfileScales	builds the angle ramp: maxSpeed and endSpeed are [0] and [1] times the speed, rampTime is [2]
+D_00275A70	g_followCameraTurnBlendCoefficients	quadratic of t, limited to 0..1, that the turn is multiplied by
+D_00275A80	g_followCameraFadeRamp	RampProfile view->f44 approaches its target with
+D_00275A90	g_followCameraAngleRamp	RampProfile ApproachAngleClampingVelocity uses for the view angle
+D_00275AA0	g_followCameraProbeOffsets	five offsets (center, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points CheckFollowCameraTargetInSight tests
 D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (func_001E4E38) that QueueWorldLoad fills and RunPendingWorldLoad consumes
 D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, given its own label by the split): the WorldLoadFlag bits of the load under way; ApplyLevelEntryAssist and the level caption test WORLD_LOAD_FLAG_SAME_LEVEL in it
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again

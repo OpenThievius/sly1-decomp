@@ -22541,7 +22541,7 @@
      "address": "648",
      "metadata": {
       "virtual_address": "1557120",
-      "demangled_name": "ReplaceQueueOnOffObject"
+      "demangled_name": "ReplaceQueueCameraZone"
      }
     },
     {
@@ -38721,7 +38721,7 @@
      "address": "12848",
      "metadata": {
       "virtual_address": "1908448",
-      "demangled_name": "SetPlayerOnOffPhase"
+      "demangled_name": "SetPlayerSneakPhase"
      }
     },
     {
@@ -38731,7 +38731,7 @@
      "address": "12944",
      "metadata": {
       "virtual_address": "1908544",
-      "demangled_name": "ResetPlayerOnOffObject"
+      "demangled_name": "ResetPlayerCameraZone"
      }
     },
     {
@@ -41608,7 +41608,7 @@
      "address": "6528",
      "metadata": {
       "virtual_address": "1978528",
-      "demangled_name": "DeactivateOnOffCameraController"
+      "demangled_name": "DeactivateFollowCameraController"
      }
     },
     {
@@ -41770,7 +41770,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1979464",
-      "demangled_name": "GetOnOffObjectBlock"
+      "demangled_name": "GetCameraZoneSettings"
      }
     },
     {
@@ -41780,7 +41780,7 @@
      "address": "24",
      "metadata": {
       "virtual_address": "1979488",
-      "demangled_name": "BlendOnOffCameraPoint"
+      "demangled_name": "BlendFollowCameraLookPoint"
      }
     },
     {
@@ -41790,7 +41790,7 @@
      "address": "256",
      "metadata": {
       "virtual_address": "1979720",
-      "demangled_name": "InitOnOffObject"
+      "demangled_name": "InitCameraZone"
      }
     },
     {
@@ -41800,7 +41800,7 @@
      "address": "472",
      "metadata": {
       "virtual_address": "1979936",
-      "demangled_name": "UnregisterOnOffObject"
+      "demangled_name": "UnregisterCameraZone"
      }
     },
     {
@@ -41810,7 +41810,7 @@
      "address": "552",
      "metadata": {
       "virtual_address": "1980016",
-      "demangled_name": "LoadOnOffObject"
+      "demangled_name": "LoadCameraZone"
      }
     },
     {
@@ -41820,7 +41820,7 @@
      "address": "824",
      "metadata": {
       "virtual_address": "1980288",
-      "demangled_name": "StartOnOffObject"
+      "demangled_name": "StartCameraZone"
      }
     },
     {
@@ -41830,7 +41830,7 @@
      "address": "856",
      "metadata": {
       "virtual_address": "1980320",
-      "demangled_name": "SetOnOffObjectState"
+      "demangled_name": "SetCameraZoneState"
      }
     },
     {
@@ -41840,7 +41840,7 @@
      "address": "1056",
      "metadata": {
       "virtual_address": "1980520",
-      "demangled_name": "SetOnOffObjectForcedState"
+      "demangled_name": "SetCameraZoneForcedState"
      }
     },
     {
@@ -41850,7 +41850,7 @@
      "address": "1104",
      "metadata": {
       "virtual_address": "1980568",
-      "demangled_name": "UpdateOnOffObjectState"
+      "demangled_name": "UpdateCameraZoneState"
      }
     },
     {
@@ -41860,7 +41860,7 @@
      "address": "1312",
      "metadata": {
       "virtual_address": "1980776",
-      "demangled_name": "UpdateOnOffObject"
+      "demangled_name": "UpdateCameraZone"
      }
     },
     {
@@ -41870,7 +41870,7 @@
      "address": "1384",
      "metadata": {
       "virtual_address": "1980848",
-      "demangled_name": "DrawOnOffObject"
+      "demangled_name": "DrawCameraZone"
      }
     },
     {
@@ -41880,7 +41880,7 @@
      "address": "1416",
      "metadata": {
       "virtual_address": "1980880",
-      "demangled_name": "SetOnOffObjectFrozen"
+      "demangled_name": "SetCameraZoneFrozen"
      }
     },
     {
@@ -41890,7 +41890,7 @@
      "address": "1480",
      "metadata": {
       "virtual_address": "1980944",
-      "demangled_name": "SetOnOffObjectBlockValue"
+      "demangled_name": "SetCameraZoneLookScale"
      }
     },
     {
@@ -41900,7 +41900,7 @@
      "address": "1504",
      "metadata": {
       "virtual_address": "1980968",
-      "demangled_name": "PlaceOnOffCameraFrame"
+      "demangled_name": "ComputeCameraZoneRailCoordinates"
      }
     },
     {
@@ -41910,7 +41910,7 @@
      "address": "2000",
      "metadata": {
       "virtual_address": "1981464",
-      "demangled_name": "PlaceOnOffCameraOrbit"
+      "demangled_name": "PlaceFollowCameraOnRail"
      }
     },
     {
@@ -41920,7 +41920,7 @@
      "address": "2632",
      "metadata": {
       "virtual_address": "1982096",
-      "demangled_name": "ActivateOnOffCameraController"
+      "demangled_name": "ActivateFollowCameraController"
      }
     },
     {
@@ -41930,7 +41930,7 @@
      "address": "3200",
      "metadata": {
       "virtual_address": "1982664",
-      "demangled_name": "DeactivateOnOffCameraController"
+      "demangled_name": "DeactivateFollowCameraController"
      }
     },
     {
@@ -41940,7 +41940,7 @@
      "address": "3256",
      "metadata": {
       "virtual_address": "1982720",
-      "demangled_name": "NoteOnOffCameraControllerPushed"
+      "demangled_name": "NoteFollowCameraControllerPushed"
      }
     },
     {
@@ -41950,7 +41950,7 @@
      "address": "3264",
      "metadata": {
       "virtual_address": "1982728",
-      "demangled_name": "NoteOnOffCameraControllerRemoved"
+      "demangled_name": "NoteFollowCameraControllerRemoved"
      }
     },
     {
@@ -41960,7 +41960,7 @@
      "address": "3272",
      "metadata": {
       "virtual_address": "1982736",
-      "demangled_name": "ComputeOnOffCameraHeading"
+      "demangled_name": "UpdateCameraZoneRailPosition"
      }
     },
     {
@@ -41970,7 +41970,7 @@
      "address": "3536",
      "metadata": {
       "virtual_address": "1983000",
-      "demangled_name": "UpdateOnOffCameraController"
+      "demangled_name": "UpdateFollowCameraController"
      }
     },
     {
@@ -41980,7 +41980,7 @@
      "address": "8536",
      "metadata": {
       "virtual_address": "1988000",
-      "demangled_name": "FindFreeOnOffCameraScreenSpan"
+      "demangled_name": "CheckFollowCameraTargetInSight"
      }
     },
     {
@@ -42000,7 +42000,7 @@
      "address": "9320",
      "metadata": {
       "virtual_address": "1988784",
-      "demangled_name": "FindFreeOnOffCameraAngle"
+      "demangled_name": "FindFreeFollowCameraPlace"
      }
     },
     {

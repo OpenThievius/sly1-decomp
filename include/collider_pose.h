@@ -21,8 +21,8 @@ struct ColliderPose {
                             //       climbs or rolls: the camera looks this far in front of the collider
                             //       (ComputeTargetLookAheadOffset)
     f32 stampTime;          // 0x38: the time it was last stamped
-    s32 turnAxis;           // 0x3C: the on-off camera's turn axis when its object gives none
-                            //       (UpdateOnOffCameraController: 0 across the view, 1 along it);
+    s32 turnAxis;           // 0x3C: the follow camera's turn axis when its object gives none
+                            //       (UpdateFollowCameraController: 0 across the view, 1 along it);
                             //       1 while the player sneaks (CapturePlayerPose)
 };
 

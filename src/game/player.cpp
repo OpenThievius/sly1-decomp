@@ -579,7 +579,7 @@ static inline void MarkAttackVolume(Collider* volume)
 
 // The player's start method (class 0x07), run once every object of the level is loaded: builds
 // the animation blends (six-, eight- and three-entry), the pose sources and matrix attachments on
-// its rig object and parts, the cane trail and the attack blends, the on/off record and the table
+// its rig object and parts, the cane trail and the attack blends, the camera zone and the table
 // objects, then enters the standing state, sets the camera height (75 below the position), the
 // gravity scale (g_playerGravityScale, 1.3: gravity -2275 unless the level sets his gravity) and
 // then the mass itself, and marks its five attack volumes.
@@ -631,9 +631,9 @@ void StartPlayer(Player* self)
         self->textureObject->desc->addToParent(self->textureObject);
         BuildTexturePackets(self->textureObject, self->rangeRecord);
     }
-    // The on/off record, the table objects, and the first state.
-    self->ownOnOffObject = (OnOffObject*)CreateTypedRecord(CLASS_ON_OFF_OBJECT, self->world, 0, 0x316, -1);
-    ResetPlayerOnOffObject(self);
+    // The camera zone, the table objects, and the first state.
+    self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, 0, 0x316, -1);
+    ResetPlayerCameraZone(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
     ResolvePlayerTableObjects(self);
     self->desc03()->copyMeshesInFrame(self, self->stateNodes[PLAYER_STATE_STAND], 1);
@@ -2171,7 +2171,8 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         Vu0::Q(self->poseOffset) = offset;
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), offset);
     }
-    // Flag 1 [inference: lets the camera swing freely] in the air with a double jump left, on a
+    // Flag 1 (the follow camera stops swinging round behind his motion: its turnScale fades to 0,
+    // UpdateFollowCameraController) in the air with a double jump left, on a
     // hook, hurt, walking eight ways, or in most context moves; sneaking turns about another axis.
     switch (self->state) {
     case PLAYER_STATE_AIR:
@@ -2266,25 +2267,25 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 #define SNEAK_END_PUSH_FORCE 150.0f
 
 // Fills the record the pose takes while the player is pushed along an object (state 6, mode 0): the
-// heading from the heading matrix's x axis and, by the on/off phase, the point cameraLookPoint the player is
-// pushed toward. It also eases the force (+0x300) of the player's on/off object, pushing back near
+// heading from the heading matrix's x axis and, by the sneak phase, the point cameraLookPoint the player is
+// pushed toward. It also eases the force (+0x300) of the player's camera zone, pushing back near
 // each end of the curve.
 void FillPlayerPushRecord(Player* self, PushRecord* out)
 {
     out->heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
-    if (self->forcedOnOffObject != self->ownOnOffObject) {
+    if (self->forcedCameraZone != self->ownCameraZone) {
         return;
     }
     out->lookAheadDistance = 0;
     // Where the camera looks while sneaking along a wall: ahead (phase 1) or behind (phase 2)
     // along the curve (or the facing) by the peek weight, or at Sly (phase 0).
-    switch (self->onOffPhase) {
+    switch (self->sneakPhase) {
     case 1 ... 2: {
         TargetCurve* track = self->targetCurve;
         if (track != 0) {
             // The curve length to look at, kept within the curve (plus a margin past an open end).
             f32 lookLength;
-            if (self->onOffPhase == 1) {
+            if (self->sneakPhase == 1) {
                 PathCurve* path = track->curve;
                 lookLength = self->targetCurvePos + self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE);
                 if (path->wrap == 0) {
@@ -2316,7 +2317,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
         } else {
             // No curve: peek along the facing's y axis.
             Vec4 lead;
-            if (self->onOffPhase == 1) {
+            if (self->sneakPhase == 1) {
                 Vu0::Q(lead) = Vu0::FromFloat(self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE));
                 Vu0::Q(self->cameraLookPoint) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(lead)));
             } else {
@@ -2363,8 +2364,8 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     } else {
         force = 0.0f;
     }
-    // Ease the on/off object's push toward that force.
-    self->ownOnOffObject->cameraBlock.orbitPoly[0] = ApproachValueWithRamp(self->ownOnOffObject->cameraBlock.orbitPoly[0], force, g_gameClock.dt, &g_forceApproachRamp, 0);
+    // Ease the camera zone's push toward that force.
+    self->ownCameraZone->cameraSettings.orbitPoly[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.orbitPoly[0], force, g_gameClock.dt, &g_forceApproachRamp, 0);
 }
 
 // Does the switched collider's activation and selects again the power-up the save remembers
@@ -3409,15 +3410,15 @@ static inline void FaceCamera(Player* self)
 // starts its clip there.
 #define JUMP_CLIP_MARKER_FALL 0x134
 
-// A sneak with no on/off object of its target's own drives the player's: reset and put under the
+// A sneak with no camera zone of its target's own drives the player's: reset and put under the
 // target's parent (the target read from its field again after the reset).
 template <class T>
-static inline void TakeOwnSneakOnOffObject(Player* self, T*& target)
+static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
 {
-    self->forcedOnOffObject = self->ownOnOffObject;
-    ResetPlayerOnOffObject(self);
-    OnOffObject* onOff = self->forcedOnOffObject;
-    onOff->desc->reparent(onOff, target->parent);
+    self->forcedCameraZone = self->ownCameraZone;
+    ResetPlayerCameraZone(self);
+    CameraZone* zone = self->forcedCameraZone;
+    zone->desc->reparent(zone, target->parent);
 }
 
 // Changes the player's state and sub-state (nothing happens if both are unchanged): runs the
@@ -3606,9 +3607,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->targetPoint = 0;
             self->spire = 0;
             self->rail = 0;
-            if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
-                self->forcedOnOffObject = 0;
+            if (self->forcedCameraZone != 0) {
+                SetCameraZoneForcedState(self->forcedCameraZone, 0);
+                self->forcedCameraZone = 0;
             }
             self->cameraSpringMode = CAMERA_SPRING_NORMAL;
             if (self->soundLevelEntry != 0) {
@@ -3923,7 +3924,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             }
-            self->onOffPhase = -1;
+            self->sneakPhase = -1;
             if (loud) {
                 self->soundLevelEntry = PushSoundLevel(-20);
             }
@@ -4094,11 +4095,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_DEATH_DROWN:
             self->tailChain->gravity = g_zeroVector;
             break;
-        // Key collected over: let the forced on/off object go.
+        // Key collected over: let the forced camera zone go.
         case PLAYER_SUBSTATE_KEY_COLLECTED:
-            if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
-                self->forcedOnOffObject = 0;
+            if (self->forcedCameraZone != 0) {
+                SetCameraZoneForcedState(self->forcedCameraZone, 0);
+                self->forcedCameraZone = 0;
             }
             break;
         // Roll over: take the electric roll's volume out.
@@ -4340,47 +4341,47 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        // Sneaking: the sneak blend, and the on/off object the sneak drives along the curve or around the point.
+        // Sneaking: the sneak blend, and the camera zone the sneak drives along the curve or around the point.
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SNEAK:
                 animSpeed = 2.0f;
                 stateAnim = self->sneakBlend;
-                if (self->forcedOnOffObject == 0) {
+                if (self->forcedCameraZone == 0) {
                     // The curve's and the point's picks stay written out: one helper for the whole
                     // pick (returning whether the player's own was taken) moves code.
                     if (self->targetCurve != 0) {
                         TargetCurve* object = self->targetCurve;
-                        if (object->sneakUsesOnOffObject == 0) {
-                            self->forcedOnOffObject = 0;
+                        if (object->sneakUsesCameraZone == 0) {
+                            self->forcedCameraZone = 0;
                         } else if (object->target != 0) {
-                            self->forcedOnOffObject = (OnOffObject*)object->target;
+                            self->forcedCameraZone = (CameraZone*)object->target;
                         } else {
-                            TakeOwnSneakOnOffObject(self, self->targetCurve);
-                            self->forcedOnOffObject->curve = self->targetCurve->curve;
+                            TakeOwnSneakCameraZone(self, self->targetCurve);
+                            self->forcedCameraZone->curve = self->targetCurve->curve;
                         }
                     } else if (self->targetPoint != 0) {
                         TargetPoint* object = self->targetPoint;
-                        if (object->sneakUsesOnOffObject == 0) {
-                            self->forcedOnOffObject = 0;
+                        if (object->sneakUsesCameraZone == 0) {
+                            self->forcedCameraZone = 0;
                         } else if (object->target != 0) {
-                            self->forcedOnOffObject = (OnOffObject*)object->target;
+                            self->forcedCameraZone = (CameraZone*)object->target;
                         } else {
-                            TakeOwnSneakOnOffObject(self, self->targetPoint);
-                            self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->orbitCenter = self->targetPoint->pos;
-                            self->forcedOnOffObject->orbitRadius = self->targetPoint->circleRadius;
+                            TakeOwnSneakCameraZone(self, self->targetPoint);
+                            self->forcedCameraZone->orbitsPoint = 1;
+                            self->forcedCameraZone->orbitCenter = self->targetPoint->pos;
+                            self->forcedCameraZone->orbitRadius = self->targetPoint->circleRadius;
                         }
                     }
-                    if (self->forcedOnOffObject == self->ownOnOffObject) {
-                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, &g_zeroVector);
-                        self->forcedOnOffObject->desc02()->setRotation(self->forcedOnOffObject, (Mat3*)&g_identityMatrix);
-                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, &g_zeroVector);
-                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, &g_zeroVector);
+                    if (self->forcedCameraZone == self->ownCameraZone) {
+                        self->forcedCameraZone->desc02()->setPosition(self->forcedCameraZone, &g_zeroVector);
+                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, (Mat3*)&g_identityMatrix);
+                        self->forcedCameraZone->desc02()->setVelocity(self->forcedCameraZone, &g_zeroVector);
+                        self->forcedCameraZone->desc02()->setSpin(self->forcedCameraZone, &g_zeroVector);
                     }
-                    if (self->forcedOnOffObject != 0) {
-                        self->forcedOnOffObject->switchedCollider = self;
-                        SetOnOffObjectForcedState(self->forcedOnOffObject, 1);
+                    if (self->forcedCameraZone != 0) {
+                        self->forcedCameraZone->switchedCollider = self;
+                        SetCameraZoneForcedState(self->forcedCameraZone, 1);
                     }
                 }
                 break;
@@ -4453,14 +4454,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->pathTurnAnim;
             self->pathFlipped = !self->pathFlipped;
             break;
-        // Key scene: the scene's clip; a collected key forces its on/off object, the unlock sets the player's mode.
+        // Key scene: the scene's clip; a collected key forces its camera zone, the unlock sets the player's mode.
         case PLAYER_SUBSTATE_KEY_COLLECTED:
         case PLAYER_SUBSTATE_KEY_EFFECT:
         case PLAYER_SUBSTATE_KEY_UNLOCK:
             stateAnim = self->subStateAnims[sub];
-            if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedOnOffObject != 0) {
-                self->forcedOnOffObject = self->keyCollectedOnOffObject;
-                SetOnOffObjectForcedState(self->keyCollectedOnOffObject, 1);
+            if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedCameraZone != 0) {
+                self->forcedCameraZone = self->keyCollectedCameraZone;
+                SetCameraZoneForcedState(self->keyCollectedCameraZone, 1);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
                 self->desc05()->setMode(self, 3);

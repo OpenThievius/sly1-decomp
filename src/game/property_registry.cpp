@@ -4134,7 +4134,7 @@ extern const PropertyEntry g_patrolStopProperties[130] = {
     PROP(0xDA, 124), PROP(0xDC, 125), PROP(0xDE, 126), PROP(0x10A, 840),
     PROP(0x13B, 838), PROP(0x371, 839),
 };
-extern const PropertyEntry g_onOffObjectProperties[163] = {
+extern const PropertyEntry g_cameraZoneProperties[163] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4897,7 +4897,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 128, g_cameraPositionedObjectProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },
     { 134, g_coinPickupProperties }, { 133, g_treasureKeyProperties }, { 134, g_sprintHourglassProperties }, { 133, g_nitroPickupProperties },
     { 127, g_stateWalkerObjectProperties }, { 130, g_stateWalkerGroupProperties }, { 135, g_chainLinkProperties }, { 160, g_pairControllerProperties },
-    { 128, g_scalingVolumeProperties }, { 127, g_textureRenderObjectProperties }, { 130, g_patrolStopProperties }, { 163, g_onOffObjectProperties },
+    { 128, g_scalingVolumeProperties }, { 127, g_textureRenderObjectProperties }, { 130, g_patrolStopProperties }, { 163, g_cameraZoneProperties },
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },
     { 149, g_chickenHuntManagerProperties }, { 127, g_hideoutProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },
     { 81, g_worldProperties }, { 39, g_cameraProperties }, { 21, g_pathCurveObjectProperties }, { 28, g_targetCurveProperties },

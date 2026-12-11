@@ -174,7 +174,7 @@ struct Camera : BaseObject {
     TargetCameraController targetController; // 0x460: g_targetCameraControllerMethods
     FrameCameraController frameController; // 0x4C0: g_frameCameraControllerMethods
     ValueCameraController valueController; // 0x510: g_valueCameraControllerMethods
-    OnOffCameraController onOffController; // 0x520: g_onOffCameraControllerMethods
+    FollowCameraController followController; // 0x520: g_followCameraControllerMethods
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];

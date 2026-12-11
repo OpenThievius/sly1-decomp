@@ -3,7 +3,7 @@
 // CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at
 // +0 and the kind at +4; the slot-10 loaders of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
 // (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63
-// (LoadOnOffObject, OnOffObject+0x2E4) keep it and read it from the level stream with slot 0.
+// (LoadCameraZone, CameraZone+0x2E4) keep it and read it from the level stream with slot 0.
 //
 // Kind 0 is the base (table g_pathCurveKind0Methods, a time-sorted list of 16-byte points); kind 1
 // (SplinePathCurve, table g_pathCurveKind1Methods) keeps in and out tangents as well (a Hermite spline) and a

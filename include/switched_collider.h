@@ -46,7 +46,7 @@ struct Attachment;      // attachment.h
 struct ObjectMessage;   // object_message.h
 struct MzRubyDodgeCollider;
 struct Agent;
-struct OnOffObject;       // an object of class 0x63 (on_off_object.h)
+struct CameraZone;        // an object of class 0x63 (on_off_object.h)
 struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct StateTrigger;      // state_trigger.h
@@ -594,15 +594,15 @@ struct Player : TurningCollider {
     s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
     PlacedObject* foundNodes[32]; // 0x25F0: the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // 0x2670: contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
-    OnOffObject* forcedOnOffObject; // 0x2674: the on-off object the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerOnOffPhase compares it with ownOnOffObject
-    OnOffObject* ownOnOffObject; // 0x2678: the record ResetPlayerOnOffObject fills
-    OnOffObject* keyCollectedOnOffObject; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedOnOffObject and forces it to state 1
+    CameraZone* forcedCameraZone; // 0x2674: the camera zone the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerSneakPhase compares it with ownCameraZone
+    CameraZone* ownCameraZone; // 0x2678: the record ResetPlayerCameraZone fills
+    CameraZone* keyCollectedCameraZone; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedCameraZone and forces it to state 1
     f32 poseStampTime;      // 0x2680: the last time the pose was stamped (CapturePlayerPose)
-    s32 onOffPhase;         // 0x2684: the on/off phase
-    f32 onOffPhaseTime;     // 0x2688: the time the phase was set
+    s32 sneakPhase;         // 0x2684: the sneak phase
+    f32 sneakPhaseTime;     // 0x2688: the time the phase was set
     s32 cameraSpringMode;   // 0x268C: 0, 1 or 2: the camera's spring set
-    Vec4 cameraLookPoint;   // 0x2690: the point the on-off camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
-    f32 sneakPeakWeight;    // 0x26A0: the largest weight of the sneak's first or second slot in on-off phase 1 or 2 (UpdatePlayerContextAnimation); cleared by SetPlayerOnOffPhase
+    Vec4 cameraLookPoint;   // 0x2690: the point the follow camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
+    f32 sneakPeakWeight;    // 0x26A0: the largest weight of the sneak's first or second slot in sneak phase 1 or 2 (UpdatePlayerContextAnimation); cleared by SetPlayerSneakPhase
     SoundLevelEntry* soundLevelEntry; // 0x26A4: the pushed sound level
     s32 ringCount;          // 0x26A8: the number of ring entries
     RingAnchor* ringAnchors; // 0x26AC: the ring's anchor table

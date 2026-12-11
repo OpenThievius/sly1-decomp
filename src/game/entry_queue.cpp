@@ -154,28 +154,28 @@ void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
     }
 }
 
-// Releases the on/off object the queue was forcing (back to no forced state, taking it out of its
+// Releases the camera zone the queue was forcing (back to no forced state, taking it out of its
 // parent's list again if the queue had put it there) and, if next is given, takes it over, forced
 // on with the player as its switched collider.
-void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
+void ReplaceQueueCameraZone(EntryQueue* self, CameraZone* next)
 {
-    if (self->forcedOnOffObject != 0) {
-        SetOnOffObjectForcedState(self->forcedOnOffObject, -1);
-        self->forcedOnOffObject->switchedCollider = 0;
+    if (self->forcedCameraZone != 0) {
+        SetCameraZoneForcedState(self->forcedCameraZone, -1);
+        self->forcedCameraZone->switchedCollider = 0;
         if (self->startedForced != 0) {
-            self->forcedOnOffObject->desc->removeFromParent(self->forcedOnOffObject);
+            self->forcedCameraZone->desc->removeFromParent(self->forcedCameraZone);
         }
-        self->forcedOnOffObject = 0;
+        self->forcedCameraZone = 0;
     }
     if (next != 0) {
-        self->forcedOnOffObject = next;
+        self->forcedCameraZone = next;
         s32 wasDetached = IsObjectAttached(next) == 0;
         self->startedForced = wasDetached;
         if (wasDetached != 0) {
             next->desc->addToParent(next);
         }
         next->switchedCollider = self->player;
-        SetOnOffObjectForcedState(next, 1);
+        SetCameraZoneForcedState(next, 1);
     }
 }
 
@@ -380,12 +380,12 @@ void StartNextQueueEntry(EntryQueue* self)
         TriggerScriptEvent(self, SCRIPT_EVENT_QUEUE_SIGNAL, 1, &eventArg);
         break;
     }
-    // Take over the node if it is an on/off object (else release the one held).
-    case QUEUE_ENTRY_FORCE_ON_OFF:
-        if (node != 0 && !IsObjectOfKind(node, CLASS_ON_OFF_OBJECT)) {
+    // Take over the node if it is a camera zone (else release the one held).
+    case QUEUE_ENTRY_FORCE_CAMERA_ZONE:
+        if (node != 0 && !IsObjectOfKind(node, CLASS_CAMERA_ZONE)) {
             node = 0;
         }
-        ReplaceQueueOnOffObject(self, (OnOffObject*)node);
+        ReplaceQueueCameraZone(self, (CameraZone*)node);
         break;
     case QUEUE_ENTRY_CLOCK_SCALE:
         SetGameClockScale(entry->valueF);
@@ -678,13 +678,13 @@ void BindEntryQueueToObject(EntryQueue* self, Player* player)
     }
 }
 
-// Lets go of the player: releases the forced on/off object and the look target, stops the
+// Lets go of the player: releases the forced camera zone and the look target, stops the
 // animation player, puts the clock back to normal speed, marks every entry as run, sends
 // SCRIPT_EVENT_QUEUE_UNBOUND and releases the pad select flags if it held them.
 void UnbindEntryQueue(EntryQueue* self)
 {
     if (self->player != 0) {
-        ReplaceQueueOnOffObject(self, 0);
+        ReplaceQueueCameraZone(self, 0);
         SetEntryQueueTargetNode(self, 0);
         if (self->animationPlayer != 0) {
             StopAnimationPlayer(self->animationPlayer);
@@ -752,10 +752,10 @@ void AddQueueEntryKind2(void* self, s32 value)
     entry->value = value;
 }
 
-// Adds a QUEUE_ENTRY_FORCE_ON_OFF entry: the on/off object with the id is forced on.
+// Adds a QUEUE_ENTRY_FORCE_CAMERA_ZONE entry: the camera zone with the id is forced on.
 void* AddQueueEntryKind3(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FORCE_ON_OFF, id, 1);
+    return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_FORCE_CAMERA_ZONE, id, 1);
 }
 
 // Adds a QUEUE_ENTRY_WAIT entry of the given seconds, facing the node with the id.

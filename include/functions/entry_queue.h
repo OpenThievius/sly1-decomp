@@ -7,8 +7,8 @@
 #include "common.h"
 
 struct BaseObject;
+struct CameraZone;
 struct EntryQueue;
-struct OnOffObject;
 struct PadRecord;
 struct Player;
 struct QueueEntry;
@@ -17,7 +17,7 @@ struct Vec4;
 void InitEntryQueue(EntryQueue* self);
 void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading);
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target);
-void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next);
+void ReplaceQueueCameraZone(EntryQueue* self, CameraZone* next);
 void StartNextQueueEntry(EntryQueue* self);
 s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry);
 void AdvanceEntryQueue(EntryQueue* self);

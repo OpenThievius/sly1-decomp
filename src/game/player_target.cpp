@@ -106,7 +106,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void SetPlayerOnOffPhase(Player* self, s32 phase);
+void SetPlayerSneakPhase(Player* self, s32 phase);
 
 // The kinds of target ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost weigh against each other.
 enum PlayerTargetKind {
@@ -124,7 +124,7 @@ enum PlayerTargetKind {
 #define MAX_GUARD_SQUADS 64
 #define SOUND_CIRCLE_REFUSED 0x7E       // a Circle press with nothing to leap to (player.cpp's PLAYER_SOUND_CIRCLE_REFUSED)
 
-// Player::onOffPhase while sneaking forward along a target, by how the player moves.
+// Player::sneakPhase while sneaking forward along a target, by how the player moves.
 enum SneakPhase {
     SNEAK_PHASE_FAST = 0,       // moving faster than 45
     SNEAK_PHASE_BACKWARD = 1,   // drifting back (heading velocity y below -20) [inference]
@@ -157,7 +157,7 @@ float g_sneakStickGain = 1.5f;
 float g_contextEnterTurnLimit = 0.25f;
 float g_invisibleMoveStickScale = 0.5f;
 float g_railEdgeRampTime = 0.200000003f;
-OnOffCameraBlock g_onOffObjectDefaults = {
+FollowCameraSettings g_playerCameraZoneSettings = {
     0.0f, {},
     { 0.0f, 1.0f, 0.0f, 0.0f, -225.0f, 1.0f, 0.0f, 0.0f, 20.0f, 1.0f, 0.0f, 0.0f },
     { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX },
@@ -1174,11 +1174,11 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             substate = PLAYER_SUBSTATE_CONTEXT_SNEAK;
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 if (SNEAK_FAST_SPEED < Vu0::ToFloat(Vu0::Length(vel))) {
-                    SetPlayerOnOffPhase(self, SNEAK_PHASE_FAST);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_FAST);
                 } else if (SNEAK_DRIFT_SPEED < self->headingVelocity.y) {
-                    SetPlayerOnOffPhase(self, SNEAK_PHASE_FORWARD);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_FORWARD);
                 } else if (self->headingVelocity.y < -SNEAK_DRIFT_SPEED) {
-                    SetPlayerOnOffPhase(self, SNEAK_PHASE_BACKWARD);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_BACKWARD);
                 }
             }
         } else {
@@ -1189,7 +1189,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
                 substate = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? PLAYER_SUBSTATE_CONTEXT_SNEAK_18 : PLAYER_SUBSTATE_CONTEXT_SNEAK_19;
             }
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                SetPlayerOnOffPhase(self, SNEAK_PHASE_STILL);
+                SetPlayerSneakPhase(self, SNEAK_PHASE_STILL);
             }
         }
         self->heading = heading;
@@ -1424,10 +1424,10 @@ void UpdatePlayerContextAnimation(Player* self)
         }
         UpdateEightEntryBlendWeights(self, slots, blend);
         f32 phase = StateClipPhase(self);
-        // With the player's own on/off object forced, keep the peak weight of the side clip of the
+        // With the player's own camera zone forced, keep the peak weight of the side clip of the
         // camera phase (BACKWARD or FORWARD).
-        if (self->forcedOnOffObject == self->ownOnOffObject) {
-            s32 sneakPhase = self->onOffPhase;
+        if (self->forcedCameraZone == self->ownCameraZone) {
+            s32 sneakPhase = self->sneakPhase;
             // Only the two drifting phases keep a peak weight.
             if (sneakPhase < SNEAK_PHASE_STILL) {
                 if (sneakPhase > SNEAK_PHASE_FAST) {
@@ -1540,16 +1540,16 @@ void PinPlayerToSpireOrRail(Player* self)
     }
 }
 
-// Changes the player's on/off phase (a SneakPhase, stamping the time): drifting either way sets
-// the camera's spring to POSITION_ONLY when the forced on/off object is the player's own and to
+// Changes the player's sneak phase (a SneakPhase, stamping the time): drifting either way sets
+// the camera's spring to POSITION_ONLY when the forced camera zone is the player's own and to
 // NORMAL otherwise; standing still sets it to SLOW.
-void SetPlayerOnOffPhase(Player* self, s32 phase)
+void SetPlayerSneakPhase(Player* self, s32 phase)
 {
-    if (phase == self->onOffPhase) {
+    if (phase == self->sneakPhase) {
         return;
     }
-    self->onOffPhase = phase;
-    self->onOffPhaseTime = g_gameClock.time;
+    self->sneakPhase = phase;
+    self->sneakPhaseTime = g_gameClock.time;
     self->sneakPeakWeight = 0.0f;
     if (phase <= SNEAK_PHASE_FAST) {
         return;
@@ -1560,31 +1560,31 @@ void SetPlayerOnOffPhase(Player* self, s32 phase)
         }
         return;
     }
-    if (self->forcedOnOffObject == self->ownOnOffObject) {
+    if (self->forcedCameraZone == self->ownCameraZone) {
         self->cameraSpringMode = CAMERA_SPRING_POSITION_ONLY;
     } else {
         self->cameraSpringMode = CAMERA_SPRING_NORMAL;
     }
 }
 
-// Puts the player's own on/off object back to its defaults (orbit flags 5, the defaults block, no
+// Puts the player's own camera zone back to its defaults (orbit flags 5, the defaults block, no
 // mesh or curve) and forces its state to 0.
-void ResetPlayerOnOffObject(Player* self)
+void ResetPlayerCameraZone(Player* self)
 {
-    OnOffObject* onOff = self->ownOnOffObject;
-    onOff->orbitFlags = 5;
-    onOff->meshPointCount = 0;
-    onOff->meshLinkCount = 0;
-    onOff->curve = 0;
-    onOff->cameraBlock = g_onOffObjectDefaults;
-    onOff->holdEnabled = 1;
-    onOff->controllerKindBase = 3;
-    onOff->usesCylindricalFrame = 0;
-    onOff->updatesInAir = 0;
-    onOff->limitEnabled = 0;
-    onOff->frameAngleStepLimit = 0;
-    onOff->angleBits = 0;
-    SetOnOffObjectForcedState(onOff, 0);
+    CameraZone* zone = self->ownCameraZone;
+    zone->orbitFlags = 5;
+    zone->meshPointCount = 0;
+    zone->meshLinkCount = 0;
+    zone->curve = 0;
+    zone->cameraSettings = g_playerCameraZoneSettings;
+    zone->holdEnabled = 1;
+    zone->controllerKindBase = 3;
+    zone->usesCylindricalFrame = 0;
+    zone->updatesInAir = 0;
+    zone->limitEnabled = 0;
+    zone->frameAngleStepLimit = 0;
+    zone->angleBits = 0;
+    SetCameraZoneForcedState(zone, 0);
 }
 
 // The step of state 6: on a sliding rail, gravity along the rail (scaled by slideGravityScale)

@@ -7,7 +7,7 @@
 
 #include "base_object.h"
 
-struct OnOffObject;     // class 0x63 (on_off_object.h)
+struct CameraZone;     // class 0x63 (on_off_object.h)
 struct Player;
 struct AnimationPlayer;
 
@@ -16,7 +16,7 @@ enum QueueEntryKind {
     QUEUE_ENTRY_FIND_OBJECT = 0,        // remember the object, where the next entries look from
     QUEUE_ENTRY_PLACE_PLAYER = 1,       // put the player at an arrival point or a node
     QUEUE_ENTRY_SCRIPT_EVENT = 2,       // send SCRIPT_EVENT_QUEUE_SIGNAL with the value
-    QUEUE_ENTRY_FORCE_ON_OFF = 3,       // take over an on/off object
+    QUEUE_ENTRY_FORCE_CAMERA_ZONE = 3,  // take over a camera zone
     QUEUE_ENTRY_WAIT = 4,               // wait valueF seconds, facing the node
     QUEUE_ENTRY_JUMP = 5,               // jump onto the node (value: QueueJumpVelocity)
     QUEUE_ENTRY_WALK_TO_NODE = 6,       // walk to the node at stick level valueF (along a rail on one)
@@ -71,8 +71,8 @@ struct EntryQueue : BaseObject {
     BaseObject* lastFoundObject; // 0x4C: the object the last entry found, where the next looks from
     AnimationPlayer* animationPlayer; // 0x50: the animation player a queue entry started
     BaseObject* aimTarget;  // 0x54: the object SetEntryQueueTargetNode aims the player at
-    OnOffObject* forcedOnOffObject; // 0x58: the on-off object it forces on (ReplaceQueueOnOffObject)
-    s32 startedForced;      // 0x5C: forcedOnOffObject was not attached, so the queue put it in its parent's list
+    CameraZone* forcedCameraZone; // 0x58: the camera zone it forces on (ReplaceQueueCameraZone)
+    s32 startedForced;      // 0x5C: forcedCameraZone was not attached, so the queue put it in its parent's list
     f32 targetTrackPos;     // 0x60: QUEUE_ENTRY_WALK_TO_NODE: the place on the rail nearest the node
     f32 targetPathPos;      // 0x64: QUEUE_ENTRY_FOLLOW_AIM_CURVE: the aim curve length nearest the node (Player::pathPos)
     s32 takesPadSelect;     // 0x68: set at init: a bound queue holds pad select bit 4 and the world's pad select flag

@@ -32,8 +32,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad);
 void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart);
 void UpdatePlayerContextAnimation(Player* self);
 void PinPlayerToSpireOrRail(Player* self);
-void SetPlayerOnOffPhase(Player* self, s32 phase);
-void ResetPlayerOnOffObject(Player* self);
+void SetPlayerSneakPhase(Player* self, s32 phase);
+void ResetPlayerCameraZone(Player* self);
 void StepPlayerInContext(Player* self);
 s32 HasNoAlertedGuardSquad(Player* self);
 

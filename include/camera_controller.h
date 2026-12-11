@@ -9,7 +9,7 @@
 // key (PushCameraController pushes, RemoveCameraControllers removes; count at +0x3D0, entries from +0x3D4): the
 // first entry is in action, and UpdateCamera gives it the frame (slot 4).
 //
-// The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_onOffCameraControllerMethods, defined in
+// The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_followCameraControllerMethods, defined in
 // src/game/class_descriptors.cpp as arrays of function pointers; CameraControllerVt gives their slots types, and
 // every object's first field points to its table (cast from the array where it is stored).
 #ifndef CAMERA_CONTROLLER_H
@@ -37,14 +37,14 @@ struct CameraControllerVt {
 };
 
 // The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
-// controller of g_onOffCameraControllerMethods uses as a pointer (its target, a class 0x63 object).
+// controller of g_followCameraControllerMethods uses as a pointer (its target, a class 0x63 object).
 struct CameraController {
     const CameraControllerVt* vt;       // 0x00
     Camera* owner;                      // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
     union {
         s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
         f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw
-        PlacedObject* ptr;  // 0x08: g_onOffCameraControllerMethods's target (DeactivateOnOffCameraController clears it)
+        PlacedObject* ptr;  // 0x08: g_followCameraControllerMethods's target (DeactivateFollowCameraController clears it)
     };
 };
 
@@ -110,10 +110,10 @@ struct FrameCameraController : CameraController {
 };
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
-// g_onOffCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
-// ActivateOnOffCameraController sets it up and UpdateOnOffCameraController (on_off_object.cpp)
+// g_followCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
+// ActivateFollowCameraController sets it up and UpdateFollowCameraController (on_off_object.cpp)
 // moves the camera with it.
-struct OnOffCameraController : CameraController {
+struct FollowCameraController : CameraController {
     f32 angle;              // 0x0C: the camera's angle around the point it looks at
     f32 distance;           // 0x10: its distance from that point, across
     f32 height;             // 0x14: and its height above it
@@ -121,7 +121,7 @@ struct OnOffCameraController : CameraController {
     f32 goalAngle;          // 0x1C
     s32 mode;               // 0x20: the view's mode: 0 at start, 1 or 2 the orbit side, 4 free;
                             // set to 4 when no free span is found
-    s32 active;             // 0x24: ActivateOnOffCameraController sets it to 1
+    s32 active;             // 0x24: ActivateFollowCameraController sets it to 1
     s32 userTurned;         // 0x28: set when the stick turned the camera
     f32 angleVelocity;      // 0x2C
     f32 lastTurnTime;       // 0x30: the game time the stick last turned it
@@ -130,7 +130,8 @@ struct OnOffCameraController : CameraController {
     f32 lastAngle2;         // 0x3C
     f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
                             // the limit branch ramps in from 0.75 s after it
-    f32 turnScale;          // 0x44
+    f32 turnScale;          // 0x44: the free turn's scale, eased toward the settings' turnRate, or 0
+                            // while the target's pose sets flag 1
     f32 distanceVelocity;   // 0x48
     f32 heightVelocity;     // 0x4C
     Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
@@ -151,7 +152,7 @@ typedef char check_CameraController[sizeof(CameraController) == 0xC ? 1 : -1];
 typedef char check_ValueCameraController[sizeof(ValueCameraController) == 0x10 ? 1 : -1];
 typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
-typedef char check_OnOffCameraController[sizeof(OnOffCameraController) == 0x70 ? 1 : -1];
+typedef char check_FollowCameraController[sizeof(FollowCameraController) == 0x70 ? 1 : -1];
 typedef char check_CameraControllerEntry[sizeof(CameraControllerEntry) == 0x10 ? 1 : -1];
 
 #endif

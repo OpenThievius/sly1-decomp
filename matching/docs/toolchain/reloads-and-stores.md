@@ -65,7 +65,7 @@ the compiler reads again, the cause is in how each memory reference is written
 ### The reload register's round robin (func_001E31F0)
 
 Which GPR reloads a spilled pseudo is not decided at that insn alone
-(reload1.c, read 2026-11-08 for UpdateOnOffCameraController):
+(reload1.c, read 2026-11-08 for UpdateFollowCameraController):
 
 - **The spill registers are the function's, in register order.** Each insn
   that needs reloads picks spill registers from `order_regs_for_reload` (the

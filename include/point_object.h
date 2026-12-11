@@ -13,7 +13,7 @@
 #include "placed_object.h"
 struct PointObject;
 struct TextPointObject;
-struct OnOffObject;    // class 0x63 (on_off_object.h)
+struct CameraZone;    // class 0x63 (on_off_object.h)
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50
 // (g_targetPointList, g_pointObjects, World::spirePoints), which a copy keeps (slot 9: saved, the
@@ -36,8 +36,8 @@ struct TargetPoint : PointObject {
     s32 sneakMode;          // 0x58: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
     f32 circleRadius;       // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
-    OnOffObject* target;    // 0x64: the object targetId names (its forcedState cleared after loading)
-    s32 sneakUsesOnOffObject; // 0x68: 1 at setup: sneaking round it, the player hands his on-off object to target, or to his own orbiting the point (SetPlayerState)
+    CameraZone* target;     // 0x64: the object targetId names (its forcedState cleared after loading)
+    s32 sneakUsesCameraZone; // 0x68: 1 at setup: sneaking round it, the player hands his camera zone to target, or to his own orbiting the point (SetPlayerState)
     s32 revealsPlayer;      // 0x6C: nonzero, the player sneaking round it is not hidden from agents on either
                             // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // 0x70: how far the player may be above it for it to be a landing

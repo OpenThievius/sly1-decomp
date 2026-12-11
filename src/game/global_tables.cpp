@@ -59,7 +59,7 @@ extern const ClassDescriptor<48> g_coneVolumeClass;
 extern const ClassDescriptor<124> g_switchedColliderClass;
 extern const ClassDescriptor<28> g_coloredTriangleSetClass;
 extern const ClassDescriptor<72> g_attachedSetClass;
-extern const ClassDescriptor<48> g_onOffObjectClass;
+extern const ClassDescriptor<48> g_cameraZoneClass;
 extern const ClassDescriptor<74> g_maskedColliderClass;
 extern const ClassDescriptor<72> g_timedStateClass;
 extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
@@ -495,7 +495,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_scalingVolumeClass,
     &g_textureRenderObjectClass,
     &g_patrolStopClass,
-    &g_onOffObjectClass,
+    &g_cameraZoneClass,
     &g_entryTableObjectClass,
     &g_stepSequenceClass,
     &g_idLinkedObjectClass,
