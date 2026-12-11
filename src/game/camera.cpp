@@ -72,9 +72,9 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // ComputeCameraDistanceFade: the band, in units the camera's rangeScale scales, over which a
 // thing fades out before its fade distance.
 #define CAMERA_FADE_BAND 400.0f
-// The defaults InitCamera sets: the horizontal over vertical field of view, near and far planes.
-#define CAMERA_DEFAULT_ASPECT 1.29870129f
-#define CAMERA_PAL_DEFAULT_ASPECT 1.36574075f
+// The defaults InitCamera sets: the horizontal over vertical field of view (the screen's width
+// over its height, US's 1.2987 and PAL's 1.3657), near and far planes.
+#define CAMERA_DEFAULT_ASPECT (SCREEN_WIDTH / SCREEN_HEIGHT)
 #define CAMERA_DEFAULT_NEAR 100.0f
 #define CAMERA_DEFAULT_FAR 20000.0f
 // The tracking springs of UpdateCameraTargetTracking (stiffness, damping).
