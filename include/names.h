@@ -1785,11 +1785,11 @@
 #define g_clipVolumePlanes                                D_002756B0
 #define g_currentWorld                                    D_00275710
 #define g_scriptStreamExtras                              D_00275714
-#define g_bufferedBlockData                               D_00275718
-#define g_bufferedBlockLoad                               D_0027571C
-#define g_bufferedBlockSize                               D_00275720
-#define g_bufferedBlockKey                                D_00275724
-#define g_bufferedBlockStart                              D_00275728
+#define g_levelImageData                                  D_00275718
+#define g_levelImageDataWanted                            D_0027571C
+#define g_levelImageDataSize                              D_00275720
+#define g_levelImageDataKey                               D_00275724
+#define g_levelImageTailBytes                             D_00275728
 #define g_chainLinkDefaultTipOffset                       D_00275730
 #define g_hoverBlasterHeadingWeightCurve                  D_00275740
 #define g_hoverBlasterLinks                               D_00275750
@@ -5768,8 +5768,8 @@
 #define InitWorldHashLists                                func_001DB480
 #define InitWorldPools                                    func_001DB4C8
 #define ResetWorldSubsystems                              func_001DB838
-#define ReadBufferedBlockHeader                           func_001DB928
-#define ReadBufferedBlockBody                             func_001DBA38
+#define ReadLevelFileHeader                               func_001DB928
+#define ReadLevelImageData                                func_001DBA38
 #define SetWorldGravityZ                                  func_001DBA90
 #define SetMusicParamBuiltin                              func_001DBAC0
 #define GetMusicParamBuiltin                              func_001DBAE0

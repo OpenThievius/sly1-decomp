@@ -1291,7 +1291,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             }
             ResetWorldSubsystems(g_currentWorld);
             g_currentWorld = 0;
-            ReadBufferedBlockHeader(isNewLevel, &stream);
+            ReadLevelFileHeader(isNewLevel, &stream);
             SetGameClockTime(&g_gameClock, 0.0f);
             SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
             self->current = requested;

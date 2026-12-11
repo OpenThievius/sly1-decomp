@@ -40026,7 +40026,7 @@
      "address": "7776",
      "metadata": {
       "virtual_address": "1947944",
-      "demangled_name": "ReadBufferedBlockHeader"
+      "demangled_name": "ReadLevelFileHeader"
      }
     },
     {
@@ -40036,7 +40036,7 @@
      "address": "8048",
      "metadata": {
       "virtual_address": "1948216",
-      "demangled_name": "ReadBufferedBlockBody"
+      "demangled_name": "ReadLevelImageData"
      }
     },
     {

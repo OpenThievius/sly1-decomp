@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1D9AC8 to 0x1DDCE0: the rest of class 0x19 (contacts, update, control, screen elements),
 // the world (class 0x6C) and its script functions. Its .data runs from 0x275600 to the zeroed
-// globals g_currentWorld to g_bufferedBlockStart that close it; its .rodata is the pairs of
+// globals g_currentWorld to g_levelImageTailBytes that close it; its .rodata is the pairs of
 // FillPickupDropPool (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
 // the cut after path_follower_helpers.cpp (that file's head), which no boundary signal shows. It reads
 // g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
@@ -247,16 +247,16 @@ Vec4 g_clipVolumePlanes[6] = {
 };
 World* g_currentWorld = 0;
 u32 g_scriptStreamExtras = 0;
-// The level's image data and its header (ReadBufferedBlockHeader, ReadBufferedBlockBody).
-u8* g_bufferedBlockData = 0;
+// The level's image data and its header (ReadLevelFileHeader, ReadLevelImageData).
+u8* g_levelImageData = 0;
 #ifdef VERSION_EU
 // PAL only: the text table's entries (LoadTextTable sets it, GetTextTableEntry bounds by it).
 s32 g_textTableCount = 0;
 #endif
-s32 g_bufferedBlockLoad = 0;
-s32 g_bufferedBlockSize = 0;
-s32 g_bufferedBlockKey = 0;
-s32 g_bufferedBlockStart = 0;
+s32 g_levelImageDataWanted = 0;
+s32 g_levelImageDataSize = 0;
+s32 g_levelImageDataKey = 0;
+s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
 // PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
 const char* g_loadedKeyRecords[14] = { 0 };
@@ -1077,53 +1077,55 @@ void ResetWorldSubsystems(World* world)
 }
 
 // Reads the level file's header, the first two words of its stream (RunPendingWorldLoad calls it
-// before LoadWorld): the size of the level's image data, which ends the file
-// (ReadBufferedBlockBody), and a key that is only compared. It allocates the image data's buffer at
-// once, the first front allocation after ResetFrontMemory, so the buffer lands at the same address
-// on every load. load says whether to read the image data this time. RunPendingWorldLoad passes
-// whether the level changes: when the same level loads again, the data of the last load is still
-// in that buffer, and the sector stream stops requesting the disc that many bytes early
-// (g_bufferedBlockStart, the packed bytes from the image data to the file's end that the last load
-// measured), taking them off the load progress too. Another kind of stream reads the data again
-// when the key differs from the last one's. The buffer is taken here, before the rest of the file,
-// because the image and palette records LoadScreenResources reads hold addresses inside it.
-void ReadBufferedBlockHeader(s32 load, BufferedStream* self)
+// before LoadWorld): the size of the level's image data, which ends the file (ReadLevelImageData),
+// and a key that is only compared. It allocates the image data's buffer at once, the first front
+// allocation after ResetFrontMemory, so the buffer lands at the same address on every load.
+// readImageData says whether to read the image data this time. RunPendingWorldLoad passes whether
+// the level changes: when the same level loads again, the data of the last load is still in that
+// buffer, and the sector stream stops requesting the disc that many bytes early
+// (g_levelImageTailBytes: the packed bytes the refills had not yet handed over when the last load's
+// ReadLevelImageData began, the file from about the image data on), taking them off the load
+// progress too. Another kind of stream reads the data again when the key differs from the last
+// one's. The buffer is taken here, before the rest of the file, because the image and palette
+// records LoadScreenResources reads hold addresses inside it.
+void ReadLevelFileHeader(s32 readImageData, BufferedStream* self)
 {
     s32 size;
     s32 key;
     if (self->mode == BUFFERED_STREAM_MODE_SECTORS) {
-        if (load == 0) {
-            ReduceBufferedStreamBytesLeft(self, g_bufferedBlockStart);
-            self->bytesToRead -= g_bufferedBlockStart;
+        if (readImageData == 0) {
+            ReduceBufferedStreamBytesLeft(self, g_levelImageTailBytes);
+            self->bytesToRead -= g_levelImageTailBytes;
         }
         size = ReadBufferedS32(self);
         key = ReadBufferedS32(self);
     } else {
         size = ReadBufferedS32(self);
         key = ReadBufferedS32(self);
-        if (key != g_bufferedBlockKey) load = 1;
-        if (load == 0) {
-            s32 left = self->bytesToRead - g_bufferedBlockStart;
-            self->bytesToRead = (load < left) ? left : 0;
+        if (key != g_levelImageDataKey) readImageData = 1;
+        if (readImageData == 0) {
+            s32 left = self->bytesToRead - g_levelImageTailBytes;
+            self->bytesToRead = (readImageData < left) ? left : 0;
         }
     }
     u8* data = (u8*)AllocateFrontMemory(size);
-    g_bufferedBlockKey = key;
-    g_bufferedBlockSize = size;
-    g_bufferedBlockData = data;
-    g_bufferedBlockLoad = load;
+    g_levelImageDataKey = key;
+    g_levelImageDataSize = size;
+    g_levelImageData = data;
+    g_levelImageDataWanted = readImageData;
 }
 
-// The end of a world load (LoadWorld, after the objects): when ReadBufferedBlockHeader asked for
-// it, notes how many packed bytes of the file are left (g_bufferedBlockStart, for the next load of
-// the same level), skips to the next multiple of 16 and reads the level's image data, the pixels
-// and colors the image and palette records (LoadImageRecordsA, LoadImageRecordsB) point into.
-void ReadBufferedBlockBody(BufferedStream* self)
+// The end of a world load (LoadWorld, after the objects): when ReadLevelFileHeader asked for it,
+// notes the packed bytes the refills have not yet handed over (g_levelImageTailBytes, for the next
+// load of the same level), skips to the next multiple of 16 and reads the level's image data, the
+// pixels and colors the image and palette records (LoadImageRecordsA, LoadImageRecordsB) point
+// into.
+void ReadLevelImageData(BufferedStream* self)
 {
-    if (g_bufferedBlockLoad != 0) {
-        g_bufferedBlockStart = self->bytesToRead;
+    if (g_levelImageDataWanted != 0) {
+        g_levelImageTailBytes = self->bytesToRead;
         AlignBufferedStreamPosition(self, 0x10);
-        ReadBufferedStreamBytes(self, g_bufferedBlockSize, g_bufferedBlockData);
+        ReadBufferedStreamBytes(self, g_levelImageDataSize, g_levelImageData);
     }
 }
 
@@ -1739,7 +1741,7 @@ void FillPickupDropPool(World* self)
 }
 
 // Loads a level's world from its stream and brings it to a running state (slot 10 of the world's
-// class; RunPendingWorldLoad calls it once ReadBufferedBlockHeader has read the file's first two
+// class; RunPendingWorldLoad calls it once ReadLevelFileHeader has read the file's first two
 // words). In order:
 //  1. resets the assist controller and the script value pools; reads the script stream extras
 //     byte and the world's sound bank id, then a count of extra blocks (SkipBufferedBlocks skips
@@ -1749,7 +1751,7 @@ void FillPickupDropPool(World* self)
 //  3. reads the script entry table, the property records, the optional commentary record, the
 //     credits text, the optional level music, the screen resources (LoadScreenResources: the
 //     palette and image records first) and the tree of objects (ReadSlotObjects), then the image
-//     data that ends the file (ReadBufferedBlockBody); PAL also reads its text table after the
+//     data that ends the file (ReadLevelImageData); PAL also reads its text table after the
 //     extra blocks and 14 key records after the level music;
 //  4. loads the sound bank if the id is >= 0, silences the level music when the level has it off
 //     (musicOn; the end of RunPendingWorldLoad restores it), requests the level music and sends
@@ -1803,7 +1805,7 @@ void LoadWorld(World* self, BufferedStream* stream)
 #endif
     LoadScreenResources(stream);
     ReadSlotObjects(self, 0, stream);
-    ReadBufferedBlockBody(stream);
+    ReadLevelImageData(stream);
     // 4. Sounds and the resident images
     if (self->soundBank >= 0) {
         EnsureSoundBankLoaded(self->soundBank);

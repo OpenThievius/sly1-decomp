@@ -126,7 +126,7 @@ struct DrawnPart {
 typedef void (*Fn_Table)();
 
 // Other files' data.
-extern u8* g_bufferedBlockData;
+extern u8* g_levelImageData;
 extern s32 g_fieldOffsetMode;
 extern s32 g_fontCount;
 extern Font* g_defaultFont;
@@ -233,7 +233,7 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
 void ReadImageRecordB(void* stream, PaletteRecord* record)
 {
     ReadBufferedStreamBytes((BufferedStream*)stream, PALETTE_RECORD_STREAM_SIZE, record);
-    record->data = g_bufferedBlockData + record->dataOffset;
+    record->data = g_levelImageData + record->dataOffset;
     record->blockCount = (u32)((record->colorCount << 2) + 15) >> 4;
 }
 
@@ -262,7 +262,7 @@ void LoadImageRecordsB(void* stream)
 void ReadImageRecordA(void* stream, ImageRecord* record)
 {
     ReadBufferedStreamBytes((BufferedStream*)stream, IMAGE_RECORD_STREAM_SIZE, record);
-    u8* imageData = g_bufferedBlockData;
+    u8* imageData = g_levelImageData;
     record->blockCount = (record->bytes + 0xF) >> 4;
     record->data = imageData + record->dataOffset;
 }

@@ -1776,11 +1776,11 @@ D_002756A0	g_coneVolumeMode3Range	pair (500, 2500) CreateConeVolumes gives the m
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
 D_00275714	g_scriptStreamExtras	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptValueChain) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
-D_00275718	g_bufferedBlockData	the front-memory block allocated by the buffered block loader (size g_bufferedBlockSize); anim record offsets are added to it
-D_0027571C	g_bufferedBlockLoad	flag ReadBufferedBlockHeader sets when the block's key changed or the caller asked, and ReadBufferedBlockBody tests before it reads the block's bytes
-D_00275720	g_bufferedBlockSize	byte size of the block ReadBufferedBlockHeader read; ReadBufferedBlockBody reads that many bytes
-D_00275724	g_bufferedBlockKey	the second word of the block header; a different value from the last block's makes ReadBufferedBlockHeader set g_bufferedBlockLoad
-D_00275728	g_bufferedBlockStart	the stream position (f14) ReadBufferedBlockBody saved before reading; ReadBufferedBlockHeader steps the stream back by it when the block is reused
+D_00275718	g_levelImageData	the front-memory buffer of the level's image data (the CLUT colors and pixels at the end of the level file): ReadLevelFileHeader allocates it from the file's first word, ReadLevelImageData fills it, and ReadImageRecordA and ReadImageRecordB add each record's data offset to it
+D_0027571C	g_levelImageDataWanted	whether this world load reads the image data: ReadLevelFileHeader sets it from its argument (RunPendingWorldLoad passes whether the level changes) or, outside a sector stream, when the key differs; ReadLevelImageData reads only when it is set
+D_00275720	g_levelImageDataSize	the size of the level's image data, the level file's first word (ReadLevelFileHeader); ReadLevelImageData reads that many bytes
+D_00275724	g_levelImageDataKey	the level file's second word (ReadLevelFileHeader stores it); outside a sector stream a value other than the last one's makes the image data load; nothing else reads it
+D_00275728	g_levelImageTailBytes	the stream's bytesToRead when ReadLevelImageData begins: the packed bytes the refills had not yet handed over then (the file from about the image data on; a refill takes a whole block of up to 0x8000 off it when it hands the block over); when the same level loads again ReadLevelFileHeader takes them off the sector stream's bytes to request (ReduceBufferedStreamBytesLeft) and off bytesToRead
 D_00275730	g_chainLinkDefaultTipOffset	InitChainLink copies it into ChainLink::tipOffset: (100, 0, 0, 0), where the last link's segment ends in its frame
 D_00275740	g_hoverBlasterHeadingWeightCurve	InitHoverBlaster copies it into headingWeightCurve
 D_00275750	g_hoverBlasterLinks	the ColliderLinkTable (9 links) the start resolves with ResolveObjectLinks(self, 9, ...) (tint_blend_collider.cpp 370)

@@ -208,7 +208,7 @@ void CloseBufferedStream(BufferedStream* self)
 }
 
 // Takes n off the bytes a sector stream still has to request, and gives what is left: the world
-// load (ReadBufferedBlockHeader) stops the reads short of the level's image data this way when
+// load (ReadLevelFileHeader) stops the reads short of the level's image data this way when
 // the same level loads again and that data is still in memory.
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 {

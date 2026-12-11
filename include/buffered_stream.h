@@ -42,7 +42,7 @@ struct BufferedStream {
     sptr buffer;            // 0x08: the buffer's start, rounded up to 64 (InitBufferedStream)
     s32 bufferSize;         // 0x0C: the usable size of the buffer: the size given less the bytes the 64-byte alignment of buffer skips (InitBufferedStream); its megabytes set the chunk count
     s32 totalSize;          // 0x10: the size of the whole sector range (OpenBufferedSectorStream); WriteMemoryCardKeyedFile copies that many bytes
-    s32 bytesToRead;        // 0x14: the bytes not yet handed to the reader: RefillBufferedStream counts it down and gives it to the load progress; ReadBufferedBlockHeader and ReadBufferedBlockBody adjust it
+    s32 bytesToRead;        // 0x14: the bytes not yet handed to the reader: RefillBufferedStream counts it down and gives it to the load progress; ReadLevelFileHeader and ReadLevelImageData adjust it
     union {
         u8* cur;            // 0x18: the readers (ReadBufferedU8 .. ReadBufferedFloat), UnpackBufferedStream
         sptr ptr;           // 0x18: InitBufferedStream, OpenBufferedMemoryStream, ReadBufferedStreamBytes
