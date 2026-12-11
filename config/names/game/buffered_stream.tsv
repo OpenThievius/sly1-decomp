@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_00137290	InitBufferedStream	sets mode -1, stores the flags, clears the read, next and count words and rounds the size up to 64 into end, moving start back by the rounding; returns the record (the S137290 record)
+func_00137290	InitBufferedStream	sets mode -1, stores the flags, clears the read, next and count words, rounds the buffer's address up to 64 into +0x08 and takes the skipped bytes off the size it stores at +0x0C; returns the record (the S137290 record)
 func_001372E0	DestroyBufferedStream	closes the record with func_001373D0 and, with bit 0 of its flags argument, frees it with func_0018D778
 func_00137328	OpenBufferedSectorStream	sets mode 1, stores the start sector at 0x48 and the byte count at 0x10, 0x14 and 0x40, and sets up the 2-or-more chunk ring (counts at 0x4C and 0x58 from the size / 0x100000)
 func_00137398	OpenBufferedMemoryStream	sets remaining and the read pointer from its two arguments and mode 2 (read straight from memory)

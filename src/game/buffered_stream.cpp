@@ -51,7 +51,8 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// A stream that reads the disc in whole sectors, as RefillBufferedStreamFromSectors reads it.
+// A BufferedStream as RefillBufferedStreamFromSectors reads it (its own names for the same words:
+// readPos and available are the stream's nextPtr and nextCount).
 struct SectorStreamState {
     s32 flags;          // 0x00: BufferedStreamFlag
     s32 mode;
@@ -73,7 +74,8 @@ struct SectorStreamState {
 };
 typedef char check_SectorStreamState[sizeof(SectorStreamState) == 0x5C ? 1 : -1];
 
-// A stream that reads a file, as RefillBufferedStreamFromFile reads it.
+// A BufferedStream as RefillBufferedStreamFromFile reads it (fileLeft is the stream's bytesToRead,
+// fillPtr and fillCount its nextPtr and nextCount).
 struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
 
 // A plane of a tree read from the stream (the value list's, PlaneNode in value_list_object.cpp): its
@@ -157,7 +159,7 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s
     self->progress = 0;
     self->unpackFlags = 0;
     self->unpackCarry = 0;
-    self->end = align;
+    self->buffer = align;
     self->bufferSize = size - (align - (sptr)buffer);
     return self;
 }
@@ -169,8 +171,8 @@ void DestroyBufferedStream(BufferedStream* self, s32 flags)
     if (flags & BUFFERED_STREAM_DESTROY_FREE) FreeObjectMemory(self);
 }
 
-// Sets the stream up to read size bytes from a disc sector: mode 1, nothing read yet, and
-// a chunk count of at least 2 (buffer size in MiB).
+// Sets the stream up to read size bytes from a disc sector: mode 1, nothing read yet, the reader at
+// the buffer's start, and a ring of one chunk per MiB of buffer (at least 2). Always gives 1.
 s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size)
 {
     stream->mode = BUFFERED_STREAM_MODE_SECTORS;
@@ -178,17 +180,17 @@ s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size)
     stream->totalSize = size;
     stream->bytesToRead = size;
     stream->bytesLeft = size;
-    stream->nextPtr = stream->end;
+    stream->nextPtr = stream->buffer;
     stream->readDone = 0;
     stream->readStart = 0;
-    stream->discOpen = 0;
+    stream->readSize = 0;
     s32 megabytes = stream->bufferSize / BUFFERED_STREAM_CHUNK_UNIT;
     s32 chunks = BUFFERED_STREAM_MIN_CHUNKS;
     if (chunks < megabytes) chunks = megabytes;
     stream->filledChunks = 0;
     stream->readChunk = 0;
     stream->chunkCount = chunks;
-    stream->lastChunk = chunks - 1;
+    stream->writeChunk = chunks - 1;
     return 1;
 }
 
@@ -201,8 +203,8 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
     return OpenBufferedSectorStream(stream, pair->first, pair->second);
 }
 
-// Closes the stream's file (mode 0) or stops its disc read (mode 1), and clears its mode,
-// pointers, counts and unpack state.
+// Closes the stream's file (mode 0) or stops the disc read it has in flight (mode 1), and clears
+// its mode, pointers, counts and unpack state.
 void CloseBufferedStream(BufferedStream* self)
 {
     switch (self->mode) {
@@ -212,7 +214,7 @@ void CloseBufferedStream(BufferedStream* self)
         }
         break;
     case BUFFERED_STREAM_MODE_SECTORS:
-        if (self->discOpen != 0) {
+        if (self->readSize != 0) {
             if ((self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) != 0) {
                 StopDiscRead();
             } else {
@@ -232,8 +234,9 @@ void CloseBufferedStream(BufferedStream* self)
     self->unpackCarry = 0;
 }
 
-// Takes n off the bytes the stream still has to load, and gives what is left (the world load
-// takes a skipped block off this way).
+// Takes n off the bytes a sector stream still has to request, and gives what is left: the world
+// load (ReadBufferedBlockHeader) stops the reads short of the level's image data this way when
+// the same level loads again and that data is still in memory.
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 {
     return self->bytesLeft -= n;
