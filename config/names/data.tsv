@@ -652,7 +652,6 @@ D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnk
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (patrol_stop.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
-D_002542D8	g_cardSlots	array of CardSlot records the pause menu's save pages index by the row's item id or the selection (totalTime is 0 for an empty slot); selecting one stores it in g_memoryCard.saveSlot or g_cardSlotInAction
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls D_00259938[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the count word of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
@@ -1210,9 +1209,7 @@ D_00264A20	g_muggshotBossTurnBlendCurve	(1.3, -0.2546, 0): UpdateMuggshotBossSta
 D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_FIGHT_1 and FIGHT_2 sets the launched pool object's target z to the boss's z plus it
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
-D_00269984	g_showSaveAndQuit	whether the pause menu labels its quit choice with its second text, Save and Quit (pause_menu.cpp), instead of Quit Game; ResetGameSession clears it
-D_00269988	g_resumePromptSource	pointer InitPromptElement and UpdatePromptElement test: when it is set and the float at its +0xC is nonzero the prompt offers "Resume Game" rather than "New Game" (g_promptTexts); retail's .data holds 0 and nothing writes it
-D_0026998C	g_cardSlotInAction	the card slot UpdatePauseMenu sets when a slot is confirmed on pages 11 and 16 (before page 0x12) and clears when the background job of page 19 finishes
+D_00269988	g_memoryCardNewestSlot	g_memoryCard.newestSlot (0x264A40 + 0x4F48) by its own address: InitPromptElement and UpdatePromptElement read it there and offer Resume Game rather than New Game while its image's total time (+0xC) is nonzero; SetMemoryCardState sets the field on loading the slots
 D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it up, func_0018B670 starts a job on it and func_0018B770 asks whether its thread still runs; the memory-card code is its only user
 D_002699A4	g_heapStart	InitHeap (func_0018D430) sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
@@ -1243,7 +1240,7 @@ D_00269D50	g_pauseMenuPages	33-entry table of title, scales, item count and item
 D_0026A068	g_menuChoiceLabels	28 label strings (Yes, No, Continue, Return to Game, ...) that func_00193598 returns by index for the pause menu's items
 D_0026A0D8	g_newGameSlotText	"New Game" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the pages 0x10 and 0x11
 D_0026A0DC	g_emptySlotText	"Empty" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the other card pages
-D_0026A0E0	g_quitChoiceTexts	the two texts (Quit Game, Save and Quit) of choice 9; the label chosen by D_00269984
+D_0026A0E0	g_quitChoiceTexts	the two texts (Quit Game, Save and Quit) of choice 9; the second is the label while a memory card save slot is set (g_memoryCard.saveSlot), as quitting then saves first
 D_0026A0E8	g_vibrationChoiceTexts	the two texts (Vibrations: On, Vibrations: Off) of choice 13, chosen by IsPadPatternEnabled
 D_0026A0F0	g_musicChoiceTexts	the two texts (Music: On, Music: Off) of choice 15, chosen by bit 0x80 of the save's f19EC
 D_0026A0F8	g_speakerChoiceTexts	the two texts (Speakers: Stereo, Speakers: Mono) of choice 16, chosen by bit 0x40 of the save's f19EC

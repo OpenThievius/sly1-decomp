@@ -15,15 +15,15 @@ func_0018BD58	InitMemoryCard	clears the 0x4F50 bytes, sets the state to -1 and t
 func_0018BDC8	UpdateMemoryCard	when no job runs, starts func_0018D0A0 as a job once nextPollTime is reached if state equals targetState, otherwise calls func_0018C028; then picks a prompt from the state once displayMode is 1
 func_0018BFA8	CompareMemoryCardEntryTimes	subtracts the time fields (+0x54, +0x52, +0x53, +0x56, +0x57, +0x58) of two ConvertMemoryCardDirEntry records in order and returns the first difference; func_0018C028 uses it to pick the newest slot
 func_0018C028	SetMemoryCardState	stores a new state with the clock time, starting func_0018D0A0 or func_0018C420 as the job that state needs
-func_0018C178	SetMemoryCardDisplayMode	stores a new display mode and the clock time when it differs from the current one, and clears the selected image when the mode is 2
+func_0018C178	SetMemoryCardDisplayMode	stores a new display mode and the clock time when it differs from the current one, and clears the save slot (MemoryCard::saveSlot) when the mode is 2, the dialog dismissed
 func_0018C1A8	RunMemoryCardFormatJob	the background job pause page 4's first item starts (ActivatePauseMenuSelection): runs FormatMemoryCard and sets targetState 2 (back to page 4) on failure or 3 (page 7, which creates the save files) on success
 func_0018C1E8	GetKeyedDataSize	builds a key pair from two xored word pairs, returns func_001407A0 of it (0 when the key is empty); func_0018C250 turns the result of D_00248470 into a block count
 func_0018C250	CreateMemoryCardSaveFiles	checks the free blocks against the needed count, makes the save directory, writes the icon and header files and the three "saveN" slot files, then raises the target state to 5
 func_0018C420	LoadMemoryCardSaveSlots	lists the save directory and reads the three slots "saveN" with func_0018CDD8, then raises the target state to 5
-func_0018C568	ApplyMemoryCardImage	copies the card object's image into the live game state D_002623C0 and refreshes it with func_001A7E90; returns 0x2C when there is no image
-func_0018C638	SaveGameToMemoryCardSlot	copies the live game state into the slot record, derives its number from its address within the card object (stride 0x1A5C) and writes "/dir/saveN" with func_0018CFC0
+func_0018C568	ApplyMemoryCardImage	copies the save slot's image (MemoryCard::saveSlot) into the game's save data (g_saveData) and applies its pad pattern setting (ApplyPadPatternSetting); returns 0x2C when there is no save slot
+func_0018C638	SaveGameToMemoryCardSlot	copies the game's save data into the save slot's image, derives the slot's number from its place in the card object's slots (stride 0x1A5C) and writes "/dir/saveN" with WriteMemoryCardSlotFile
 func_0018C770	WriteSelectedMemoryCardSlot	same file name as func_0018C638, derived from the slot pointer at pickedSlot, written with func_0018D028
-func_0018C7F8	StartMemoryCardSave	when the save flag allows, starts the background job SaveGameToMemoryCardSlot, otherwise shows the pause-menu page; called when a level is marked done
+func_0018C7F8	StartMemoryCardSave	when a save slot is set, starts the background job SaveGameToMemoryCardSlot with the cycling saving glyph, or the first time opens the autosave notice page; called on a key, a vault, a boss, a sprint result, the hideout and a change of level
 func_0018C888	ListMemoryCardDirectory	rejects counts above 0x12 and names longer than 0x40, calls the card directory read (operation 0xD) into a 0x480-byte buffer and converts every entry (0x40 each) into a 0x5C record with func_0018B780
 func_0018C9C0	CheckMemoryCardFileExists	lists the directory entries matching a name with func_0018C888 (at most 1) and returns 0 when exactly one is found, else 14
 func_0018CA10	WriteMemoryCardSaveHeader	builds a 0x3C4-byte settings block of colors and floats, with the icon name, and writes it as "dir/icon.sys" with func_0018D368
@@ -40,4 +40,4 @@ func_0018D268	OpenMemoryCardFile	card call (operation 2) with a path and flags t
 func_0018D2B0	CloseMemoryCardFile	card call with operation 3 on a handle
 func_0018D2E8	ReadMemoryCardFile	card call with operation 5 on a handle, a buffer and a size; func_0018CDD8 reads a 0x1A00 slot with it and checks the byte count
 func_0018D328	WriteMemoryCardFile	card call with operation 6 on a handle, data and size; func_0018D368 compares the byte count it returns with the size
-func_0018D368	CreateMemoryCardFile	opens the path for creation, writes version bytes from data, requires the byte count to match (else 7) and closes the file
+func_0018D368	CreateMemoryCardFile	opens the path for creation (flags 0x202), writes size bytes of data, requires the byte count to match (else 7) and closes the file

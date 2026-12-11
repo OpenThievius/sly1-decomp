@@ -103,7 +103,7 @@ void UpdateElementStack(ElementStack* self)
         s32 cardDialogShown = 0;
         if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
             s32 cardDisplay = g_memoryCard.displayMode;
-            if (cardDisplay == 2 || (cardDisplay == 1 && g_memoryCard.state == 5)) {
+            if (cardDisplay == MEMORY_CARD_DISPLAY_DISMISSED || (cardDisplay == MEMORY_CARD_DISPLAY_REPORT && g_memoryCard.state == MEMORY_CARD_STATE_SLOTS_LOADED)) {
                 cardDialogShown = 1;
             }
         }
@@ -117,14 +117,14 @@ void UpdateElementStack(ElementStack* self)
     case ELEMENT_STACK_TITLE: {
         u32 pressed = pad->flags;
         if (pressed & PAD_BUTTON_START) {
-            s32 newestSlots;
+            CardSlot* newestSlot;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
-            newestSlots = g_memoryCard.newestSlotBits;
-            g_memoryCard.saveSlotBits = newestSlots;
-            if (newestSlots) {
+            newestSlot = g_memoryCard.newestSlot;
+            g_memoryCard.saveSlot = newestSlot;
+            if (newestSlot) {
 #ifdef VERSION_EU
                 // PAL: the card's report is shown before its image is applied
-                SetMemoryCardDisplayMode(&g_memoryCard, 1);
+                SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
 #endif
                 ApplyMemoryCardImage(&g_memoryCard);
             } else {
@@ -304,7 +304,7 @@ void SetElementStackState(ElementStack* self, s32 state)
         self->stateTime = g_gameClock.elapsed;
         switch (state) {
         case ELEMENT_STACK_MEMORY_CARD:
-            if (g_memoryCard.displayMode == 0) SetMemoryCardDisplayMode(&g_memoryCard, 1);
+            if (g_memoryCard.displayMode == MEMORY_CARD_DISPLAY_OFF) SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
             SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_IDLE);
             ApplyStackTimeScale(self, 1.0f);
             break;

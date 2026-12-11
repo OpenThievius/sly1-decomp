@@ -28,6 +28,7 @@
 #include "list_iter.h"
 #include "packet_writer.h"
 #include "game_progress.h"
+#include "memory_card.h"
 #include "screen_fade.h"
 #include "level_info.h"
 #include "identity_key.h"
@@ -161,7 +162,6 @@ struct LitVertexBatch
 };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
-extern U32P g_showSaveAndQuit;
 extern s32 g_screenFadeMode;
 extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];
@@ -1116,12 +1116,13 @@ s32 GetLevelRecordFlags(s32 id)
     return level != 0 ? level->flags : 0;
 }
 
-// Resets the whole game session: clears the save record, a couple of globals and the assist
-// controller, forgets the previous level and resets lives and charms.
+// Resets the whole game session: clears the save record, forgets the memory card's save slot
+// (autosave stops until a slot is saved to or loaded again), clears a couple of globals and the
+// assist controller, forgets the previous level and resets lives and charms.
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
-    g_showSaveAndQuit.v = 0;
+    ((PtrP*)&g_memoryCard.saveSlot)->v = 0;
     ClearTwoWords(g_activeStateTriggerCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;

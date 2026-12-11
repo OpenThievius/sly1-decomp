@@ -1295,8 +1295,8 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             if (stream.owner != 0) EndLoadProgress((LoadProgress*)stream.owner);
             // After a change of level, save automatically once the autosave notice has been seen.
             if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
-                GameProgress* saved = g_memoryCard.image;
-                if (saved != 0 && (saved->episodeIndex != g_saveData->episodeIndex || saved->levelIndex != g_saveData->levelIndex))
+                CardSlot* saved = g_memoryCard.saveSlot;
+                if (saved != 0 && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
                     StartMemoryCardSave(&g_memoryCard);
             }
             DestroyBufferedStream(&stream, 2);

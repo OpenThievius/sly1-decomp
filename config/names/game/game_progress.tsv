@@ -34,7 +34,7 @@ func_00160690	EnterLevel	makes a level current: looks its id up by world key, po
 func_001607D0	AddElapsedTime	adds dx to the progress total at +0xC, the current level's total at +0x444 and the current entry's at +4
 func_00160810	GetLevelRecord	the record (0x78 bytes) of the level with the id in g_saveData, or 0 for -1
 func_00160850	GetLevelRecordFlags	the LevelFlag bits done in the level with the id (GetLevelRecord), or 0
-func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), D_00269984, the pair D_002623D8, g_assistController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
+func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), forgets the memory card's save slot (g_memoryCard.saveSlot, cleared as an unaligned word), the pair D_002623D8, g_assistController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
 func_001608E0	ResetLivesAndCharms	sets g_saveData->lives to 5 (the manual's starting lives) and luckyCharms to 0 and resets the flag table (ResetFlagTable); ResetGameSession calls it, and EnterLevel when lives are below 0 or its flag 2 is set
 func_00160918	ResetGameSessionAndFade	runs ResetGameSession and starts the fade of D_00247AB0
 func_00160948	ResumeAtSavedLevel	finds the entry of g_saveData's level key (0x19D8, 0x19DC) and fades to it, or, when the element stack is in state 1 at that level, stops the animation players of object 0x494 and moves the element stack to state 3

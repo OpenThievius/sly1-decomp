@@ -113,11 +113,12 @@ enum CardFileFlag {
 // card's 1 KiB block.
 #define SAVE_SLOT_FILE_SIZE 0x1A00
 #define CARD_BLOCK_SIZE 1024
-// The blocks a save needs besides its keyed icon: 5 for the files of the directory and 0x15 for
-// the three slots; 2 more for the directory itself on a card the space call reports as new.
+// The blocks a save needs besides its keyed icon and the save directory's own entry in the root:
+// 5 for the directory's files and entries, and 0x15 (7 each) for the three slots.
 #define SAVE_FILE_BLOCKS 5
 #define SAVE_SLOTS_BLOCKS 0x15
-// The free space under which a card without the save directory counts as full.
+// The free space under which a card without the save directory counts as full: 49 KiB, the
+// "49 KB of free space" the card pages ask for.
 #define SAVE_MIN_FREE_BYTES 0xC400
 // The seconds between two polls of the card, and before the state's dialog page opens.
 #define MEMORY_CARD_POLL_INTERVAL 0.3f
@@ -229,34 +230,6 @@ struct CardDirEntry {
 };
 
 typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x30 ? 1 : -1];
-
-// What ConvertMemoryCardDirEntry makes of one (0x5C bytes): the name, the size at 0x44, the
-// flags at 0x48 and the two times.
-struct CardFileInfo {
-    u8 name[0x44];          // 0x00: the entry's name (CardDirEntry::name)
-    s32 size;               // 0x44: the size
-    union {
-        s32 flags;          // 0x48: the attributes, rearranged
-        struct {
-            u8 pad48[2];
-            u8 createdMonth; // 0x4A
-            u8 createdDay;  // 0x4B
-        };
-    };
-    u16 createdYear;
-    u8 createdHour;
-    u8 createdMinute;
-    u8 createdSecond;
-    u8 pad3[1];
-    u8 modifiedMonth;
-    u8 modifiedDay;
-    u16 modifiedYear;
-    u8 modifiedHour;
-    u8 modifiedMinute;
-    u8 modifiedSecond;
-};
-
-typedef char check_CardFileInfo[sizeof(CardFileInfo) == 0x5C ? 1 : -1];
 
 // Two words a card call gives back: SyncCardRequest's command and result, or a file's handle and
 // the count written (CreateMemoryCardFile).
@@ -666,8 +639,8 @@ void InitMemoryCard(MemoryCard* self, s32 port, s32 slot)
     SetMemoryCardDisplayMode(self, MEMORY_CARD_DISPLAY_OFF);
     self->port = port;
     self->slot = slot;
-    self->newestSlotBits = 0;
-    self->saveSlotBits = 0;
+    self->newestSlot = 0;
+    self->saveSlot = 0;
 }
 
 // The memory card object's per-frame update: while no background job runs it moves to the target
@@ -687,7 +660,7 @@ void UpdateMemoryCard(MemoryCard* self)
     }
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
-        if (self->saveSlotBits != 0) {
+        if (self->saveSlot != 0) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[0] == PAUSE_MENU_PAGE_LOAD_GAME) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
@@ -722,8 +695,9 @@ s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
 }
 
 // Enters a new state: checking or no card starts a card poll job, a formatted card starts the
-// job that loads the save slots, and loaded slots pick the newest used slot (newestSlot),
-// resetting the empty ones. Leaving the loaded state clears that pick.
+// job that loads the save slots, and loaded slots pick the slot whose file is newest (newestSlot):
+// slot 0, replaced by each used slot whose file was written later; empty slots are reset. Leaving
+// the loaded state clears that pick.
 void SetMemoryCardState(MemoryCard* self, s32 state)
 {
     s32 old = self->state;
@@ -738,12 +712,12 @@ void SetMemoryCardState(MemoryCard* self, s32 state)
         StartBackgroundJob(&g_backgroundJob, (void*)LoadMemoryCardSaveSlots, self);
         break;
     case MEMORY_CARD_STATE_SLOTS_LOADED:
-        // The newest slot with a play time is picked, empty ones reset
+        // Slot 0 first, then any used slot with a newer file; empty ones reset
         self->newestSlot = &self->slots[0];
         for (s32 i = 0; i < 3; i++) {
             CardSlot* slot = &self->slots[i];
-            if (slot->totalTime != 0.0f) {
-                if (CompareMemoryCardEntryTimes(self->newestSlot->info, slot->info) < 0) self->newestSlot = slot;
+            if (slot->data.totalTime != 0.0f) {
+                if (CompareMemoryCardEntryTimes(&self->newestSlot->info, &slot->info) < 0) self->newestSlot = slot;
             } else {
                 ResetGameProgress(&slot->data);
             }
@@ -758,7 +732,7 @@ void SetMemoryCardState(MemoryCard* self, s32 state)
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 mode)
 {
     if (mode != self->displayMode) {
-        if (mode == MEMORY_CARD_DISPLAY_DISMISSED) self->saveSlotBits = 0;
+        if (mode == MEMORY_CARD_DISPLAY_DISMISSED) self->saveSlot = 0;
         self->displayMode = mode;
         self->displayModeTime = g_gameClock.elapsed;
     }
@@ -788,8 +762,10 @@ s32 GetKeyedDataSize(KeyRecord* record)
     return 0;
 }
 
-// The save files' names: the directory is named after the disc's serial (US's SCUS-97198, PAL's
-// SCES-50917), the title is the game's name in each version.
+// The save files' names: the directory "/<SAVE_DIRECTORY_NAME>" is "BA" in US and "BE" in PAL
+// ([inference] a region code), the disc's serial (US's SCUS-97198, PAL's SCES-50917) and the
+// suffix "YAOTWTD!". In it are a file of the directory's own name holding the title (the game's
+// name in each version), icon.sys, sly.ico and the slot files save1 to save3.
 #ifdef VERSION_EU
 #define SAVE_DIRECTORY_NAME "BESCES-50917YAOTWTD!"
 #define SAVE_TITLE "Sly Raccoon"
@@ -806,17 +782,19 @@ extern const char g_saveDirectoryName[24] = SAVE_DIRECTORY_NAME;
 extern const char g_saveSlotBaseName[8] = "save";
 
 // Creates the game's save on the card: checks the card has the blocks needed, then makes the
-// directory, the title file, the icon header and icon, and the three slot files from the object's
-// three slots, and finally asks for the loaded state. Gives MEMORY_CARD_NO_SPACE when the card is
-// too full, or the first card error.
+// directory, the title file, the icon header (icon.sys) and icon (sly.ico), and the three slot files,
+// each a fresh (reset) save, and finally asks for the loaded state. Gives MEMORY_CARD_NO_SPACE when
+// the card is too full, or the first card error. The pause menu runs it as a background job after
+// a format, or on "Yes" to its question about a missing save file.
 s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 {
     char name[0x50];
     s32 freeEntries[4];
     s32 result = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, g_cardRootPath), MEMORY_CARD_CALL_SPACE_FOR_PATH, freeEntries);
     if (result != MEMORY_CARD_OK) return result;
-    // Refuse a card without the blocks the save needs: one for the directory's entry (two when the
-    // root has no free entry left), the directory's files, the icon and the three slots
+    // Refuse a card without the blocks the save needs: one for the directory's entry in the root
+    // (two when the space call finds no free entry there), the directory's files, the icon and the
+    // three slots
     s32 needBlocks = freeEntries[0] == 0 ? 2 : 1;
     s32 iconSize = GetKeyedDataSize((KeyRecord*)g_memoryCardIconKey);
     needBlocks += SAVE_FILE_BLOCKS;
@@ -836,7 +814,7 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
                 if (result == MEMORY_CARD_OK) {
                     for (s32 i = 0; i < 3; i++) {
                         FormatToString(name, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
-                        result = WriteMemoryCardSlot(self, name, &self->slots[i], self->slots[i].info);
+                        result = WriteMemoryCardSlot(self, name, &self->slots[i], &self->slots[i].info);
                         if (result != MEMORY_CARD_OK) return result;
                     }
                     if (self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) self->targetState = MEMORY_CARD_STATE_SLOTS_LOADED;
@@ -872,7 +850,7 @@ s32 LoadMemoryCardSaveSlots(void* card)
     if (result == MEMORY_CARD_OK) {
         for (; result == MEMORY_CARD_OK && slotIndex < 3; slotIndex++) {
             FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotIndex + 1);
-            ReadMemoryCardSlotFile(self, &slotPath, &self->slots[slotIndex].data, self->slots[slotIndex].info);
+            ReadMemoryCardSlotFile(self, &slotPath, &self->slots[slotIndex].data, &self->slots[slotIndex].info);
         }
         if (result == MEMORY_CARD_OK && self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) {
             self->targetState = MEMORY_CARD_STATE_SLOTS_LOADED;
@@ -885,29 +863,29 @@ s32 LoadMemoryCardSaveSlots(void* card)
 // setting; gives MEMORY_CARD_NO_SLOT when no slot is chosen.
 s32 ApplyMemoryCardImage(MemoryCard* self)
 {
-    if (self->image == 0) {
+    if (self->saveSlot == 0) {
         return MEMORY_CARD_NO_SLOT;
     }
-    *g_saveData = *self->image;
+    *g_saveData = self->saveSlot->data;
     ApplyPadPatternSetting(g_saveData);
     return MEMORY_CARD_OK;
 }
 
-// Saves the game to the save slot (saveSlotBytes): applies the pad setting, copies the save data
-// into the slot's record and writes it to the slot's file ("save1" to "save3", by its place in
-// slots). Gives MEMORY_CARD_NO_SLOT when no slot is chosen.
+// Saves the game to the save slot (saveSlot): applies the pad setting, copies the save data into
+// the slot's image and writes it to the slot's file ("save1" to "save3", by its place in slots).
+// Gives MEMORY_CARD_NO_SLOT when no slot is chosen.
 s32 SaveGameToMemoryCardSlot(MemoryCard* self)
 {
     CardFileName slotPath;
 
-    if (self->saveSlotBytes == 0) {
+    if (self->saveSlot == 0) {
         return MEMORY_CARD_NO_SLOT;
     }
     ApplyPadPatternSetting(g_saveData);
-    *self->image = *g_saveData;
-    s32 slotNumber = (CardSlot*)self->saveSlotBytes - self->slots + 1;
+    self->saveSlot->data = *g_saveData;
+    s32 slotNumber = self->saveSlot - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
-    return WriteMemoryCardSlotFile(self, &slotPath, self->saveSlotBytes);
+    return WriteMemoryCardSlotFile(self, &slotPath, self->saveSlot);
 }
 
 // The erase job: writes a fresh (reset) save over the slot picked on the pause menu (pickedSlot),
@@ -924,17 +902,21 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
     // The slot is read from the object again.
     CardSlot* slot = self->pickedSlot;
-    return WriteMemoryCardSlot(self, &slotPath, slot, slot->info);
+    return WriteMemoryCardSlot(self, &slotPath, slot, &slot->info);
 }
 
-// When a save slot is in use: the first time, opens the pause menu's autosave notice; once the
-// player has seen it, starts SaveGameToMemoryCardSlot as a background job and shows the cycling
-// saving glyph. (Layer 1 is the pause menu's card dialog layer.)
+// The autosave: when a save slot is in use, the first time opens the pause menu's autosave notice
+// (with no page waiting on it, so its Cross starts the save itself); once the player has seen it,
+// starts SaveGameToMemoryCardSlot as a background job and shows the cycling saving glyph. Called on
+// a treasure key, a vault's page (not the Police File), each boss beaten, a new best sprint time or
+// the last sprint beaten, the hideout's first step sequence (sequences[0]), and after a change of
+// level (RunPendingWorldLoad, when the slot's saved level differs).
+// (Layer 1 is the pause menu's card dialog layer.)
 void StartMemoryCardSave(MemoryCard* self)
 {
-    if (self->saveSlotBits != 0) {
+    if (self->saveSlot != 0) {
         if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
-            g_pauseMenuElement.stage = -1;
+            g_pauseMenuElement.savePage = PAUSE_MENU_PAGE_NONE;
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);

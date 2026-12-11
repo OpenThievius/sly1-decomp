@@ -45,6 +45,7 @@
 #include "char_class.h"
 #include "functions/group_marker.h"
 #include "functions/memory_card.h"
+#include "memory_card.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/math_helpers.h"
@@ -93,11 +94,6 @@ static inline s32 IsArrivingOrShown(s32 mode)
 {
     return (u32)(mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2;
 }
-
-// What g_resumePromptSource points to: a float at 0x0C whose being nonzero makes the prompt offer
-// to resume the game rather than start a new one (InitPromptElement, UpdatePromptElement); the
-// game never sets the pointer.
-struct ResumePromptSource { u8 pad0[0xC]; f32 offersResume; };
 
 struct GlyphCycleTable { s8* p; s32 pad; };
 
@@ -156,7 +152,11 @@ extern u8 g_charClassFlags[];
 extern s32 g_pathFollowerTallyGoal;
 extern s32 g_padConnectionMode;
 extern s32 g_worldLoadFlags;
-extern ResumePromptSource* g_resumePromptSource;
+// g_memoryCard.newestSlot (MemoryCard::newestSlot, memory_card.h) by its own address: retail reads
+// it here as a word of its own, which InitPromptElement's schedule shows (a read of the field
+// waits for the store before it). The title prompt offers Resume Game while its image has time
+// played (InitPromptElement; UpdatePromptElement reads the field).
+extern CardSlot* g_memoryCardNewestSlot;
 extern LetterboxElement g_letterboxElement;
 extern Quadratic16 g_slideEaseOutCoefficients;
 extern RampProfile g_gaugeFillRamp;
@@ -2601,7 +2601,7 @@ void InitPromptElement(PromptElement* self)
     s32 offersResume = 0;
     self->offersResume = 0;
     *(s32*)&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-    if (g_resumePromptSource != 0 && g_resumePromptSource->offersResume != 0.0f) {
+    if (g_memoryCardNewestSlot != 0 && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
         offersResume = 1;
     }
     self->offersResume = offersResume;
@@ -2701,7 +2701,7 @@ void UpdatePromptElement(PromptElement* self)
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         s32 offersResume = 0;
         s32 controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-        if (g_resumePromptSource != 0 && g_resumePromptSource->offersResume != 0.0f) {
+        if (g_memoryCard.newestSlot != 0 && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
             offersResume = 1;
         }
         if ((controllerConnected == 0) != (self->controllerConnected == 0) || (offersResume == 0) != (self->offersResume == 0)) {

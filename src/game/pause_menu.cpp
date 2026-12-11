@@ -189,12 +189,9 @@ enum PauseMenuLayer {
 // Other files' data.
 extern DisplayPositionRegs g_displayRegisters;
 extern u8 g_hideoutLevelKey[];
-extern CardSlot g_cardSlots[];
-extern CardSlot* g_cardSlotInAction;
 extern f32 g_padSecondStickMagnitude;
 extern u8 g_fadeRampProfile[];
 extern s32 g_timerCaptionState;
-extern s32 g_showSaveAndQuit;
 
 // This file's buffers, defined after the tables that point to them.
 extern s32 g_pauseMenuItems[];
@@ -674,7 +671,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     case 2:
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            textId = g_showSaveAndQuit != 0 ? texts->textIds[1] : texts->textIds[0];
+            textId = g_memoryCard.saveSlot != 0 ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
             textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
@@ -701,7 +698,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     case 0: {
         s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
         CardSlot* slot = &g_memoryCard.slots[slotIndex];
-        if (slot->totalTime != 0.0f) {
+        if (slot->data.totalTime != 0.0f) {
             label = g_wideSaveSlotLabels[slotIndex];
             FormatGameSummary(&slot->data, (u16*)label);
         } else {
@@ -853,7 +850,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     self->cursor = 0;
     switch (page) {
     case PAUSE_MENU_PAGE_NEW_GAME:
-        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
+        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].data.totalTime != 0.0f;
              self->cursor++) {
         }
         break;
@@ -1017,7 +1014,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         ChoiceLabels* texts = &g_choiceTextSets[choice];
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            if (g_showSaveAndQuit != 0) {
+            if (g_memoryCard.saveSlot != 0) {
                 CopyString(label, texts->labels[1]);
             } else {
                 CopyString(label, texts->labels[0]);
@@ -1059,7 +1056,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         case PAUSE_MENU_CHOICE_SAVE_SLOT_2: {
             s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
             CardSlot* slot = &g_memoryCard.slots[slotIndex];
-            if (slot->totalTime != 0.0f) {
+            if (slot->data.totalTime != 0.0f) {
                 FormatGameSummary(&slot->data, label);
             } else {
                 // "New Game" on the new and load pages, "Empty" elsewhere.
@@ -1080,7 +1077,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     switch (page) {
     case PAUSE_MENU_PAGE_NEW_GAME:
         // The first empty slot.
-        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
+        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].data.totalTime != 0.0f;
              self->cursor++) {
         }
         break;
@@ -1168,7 +1165,7 @@ void InitPauseMenu(PauseMenu* self)
         self->frame->font = GetFontById(PAUSE_MENU_FONT_ID);
     }
     self->page = PAUSE_MENU_PAGE_NONE;
-    self->stage = PAUSE_MENU_PAGE_NONE;
+    self->savePage = PAUSE_MENU_PAGE_NONE;
     for (u32 layer = 0; layer < PAUSE_MENU_LAYER_COUNT; layer++) {
         self->want[layer] = PAUSE_MENU_PAGE_NONE;
     }
@@ -1414,9 +1411,9 @@ void UpdatePauseMenu(PauseMenu* self)
     if (pad->flags & PAD_BUTTON_SQUARE) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_SQUARE);
         if (self->page == PAUSE_MENU_PAGE_SAVE_GAME || self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-            CardSlot* slot = &g_cardSlots[row->items[self->cursor]];
-            if (slot->totalTime != 0.0f) {
-                g_cardSlotInAction = slot;
+            CardSlot* slot = &g_memoryCard.slots[row->items[self->cursor] - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
+            if (slot->data.totalTime != 0.0f) {
+                g_memoryCard.pickedSlot = slot;
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
         }
@@ -1469,23 +1466,23 @@ void UpdatePauseMenu(PauseMenu* self)
         } else {
             s32 choice = row->items[self->cursor];
             if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
-                CardSlot* slot = &g_cardSlots[choice];
+                CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
 #ifdef VERSION_EU
                 // PAL: the hint's texts from the text table.
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_ERASE));
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
                     }
                 } else if (self->page == PAUSE_MENU_PAGE_LOAD_GAME) {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_LOAD));
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
                     }
                 } else {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
@@ -1493,19 +1490,19 @@ void UpdatePauseMenu(PauseMenu* self)
                 }
 #else
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2S&. : Erase Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else if (self->page == PAUSE_MENU_PAGE_LOAD_GAME) {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Load Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else {
-                    if (slot->totalTime != 0.0f) {
+                    if (slot->data.totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
@@ -1601,7 +1598,7 @@ void UpdatePauseMenu(PauseMenu* self)
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 // Save and Quit: leave once saved.
-                if (self->stage == PAUSE_MENU_PAGE_CONFIRM_QUIT) {
+                if (self->savePage == PAUSE_MENU_PAGE_CONFIRM_QUIT) {
                     StartPauseMenuExitFade();
                 }
             } else {
@@ -1612,7 +1609,7 @@ void UpdatePauseMenu(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_ERASING:
         if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
-            g_cardSlotInAction = 0;
+            g_memoryCard.pickedSlot = 0;
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
@@ -2259,7 +2256,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
             if (g_memoryCard.saveSlot != 0) {
-                self->stage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
+                self->savePage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
                 if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
@@ -2365,8 +2362,8 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     // New game: only a free slot starts one there.
     case PAUSE_MENU_PAGE_NEW_GAME: {
-        CardSlot* slot = &g_cardSlots[choice];
-        if (slot->totalTime == 0.0f) {
+        CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
+        if (slot->data.totalTime == 0.0f) {
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             g_memoryCard.saveSlot = slot;
             ApplyMemoryCardImage(&g_memoryCard);
@@ -2378,24 +2375,21 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     }
     case PAUSE_MENU_PAGE_LOAD_GAME:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-        g_memoryCard.saveSlot = &g_cardSlots[choice];
+        g_memoryCard.saveSlot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
     // Save game: a free slot saves at once, a used one asks to overwrite.
     case PAUSE_MENU_PAGE_SAVE_GAME: {
         CardSlot* slot;
-        u32 address;
-        address = choice * sizeof(CardSlot);
-        address += (u32)g_cardSlots;
-        slot = (CardSlot*)address;
+        slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
         g_memoryCard.pickedSlot = slot;
-        if (slot->totalTime == 0.0f) {
+        if (slot->data.totalTime == 0.0f) {
         saveToPickedSlot:
             MemoryCard* card;
             card = &g_memoryCard;
             card->saveSlot = card->pickedSlot;
-            self->stage = PAUSE_MENU_PAGE_SAVE_GAME;
+            self->savePage = PAUSE_MENU_PAGE_SAVE_GAME;
             if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
@@ -2420,11 +2414,11 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_GAME_SAVED:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         return;
-    // The autosave notice is seen: save now, for whichever page asked (`stage`; none for the
+    // The autosave notice is seen: save now, for whichever page asked (`savePage`; none for the
     // memory card's own autosave, which shows the saving icon instead of the page).
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
         g_saveData->optionBits |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
-        switch (self->stage) {
+        switch (self->savePage) {
         case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         case PAUSE_MENU_PAGE_SAVE_GAME:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);

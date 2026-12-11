@@ -2,7 +2,7 @@ us	eu	evidence
 D_00249CE0	0024C520	g_characterFormat: the "%c" PAL's DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with, as US's
 D_00262258	00263564	g_glyphUOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's u as US's does; PAL puts its wide escape keys between it and g_fontEscapeKeys
 D_0026225C	00263568	g_glyphVOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's v as US's does
-D_002542D8	00255538	g_cardSlots: PAL's g_memoryCard.slots (0x265CD0, paired) less ten slots of 0x1A5C, as US's; PAL's pause menu indexes it by choice id as US's
+D_002542D8	00255538	the address g_memoryCard.slots[choice - 10] folds to: PAL's g_memoryCard.slots (0x265CD0, paired) less ten slots of 0x1A5C, as US's; PAL's pause menu indexes it by choice id as US's
 D_0026A700	0026BB30	g_screenAdjustX: PAL's page-24 handlers (func_00193EE8, func_001943E8) set it from the display register, move and clamp it and write it back, as US's
 D_0026A704	0026BB34	g_screenAdjustY: the same handlers' y
 D_0026A708	0026BB38	g_screenAdjustSavedX: set with g_screenAdjustX when page 24 opens; PAL's CancelPauseMenuPage writes it back, as US's

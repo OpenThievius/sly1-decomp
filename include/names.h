@@ -661,7 +661,6 @@
 #define g_emptyClass                                      D_002505B8
 #define g_patrolStopGroupMethods                          D_002505C0
 #define g_objectPropertyDescriptors                       D_002505D8
-#define g_cardSlots                                       D_002542D8
 #define g_scriptMathFunctions                             D_00259938
 #define g_scriptBuiltins                                  D_00259958
 #define g_scheduleScriptCallArgCount                      D_00259DE8
@@ -1219,9 +1218,7 @@
 #define g_muggshotBossShotHeight                          D_00264A34
 #define g_muggshotBossShotRaise                           D_00264A38
 #define g_memoryCard                                      D_00264A40
-#define g_showSaveAndQuit                                 D_00269984
-#define g_resumePromptSource                              D_00269988
-#define g_cardSlotInAction                                D_0026998C
+#define g_memoryCardNewestSlot                            D_00269988
 #define g_backgroundJob                                   D_00269990
 #define g_heapStart                                       D_002699A4
 #define g_heapEnd                                         D_002699A8

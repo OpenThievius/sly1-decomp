@@ -333,7 +333,7 @@ struct TitleElement : ScreenElement {
 // g_promptElementMethods.
 struct PromptElement : ScreenElement {
     s32 controllerConnected;                  // 0x260: g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
-    s32 offersResume;                         // 0x264: g_resumePromptSource->offersResume is nonzero; RebuildPromptText then offers Resume Game rather than New Game
+    s32 offersResume;                         // 0x264: the newest save slot has time played (g_memoryCardNewestSlot); RebuildPromptText then offers Resume Game rather than New Game
 #ifndef VERSION_EU
     s32 pending;                              // 0x268 (PAL has no such word: its g_promptElement is 0x578 bytes, from PAL's labels 0x27A458 and 0x27A9D0)
 #endif
@@ -497,7 +497,9 @@ struct PauseMenu : ScreenElement {
     s32 want[3];                // 0x268: the screen each of the three layers asks for, -1 for none
     s32 queued;                 // 0x274: 1 while a screen waits for the slide out to finish
     s32 queuedPage;             // 0x278: that screen
-    s32 stage;                  // 0x27C: -1 at the start; 2 and 0xB are set by the buttons (ActivatePauseMenuSelection)
+    s32 savePage;               // 0x27C: the page whose choice started a save (PAUSE_MENU_PAGE_CONFIRM_QUIT, which leaves
+                                // the game once saved, or PAUSE_MENU_PAGE_SAVE_GAME); PAUSE_MENU_PAGE_NONE for the autosave
+                                // (StartMemoryCardSave). The autosave notice saves for it (ActivatePauseMenuSelection)
     s32 walker;                 // 0x280: set by ShowPauseMenuPageWith, cleared by ActivatePauseMenuSelection
     f32 fade;                   // 0x284: the alpha of the captions drawn over it, 1.0 at the start
     s32 sound;                  // 0x288: the sound handle HasStreamVoice gave, 0 for none
