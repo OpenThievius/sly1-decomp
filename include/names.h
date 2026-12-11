@@ -2032,9 +2032,9 @@
 #define g_saveEpisodes                                    D_0027C230
 #define g_meshQueueEntries                                D_0027DC20
 #define g_globalPointer                                   D_002832F0
-#define g_screenClearPacketA                              D_002BDC20
-#define g_screenClearPacketB                              D_002BDEE0
-#define g_screenClearPacketC                              D_002BE1A0
+#define g_frameClearPacket                                D_002BDC20
+#define g_depthClearPacket                                D_002BDEE0
+#define g_blackClearPacket                                D_002BE1A0
 #define g_vblankSemaphore                                 D_002BE460
 #define g_gsFinishSemaphore                               D_002BE464
 #define g_gsFinishWaiting                                 D_002BE468
@@ -2067,8 +2067,8 @@
 #define g_lightCaptureMemory                              D_005C3B00
 #define g_deferredRequests                                D_005E4700
 #define g_defaultSwitchedColliderData                     D_00604700
-#define g_groupConstantsUploaded                          D_00604780
-#define g_groupConstantsCurrent                           D_00604784
+#define g_colorCleared                                    D_00604780
+#define g_depthCleared                                    D_00604784
 #define g_cameraUploadedThisFrame                         D_00604788
 #define g_projectionConstantsUploaded                     D_0060478C
 #define g_soundBankHandles                                D_00604790
@@ -4781,10 +4781,10 @@
 #define RunWorldFrameLists                                func_0019D6C0
 #define UploadProjectionConstants                         func_0019D860
 #define UploadCameraOncePerFrame                          func_0019D930
-#define UploadGroupConstants                              func_0019D968
+#define ClearFrameOnce                                    func_0019D968
 #define PrepareBasicGroup                                 func_0019DA30
-#define PrepareFlushedGroup                               func_0019DA60
-#define PrepareGroupWithoutCamera                         func_0019DAD8
+#define PrepareBackgroundGroup                            func_0019DA60
+#define PreparePortraitGroup                              func_0019DAD8
 #define PrepareStandardGroup                              func_0019DB20
 #define PrepareAlternateBlockGroup                        func_0019DB68
 #define PrepareUnzoomedGroup                              func_0019DBB0

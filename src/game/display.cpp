@@ -60,10 +60,10 @@ struct GsDBuff;
 #define DISPLAY_FIELD_RATE 59.999996f
 #endif
 
-extern u8 g_screenClearPacketC[];
+extern u8 g_blackClearPacket[];
 extern DmaChannel* g_gifChannel;
-extern u8 g_screenClearPacketA[];
-extern u8 g_screenClearPacketB[];
+extern u8 g_frameClearPacket[];
+extern u8 g_depthClearPacket[];
 
 void SendDisplayResetPacket(void);
 void SignalDisplaySync(void);
@@ -369,11 +369,11 @@ void InitDisplay(void)
     black.b = 0;
     black.a = 0x80;
     color = black;
-    FillScreenColor(g_screenClearPacketA, &color, 0);
+    FillScreenColor(g_frameClearPacket, &color, 0);
     color = black;
-    FillScreenColor(g_screenClearPacketC, &color, 0);
+    FillScreenColor(g_blackClearPacket, &color, 0);
     color = black;
-    FillScreenColor(g_screenClearPacketB, &color, 1);
+    FillScreenColor(g_depthClearPacket, &color, 1);
     // The vertical blank and the GS's FINISH signal wake the waits of this file
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
@@ -406,7 +406,7 @@ void SendPacketToBothBuffers(void* chain)
 }
 
 // Clears both frame buffers to black: a DMA chain that refers to the screen-clear packet
-// g_screenClearPacketC, sent to both buffers (ResetDisplayBuffers calls it).
+// g_blackClearPacket, sent to both buffers (ResetDisplayBuffers calls it).
 void SendDisplayResetPacket(void)
 {
     DmaChainBlock writer;
@@ -414,7 +414,7 @@ void SendDisplayResetPacket(void)
 
     InitPacketBuffer((PacketWriter*)&writer);
     UsePacketBufferMemory((PacketWriter*)&writer, 2, &chain);
-    AddDmaRefTag((PacketWriter*)&writer, SCREEN_CLEAR_PACKET_QWORDS, g_screenClearPacketC);
+    AddDmaRefTag((PacketWriter*)&writer, SCREEN_CLEAR_PACKET_QWORDS, g_blackClearPacket);
     AddDmaEndTag((PacketWriter*)&writer);
     DetachPacketBuffer((PacketWriter*)&writer, 0, 0);
     SendPacketToBothBuffers(&chain);

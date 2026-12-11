@@ -30,7 +30,7 @@ struct RenderFrame {
     u8 pad14[0x18 - 0x14];
     u32 uploadedFonts;      // 0x18: the mask bits of the fonts whose images the GS packet already
                             //       uploads (AddFontImagesToFrame); BeginRenderFrame clears it
-    s32 hasMaskedImages;    // 0x1C: set by the backdrop group (PrepareFlushedGroup): ActivateRenderFrame
+    s32 hasMaskedImages;    // 0x1C: set by the background group (PrepareBackgroundGroup): ActivateRenderFrame
                             //       then sends g_maskedImagesPacket on PATH3 while the VIF packet runs
     ObjectList releasedObjects; // 0x20: InitRenderFrames, ReleaseFrameNodes
     ObjectList detachedRecords; // 0x2C

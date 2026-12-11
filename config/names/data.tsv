@@ -2023,9 +2023,9 @@ D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 3
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)
-D_002BDC20	g_screenClearPacketA	0x2C-quadword packet display.cpp's InitDisplay fills with FillScreenColor (black) and world.cpp refills with a fade color; the group preparation sends it to the VIF with WriteVifDirect
-D_002BDEE0	g_screenClearPacketB	0x2C-quadword packet InitDisplay fills with FillScreenColor (black, flag 1); the group preparation sends it with WriteVifDirect on another path
-D_002BE1A0	g_screenClearPacketC	0x2C-quadword packet InitDisplay fills with FillScreenColor (black) and SendDisplayResetPacket references with a DMA ref tag of 0x2C quadwords
+D_002BDC20	g_frameClearPacket	0x2C-quadword GIF packet of FillScreenColor (alpha test off): sprites over the screen in a color with depth 0 under ZTEST ALWAYS, clearing color and depth; InitDisplay fills it black, the level loader (world.cpp) refills it with the world's fillColor; ClearFrameOnce sends it before the frame's first standard group, SubmitDeferredRequests when nothing is queued
+D_002BDEE0	g_depthClearPacket	0x2C-quadword GIF packet InitDisplay fills with FillScreenColor's alpha test on (ATST NEVER, AFAIL depth only): the same sprites write depth 0 and leave the color; ClearFrameOnce sends it, after a flush, when the background group (row 1) drew first
+D_002BE1A0	g_blackClearPacket	0x2C-quadword packet InitDisplay fills with FillScreenColor (black, color and depth) and SendDisplayResetPacket sends to both frame buffers by a DMA ref tag
 D_002BE460	g_vblankSemaphore	lock semaphore InitDisplay creates; HandleVblankStart posts it when g_vblankWaiting is set and SignalDisplaySync waits on it
 D_002BE464	g_gsFinishSemaphore	lock semaphore InitDisplay creates; HandleGsFinish posts it and SendGsPacketAndWait waits on it
 D_002BE468	g_gsFinishWaiting	flag SendGsPacketAndWait sets before waiting; HandleGsFinish clears it when the CSR shows FINISH
@@ -2058,8 +2058,8 @@ D_005A2E60	g_movieCrcTable	the table the init builds with the 0xFFFFFFFF-seeded 
 D_005C3B00	g_lightCaptureMemory	memory InitRenderFrames splits into the two render frames' 0x10600-byte blocks of light capture records (RenderFrame::lightCaptures)
 D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and func_0019D4B0 sorts into buckets by group
 D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
-D_00604780	g_groupConstantsUploaded	UploadGroupConstants sends the first table while it is 0; PrepareFlushedGroup sets it to 1 (233, 261)
-D_00604784	g_groupConstantsCurrent	0 means the second constant table must follow (with a flush); set to 1 after either upload (240, 246)
+D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
+D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 0 after g_colorCleared was set by the background group, ClearFrameOnce sends g_depthClearPacket after a flush; SubmitDeferredRequests clears it each frame
 D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs func_00144848 on the camera and cleared by func_0019DAD8, so the camera goes up once between clears
 D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the projection packet only while it is 0 and sets it to 1 (group_marker.cpp 210)
 D_00604790	g_soundBankHandles	bank handle per bank index, set by func_001BE268; cleared by func_001BF130

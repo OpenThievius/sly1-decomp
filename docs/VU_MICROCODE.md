@@ -31,8 +31,8 @@ names take the addresses of our labels.
   bit 0x40 (TTE: the tag's upper half is sent as VIF codes) in the VIF0 or VIF1 channel's control
   word, send the chain, wait for it and clear the bit. VU0 then holds its whole program; VU1 has run
   its startup program (below).
-- **Per draw group.** Each group marker's prepare function (PrepareBasicGroup, PrepareFlushedGroup,
-  PrepareGroupWithoutCamera, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareAlternateBlockGroup
+- **Per draw group.** Each group marker's prepare function (PrepareBasicGroup, PrepareBackgroundGroup,
+  PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareAlternateBlockGroup
   for marker rows 5, 9, 14 and 15) and WriteGsFinishPacket call AddDmaRefTagIfChanged(writer,
   start, end): when `start` differs from the last block sent, it adds a DMA `ref` tag of
   `(end - start + 15) >> 4` quadwords at `start`. Both blocks load at VU1 address 0: the alternate

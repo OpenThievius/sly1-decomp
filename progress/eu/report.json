@@ -29134,7 +29134,7 @@
      "address": "1368",
      "metadata": {
       "virtual_address": "1697456",
-      "demangled_name": "UploadGroupConstants"
+      "demangled_name": "ClearFrameOnce"
      }
     },
     {
@@ -29154,7 +29154,7 @@
      "address": "1616",
      "metadata": {
       "virtual_address": "1697704",
-      "demangled_name": "PrepareFlushedGroup"
+      "demangled_name": "PrepareBackgroundGroup"
      }
     },
     {
@@ -29164,7 +29164,7 @@
      "address": "1736",
      "metadata": {
       "virtual_address": "1697824",
-      "demangled_name": "PrepareGroupWithoutCamera"
+      "demangled_name": "PreparePortraitGroup"
      }
     },
     {

@@ -183,7 +183,7 @@ extern SegmentEnd g_projectionOffset;
 extern s32 g_movieChecksumFailed;
 extern float g_nitroCooldown;
 extern s32 g_pathFollowerTallyGoal;
-extern u8 g_screenClearPacketA[];
+extern u8 g_frameClearPacket[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -1801,7 +1801,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     self->fillAlpha = 0x80;
     clearColor = self->fillColor;
-    FillScreenColor(g_screenClearPacketA, &clearColor, 0);
+    FillScreenColor(g_frameClearPacket, &clearColor, 0);
     // the two lighting parameters are stored as 0 to 255
     self->lightingParamB *= 1.0f / 255.0f;
     self->lightingParamA *= 1.0f / 255.0f;

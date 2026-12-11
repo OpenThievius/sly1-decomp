@@ -33,11 +33,11 @@
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
 extern s32 g_projectionConstantsUploaded;
-extern s32 g_groupConstantsUploaded;
-extern s32 g_groupConstantsCurrent;
+extern s32 g_colorCleared;
+extern s32 g_depthCleared;
 extern u32 g_cameraUploadedThisFrame;
-extern u8 g_screenClearPacketA[];
-extern u8 g_screenClearPacketB[];
+extern u8 g_frameClearPacket[];
+extern u8 g_depthClearPacket[];
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 extern u8 g_alternateMicroprogram[];
@@ -46,14 +46,14 @@ extern void* g_maskImageUploads[];
 extern s32 g_vu1BufferBase;
 
 void PrepareBasicGroup(void);
-void PrepareFlushedGroup(void);
-void PrepareGroupWithoutCamera(void);
+void PrepareBackgroundGroup(void);
+void PreparePortraitGroup(void);
 void PrepareStandardGroup(void);
 void PrepareAlternateBlockGroup(void);
 void PrepareUnzoomedGroup(void);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
-void UploadGroupConstants(void);
+void ClearFrameOnce(void);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
@@ -103,8 +103,8 @@ static inline void SortGroupByDepth(void** out, s32* groupFirst, s32* groupEnd, 
 
 // Sorts the frame's deferred draw requests by their group (0 to 17) into out: each non-empty
 // group begins with that group's marker (when it has a handler) followed by its requests in
-// order, and groups 4, 8, 13 and 1 are then heap sorted by value, descending. Gives the total
-// count.
+// order, and groups 4, 8, DRAW_GROUP_TRANSLUCENT and DRAW_GROUP_BACKGROUND are then heap sorted by
+// depth, farthest first. Gives the total count.
 s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
 {
     s32 nextSlot[GROUP_MARKER_COUNT];
@@ -141,8 +141,8 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     // Sort four of the groups by depth, deepest first
     SortGroupByDepth(out, groupFirst, groupEnd, 4);
     SortGroupByDepth(out, groupFirst, groupEnd, 8);
-    SortGroupByDepth(out, groupFirst, groupEnd, 13);
-    SortGroupByDepth(out, groupFirst, groupEnd, 1);
+    SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_TRANSLUCENT);
+    SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_BACKGROUND);
     return groupEnd[GROUP_MARKER_COUNT - 1];
 }
 
@@ -242,27 +242,30 @@ void UploadCameraOncePerFrame(void)
     }
 }
 
-// The screen clear packets' size in quadwords (WriteVifDirect's count).
+// The clear packets' size in quadwords (WriteVifDirect's count).
 #define SCREEN_CLEAR_PACKET_QWORDS 0x2C
 
-// Sends the 0x2C-quadword screen clear packet to the GIF the first time, and again (after a flush)
-// when the current flag was cleared since; otherwise does nothing.
-void UploadGroupConstants(void)
+// The clear the handlers of rows 2 to 16 run before their group (PreparePortraitGroup,
+// PrepareStandardGroup, PrepareAlternateBlockGroup; a frame that draws only groups 0, 1 or 17 is
+// not cleared): the first time, color and depth (g_frameClearPacket, in the world's fill color);
+// when the background group drew first (it sets g_colorCleared), after a flush, depth only
+// (g_depthClearPacket); later calls do nothing. Both are GIF packets sent through VIF DIRECT.
+void ClearFrameOnce(void)
 {
-    if (g_groupConstantsUploaded == 0) {
+    if (g_colorCleared == 0) {
         PacketWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
-        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_screenClearPacketA, 0);
+        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
         CloseDmaTag(writer);
-        g_groupConstantsUploaded = 1;
-        g_groupConstantsCurrent = 1;
-    } else if (g_groupConstantsCurrent == 0) {
+        g_colorCleared = 1;
+        g_depthCleared = 1;
+    } else if (g_depthCleared == 0) {
         PacketWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifFlush(writer);
-        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_screenClearPacketB, 0);
+        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_depthClearPacket, 0);
         CloseDmaTag(writer);
-        g_groupConstantsCurrent = 1;
+        g_depthCleared = 1;
     }
 }
 
@@ -272,28 +275,32 @@ void PrepareBasicGroup(void)
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
 }
 
-// Prepares a group that is drawn after a flush: uploads the projection constants and the camera,
-// adds the group microprogram, marks the frame as holding masked images and writes a flush
-// packet.
-void PrepareFlushedGroup(void)
+// Prepares the background group (row 1), drawn before the clear: uploads the projection constants
+// and the camera and adds the group microprogram; what the group draws takes the color clear's
+// place (g_colorCleared, so ClearFrameOnce clears only depth after it); the frame's masked images
+// (g_maskedImagesPacket, uploaded from GS block 0x1400, over the z buffer's pages, which the depth
+// clear after this group writes over) start on PATH3 when the frame is drawn, and a FLUSHA waits
+// for them before the group draws.
+void PrepareBackgroundGroup(void)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
     PacketWriter* writer = &g_vifPacketWriter;
     AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
-    g_groupConstantsUploaded = 1;
+    g_colorCleared = 1;
     g_buildFrame->hasMaskedImages = 1;
     BeginDmaTag(writer);
     WriteVifFlushA(writer);
     CloseDmaTag(writer);
 }
 
-// Uploads the projection and group constants and adds the group microprogram, and clears the
-// camera-uploaded flag so the next group sends the camera again.
-void PrepareGroupWithoutCamera(void)
+// Prepares the portrait group (row 2: a portrait arc and the parts it shows): uploads the projection
+// constants, clears the frame (ClearFrameOnce) and adds the group microprogram without the camera,
+// and clears the camera-uploaded flag so the next group sends the camera again.
+void PreparePortraitGroup(void)
 {
     UploadProjectionConstants();
-    UploadGroupConstants();
+    ClearFrameOnce();
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
     g_cameraUploadedThisFrame = 0;
 }
@@ -304,7 +311,7 @@ void PrepareStandardGroup(void)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
-    UploadGroupConstants();
+    ClearFrameOnce();
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
 }
 
@@ -314,7 +321,7 @@ void PrepareAlternateBlockGroup(void)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
-    UploadGroupConstants();
+    ClearFrameOnce();
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_alternateMicroprogram, g_alternateMicroprogramEnd);
 }
 
@@ -355,18 +362,18 @@ void PrepareUnzoomedGroup(void)
     }
 }
 
-// Draws the frame's queued requests: uploads the light volumes, clears the per-frame upload flags,
-// sorts the requests into their groups (BucketDeferredRequests) and runs each entry's callback (a
-// group marker's prepare function or a request's draw); with nothing queued it sends the screen
-// clear packet. The queue is left closed (null) until RunWorldFrameLists reopens it. The camera
-// parameter is unused.
+// Draws the frame's queued requests: uploads the light volumes, clears the per-frame upload and
+// clear flags, starts at the second VU1 buffer, sorts the requests into their groups
+// (BucketDeferredRequests) and runs each entry's callback (a group marker's prepare function or a
+// request's draw); with nothing queued it sends the frame clear packet. The queue is left closed
+// (null) until RunWorldFrameLists reopens it. The camera parameter is unused.
 void SubmitDeferredRequests(World* world, void* camera)
 {
     DeferredRequest* list[DEFERRED_REQUEST_CAPACITY + GROUP_MARKER_COUNT];
     UploadLightVolumes(world);
     s32 queuedCount = g_deferredQueue.next - g_deferredRequests;
-    g_groupConstantsUploaded = 0;
-    g_groupConstantsCurrent = 0;
+    g_colorCleared = 0;
+    g_depthCleared = 0;
     g_cameraUploadedThisFrame = 0;
     g_projectionConstantsUploaded = 0;
     g_vu1BufferBase = 0x214;
@@ -378,7 +385,7 @@ void SubmitDeferredRequests(World* world, void* camera)
     }
     BeginDmaTag(&g_vifPacketWriter);
     if (count == 0) {
-        WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_screenClearPacketA, 0);
+        WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
     }
     g_deferredQueue.next = 0;
 }
@@ -402,7 +409,7 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 }
 
 // Sets up the draw groups: reserves a packet for the projection constants, gives each of the 18
-// group markers the function that prepares that group (basic, flushed, without camera, standard,
+// group markers the function that prepares that group (basic, background, portrait, standard,
 // alternate block or unzoomed), and sets each marker's word at 0x08 to -1. Runs once at start-up
 // (g_startupInitializers).
 void InitGroupMarkers(void)
@@ -418,8 +425,8 @@ void InitGroupMarkers(void)
                          GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
 
     g_groupMarkers[0].handler = PrepareBasicGroup;
-    g_groupMarkers[1].handler = PrepareFlushedGroup;
-    g_groupMarkers[2].handler = PrepareGroupWithoutCamera;
+    g_groupMarkers[1].handler = PrepareBackgroundGroup;
+    g_groupMarkers[2].handler = PreparePortraitGroup;
     g_groupMarkers[3].handler = PrepareStandardGroup;
     g_groupMarkers[4].handler = PrepareStandardGroup;
     g_groupMarkers[5].handler = PrepareAlternateBlockGroup;

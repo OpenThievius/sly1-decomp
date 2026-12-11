@@ -11,6 +11,7 @@
 #include "deferred_request.h"
 #include "vu0.h"
 #include "trail_ring.h"
+#include "group_marker.h"
 #include "functions/group_marker.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -187,8 +188,8 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
     if (count >= 2) {
         FillMemory(&request, 0, sizeof(DeferredRequest));
         request.callback = (void*)DrawTrailRibbon;
-        // Group 13, one of the groups drawn farthest first (BucketDeferredRequests).
-        request.group = 0xD;
+        // The translucent group, drawn farthest first (BucketDeferredRequests).
+        request.group = DRAW_GROUP_TRANSLUCENT;
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
         request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
         // The transform block's outer fade (its word at 0x50 of the request) is 1 (DrawTrailRibbon itself does not read it).

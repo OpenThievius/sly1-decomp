@@ -16,6 +16,7 @@
 #include "cursor_animator.h"
 #include "texture_table.h"
 #include "functions/active_set_solver.h"
+#include "group_marker.h"
 #include "functions/group_marker.h"
 #include "functions/packet_writer.h"
 #include "functions/placed_object.h"
@@ -35,15 +36,17 @@ void InitTextureRenderObject(TextureRenderObject* self)
 }
 
 // Builds, for a texture render object, the two DMA packets that draw into the range record's
-// texture: the first clears the texture's area and sets the frame, the second draws the sprites
-// that render into it (GIF register writes, tags and vertices for a texture of tex->w by tex->h).
-// They are kept in the object and sent when it renders.
+// texture: the first makes the texture the render target of drawing context 2, clears it and
+// points the VU1 programs' projection at it; the second, sent after the object's parts are drawn,
+// draws the texture over itself (GIF register writes, tags and vertices for a texture of tex->w
+// by tex->h). They are kept in the object and sent when it renders, in the texture targets'
+// draw group, which runs before the frame's own projection constants are uploaded.
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 {
     PacketWriter gifWriter;
     PacketWriter vifWriter;
-    Vec4U innerCorner;
-    Vec4U outerCorner;
+    Vec4U projectionScale;
+    Vec4U projectionOffset;
     Quad4 gifTag;
     TextureHeader* tex;
     s32 i;
@@ -58,8 +61,10 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
         return;
     }
     tex = (TextureHeader*)*range->link->elems->entries;
-    // First packet: clear the texture to black, then two corner vectors for the VU code
-    // [inference: its clip bounds].
+    // First packet: the texture as the target, cleared to black, then the projection constants
+    // UploadProjectionConstants otherwise writes (VU1 addresses 0 and 1: the scale and offset onto
+    // GS coordinates, centered on the texture rather than the screen; 0xC: the clipper's GIF tag,
+    // here for context 2).
     InitGifPacket(&gifWriter);
     InitPacketWriter(&vifWriter);
     PushBackMemoryMark();
@@ -77,17 +82,18 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     AddGifRegisterWrite(&gifWriter, GS_SCISSOR_2, GS_SCISSOR(1, tex->w - 2, 1, tex->h - 2));
     EndGifPacket(&gifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
-    innerCorner.x = (f32)((tex->w - 1) * 8) * 1024.0f;
-    innerCorner.y = (f32)((tex->h - 1) * 8) * 1024.0f;
-    innerCorner.z = 0;
-    outerCorner.x = (f32)(tex->w * 8) * 1024.0f + 8589934592.0f;
-    outerCorner.y = (f32)(tex->h * 8) * 1024.0f + 8589934592.0f;
-    outerCorner.z = 0;
+    projectionScale.x = (f32)((tex->w - 1) * 8) * 1024.0f;
+    projectionScale.y = (f32)((tex->h - 1) * 8) * 1024.0f;
+    projectionScale.z = 0;
+    projectionOffset.x = (f32)(tex->w * 8) * 1024.0f + 8589934592.0f;
+    projectionOffset.y = (f32)(tex->h * 8) * 1024.0f + 8589934592.0f;
+    projectionOffset.z = 0;
     WriteVifBaseOffset(&vifWriter, 0, 0);
-    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&innerCorner, 0);
-    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&outerCorner, 1);
+    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&projectionScale, 0);
+    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&projectionOffset, 1);
     ClearPacketBuffer(&gifWriter);
     UsePacketBufferMemory(&gifWriter, 1, &gifTag);
+    // The clipper's GIF tag: blended gouraud fans of ST, RGBAQ and XYZF2 in context 2.
     ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
     CopyWordsToWriter(&vifWriter, 0xC, 1, (u32*)&gifTag, 0xC);
     DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, 0, &self->firstPacket, 0x13);
@@ -146,7 +152,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.callback = (void*)DrawPlacedObjectParts;
-        request.group = 0;
+        request.group = DRAW_GROUP_TEXTURE_TARGETS;
         BuildPlacedObjectTransform(self, (Quad16*)matrix, (ScaledTransform*)&request.block);
         request.arg = self;
         QueueDeferredRequest(&request);
