@@ -1080,39 +1080,39 @@ D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and add
 D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each listed object's distance from the landing point less its outerRadius, clamps to g_landingCrowdCostRange and keeps the largest as the score
 D_00263AB0	g_landingCrowdCostRange	{0, 1000}: the low and high ScoreTargetCandidate clamps g_landingCrowdCostCurve to
 D_00263AC0	g_clockwerkFourthBlendWeight	0.0: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY sets flightBlend's item 3 weight to it and scales the other three by 1 - it; in hover it scales hoverBlend's weights by 1 - it too
-D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through func_00124DF8
-D_00263C00	g_jetpackAnchorHeightCurve	(0, -600, 0): ComputeJetpackAnchor (func_001794E0) evaluates it as a quadratic of the jetpack's blend at +0x6FC for the anchor's y, and its linear term times +0x704 for the anchor velocity's y
-D_00263C10	g_jetpackAnchorDepthCurve	(0, -300, 0): ComputeJetpackAnchor (func_001794E0) evaluates it as a quadratic of the jetpack's blend at +0x700 for the anchor's z, and its linear term times +0x708 for the anchor velocity's z
+D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through ResolveObjectLinks
+D_00263C00	g_jetpackAnchorSideCurve	(0, -600, 0): ComputeJetpackAnchor evaluates it as a quadratic of the steer value steerX (+0x6FC, from the stick's x) for the anchor's y, and its linear term times steerRateX (+0x704) for the anchor velocity's y; y is the anchor frame's side axis, along which UpdateJetpack leans the jetpack by JETPACK_FULL_LEAN_SIDE_SPEED
+D_00263C10	g_jetpackAnchorVerticalCurve	(0, -300, 0): ComputeJetpackAnchor evaluates it as a quadratic of the steer value steerY (+0x700, from the stick's y) for the anchor's z, and its linear term times steerRateY (+0x708) for the anchor velocity's z; z is the anchor frame's vertical axis (JETPACK_FULL_LEAN_VERTICAL_SPEED in UpdateJetpack)
 D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fall modes passes it as the position gain (pull) of SteerColliderTowardPosition toward the anchor or its own position
 D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
 D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward targetRot
-D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
-D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the finishHit method (slot 80) while less than this time has passed since the 0x40 pad button was pressed (f6DC)
+D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new lean values with the steer rates steerRateX and steerRateY as k*new + (1-k)*rate
+D_00263C50	g_jetpackRecoverPressWindow	0.15 s: in JETPACK_MODE_CHARM_HIT ControlJetpack calls the finishHit method (slot 80) while the clip's press window is open (pressArmed) and less than this time has passed since Cross (PAD_BUTTON_CROSS) was pressed (buttonPressTime); the jetpack's g_hurtRecoverPressWindow
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
-D_00263C68	g_jetpackAimSpeedRamp	RampProfile the aim speeds f6F4/f6F8 approach their targets with
-D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim center u or v that the aim position is clamped to
-D_00263C80	g_jetpackSteerRamp	RampProfile copied and scaled by the progress curve for the f704/f708 steering speeds
-D_00263C90	g_jetpackSteerLimits	{-1, 1}: bounds the steering positions f6FC/f700 are clamped to
+D_00263C68	g_jetpackAimSpeedRamp	RampProfile the reticle's aim rates aimRateX and aimRateY approach their goals with (ControlJetpack)
+D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim target's mapped place that the reticle's aim values (aimX, aimY) are clamped to (ControlJetpack)
+D_00263C80	g_jetpackSteerRamp	RampProfile ControlJetpack copies, and in the hit modes scales by g_jetpackSteerProgressCoefficients, for the steer rates steerRateX and steerRateY
+D_00263C90	g_jetpackSteerLimits	{-1, 1}: bounds the steer values steerX and steerY are clamped to (ControlJetpack)
 D_00263CA0	g_jetpackAimMapY	linear-to-quadratic map (0, -750, 0): turns the target's y into u and back into the aim position y
 D_00263CB0	g_jetpackAimMapZ	map (0, -450, 0): turns the target's z into v and back into the aim position z
-D_00263CC0	g_jetpackSteerProgressCoefficients	quadratic (0, 2, -1) evaluated at the fraction of the source's length elapsed to scale the steering ramp
-D_00263CD0	g_jetpackPitchCoefficients	quadratic of the stick x giving the pitch angle of the aimed rotation
-D_00263CE0	g_jetpackYawCoefficients	quadratic of the stick y giving the yaw angle of the aimed rotation
+D_00263CC0	g_jetpackSteerProgressCoefficients	quadratic (0, 2, -1) ControlJetpack evaluates at the fraction of the hit or fall clip's length elapsed to scale the steering ramp
+D_00263CD0	g_jetpackBankCoefficients	quadratic (0, 0.5, 0) of the stick's x (mirrored when the aim frame lies behind) giving the angle ControlJetpack turns the jetpack's target rotation about its own x axis, the forward axis its facing basis points at the aim frame: a bank
+D_00263CE0	g_jetpackPitchCoefficients	quadratic (0, 0.3, 0) of the stick's y giving the angle ControlJetpack turns the jetpack's target rotation about its own y axis, the side axis of its facing basis: a pitch
 D_00263CF0	g_jetpackTiltCoefficients	quadratic of the horizontal speed giving the tilt angle about the axis perpendicular to the velocity
 D_00263D00	g_jetpackTiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
 D_00263D08	g_jetpackPartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
 D_00263D18	g_jetpackAimRotationRamp	RampProfile the aiming part's rotation approaches its target with
 D_00263D30	g_jetpackHurtTintFadeCurve	(1, 0, -0.75): ApplyJetpackHurtTint evaluates it at half the time since pulseFadeStart (0 in JETPACK_MODE_CHARM_HIT) and clamps to g_unitRange: the tint's fade
 D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
-D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through func_00124DF8
+D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through ResolveObjectLinks: the clips of his flight, hover and look blends
 D_00263DF4	g_clockwerkBlendLookaheadTime	0.5: UpdateClockwerkBoss takes its frame's velocity this many seconds ahead (ComputeObjectFrameAtTime) for the flight and hover blend weights
 D_00263DF8	g_clockwerkFlyBlendSpeed	[inference] 1250: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY divides that velocity's local x by it, clamps to -1..1 and splits it into flightBlend items 0 (positive) and 2 (negative), item 1 taking the rest
 D_00263DFC	g_clockwerkHoverBlendSpeedX	[inference] 750: UpdateClockwerkBoss in hover divides the local x by it, clamped to 0..1, for hoverBlend item 1
 D_00263E00	g_clockwerkHoverBlendSpeedY	[inference] 750: UpdateClockwerkBoss in hover divides the local y by it, clamped to -1..1, for hoverBlend items 2 (positive) and 3 (negative)
 D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead compares the time elapsed since the object's start time against
-D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to func_00124DF8
+D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to ResolveObjectLinks: his three hit animations (0x55C, 0x560, 0x564)
 D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
-D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
+D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling FadeOutToGoalMovie(LEVEL_FLAG_KEY), when the time since the defeat passes g_clockwerkHeadEndingDelay
 D_00263E34	g_queueHookGoalDrop	-200: StartNextQueueEntry aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
 D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (CheckQueueEntryDone, QUEUE_ENTRY_WALK_TO_NODE)
 D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for QUEUE_ENTRY_FOLLOW_AIM_CURVE: |Player::pathPos - EntryQueue::targetPathPos| below it (CheckQueueEntryDone)

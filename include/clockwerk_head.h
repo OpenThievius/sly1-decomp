@@ -16,7 +16,7 @@ struct AnimationPlayer;
 struct ClockwerkHead : Collider {
     s32 state;              // 0x550: its ClockwerkHeadState (SetClockwerkHeadState)
     f32 startTime;          // 0x554: the clock when the state was set; the ending movie starts 3 s into DEFEATED
-    s32 hitsLeft;           // 0x558: 16 at set-up (InitClockwerkHead); each hit counts it down
+    s32 hitsLeft;           // 0x558: 16 at set-up (InitClockwerkHead), a script property (0x2CE) the level may load or set; each damaging hit counts it down, and at 0 he is defeated
     Animation* hitAnimation; // 0x55C: the animations a hit plays, set by the level's script (as the Panda King's)
     Animation* altHitAnimation; // 0x560
     Animation* thirdHitAnimation; // 0x564

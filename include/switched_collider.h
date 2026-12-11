@@ -1284,53 +1284,62 @@ struct ModeWalker : PathFollower {
     u8 padC0C[0xC10 - 0xC0C];
 };
 
+// 0x1B, the jetpack Sly flies in Clockwerk's fight (clockwerk_boss.cpp; the "Invert Jet Pack"
+// option, GAME_OPTION_INVERT_JET_PACK, turns its stick's y round): held at an anchor point that
+// the stick steers about a frame the level moves, it aims a reticle about an object of the level [inference: Clockwerk] and takes a hit
+// with a Lucky Charm (JETPACK_MODE_CHARM_HIT) or drops Sly (JETPACK_MODE_FALL) without one.
 struct Jetpack : SwitchedCollider {
-    s32 mode;               // 0x610: the mode (SetJetpackMode)
+    s32 mode;               // 0x610: its JetpackMode (SetJetpackMode)
     f32 modeStartTime;      // 0x614: the clock when the mode was set
-    AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's animation (a speed of 0 ends a charm hit at once)
-    f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (ControlJetpack)
+    AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's clip (a speed of 0 ends a charm hit at once)
+    f32 heading;            // 0x61C: the angle about z targetRot takes outside modes 2 to 4 (ControlJetpack); no C writes it
     Mat3 targetRot;         // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
-    PlacedObject* aimMarker; // 0x650: an object put in aimFrame's frame at start, whose third row ControlJetpack sets to the aimed point there
-    StateGraph* stateGraph; // 0x654: the graph of the walker
-    StateWalker* stateWalker; // 0x658: the state walker
+    PlacedObject* aimMarker; // 0x650: an object kept in aimFrame's frame (JetpackAimMarker in clockwerk_boss.cpp): ControlJetpack writes the reticle's point there at its 0xF0 (rot.r[2] of this type)
+    StateGraph* stateGraph; // 0x654: the graph of the walker (level data)
+    StateWalker* stateWalker; // 0x658: the state walker Square moves between its two pairs of keys (ControlJetpack)
     u8 pad65C[0x660 - 0x65C];
-    PlacedObject* aimFrame; // 0x660: the object whose frame the aim is in
-    PlacedObject* aimTargetObject; // 0x664: the object whose position ControlJetpack takes into 0x660's frame
-    PlacedObject* anchorFrame; // 0x668: the object whose frame the anchor points and the aim are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
+    PlacedObject* aimFrame; // 0x660: the object whose frame the reticle's aim is in; the jetpack faces it
+    PlacedObject* aimTargetObject; // 0x664: the object the reticle's aim window centers on, taken into aimFrame's frame (ControlJetpack)
+    PlacedObject* anchorFrame; // 0x668: the object whose frame the anchor point and the lean are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
     u8 pad66C[0x674 - 0x66C];
-    PlacedObject* turnedParts[2]; // 0x674: the two objects ControlJetpack turns toward the aimed point
-    PlacedObject* thirdTurnedPart; // 0x67C: a third, turned by its own attachment's frame (ControlJetpack)
+    PlacedObject* turnedParts[2]; // 0x674: the two objects ControlJetpack turns toward the reticle's point [inference: its two rocket launchers]
+    PlacedObject* thirdTurnedPart; // 0x67C: a third, turned toward that point in its attachment's frame unless it has an orientation attachment (ControlJetpack)
     BaseObject* followTarget; // 0x680: an object g_jetpackLinks links (ResolveObjectLinks): what follower follows (StartJetpack)
-    f32 restWeight;         // 0x684: the weight of the neutral animation
-    u8 pad688[0x690 - 0x688];
-    f32 negXWeight;         // 0x690: the weight of the animation for a negative x aim
-    u8 pad694[0x69C - 0x694];
-    f32 posXWeight;         // 0x69C: the weight of the animation for a positive x aim
-    u8 pad6A0[0x6A8 - 0x6A0];
-    f32 negYWeight;         // 0x6A8: the weight of the animation for a negative y aim
-    u8 pad6AC[0x6B4 - 0x6AC];
-    f32 posYWeight;         // 0x6B4: the weight of the animation for a positive y aim
-    u8 pad6B8[0x6C0 - 0x6B8];
-    RuntimeAnimation* leanBlend; // 0x6C0: the animations of modes 2, 1, 3 and 4 (SetJetpackMode)
-    Animation* mode1Anim;   // 0x6C4: the animation of mode 1
-    Animation* charmHitAnim; // 0x6C8: the animation of mode 3
-    Animation* fallAnim;    // 0x6CC: the animation of mode 4
-    s32 pulseActive;        // 0x6D0: set while the marker pulses
-    f32 pulseStartTime;     // 0x6D4: the time the pulse began
-    f32 pulseFadeStart;     // 0x6D8: the time the pulse's fade began
-    f32 buttonPressTime;    // 0x6DC: the clock when the 0x40 button was last pressed (ControlJetpack)
-    s32 pressArmed;         // 0x6E0: set by message 0x15E, cleared by 0x15F
-    PlacedObject* playerFrameObject; // 0x6E4: the object whose frame the player takes
+    f32 restWeight;         // 0x684: the lean blend's items (BLEND_WEIGHT_STRIDE apart, as BlendItemSlot): the rest clip's weight
+    Animation* restClip;    // 0x688: the rest clip (g_jetpackLinks)
+    u8 pad68C[0x690 - 0x68C];
+    f32 negXWeight;         // 0x690: the weight of the clip for a negative side lean (leanX, from the velocity along anchorFrame's y; UpdateJetpack)
+    Animation* negXClip;    // 0x694
+    u8 pad698[0x69C - 0x698];
+    f32 posXWeight;         // 0x69C: the weight of the clip for a positive side lean
+    Animation* posXClip;    // 0x6A0
+    u8 pad6A4[0x6A8 - 0x6A4];
+    f32 negYWeight;         // 0x6A8: the weight of the clip for a negative vertical lean (leanY, from the velocity along anchorFrame's z)
+    Animation* negYClip;    // 0x6AC
+    u8 pad6B0[0x6B4 - 0x6B0];
+    f32 posYWeight;         // 0x6B4: the weight of the clip for a positive vertical lean
+    Animation* posYClip;    // 0x6B8
+    u8 pad6BC[0x6C0 - 0x6BC];
+    RuntimeAnimation* leanBlend; // 0x6C0: the clip of JETPACK_MODE_FLY, the blend StartJetpack builds of the five lean clips; the clips of modes 1, 3 and 4 follow (SetJetpackMode)
+    Animation* mode1Anim;   // 0x6C4: the clip of mode 1, which no C enters
+    Animation* charmHitAnim; // 0x6C8: the clip of JETPACK_MODE_CHARM_HIT
+    Animation* fallAnim;    // 0x6CC: the clip of JETPACK_MODE_FALL
+    s32 pulseActive;        // 0x6D0: the hurt flash: set by a hit with a Lucky Charm (ApplyHitToJetpack), cleared 2 s after the hit clip ends (UpdateJetpack); immune to hits while set
+    f32 pulseStartTime;     // 0x6D4: the clock at the hit, the phase of the flash's pulse (ApplyJetpackHurtTint)
+    f32 pulseFadeStart;     // 0x6D8: the clock when the hit clip ended, from which the flash fades; FLT_MAX while it runs (SetJetpackMode)
+    f32 buttonPressTime;    // 0x6DC: the clock when Cross was last pressed in JETPACK_MODE_CHARM_HIT (ControlJetpack)
+    s32 pressArmed;         // 0x6E0: set between the mode clip's events 0x15E and 0x15F (HandleJetpackNotification): a Cross press within g_jetpackRecoverPressWindow then ends the charm hit
+    PlacedObject* playerFrameObject; // 0x6E4: the object whose frame Sly takes when the fall releases him, then taken out of the world (UpdateJetpack)
     PlacedObject* follower; // 0x6E8: an object that follows followTarget in position and rotation, and the jetpack itself in mode 4 (SetFollowObjects in StartJetpack, SetJetpackMode)
-    f32 aimX;               // 0x6EC: the aim's two values, eased by their speeds (ControlJetpack)
-    f32 aimY;               // 0x6F0: the aim's y value, eased by its rate
-    f32 aimRateX;           // 0x6F4: their speeds
+    f32 aimX;               // 0x6EC: the reticle's place along aimFrame's y, in the units of g_jetpackAimMapY, eased by aimRateX (ControlJetpack)
+    f32 aimY;               // 0x6F0: its place along aimFrame's z (g_jetpackAimMapZ), eased by aimRateY
+    f32 aimRateX;           // 0x6F4: the rate of aimX
     f32 aimRateY;           // 0x6F8: the rate of aimY
-    f32 steerX;             // 0x6FC: the pose's two values, eased by f704 and f708 (ControlJetpack)
-    f32 steerY;             // 0x700: the pose's y value, eased by its rate
-    f32 steerRateX;         // 0x704: the rate of poseX
-    f32 steerRateY;         // 0x708: the rate of poseY
-    s32 fallReleasePending; // 0x70C: set, the player is handed back to its own control
+    f32 steerX;             // 0x6FC: the anchor's place on g_jetpackAnchorSideCurve, -1 to 1, eased by steerRateX from the stick's x (ControlJetpack); a script property (0x47E)
+    f32 steerY;             // 0x700: its place on g_jetpackAnchorVerticalCurve, from the stick's y; a script property (0x47F)
+    f32 steerRateX;         // 0x704: the rate of steerX
+    f32 steerRateY;         // 0x708: the rate of steerY
+    s32 fallReleasePending; // 0x70C: set at the fall clip's event 0x467; UpdateJetpack then hands Sly back to the player, falling
 };
 
 // 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat

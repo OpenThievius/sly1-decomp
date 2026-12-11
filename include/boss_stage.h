@@ -84,8 +84,9 @@ enum MzRubySlamGate {
     MZ_RUBY_SLAM_GATE_OPEN = 2,
 };
 
-// Clockwerk's fight. Sly flies Bentley's jetpack (Jetpack, class 0x1B): the stick aims and steers,
-// Square fires its rockets [inference: from the fight's tutorial line]. Its modes:
+// Clockwerk's fight. Sly flies a jetpack (Jetpack, class 0x1B): the stick steers it and aims its
+// reticle, Square works its state walker [inference: fires its rockets, from the fight's tutorial
+// line]. Its modes (SetJetpackMode):
 enum JetpackMode {
     JETPACK_MODE_NONE = -1,
     JETPACK_MODE_FLY = 2,           // flying: the stick moves the aim reticle; modes 0 and 1 are set by no C
@@ -93,12 +94,13 @@ enum JetpackMode {
     JETPACK_MODE_FALL = 4,          // hit without one: Sly falls (HIT_KIND_PIT) at the clip's event 0x467
 };
 
-// ClockwerkBoss::mode (class 0x4A), set by the level's script; 2 and 3 are not told apart by the
-// code.
+// ClockwerkBoss::mode (class 0x4A), set by the level's script (property 0x256). Modes 2 and 3 both
+// hide the power meter, give up the world's active follower and stop the mode's blend; nothing in
+// the code tells them apart, so they have no names.
 enum ClockwerkBossMode {
     CLOCKWERK_BOSS_MODE_NONE = -1,
-    CLOCKWERK_BOSS_MODE_FLY = 0,    // its blend follows its forward speed; the power meter shown [inference: the chase]
-    CLOCKWERK_BOSS_MODE_HOVER = 1,  // its blend follows its forward and side speeds [inference]
+    CLOCKWERK_BOSS_MODE_FLY = 0,    // the flight blend by his velocity along x; the power meter refilled and shown [inference: the chase]
+    CLOCKWERK_BOSS_MODE_HOVER = 1,  // the hover blend by his velocity along x and y; the meter refilled and shown [inference]
 };
 
 // ClockwerkHead::state (class 0x4B), the end of the fight: 16 hits (4 segments of 4 on the power

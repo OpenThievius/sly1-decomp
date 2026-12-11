@@ -1090,13 +1090,13 @@
 #define g_landingCrowdCostRange                           D_00263AB0
 #define g_clockwerkFourthBlendWeight                      D_00263AC0
 #define g_jetpackLinks                                    D_00263AC8
-#define g_jetpackAnchorHeightCurve                        D_00263C00
-#define g_jetpackAnchorDepthCurve                         D_00263C10
+#define g_jetpackAnchorSideCurve                          D_00263C00
+#define g_jetpackAnchorVerticalCurve                      D_00263C10
 #define g_jetpackAnchorPositionGain                       D_00263C20
 #define g_jetpackAnchorVelocityGain                       D_00263C30
 #define g_jetpackRotationGain                             D_00263C40
 #define g_jetpackLeanSmoothing                            D_00263C4C
-#define g_jetpackButtonWindow                             D_00263C50
+#define g_jetpackRecoverPressWindow                       D_00263C50
 #define g_jetpackAimBoundsRamp                            D_00263C58
 #define g_jetpackAimSpeedRamp                             D_00263C68
 #define g_jetpackAimMargin                                D_00263C78
@@ -1105,8 +1105,8 @@
 #define g_jetpackAimMapY                                  D_00263CA0
 #define g_jetpackAimMapZ                                  D_00263CB0
 #define g_jetpackSteerProgressCoefficients                D_00263CC0
-#define g_jetpackPitchCoefficients                        D_00263CD0
-#define g_jetpackYawCoefficients                          D_00263CE0
+#define g_jetpackBankCoefficients                         D_00263CD0
+#define g_jetpackPitchCoefficients                        D_00263CE0
 #define g_jetpackTiltCoefficients                         D_00263CF0
 #define g_jetpackTiltLimits                               D_00263D00
 #define g_jetpackPartRotationRamp                         D_00263D08
