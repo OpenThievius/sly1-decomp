@@ -68,7 +68,7 @@ make clean      # removes build/
 ## Supported versions
 
 - **NTSC-U** (`SCUS_971.98`) is the primary target.
-- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same source, with its own code where its bytes differ written under `VERSION_EU` (and, until every file has moved, in `src/eu/`). `make VERSION=eu` builds it in its own layout (`layout/eu/`).
+- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same source, with its own code where its bytes differ written under `VERSION_EU`, and the one library only it links in `src/eu/only/`. `make VERSION=eu` builds it in its own layout (`layout/eu/`).
 - The tools recognize the May 2002 prototype, but nothing is derived from it ([`docs/PROTOTYPE.md`](docs/PROTOTYPE.md)).
 
 The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)). Its data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).

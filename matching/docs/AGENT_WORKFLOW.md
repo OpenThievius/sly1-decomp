@@ -456,8 +456,8 @@ never read or a new array (matching/tests/test_tsearch.py runs the library over 
 it). Its dependences are judged on the text (memory by field name), so read an EXACT before
 landing it, as any other, through `matching/tools/check.py` and the full build.
 
-The lead keeps the closest attempt per function in `matching/nonmatching/` (PAL's own definitions in
-`matching/nonmatching/eu/`): `python3 matching/tools/nonmatching.py stage 'matching/build/swarm/*/func_*.cpp'` adds every
+The lead keeps the closest attempt per function in `matching/nonmatching/` (PAL's, a copy of the
+file that holds the function, in `matching/nonmatching/eu/`): `python3 matching/tools/nonmatching.py stage 'matching/build/swarm/*/func_*.cpp'` adds every
 attempt within 15% of retail's bytes, and `python3 matching/tools/nonmatching.py check` re-scores them all,
 writes each file's verdict line (`// BYTES n/size (p%), checked DATE`) and the index
 `matching/nonmatching/README.md`. The progress report credits a near miss with its share of retail's bytes

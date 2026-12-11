@@ -12,7 +12,7 @@ executable: no code, names, maps or splits are taken from other projects or from
 - **Every function is source.** Every function of both versions is C or C++ in `src/`, but the
   ones retail wrote in assembly, which `src/asm/` replaces, and the linker's leftovers of
   stripped functions, which the build leaves out. PAL's own functions and data are written in the
-  shared files under `VERSION_EU` (the per-function files of `src/eu/` are being moved there).
+  shared files under `VERSION_EU`.
 - **The VU microprograms are our own** (`src/vu/`, [VU_MICROCODE.md](VU_MICROCODE.md)).
 - **Source files.** The code and data are split into 198 source files named by role
   (`layout/us/files.tsv`).
@@ -39,8 +39,7 @@ executable: no code, names, maps or splits are taken from other projects or from
      listed the same way: 92 never read, 31 whose role the code does not show, 1 whose only role
      is its value;
    - types still defined locally in a source file rather than shared in `include/`, in game code
-     and in PAL's own definitions (`src/eu/`), among them views of a class kept for a stated
-     reason;
+     and in PAL's code, among them views of a class kept for a stated reason;
    - fields of `include/` still typed `void*`: method slots; unions and generic arguments that
      hold several kinds; fields that a function serving several kinds fills through a `void**`
      (FindOrBuildMemberGroup, ReadMeshTables); fields seen only through a local view type; a few

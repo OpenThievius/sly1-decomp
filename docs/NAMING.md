@@ -39,18 +39,17 @@ another decompilation: every name here is one we gave.
 Some things always keep the address name. The markers `ASM_FUNC`, `LINKER_REMNANT` and
 `LINKER_REMNANT_AFTER_INIT` name a function by its address (`layout/us/original_asm.tsv` lists
 them). Comments that cite an address on purpose stay as they are. File names stay address names
-too (the older form's PAL files, `src/eu/<shared file>/func_XXXXXXXX.cpp`).
+too (the near misses, `matching/nonmatching/func_XXXXXXXX.cpp`).
 
-The functions only PAL has (`func_eu_XXXXXXXX`) are named the same way. Their row is in the table
-of the shared file that defines them, under `VERSION_EU` (`func_eu_001374E0` in
-`config/names/game/binocucom.tsv`) or, in the older form, in a definition file of `src/eu/` built
-in its unit (`func_eu_0015DF58`, defined in `src/eu/game/font/`, in `config/names/game/font.tsv`);
-for one with no definition yet, in the table of the file that holds the closest function before it
-that both versions have. `check` requires the symbol to be a row of `layout/eu/map.tsv` without a
-US name, and the name follows every other rule (one symbol per name, no Hungarian prefix).
-`header` writes its macro into `include/names.h` with the others, and `apply` writes the readable
-name in PAL's code, in the shared files and in the definitions under `src/eu/`, whose file names
-stay address names. Where a PAL-only function is PAL's version
+The functions only PAL has (`func_eu_XXXXXXXX`) are named the same way. Their row is in the table of
+the file that defines them: a shared file, under `VERSION_EU` (`func_eu_001374E0` in
+`config/names/game/binocucom.tsv`, `func_eu_0015DF58` in `config/names/game/font.tsv`), or a whole
+file only PAL links (`config/names/eu/only/sdk/system_configuration.tsv`); for one with no
+definition yet, in the table of the file that holds the closest function before it that both
+versions have. `check` requires the symbol to be a row of `layout/eu/map.tsv` without a US name, and
+the name follows every other rule (one symbol per name, no Hungarian prefix). `header` writes its
+macro into `include/names.h` with the others, and `apply` writes the readable name in PAL's code, in
+the shared files and in the whole files only PAL links. Where a PAL-only function is PAL's version
 of something US does another way, its evidence says so. The leftovers of stripped functions
 (`LINKER_REMNANT`) have no role and keep their address names, in both versions.
 

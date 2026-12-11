@@ -14,11 +14,11 @@ the VU microprograms. This build takes them from the disassembly of your disc; t
 uses replacements written for this project (`src/asm/`, `src/vu/`) instead. Every change to `src/`
 outside `src/asm/` and `src/vu/` must still print `MATCH` here.
 
-Everything this build needs or makes is under `matching/`. It shares the source (PAL's own
-code under `VERSION_EU` and the definitions left in `src/eu/` included), the headers, `config/`
-and `layout/` with the game's build, and imports the shared modules of `tools/`. The game's build never reads `matching/`
-(tests/test_separation.py checks that the modules tools/build.py imports never name it). Paths
-below are relative to the repository's root.
+Everything this build needs or makes is under `matching/`. It shares the source (PAL's own code
+under `VERSION_EU` and the whole files only PAL links, `src/eu/only/`, included), the headers,
+`config/` and `layout/` with the game's build, and imports the shared modules of `tools/`. The
+game's build never reads `matching/` (tests/test_separation.py checks that the modules
+tools/build.py imports never name it). Paths below are relative to the repository's root.
 
 | Path | Contents |
 |---|---|
@@ -51,7 +51,7 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 - **Every function of both versions is matched**, and `matching/nonmatching/` holds no near
   misses. Every C function of `src/` builds PAL's bytes at its PAL counterpart too
   (`matching/tools/version_check.py`: 4,565 match; 21 have no PAL counterpart), and every
-  function only PAL has is defined (under `VERSION_EU`, or in `src/eu/`).
+  function only PAL has is defined (under `VERSION_EU`, or in `src/eu/only/`).
 - **All data counts as complete** in both versions: US 431,059 bytes, PAL 464,563. That is the
   globals the C defines (`matching/config/<version>/c_data.tsv`), the alignment padding between
   them and the VU microprograms ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)).

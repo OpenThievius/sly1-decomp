@@ -92,21 +92,18 @@ tools/c_layout.py):
 - **Its units.** Each file of `src/` PAL links is compiled as PAL's unit for it
   (tools/version_units.py): the file with `VERSION_EU` defined, which selects what the file writes
   for PAL under that macro, and its headers' per-version types and constants, whether or not the
-  file's own text names PAL.
-  The file says where PAL differs at the smallest unit that holds the difference: a type laid out
-  per version in its header, a constant named per version, a few lines of a body, a whole
-  definition (PAL's first, then US's after `#else`), and what only one version has under
-  `#ifdef VERSION_EU` or `#ifndef VERSION_EU`, each where that version has it
-  (matching/docs/VERSIONS.md, "PAL's own C"). The older form, being retired file by file, gives a
-  PAL function a definition file of its own in `src/eu/<file>/`, built in place of the shared one,
-  with the functions only PAL has defined so placed after the function that precedes them in PAL;
-  both forms work in one unit. A function PAL does not have (no row of `layout/eu/map.tsv` pairs
-  it) and that the file does not leave out itself is left out by the tool: a class's method
-  entirely, a free function as its declaration, since PAL's code still calls the function that
-  replaces it by that name. A file PAL does not link (src/sdk/substring.cpp) is left out, and the
-  files only PAL links (`src/eu/only/`) are built as units of their own. The files of `src/asm/`
-  and the VU section source are shared; the section is assembled with `VERSION_EU`, which changes
-  only the clipper's guard-band constant.
+  file's own text names PAL. The file says where PAL differs at the smallest unit that holds the
+  difference: a type laid out per version in its header, a constant named per version, a few lines
+  of a body, a whole definition (PAL's first, then US's after `#else`), and what only one version
+  has under `#ifdef VERSION_EU` or `#ifndef VERSION_EU`, each where that version has it
+  (matching/docs/VERSIONS.md, "PAL's own C"). PAL's unit is that file alone, `#define VERSION_EU 1`
+  before it: the file leaves a function PAL does not have (no row of `layout/eu/map.tsv` pairs it)
+  out under `#ifndef VERSION_EU` itself, keeping its declaration where PAL's code still calls the
+  function that replaces it by that name (`matching/tools/version_check.py --check` fails where a
+  file does not). A file PAL does not link (src/sdk/substring.cpp) is left out, and the files only
+  PAL links (`src/eu/only/`) are built as units of their own. The files of `src/asm/` and the VU
+  section source are shared; the section is assembled with `VERSION_EU`, which changes only the
+  clipper's guard-band constant.
 - **Its names.** The source names every function and global by its US address. As each object is
   built, its names are changed to PAL's: every address name to the PAL address
   `layout/eu/names.tsv` gives it, a name only PAL has (`func_eu_X`, `D_eu_X`) to `func_X` or

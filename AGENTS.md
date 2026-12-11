@@ -18,8 +18,7 @@ these: read [matching/AGENTS.md](matching/AGENTS.md) before that work.
   the VU microprograms of `src/vu/` in retail's layout (`layout/us/`). Its linker script holds no
   address but the program's base. `make VERSION=eu` builds PAL's `build/eu/SCES_509.17` from the
   same source, with `VERSION_EU` defined (PAL's code is written in the shared files under that
-  macro; the per-function files of `src/eu/` that remain are being retired), in PAL's layout
-  (`layout/eu/`).
+  macro) and the whole files only PAL links (`src/eu/only/`), in PAL's layout (`layout/eu/`).
 - `src/` is also the source of the matching build ([matching/README.md](matching/README.md)).
   Every change to `src/`, except `src/asm/` and `src/vu/`, follows the matching rules
   (matching/AGENTS.md). Nothing in the game's build reads `matching/`
@@ -47,7 +46,6 @@ Paths are relative to the repository's root.
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
 | `src/game/`, `src/sdk/` under `VERSION_EU` | PAL's code, in the shared file at the smallest unit that differs: a few lines of a body, a whole definition (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`), what only one version has (`#ifdef`/`#ifndef VERSION_EU` where that version has it); types and constants that differ are defined per version in their headers or at the file's top (matching/docs/VERSIONS.md, "PAL's own C") | you |
-| `src/eu/<dir>/<file>/<function>.cpp` | the older form, being retired file by file: a PAL-only definition of a function (or of a global, `D_XXXXXXXX.cpp`) whose PAL bytes differ, built in PAL's unit of the shared file (`tools/version_units.py`). Add none; a file moved to the convention leaves no folder here | you |
 | `src/eu/only/` | whole files only PAL links | you |
 | `src/asm/<file>.{c,cpp,s}` | the build's definitions of a file's original assembly functions, written from what they do (docs/BUILDING.md) | you |
 | `src/vu/*.vsm` | the build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
