@@ -77,7 +77,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #define CAMERA_DEFAULT_ASPECT (SCREEN_WIDTH / SCREEN_HEIGHT)
 #define CAMERA_DEFAULT_NEAR 100.0f
 #define CAMERA_DEFAULT_FAR 20000.0f
-// The tracking springs of UpdateCameraTargetTracking (stiffness, damping).
+// The look-ahead springs of UpdateCameraTargetTracking (stiffness, damping).
 #define CAMERA_TRACK_STIFFNESS 5.0f
 #define CAMERA_TRACK_DAMPING -3.5f
 #define CAMERA_SLOW_TRACK_STIFFNESS 1.0f
@@ -96,7 +96,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // This file's functions.
 void InitCameraModule(void);
-void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
+void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
 void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor);
@@ -134,8 +134,8 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
 void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z);
 void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z);
 void SetCameraLookAnchor(Camera* self, const Vec4* anchor);
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
-                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedWord, f32 stiffness, f32 damping,
+                   f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
 void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument);
 void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument);
@@ -184,9 +184,10 @@ void InitCameraModule(void)
 {
 }
 
-// Gives in out the offset that puts the camera behind the target: the placement's distance away,
-// opposite its heading (heading plus pi).
-void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
+// Gives in out the look-ahead offset: the placement's distance (pose.weight) in front of the
+// target. pose.heading points back from the target's facing (CaptureColliderPose takes it from the
+// negated forward row, the side a camera behind it sits on), so heading plus pi is the facing.
+void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
 {
     ComputePolarOffset((Vec3*)out, placement->pose.heading + PI, placement->pose.weight, 0.0f);
 }
@@ -209,59 +210,60 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, 
     Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*vel), Vu0::Scalar(dt));
 }
 
-// Moves the camera's tracking offset (with its velocity) and look offset (with its velocity)
-// toward the offset behind the target by springs; for the player the springs depend on its
-// cameraSpringMode. Writes the tracked position, the pose's position plus the tracking offset,
-// into the placement.
+// Springs the camera's look-ahead offset (with its velocity) toward the target's look-ahead
+// (ComputeTargetLookAheadOffset) and its look offset (with its velocity) toward zero; for the
+// player the springs depend on its cameraSpringMode. Writes the tracked position, the pose's
+// position plus the look-ahead offset, into the placement: the camera looks where the target is
+// heading, and the spring makes that point lag behind a turn.
 void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement)
 {
-    Vec4 behind;
+    Vec4 lookAhead;
 
-    ComputeOffsetBehindTarget(self, target, placement, &behind);
+    ComputeTargetLookAheadOffset(self, target, placement, &lookAhead);
     if (target == g_player) {
         switch (g_player->cameraSpringMode) {
         case CAMERA_SPRING_NORMAL:
-            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
             SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
             break;
         case CAMERA_SPRING_SLOW:
             // The look offset is its own target: it only loses its speed.
-            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_SLOW_TRACK_STIFFNESS, CAMERA_SLOW_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_SLOW_TRACK_STIFFNESS, CAMERA_SLOW_TRACK_DAMPING, dt);
             SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &self->lookOffset, 0.0f, CAMERA_SLOW_TRACK_DAMPING, dt);
             break;
         case CAMERA_SPRING_POSITION_ONLY:
-            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
             break;
         }
     } else {
-        SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &behind, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+        SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
         SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
     }
-    Vu0::Q(placement->trackedPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->trackingOffset));
+    Vu0::Q(placement->trackedPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->lookAheadOffset));
 }
 
-// Starts the target camera over: the tracking offset is set to the offset behind the target and
-// the tracking velocity, the look offset and its velocity are zeroed.
+// Starts the camera's tracking of a target over: the look-ahead offset is set to the target's
+// look-ahead and its velocity, the look offset and its velocity are zeroed.
 void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement)
 {
-    ComputeOffsetBehindTarget(self, target, placement, &self->trackingOffset);
-    Vu0::Q(self->trackingVelocity) = Vu0::Zero();
+    ComputeTargetLookAheadOffset(self, target, placement, &self->lookAheadOffset);
+    Vu0::Q(self->lookAheadVelocity) = Vu0::Zero();
     Vu0::Q(self->lookOffset) = Vu0::Zero();
     Vu0::Q(self->lookVelocity) = Vu0::Zero();
 }
 
 // Fills out with where target is this frame: the camera's own placement for its current target,
-// otherwise what the target's capture slot gives for the time step dt plus the offset behind it
+// otherwise what the target's capture slot gives for the time step dt plus its look-ahead
 // (ActivateOnOffCameraController passes 0).
 void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, f32 dt)
 {
-    Vec4 behind;
+    Vec4 lookAhead;
     if (target == self->currentTarget) {
         *out = self->placement;
     } else {
         ((TargetCaptureFn)(*(void***)target)[TARGET_CAPTURE_SLOT])(target, dt, out);
-        ComputeOffsetBehindTarget(self, target, out, &behind);
-        Vu0::Q(out->trackedPosition) = Vu0::Add(Vu0::Q(out->pose.position), Vu0::Q(behind));
+        ComputeTargetLookAheadOffset(self, target, out, &lookAhead);
+        Vu0::Q(out->trackedPosition) = Vu0::Add(Vu0::Q(out->pose.position), Vu0::Q(lookAhead));
     }
 }
 
@@ -281,10 +283,11 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
 }
 
-// Recomputes the camera's projection from its zoom (the field of view): the tangent of half of it
-// and of its horizontal extent by the aspect, the distance scale (at least 1), the projection
-// matrix for the 640x224 screen with the near and far distances, and the fog terms, then the camera
-// matrices.
+// Recomputes the camera's projection from its zoom (the vertical field of view): the tangents of
+// half of it and of half the horizontal one (times the aspect), the range scale (distanceScale over
+// the field of view, at least 1), the near plane's corner clearance, the projection matrix for the
+// GS field (640x224, PAL's 640x256) with the near and far distances, and the fog terms, then the
+// camera matrices.
 void UpdateCameraProjection(Camera* self)
 {
     f32 minRangeScale = 1.0f;
@@ -800,15 +803,16 @@ void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientat
     self->distanceRate = self->headingRate = self->pitchRate = self->yawRate = self->tiltRate = 0.0f;
 }
 
-// Places the camera at target looking at focus, through the orbit camera placement.
-void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus)
+// Places the camera at eye looking at focus, through the orbit camera placement without easing.
+void PlaceCameraLookingAt(Camera* self, const Vec4* eye, const Vec4* focus)
 {
-    UpdateOrbitCameraPlacement(self, 0, target, focus, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    UpdateOrbitCameraPlacement(self, 0, eye, focus, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-// Gives the coordinates of the point in, in a frame that looks from from to to: z is the distance along
-// the look direction and x and y the sideways and up offsets divided by the look distance (at least
-// 100). All three are 0 when from and to are almost the same point.
+// Gives the vector in as orbit rates in the frame that looks from from to to: z is its part along
+// that direction (a rate of the distance) and x and y its sideways and up parts divided by the
+// distance (at least 100): rates of the heading and the pitch around from. All three are 0 when
+// from and to are almost the same point.
 void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z)
 {
     Mat3 m;
@@ -830,9 +834,9 @@ void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* i
     }
 }
 
-// Turns look-frame coordinates (x, y, z) into a point: the frame has its x axis from from to to and a
-// basis built from it; the point is (z, len*x, len*y) in that frame, with len the distance between them,
-// rotated into world space into *out. The inverse of ComputeLookFrameCoordinates.
+// Turns orbit rates (x, y, z) back into a vector: the frame has its x axis from from to to and a
+// basis built from it; the vector is (z, len*x, len*y) in that frame, with len the distance between
+// them, rotated into world space into *out. The inverse of ComputeLookFrameCoordinates.
 void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z)
 {
     Mat3 m;
@@ -845,14 +849,15 @@ void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 
     Vu0::Q(*out) = Vu0::RotateUntied(m, Vu0::Q(v));
 }
 
-// Moves the camera's look anchor to anchor without moving the view: the look-frame coordinates
-// (headingRate, pitchRate, distanceRate) are recomputed against the new anchor.
+// Moves the orbit's focus to anchor without a jump in the camera's motion: the orbit's rates
+// (headingRate, pitchRate, distanceRate) about the old focus are turned into the camera's velocity
+// and that velocity into rates about the new focus.
 void SetCameraLookAnchor(Camera* self, const Vec4* anchor)
 {
-    Vec4 lookPoint;
-    ApplyLookFrameCoordinates(&self->lookFocus, &self->position, &lookPoint, self->headingRate, self->pitchRate, self->distanceRate);
-    ComputeLookFrameCoordinates(anchor, &self->position, &lookPoint, &self->headingRate, &self->pitchRate, &self->distanceRate);
-    self->lookFocus = *anchor;
+    Vec4 velocity;
+    ApplyLookFrameCoordinates(&self->orbitFocus, &self->position, &velocity, self->headingRate, self->pitchRate, self->distanceRate);
+    ComputeLookFrameCoordinates(anchor, &self->position, &velocity, &self->headingRate, &self->pitchRate, &self->distanceRate);
+    self->orbitFocus = *anchor;
 }
 
 // The most an orbit camera eases in one go, as the reciprocals of the limits: turns (heading and
@@ -862,12 +867,16 @@ void SetCameraLookAnchor(Camera* self, const Vec4* anchor)
 #define CAMERA_ORBIT_PITCH_SCALE 1.33333337f        // 1 / 0.75
 #define CAMERA_ORBIT_DISTANCE_SCALE 0.00200000009f  // 1 / 500
 
-// Places the camera on an orbit around focus, looking at target, from the spherical coordinates of
-// the offset plus yaw and pitch offsets scaled by the zoom. Unless snapping, the five current
-// values move toward their goals as damped springs (gain, damp, dt), going the short way round,
-// then the position, rotation rows and matrices are written and focus is kept.
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
-                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt)
+// Places the camera on an orbit around focus: at eye's heading, pitch and distance from focus,
+// looking back at focus, with the view turned so that focus sits at (screenOffsetX, screenOffsetY)
+// on the screen, in half-widths and half-heights (the turn is the offset times half the field of
+// view; positive y looks lower, putting focus above the center). With flag 1 set and not snapping,
+// the five values (heading, pitch, distance, yaw, tilt) move toward their goals as damped springs
+// on their rates (stiffness, damping, dt), the short way round and at most a few radians or 500
+// units of difference at once; otherwise they are taken as they are. Then the position, rotation
+// rows and matrices are written and focus is kept as the orbit's focus.
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedWord, f32 stiffness, f32 damping,
+                   f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt)
 {
     Vec4 offset;
     Vec4 pos;
@@ -889,10 +898,10 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
         flags &= ~1;
     }
     // The wanted orbit (heading, pitch, distance) and view (yaw, tilt), and the current ones.
-    ConvertOffsetToSpherical(target, focus, &heading, &pitch, &dist);
-    f32 yaw = heading + PI + yawOffset * self->zoom * self->aspectScale * 0.5f;
-    f32 tilt = -pitch - pitchOffset * self->zoom * 0.5f;
-    ConvertOffsetToSpherical(&self->position, &self->lookFocus, &curHeading, &curPitch, &curDist);
+    ConvertOffsetToSpherical(eye, focus, &heading, &pitch, &dist);
+    f32 yaw = heading + PI + screenOffsetX * self->zoom * self->aspectScale * 0.5f;
+    f32 tilt = -pitch - screenOffsetY * self->zoom * 0.5f;
+    ConvertOffsetToSpherical(&self->position, &self->orbitFocus, &curHeading, &curPitch, &curDist);
     VectorToAngles(&self->rotation, &curYaw, &curTilt);
     // Without easing (flag 1 clear, or snapping): take the wanted values as they are.
     if ((flags & 1) == 0) {
@@ -953,11 +962,11 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
         dYaw /= overshoot;
         dTilt /= overshoot;
         // Damped springs on each value's rate.
-        self->headingRate += (dHeading * gain + self->headingRate * damp) * dt;
-        self->pitchRate += (dPitch * gain + self->pitchRate * damp) * dt;
-        self->distanceRate += (dDist * gain + self->distanceRate * damp) * dt;
-        self->yawRate += (dYaw * gain + self->yawRate * damp) * dt;
-        self->tiltRate += (dTilt * gain + self->tiltRate * damp) * dt;
+        self->headingRate += (dHeading * stiffness + self->headingRate * damping) * dt;
+        self->pitchRate += (dPitch * stiffness + self->pitchRate * damping) * dt;
+        self->distanceRate += (dDist * stiffness + self->distanceRate * damping) * dt;
+        self->yawRate += (dYaw * stiffness + self->yawRate * damping) * dt;
+        self->tiltRate += (dTilt * stiffness + self->tiltRate * damping) * dt;
         newHeading = curHeading + self->headingRate * dt;
         newPitch = curPitch + self->pitchRate * dt;
         newDist = curDist + self->distanceRate * dt;
@@ -973,7 +982,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
     self->rotationRow1 = m.r[1];
     self->rotationRow2 = m.r[2];
     UpdateCameraMatrices(self);
-    self->lookFocus = *focus;
+    self->orbitFocus = *focus;
 }
 
 // Gives in *out the world heading the stick points to when the camera's view is taken into account:

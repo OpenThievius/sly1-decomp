@@ -77,7 +77,7 @@ extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_cameraStartPitch = 0.0f;
-f32 g_cameraPlacementEase = 0.300000012f;
+f32 g_targetCameraScreenOffsetY = 0.300000012f;
 f32 g_cameraTargetHeight = 7e+01f;
 f32 g_cameraPitchMin = -1.0f;
 // The upper bound of the tilt; the vectors after it start at 0x261C10.
@@ -222,8 +222,8 @@ void ActivateTargetCameraController(TargetCameraController* self)
     self->zoomFraction = 0.0f;
     self->zoomSpeed = 0.0f;
     f32 zoom = cam->zoomGoal;
-    self->zoomMax = zoom;
-    self->zoomMin = zoom / self->zoomDivisor;
+    self->fieldOfViewMax = zoom;
+    self->fieldOfViewMin = zoom / self->zoomDivisor;
     Vec4 targetPoint = GetCameraControllerTargetPoint(self);
     SetCameraLookAnchor(cam, &targetPoint);
     self->savedNearDistance = cam->nearDistance;
@@ -288,14 +288,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     Vec4 target = GetCameraControllerTargetPoint(self);
     Vec4 eye;
     Camera* cam = self->owner;
-    f32 ease = g_cameraPlacementEase;
+    f32 screenOffsetY = g_targetCameraScreenOffsetY;
     s32 mode;
-    // What UpdateOrbitCameraPlacement gets: its flag, and the blend from the default spring
-    // settings toward the mode's distance and height.
+    // What UpdateOrbitCameraPlacement gets: its easing flag, and the blend from the default spring
+    // (stiffness 20, damping -7) toward the mode's stiffness and damping.
     s32 orbitFlag;
     f32 blend;
-    f32 orbitDistance;
-    f32 orbitHeight;
+    f32 orbitStiffness;
+    f32 orbitDamping;
 
     if (dt == 0.0f) {
         return;
@@ -331,7 +331,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             // The view angle the object's size asks for, and the one that holds its whole path
             // (now to 0.1 s on) in the camera's view.
             f32 fov = 2.0f * Arctangent(size / (self->distanceFactor * dist));
-            fov = self->zoomMin >? fov;
+            fov = self->fieldOfViewMin >? fov;
             ComputeObjectFrameAtTime(kept, 0, 0.1f, &pos, 0, 0, 0);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
             Camera* gc = g_camera;
@@ -347,11 +347,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             if (0.0001f < inView.z) {
                 f32 across = 2.0f * Arctangent((__builtin_fabsf(inView.x) + reach) / (inView.z * gc->aspectScale));
                 f32 up = 2.0f * Arctangent((__builtin_fabsf(inView.y) + reach) / inView.z);
-                fit = self->zoomMax <? (up >? across);
+                fit = self->fieldOfViewMax <? (up >? across);
             } else {
-                fit = self->zoomMax;
+                fit = self->fieldOfViewMax;
             }
-            zoom = ClampFloat(1.0f - RangeFraction(&self->zoomMin, fov >? fit), 0.0f, 1.0f);
+            zoom = ClampFloat(1.0f - RangeFraction(&self->fieldOfViewMin, fov >? fit), 0.0f, 1.0f);
             if (fov < fit && zoom < self->zoomFraction) {
                 mustZoomOut = 1;
             }
@@ -413,7 +413,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     }
 
     // Apply the zoom to the camera, then place the view by the mode.
-    f32 zoom = RangeLerp(&self->zoomMin, 1.0f - self->zoomFraction);
+    f32 zoom = RangeLerp(&self->fieldOfViewMin, 1.0f - self->zoomFraction);
     if (AreFloatsNearlyEqual(cam->zoom, zoom, CAMERA_ZOOM_EPSILON) == 0) {
         SnapCameraZoom(cam, zoom);
     }
@@ -462,11 +462,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         blend = ClampFloat(sinceSwitch, 0.0f, 1.0f);
         if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             orbitFlag = 0;
-            orbitHeight = 0.0f;
-            orbitDistance = 0.0f;
+            orbitDamping = 0.0f;
+            orbitStiffness = 0.0f;
         } else {
-            orbitHeight = -50.0f;
-            orbitDistance = 400.0f;
+            orbitDamping = -50.0f;
+            orbitStiffness = 400.0f;
             orbitFlag = 1;
         }
         break;
@@ -474,7 +474,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Mode 2: aim from the active collider, at the kept object or at a point the stick moves on
     // screen, held within the collider's yaw and pitch ranges.
     case TARGET_CAMERA_MODE_AIM: {
-        ease = 0.0f;
+        screenOffsetY = 0.0f;
         Vec4 pt;
         pt = GetCameraControllerTargetPoint(self);
         Turret* coll = (Turret*)GetActiveSwitchedCollider();
@@ -511,8 +511,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 pitch;
         VectorToAngles(&basis.r[0], &yaw, &pitch);
         orbitFlag = 1;
-        orbitDistance = 20.0f;
-        orbitHeight = -7.0f;
+        orbitStiffness = 20.0f;
+        orbitDamping = -7.0f;
         blend = 0.0f;
         f32 dy = ClampToRange((ValueRange*)&coll->yawMin, WrapAngle(yaw - coll->baseYaw));
         f32 dp = ClampToRange((ValueRange*)&coll->pitchMin, WrapAngle(pitch - coll->basePitch));
@@ -533,8 +533,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             eye = GetTargetCameraControllerEyePoint(self);
         }
         blend = 0.5f;
-        orbitHeight = -7.0f;
-        orbitDistance = 20.0f;
+        orbitDamping = -7.0f;
+        orbitStiffness = 20.0f;
         orbitFlag = 1;
         break;
     }
@@ -592,14 +592,15 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         MulRotationThenCopy(&yawPitch, yawMatrix, pitchMatrix);
         MulRotationThenCopyVia(&cam->rotationMatrix, rot, yawPitch, rollMatrix);
         UpdateCameraMatrices(cam);
-        cam->lookFocus = pos;
+        cam->orbitFocus = pos;
         return;
     }
     }
-    // Orbit the target from the eye point; the blend takes the spring settings from the defaults
-    // to the mode's.
-    UpdateOrbitCameraPlacement(cam, orbitFlag, &eye, &target, 0, Blend(blend, 20.0f, orbitDistance), Blend(blend, -7.0f, orbitHeight),
-                  Blend(blend, 1.0f, 0.25f), 0.0f, ease, dt);
+    // Place the camera at the eye looking at the target point, with that point g_targetCameraScreenOffsetY
+    // of the half-height above the center (but in mode 2); the blend takes the springs from the
+    // defaults to the mode's (the third blended value goes to an argument the placement ignores).
+    UpdateOrbitCameraPlacement(cam, orbitFlag, &eye, &target, 0, Blend(blend, 20.0f, orbitStiffness), Blend(blend, -7.0f, orbitDamping),
+                  Blend(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 
 // Deactivation (slot 1): stops its two sounds (the second fades out), puts the camera at the eye
@@ -613,8 +614,8 @@ void DeactivateTargetCameraController(TargetCameraController* self)
     StopSoundRecord(self->zoomSound, 0);
     StopSoundRecord(self->secondSound, CAMERA_SOUND_SECOND_FADE);
     PlaceCameraLookingAt(cam, &eye, &target);
-    if (AreFloatsNearlyEqual(cam->zoom, self->zoomMax, CAMERA_ZOOM_EPSILON) == 0) {
-        SnapCameraZoom(cam, self->zoomMax);
+    if (AreFloatsNearlyEqual(cam->zoom, self->fieldOfViewMax, CAMERA_ZOOM_EPSILON) == 0) {
+        SnapCameraZoom(cam, self->fieldOfViewMax);
     }
     self->anchorObject = 0;
     if (cam->nearDistance == TARGET_CAMERA_NEAR_DISTANCE) {
@@ -638,26 +639,26 @@ void ActivateFrameCameraController(FrameCameraController* self)
     SetCameraLookAnchor(cam, &cam->stack[0].target->previousPos);
 }
 
-// Places the camera relative to the placed object at the top of its stack: the eye sits 10 units
-// along the object's frame rotated by the controller's frame, the target is offset by a rotated
-// vector, and UpdateOrbitCameraPlacement gets distance, height and zoom values blended over one
-// second from the defaults (20, -7, 1) to (100, -15, 0.25).
+// A camera mounted on the placed object at the top of its stack (no code pushes this controller):
+// the eye is at the object's position plus mountOffset turned by the object's frame, looking 10
+// units ahead along the object's frame turned by the controller's frame. The orbit's springs
+// stiffen over one second from the switch, from stiffness 20 and damping -7 to 100 and -15.
 void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
 {
     Camera* cam = self->owner;
     PlacedObject* frame = cam->stack[0].target;
     Mat3 basis;
     Vec4 offset;
+    Vec4 lookPoint;
     Vec4 eye;
-    Vec4 target;
     MulRotationCopied(&basis, frame->worldRot, self->frame);
-    Vu0::Q(eye) = Vu0::MulAddX(Vu0::Vec::Of(frame->worldPos), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
-    Vu0::Q(offset) = Vu0::Rotate(frame->worldRot, Vu0::Q(self->targetOffset));
-    Vu0::Q(target) = Vu0::Add(Vu0::Q(frame->worldPos), Vu0::Q(offset));
-    Vu0::Q(eye) = Vu0::Add(Vu0::Q(eye), Vu0::Q(offset));
+    Vu0::Q(lookPoint) = Vu0::MulAddX(Vu0::Vec::Of(frame->worldPos), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
+    Vu0::Q(offset) = Vu0::Rotate(frame->worldRot, Vu0::Q(self->mountOffset));
+    Vu0::Q(eye) = Vu0::Add(Vu0::Q(frame->worldPos), Vu0::Q(offset));
+    Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset));
     f32 blend = ClampFloat(g_gameClock.time - cam->controllerSwitchTime, 0.0f, 1.0f);
     f32 rest = 1.0f - blend;
-    UpdateOrbitCameraPlacement(cam, 1, &target, &eye, 0, blend * 100.0f + rest * 20.0f, blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
+    UpdateOrbitCameraPlacement(cam, 1, &eye, &lookPoint, 0, blend * 100.0f + rest * 20.0f, blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
 }
 
 // Slot 0 of the value controller (activate): keeps the object that pushed it.

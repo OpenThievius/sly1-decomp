@@ -833,7 +833,7 @@ D_00261BD0	g_nitroProbeOffset	vector (0, 0, 200, 0) UpdateNitroPickup adds to it
 D_00261BE0	g_nitroPushScale	0.75: UpdateNitroPickup multiplies the hit object's velocity by it for the push
 D_00261BE4	g_nitroSoundPitch	-1.0: UpdateNitroPickup passes it as the pitch argument of StartSoundEffect for the nitro's sound
 D_00261BF0	g_cameraStartPitch	0.0: the pitch ActivateTargetCameraController gives the target camera controller
-D_00261BF4	g_cameraPlacementEase	0.3: the ease UpdateTargetCameraController passes as the ninth argument of UpdateOrbitCameraPlacement (0 in case 2)
+D_00261BF4	g_targetCameraScreenOffsetY	0.3: the screen offset UpdateTargetCameraController passes as UpdateOrbitCameraPlacement's screenOffsetY (0 in mode 2, aiming): the view is tilted down so that the point looked at sits 0.3 of the half-height above the center
 D_00261BF8	g_cameraTargetHeight	70.0: GetCameraControllerTargetPoint adds it to the z of the active switched collider's position
 D_00261BFC	g_cameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
 D_00261C00	g_cameraPitchMax	1.0: the upper clamp of the target camera controller's pitch

@@ -842,7 +842,7 @@
 #define g_nitroPushScale                                  D_00261BE0
 #define g_nitroSoundPitch                                 D_00261BE4
 #define g_cameraStartPitch                                D_00261BF0
-#define g_cameraPlacementEase                             D_00261BF4
+#define g_targetCameraScreenOffsetY                       D_00261BF4
 #define g_cameraTargetHeight                              D_00261BF8
 #define g_cameraPitchMin                                  D_00261BFC
 #define g_cameraPitchMax                                  D_00261C00
@@ -3365,7 +3365,7 @@
 #define ResetGameClockTick                                func_001430C8
 #define ReadCycleCounter                                  func_001430F8
 #define InitCameraModule                                  func_00143140
-#define ComputeOffsetBehindTarget                         func_00143148
+#define ComputeTargetLookAheadOffset                      func_00143148
 #define SpringCameraVector                                func_00143180
 #define UpdateCameraTargetTracking                        func_00143208
 #define ResetCameraTargetTracking                         func_001433E0

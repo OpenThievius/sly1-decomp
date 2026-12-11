@@ -12964,7 +12964,7 @@
      "address": "8",
      "metadata": {
       "virtual_address": "1323336",
-      "demangled_name": "ComputeOffsetBehindTarget"
+      "demangled_name": "ComputeTargetLookAheadOffset"
      }
     },
     {

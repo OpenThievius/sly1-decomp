@@ -62,19 +62,26 @@ enum TargetCameraMode {
     TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of the line's subject, else the talking arc's partner, placed by the talking speaker's close-up settings (an in-engine cutscene, SEQUENCE_MODE_CUTSCENE)
 };
 
-// g_targetCameraControllerMethods's, 0x60 bytes: a mover with a stack of four numbers (PushStackValue pushes,
-// PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController (slot 0) sets it up from the
-// camera's rotation and zoomGoal, DeactivateTargetCameraController (slot 1) hands the camera its place back.
+// g_targetCameraControllerMethods's, 0x60 bytes: the aimed camera of the Binocucom, the turrets and the step
+// sequences' look-at and close-up shots (keyed 6 on the stack), with a stack of four mode numbers
+// (PushStackValue pushes, PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController
+// (slot 0) sets it up from the camera's rotation and zoomGoal, DeactivateTargetCameraController (slot 1)
+// hands the camera its place back. The eye sits behind the target point (g_cameraEyeOffset, 150
+// units; g_binocucomEyeOffset, 25, while Sly looks through the Binocucom) along the view the
+// controller's yaw and pitch give.
 struct TargetCameraController : CameraController {
     f32 yawSpeed;           // 0x0C: the yaw speed (UpdateTargetCameraController), 0 at activation
-    f32 pitch;              // 0x10: g_cameraStartPitch at activation
+    f32 pitch;              // 0x10: the view's pitch, g_cameraStartPitch at activation
     f32 pitchSpeed;         // 0x14: the pitch speed (UpdateTargetCameraController), 0 at activation
-    f32 zoomFraction;       // 0x18: TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
+    f32 zoomFraction;       // 0x18: 0 (fieldOfViewMax) to 1 (fieldOfViewMin), the Binocucom's zoom;
+                            // TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
                             // DrawBinocucomReticle scales text by it (the camera's +0x478)
     f32 zoomSpeed;          // 0x1C: zoomFraction's speed (UpdateTargetCameraController)
-    f32 zoomDivisor;        // 0x20: 10.0, the divisor ActivateTargetCameraController takes the rate by
-    f32 zoomMin;            // 0x24: the camera's zoomGoal divided by zoomDivisor
-    f32 zoomMax;            // 0x28: the camera's zoomGoal; DeactivateTargetCameraController gives it back
+    f32 zoomDivisor;        // 0x20: the greatest magnification: the narrowest field of view is the
+                            // widest over it (10.0 at set-up, 100.0 while a turret is manned)
+    f32 fieldOfViewMin;     // 0x24: the camera's zoomGoal divided by zoomDivisor, fully zoomed in
+    f32 fieldOfViewMax;     // 0x28: the camera's zoomGoal at activation, not zoomed;
+                            // DeactivateTargetCameraController gives it back
     f32 savedNearDistance;  // 0x2C: the camera's nearDistance; DeactivateTargetCameraController gives it back
     s32 items[4];           // 0x30: the stack of numbers: TargetCameraMode values
     s32 count;              // 0x40: how many
@@ -97,7 +104,7 @@ typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60
 // g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to +0x20.
 struct FrameCameraController : CameraController {
     u8 pad0C[0x10 - 0x0C];  // 0x0C
-    Vec4 targetOffset;      // 0x10: rotated by the target's frame and added to the eye and the
+    Vec4 mountOffset;       // 0x10: rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
     Mat3 frame;             // 0x20: a rotation InitFrameCameraController sets to the identity
 };
