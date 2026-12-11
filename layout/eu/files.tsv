@@ -108,7 +108,8 @@ src/game/text_format.cpp	001E1720	001E3448	0024F4B0	0027F0B8	-	-
 src/game/on_off_object.cpp	001E3448	001E63A8	0024F8E0	0027F0E0	-	-
 src/game/turret.cpp	001E63A8	001E6EA0	-	0027F298	-	-
 src/game/portrait_arc.cpp	001E6EA0	001E98F8	-	0027F2C0	-	-
-src/game/warp_menu.cpp	001E98F8	001F3748	0024F8F0	0027F2D0	0062EE60	-
+src/game/raleigh_boss.cpp	001E98F8	001EA0B0	0024F8F0	0027F2D0	-	-
+src/game/warp_menu.cpp	001EA0B0	001F3748	0024F960	0027F330	0062EE60	-
 src/game/oscillator.cpp	001F3748	001F69C4	0024FB10	-	-	-
 src/sdk/memory_compare.cpp	001F69C4	001F6A58	-	-	-	-
 src/sdk/memory_copy.cpp	001F6A58	001F6B08	-	-	-	-

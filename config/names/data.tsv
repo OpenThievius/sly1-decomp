@@ -1842,7 +1842,7 @@ D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, g
 D_00275B28	g_turretLinks	the three ObjectLink records StartTurret resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
 D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in each channel) in some case; WriteArcPointVertices blends each point's color toward it by the point's level
 D_00275B58	g_arcLightRange	pair (500, 2500) CreateArcLight gives the portrait arc's cone volume, the light of the speaker's model, with SetConeVolumeRange
-D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (warp_menu.cpp 675)
+D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (raleigh_boss.cpp)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateColorFade and GetPlayerInteractFlags read it through this label
 D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label

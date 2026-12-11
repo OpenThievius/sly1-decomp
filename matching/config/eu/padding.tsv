@@ -40,7 +40,7 @@ address	size	align	before
 0024EFDC	4	8	src/game/path_follower.cpp .rodata
 0024EFFC	4	8	src/game/commentary_best_time.cpp .rodata
 0024F4A3	13	16	src/game/text_format.cpp .rodata
-0024F8E4	12	16	src/game/warp_menu.cpp .rodata
+0024F8E4	12	16	src/game/raleigh_boss.cpp .rodata
 0024FB02	14	16	src/game/oscillator.cpp .rodata
 0024FC49	7	8	src/sdk/library_state.c .rodata
 0024FC52	6	8	src/sdk/request_thread.cpp .rodata
