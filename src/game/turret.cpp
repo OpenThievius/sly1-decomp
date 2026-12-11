@@ -184,8 +184,10 @@ void UpdateTurret(Turret* self, f32 dt)
 }
 
 // Class slot Control, while the turret is the active switched collider, which the player controls
-// [inference: Sly at the turret]: aims at what the sight points to, fires on Cross or Square, then
-// lets an attached player with an entry queue run its own control with an empty pad.
+// [inference: Sly at a blasting station, or Carmelita with her pistol]: aims at what the sight
+// points to, fires on Cross or Square, then lets an attached player with an entry queue run its
+// own control with an empty pad, so that Sly keeps following the scripted entries the queue
+// gives while the pad works the turret [inference: A Temporary Truce].
 void ControlTurret(Turret* self, void* pad, f32 dt)
 {
     PadRecord emptyPad;
