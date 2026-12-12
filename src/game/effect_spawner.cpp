@@ -154,7 +154,7 @@ struct TwoVectorMessage {
 
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
-struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::delayedMessages */ };
+struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; ListLink link; /* 0x64: the link in World::delayedMessages */ };
 
 struct MemberTargetObject {
     u8 pad0[0x18];
@@ -2314,7 +2314,7 @@ void SendMessageAfterDelay(HoldingMember* self, void* message)
             queued->body = *(DelayedMessageBody*)message;
             queuedIt = 1;
             queued->due = g_gameClock.time + self->delay;
-            ClearListLinks((ListLink*)queued->link);
+            ClearListLinks(&queued->link);
             AppendToList(&self->world->delayedMessages, queued);
         }
     }

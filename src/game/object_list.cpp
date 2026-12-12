@@ -11,8 +11,6 @@
 #include "base_object.h"
 #include "list_iter.h"
 
-// An item's link in a list (ObjectList::offset bytes into it): the next and the previous item.
-struct ListLink { void* next; void* prev; };
 
 // Sets where in an item the list's links sit.
 void SetListLinkOffset(ObjectList* self, s32 offset)

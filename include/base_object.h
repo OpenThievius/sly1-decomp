@@ -25,6 +25,13 @@ struct ObjectList {
     s32 offset;     // 0x08
 };
 
+// An item's link in an ObjectList (ObjectList::offset bytes into the item): the next and the
+// previous item (ClearListLinks, GetListLinks).
+struct ListLink {
+    void* next;     // 0x00
+    void* prev;     // 0x04
+};
+
 // An entry of an object's callback list (+0x28): slot 23 (AddObjectListener) adds one that calls
 // the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
 struct ObjectCallback {
