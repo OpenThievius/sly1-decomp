@@ -1300,7 +1300,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         return;
     }
     TransformPointBetweenFrames(0, self, &player->worldPos, &local);
-    s32 inside = IsPointInsideFaceTree(self->faceTree, (FacePoint*)&local);
+    s32 inside = IsPointInsideFaceTree(self->faceTree, &local);
     s32 near = 0;
     if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < EXIT_NEAR_HEIGHT) {
         if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= EXIT_NEAR_DISTANCE) {

@@ -1957,7 +1957,7 @@ void DrawProjectedCurve(void* start, void* startTangent, void* end, void* endTan
 {
     CurveFrame frame;
 
-    SampleCurvePoints(duration, (const Vec4*)start, (const Vec4*)startTangent, (const Vec4*)end, (const Vec4*)endTangent, 10, (CurvePoint*)frame.pts, 0.0f, duration);
+    SampleCurvePoints(duration, (const Vec4*)start, (const Vec4*)startTangent, (const Vec4*)end, (const Vec4*)endTangent, 10, (Vec4*)frame.pts, 0.0f, duration);
     for (u32 i = 1; i < 10; i++) {
         frame.c = *(U32P*)color;
         DrawProjectedLine((Vec4*)&frame.pts[i - 1], (Vec4*)&frame.pts[i], &frame.c, camera, 1);

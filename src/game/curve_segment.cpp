@@ -26,9 +26,6 @@
 #include "functions/math_helpers.h"
 #include "math_constants.h"
 
-// One sampled point of a segment.
-struct CurvePoint { Vec4 pos; };
-
 // The points MeasureCurveSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
 
@@ -251,13 +248,13 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
 // evenly spaced times from start to end inclusive, writing the positions to out. Used to build the
 // 20-point polyline of a path curve segment.
 void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
-                       CurvePoint* out, f32 start, f32 end)
+                       Vec4* out, f32 start, f32 end)
 {
     f32 step = (end - start) / (f32)(count - 1);
     f32 time = start;
     s32 i;
     for (i = 0; i < count; i++) {
-        EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, &out[i].pos, 0, 0);
+        EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, &out[i], 0, 0);
         time += step;
     }
 }
@@ -266,7 +263,7 @@ void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4*
 // time end, by summing the lengths of 20 sampled chords (CURVE_LENGTH_SAMPLES).
 f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, f32 duration, f32 end)
 {
-    CurvePoint points[CURVE_LENGTH_SAMPLES];
+    Vec4 points[CURVE_LENGTH_SAMPLES];
     SampleCurvePoints(duration, p0, m0, p1, m1, CURVE_LENGTH_SAMPLES, points, 0.0f, end);
     return AccumulateSegmentLengths(CURVE_LENGTH_SAMPLES, points, 0);
 }

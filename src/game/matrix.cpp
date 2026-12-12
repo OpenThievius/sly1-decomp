@@ -31,15 +31,6 @@
 // y about z and elevations up from the xy plane toward z (VectorToAngles); a camera looks along
 // its x row with its z row up (BuildViewProjectionMatrix).
 
-// A 4x4 matrix as ResetMatrixHomogeneous writes it: the last word of the first three rows, then the
-// fourth row as one quadword.
-struct HomogeneousMatrix {
-    u8 pad0[0xC];  s32 row0W;
-    u8 pad1[0xC];  s32 row1W;
-    u8 pad2[0xC];  s32 row2W;
-    Quad16 row3;
-};
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -49,12 +40,12 @@ extern "C" f32 Arccosine(f32 x);
 extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
 
 // Clears the w of the first three rows and sets the fourth row to the unit w quad (0, 0, 0, 1).
-void ResetMatrixHomogeneous(HomogeneousMatrix* self)
+void ResetMatrixHomogeneous(Mat4A* self)
 {
-    self->row0W = 0;
-    self->row1W = 0;
-    self->row2W = 0;
-    self->row3 = g_unitWQuad;
+    self->m[0][3] = 0.0f;
+    self->m[1][3] = 0.0f;
+    self->m[2][3] = 0.0f;
+    *(Quad16*)self->m[3] = g_unitWQuad;
 }
 
 // Copies the first three rows of a matrix and resets the homogeneous parts; returns the
@@ -64,7 +55,7 @@ void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
     destination[0] = source[0];
     destination[1] = source[1];
     destination[2] = source[2];
-    ResetMatrixHomogeneous((HomogeneousMatrix*)destination);
+    ResetMatrixHomogeneous((Mat4A*)destination);
     return destination;
 }
 

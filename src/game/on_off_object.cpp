@@ -98,11 +98,6 @@ enum FollowCameraMode {
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
 
-// A point as TransformPointBetweenFrames writes it and IsPointInsideFaceTree tests it.
-struct FacePoint {
-    s32 v[4];
-};
-
 // A point of a mesh's tables: a float and a vector (32 bytes).
 struct MeshPoint {
     f32 f;
@@ -297,7 +292,7 @@ void SetCameraZoneForcedState(void* selfv, s32 value)
 // leaves the state as it is (unless the object updates in the air).
 void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB)
 {
-    FacePoint localPos;
+    Vec4 localPos;
     void* collider = GetActiveSwitchedCollider();
     if (collider == 0) {
         return;
@@ -308,7 +303,7 @@ void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB)
     }
     s32 state;
     if (self->forcedState == CAMERA_ZONE_NOT_FORCED) {
-        TransformPointBetweenFrames(0, self, &((PlacedObject*)collider)->worldPos, (Vec4*)&localPos);
+        TransformPointBetweenFrames(0, self, &((PlacedObject*)collider)->worldPos, &localPos);
         state = IsPointInsideFaceTree(self->faceTree, &localPos) != 0;
     } else {
         state = self->forcedState;
@@ -1192,7 +1187,7 @@ struct FaceTreePlane {
 
 // Whether a point lies inside a face tree: it walks to the back of each plane the point is
 // behind and to the front otherwise, and the point is inside when the last step went back.
-s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value)
+s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* value)
 {
     while (self != 0) {
         FaceTreePlane* plane = (FaceTreePlane*)self->face;

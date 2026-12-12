@@ -179,7 +179,7 @@ s32 TestPointAgainstObjectShape(PlacedObject* self, void* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
-    return IsPointInsideFaceTree(self->faceTree, (FacePoint*)&localPoint);
+    return IsPointInsideFaceTree(self->faceTree, &localPoint);
 }
 
 // Initializes the signal repeater: its bit in the flag table, the next ordinal of the world's

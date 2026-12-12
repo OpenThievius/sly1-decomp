@@ -367,7 +367,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
         case ARG_MATRIX: {
             void* payload = AcquireMatrixPayload();
             getter(source, payload);
-            ResetMatrixHomogeneous((HomogeneousMatrix*)payload);
+            ResetMatrixHomogeneous((Mat4A*)payload);
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }

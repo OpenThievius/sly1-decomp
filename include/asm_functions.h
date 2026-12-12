@@ -10,7 +10,6 @@
 typedef unsigned int u128 __attribute__((mode(TI)));
 
 struct Collider;
-struct FacePoint;
 struct ImpulseRow;
 struct LookSource;
 struct Mat3;

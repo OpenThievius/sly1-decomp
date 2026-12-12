@@ -585,7 +585,7 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
     if (segment != self->sampledSegment) {
         f32 duration = self->times[segment + 1] - self->times[segment];
         const Vec4* points = (const Vec4*)self->points;
-        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, (CurvePoint*)self->samples, 0.0f, duration);
+        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, (Vec4*)self->samples, 0.0f, duration);
         AccumulateSegmentLengths(SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, self->sampleLengths);
         self->sampledSegment = segment;
     }

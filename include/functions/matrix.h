@@ -7,7 +7,6 @@
 #include "common.h"
 #include <vu0.h>
 
-struct HomogeneousMatrix;
 struct Mat3;
 struct Mat4;
 struct Mat4A;
@@ -16,7 +15,7 @@ struct Quad16;
 struct Vec3;
 struct Vec4;
 
-void ResetMatrixHomogeneous(HomogeneousMatrix* self);
+void ResetMatrixHomogeneous(Mat4A* self);
 void* CopyRotationMatrix(Quad16* destination, const Quad16* source);
 void InitIdentityMatrix(Mat4* self);
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);

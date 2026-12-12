@@ -1631,7 +1631,7 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     // Three or four row vectors over the identity
     case 3:
     case 4: {
-        ResetMatrixHomogeneous((HomogeneousMatrix*)rows);
+        ResetMatrixHomogeneous((Mat4A*)rows);
         for (s32 row = 0; row < count; row++) {
             rows[row] = *(MatrixRow*)argument->value.v;
             argument = argument->next;
@@ -1640,7 +1640,7 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     }
     // Nine numbers fill the 3x3 block over the identity, sixteen the whole matrix
     case 9:
-        ResetMatrixHomogeneous((HomogeneousMatrix*)rows);
+        ResetMatrixHomogeneous((Mat4A*)rows);
     case 16: {
         s32 size = count == 9 ? 3 : 4;
         for (s32 row = 0; row < size; row++) {
@@ -2090,7 +2090,7 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     Vu0::Q(rotatedCopy.r[1]) = Vu0::Q(rotated.r[1]) = Vu0::RotateUntied(delta, Vu0::Q(from->r[1]));
     Vu0::Q(rotatedCopy.r[2]) = Vu0::Q(rotated.r[2]) = Vu0::RotateUntied(delta, Vu0::Q(from->r[2]));
     *(Mat3*)matrix = rotated;
-    ResetMatrixHomogeneous((HomogeneousMatrix*)matrix);
+    ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2112,7 +2112,7 @@ ScriptValue GetScriptMatrixRotation(s32 count, ScriptValue* args, ScriptScope* s
     f32* matrix;
     matrix = AcquireMatrixPayload();
     *(Mat4A*)matrix = *(Mat4A*)args[0].v;
-    ResetMatrixHomogeneous((HomogeneousMatrix*)matrix);
+    ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2159,7 +2159,7 @@ ScriptValue MakeScriptDirectionMatrix(s32 count, ScriptValue* args, ScriptScope*
     direction = Vu0::Sub(Vu0::Q(*(Vec4*)args[1].v), Vu0::Q(*(Vec4*)args[0].v));
     f32* matrix = AcquireMatrixPayload();
     BuildBasisFromXAndZHint((const Vec4*)&direction, (const Vec4*)up, (Mat3*)matrix);
-    ResetMatrixHomogeneous((HomogeneousMatrix*)matrix);
+    ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2817,7 +2817,7 @@ ScriptValue TransformScriptRotationBetweenFrames(s32 count, ScriptValue* args, S
     f32* matrix;
     matrix = AcquireMatrixPayload();
     TransformRotationBetweenFrames((PlacedObject*)args[0].p, (PlacedObject*)args[1].p, (Mat3*)args[2].v, (Mat3*)matrix);
-    ResetMatrixHomogeneous((HomogeneousMatrix*)matrix);
+    ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
