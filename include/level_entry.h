@@ -4,7 +4,7 @@
 // Sprint's time (replacing the world's when nonzero), and its commentary stream and credits text (only
 // where the world has none of its own; PAL's entries have no commentary).
 // FindLevelEntry (commentary_best_time.cpp) looks one up by the level's id. Written for this project
-// from what retail's code does (globals.tsv). The label runs 0x5B8 bytes to g_unitXVector: 33 entries
+// from what retail's code does. The label runs 0x5B8 bytes to g_unitXVector: 33 entries
 // and the padding to 16 bytes.
 #ifndef LEVEL_ENTRY_H
 #define LEVEL_ENTRY_H

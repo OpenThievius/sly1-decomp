@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The globals many files read whose type is a class or a type of the existing headers: the
 // world, the camera, the player, the constant vectors, the packet streams, the list heads.
-// Written for this project from what retail's code does (matching/build/swarm/st3/globals.tsv).
+// Written for this project from what retail's code does.
 //
 // One declaration each; a global defined in C stays defined where it is (the file named), and
 // takes this type there. The records that have a type of their own are declared with it, in

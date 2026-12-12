@@ -2,7 +2,7 @@
 // The consumer's view of a StreamReader (stream_reader.h), the first parameter of PumpStreamReader
 // and ConsumeStreamBytes (placed_object.cpp): its source kind and the three
 // fields that say which bytes are ready. FeedMovieDecoder (movie_player.cpp) reads one. Written for this project
-// from what retail's code does (matching/build/swarm/st3/groups.tsv, g1249).
+// from what retail's code does.
 #ifndef STREAM_READER_WINDOW_H
 #define STREAM_READER_WINDOW_H
 

@@ -3,7 +3,7 @@
 // and its overrides (HandleExplosiveNotification, HandleTimedStateNotification, HandleObjectSetNotification, HandleDecoyNotification, HandleExplosiveHatNotification).
 // Its senders build it on their stacks, so it is named by the function that takes it. Its
 // shape depends on the message: a kind and an object, or a key at 0x08. Written for this
-// project from what retail's code does (matching/build/swarm/st3/groups.tsv, g1366).
+// project from what retail's code does.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The five pools of fixed-size entries at g_valueNodePool .. g_hostCallPool (value.cpp defines them;
 // the values of the script machine are taken from them, TakePoolEntry). Written for this
-// project from what retail's code does (matching/build/swarm/st3/groups.tsv, g793).
+// project from what retail's code does.
 //
 // InitEntryPool(pool, size, count) sets one up: the stride is the entry's size plus 8, the
 // memory comes from AllocateFrontMemory, and the entries are chained into the free list through

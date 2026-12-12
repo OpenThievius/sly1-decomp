@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x20-byte slots StartStreamVoice (sound_system.cpp) takes as the first parameter: the six at
 // g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp, SetHideoutChoice) and the one at g_pauseStreamKey.
-// Written for this project from what retail's code does (matching/build/swarm/st3/groups.tsv, g1915). The
+// Written for this project from what retail's code does. The
 // labels give the size: g_hideoutChoiceSounds runs 0xC0 bytes, g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables
 // of fixed keys are KeyRecords too: g_soundBankKeys (EnsureSoundBankLoaded reads them as wordA ^ maskA and
 // wordB ^ maskB), g_memoryCardIconKey and g_streamVoiceKeys.

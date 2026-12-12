@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 18 rows of 0x80 bytes at g_groupMarkers (group_marker.cpp defines them): a function, a word
 // and the rest, which BucketDeferredRequests and InitGroupMarkers fill and call.
-// Written for this project from what retail's code does (globals.tsv). The label runs 0x900
+// Written for this project from what retail's code does. The label runs 0x900
 // bytes to g_defaultEffectAlphaCurve.
 //
 // One row per group of the deferred requests: BucketDeferredRequests puts a group's row in front of its

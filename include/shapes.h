@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
 // matrices of floats, an unaligned word and a color. Written for this project from what
-// retail's code does with them (matching/build/swarm/st3/PLAN.md, section 6).
+// retail's code does with them.
 //
 // The alignment is part of each shape: GCC 2.95 copies a 16-aligned block with lq/sq, a
 // 4-aligned one with four lw/sw, a packed one with lwl/lwr (ldl/ldr for a doubleword), and it

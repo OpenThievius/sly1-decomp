@@ -5,8 +5,7 @@
 // the next character, acting on the codes in the text (~ color, & font, ^ scale);
 // RewindTextReader, SetTextDefaultColor, SumTextWidth, MeasureTextHeight, MeasureText and DrawAlignedText
 // take it as the first parameter; SetScreenElementText, UpdateCounterCaption and DrawPauseMenu keep one on
-// their stacks. Written for this project from what retail's code does
-// (matching/build/swarm/st3/groups.tsv, g1818 and g1822).
+// their stacks. Written for this project from what retail's code does.
 //
 // No code shows its size: the callers' frames give it 0xB0 bytes, which is what its fields
 // come to (Font is 0x88 bytes).
