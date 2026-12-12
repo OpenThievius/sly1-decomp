@@ -81,17 +81,8 @@
 #include "functions/vector_math.h"
 #include "functions/vif_writer.h"
 #include "delayed_message_body.h"
+#include "object_message.h"
 #include "math_constants.h"
-
-// The message SendPointEventToWorldListener sends (kind 12): a point and a float.
-struct PointEventMessage {
-    s32 kind;
-    u8 pad0[0x20 - 4];
-    Quad16 q;
-    s32 zero;
-    f32 f;
-    u8 pad1[0x50 - 0x38];
-};
 
 struct SpawnSetup {
     sptr out[4];
@@ -113,41 +104,12 @@ struct SpawnRing {
     f32 startAngle;         // 0x10: the random angle of each ring's first slot
 };
 
-// The spawn message BroadcastSpawnAtPoint sends each record member (a SpawnMessage's first words).
-struct BroadcastMessage {
-    s32 flags;              // 0x00: SpawnMessageFlag
-    u8 pad0[0x1C];
-    Quad16 point;           // 0x20: SPAWN_MESSAGE_POINT
-    f32 scale;              // 0x30: SPAWN_MESSAGE_EFFECT_SCALE
-    f32 percent;            // 0x34
-    void* found2;           // 0x38: SPAWN_MESSAGE_FOUND
-    u8 pad1[0xC];
-};
-
 struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
 
 // An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
 // placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0).
 struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; SpawnBlock block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
-
-struct EmptyMessage { u8 data[0x50]; };
-
-// A slot 27 message every word of which the sender gives: SlotMessage's layout (object_message.h).
-struct TwoVectorMessage {
-    s32 kind;               // 0x00
-    s32 owner;              // 0x04
-    u8 pad0[8];
-    Quad16 firstVector;     // 0x10
-    Quad16 secondVector;    // 0x20
-    f32 scale;              // 0x30
-    f32 radius;             // 0x34
-    u8 pad1[0x50 - 0x38];
-};
-
-// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
-// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
-struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; ListLink link; /* 0x64: the link in World::delayedMessages */ };
 
 // An object a spawner or record member names as its record's link source
 // (EffectSpawner::linkSourceId, RecordMember::memberTargetId): its parent becomes the record's
@@ -1115,11 +1077,11 @@ void SendPointEventToWorldListener(Quad16* point, f32 value)
 {
     BaseObject* obj = g_currentWorld->keyedObjects[9];
     if (obj != 0) {
-        PointEventMessage message;
+        SlotMessage message;
         message.kind = 12;
-        message.q = *point;
-        message.f = value;
-        message.zero = 0;
+        message.vb = *(Vec4*)point;
+        message.radius = value;
+        message.scale = 0.0f;
         obj->desc->receiveMessage(obj, &message);
     }
 }
@@ -1746,14 +1708,14 @@ LINKER_REMNANT(func_00157FF0);
 // volume as the collider they end in, others only the point (HandleSpawnMessage).
 void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
 {
-    BroadcastMessage frame;
+    SlotMessage frame;
     MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[0];
 
     if (list == 0) return;
     for (s32 i = 0; i < list->count; i++) {
         RecordMember* member = (RecordMember*)list->members[i];
         frame.flags = SPAWN_MESSAGE_POINT;
-        frame.point = *(Quad16*)point;
+        frame.vb = *(Vec4*)point;
         if (member->rec->effectMode == 1) {
             switch (member->rec->effectKind) {
             case EFFECT_KIND_IMPACT:
@@ -1762,7 +1724,7 @@ void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
                 break;
             case EFFECT_KIND_FALLING:
                 frame.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
-                frame.found2 = liquid;
+                frame.linkedObject = (Collider*)liquid;
                 break;
             }
         }
@@ -1926,7 +1888,7 @@ void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot)
 // Sends a zeroed message to the member's receiveMessage slot.
 void SendEmptyMessage(MemberObject* self)
 {
-    EmptyMessage message;
+    SlotMessage message;
     FillMemory(&message, 0, sizeof(message));
     self->desc->receiveMessage(self, &message);
 }
@@ -1934,11 +1896,11 @@ void SendEmptyMessage(MemberObject* self)
 // Sends a message carrying two words, two vectors and two floats through slot 27.
 void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
 {
-    TwoVectorMessage message;
+    SlotMessage message;
     message.kind = kind;
-    message.owner = owner;
-    message.firstVector = *firstVector;
-    message.secondVector = *secondVector;
+    message.owner = (BaseObject*)owner;
+    message.va = *(Vec4*)firstVector;
+    message.vb = *(Vec4*)secondVector;
     message.scale = scale;
     message.radius = radius;
     self->desc->receiveMessage(self, &message);
@@ -2197,7 +2159,7 @@ void SendMessageAfterDelay(HoldingMember* self, void* message)
     s32 queuedIt = 0;
 
     if (0.0f < self->delay) {
-        QueuedDelayedMessage* queued = (QueuedDelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
+        DelayedMessage* queued = (DelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
         if (queued != 0) {
             queued->owner = self;
             queued->body = *(DelayedMessageBody*)message;
@@ -2221,54 +2183,6 @@ s32 GetOrCreateSoundParams(void* self)
     }
     return member->soundParams;
 }
-
-// The 0x200-byte spawn record (EffectSpawnerRecord) as HandleSpawnMessage changes its copy, field
-// by field.
-struct __attribute__((aligned(16))) SpawnRecordView {
-    u8 pad00[0x10];
-    s32 kind;               // 0x10: where the sound plays (the switch below)
-    u8 pad14[0x20 - 0x14];
-    union {
-        Quad16 pointQuad;   // 0x20: point as a quadword, as the message's point is copied in
-        Vec4 point;         // 0x20: kind 0's point, kind 1's first corner of its box (EffectSpawnerRecord::box), where the sound plays
-        u8* object;         // 0x20: an object whose point at +0x18 is used (kind 2)
-    };
-    Vec4 farCorner;        // 0x30: kind 1's other corner; the sound plays half-way between the two
-    Vec4 meshExtent;       // 0x40: kind 4's mesh's extent (SpawnMesh::extent, read last by ReadSpawnMesh), where the sound plays
-    u8 pad50[0x60 - 0x50];
-    Quad16 direction;       // 0x60: the spawn direction (SpawnShape::dir), which the message can replace
-    u8 pad70[0x78 - 0x70];
-    void* frame;            // 0x78: a frame the point is placed in
-    s32 target;             // 0x7C: the object whose frame the point is in
-    u8 pad80[0xA0 - 0x80];
-    f32 speedMin;           // 0xA0: the range of a spawn's speed (SpawnPlacement::speed),
-    f32 speedMax;           // 0xA4: both scaled with the message's scale
-    u8 padA8[0x120 - 0xA8];
-    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode: 0 scales the spawn by the message's scale, 1 takes it as each effect's scale
-    u8 pad124[0x140 - 0x124];
-    Quad16 size;            // 0x140: the particles' size curve (EffectSpawnerRecord::sizeCurve), scaled by the message's scale, at least 0.5
-    u8 pad150[0x1D0 - 0x150];
-    f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from (SpawnEffectParams), both set to the message's scale
-    f32 scaleMax;           // 0x1D4
-    u8 pad1D8[0x1E0 - 0x1D8];
-    Collider* found2;       // 0x1E0: the third object the ids name (SpawnEffectParams::found2), which the message can replace
-    u8 pad1E4[0x200 - 0x1E4];
-};
-typedef char check_SpawnRecordView[sizeof(SpawnRecordView) == 0x200 ? 1 : -1];
-
-// The message HandleSpawnMessage takes (a DelayedMessageBody): its flags say which fields to use.
-struct SpawnMessage {
-    s32 flags;              // 0x00
-    s32 target;             // 0x04: SPAWN_MESSAGE_TARGET
-    u8 pad08[0x10 - 0x08];
-    Quad16 direction;       // 0x10: SPAWN_MESSAGE_DIRECTION
-    Quad16 point;           // 0x20: SPAWN_MESSAGE_POINT
-    f32 scale;              // 0x30: SPAWN_MESSAGE_SCALE and SPAWN_MESSAGE_EFFECT_SCALE
-    f32 percent;            // 0x34: SPAWN_MESSAGE_SCALE, when scale is 0
-    Collider* found2;       // 0x38: SPAWN_MESSAGE_FOUND: the record's third found object in effect mode 1
-    void* frame;            // 0x3C: SPAWN_MESSAGE_FRAME
-    s32 count;              // 0x40: SPAWN_MESSAGE_COUNT
-};
 
 // The chained world frame ComputeChainedWorldFrame writes: a position and the rotation after it.
 struct __attribute__((aligned(16))) ChainFrame {
@@ -2295,16 +2209,16 @@ struct SpawnSoundParams {
 // spawn's center.
 void HandleSpawnMessage(void* self, void* body)
 {
-    SpawnMessage* message = (SpawnMessage*)body;
+    SlotMessage* message = (SlotMessage*)body;
     HoldingMember* member = (HoldingMember*)self;
-    SpawnRecordView rec;
+    EffectSpawnerRecord rec;
     ChainFrame frame;
     void* chain[3];
     Vec4 soundPos;
     Vec4 half;
     u128 scaleQuad;
     u128 original;
-    rec = *(SpawnRecordView*)member->rec;
+    rec = *member->rec;
 
     s32 count;
     if (message->flags & SPAWN_MESSAGE_COUNT) {
@@ -2312,21 +2226,21 @@ void HandleSpawnMessage(void* self, void* body)
     } else {
         count = (s32)RandomFloatInRange(member->countMin, member->countMax);
     }
-    if (message->flags & SPAWN_MESSAGE_TARGET) rec.target = message->target;
-    if (message->flags & SPAWN_MESSAGE_DIRECTION) rec.direction = message->direction;
+    if (message->flags & SPAWN_MESSAGE_TARGET) rec.target = message->owner;
+    if (message->flags & SPAWN_MESSAGE_DIRECTION) rec.direction = message->va;
     // The points: the message's single point, its frame in the member's parent, or the member's
     // own world frame.
     if (message->flags & SPAWN_MESSAGE_POINT) {
         rec.kind = SHAPE_POINT;
-        rec.pointQuad = message->point;
+        rec.sourcePoint = message->vb;
     } else if (message->flags & SPAWN_MESSAGE_FRAME) {
         rec.frame = message->frame;
-        rec.target = (s32)member->parent;
+        rec.target = member->parent;
     } else {
         frame.Clear();
         ComputeChainedWorldFrame((MemberObject*)self, &frame.pos, &frame.rot);
-        rec.frame = &frame;
-        if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.target = (s32)member->parent;
+        rec.frame = (SpawnFrame*)&frame;
+        if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.target = member->parent;
     }
     // A scale (or a percent when it is 0) changes the spawn: fewer particles either way (count times
     // the scale below 1, over it above 1, never under half the member's most), the speed scaled by
@@ -2342,11 +2256,11 @@ void HandleSpawnMessage(void* self, void* body)
             s32 least = (s32)member->countMax / 2;
             count = least < count ? count : least;
             f32 ratio = ClampToRange((ValueRange*)g_spawnScaleRatioRange, scale);
-            rec.speedMin = rec.speedMin * ratio;
-            rec.speedMax = rec.speedMax * ratio;
+            rec.speed.lo = rec.speed.lo * ratio;
+            rec.speed.hi = rec.speed.hi * ratio;
             f32 smallest = 0.5f;
             scale = smallest >? scale;
-            Quad16* size = &rec.size;
+            Quad16* size = (Quad16*)rec.sizeCurve;
             StoreFloatAsQuadword(&scaleQuad, scale);
             u128 scaleBits = scaleQuad;
             CopyQuadword(&original, size);
@@ -2355,9 +2269,9 @@ void HandleSpawnMessage(void* self, void* body)
     }
     if (rec.effectMode == 1) {
         if (message->flags & SPAWN_MESSAGE_EFFECT_SCALE) {
-            rec.scaleMax = rec.scaleMin = message->scale;
+            rec.effectScaleRange.hi = rec.effectScaleRange.lo = message->scale;
         }
-        if (message->flags & SPAWN_MESSAGE_FOUND) rec.found2 = message->found2;
+        if (message->flags & SPAWN_MESSAGE_FOUND) rec.found[2] = message->linkedObject;
     }
     // A chained member lets the spawn record its particle and effect owners.
     void* owners;
@@ -2369,30 +2283,29 @@ void HandleSpawnMessage(void* self, void* body)
     } else {
         owners = 0;
     }
-    SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&rec, owners);
+    SpawnEffectsFromRecord(count, &rec, owners);
     // The sound plays at the spawn's center for its shape kind, carried to the world.
     if (member->soundParams != 0) {
         switch (rec.kind) {
         case SHAPE_POINT:
-            soundPos = rec.point;
+            soundPos = rec.sourcePoint;
             break;
         case SHAPE_BOX:
             Vu0::Q(half) = Vu0::FromFloat(0.5f);
-            Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(rec.point), Vu0::Q(half), Vu0::Q(rec.farCorner), Vu0::Q(half));
+            Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(*(Vec4*)&rec.box[0]), Vu0::Q(half), Vu0::Q(*(Vec4*)&rec.box[4]), Vu0::Q(half));
             break;
         case SHAPE_CURVE:
-            // the curve's class is not known here: a pointer to its point at 0x18
-            soundPos = **(Vec4**)(rec.object + 0x18);
+            soundPos = rec.keyCurve->points[0];
             break;
         case SHAPE_SEGMENTS:
             soundPos = g_zeroVector;
             break;
         case SHAPE_MESH:
-            soundPos = rec.meshExtent;
+            soundPos = rec.mesh.extent;
             break;
         }
         if (rec.frame != 0) {
-            SpawnFrame* placed = (SpawnFrame*)rec.frame;
+            SpawnFrame* placed = rec.frame;
             Vu0::Q(soundPos) = Vu0::Add(Vu0::Rotate(placed->rot, Vu0::Q(soundPos)), Vu0::Q(placed->pos));
         }
         TransformPointBetweenFrames((PlacedObject*)rec.target, 0, &soundPos, &soundPos);
@@ -2453,8 +2366,8 @@ void DispatchDelayedMessages(World* self)
 {
     ListFrame it;
     BeginListWalk::Of(&it, &self->delayedMessages);
-    QueuedDelayedMessage* node;
-    while ((node = NextInList<QueuedDelayedMessage>::Of(&it)) != 0) {
+    DelayedMessage* node;
+    while ((node = NextInList<DelayedMessage>::Of(&it)) != 0) {
         if (!(g_gameClock.time < node->due)) {
             HandleSpawnMessage(node->owner, &node->body);
             RemoveFromList(&self->delayedMessages, node);

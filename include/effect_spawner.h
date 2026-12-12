@@ -82,7 +82,7 @@ enum SpawnMessageFlag {
 // placement and motion block (0xA0..0x120, EffectSpawnData), the particles' look (0x130..0x1AC,
 // the particle system's, ApplySpawnRecordLook) and the effects' parameters (0x1B0..0x200,
 // SpawnRecordEffects). Several views of it exist in effect_spawner.cpp, each naming the part its
-// reader uses (LookSource, SpawnRecordParts, SpawnRecordView, SpawnArraysRecord, ...).
+// reader uses (LookSource, SpawnRecordParts, SpawnArraysRecord, ...).
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // 0x00: objects sharing it
     u8 pad04[0x10 - 0x04];

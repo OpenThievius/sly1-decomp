@@ -49,8 +49,6 @@
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
 #include "functions/vif_writer.h"
-// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
-// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
 #include "gs_registers.h"
 #include "ee_registers.h"

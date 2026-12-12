@@ -55,8 +55,6 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
-// A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
-// list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
 #include "object_event.h"
 #include "object_message.h"
