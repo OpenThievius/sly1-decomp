@@ -2064,10 +2064,10 @@ void AddVertex(VertexBatch* batch, s32 flag)
 // that have one, in order.
 void CollectNonNullRefs(RefOwner* owner)
 {
-    owner->refs = (void**)AllocateFrontMemory(owner->capacity * sizeof(void*));
+    owner->refs = (CursorAnimator**)AllocateFrontMemory(owner->capacity * sizeof(void*));
     s32 found = 0;
     for (s32 i = 0; i < owner->count; i++) {
-        void* animator = owner->parts[i].animator;
+        CursorAnimator* animator = owner->parts[i].animator;
         if (animator != 0)
             owner->refs[found++] = animator;
     }

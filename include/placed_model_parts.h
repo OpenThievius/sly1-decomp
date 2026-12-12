@@ -6,6 +6,9 @@
 #include "common.h"
 #include "model_build.h"
 
+struct CursorAnimator;     // cursor_animator.h
+
+// A model (PlacedObject::model) as CollectNonNullRefs fills its animator list.
 struct RefOwner
 {
     u8 pad0[0xC];
@@ -13,7 +16,8 @@ struct RefOwner
     ModelPart* parts;
     u8 pad1[0x50 - 0x14];
     s32 capacity;
-    void** refs;
+    CursorAnimator** refs;  // 0x54: the parts' animators, capacity of them: PlacedObject::elems, which
+                            // placed_object.h views as PlacedObjectElement (cursor animators)
 };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct QuadClear
@@ -77,9 +81,10 @@ struct AnimatorOwner {
 };
 // A model (PlacedObject::model) as CopyAttachmentBlock copies it, the same record as
 // placed_object_model.cpp's ModelRecord: targets (0x04) targetCount 0x90-byte AttachmentTarget records,
-// poses (0x14) the parts' 0x28-byte records, weights (0x44) weightCount words, animatorCount (0x50) the
-// parts with an animator (CopyAttachmentPart counts them).
-struct AttachmentCopy { s32 targetCount; void* targets; u8 pad8[4]; s32 count; ModelPart* parts; void* poses; u8 pad18[0x28]; s32 weightCount; void* weights; u8 pad48[4]; ModelLink* head; s32 animatorCount; };
+// poses (0x14) the parts' 0x28-byte records (PlacedObject::partStates), weights (0x44) weightCount
+// floats (PlacedObject::currentValues), animatorCount (0x50) the parts with an animator
+// (CopyAttachmentPart counts them).
+struct AttachmentCopy { s32 targetCount; AttachmentTarget* targets; u8 pad8[4]; s32 count; ModelPart* parts; ModelPartState* poses; u8 pad18[0x28]; s32 weightCount; f32* weights; u8 pad48[4]; ModelLink* head; s32 animatorCount; };
 struct FramedObject;
 typedef void (*FramedObjectFn)(FramedObject* self);
 struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };

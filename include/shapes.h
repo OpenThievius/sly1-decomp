@@ -54,7 +54,8 @@ struct __attribute__((packed)) U32P {
 // A pointer read and written with lwl/lwr, as U32P reads a word (a caption's child:
 // SetChestHuntState, StartWarpPage).
 struct __attribute__((packed)) PtrP {
-    void* v;                // 0x00
+    void* v;                // 0x00: any pointer: each site writes a field of its own type through it
+                            // (CardSlot*, StepSequence*, WarpPage*)
 };
 
 // A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetConeVolumeRange).

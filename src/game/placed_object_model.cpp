@@ -1252,9 +1252,9 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
     ModelLink** tail;
     CopyMemory(self, src, 0x58); // the whole block (AttachmentCopy names its fields up to 0x54)
     self->animatorCount = 0;
-    self->targets = AllocateZeroedFrontMemory(self->targetCount * sizeof(AttachmentTarget));
-    self->weights = CopyToFrontMemory(self->weightCount << 2, self->weights);
-    self->poses = CopyToFrontMemory(self->count * 0x28, self->poses);
+    self->targets = (AttachmentTarget*)AllocateZeroedFrontMemory(self->targetCount * sizeof(AttachmentTarget));
+    self->weights = (f32*)CopyToFrontMemory(self->weightCount << 2, self->weights);
+    self->poses = (ModelPartState*)CopyToFrontMemory(self->count * 0x28, self->poses);
     ModelPart* oldParts = self->parts;
     for (; i < self->count; i++) {
         ModelPart* part = &self->parts[i];
