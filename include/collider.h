@@ -123,7 +123,7 @@ struct ColliderSpan {
     union {
         struct {
             MeshFace* entryFace; // 0x50: the face crossed at the entry (CollectTreeNodeSpans)
-            void* exitFace;    // 0x54: and at the exit, which a following span must share to extend it
+            MeshFace* exitFace; // 0x54: and at the exit, which a following span must share to extend it
         };
         f32 param[2];       // 0x50: the entry and exit along the second segment of a span between two (IntersectSegmentWithCapsule)
     };

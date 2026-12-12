@@ -61,7 +61,7 @@ void StartLiquidVolume(LiquidVolume* self)
     g_activeListFrames = (ListFrame*)&fr;
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
-    self->group.items = (void**)AllocateFrontMemory(0x80);
+    self->group.items = (Collider**)AllocateFrontMemory(0x80);
     if (self->oscillatorPart != 0) {
         self->desc03()->updateBounds(self);
     }

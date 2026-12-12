@@ -27,7 +27,7 @@
 struct LiquidVolumeGroup {
     u8 pad0[8];
     s32 count;              // 0x08
-    void** items;           // 0x0C: a block of 0x80 bytes (StartLiquidVolume)
+    Collider** items;       // 0x0C: a block of 0x80 bytes (StartLiquidVolume): the volume, then its floaters (RegisterLiquidVolumeGroup)
 };
 
 struct LiquidVolume : Collider {
