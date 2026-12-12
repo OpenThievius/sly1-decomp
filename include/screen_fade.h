@@ -67,7 +67,7 @@ struct FadeRequest {
 };
 
 struct ScreenFade {
-    s32 f00;                // 0x00: read or written by nothing
+    u8 pad00[0x04];         // 0x00: read or written by nothing
     s32 mode;               // 0x04: ScreenFadeMode (g_screenFadeMode)
     f32 modeStartTime;      // 0x08: the clock when mode was set
     union {

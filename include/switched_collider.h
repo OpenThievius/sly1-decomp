@@ -326,8 +326,7 @@ struct TurningCollider : SwitchedCollider {
 
     s32 groundContact;      // 0x690: set while a ground contact is held
     f32 groundContactTime;  // 0x694: the clock when the ground contact was found
-    f32 f698;               // 0x698
-    u8 pad69C[0x6A0 - 0x69C];
+    u8 pad698[0x6A0 - 0x698];
     Vec4 groundContactPoint; // 0x6A0
     Vec4 groundContactNormal; // 0x6B0
     Collider* groundContactPart; // 0x6C0
@@ -759,7 +758,7 @@ struct Agent : TurningCollider {
     BaseObject* decoyTarget; // 0xB50: the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
     BaseObject* target;     // 0xB54
     s32 coinDropCount;      // 0xB58: the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
-    s32 fB5C;               // 0xB5C
+    u8 padB5C[0xB60 - 0xB5C];
     u8 coinDropOffset[0x10]; // 0xB60: where they drop from, in its own frame
     s32 coinDropKeepsCountdowns; // 0xB70: set, its drop does not advance the assist controller's countdowns
     Agent* copySource;      // 0xB74: the object CopyAgent copied it from, where its clips are looked up

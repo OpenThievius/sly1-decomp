@@ -12,10 +12,7 @@
 struct PlayingSound;    // playing_sound.h
 
 struct SoundRecord {
-    union {
-        s32 soundId;        // 0x00: HandlePlacedObjectNotification
-        void* p00;          // 0x00: SetPlacedObjectFrozen
-    };
+    s32 soundId;            // 0x00: HandlePlacedObjectNotification, SetPlacedObjectFrozen
     f32 outerRange;         // 0x04: HandlePlacedObjectNotification, SetPlacedObjectFrozen
     f32 innerRange;         // 0x08
     f32 baseVolume;         // 0x0C

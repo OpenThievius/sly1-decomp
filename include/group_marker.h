@@ -36,7 +36,7 @@ struct GroupMarker {
         void (*handler)(void);  // 0x00: InitGroupMarkers sets it per group
         s32 handlerWord;        // 0x00: BucketDeferredRequests tests it for zero
     };
-    s32 f04;                // 0x04: at DeferredRequest::depth's place; nothing reads or writes it
+    u8 pad04[0x08 - 0x04];  // 0x04: at DeferredRequest::depth's place; nothing reads or writes it
     s32 f08;                // 0x08: at DeferredRequest::group's place; InitGroupMarkers sets it to -1
     u8 pad0C[0x80 - 0x0C];
 };

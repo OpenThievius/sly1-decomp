@@ -867,12 +867,13 @@ void SaveColliderPreviousPosition(Collider* self)
 }
 
 // The record a collider's position change hands to its event method (event 3): the collider and
-// its position before the move. SetColliderPosition leaves the third quadword unset.
+// its position before the move, then a quadword SetColliderPosition leaves unset and no listener
+// reads (they read MoveNotice's two fields).
 struct ColliderMoveNote {
     Collider* who;
     u8 pad04[0xC];
     Vec4 before;           // 0x10
-    Vec4 q20;              // 0x20: not written by SetColliderPosition
+    u8 pad20[0x30 - 0x20];
 };
 
 // Moves the collider to a new position: snaps the camera when a camera-followed collider jumps

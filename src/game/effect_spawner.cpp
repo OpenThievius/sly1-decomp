@@ -159,12 +159,9 @@ struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body
 struct MemberTargetObject {
     u8 pad0[0x18];
     void* target;
-    u8 pad1[0x20 - 0x1c];
-    s32 f20;
-    u8 pad2[0x34 - 0x24];
+    u8 pad1[0x34 - 0x1c];
     s32 value;
-    u8 pad3[0x7c - 0x38];
-    MemberTargetObject* f7c;
+    u8 pad3[0x80 - 0x38];
 };
 
 // The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's

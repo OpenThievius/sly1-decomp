@@ -170,7 +170,7 @@ struct BodyContact {
     f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve starts from (negative while closing)
     s32 groupIndex;         // 0xCC: its place in the group solve (SolveColliderGroupContacts), which picks its entry of ActiveSetItem::responses
     BodyContact* next;      // 0xD0
-    u8 fD4[0x0C];           // 0xD4: the tail ExtractContactsByPartMode copies with the rest
+    u8 padD4[0xE0 - 0xD4];  // 0xD4: copied with the rest (ExtractContactsByPartMode), never read or written alone
 };
 
 // A row of a body's contact table: its contacts with one other body (CollectGroupItems,

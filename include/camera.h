@@ -83,21 +83,8 @@ struct Camera : BaseObject {
     Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
                             //       m[1][1], its x and y scales, go to VU1 with a particle system's
                             //       draw (WriteParticlePacket)
-    union {
-        struct {
-            Vec4 f100;             // 0x100
-            Mat3 m110;             // 0x110
-        };
-        Mat4 viewProjection;    // 0x100: the view and projection together (UpdateCameraMatrices)
-    };
-    union {
-        struct {
-            Vec4 f140; // 0x140
-            Vec4 f150; // 0x150
-            u8 pad160[0x180 - 0x160];
-        };
-        Mat4 inverseViewProjection; // 0x140
-    };
+    Mat4 viewProjection;    // 0x100: the view and projection together (UpdateCameraMatrices)
+    Mat4 inverseViewProjection; // 0x140
     Vec4 frustum[4];        // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
     f32 fieldOfView;        // 0x1C4: the vertical field of view in radians (1.0 at set-up), the
@@ -155,9 +142,7 @@ struct Camera : BaseObject {
     Vec4 orbitFocus;        // 0x2D0: the point the orbit was last placed around (UpdateOrbitCameraPlacement,
                             //       SetCameraLookAnchor)
     void* currentTarget;    // 0x2E0: the target object the camera last tracked
-    void* f2E4;             // 0x2E4
-    void* f2E8;             // 0x2E8
-    BaseObject* f2EC;       // 0x2EC
+    u8 pad2E4[0x2F0 - 0x2E4];
     CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in objects
     PlacedObject* objects[8]; // 0x344: up to eight objects the camera keeps in view
