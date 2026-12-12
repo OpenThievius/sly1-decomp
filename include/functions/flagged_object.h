@@ -8,10 +8,10 @@
 
 struct BufferedStream;
 struct FlagTable;
-struct FlaggedObject;
 struct MeshObject;
 struct ObjectEvent;
 struct ObjectGatherer;
+struct SignalRepeater;
 
 void ResetFlagTable(FlagTable* table);
 void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalKeyA, s32 arrivalKeyB);
@@ -23,16 +23,16 @@ void SetFlagTableBit(FlagTable* self, s32 bit);
 void ClearFlagTableBit(FlagTable* self, s32 bit);
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream);
 s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point);
-void InitFlaggedObject(FlaggedObject* self);
-void CollectChildLists(FlaggedObject* self, BufferedStream* stream);
-void ResolveListIds(FlaggedObject* self);
-void StartFlaggedObject(FlaggedObject* self);
-void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src);
-void UpdateFlaggedObject(FlaggedObject* self, f32 dt);
-s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev);
-void RaiseObjectFlag(FlaggedObject* self);
-void AppendFlaggedObjectIdB(FlaggedObject* self, s32 id);
-void AppendFlaggedObjectIdA(FlaggedObject* self, void* id);
-void SetFlaggedChildId(FlaggedObject* self, s32 value);
+void InitSignalRepeater(SignalRepeater* self);
+void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream);
+void ResolveSignalRepeaterIds(SignalRepeater* self);
+void StartSignalRepeater(SignalRepeater* self);
+void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src);
+void UpdateSignalRepeater(SignalRepeater* self, f32 dt);
+s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev);
+void ActivateSignalRepeater(SignalRepeater* self);
+void AddSignalRepeaterTriggerId(SignalRepeater* self, s32 id);
+void AddSignalRepeaterAnimationId(SignalRepeater* self, void* id);
+void SetSignalRepeaterArrivalId(SignalRepeater* self, s32 value);
 
 #endif

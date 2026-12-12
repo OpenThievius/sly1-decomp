@@ -13,7 +13,7 @@
 #include "screen_fade.h"
 #include "pooled_object.h"
 #include "assist_controller.h"
-#include "flagged_object.h"
+#include "signal_repeater.h"
 #include "globals.h"
 #include "game_progress.h"
 #include "threshold_range.h"
@@ -149,7 +149,7 @@ static inline s32 IsProgressMarked(LevelRecord* level, s32 ordinal)
 // Progress (a checkpoint, or a boss phase hit): changes the assist level by the tuning's step for
 // a checkpoint reached for the first time (newProgressStep) or again (repeatProgressStep; no
 // checkpoint counts as new), then marks the checkpoint as reached.
-void LowerAssistForProgress(AssistController* self, FlaggedObject* checkpoint)
+void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 {
     f32 step;
     if (checkpoint != 0 && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {

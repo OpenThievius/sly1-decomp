@@ -34,7 +34,7 @@
 #include "animation.h"
 #include "attachment.h"
 #include "camera.h"
-#include "flagged_object.h"
+#include "signal_repeater.h"
 #include "packet_writer.h"
 #include "globals.h"
 #include "game_progress.h"

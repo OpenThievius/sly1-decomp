@@ -27,7 +27,7 @@ enum ObjectEventFlag {
 };
 
 struct ObjectEvent {
-    PlacedObject* source;   // 0x00: the object it came from; HandleFlaggedObjectEvent compares it with the active switched collider
+    PlacedObject* source;   // 0x00: the object it came from; HandleSignalRepeaterEvent compares it with the active switched collider
     BaseObject* target;     // 0x04: the object it hit (an aim spot, a touched part); DeliverObjectEvent starts its walk there, or at its parent when its class lacks flag 1
     f32 strength;           // 0x08: the sender's mass times a constant (ApplyPlayerAttackHits); HandleObjectEvent's impulse
     s32 eventFlags;         // 0x0C: ObjectEventFlag bits

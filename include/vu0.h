@@ -401,7 +401,7 @@ struct Vu0 {
     // is z's sign extension. One sequence: retail never schedules anything inside it, and the
     // three floats die together (separate mfc1s are hoisted and change the FPRs the floats
     // take, ApplyLookFrameCoordinates). The result is "=r": the compiler stores it with sq where it goes
-    // straight to memory (UpdateFlaggedObject, UpdatePlayerWhileAnimationDriven) and moves it to VU0 with qmtc2 where
+    // straight to memory (UpdateSignalRepeater, UpdatePlayerWhileAnimationDriven) and moves it to VU0 with qmtc2 where
     // it is used there (ApplyLookFrameCoordinates, ScheduleAmbientSoundRecord). It is stored to a slot of its own though
     // nothing reads it back, as Scalar's: a cast's copy, so a load through a pointer of no known
     // base (SetJetpackMode's method table) need not wait for the sq. The cast's address is taken

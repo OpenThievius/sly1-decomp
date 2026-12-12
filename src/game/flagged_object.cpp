@@ -5,7 +5,7 @@
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "list_iter.h"
-#include "flagged_object.h"
+#include "signal_repeater.h"
 #include "transform_object.h"
 #include "object_gatherer.h"
 #include "world.h"
@@ -34,28 +34,28 @@
 
 extern s32 g_sprintCaptionState;
 
-// "No flag raised yet": the flag table's point when cleared (FLT_MAX in every coordinate).
+// "No checkpoint position yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX
-// A raised flag may be raised again only this far from where it was last raised.
+// An active repeater activates again only this far from where the last one activated.
 #define FLAG_RERAISE_DISTANCE 1000.0f
-// The pad pattern a hit on the flagged object plays, and for how long (seconds).
+// The pad pattern a strike on the repeater plays, and for how long (seconds).
 #define FLAG_HIT_PAD_PATTERN 2
 #define FLAG_HIT_PAD_SECONDS 0.2f
 
-// The keys of a flagged object's state graph its walker is sent to.
-enum FlaggedObjectStateKey {
-    FLAGGED_STATE_UNRAISED = 0x546,         // started with its flag clear
-    FLAGGED_STATE_ALREADY_RAISED = 0x547,   // started with its flag set (a checkpoint passed before)
-    FLAGGED_STATE_RAISED = 0x548,           // the flag raised now for the first time
-    FLAGGED_STATE_RAISED_AGAIN = 0x549,     // the flag raised again
+// The keys of a signal repeater's state graph its walker is sent to.
+enum SignalRepeaterStateKey {
+    SIGNAL_REPEATER_STATE_INACTIVE = 0x546,         // started with its flag clear
+    SIGNAL_REPEATER_STATE_ACTIVE_BEFORE = 0x547,    // started with its flag set (activated before the last death)
+    SIGNAL_REPEATER_STATE_ACTIVATED = 0x548,        // activated now for the first time
+    SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,      // activated again
 };
 
 // The file's .rodata: the FLT_MAX literal of ResetFlagTable, then the literal of
-// UpdateFlaggedObject.
+// UpdateSignalRepeater.
 
 // The file's .data: the loader's link table of class 0x38, then the flag table (its bitmap and
 // the snapshot SaveFlagTableSnapshot saves, 0x430 bytes in two labels).
-u32 g_flaggedObjectLinks[4] = { 2, 0x545, 0x5A8, 0 };
+u32 g_signalRepeaterLinks[4] = { 2, 0x545, 0x5A8, 0 };
 // The one FlagTable has a second label at its point (0x210), so it is defined as two byte
 // arrays; the other files declare it as FlagTable.
 u8 g_flagTable[528] = {0};
@@ -182,27 +182,25 @@ s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point)
     return IsPointInsideFaceTree(self->faceTree, (FacePoint*)&localPoint);
 }
 
-// Initializes the collider, gives it a flag-table index and the next ordinal of the world's
-// count at +0x2304, no child id and anchors of 3.
-void InitFlaggedObject(FlaggedObject* self)
+// Initializes the signal repeater: its bit in the flag table, the next ordinal of the world's
+// count at +0x2304 (its progress mark), no arrival id and anchors of 3.
+void InitSignalRepeater(SignalRepeater* self)
 {
     InitCollider(self);
     self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
-    self->childId = -1;
-    self->ordinal = self->world->flaggedObjectCount++;
+    self->arrivalId = -1;
+    self->ordinal = self->world->signalRepeaterCount++;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-// Loads the flagged object (as a collider), resolves its links, and sorts its children into two
-// lists: those of kind 0x7B into the B list and those of kind 0x83 into the A list, each resolved
-// and started.
-void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
+// Loads the signal repeater (as a collider), resolves its link (the state graph), and sorts its
+// children: trigger shapes (kind 0x7B) and animations (kind 0x83), each resolved and started.
+void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_flaggedObjectLinks);
+    ResolveObjectLinks(self, 1, (ObjectLink*)g_signalRepeaterLinks);
 
-    // Sort the children: trigger shapes (kind 0x7B) into the B list, animations (kind 0x83)
-    // into the A list
+    // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ScopedListFrame frame(&self->children);
     void* head = *(void**)&self->children;
     frame.cursor = (void*)((s32)head + frame.next_off);
@@ -210,12 +208,12 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     if (node != 0) {
         do {
             if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
-                self->objsB[self->countB++] = (BaseObject*)node;
+                self->triggers[self->triggerCount++] = (BaseObject*)node;
             } else {
                 if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {
                     goto nextChild;
                 }
-                self->objsA[self->countA++] = (BaseObject*)node;
+                self->animations[self->animationCount++] = (BaseObject*)node;
             }
             StartAndDetachObject((BaseObject*)node);
 nextChild:
@@ -226,84 +224,85 @@ nextChild:
     }
 }
 
-// After loading, appends to the A list and the B list the objects found by the ids stored for
-// each (those that exist).
-void ResolveListIds(FlaggedObject* self)
+// After loading, adds the animations and the trigger shapes found by the ids the level data gave
+// (those that exist).
+void ResolveSignalRepeaterIds(SignalRepeater* self)
 {
     PostLoadPlacedObject(self);
     s32 i;
-    for (i = 0; i < self->nIdsA; i++) {
-        void* found = FindNearestObjectById(self->world, self->idsA[i], self);
+    for (i = 0; i < self->animationIdCount; i++) {
+        void* found = FindNearestObjectById(self->world, self->animationIds[i], self);
         if (found != 0) {
-            self->objsA[self->countA++] = (BaseObject*)found;
+            self->animations[self->animationCount++] = (BaseObject*)found;
         }
     }
-    for (i = 0; i < self->nIdsB; i++) {
-        void* found = FindNearestObjectById(self->world, self->idsB[i], self);
+    for (i = 0; i < self->triggerIdCount; i++) {
+        void* found = FindNearestObjectById(self->world, self->triggerIds[i], self);
         if (found != 0) {
-            self->objsB[self->countB++] = (BaseObject*)found;
+            self->triggers[self->triggerCount++] = (BaseObject*)found;
         }
     }
 }
 
-// Starts the flagged object: starts the objects of both lists, finds its child (by id, or the
-// first child of kind 0x74 when it has none yet), and, when it has a state graph, creates its
-// state walker, sending it to key 0x547 when its flag is already set in the flag table.
-void StartFlaggedObject(FlaggedObject* self)
+// Starts the signal repeater: starts its animations and trigger shapes, finds its arrival point
+// (by id, or its last child of kind 0x74), and, when it has a state graph, creates its state
+// walker, sending it to active-before when its flag is already set in the flag table.
+void StartSignalRepeater(SignalRepeater* self)
 {
     StartPlacedObject(self);
-    for (s32 i = 0; i < self->countA; i++)
-        StartAndDetachObject(self->objsA[i]);
-    for (s32 i = 0; i < self->countB; i++)
-        StartAndDetachObject(self->objsB[i]);
-    // Without a child id, the child is the last child of kind 0x74, known by its alias id or its
-    // own id
-    if (self->childId == -1) {
+    for (s32 i = 0; i < self->animationCount; i++)
+        StartAndDetachObject(self->animations[i]);
+    for (s32 i = 0; i < self->triggerCount; i++)
+        StartAndDetachObject(self->triggers[i]);
+    // Without an arrival id, the arrival point is the last child of kind 0x74, known by its alias
+    // id or its own id
+    if (self->arrivalId == -1) {
         ListFrame it;
         u8* obj;
         ListWalkBegin::Of(&it, (ObjectList*)&self->children);
         while ((obj = ListWalkNext::Of(&it)) != 0) {
             if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
-                self->childId = GetAliasId((BaseObject*)obj);
-                if (self->childId == -1)
-                    self->childId = ((BaseObject*)obj)->id;
-                self->child = (BaseObject*)obj;
+                self->arrivalId = GetAliasId((BaseObject*)obj);
+                if (self->arrivalId == -1)
+                    self->arrivalId = ((BaseObject*)obj)->id;
+                self->arrivalPoint = (BaseObject*)obj;
             }
         }
         g_activeListFrames = (ListFrame*)it.prev;
     } else {
-        self->child = FindNearestObjectById(self->world, self->childId, self);
+        self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
-    // The state walker starts unraised, or goes straight to already raised when the flag is set
+    // The state walker starts inactive, or goes straight to active-before when the flag is set
     if (self->stateGraph != 0) {
-        self->handle = (StateWalker*)CreateStateWalker(self->stateGraph, self, FLAGGED_STATE_UNRAISED, 0);
+        self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
 
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) != 0)
-            SetStateWalkerTarget(self->handle, FLAGGED_STATE_ALREADY_RAISED);
+            SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_STATE_ACTIVE_BEFORE);
     }
 }
 
 // Copies the collider but keeps its own flag index and ordinal, and gives the copy its own
 // copies of the objects in both of its lists.
-void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
+void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src)
 {
     s32 ownFlagIndex = self->flagIndex;
     s32 ownOrdinal = self->ordinal;
     CopyCollider(self, src);
     self->flagIndex = ownFlagIndex;
     self->ordinal = ownOrdinal;
-    for (s32 i = 0; i < self->countA; i++) {
-        self->objsA[i] = CreateObjectCopy(self->objsA[i], self->world, self);
+    for (s32 i = 0; i < self->animationCount; i++) {
+        self->animations[i] = CreateObjectCopy(self->animations[i], self->world, self);
     }
-    for (s32 j = 0; j < self->countB; j++) {
-        self->objsB[j] = CreateObjectCopy(self->objsB[j], self->world, self);
+    for (s32 j = 0; j < self->triggerCount; j++) {
+        self->triggers[j] = CreateObjectCopy(self->triggers[j], self->world, self);
     }
 }
 
-// Per-frame update: when the active player enters the shape of one of the B objects and the
-// object's flag is not yet set (or was set far away), it saves that object's position in the flag
-// table and raises the flag.
-void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
+// Per-frame update: taken out of the world once a Master Thief Sprint's timer runs (no
+// checkpoints in a sprint); else, when the active player stands inside one of its trigger shapes,
+// it records the shape's position as the table's point and activates. An active repeater does so
+// again only after another flag changed and with the player 1000 or more from that point.
+void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
 {
     UpdateCollider(self, dt);
     // Once a sprint's timer runs, the object takes itself out of its parent
@@ -315,7 +314,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
     if (player == 0) {
         return;
     }
-    // Already raised: it may be raised again only after the table has changed and the player is
+    // Already active: it may activate again only after the table has changed and the player is
     // 1000 units or more from the saved point, which is then forgotten
     FlagTable* table = (FlagTable*)g_flagTable;
     if (TestFlagTableBit(table, self->flagIndex)) {
@@ -328,48 +327,49 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
         }
         Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
     }
-    // The player inside one of the trigger shapes raises the flag at that shape's position
-    for (s32 i = 0; i < self->countB; i++) {
-        void* shape = self->objsB[i];
+    // The player inside one of the trigger shapes activates it at that shape's position
+    for (s32 i = 0; i < self->triggerCount; i++) {
+        void* shape = self->triggers[i];
         if (TestPointAgainstObjectShape((ObjectGatherer*)shape, &player->worldPos)) {
             GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTableSaved);
-            RaiseObjectFlag(self);
+            ActivateSignalRepeater(self);
             break;
         }
     }
 }
 
-// An event from the active switched collider gives a short pad pattern (unless the event's flag
-// 0x10 is set) and raises the object's flag, and counts as handled; any other event takes the
-// base handling.
-s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
+// An event from the active switched collider (Sly striking it) activates it, with a short pad
+// rumble unless the strike is a projectile, and counts as handled; any other event takes the base
+// handling.
+s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev)
 {
     void* active = GetActiveSwitchedCollider();
     if (ev->source == active) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             StartPadRecordPattern(&g_padRecord, FLAG_HIT_PAD_PATTERN, FLAG_HIT_PAD_SECONDS);
         }
-        RaiseObjectFlag(self);
+        ActivateSignalRepeater(self);
         return 1;
     }
     return HandleObjectEvent(self, ev);
 }
 
-// Sets the object's bit in the flag table (a checkpoint reached): lowers the assist level for it
-// (LowerAssistForProgress), saves a snapshot
-// of the flag table with the child's id and the alias id of its tree, starts the animations of
-// the A list and moves its state walker to raised, or raised again.
-void RaiseObjectFlag(FlaggedObject* self)
+// Activates the signal repeater (a checkpoint reached): lowers the assist level for the progress
+// (LowerAssistForProgress), sets its flag and takes the flag table's snapshot with its arrival
+// point's id and the outermost alias id of its tree (SaveFlagTableSnapshot: where a death brings
+// the player back, and the flags it restores), starts its animations and moves its state walker to
+// activated, or activated again.
+void ActivateSignalRepeater(SignalRepeater* self)
 {
     LowerAssistForProgress(&g_assistController, self);
     s32 stateKey;
-    if (self->handle != 0) {
-        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? FLAGGED_STATE_RAISED_AGAIN : FLAGGED_STATE_RAISED;
+    if (self->walker != 0) {
+        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
-    // The snapshot names the outermost alias of the object's tree when its child is inside it
+    // The snapshot names the outermost alias of the repeater's tree when its arrival point is inside it
     s32 aliasId = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
-    if (IsObjectDescendantOf(self->child, self)) {
+    if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node != 0; node = node->parent) {
             ObjectAlias* alias = node->alias;
             if (alias != 0) {
@@ -380,31 +380,31 @@ void RaiseObjectFlag(FlaggedObject* self)
             aliasId = self->id;
         }
     }
-    SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->childId, aliasId);
-    for (s32 i = 0; i < self->countA; i++) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objsA[i], 0, 0.0f, 1.0f, 0, 0);
+    SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->arrivalId, aliasId);
+    for (s32 i = 0; i < self->animationCount; i++) {
+        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->animations[i], 0, 0.0f, 1.0f, 0, 0);
     }
-    if (self->handle != 0) {
-        SetStateWalkerTarget(self->handle, stateKey);
+    if (self->walker != 0) {
+        SetStateWalkerTarget(self->walker, stateKey);
     }
 }
 
-// Adds an id to the object's B list of ids (the trigger shapes ResolveListIds looks up); the
-// level loader's property setter calls it.
-void AppendFlaggedObjectIdB(FlaggedObject* self, s32 id)
+// Adds the id of a trigger shape (ResolveSignalRepeaterIds looks it up); the level loader's
+// property setter calls it.
+void AddSignalRepeaterTriggerId(SignalRepeater* self, s32 id)
 {
-    self->idsB[self->nIdsB++] = id;
+    self->triggerIds[self->triggerIdCount++] = id;
 }
 
-// Adds an id to the object's A list of ids (the animations ResolveListIds looks up); the id
-// comes in a pointer-sized argument.
-void AppendFlaggedObjectIdA(FlaggedObject* self, void* id)
+// Adds the id of an animation (ResolveSignalRepeaterIds looks it up); the id comes in a
+// pointer-sized argument.
+void AddSignalRepeaterAnimationId(SignalRepeater* self, void* id)
 {
-    self->idsA[self->nIdsA++] = (s32)id;
+    self->animationIds[self->animationIdCount++] = (s32)id;
 }
 
-// Sets the id of the child StartFlaggedObject looks up.
-void SetFlaggedChildId(FlaggedObject* self, s32 value)
+// Sets the id of the arrival point StartSignalRepeater looks up.
+void SetSignalRepeaterArrivalId(SignalRepeater* self, s32 value)
 {
-    self->childId = value;
+    self->arrivalId = value;
 }

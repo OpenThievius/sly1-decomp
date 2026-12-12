@@ -116,7 +116,7 @@ extern const ClassDescriptor<100> g_flashlightAgentClass;
 extern const ClassDescriptor<72> g_contactTrackerClass;
 extern const ClassDescriptor<72> g_overlapTrackerClass;
 extern const ClassDescriptor<28> g_flagShapeObjectClass;
-extern const ClassDescriptor<72> g_flaggedObjectClass;
+extern const ClassDescriptor<72> g_signalRepeaterClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
 extern const ClassDescriptor<72> g_objectCyclerClass;
@@ -452,7 +452,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_drawForwardingColliderClass,
     &g_contactTrackerClass,
     &g_overlapTrackerClass,
-    &g_flaggedObjectClass,
+    &g_signalRepeaterClass,
     &g_scaledOffsetObjectClass,
     &g_listedCollisionPartClass,
     &g_childGroupObjectClass,

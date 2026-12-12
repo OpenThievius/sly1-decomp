@@ -182,7 +182,7 @@ struct World : BaseObject {
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 pad1F40[0x2300 - 0x1F40];
     s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
-    s32 flaggedObjectCount; // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
+    s32 signalRepeaterCount; // 0x2304: numbers class 0x38's objects (InitSignalRepeater)
     f32 deadlineTime;       // 0x2308: the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up
     f32 timerDuration;      // 0x230C: the Master Thief Sprint's time in seconds (SetSprintCaptionState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitSprintCaption)
     void* commentaryRecord; // 0x2310

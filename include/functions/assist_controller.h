@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct AssistController;
-struct FlaggedObject;
+struct SignalRepeater;
 
 void* GetAssistController(void);
 void ClearAssistController(void* controller);
@@ -15,7 +15,7 @@ void ResetAssistForLevel(AssistController* self);
 void ApplyLevelEntryAssist(AssistController* self);
 void NotifyAssistControllerLoaded(void* self);
 void RaiseAssistForFailure(AssistController* self, f32 amount);
-void LowerAssistForProgress(AssistController* self, FlaggedObject* checkpoint);
+void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint);
 void ResetAssist(AssistController* self);
 void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCountdowns);
 void SetAssistLevel(AssistController* self, f32 level);

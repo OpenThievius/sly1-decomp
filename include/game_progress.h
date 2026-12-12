@@ -104,7 +104,7 @@ struct LevelRecord {
     s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
     s32 progressMarkCount;  // 0x70: the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress)
-    u8 progressMarks[0x78 - 0x74]; // 0x74: one bit per checkpoint reached (a flagged object's ordinal) or a race's lap
+    u8 progressMarks[0x78 - 0x74]; // 0x74: one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
 };
 
 // One episode's record in the saved game.

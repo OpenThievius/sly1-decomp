@@ -60,7 +60,7 @@ enum ClassId {
     CLASS_DRAW_FORWARDING_COLLIDER = 0x35,          // g_drawForwardingColliderClass: draw_forwarding_collider.h
     CLASS_CONTACT_TRACKER = 0x36,                   // g_contactTrackerClass
     CLASS_OVERLAP_TRACKER = 0x37,                   // g_overlapTrackerClass
-    CLASS_FLAGGED_OBJECT = 0x38,                    // g_flaggedObjectClass
+    CLASS_SIGNAL_REPEATER = 0x38,                    // g_signalRepeaterClass
     CLASS_SCALED_OFFSET_OBJECT = 0x39,              // g_scaledOffsetObjectClass
     CLASS_LISTED_COLLISION_PART = 0x3A,             // g_listedCollisionPartClass: a part that catches thrown pooled objects and holds up to heldLimit of them
     CLASS_CHILD_GROUP_OBJECT = 0x3B,                // g_childGroupObjectClass
@@ -127,7 +127,7 @@ enum ClassId {
     CLASS_GROUP_MEMBERS = 0x78,                     // g_groupMembersClass
     CLASS_RECORD_MEMBER = 0x79,                     // g_recordMemberClass
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
-    CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a flagged object's trigger shape (flagged_object.h)
+    CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a signal repeater's trigger shape (signal_repeater.h)
     CLASS_GATHER_TARGET = 0x7C,                     // g_gatherTargetClass
     CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h

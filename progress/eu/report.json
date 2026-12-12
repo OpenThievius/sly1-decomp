@@ -12609,7 +12609,7 @@
      "address": "1048",
      "metadata": {
       "virtual_address": "1316008",
-      "demangled_name": "InitFlaggedObject"
+      "demangled_name": "InitSignalRepeater"
      }
     },
     {
@@ -12619,7 +12619,7 @@
      "address": "1152",
      "metadata": {
       "virtual_address": "1316112",
-      "demangled_name": "CollectChildLists"
+      "demangled_name": "LoadSignalRepeater"
      }
     },
     {
@@ -12629,7 +12629,7 @@
      "address": "1448",
      "metadata": {
       "virtual_address": "1316408",
-      "demangled_name": "ResolveListIds"
+      "demangled_name": "ResolveSignalRepeaterIds"
      }
     },
     {
@@ -12639,7 +12639,7 @@
      "address": "1704",
      "metadata": {
       "virtual_address": "1316664",
-      "demangled_name": "StartFlaggedObject"
+      "demangled_name": "StartSignalRepeater"
      }
     },
     {
@@ -12649,7 +12649,7 @@
      "address": "2112",
      "metadata": {
       "virtual_address": "1317072",
-      "demangled_name": "CopyFlaggedObject"
+      "demangled_name": "CopySignalRepeater"
      }
     },
     {
@@ -12659,7 +12659,7 @@
      "address": "2304",
      "metadata": {
       "virtual_address": "1317264",
-      "demangled_name": "UpdateFlaggedObject"
+      "demangled_name": "UpdateSignalRepeater"
      }
     },
     {
@@ -12669,7 +12669,7 @@
      "address": "2656",
      "metadata": {
       "virtual_address": "1317616",
-      "demangled_name": "HandleFlaggedObjectEvent"
+      "demangled_name": "HandleSignalRepeaterEvent"
      }
     },
     {
@@ -12679,7 +12679,7 @@
      "address": "2784",
      "metadata": {
       "virtual_address": "1317744",
-      "demangled_name": "RaiseObjectFlag"
+      "demangled_name": "ActivateSignalRepeater"
      }
     },
     {
@@ -12689,7 +12689,7 @@
      "address": "3088",
      "metadata": {
       "virtual_address": "1318048",
-      "demangled_name": "AppendFlaggedObjectIdB"
+      "demangled_name": "AddSignalRepeaterTriggerId"
      }
     },
     {
@@ -12699,7 +12699,7 @@
      "address": "3120",
      "metadata": {
       "virtual_address": "1318080",
-      "demangled_name": "AppendFlaggedObjectIdA"
+      "demangled_name": "AddSignalRepeaterAnimationId"
      }
     },
     {
@@ -12709,7 +12709,7 @@
      "address": "3152",
      "metadata": {
       "virtual_address": "1318112",
-      "demangled_name": "SetFlaggedChildId"
+      "demangled_name": "SetSignalRepeaterArrivalId"
      }
     }
    ],
