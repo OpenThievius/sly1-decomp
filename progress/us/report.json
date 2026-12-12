@@ -125,7 +125,7 @@
      "address": "176",
      "metadata": {
       "virtual_address": "1048952",
-      "demangled_name": "AddScriptObjectKeyToOwner"
+      "demangled_name": "QueueScriptObjectRemovalAtStart"
      }
     },
     {
@@ -23429,7 +23429,7 @@
      "address": "448",
      "metadata": {
       "virtual_address": "1584600",
-      "demangled_name": "AddObjectKeyToOwner"
+      "demangled_name": "QueueObjectRemovalAtStart"
      }
     },
     {
@@ -23439,7 +23439,7 @@
      "address": "552",
      "metadata": {
       "virtual_address": "1584704",
-      "demangled_name": "AddObjectKeyIfLevelInRange"
+      "demangled_name": "QueueObjectRemovalIfAssistInRange"
      }
     },
     {
@@ -23469,7 +23469,7 @@
      "address": "704",
      "metadata": {
       "virtual_address": "1584856",
-      "demangled_name": "ResolveAndStartObject"
+      "demangled_name": "StartAndDetachObject"
      }
     },
     {

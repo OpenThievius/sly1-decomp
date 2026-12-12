@@ -408,7 +408,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
             BaseObject* anim = CreateTypedRecord(kind, self->world, self->parent, recordArg1, recordArg2);
             edge->anim = (Animation*)anim;
             anim->desc->load(anim, stream);
-            ResolveAndStartObject(anim);
+            StartAndDetachObject(anim);
         }
     }
 }

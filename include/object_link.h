@@ -2,7 +2,7 @@
 // An entry of the link tables ResolveObjectLinks(self, count, table) walks when an object is set up:
 // for each entry it finds the object id `id` names (FindFirstObjectById, kind 1, or 5 with flag 1,
 // | 0x100 with flag 0x20) and, unless flag 8, stores it at self + offset; unless flag 4 it calls
-// ResolveAndStartObject on it, and with flag 0x10 AddObjectListener(found, self). Written for this project
+// StartAndDetachObject on it, and with flag 0x10 AddObjectListener(found, self). Written for this project
 // from what retail's code does. The tables are data: no function fills them, so the type is
 // named by the one that reads them: each entry links the object to another object found by id.
 //

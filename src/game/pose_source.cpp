@@ -443,7 +443,7 @@ void ReadSlotObjects(World* self, void* parent, void* stream)
         s32 slot = MapKeyToSlotIndex(key);
         if (slot >= 0) {
             self->keyedObjects[slot] = obj;
-            ResolveAndStartObject(obj);
+            StartAndDetachObject(obj);
         }
     }
 }

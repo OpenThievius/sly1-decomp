@@ -167,7 +167,7 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
     BaseObject* receiver = (BaseObject*)FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
     self->receiver = receiver;
     if (receiver != 0) {
-        ResolveAndStartObject(receiver);
+        StartAndDetachObject(receiver);
     }
 }
 
@@ -1022,7 +1022,7 @@ void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
         void* object = FindFirstObjectById((World*)self, ZONE_OBJECT_LOOKUP, ids[i], context);
         if (object) {
             AppendToQueuedObjects(list, (BaseObject*)object);
-            ResolveAndStartObject((BaseObject*)object);
+            StartAndDetachObject((BaseObject*)object);
         }
     }
 }

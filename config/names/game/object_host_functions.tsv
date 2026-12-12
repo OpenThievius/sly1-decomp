@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_001000C8	TestScriptObjectOfKind	IsObjectOfKind with kind mask 7 on the object and one int argument, returned as a script bool
-func_00100178	AddScriptObjectKeyToOwner	no-argument builtin whose only effect is AddObjectKeyToOwner on the object
+func_00100178	QueueScriptObjectRemovalAtStart	no-argument builtin whose only effect is QueueObjectRemovalAtStart on the object
 func_00100218	RemoveScriptObjectFromParentList	builtin: no arguments, calls slot 3 (RemoveObjectFromParentList) on the object, empty result
 func_001002C0	AddScriptObjectToParentList	builtin: no arguments, calls slot 2 (AddObjectToParentList) on the object, empty result
 func_00100368	CreateScriptObjectCopy	builtin: two int arguments to CreateObjectCopy, result returned as a script pointer

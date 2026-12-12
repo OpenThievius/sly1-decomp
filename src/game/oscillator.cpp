@@ -917,7 +917,7 @@ void StartArrivalPoint(TransformSet* self)
     for (s32 i = 0; i < self->count; i++) {
         BaseObject* object = self->objects[i];
         object->desc->reparent(object, self->parent);
-        ResolveAndStartObject(object);
+        StartAndDetachObject(object);
     }
 }
 

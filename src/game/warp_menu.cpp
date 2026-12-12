@@ -377,7 +377,7 @@ void PostLoadWarpPage(WarpPage* self)
     ResolveObjectLinks(self, 0x34, g_warpPageLinks);
     BeginPageWalk::Of(&walk, &self->children);
     while ((child = NextPageNode::Of(&walk)) != 0) {
-        ResolveAndStartObject(child);
+        StartAndDetachObject(child);
     }
     WarpEntry* entry = self->entries;
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {

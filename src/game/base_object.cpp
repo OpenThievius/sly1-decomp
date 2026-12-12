@@ -153,7 +153,7 @@ void RemoveObjectFromParentList(BaseObject* self)
 // if there is none. StartPlacedObject finds each id of the list, starts that object (when it is
 // attached and not the owner) and takes it out of its parent's list, so the object is loaded and
 // started but begins out of the live tree, for a script or its owner to add later.
-void AddObjectKeyToOwner(BaseObject* self)
+void QueueObjectRemovalAtStart(BaseObject* self)
 {
     PlacedObject* owner;
     if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
@@ -171,10 +171,10 @@ void AddObjectKeyToOwner(BaseObject* self)
 
 // The same, only when the level's assist level (LevelRecord::assistLevel, 0 to 1) lies in the
 // range: an object the level has only at some assist levels.
-void AddObjectKeyIfLevelInRange(BaseObject* self, void* levelRange)
+void QueueObjectRemovalIfAssistInRange(BaseObject* self, void* levelRange)
 {
     if (IsInsideRange((ValueRange*)levelRange, g_currentLevel->assistLevel)) {
-        AddObjectKeyToOwner(self);
+        QueueObjectRemovalAtStart(self);
     }
 }
 
@@ -196,7 +196,7 @@ void UnregisterObject(BaseObject* self)
 // keeps (child groups, cyclers, gatherers, flagged objects), the world's keyed slots
 // (ReadSlotObjects) and the objects ResolveObjectLinks finds are taken so; a keeper puts one back
 // into the tree (slot 2, or slot 21 for a new parent) when it uses it.
-void ResolveAndStartObject(BaseObject* self)
+void StartAndDetachObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
         void (*postLoad)(BaseObject*) = self->desc->postLoad;

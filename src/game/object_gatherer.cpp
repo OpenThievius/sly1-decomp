@@ -254,7 +254,7 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
             s32 count = self->foundCount;
             self->found[count] = child;
             self->foundCount = count + 1;
-            ResolveAndStartObject(child);
+            StartAndDetachObject(child);
         }
         s32 next = *(s32*)frame.cursor;
         frame.cursor = next + frame.link;
@@ -289,7 +289,7 @@ void StartObjectSet(ObjectSet* self)
         if (HasAnimationScreenFade((Animation*)member)) {
             self->hasScreenFadeMember = 1;
         }
-        ResolveAndStartObject((BaseObject*)member);
+        StartAndDetachObject((BaseObject*)member);
     }
     if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) == OBJECT_SET_DETACHED) {
         self->desc->removeFromParent(self);
@@ -553,7 +553,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
         id++;
         ((void**)self->keyframes)[count] = keyframe;
         self->keyframeCount = count + 1;
-        ResolveAndStartObject((BaseObject*)keyframe);
+        StartAndDetachObject((BaseObject*)keyframe);
     }
 }
 
@@ -919,7 +919,7 @@ void InitVault(Vault* self)
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
     self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
-    ResolveAndStartObject(self->object);
+    StartAndDetachObject(self->object);
     self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, startKey, 0);
 }
 
@@ -1415,7 +1415,7 @@ void LoadObjectGatherer(ObjectGatherer* self, BufferedStream* stream)
     for (; id <= GATHERER_RING_LAST_ID; id++) {
         void* ringObject = FindFirstObjectByIdMode1(self->world, id, self);
         if (ringObject != 0) {
-            ResolveAndStartObject((BaseObject*)ringObject);
+            StartAndDetachObject((BaseObject*)ringObject);
             if (id < GATHERER_HIGH_RING_FIRST_ID) {
                 self->lowObjects[self->lowCount++] = (PlacedObject*)ringObject;
             } else {

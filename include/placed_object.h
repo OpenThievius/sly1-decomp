@@ -56,7 +56,7 @@ struct __attribute__((packed)) ObjectListLink {
     u32 prev;
 };
 
-// An entry of the list at +0x2C4 (AddObjectKeyToOwner pushes one, from front memory): the id of an
+// An entry of the list at +0x2C4 (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
 // object slot 16 (StartPlacedObject) starts and takes out of its parent's list.
 struct StartRemovalNode {
     s32 id;         // 0x00: the object's id, found in the owner's descendants (or the owner itself)

@@ -217,7 +217,7 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
                 }
                 self->objsA[self->countA++] = (BaseObject*)node;
             }
-            ResolveAndStartObject((BaseObject*)node);
+            StartAndDetachObject((BaseObject*)node);
 nextChild:
             void* next = *(void**)frame.cursor;
             frame.cursor = (void*)((s32)next + frame.next_off);
@@ -253,9 +253,9 @@ void StartFlaggedObject(FlaggedObject* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->countA; i++)
-        ResolveAndStartObject(self->objsA[i]);
+        StartAndDetachObject(self->objsA[i]);
     for (s32 i = 0; i < self->countB; i++)
-        ResolveAndStartObject(self->objsB[i]);
+        StartAndDetachObject(self->objsB[i]);
     // Without a child id, the child is the last child of kind 0x74, known by its alias id or its
     // own id
     if (self->childId == -1) {

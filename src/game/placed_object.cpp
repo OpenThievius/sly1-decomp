@@ -406,7 +406,7 @@ void StartAlarm(Alarm* self)
     }
     if (self->stateGraph != 0) {
         self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 1);
-        ResolveAndStartObject(self->stateGraph);
+        StartAndDetachObject(self->stateGraph);
     }
     g_activeListFrames = it.prev;
 }
@@ -1098,7 +1098,7 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
                 *(void**)((u8*)self + link->offset) = found;
             }
             if (!(link->flags & OBJECT_LINK_NO_START)) {
-                ResolveAndStartObject((BaseObject*)found);
+                StartAndDetachObject((BaseObject*)found);
             }
             if (link->flags & OBJECT_LINK_LISTEN) {
                 AddObjectListener((BaseObject*)found, self);

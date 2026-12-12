@@ -176,12 +176,12 @@ ScriptValue TestScriptObjectOfKind(BaseObject* obj, s32 count, ScriptValue* args
     return result;
 }
 
-// Script function: puts the object's key on its owner's list (AddObjectKeyToOwner).
-ScriptValue AddScriptObjectKeyToOwner(BaseObject* obj, s32 count, ScriptValue* args)
+// Script function: puts the object's key on its owner's list (QueueObjectRemovalAtStart).
+ScriptValue QueueScriptObjectRemovalAtStart(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    AddObjectKeyToOwner(obj);
+    QueueObjectRemovalAtStart(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2807,8 +2807,8 @@ void FillObjectPropertyTable()
     // Every object: class and kind tests, parent lists, copies, ids, extra script properties.
     p->type = ARG_CLASS_KIND; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectClassId; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptObjectOfKind; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = (sptr)AddScriptObjectKeyToOwner; p->method = (sptr)RemoveScriptObjectFromParentList; p->putter = 0; p++;
-    p->type = ARG_PAIR; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddObjectKeyIfLevelInRange; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = (sptr)QueueScriptObjectRemovalAtStart; p->method = (sptr)RemoveScriptObjectFromParentList; p->putter = 0; p++;
+    p->type = ARG_PAIR; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)QueueObjectRemovalIfAssistInRange; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptObjectToParentList; p->putter = 0; p++;
     p->type = ARG_OBJECT | 0x1; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)CreateScriptObjectCopy; p->putter = 2; p++;
     p->type = ARG_OBJECT | 0x6C; p->flags = PROP_GET_FIELD; p->getter = 20; p++;

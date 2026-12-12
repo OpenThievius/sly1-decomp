@@ -1998,7 +1998,7 @@ void* ResolveAgentClip(Agent* self, s32 id)
     if (clip != 0) {
         clip->autoStart = 0;
         MoveObjectAnimationTrackToEnd(clip, self);
-        ResolveAndStartObject(clip);
+        StartAndDetachObject(clip);
     }
     return clip;
 }
@@ -2053,7 +2053,7 @@ void ResolveAgentSecondaryClips(Agent* self)
         if (slot->id != -1) {
             void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, slot->id, self);
             slot->obj = (BaseObject*)clip;
-            if (clip != 0) ResolveAndStartObject((BaseObject*)clip);
+            if (clip != 0) StartAndDetachObject((BaseObject*)clip);
         }
     }
 }

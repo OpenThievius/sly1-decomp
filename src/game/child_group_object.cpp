@@ -163,7 +163,7 @@ void StartChildGroupObject(ChildGroupObject* self)
             if ((u32)count < CHILD_GROUP_MAX_MEMBERS) {
                 self->members[count] = (Collider*)child;
                 self->memberCount = count + 1;
-                ResolveAndStartObject((BaseObject*)child);
+                StartAndDetachObject((BaseObject*)child);
             }
         }
     }

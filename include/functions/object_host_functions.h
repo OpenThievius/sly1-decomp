@@ -65,7 +65,7 @@ struct Vault;
 struct World;
 
 ScriptValue TestScriptObjectOfKind(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptObjectKeyToOwner(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue QueueScriptObjectRemovalAtStart(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue RemoveScriptObjectFromParentList(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptObjectToParentList(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args);

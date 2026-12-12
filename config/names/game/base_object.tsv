@@ -5,16 +5,16 @@ func_00182C80	AddObjectToParentList	slot 2: appends itself to its parent's child
 func_00182D00	AttachObject	slot 4: runs the hook slot 6, then slot 14 with kind 1 (class 0x02's override also attaches every child)
 func_00182D48	RegisterObject	slot 6: empty in the base; class 0x02's override (func_001240F8) is what puts the object into the world's lists and AttachObject calls it first
 func_00182D50	RemoveObjectFromParentList	slot 3: unlinks itself from its parent's children list (or the world's list at +0x48) if present, running slot 5 first when the chain to the world was linked
-func_00182DD8	AddObjectKeyToOwner	pushes a node with its own id on the key list at +0x2CC of itself (descriptor flag 1) or of its parent
-func_00182E40	AddObjectKeyIfLevelInRange	runs AddObjectKeyToOwner when the target's range holds g_currentLevel's level (IsInsideRange); a script built-in of func_00109488
+func_00182DD8	QueueObjectRemovalAtStart	pushes a node with the object's id on the list at PlacedObject+0x2C4 of itself (class flag 1) or of its parent; StartPlacedObject starts each object the list names and calls its slot 3, so the object leaves the tree as its owner starts; the level's descriptor-2 property loads through it (QueueScriptObjectRemovalAtStart)
+func_00182E40	QueueObjectRemovalIfAssistInRange	runs QueueObjectRemovalAtStart when the range given holds g_currentLevel's assist level (LevelRecord::assistLevel, IsInsideRange); the loader of the level's descriptor-3 property
 func_00182E88	DetachObject	slot 5: runs the hook slot 7, then slot 14 with kind 2 (RemoveObjectFromParentList calls it)
 func_00182ED0	UnregisterObject	slot 7: empty in the base; class 0x02's override (func_001243E0) takes the object out of the world's lists and DetachObject calls it first
-func_00182ED8	ResolveAndStartObject	when the object is attached (IsObjectAttached), calls its resolve slot (15) if any, its start slot (16) and its slot 3 (a dozen loaders call it)
+func_00182ED8	StartAndDetachObject	when the object is attached (IsObjectAttached), calls its post-load slot 15 if any, its start slot 16 and its slot 3, which takes it out of its parent's list and detaches it; the keepers of member objects and the world's keyed slots call it
 func_00182F40	IsObjectDescendantOf	walks up the parent chain from node looking for target; returns 1 on a hit, and 1 for a null target
 func_00182F78	ReparentObject	slot 21: runs slot 3 (leave the old parent's list), stores the new parent at +0x18, runs slot 2 (join its list)
 func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is in its parent's children list (or the world's list at +0x48); 1 only when all are
 func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of func_00109488)
-func_00183058	CreateObjectCopy	creates an object of the same class id with CreateTypedRecord for the given world and parent, then calls its slot 12 with the original
+func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateTypedRecord for the given world and parent, then calls its slot 8 with the original
 func_001830B0	CloneObject	slot 8: only calls slot 9 with the source; class 0x02's override also clones the children
 func_001830D8	CopyObjectData	slot 9: copies the source's bytes after the 0x34-byte header and its two property blocks (+0x04, +0x2C), re-registers the id in the world's id lists and takes the alias
 func_001831E8	AddCallbackNode	takes a node from the pool func_001DBBD8, stores fn and ctx in it and pushes it on the list head (func_00183290 and func_001832F0 call it)

@@ -170,7 +170,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
         BaseObject* object = FindFirstObjectByIdMode1(self->world, kind, self);
         if (!object)
             continue;
-        ResolveAndStartObject(object);
+        StartAndDetachObject(object);
         if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
             if (self->swapKind == kind)
                 self->swapIndex = self->count;
@@ -181,7 +181,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
         for (i = 0; i < CYCLER_PERCH_OBJECT_COUNT; i++) {
             BaseObject* object = FindFirstObjectByIdMode1(self->world, i + CYCLER_PERCH_OBJECT_ID_FIRST, self);
             if (object) {
-                ResolveAndStartObject(object);
+                StartAndDetachObject(object);
                 self->altObjects[self->altCount++] = (PlacedObject*)object;
             }
         }

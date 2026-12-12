@@ -2182,7 +2182,7 @@
 #define ExitProgram                                       func_001000B8
 #define EndMainThread                                     func_001000C0
 #define TestScriptObjectOfKind                            func_001000C8
-#define AddScriptObjectKeyToOwner                         func_00100178
+#define QueueScriptObjectRemovalAtStart                   func_00100178
 #define RemoveScriptObjectFromParentList                  func_00100218
 #define AddScriptObjectToParentList                       func_001002C0
 #define CreateScriptObjectCopy                            func_00100368
@@ -4279,11 +4279,11 @@
 #define AttachObject                                      func_00182D00
 #define RegisterObject                                    func_00182D48
 #define RemoveObjectFromParentList                        func_00182D50
-#define AddObjectKeyToOwner                               func_00182DD8
-#define AddObjectKeyIfLevelInRange                        func_00182E40
+#define QueueObjectRemovalAtStart                         func_00182DD8
+#define QueueObjectRemovalIfAssistInRange                 func_00182E40
 #define DetachObject                                      func_00182E88
 #define UnregisterObject                                  func_00182ED0
-#define ResolveAndStartObject                             func_00182ED8
+#define StartAndDetachObject                              func_00182ED8
 #define IsObjectDescendantOf                              func_00182F40
 #define ReparentObject                                    func_00182F78
 #define IsObjectAttached                                  func_00182FC8
