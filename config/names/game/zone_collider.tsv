@@ -1,13 +1,13 @@
 symbol	name	evidence
 func_0013CCF8	InitMaskedCollider	slot 0 of class 0x20: runs InitCollider, sets the floats 1.0, 0.8, 1.2 at 0x624..0x62C, f68C = 1, the four tint bytes and 0x2B4 to 16, takes a table id into 0x688 and sets 0x614 to -1
-func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (func_0015A418, or func_00159478 when it is -1) into 0x618
-func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with func_0018D568
-func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject and queues func_0013CE80 on the world with AppendQueuedCall
+func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (FindFirstObjectById, or FindOrBuildMemberGroup when it is -1) into 0x618
+func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with CopyToFrontMemory
+func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject and queues AttachMaskedColliderChildren on the world with AppendQueuedCall
 func_0013CE80	AttachMaskedColliderChildren	the call StartMaskedCollider queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3
 func_0013D068	UpdateMaskedCollider	slot 17 of class 0x20: runs UpdateCollider, then when the flag at 0x678 is set clears it and calls the object's slot at 0x48 of its table
 func_0013D0B0	HandleMaskedColliderEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
 func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; BreakAlarmBox and ReleasePooledHolder reach it
-func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table D_00261420 with func_00141040 / func_001410A0
+func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table g_flagTable with SetFlagTableBit / ClearFlagTableBit
 func_0013D868	AddMaskedColliderKeyKind0	appends (key, kind 0) to the at most 16 slots of a masked collider counted at +0x550
 func_0013D8B0	AddMaskedColliderKeyKind1	appends (key, kind 1) to the at most 16 slots of a masked collider counted at +0x550
 func_0013D900	AddMaskedColliderKeyKind2	appends (key, kind 2) to the at most 16 slots of a masked collider counted at +0x550
@@ -16,15 +16,15 @@ func_0013D9A0	SetAcceptsPlayer	sets bit 0 of the accept mask 0x63C (clearing bit
 func_0013D9E0	GetAcceptsPlayer	writes bit 0 of the accept mask 0x63C to the result
 func_0013D9F0	SetAcceptsFlaggedObjects	sets bit 2 of the accept mask 0x63C (clearing bit 3) or clears it and sets bit 3 when the mask is 0; IsObjectAccepted tests bit 2 against the class flag 0x20
 func_0013DA30	GetAcceptsFlaggedObjects	writes bit 2 of the accept mask 0x63C to the result
-func_0013DA48	AddAcceptedObjectId	appends an id to the list at 0x644 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted compares each with func_001833F0
-func_0013DA80	AddAcceptedKind	appends a kind to the list at 0x658 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted tests each with func_001300E8
+func_0013DA48	AddAcceptedObjectId	appends an id to the list at 0x644 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted compares each with MatchesObjectId
+func_0013DA80	AddAcceptedKind	appends a kind to the list at 0x658 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted tests each with IsObjectOfKind
 func_0013DAB8	AddMaskedColliderListEntry	the setter FillObjectPropertyTable registers: appends the value to the three-entry list at +0x66C (count +0x668) while there is room and sets bit 2 of the mask
 func_0013DAF0	GetMaskedColliderSoundParams	returns the pointer at 0x6B4, setting it up with InitSoundParams first when it is 0
 func_0013DB28	IsObjectAccepted	returns 1 when the mask 0x63C is 0, or bit 0 and the object is the controlled one, or bit 2 and its class flags have 0x20, or bit 1 and it matches an id of 0x644 or a kind of 0x658
 func_0013DC38	UpdateTimedState	slot 17: after the base update, moves state 1 on to 2 once the game time since the stamp exceeds limit or restFrames reaches 2, via SetTimedState
 func_0013DCA8	HandleTimedStateNotification	slot 13: runs the base message handler, then on message kind 0xF aimed at itself sets state 1
 func_0013DD08	TestTimedStateIgnoresContact	slot 56 (ignoresContact, nonzero excludes the pair) of class 0x27: returns 0 for an object with flag bit 55 (tree-locked), 1 when acceptAll (+0x564) is set, otherwise ignores everything except another class 0x27 object, unless the child's +0x694 is set
-func_0013DD78	SetTimedState	changes the state word at +0x550 only when it differs, stamps the clock D_0026185C, and calls func_00126D60 with param when the state becomes 2 (slot 17 and the message handler call it)
+func_0013DD78	SetTimedState	changes the state word at +0x550 only when it differs, stamps the clock g_gameTime, and calls FadeOutPlacedObject with param when the state becomes 2 (slot 17 and the message handler call it)
 func_0013DDB8	InitPlayerFlaggedCollider	slot 0 of class 0x21 (the parent of 0x22, 0x23 and 0x24): runs InitMaskedCollider, sets the accept mask to 5 (the player, bit 0, and flagged objects, bit 2, as IsObjectAccepted tests them) and 0x698 to -1
 func_0013DDF0	InitMassScalingCollider	slot 0 of class 0x25: runs InitMaskedCollider, sets the mask to 1, the scale at 0x6C0 to 1.0 and the two selectors 0x6C4 and 0x6C8 to -1
 func_0013DE38	LatchContactObject	a method of class 0x25: when not held or busy and the other object of the contact passes IsObjectAccepted, runs the two selectors, sets busy 0x678, keeps the object in 0x6CC and multiplies the mass by the scale at 0x6C0
@@ -34,13 +34,13 @@ func_0013DFD8	CollectTreeNodeSpans	queries a collider's tree nodes for spans, wr
 func_0013E430	QueryPlaneTreePoint	walks a plane tree from the node, descending above or below by the signed distance of the point and recursing into both sides within eps, collecting the leaves into the output cursor; returns the combined side result (2 when inside every plane)
 func_0013E658	FindPlaneTreeNodeForPoint	follows the nodes' plane tests (dot of the point with the plane normal minus its offset against 1e-4) down the first or second child link and returns the node where the walk ends, 0 when it runs out; collider tests call it with the point and a collider's tree
 func_0013E6C8	CloneTreeNodes	copies the counts of a node tree, allocates count * 12 bytes and rebases each node's face, back and front pointers onto the new array
-func_0013E7C0	ResolveZoneObjects	for each id of a counted list finds the object (func_0015A418 kind 0x104) and appends it to the queue with AppendToQueuedObjects
-func_0013E868	IsObjectInIdList	walks a counted list of ids from the end and returns 1 when func_001833F0 says the object has one of them
+func_0013E7C0	ResolveZoneObjects	for each id of a counted list finds the object (FindFirstObjectById kind 0x104) and appends it to the queue with AppendToQueuedObjects
+func_0013E868	IsObjectInIdList	walks a counted list of ids from the end and returns 1 when MatchesObjectId says the object has one of them
 func_0013E8D8	AppendToQueuedObjects	appends a value to the 16-entry queue at +0x44 of a zone pair and returns whether room remains
 func_0013E8F8	AppendToObjectQueue	appends a value to a counted 16-entry queue (count, values) and returns whether room remains
-func_0013E918	InitZoneRecord	takes a table id into flagIndex with func_00140FF8 and sets 0x140 to -1
+func_0013E918	InitZoneRecord	takes a table id into flagIndex with TakeFlagTableIndex and sets 0x140 to -1
 func_0013E950	CollectZoneChildren	walks the owner's children, sets the zone's owner and queues each whose class flag 0x40 is set and that is in neither pair list
-func_0013EA38	StartZoneRecord	the zone record's start (called by StartTriggerVolume): sets mode -1, resolves both pairs' objects with ResolveZoneObjects and, when its flag-table bit is set, schedules func_0013EAE0
+func_0013EA38	StartZoneRecord	the zone record's start (called by StartTriggerVolume): sets mode -1, resolves both pairs' objects with ResolveZoneObjects and, when its flag-table bit is set, schedules DeferZoneRecordActivation
 func_0013EAE0	DeferZoneRecordActivation	called with mode 0 it queues itself on the owner's world (AppendQueuedCall, kind 0xC); called back it runs ActivateZoneRecord on the zone record
 func_0013EB30	SetZoneEntry	passes the zone's keyed table at 0x14C (8 entries, count 0x148) and four arguments to UpsertKeyedEntry
 func_0013EB68	SetZoneMode	changes the zone's mode (0x12C), stamps the clock, resets the owner's rest count and runs the enter step on 0 to 1 and the leave step on a change to 0

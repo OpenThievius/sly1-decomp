@@ -1,9 +1,9 @@
 symbol	name	evidence
-func_00146100	InitScaledOffsetObject	slot 0 of class 0x39: runs the base init func_001B7968 and sets the scale at +0x2E4 to 100.0 (SetOffsetScale and ApplyScaledOffset use it)
-func_00146130	LoadScaledOffsetObject	slot 10 of class 0x39: runs the base load func_001BAC30 and reads factorX and factorY as two floats from the stream
+func_00146100	InitScaledOffsetObject	slot 0 of class 0x39: runs the base init InitCollider and sets the scale at +0x2E4 to 100.0 (SetOffsetScale and ApplyScaledOffset use it)
+func_00146130	LoadScaledOffsetObject	slot 10 of class 0x39: runs the base load LoadCollider and reads factorX and factorY as two floats from the stream
 func_00146178	StartScaledOffsetObject	slot 16 of class 0x39: runs StartPlacedObject then ApplyScaledOffset
 func_001461A8	ResolveScaledOffsetContact	slot 0x104 of class 0x39 (the contact slot ResolvePlayerContact fills for 0x07): takes the cross product of the object's vector at +0x120 and the contact's normal and, when it is longer than 1e-4, moves the contact entry's point at +0x30 along it by the scale at +0x550
-func_00146240	SetOffsetScale	Stores a new scale in the object only when it differs, then re-places the tag-6 entry through func_00146298.
+func_00146240	SetOffsetScale	Stores a new scale in the object only when it differs, then re-places the tag-6 entry through ApplyScaledOffset.
 func_00146298	ApplyScaledOffset	Finds the child entry of kind 6 and sets its x and y to the negated product of scale and factorX / factorY.
 func_00146340	InitPickup	slot 0 of class 0x55, the base of every pickup (coin, lucky charm, extra life, treasure key, sprint hourglass, nitro): InitPlacedObject, then state PICKUP_STATE_NONE and its movement numbers
 func_001463C0	LoadPickup	slot 10 of class 0x55: LoadPlacedObject and its five links (0x25F, 0x25B, 0x25C, 0x25E, 0x25D)

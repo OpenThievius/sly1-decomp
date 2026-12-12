@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_001D7100	InitOutputBuffer	sets an output buffer's handle (+0x0C) and zeroes its target, capacity, used, count and pending words; PrintFormattedVa sets one up with handle -1 for the console
 func_001D7120	InitStringOutputBuffer	sets an output buffer up to write into memory: target and capacity from its arguments, used, count and pending 0 and handle -1 (FormatToStringVa, FormatToStringBoundedVa)
-func_001D7148	DestroyOutputBuffer	flushes the buffer with func_001D72C8 and, when flag bit 0 is set, frees it with func_0018D778
+func_001D7148	DestroyOutputBuffer	flushes the buffer with FlushOutputBuffer and, when flag bit 0 is set, frees it with FreeObjectMemory
 func_001D7190	AppendToOutputBuffer	copies n bytes into target at used when a target is set, else into the 0x18 buffer, flushing at 0x400, and adds the count written to count
-func_001D72C8	FlushOutputBuffer	writes the pending bytes of buf to the handle with func_001F9028 (or to func_001F7B88 in 0x80-byte pieces when handle is negative) and zeroes pending
+func_001D72C8	FlushOutputBuffer	writes the pending bytes of buf to the handle with WriteFile (or to PrintBuffered in 0x80-byte pieces when handle is negative) and zeroes pending

@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_001504E0	InitStepSequence	slot 0 of class 0x65: runs the placed-object set-up func_00123ED0, sets a flag bit and sets the two ids at +0x300 and +0x30C to -1
-func_00150528	LoadStepSequence	slot 10 (load) of class 0x65: runs the base loader func_001289C0 then reads the step list with func_00150570 into +0x2DC/+0x2E0
+func_001504E0	InitStepSequence	slot 0 of class 0x65: runs the placed-object set-up InitPlacedObject, sets a flag bit and sets the two ids at +0x300 and +0x30C to -1
+func_00150528	LoadStepSequence	slot 10 (load) of class 0x65: runs the base loader LoadPlacedObject then reads the step list with ReadSequenceSteps into +0x2DC/+0x2E0
 func_00150570	ReadSequenceSteps	reads a count, allocates count * 0x28 bytes and reads one typed step each (types 0..4 and 7 with their own fields)
 func_001506F0	StartStepSequence	slot 16 (start) of class 0x65: runs StartPlacedObject, defaults playedSlotIndex to the sequence's id and points playedSlot at the current level record's played flag for it (GetSequencePlayedSlot), else at ownPlayedSlot
 func_00150750	SetStepSequenceFramedCaptionMode	sets a step sequence's mode (+0x2D0) to 1, SEQUENCE_MODE_FRAMED_CAPTION: StartBinocucomScreen then shows it in BINOCUCOM_STATE_FRAMED_CAPTION and SetStepSequenceState does not hold Sly's control while it waits (the load-time script property SetScriptStepSequenceFramedCaptionMode)

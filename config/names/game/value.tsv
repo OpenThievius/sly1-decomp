@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_0011AE78	NewScriptHostCall	takes a 12-byte entry from pool D_0025C2D0 with TakePoolEntry and clears it; its one caller, ReadPropertyValue, fills it with the object, the PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) and wraps it as a tag 0x21 value
+func_0011AE78	NewScriptHostCall	takes a 12-byte entry from pool g_hostCallPool with TakePoolEntry and clears it; its one caller, ReadPropertyValue, fills it with the object, the PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) and wraps it as a tag 0x21 value
 func_0011AEB8	CopyScriptValueChain	deep-copies a value with CloneValue, then recurses over the next pointer, making a new node for each
-func_0011AF28	NewScriptValueNode	takes a 0xC-byte node from the pool D_0025C250, clears it and sets its value to unset (tag -1)
+func_0011AF28	NewScriptValueNode	takes a 0xC-byte node from the pool g_valueNodePool, clears it and sets its value to unset (tag -1)
 func_0011AF78	DestroyScriptValueNode	the node pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
 func_0011AF98	CopyScriptFunctionRecord	copies the five words of a function record (tag 0x1F: scope, parameters, their count, rest flag, body), using a given first word (the scope) unless it is 0
 func_0011AFC8	NewScriptFunctionRecord	takes a 0x14-byte function record from g_functionRecordPool and clears it; EvalScriptLambda fills it
@@ -31,9 +31,9 @@ func_0011BD28	AddKeyedValue	makes a keyed node holding a copy of the value and p
 func_0011BDD0	UpdateKeyedValue	walks the list for the key and assigns the value to the node found; gives back an empty (0x22) value either way
 func_0011BE90	FindKeyedValue	walks the list for the key and, when found, copies its value to the out value (if given) and returns 1, else 0
 func_0011BEE0	CopyKeyedList	makes a keyed node, copies the list into it with CopyKeyedValueChain and stores it as the head of the out list
-func_0011BF30	NewKeyedList	allocates the 4-byte list head with func_0018D5C0 and clears it
-func_0011BF70	InitScriptValuePools	sets up the five pools D_0025C250..D_0025C2D0 with InitEntryPool and installs the removeCallbacks of the node, scope and keyed pools
-func_0011C040	ShutDownScriptValuePools	calls the pools' teardown func_0011C1D0 for each, func_0011CBB0 and func_0011A6B8 (mirror of InitValuePools)
-func_0011C0A8	ConstructValuePools	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) zeroes the head word of each of the five value pools D_0025C250..D_0025C2D0 (+0x18)
-func_0011C0E8	ConstructValuePoolsAtStartup	the file's _GLOBAL_$I: calls ConstructValuePools(1, 0xFFFF); it is in the constructor list D_0027B130
+func_0011BF30	NewKeyedList	allocates the 4-byte list head with AllocateZeroedFrontMemory and clears it
+func_0011BF70	InitScriptValuePools	sets up the five pools g_valueNodePool..g_hostCallPool with InitEntryPool and installs the removeCallbacks of the node, scope and keyed pools
+func_0011C040	ShutDownScriptValuePools	calls the pools' teardown ShutDownEntryPool for each, ShutDownPayloadPools and ShutDownMarkRoots (mirror of InitValuePools)
+func_0011C0A8	ConstructValuePools	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) zeroes the head word of each of the five value pools g_valueNodePool..g_hostCallPool (+0x18)
+func_0011C0E8	ConstructValuePoolsAtStartup	the file's _GLOBAL_$I: calls ConstructValuePools(1, 0xFFFF); it is in the constructor list g_constructorList
 func_0011C108	DestroyValuePoolsAtExit	the file's _GLOBAL_$D: calls ConstructValuePools(0, 0xFFFF), which does nothing on the destruction pass

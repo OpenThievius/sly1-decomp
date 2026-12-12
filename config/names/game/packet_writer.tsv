@@ -1,15 +1,15 @@
 symbol	name	evidence
-func_00152810	InitDmaChannels	enables DMA with func_002027C8(1), then stores the channel pointer for ids 0, 1, 2, 8, 9 into the VIF0, VIF1, GIF, from-SPR and to-SPR tables; sits in the start-up function table D_002647C0
-func_00152888	InitPacketBuffer	clears the open-tag and mode words, installs the table D_0024A0E0 and clears begin, cur and end
+func_00152810	InitDmaChannels	enables DMA with ResetDmaController(1), then stores the channel pointer for ids 0, 1, 2, 8, 9 into the VIF0, VIF1, GIF, from-SPR and to-SPR tables; sits in the start-up function table g_startupInitializers
+func_00152888	InitPacketBuffer	clears the open-tag and mode words, installs the table g_packetWriterVtable and clears begin, cur and end
 func_001528C8	ClearPacketBuffer	zeroes begin, end, the open-tag pointer and the cursor
 func_001528E0	RewindPacketBuffer	drops the open tag and moves the cursor back to the buffer's start
-func_001528F0	AllocatePacketBuffer	allocates count * 16 bytes with func_0018D4B0 and sets begin, cur and end
+func_001528F0	AllocatePacketBuffer	allocates count * 16 bytes with ReservePermanentMemory and sets begin, cur and end
 func_00152938	AllocateQuadwordBuffer	takes count*16 bytes from AllocateFrontMemory and sets the buffer's allocated, current and end pointers to that block
-func_00152980	AllocateTempPacketBuffer	allocates count * 16 bytes with func_0018D658, the call used between func_0018D608 and func_0018D6F0, and sets begin, cur and end
+func_00152980	AllocateTempPacketBuffer	allocates count * 16 bytes with AllocateBackMemory, the call used between PushBackMemoryMark and PopBackMemoryMark, and sets begin, cur and end
 func_001529C8	UsePacketBufferMemory	sets begin and cur to the given base and end count * 16 bytes past it
 func_001529E0	DetachPacketBuffer	closes the open tag, outputs the quadword count and begin pointer, then clears the buffer
-func_00152A50	DetachPacketBufferCopy	closes the open tag, outputs the count and begin, copies the contents with func_0018D568 into *out and clears the buffer
-func_00152AE0	SubmitPacketBuffer	closes the open tag, starts the DMA channel with the buffer's begin (func_00202A80) and rewinds the cursor
+func_00152A50	DetachPacketBufferCopy	closes the open tag, outputs the count and begin, copies the contents with CopyToFrontMemory into *out and clears the buffer
+func_00152AE0	SubmitPacketBuffer	closes the open tag, starts the DMA channel with the buffer's begin (StartDmaChain) and rewinds the cursor
 func_00152B38	BeginDmaTag	closes any open tag, writes a count tag (0x10000000) at the cursor and remembers it as the open tag whose size CloseDmaTag fills in
 func_00152B80	AddDmaRefTag	closes an open tag if there is one, writes a reference tag (0x40000000) with size lo and address hi, then reopens a count tag
 func_00152C18	AddDmaCallTag	same as AddDmaRefTag but writes a call tag (0x50000000) with the address hi
@@ -17,4 +17,4 @@ func_00152CA0	AddDmaReturnTag	closes the open tag and writes a return tag (0x600
 func_00152CE0	AppendPacketQuadwords	copies a number of quadwords to the packet buffer's cursor (+0x0C) and moves the cursor past them (CopyQuadwords)
 func_00152D30	AddDmaEndTag	closes the open tag and writes an end tag (0x70000000) at the buffer's cursor
 func_00152D70	CloseDmaTag	pads the cursor to 16 bytes and ORs the open tag's quadword count (distance from the tag / 16 - 1) into its first word
-func_00152E18	SkipDisplayListWriterSlot	slot 3 of the display-list writer's base table D_0024A0E0: does nothing
+func_00152E18	SkipDisplayListWriterSlot	slot 3 of the display-list writer's base table g_packetWriterVtable: does nothing
