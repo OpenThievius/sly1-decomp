@@ -17,6 +17,7 @@
 #include "mul_rotation.h"
 #include "value_range.h"
 #include "mesh_hit_entry.h"
+#include "model_part.h"
 #include "globals.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
@@ -495,14 +496,6 @@ s32 IsCameraObstacle(void* context, Collider* collider)
     return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeGroups != 0;
 }
 
-// A part's state as FadeCameraObstructingParts writes it (0x28 bytes, PlacedObject::partStates): the time
-// until which the part is faded.
-struct PartFade {
-    u8 pad00[0x14];
-    f32 until;              // 0x14
-    u8 pad18[0x28 - 0x18];
-};
-
 // Marks the parts of colliders that lie between the camera and the camera's objects (those with
 // CAMERA_OBJECT_FADES_OBSTACLES) as faded for the next CAMERA_PART_FADE_TIME seconds: it gathers
 // the colliders in the box of those points that IsCameraObstacle accepts and, for each span a
@@ -546,7 +539,7 @@ void FadeCameraObstructingParts(Camera* self)
                     if (entry->a >= 0 && g != span->group) {
                         break;
                     }
-                    ((PartFade*)collider->partStates)[entry->b].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+                    collider->partStates[entry->b].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
                 }
             }
         }
