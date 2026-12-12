@@ -1326,20 +1326,27 @@ s32 GetMaxLuckyCharms(void)
     return SLY_MAX_LUCKY_CHARMS;
 }
 
-// Takes a life when Sly dies, then restarts play:
+// Takes a life when Sly dies (FinishPlayerDeath at the end of a death clip, or a marker of the
+// agent a turret covers, HandleSeekingAgentNotification), then restarts play:
 // - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
 //   last life; a count below 0 goes back to 5 when the hub is entered (EnterLevel);
-// - elsewhere, while the count is still 0 or more, the level restarts from the checkpoint the
-//   flag table saved last (SaveFlagTableSnapshot), or from its start when none was saved;
-// - otherwise the pause menu opens on page 1, "Game Over. Try again?".
-// Each death also raises the current level's assist level (RaiseAssistForFailure).
-// ApplyLevelEntryAssist gives lucky charms once that level passes the table's thresholds. That
-// fits the mercy charms players report after dying repeatedly in a level [inference].
+// - elsewhere, while the count is still 0 or more, the level reloads at the last signal repeater
+//   reached, with the flag table it saved (SaveFlagTableSnapshot: the guards defeated, pickups
+//   taken and objects broken by then), or from its start, its flags cleared, when none was;
+// - otherwise the pause menu opens on page 1, "Game Over. Try again?": Yes reloads the level from
+//   its start and No leaves it (ExitLevelFromPauseMenu), and either entry, with the count below 0,
+//   gives back 5 lives and no charms (EnterLevel); a Yes reload, or a hub's after a death on its
+//   last life, then gets the mercy charms below like any other reload (ApplyLevelEntryAssist).
+// Each death also raises the current level's assist level (RaiseAssistForFailure). With the
+// normal tuning a death adds 0.1, a signal repeater reached or a boss phase hit (Sir Raleigh's)
+// for the first time takes 0.8 off, and a fresh entry caps it at 0.6; a reload with it at 0.399 or
+// more gives Sly at least one lucky charm, at 0.799 or more two (ApplyLevelEntryAssist): the
+// mercy charms players report [inference].
 void LoseLife(void)
 {
     g_saveData->lives--;
-    // What these two stop in game terms is not known: the element sequence on screen, if any, and
-    // the streamed voice line holding the lock.
+    // End a framed caption or an in-engine cutscene on screen, and the spoken line streaming, even
+    // a locked one.
     PopActiveSequenceElement(g_currentWorld);
     StopLockedStreamVoice();
     if (g_saveData->levelIndex == LEVEL_INDEX_HUB) {
