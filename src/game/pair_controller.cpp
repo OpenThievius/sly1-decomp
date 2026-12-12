@@ -2208,7 +2208,7 @@ void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_objectCreatorLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
 // Slot 16 of the object creator: starts the placed object; without a controller to fly to it
@@ -2277,13 +2277,13 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
         self->stateTime = g_gameClock.time;
         switch (idx) {
         case CREATOR_OPENING: {
-            void* notifyRecord = self->notifyRecord;
+            MemberObject* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
             if (notifyRecord != 0) {
                 SlotMessage message;
                 message.kind = MESSAGE_KIND_POSITION;
                 message.vb = self->worldPos;
-                ((BaseObject*)notifyRecord)->desc->receiveMessage((BaseObject*)notifyRecord, &message);
+                notifyRecord->desc->receiveMessage(notifyRecord, &message);
             }
             break;
         }

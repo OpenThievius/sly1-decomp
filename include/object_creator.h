@@ -9,6 +9,7 @@
 #include "collider.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
+struct MemberObject;      // transform_object.h
 
 struct ObjectCreator : Collider {
     s32 state;      // 0x550: -1 at set-up (InitObjectCreator)
@@ -17,8 +18,8 @@ struct ObjectCreator : Collider {
     PlacedObject* created;  // 0x55C: the level's treasure key, found among its children by slot 16 (FindFirstObjectOfClass)
     Animation* startAnimation; // 0x560
     AnimationPlayer* activeHandle; // 0x564: the handle SetObjectCreatorState starts (CreateAnimationPlayerWithoutPresetTargets)
-    void* notifyRecord; // 0x568: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
-                            //         is the object SetObjectCreatorState sends a message to
+    MemberObject* notifyRecord; // 0x568: the member (class 0x77) or member group (0x78) slot 10 finds
+                            //         (FindOrBuildMemberGroup); SetObjectCreatorState sends it a message
     u8 pad56C[0x570 - 0x56C];
 };
 

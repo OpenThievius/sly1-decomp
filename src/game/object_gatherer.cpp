@@ -245,7 +245,7 @@ void InitObjectSet(ObjectSet* self)
 void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
     ListWalkFrame frame(&self->children);
     frame.cursor = (s32)self->children.head + frame.link;
     BaseObject* child = (BaseObject*)self->children.head;
@@ -355,7 +355,7 @@ void CollectObjectSet(ObjectSet* self)
 // Slot 78: tells the set's member group (message kind 1, naming the set) that it was collected.
 void NotifyObjectSetTarget(ObjectSet* self)
 {
-    BaseObject* group = (BaseObject*)self->memberGroup;
+    BaseObject* group = self->memberGroup;
     if (group != 0) {
         SlotMessage msg;
         msg.kind = 1;
@@ -543,17 +543,17 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     LoadObjectSet(self, stream);
     s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
     ResolveObjectLinks(self, 1, g_clueBottleLinks);
-    self->keyframes = AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
+    self->keyframes = (BaseObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
-        void* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
+        BaseObject* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
         if (keyframe == 0) {
             break;
         }
         s32 count = self->keyframeCount;
         id++;
-        ((void**)self->keyframes)[count] = keyframe;
+        self->keyframes[count] = keyframe;
         self->keyframeCount = count + 1;
-        StartAndDetachObject((BaseObject*)keyframe);
+        StartAndDetachObject(keyframe);
     }
 }
 

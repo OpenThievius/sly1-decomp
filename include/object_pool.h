@@ -51,6 +51,16 @@ struct ObjectPoolPose {
     Vec4 angles;            // 0x10: PlacedObject::initialAngles
 };
 
+struct ObjectPoolShare;
+
+// A sharer's link in its owner's list of sharers (ObjectPoolShare::sharers, whose link offset is
+// this link's, 0x18): the next and the previous sharer's record (CopyObjectPool appends it,
+// IsObjectPoolItemFree walks the list).
+struct ObjectPoolShareLink {
+    ObjectPoolShare* next;  // 0x00
+    ObjectPoolShare* prev;  // 0x04
+};
+
 // 0x20 bytes: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
 struct ObjectPoolShare {
     ObjectPool* owner;      // 0x00: the pool
@@ -62,7 +72,7 @@ struct ObjectPoolShare {
         ObjectList sharers; // 0x14: the owner's list of its sharers' records
         struct {
             ObjectPool* original; // 0x14: a sharer's original
-            void* link;     // 0x18: a sharer's link in its owner's list
+            ObjectPoolShareLink link; // 0x18: a sharer's link in its owner's list
         };
     };
 };
@@ -79,7 +89,7 @@ enum ObjectPoolEntryFlag {
 struct ObjectPoolEntry {
     s32 id;                 // 0x00: the id of the object (AddObjectPoolEntry, SpawnObjectPoolCopies)
     s32 count;              // 0x04: the objects in use; SetObjectPoolEntryCount caps it at total
-    void** objects;         // 0x08: the object and its copies
+    PlacedObject** objects; // 0x08: the object and its copies (SpawnObjectPoolCopies: FindFirstObjectById, CreateObjectCopy)
     s32 total;              // 0x0C: the objects SpawnObjectPoolCopies made
     s32 flags;              // 0x10: ObjectPoolEntryFlag
 };

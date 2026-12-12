@@ -192,7 +192,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             copies = slots - 1;
         }
         // The original and its copies, each parked until the pool releases it
-        if (slots != 0) entry->objects = (void**)AllocateFrontMemory(slots * sizeof(void*));
+        if (slots != 0) entry->objects = (PlacedObject**)AllocateFrontMemory(slots * sizeof(void*));
         entry->objects[entry->total++] = original;
         if (copies > 0) {
             s32 left = copies;
@@ -339,7 +339,7 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* query)
     for (s32 i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
         if (entry->count <= 0) continue;
-        BaseObject** objects = (BaseObject**)entry->objects;
+        PlacedObject** objects = entry->objects;
         if (objects[0]->id != query->id) continue;
         for (s32 j = 0; j < entry->count; j++) {
             if (query == objects[j]) return 1;
@@ -417,7 +417,7 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
         ObjectPoolEntry* entry = &self->entries[entryIndex];
         if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) != 0) {
             for (i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, (PlacedObject*)entry->objects[i]) != 0) {
+                if (IsObjectPoolItemFree(self, entry->objects[i]) != 0) {
                     goto found;
                 }
             }
@@ -446,8 +446,8 @@ void ChooseObjectPoolItem(ObjectPool* self)
 
         if (entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) {
             for (s32 i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, (PlacedObject*)entry->objects[i]) != 0) {
-                    chosen = (PlacedObject*)entry->objects[i];
+                if (IsObjectPoolItemFree(self, entry->objects[i]) != 0) {
+                    chosen = entry->objects[i];
                     if (self->share != 0 && self->share->shared != 0) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
                     }

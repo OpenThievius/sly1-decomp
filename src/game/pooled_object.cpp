@@ -119,7 +119,7 @@ void CopyPooledObject(PooledObject* self, Collider* other)
 void LoadPooledObject(PooledObject* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
 }
 
 // Class 0x46 slot 13: when its landing clip's player ends, the object has settled.
@@ -250,7 +250,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             SetColliderAnchors(self, 3, 0, 3, 0);
             SetPooledObjectState(self, POOLED_STATE_LANDED);
             if (self->landingClip != 0) {
-                CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->landingPlayer);
+                CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
                 if (self->landingPlayer != 0) {
                     SetPooledObjectState(self, POOLED_STATE_SETTLING);
                 }

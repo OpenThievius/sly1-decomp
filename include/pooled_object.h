@@ -9,6 +9,8 @@
 #include "class_id.h"
 
 struct PooledHolder;    // masked_collider.h
+struct MemberObject;    // transform_object.h
+struct AnimationPlayer; // attachment.h
 struct BufferedStream;
 
 // Eight bytes at an odd word offset, which slot 9 keeps across the copy (CopyPooledObject).
@@ -37,12 +39,12 @@ struct PooledObject : Collider {
     f32 delay;              // 0x568: slot 17 waits this long in state 4
     PooledKeptPair ownWords; // 0x56C: the object's own, kept across a copy (CopyPooledObject)
     Animation* landingClip; // 0x574: the clip it plays as it comes to rest on a catcher (UpdateThrownPooledObject)
-    void* landingPlayer;   // 0x578: the player of its landing clip, whose end (notification 6) clears it (slot 13)
+    AnimationPlayer* landingPlayer; // 0x578: the player of its landing clip, whose end (notification 6) clears it (slot 13)
     Collider* flightTarget; // 0x57C: thrown (state 2), the object it flies at (UpdateThrownPooledObject); cleared when the state leaves 2
     f32 flightTime;         // 0x580: thrown, the time it takes to reach its target at flightSpeed (ThrowHeldPooledObject)
     f32 aimHeight;          // 0x584: thrown, the height above flightTarget it aims at (UpdateThrownPooledObject)
     PooledHolder* taker;  // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderIgnoresContact)
-    void* memberGroup;    // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
+    MemberObject* memberGroup; // 0x58C: the member (class 0x77) or member group (0x78) FindOrBuildMemberGroup finds (slot 10); told where it landed (UpdateThrownPooledObject)
 };
 
 typedef char check_PooledObject[sizeof(PooledObject) == 0x590 ? 1 : -1];
