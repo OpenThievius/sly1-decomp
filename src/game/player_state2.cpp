@@ -46,6 +46,7 @@
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
 #include "attachment.h"
+#include "animation.h"
 #include "mesh_collision.h"
 #include "listed_collision_part.h"
 #include "path_curve_object.h"
@@ -1092,7 +1093,7 @@ void UpdatePlayerInAir(Player* self)
             f32 markerTime = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
             if (self->stateAnimPlayer->time < markerTime) {
                 SendDiveLandingEvents(self);
-                SeekAnimationPlayer(self->stateAnimPlayer, 0, markerTime, self->stateAnimPlayer->speed);
+                SeekAnimationPlayer(self->stateAnimPlayer, ANIM_SEEK_ABSOLUTE, markerTime, self->stateAnimPlayer->speed);
             }
         }
         break;

@@ -1591,7 +1591,7 @@ void LandAgentLeap(Agent* self)
     self->loopBackArmed = 0;
     self->pathValid = 0;
     f32 landingTime = GetAnimationMarkerTime(self->statePlayer->anim, ANIMATION_MARKER_LANDING);
-    SeekAnimationPlayer(self->statePlayer, 0, landingTime, 1.0f);
+    SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, landingTime, 1.0f);
     self->arrivalTime = 0;
 }
 
@@ -1774,7 +1774,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             if (self->loopBackArmed != 0) {
                 AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
                 f32 seekTime = loopStart != 0 ? loopStart->time.f : msg->time;
-                SeekAnimationPlayer(self->statePlayer, 0, seekTime, loopStart != 0 ? 1.0f : 0.0f);
+                SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart != 0 ? 1.0f : 0.0f);
             }
             break;
         // The state lock, the facing lock and the hit immunity, each on and off.

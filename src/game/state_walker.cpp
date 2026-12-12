@@ -844,7 +844,7 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
     while ((player = self->player) != 0) {
         f32 edgeTimeLeft = player->anim->length - player->time;
         if (dt < edgeTimeLeft) {
-            SeekAnimationPlayer(player, 1, dt, 1.0f);
+            SeekAnimationPlayer(player, ANIM_SEEK_RELATIVE, dt, 1.0f);
             break;
         }
         dt = dt - edgeTimeLeft;

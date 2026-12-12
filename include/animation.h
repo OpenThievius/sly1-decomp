@@ -14,9 +14,6 @@
 #include "quadratic_curve.h"
 
 struct BufferedStream;  // the level stream an animation is read from (ReadBufferedS16 and friends)
-struct EventAttachmentDrive;  // the payloads ReadAnimationEvents allocates (src/game/placed_object.cpp)
-struct EventObjectPair;
-struct SoundChoice;
 struct FadeRequest;     // screen_fade.h
 struct KeyRecord;       // key_record.h
 
@@ -39,6 +36,41 @@ struct AnimationTrack {
                             // a blend mixes it as an angle (EvaluateAngleBlendCurve)
     s32 morphCount;         // 0x14
     ScalarCurve** morph;    // 0x18: one scalar curve per morph channel, or 0 (PlacedObject::currentValues)
+};
+
+// The payloads ReadAnimationEvents reads into front memory for the kinds whose arguments do not fit
+// a word (AnimEvent::firstArg), and RunAnimationEvent reads.
+
+// The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives, then
+// the distance range over which the player slows down as the driven object strays from its track
+// (GetRangeFalloffScale).
+struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
+
+// The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
+// each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
+struct SoundChoice {
+    s16 count;              // 0x00
+    s16 ids[6];             // 0x02
+    s16 cur;                // 0x0E
+    s16 target;             // 0x10
+    u8 pad12[2];            // 0x12
+    s32 nearRange;          // 0x14
+    s32 farRange;           // 0x18
+    f32 pitch;              // 0x1C
+    f32 startParam;         // 0x20
+    f32 baseVolume;         // 0x24
+};
+
+// The 0x10-byte payload of kinds 28 and 48: two object ids, then for kind 28 the start time and
+// speed of the animation it starts, for kind 48 a linked object's id and the request's scale.
+struct EventObjectPair {
+    s32 animationId;        // 0x00
+    s32 targetId;           // 0x04
+    union {
+        f32 startTime;      // 0x08: kind 28
+        s32 linkedId;       // 0x08: kind 48
+    };
+    f32 speed;              // 0x0C
 };
 
 // An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
@@ -152,6 +184,21 @@ enum AnimEventKind {
     ANIM_EVENT_SET_WORLD_VALUE = 57,        // the value and its target
     ANIM_EVENT_SET_WORLD_VALUE_TARGET = 58,
     ANIM_EVENT_BIND_ENTRY_QUEUE = 59,
+};
+
+// An animation's end mode (Animation::endMode): what a player does past either end.
+enum AnimationEndMode {
+    ANIM_END_HOLD = 0,      // stop at the end
+    ANIM_END_LOOP = 1,      // wrap around
+    ANIM_END_PING_PONG = 2, // bounce back, reversing the speed
+};
+
+// SeekAnimationPlayer's modes: what the time is measured from.
+enum AnimationSeekMode {
+    ANIM_SEEK_ABSOLUTE = 0,           // the time itself
+    ANIM_SEEK_RELATIVE = 1,           // from the current time
+    ANIM_SEEK_FROM_END = 2,           // from the animation's length
+    ANIM_SEEK_FROM_END_WITH_EVENTS = 3, // the same, running the seek events passed
 };
 
 // 0x83: an animation. LoadAnimation reads it: the id of its subject, the length in seconds, the

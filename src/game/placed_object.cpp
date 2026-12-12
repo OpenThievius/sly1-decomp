@@ -18,6 +18,7 @@
 #include "mul_rotation.h"
 #include "game_clock.h"
 #include "list_iter.h"
+#include "class_descriptor.h"
 #include "placed_object.h"
 #include "object_event.h"
 #include "state_trigger.h"
@@ -127,8 +128,6 @@
 #define FADE_DISTANCE_UNSET F32_MAX  // the largest float: no fade
 #define ALL_VISIBILITY_BITS 0x0FFFFFFF
 
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
 // A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
@@ -221,6 +220,8 @@ struct SetupStores {
     static void Copy(Mat3* dst, const Mat3* src) { *dst = *src; }
 };
 
+// The animation an object starts: the context's own, else the nearest unattached object with the
+// context's key (StartAnimationFromContext).
 struct FindStartAnimation {
     static Animation* Of(PlacedObject* self, AnimationStart* ctx)
     {
@@ -244,34 +245,14 @@ struct TakeFrameLocals {
     Vec4 rotW;      // the rotation's fourth row, unset
 };
 
-// A quadword moved whole (lq/sq), and the frame of the four scaled-spring setters: the
-// default profile, the argument as a quadword and their product.
-typedef u64 U128 __attribute__((mode(TI)));
-struct ScaledSpringFrame { SpringGains r; U128 a; U128 b; };
+// The frame of the four scaled-spring setters: the default profile, the argument as a quadword
+// (moved whole, lq/sq) and their product.
+struct ScaledSpringFrame { SpringGains r; u128 a; u128 b; };
 
 // SetRotationDegrees' angles in radians and the rotation they make.
 struct EulerLocals { f32 radians[4]; Mat3 rotation; };
 
 s32 g_checksumMismatch[4];
-
-// The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives, then
-// the distance range over which the player slows down as the driven object strays from its track
-// (GetRangeFalloffScale).
-struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
-// The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
-// each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
-struct SoundChoice {
-    s16 count;
-    s16 ids[6];
-    s16 cur;
-    s16 target;
-    u8 pad12[2];
-    s32 nearRange;
-    s32 farRange;
-    f32 pitch;
-    f32 startParam;
-    f32 baseVolume;
-};
 
 #define F32(x) (*(f32*)&(x))
 #define H0(x) (*(s16*)&(x))
@@ -280,24 +261,6 @@ struct SoundChoice {
 // Sets an attachment's valueMode and tells whether it changed.
 struct SetMode3 {
     static s32 Of(Attachment* a, s32 v) { s32 o = a->valueMode; a->valueMode = v; return o != v; }
-};
-
-struct ListWalkNextPlaced {
-    static PlacedObject* Of(ListFrame* it)
-    {
-        PlacedObject* obj = *(PlacedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct NextAttachment {
-    static Attachment* Of(ListFrame* it)
-    {
-        Attachment* node = *(Attachment**)it->link;
-        it->link = (u8*)node + it->offset;
-        return node;
-    }
 };
 
 ColorRecord g_colorPresets[4] = {
@@ -315,17 +278,8 @@ ColorRecord g_defaultColorRecord[2] = {
 // RunAnimationEvent's stop flag and the script event's argument, side by side in the frame.
 struct EndEventLocals { s32 stop; s32 eventArg; };
 
-// The 0x10-byte payload of kinds 28 and 48: two object ids, then for kind 28 the start time and
-// speed of the animation it starts, for kind 48 a linked object's id and the request's scale.
-struct EventObjectPair {
-    s32 animationId;
-    s32 targetId;
-    union {
-        f32 startTime;
-        s32 linkedId;
-    };
-    f32 speed;
-};
+// RunAnimationEvent's one scratch block in the frame, shared by the kinds: a request, a pose
+// sample's vectors, or a notification's words.
 union EventScratch {
     SlotMessage req;
     Vec4U v[3];
@@ -333,12 +287,17 @@ union EventScratch {
     s32 w[3];
 };
 
-// A track attachment with the inline setter of its second mode byte.
+// A TrackFollowAttachment with the inline setter of its second mode byte. Matching needs the
+// setter: RunAnimationEvent's freeze stores through it (a direct store of the s8 field is one
+// instruction shorter).
 struct TrackAttachment : TrackFollowAttachment {
     void SetMode(s32 mode) { rotationMode = mode; }
 };
 
-// A track attachment's four mode bytes as bitfields, with its key, player and index.
+// A TrackFollowAttachment (attachment.h) with its four mode bytes as bitfields, with its key,
+// player and index. Matching needs the view: retail's chained store of 3 to the first two modes
+// loads 3 twice, as these int bitfields do (with TrackFollowAttachment's s8 fields the compiler
+// stores one register twice and CreateAnimationPlayer differs).
 struct TrackAttachmentBits {
     u8 pad0[0x10]; s32 mode0 : 8; s32 mode1 : 8; s32 mode2 : 8; s32 mode3 : 8; s32 key;
     u8 pad1[0x1C - 0x18]; AnimationPlayer* player;
@@ -1130,7 +1089,7 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
     ListFrame it;
     ListWalkBegin::Of(&it, &self->attachments);
     Attachment* attachment;
-    while ((attachment = NextAttachment::Of(&it)) != 0) {
+    while ((attachment = NextInList<Attachment>::Of(&it)) != 0) {
         if (attachment->vt->update != 0) {
             attachment->vt->update(attachment, dt);
         }
@@ -2566,12 +2525,6 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, void* p
     }
 }
 
-// The follow state ComputeObjectSteeringHeading keeps in PlacedObject::followState.
-enum {
-    FOLLOW_MOVING = 0,   // heading for the target
-    FOLLOW_ARRIVED = 1,  // close to a slow target: holding its orientation
-};
-
 // Works out where an object steers to follow its attachments' pose (agent.cpp, player.cpp and
 // tint_blend_collider.cpp call it every frame): the heading, pitch (null: a flat follow) and speed
 // toward the target, a speed that grows with the distance by the curve (a quadratic, clamped to
@@ -2666,7 +2619,7 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
     ListFrame walk;
     ListWalkBegin::Of(&walk, (ObjectList*)&self->children);
     PlacedObject* child;
-    for (child = ListWalkNextPlaced::Of(&walk); child != 0; child = ListWalkNextPlaced::Of(&walk)) {
+    for (child = NextInList<PlacedObject>::Of(&walk); child != 0; child = NextInList<PlacedObject>::Of(&walk)) {
         if (AppendPropertyToScriptList(builder, &child) == 0) {
             g_activeListFrames = (ListFrame*)walk.prev;
             return 0;
@@ -3194,7 +3147,7 @@ void SortAttachments(PlacedObject* self)
     Attachment* attachment;
     // Take every attachment out of the list...
     ListWalkBegin::Of(&walk, &self->attachments);
-    for (attachment = NextAttachment::Of(&walk); attachment != 0; attachment = NextAttachment::Of(&walk)) {
+    for (attachment = NextInList<Attachment>::Of(&walk); attachment != 0; attachment = NextInList<Attachment>::Of(&walk)) {
         taken[n] = attachment;
         RemoveFromList((ObjectList*)&self->attachments, attachment);
         n++;
@@ -3301,7 +3254,7 @@ void ResetRootRestFrames(PlacedObject* self)
 static inline void ScaleDefaultSpring(ScaledSpringFrame* frame, f32* defaults, f32 scale)
 {
     StoreFloatAsQuadword(&frame->a, scale);
-    U128 scaleSplat = frame->a;
+    u128 scaleSplat = frame->a;
     CopyQuadword(&frame->b, defaults);
     StoreQuadword(&Vu0::Q(frame->r), ScaleQuadword(scaleSplat, frame->b));
 }
@@ -5637,21 +5590,6 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
 }
 
-// An animation's end mode (Animation::endMode): what a player does past either end.
-enum AnimationEndMode {
-    ANIM_END_HOLD = 0,      // stop at the end
-    ANIM_END_LOOP = 1,      // wrap around
-    ANIM_END_PING_PONG = 2, // bounce back, reversing the speed
-};
-
-// SeekAnimationPlayer's modes: what the time is measured from.
-enum AnimationSeekMode {
-    ANIM_SEEK_ABSOLUTE = 0,           // the time itself
-    ANIM_SEEK_RELATIVE = 1,           // from the current time
-    ANIM_SEEK_FROM_END = 2,           // from the animation's length
-    ANIM_SEEK_FROM_END_WITH_EVENTS = 3, // the same, running the seek events passed
-};
-
 // Times closer than this count as equal; speeds below it as stopped.
 #define ANIM_TIME_EPSILON 0.0001f
 
@@ -6255,13 +6193,6 @@ void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src)
     }
 }
 
-// IdFilterObject::mode: where the filter puts the objects it catches.
-enum IdFilterMode {
-    ID_FILTER_INACTIVE = 0,
-    ID_FILTER_AT_POINT = 1,  // at its own position, taken from a point child
-    ID_FILTER_AT_FOUND = 2,  // at the position of the object its id names
-};
-
 // Start of an id filter: either looks up the object its id names, or, with no id, takes the
 // position of its single point child as a fixed point (and drops the child).
 void StartIdFilterObject(IdFilterObject* self)
@@ -6274,12 +6205,12 @@ void StartIdFilterObject(IdFilterObject* self)
     }
     ListFrame walk;
     ListWalkBegin::Of(&walk, &self->children);
-    PlacedObject* child = ListWalkNextPlaced::Of(&walk);
+    PlacedObject* child = NextInList<PlacedObject>::Of(&walk);
     if (child == 0 || IsObjectOfKind(child, CLASS_POINT_OBJECT) == 0) {
         g_activeListFrames = (ListFrame*)walk.prev;
         return;
     }
-    if (ListWalkNextPlaced::Of(&walk) != 0) {
+    if (NextInList<PlacedObject>::Of(&walk) != 0) {
         g_activeListFrames = (ListFrame*)walk.prev; // more than one child
         return;
     }
@@ -6395,13 +6326,6 @@ void AddIdFilterObjectId(IdFilterObject* self, s32 id)
 
 // Appends a class id to the filter's list of class ids.
 void AddIdFilterClassId(IdFilterObject* self, s32 classId) { self->classIds.items[self->classIds.count++] = classId; }
-
-// StreamReader::sourceKind.
-enum StreamSourceKind {
-    STREAM_SOURCE_CLOSED = -1,
-    STREAM_SOURCE_FILE = 0,
-    STREAM_SOURCE_DISC = 1,
-};
 
 #define STREAM_CHUNK_SIZE 0x4000 // one half of the reader's double buffer
 #define DISC_SECTOR_SIZE 2048

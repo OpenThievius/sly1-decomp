@@ -37,6 +37,7 @@
 #include "functions/collider.h"
 #include "functions/world.h"
 #include "attachment.h"
+#include "animation.h"
 #ifdef VERSION_EU
 #include "pal_text.h"
 #endif
@@ -85,8 +86,6 @@ s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
 // The agents the stun reaches at most.
 #define STUN_AGENT_LIMIT 0x100
-// SeekAnimationPlayer's mode: the time is added to the player's current time.
-#define ANIMATION_SEEK_RELATIVE 1
 
 // The decoy's sound, played when it goes away.
 #define DECOY_SOUND_SPENT 0x67
@@ -361,7 +360,7 @@ void SetStunActive(Player* self, s32 active)
         Agent* agent = (Agent*)agents[i];
         if (agent->statePlayer != 0) {
             // Stay at the current time, stopped (speed 0) or running again (speed 1)
-            SeekAnimationPlayer(agent->statePlayer, ANIMATION_SEEK_RELATIVE, 0.0f, active != 0 ? 0.0f : 1.0f);
+            SeekAnimationPlayer(agent->statePlayer, ANIM_SEEK_RELATIVE, 0.0f, active != 0 ? 0.0f : 1.0f);
         }
     }
     self->stunActive = active;

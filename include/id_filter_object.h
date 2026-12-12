@@ -19,8 +19,8 @@ struct IdFilterObject : Collider {
     ObjectIdList objectIds; // 0x554: object ids (AddIdFilterObjectId)
     ObjectIdList classIds;  // 0x568: class ids (AddIdFilterClassId)
     u8 pad57C[0x580 - 0x57C];
-    s32 mode;               // 0x580: 1 when pos holds a position taken from the one child, 2 when found holds the
-                            // object that was found by id
+    s32 mode;               // 0x580: IdFilterMode: ID_FILTER_AT_POINT when pos holds a position taken from the
+                            // one child, ID_FILTER_AT_FOUND when found holds the object that was found by id
     u8 pad584[0x590 - 0x584];
     union {
         s32 id;             // 0x590: -1 at set-up, then the id to find
@@ -33,6 +33,13 @@ struct IdFilterObject : Collider {
 };
 
 typedef char check_IdFilterObject[sizeof(IdFilterObject) == 0x5B0 ? 1 : -1];
+
+// IdFilterObject::mode: where the filter puts the objects it catches.
+enum IdFilterMode {
+    ID_FILTER_INACTIVE = 0,
+    ID_FILTER_AT_POINT = 1,  // at its own position, taken from a point child
+    ID_FILTER_AT_FOUND = 2,  // at the position of the object its id names
+};
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitIdFilterObject(IdFilterObject* self);                      // 0x34 slot 0

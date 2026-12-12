@@ -9,8 +9,15 @@
 
 #include "common.h"
 
+// StreamReader::sourceKind.
+enum StreamSourceKind {
+    STREAM_SOURCE_CLOSED = -1,
+    STREAM_SOURCE_FILE = 0,  // through a file handle
+    STREAM_SOURCE_DISC = 1,  // through a sector stream
+};
+
 struct StreamReader {
-    s32 sourceKind;         // 0x00: 0 reads through a file handle, 1 through a sector stream, -1 closed
+    s32 sourceKind;         // 0x00: StreamSourceKind: how the reader reads
     s32 fileHandle;         // 0x04: the file handle of kind 0 (ReadFile's); -1 at set-up and when closed
     s32 sector;             // 0x08: the next sector of kind 1 (StartLowLevelDiscReadUntilAccepted's), advanced by 1
                             //       per 2048 bytes read

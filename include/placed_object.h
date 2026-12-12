@@ -280,7 +280,7 @@ struct PlacedObject : BaseObject {
                             // and AcquireParticleSystem set 2, AddParticleSystemListener sets 0 for a
                             // spawner with feeders, and LoadObjectGroup sets 2 when its override byte
                             // is 2, with fadeDistanceFar
-            u32 followState : 2; // a pose follow state (ComputeObjectSteeringHeading): 1 once the object is close
+            u32 followState : 2; // PlacedFollowState: a pose follow state (ComputeObjectSteeringHeading): 1 once the object is close
                             // and slow, 0 again when it is far or fast (an int field as visibilityMaskMode:
                             // read as ld, dsll 2, dsra32, andi 3; stored as the doubleword's ld, and, or, sd)
         };
@@ -307,6 +307,12 @@ struct PlacedObject : BaseObject {
 typedef char check_PlacedObject[sizeof(PlacedObject) == 0x2D0 ? 1 : -1];
 typedef char check_ColorRecord[sizeof(ColorRecord) == 0x40 ? 1 : -1];
 typedef char check_Desc02[sizeof(PlacedObjectDescriptor) == 0xD0 ? 1 : -1];
+
+// PlacedObject::followState: the follow state ComputeObjectSteeringHeading keeps.
+enum PlacedFollowState {
+    FOLLOW_MOVING = 0,   // heading for the target
+    FOLLOW_ARRIVED = 1,  // close to a slow target: holding its orientation
+};
 
 // Bits of PlacedObject::flags above its byte fields, as bit numbers (the code shifts by some);
 // the masks below are made from them. Bits 24-31 are the bit-fields of the flags union
