@@ -28,6 +28,7 @@
 
 typedef int Quad128 __attribute__((mode(TI)));
 
+// A point as one 128-bit value (what TransformVector4 takes and gives) and as its four floats.
 union Quad128Floats {
     Quad128 v;
     f32 f[4];
@@ -55,11 +56,18 @@ static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
-// The color of a group of triangles; the file's static initializer (ConstructTriangleGroupColors,
-// ConstructTriangleGroupColorsAtStartup) builds the two below.
-struct TriangleGroupColor {
-    u8 r, g, b, a;
-    TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
+// The color of a group of triangles: a TriangleColor with the constructor the file's static
+// initializer (ConstructTriangleGroupColors, ConstructTriangleGroupColorsAtStartup) runs for the
+// two below. TriangleColor itself has none, as the locals of DrawTriangleGroups and
+// DrawColoredTriangles stay aggregates.
+struct TriangleGroupColor : TriangleColor {
+    TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_)
+    {
+        c[0] = r_;
+        c[1] = g_;
+        c[2] = b_;
+        c[3] = a_;
+    }
 };
 TriangleGroupColor g_triangleGroupGray(0xBF, 0xBF, 0xBF, 0x7F);
 TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
@@ -162,7 +170,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
             TriangleColor color;
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
+            color = *(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
             color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);
@@ -179,20 +187,6 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
         }
     }
 }
-
-struct BlendColor {
-    u8 c[4];
-    // Sets this color to `from` moved towards `to` by amount.
-    void Blend(const BlendColor& from, const BlendColor& to, f32 amount)
-    {
-        BlendColor result;
-        result.c[0] = RoundedLerp::Of(from.c[0], to.c[0], amount);
-        result.c[1] = RoundedLerp::Of(from.c[1], to.c[1], amount);
-        result.c[2] = RoundedLerp::Of(from.c[2], to.c[2], amount);
-        result.c[3] = RoundedLerp::Of(from.c[3], to.c[3], amount);
-        *this = result;
-    }
-};
 
 // Draws the five colored triangle lists of a set (the last first) as GS triangles, scaled about a
 // center from full size at progress = 0 to a small one at progress = 1 and faded in over the first 0.4 of progress; the
@@ -220,7 +214,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         matrix[13] = SCREEN_CENTER_Y;
     }
     {
-        BlendColor base;
+        TriangleColor base;
         s32 group;
         s32 visible;
         BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
@@ -230,11 +224,11 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         visible = 0;
         for (group = 4; group >= 0; group--) {
             TriangleList* list = &self->lists[group];
-            BlendColor col = *(BlendColor*)&list->col;
+            TriangleColor col = list->col;
             if (group == 0) {
-                BlendColor mixed;
-                BlendColor from = *(BlendColor*)&list->col;
-                BlendColor black;
+                TriangleColor mixed;
+                TriangleColor from = list->col;
+                TriangleColor black;
                 *(u32*)&black = TRIANGLE_COLOR_BLACK;
                 mixed.Blend(from, black, progress);
                 col = mixed;
@@ -284,7 +278,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
             remaining = 1.0f - progress;
             if (remaining <= 0.1f) {
-                BlendColor fade = base;
+                TriangleColor fade = base;
                 fade.c[3] = (s32)((f32)fade.c[3] * (1.0f - remaining * 10.0f));
                 BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
                 AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&fade);
