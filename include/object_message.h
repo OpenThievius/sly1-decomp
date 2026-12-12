@@ -16,7 +16,7 @@ struct SpawnFrame;     // effect_spawner.h
 struct ObjectMessage {
     union {
         s32 kind;           // 0x00: source as a word; HandleDecoyNotification casts it back to the collider it touched
-        Collider* source;   // 0x00: the object the message comes from: the liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED; liquid_volume.cpp's LiquidFloaterNotice), the masked collider (OBJECT_NOTIFY_MASKED_RELEASED, HandleMaskedColliderActivation)
+        Collider* source;   // 0x00: the object the message comes from: the liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: UpdateLiquidVolume, HandleLiquidVolumeNotification), the masked collider (OBJECT_NOTIFY_MASKED_RELEASED, HandleMaskedColliderActivation)
     };
     Collider* target;       // 0x04: an object (Explosive in HandleExplosiveNotification, TimedStateObject in HandleTimedStateNotification, ExplosiveHat in HandleExplosiveHatNotification)
     s32 key;                // 0x08: HandleObjectSetNotification

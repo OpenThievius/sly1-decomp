@@ -12,6 +12,7 @@
 #include "list_walk.h"
 #include "globals.h"
 #include "liquid_volume.h"
+#include "object_message.h"
 #include "oscillator.h"
 #include "functions/collider.h"
 #include "functions/effect_spawner.h"
@@ -23,10 +24,6 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/liquid_volume.h"
-
-// The notification (OBJECT_NOTIFY_CONTACT_BEGAN or _ENDED) a floater gets when it starts or stops
-// floating in the volume: the volume and the floater.
-struct LiquidFloaterNotice { LiquidVolume* liquid; Collider* floater; };
 
 void UpdateColliderBounds(Collider* self);
 
@@ -224,9 +221,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         u64 f = c->colliderFlags;
         if (((f >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
             c->inLiquid = (f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1;
-            LiquidFloaterNotice m;
-            m.liquid = self;
-            m.floater = c;
+            ObjectMessage m;
+            m.source = self;
+            m.target = c;
             c->desc->sendNotification(c, (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN, &m);
             changed = 1;
         }
@@ -286,16 +283,16 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
                     }
                 }
             }
-            LiquidFloaterNotice m;
-            m.liquid = self;
-            m.floater = n->target;
+            ObjectMessage m;
+            m.source = self;
+            m.target = n->target;
             if (n != 0) {
                 n->nextOwn = 0;
                 flag = 1;
                 RemoveColliderAttachment(n->target, n);
                 ReleaseAttachRecords(self->world, n);
             }
-            m.floater->desc->sendNotification(m.floater, OBJECT_NOTIFY_CONTACT_ENDED, &m);
+            m.target->desc->sendNotification(m.target, OBJECT_NOTIFY_CONTACT_ENDED, &m);
         }
     }
     if (flag != 0) {
