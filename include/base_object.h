@@ -33,10 +33,14 @@ struct ObjectCallback {
     ObjectCallback* next;                               // 0x10
 };
 
-// The record at +0x30: another id the object answers to (MatchesObjectId, GetEffectiveObjectId).
+// The record at +0x30, which only object groups (class 0x53) set: the GroupCell
+// (include/object_group.h) of the group the object is a member of, its id the group's. The object
+// answers to that id too (MatchesObjectId, GetEffectiveObjectId), CopyObjectData copies the pointer,
+// and the finders treat the members of a group as one instance: GatherObjectsByMode finds a group's
+// members through its own id, and its scopes do not reach into an aliased subtree from outside it.
 struct ObjectAlias {
-    u8 pad00[4];
-    s32 id;         // 0x04
+    BaseObject* member;     // 0x00: the member the cell was made for (GroupCell::node): the object itself unless it is a copy, since CopyObjectData copies the pointer
+    s32 id;         // 0x04: the group's id
 };
 
 // A class descriptor (matching/tools/classes.py): parent, id, flags, object size, then the method slots.
@@ -47,12 +51,12 @@ struct ObjectAlias {
 struct BaseObjectDescriptor {
     const void* parent;                             // 0x00: the parent class's descriptor
     s32 id;                                         // 0x04
-    u32 flags;                                      // 0x08: 0x100 a group of objects (class 0x53)
+    u32 flags;                                      // 0x08: ClassFlag bits (class_id.h), what the class is; a class has its parent's and its own
     s32 size;                                       // 0x0C
-    void (*init)(BaseObject* self);                 // 0x10: slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides)
+    void (*init)(BaseObject* self);                 // 0x10: slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides); CreateTypedRecord calls it on the zeroed record
     void (*applyClassDefaults)(BaseObject* self);   // 0x14: slot 1, apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override)
     void (*addToParent)(BaseObject* self);          // 0x18: slot 2, into the parent's list, the world's at the top; runs slot 4 when attached (AddObjectToParentList)
-    void (*removeFromParent)(BaseObject* self);     // 0x1C: slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue)
+    void (*removeFromParent)(BaseObject* self);     // 0x1C: slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue, which also gives the object back to the world's free queue)
     void (*attach)(BaseObject* self);               // 0x20: slot 4, entered the live tree: runs slot 6, then slot 14 with kind 1 (AttachObject, AttachPlacedObject)
     void (*detach)(BaseObject* self);               // 0x24: slot 5, left the live tree: runs slot 7, then slot 14 with kind 2 (DetachObject, DetachPlacedObject)
     void (*registerInWorld)(BaseObject* self);      // 0x28: slot 6, into the world's lists (RegisterObject is empty; RegisterPlacedObject and 20 overrides)
@@ -62,16 +66,16 @@ struct BaseObjectDescriptor {
     void (*load)(BaseObject* self, void* stream);   // 0x38: slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
     void* m0B;                                      // 0x3C: slot 11, 0 in every class
     void* m0C;                                      // 0x40: slot 12, 0 in every class
-    void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something (HandlePlacedObjectNotification and 35 overrides)
+    void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed
     void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // 0x48: slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
     void (*postLoad)(BaseObject* self);             // 0x4C: slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
     void (*start)(BaseObject* self);                // 0x50: slot 16, start: script event 0 (StartObject, StartPlacedObject and 83 overrides)
     void (*update)(BaseObject* self, f32 dt);       // 0x54: slot 17, every frame (UpdatePlacedObject and 67 overrides)
     void (*recomputeFrame)(BaseObject* self);       // 0x58: slot 18, after the position, rotation or rates change: runs slot 19 (RecomputePlacedObjectFrame)
     void (*computeWorldFrame)(BaseObject* self);    // 0x5C: slot 19, the world position and matrix from the parent's frame (ComputePlacedObjectWorldFrame)
-    void (*setFrozen)(BaseObject* self, s32 on);    // 0x60: slot 20, stop or restore the velocity and spin (SetPlacedObjectFrozen)
-    void (*reparent)(BaseObject* self, BaseObject* other); // 0x64: slot 21, make other the parent: slot 3, then slot 2 (ReparentObject)
-    void (*reframe)(BaseObject* self, BaseObject* other); // 0x68: slot 22, convert the position, rotation and rates from other's frame (ReframePlacedObject)
+    void (*setFrozen)(BaseObject* self, s32 on);    // 0x60: slot 20, stop or restore the velocity and spin (SetPlacedObjectFrozen; class 0x8C: ClearObjectPoolChoiceIfFlag)
+    void (*reparent)(BaseObject* self, BaseObject* other); // 0x64: slot 21, make other the parent: slot 3, then slot 2 (ReparentObject; ReparentPlacedObject keeps the world pose)
+    void (*reframe)(BaseObject* self, BaseObject* other); // 0x68: slot 22, convert the position, rotation and rates from other's frame (ReframePlacedObject; TransformObjectIntoFrame and ConvertPointObjectPosition in classes 0x73 and 0x7E and theirs)
     void (*addListener)(BaseObject* self, BaseObject* other); // 0x6C: slot 23, call other's slot 13 on each notification (AddObjectListener)
     void (*removeListener)(BaseObject* self, BaseObject* other); // 0x70: slot 24, let go of other (RemoveObjectListener)
     void (*addCallback)(BaseObject* self, void* fn, void* ctx); // 0x74: slot 25 (AddObjectCallback)
@@ -93,9 +97,9 @@ struct ClassHead {
 struct BaseObject {
     const BaseObjectDescriptor* desc; // 0x00
     KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
-    s32 id;                 // 0x08: the object's id (MatchesObjectId)
-    u32 f0C;                // 0x0C: no reader found (HasObjectEventFlags, reads ObjectEvent::eventFlags at 0x0C, not this)
-    u8 pad10[0x14 - 0x10];
+    s32 id;                 // 0x08: the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
+    BaseObject* nextHashed; // 0x0C: the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
+    BaseObject* prevHashed; // 0x10: appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsByMode walks the bucket
     World* world;           // 0x14
     BaseObject* parent;     // 0x18
     BaseObject* next;       // 0x1C: the link in the parent's list of children (PlacedObject::children)
@@ -103,7 +107,7 @@ struct BaseObject {
     BaseObject* nextById;   // 0x24: the next in its bucket of World::objectsById (GatherObjectsById walks them)
     ObjectCallback* callbacks; // 0x28: slot 14 calls each
     ScriptScope* scriptScope; // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
-    ObjectAlias* alias;     // 0x30
+    ObjectAlias* alias;     // 0x30: the cell of the object group it is a member of, or 0
 };
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];

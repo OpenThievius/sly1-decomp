@@ -981,12 +981,13 @@ void PostLoadPlacedObject(PlacedObject* self)
 // Slot 16 (start) of a placed object, once its world is loaded: starts it as an object, queues the
 // start of its animation, starts its attachments, sets its range record up (its ranges from the
 // bounding radius when unset, its texture object), starts its sound, allocates its indexed
-// attachment slots, starts and detaches the objects its start keys name, and starts its children.
+// attachment slots, starts and takes out of the tree the objects its start-removal list names, and
+// starts its children.
 void StartPlacedObject(PlacedObject* self)
 {
     ListFrame it;
-    StartKeyNode* key;
-    BaseObject* keyed;
+    StartRemovalNode* node;
+    BaseObject* removed;
     ListWalkBegin::Of(&it, &self->children);
     StartObject(self);
     if (self->animationStart != 0) {
@@ -1021,22 +1022,23 @@ void StartPlacedObject(PlacedObject* self)
     if (self->valueCount != 0) {
         self->indexedAttachments = (void**)AllocateZeroedFrontMemory(self->valueCount * sizeof(void*));
     }
-    // The objects its keys name (itself included): started when attached, then out of their parents
-    for (key = self->keys; key != 0; key = key->next) {
-        if (MatchesObjectId(self, key->key) != 0) {
-            keyed = self;
+    // The objects its start-removal list names (itself included): started when attached, then out
+    // of their parents
+    for (node = self->removedAtStart; node != 0; node = node->next) {
+        if (MatchesObjectId(self, node->id) != 0) {
+            removed = self;
         } else {
-            keyed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, key->key, self);
-            if (keyed == 0) {
+            removed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, node->id, self);
+            if (removed == 0) {
                 continue;
             }
         }
-        if (IsObjectAttached(keyed) != 0 && keyed != self) {
-            keyed->desc->start(keyed);
+        if (IsObjectAttached(removed) != 0 && removed != self) {
+            removed->desc->start(removed);
         }
-        keyed->desc->removeFromParent(keyed);
+        removed->desc->removeFromParent(removed);
     }
-    self->keys = 0;
+    self->removedAtStart = 0;
     BaseObject* child;
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
         child->desc->start(child);

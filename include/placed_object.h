@@ -56,10 +56,11 @@ struct __attribute__((packed)) ObjectListLink {
     u32 prev;
 };
 
-// An entry of the list at +0x2C4: an object id slot 16 (StartPlacedObject) resolves and starts.
-struct StartKeyNode {
-    s32 key;        // 0x00
-    StartKeyNode* next; // 0x04
+// An entry of the list at +0x2C4 (AddObjectKeyToOwner pushes one, from front memory): the id of an
+// object slot 16 (StartPlacedObject) starts and takes out of its parent's list.
+struct StartRemovalNode {
+    s32 id;         // 0x00: the object's id, found in the owner's descendants (or the owner itself)
+    StartRemovalNode* next; // 0x04
 };
 
 // An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, StartFloorSensor): its kind,
@@ -256,7 +257,7 @@ struct PlacedObject : BaseObject {
     s32 keyedValueCount;    // 0x2B8
     void* keyedValues;      // 0x2BC
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
-    StartKeyNode* keys;     // 0x2C4: slot 16 resolves each and empties the list
+    StartRemovalNode* removedAtStart; // 0x2C4: the objects to take out of the tree at its start; slot 16 empties it
     union {
         u64 flags;          // 0x2C8
         struct {
@@ -287,7 +288,10 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u64 : 42;
-            u64 mark : 4;   // bits 42..45: a level CollectObjectByMode compares, a mark GatherObjectsById numbers
+            u64 mark : 4;   // bits 42..45: only while a finder runs (GatherObjectsByMode, GatherObjectsById): on the
+                            // asker's chain of ancestors, 1 + the ancestor's distance above it, which
+                            // CollectObjectByMode reads as the level of a candidate's nearest common
+                            // ancestor with the asker; 0 otherwise
         };
         struct {
             u64 : 35;

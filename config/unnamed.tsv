@@ -72,7 +72,6 @@ type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in 
 type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/sdk/unwind.c)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream)
 include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in assist_controller.cpp)
-include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/camera.h:Camera.f100	no reader	union member, never accessed by name)

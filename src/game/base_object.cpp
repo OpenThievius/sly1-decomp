@@ -83,7 +83,8 @@ extern u8 g_coneProgramMode23[];
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Tangent(f32 x);
 
-// Runs the class's methods 1 and 2 in turn.
+// Slot 0 (set-up) of class 0x01: applies the class's property defaults (slot 1), then puts the
+// object in its parent's list (slot 2), which attaches it when the parent is in the live tree.
 void InitObject(BaseObject* self)
 {
     self->desc->applyClassDefaults(self);
@@ -147,25 +148,29 @@ void RemoveObjectFromParentList(BaseObject* self)
     }
 }
 
-// Puts the object's id on the key list of its owner: the object itself when its class has flag 1,
-// else its parent; nothing if there is none.
+// Has the object removed when its owner starts: puts its id on the start list of its owner, the
+// object itself when its class is a placed one (CLASS_FLAG_PLACED_OBJECT), else its parent; nothing
+// if there is none. StartPlacedObject finds each id of the list, starts that object (when it is
+// attached and not the owner) and takes it out of its parent's list, so the object is loaded and
+// started but begins out of the live tree, for a script or its owner to add later.
 void AddObjectKeyToOwner(BaseObject* self)
 {
-    PlacedObject* target;
+    PlacedObject* owner;
     if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-        target = (PlacedObject*)self;
+        owner = (PlacedObject*)self;
     } else {
-        target = (PlacedObject*)self->parent;
+        owner = (PlacedObject*)self->parent;
     }
-    if (target != 0) {
-        StartKeyNode* keyNode = (StartKeyNode*)AllocateFrontMemory(sizeof(StartKeyNode));
-        keyNode->key = self->id;
-        keyNode->next = target->keys;
-        target->keys = keyNode;
+    if (owner != 0) {
+        StartRemovalNode* node = (StartRemovalNode*)AllocateFrontMemory(sizeof(StartRemovalNode));
+        node->id = self->id;
+        node->next = owner->removedAtStart;
+        owner->removedAtStart = node;
     }
 }
 
-// Adds the object's key to its owner only when the current entry's level value lies in the range.
+// The same, only when the level's assist level (LevelRecord::assistLevel, 0 to 1) lies in the
+// range: an object the level has only at some assist levels.
 void AddObjectKeyIfLevelInRange(BaseObject* self, void* levelRange)
 {
     if (IsInsideRange((ValueRange*)levelRange, g_currentLevel->assistLevel)) {
@@ -185,8 +190,12 @@ void UnregisterObject(BaseObject* self)
 {
 }
 
-// When the object is attached, calls the class's postLoad (slot 15, if any) and start (slot 16),
-// then removeFromParent (slot 3).
+// Takes an object into its caller's keeping: when it is attached, runs its postLoad (slot 15, if
+// any) and start (slot 16) now, since the world's passes over the live tree will no longer reach
+// it, then takes it out of its parent's list (slot 3, which detaches it). The members a group
+// keeps (child groups, cyclers, gatherers, flagged objects), the world's keyed slots
+// (ReadSlotObjects) and the objects ResolveObjectLinks finds are taken so; a keeper puts one back
+// into the tree (slot 2, or slot 21 for a new parent) when it uses it.
 void ResolveAndStartObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
