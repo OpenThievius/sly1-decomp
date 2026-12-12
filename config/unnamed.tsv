@@ -96,9 +96,9 @@ include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called
 include/pickup.h:Pickup.f344	no reader	250, 300 or 500 set by each subclass init; no reader in C or in pickup.cpp's retail code, and no script property
-include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService
-include/remote_call_client.h:RemoteCallClient.f18	no reader	word of the bind reply, never read
-include/remote_call_client.h:RemoteCallClient.fC	no reader	
+include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService before each bind; no code reads it (US, PAL)
+include/remote_call_client.h:RemoteCallClient.f18	no reader	HandleRemoteCallReply stores the bind reply's third word (0x2C) here; no code reads it. On the serving side that word is the service record's word 0x14 (AnswerServiceLookup, ServiceRecord.f14)
+include/remote_call_client.h:RemoteCallClient.fC	no reader	no code writes or reads it (the clients are .bss or zero-initialized; US, PAL)
 include/scaled_transform.h:ScaledTransform.f48	no reader	never accessed by name
 include/scaled_transform.h:ScaledTransform.f4c	no reader	never accessed by name
 include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every screen element's table (class_descriptors.cpp), never called
@@ -117,8 +117,8 @@ include/target_follower.h:TargetFollower.f584	no reader	loaded by id only
 include/target_follower.h:TargetFollower.f588	no reader	loaded by id only
 include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read
-src/sdk/command_channel.cpp:CommandChannel.f20	no reader	
-src/sdk/command_channel.cpp:CommandChannel.f24	no reader	
+src/sdk/command_channel.cpp:CommandChannel.f20	no reader	word 0x20 of g_commandChannel (a 0x28-byte .bss label); no code writes or reads it in US or PAL, though the record's address goes to the IOP through IOP register 0x80000001
+src/sdk/command_channel.cpp:CommandChannel.f24	no reader	word 0x24 of g_commandChannel; the same as f20
 src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
 src/sdk/iop_file_client.cpp:FileControlRequest.f418	no reader	only cleared)
 src/sdk/iop_file_client.cpp:FileReadRequest.f18	no reader	
@@ -128,33 +128,32 @@ src/sdk/memory_card_client.cpp:CardInfoRequest.f18	no reader
 src/sdk/pad.c:PadFrame.f67	no reader	only cleared)
 src/sdk/pad.c:PadSlot.f14	no reader	only cleared)
 src/sdk/pad.c:PadSlot.f18	no reader	only cleared)
-src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	a lookup reply's copy of the service record's word 0x14 (ServiceRecord.f14, unnamed), which HandleRemoteCallReply copies into the client's f18 (also unnamed)
-src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	
-src/sdk/remote_call.cpp:IopCallPacket.f34	no reader	
-src/sdk/remote_call.cpp:IopCallPacket.f38	no reader	
-src/sdk/remote_call.cpp:IopCallPacket.f3C	no reader	
-src/sdk/remote_call.cpp:RemoteCallPacket.f38	no reader	
-src/sdk/remote_call.cpp:RemoteCallPacket.f3C	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.f10	no reader	only cleared)
-src/sdk/remote_call.cpp:RemoteCallState.f2C	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.f30	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.f34	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.f38	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.f3C	no reader	
-src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	only cleared)
-src/sdk/remote_call.cpp:ServerRequestEntry.f08	role not shown	copied from the request packet, never read here)
-src/sdk/remote_call.cpp:ServerRequestEntry.f14	role not shown	copied from the request packet, never read here)
-src/sdk/remote_call.cpp:ServerRequestEntry.f18	role not shown	copied from the request packet, never read here)
-src/sdk/remote_call.cpp:ServerRequestEntry.f38	role not shown	copied from the request packet, never read here)
-src/sdk/remote_call.cpp:ServiceGroup.f0	no reader	
-src/sdk/remote_call.cpp:ServiceGroup.f10	no reader	
-src/sdk/remote_call.cpp:ServiceGroup.f4	no reader	
-src/sdk/remote_call.cpp:ServiceGroup.fC	no reader	
-src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	
-src/sdk/remote_call.cpp:ServiceRecord.f14	no reader	
-src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	
-src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	
-src/sdk/remote_call.cpp:ServiceRecord.fC	no reader	
+src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	AnswerServiceLookup sends a found record's word 0x14 (ServiceRecord.f14), or 0, as the lookup reply's third word; no code reads this word of a packet from the IOP, and the EE's own client stores it unread (RemoteCallClient.f18)
+src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	no code writes or reads it: 0 in every reply AnswerIopCall and AnswerServiceLookup send (the ring is .bss), not read in an IOP call or lookup packet
+src/sdk/remote_call.cpp:IopCallPacket.f34	no reader	the same as f30
+src/sdk/remote_call.cpp:IopCallPacket.f38	no reader	the same as f30
+src/sdk/remote_call.cpp:IopCallPacket.f3C	no reader	the same as f30
+src/sdk/remote_call.cpp:RemoteCallPacket.f38	no reader	no code writes or reads it: 0 in every request BindRemoteService and CallRemoteService send (the pool is .bss)
+src/sdk/remote_call.cpp:RemoteCallPacket.f3C	no reader	the same as f38
+src/sdk/remote_call.cpp:RemoteCallState.f10	no reader	cleared by InitRemoteCalls; no code reads it (g_remoteCallState is static; its address goes only to this file's functions and to SetCommandHandler, which hands it back to the four handlers as their argument)
+src/sdk/remote_call.cpp:RemoteCallState.f2C	no reader	a word of g_remoteCallState after serviceGroups; no code writes or reads it
+src/sdk/remote_call.cpp:RemoteCallState.f30	no reader	the same as f2C
+src/sdk/remote_call.cpp:RemoteCallState.f34	no reader	the same as f2C
+src/sdk/remote_call.cpp:RemoteCallState.f38	no reader	the same as f2C
+src/sdk/remote_call.cpp:RemoteCallState.f3C	no reader	the same as f2C
+src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	the same as f10
+src/sdk/remote_call.cpp:ServerRequestEntry.f10	no reader	the service record's word 0x10 (ServiceRecord.f10); no code writes or reads it in a record
+src/sdk/remote_call.cpp:ServerRequestEntry.f14	role not shown	the service record's word 0x14 (ServiceRecord.f14), which AnswerServiceLookup sends in a lookup reply; QueueServerRequest neither writes nor reads it, and nothing writes it
+src/sdk/remote_call.cpp:ServerRequestEntry.f18	no reader	the service record's word 0x18 (ServiceRecord.f18), before the request words QueueServerRequest copies; no code writes or reads it
+src/sdk/remote_call.cpp:ServerRequestEntry.f4	no reader	the service record's word 0x04 (ServiceRecord.f4); no code writes or reads it in a record
+src/sdk/remote_call.cpp:ServiceGroup.f0	no reader	nothing writes g_remoteCallState.serviceGroups, so no group exists in retail, and FindRemoteService reads only entries and next. A ServerRequestQueue (a record's word 0x40) keeps its thread id at this offset, but no code shows that queue to be the group
+src/sdk/remote_call.cpp:ServiceGroup.f10	no reader	as f0; a ServerRequestQueue keeps its last queued record at this offset
+src/sdk/remote_call.cpp:ServiceGroup.f4	no reader	as f0; a ServerRequestQueue keeps its busy flag at this offset
+src/sdk/remote_call.cpp:ServiceGroup.fC	no reader	as f0; a ServerRequestQueue keeps its first queued record at this offset
+src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	no code writes or reads it in a record (QueueServerRequest writes the queue's word 0x10, not the record's); no record exists in retail
+src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
+src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued request's words (0x1C on); QueueServerRequest does not write it and no code reads it
+src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	no code writes or reads it in a record (QueueServerRequest reads the queue's word 0x04, not the record's); no record exists in retail
 src/game/collider.cpp:ColliderMoveNote.q20	no reader	not written by SetColliderPosition; listeners read only the first two fields (MoveNotice)
 src/game/effect_spawner.cpp:MemberTargetObject.f20	no reader	no C function reads it
 src/game/effect_spawner.cpp:MemberTargetObject.f7c	no reader	no C function reads it

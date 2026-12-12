@@ -56,8 +56,8 @@ struct RemoteCallPacket {
     s32 recvBytes;
     s32 wantsReply;
     s32 serverRecord;
-    s32 f38;
-    s32 f3C;
+    s32 f38;                // 0x38: never written; 0 in every request sent, the pool being .bss
+    s32 f3C;                // 0x3C: the same
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
@@ -75,25 +75,33 @@ struct IopCallPacket {
     s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
     s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
     s32 f2C;                // 0x2C: a lookup reply's copy of the record's word 0x14
-    s32 f30;
+    s32 f30;                // 0x30 to 0x3C: never written or read here; 0 in every reply sent
     s32 f34;
     s32 f38;
     s32 f3C;
 };
 
-// An IOP-side list the command 0x80000009 searches: groups of entries, each entry keyed by its
-// first word.
+// The list of the services this side serves, which the IOP's lookup (REMOTE_CMD_BIND) searches:
+// groups of records, each record keyed by its first word. Nothing in retail writes
+// g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered with
+// zeros. A record is also what QueueServerRequest queues a request on (ServerRequestEntry): a
+// lookup reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that
+// address in its word 0x34, as CallRemoteService sends the record its own lookup got.
 struct ServiceRecord {
     u32 key;
     s32 f4;
-    s32 callAddr;
-    s32 fC;
+    s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
+    s32 sendBytes;          // 0x0C: the queued call's byte count of that data (QueueServerRequest)
     s32 f10;
     s32 f14;
-    u8 f18[0x20];
+    s32 f18;
+    u8 queuedRequest[0x1C]; // 0x1C: the queued call's words (ServerRequestEntry's client to flags)
     ServiceRecord* next;
 };
 
+// A group of service records. FindRemoteService reads only its records and its link; the words
+// at 0x00, 0x04, 0x0C and 0x10 sit where a ServerRequestQueue keeps its thread, busy flag and
+// first and last queued records, but no code shows that queue to be the group.
 struct ServiceGroup {
     s32 f0;
     s32 f4;
@@ -104,34 +112,44 @@ struct ServiceGroup {
 };
 
 // The client's state: the next packet id, the pool of request packets, the reply ring and the
-// service groups of the IOP.
+// groups of services this side serves (never set in retail).
 struct RemoteCallState {
     s32 nextId;
     RemoteCallPacket* packets;
     s32 packetCount;
-    s32 fC;
-    s32 f10;
+    s32 fC;                 // 0x0C: cleared by InitRemoteCalls, never read
+    s32 f10;                // 0x10: the same
     IopCallPacket* replies;
     s32 replyCount;
     RemoteCallPacket* thirdPool;
     s32 thirdPoolCount;
     s32 replyCursor;
     ServiceGroup* serviceGroups;
-    s32 f2C;
+    s32 f2C;                // 0x2C to 0x3C: never written or read
     s32 f30;
     s32 f34;
     s32 f38;
     s32 f3C;
 };
 
-// A queued request of the server (QueueServerRequest): the packet's words, and at 0x40 the list it is
-// queued on (its first and last entries at 0x0C and 0x10, the thread to wake at 0x00).
-struct ServerRequestEntry {
+// The queue a service record's word 0x40 points to (QueueServerRequest): the thread to wake, set
+// while it is busy, and the first and last queued records.
+struct ServerRequestQueue {
     s32 threadId;
     s32 threadBusy;
-    s32 f08;
+    u8 pad08[4];
     s32 firstQueued;
     s32 lastQueued;
+};
+
+// A service record (ServiceRecord) as QueueServerRequest sees it: the request packet's words, the
+// link to the next queued record at 0x3C and the queue at 0x40.
+struct ServerRequestEntry {
+    u32 key;                // 0x00: the record's key (ServiceRecord::key)
+    s32 f4;
+    s32 callAddr;           // 0x08: the record's call address (ServiceRecord::callAddr)
+    s32 sendBytes;          // 0x0C: the request packet's byte count of its data
+    s32 f10;
     s32 f14;
     s32 f18;
     s32 client;             // 0x1C: the request packet's client (QueueServerRequest copies it)
@@ -141,9 +159,9 @@ struct ServerRequestEntry {
     s32 recvBytes;
     s32 wantsReply;
     s32 flags;              // 0x34: the request packet's flags word
-    s32 f38;
+    s32 nextInGroup;        // 0x38: the record's next in its group (ServiceRecord::next)
     s32 next;
-    ServerRequestEntry* list;
+    ServerRequestQueue* list;
 };
 
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
@@ -421,7 +439,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 void QueueServerRequest(ServerRequestPacket* self)
 {
     ServerRequestEntry* entry = self->serverEntry;
-    ServerRequestEntry* list = entry->list;
+    ServerRequestQueue* list = entry->list;
     if (list->firstQueued == 0) {
         list->firstQueued = (s32)entry;
     } else {
@@ -433,7 +451,7 @@ void QueueServerRequest(ServerRequestPacket* self)
     entry->senderPacket = sender;
     entry->client = client;
     entry->cmd = self->cmd;
-    entry->firstQueued = self->sendBytes;
+    entry->sendBytes = self->sendBytes;
     entry->recvAddr = self->recvAddr;
     entry->recvBytes = self->recvBytes;
     entry->wantsReply = self->wantsReply;

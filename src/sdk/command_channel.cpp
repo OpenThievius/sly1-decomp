@@ -74,8 +74,8 @@ struct CommandChannel {
     HandlerSlot* user;
     s32 userCount;
     s32* words;
-    s32 f20;
-    s32 f24;
+    s32 f20;              // 0x20: never written or read
+    s32 f24;              // 0x24: the same
 };
 
 struct ChannelRequest {
