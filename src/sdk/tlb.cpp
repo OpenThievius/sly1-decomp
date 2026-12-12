@@ -124,6 +124,14 @@ extern const char g_tlbOverflowMessage1[24] = "# TLB over flow (1)";
 extern const char g_tlbOverflowMessage2[24] = "# TLB over flow (2)";
 extern const char g_tlbOverflowMessage3[24] = "# TLB over flow (3)";
 
+// The three tables, as public MIPS and EE documentation reads EntryLo: the page frame from bit 6,
+// the cache mode in bits 3 to 5 (2 uncached, 3 cached, 7 uncached accelerated), then the dirty
+// (writable), valid and global bits; EntryLo0's bit 31 maps the scratchpad.
+// The kernel's entries: the scratchpad at 0x70000000; 0xFFFF8000 to 0xFFFFFFFF onto physical
+// 0x78000 to 0x7FFFF, cached; the hardware registers 0x10000000 to 0x1000FFFF, uncached, in
+// 4 KB pages (those at 0x10001000 and 0x1000C000 without the writable bit); 64 KB at
+// 0x11000000 and at 0x12000000, uncached, their odd halves invalid; and 0x1E000000 to
+// 0x1FFFFFFF, uncached.
 TlbEntry g_tlbKernelEntries[13] = {
     { 0x0, 0x70000000, 0x80000007, 0x7 },
     { 0x6000, 0xFFFF8000, 0x1E1F, 0x1F1F },
@@ -139,6 +147,8 @@ TlbEntry g_tlbKernelEntries[13] = {
     { 0x1E000, 0x12000000, 0x480017, 0x480415 },
     { 0x1FFE000, 0x1E000000, 0x780017, 0x7C0017 }
 };
+// The defaults: main memory from 0x80000 to 0x1FFFFFF at its own addresses, cached, and the
+// same memory again from 0x20080000, uncached.
 TlbEntry g_tlbDefaultEntries[18] = {
     { 0x7E000, 0x80000, 0x201F, 0x301F },
     { 0x7E000, 0x100000, 0x401F, 0x501F },
@@ -159,6 +169,7 @@ TlbEntry g_tlbDefaultEntries[18] = {
     { 0x7FE000, 0x21000000, 0x40017, 0x50017 },
     { 0x7FE000, 0x21800000, 0x60017, 0x70017 }
 };
+// The extended entries: main memory from 0x100000 again from 0x30100000, uncached accelerated.
 TlbEntry g_tlbExtendedEntries[8] = {
     { 0x7E000, 0x30100000, 0x403F, 0x503F },
     { 0x7E000, 0x30180000, 0x603F, 0x703F },
