@@ -4352,7 +4352,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         switch (event->kind) {
         case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
-            ReadOptionalKeyRecord(stream, (u8**)&event->firstArg.i);
+            ReadOptionalKeyRecord(stream, (u8**)&event->firstArg.keyRecord);
             break;
         case ANIM_EVENT_PLAY_SOUND: {
             SoundChoice choice;
@@ -4392,12 +4392,12 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             *count = *count - 1;
             i = previous;
             merged = 1;
-            joined = (SoundChoice*)earlier->firstArg.p;
+            joined = earlier->firstArg.sound;
             if (joined->count < 6) goto join;
         done:
             if (!merged) {
-                event->firstArg.p = AllocateFrontMemory(sizeof(SoundChoice));
-                *(SoundChoice*)event->firstArg.p = choice;
+                event->firstArg.sound = (SoundChoice*)AllocateFrontMemory(sizeof(SoundChoice));
+                *event->firstArg.sound = choice;
             }
             break;
         }
@@ -4418,33 +4418,33 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             break;
         case ANIM_EVENT_DRIVE_POSITION:
         case ANIM_EVENT_DRIVE_ROTATION:
-            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventAttachmentDrive));
-            ((EventAttachmentDrive*)event->firstArg.p)->owner = ReadBufferedS16(stream);
-            ((EventAttachmentDrive*)event->firstArg.p)->minimum = ReadBufferedFloat(stream);
-            ((EventAttachmentDrive*)event->firstArg.p)->maximum = ReadBufferedFloat(stream);
+            event->firstArg.drive = (EventAttachmentDrive*)AllocateZeroedFrontMemory(sizeof(EventAttachmentDrive));
+            event->firstArg.drive->owner = ReadBufferedS16(stream);
+            event->firstArg.drive->minimum = ReadBufferedFloat(stream);
+            event->firstArg.drive->maximum = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_SCREEN_FADE:
         case ANIM_EVENT_FADE_SKIP:
             event->firstArg.h.lo = ReadBufferedS16(stream);
-            event->secondArg.p = AllocateZeroedFrontMemory(sizeof(FadeRequest));
+            event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
             // A level load: the fade request to the arrival key, with its 32 bytes of text
-            ((FadeRequest*)event->secondArg.p)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            ((FadeRequest*)event->secondArg.p)->arrivalKeyA = ReadBufferedS16(stream);
-            ((FadeRequest*)event->secondArg.p)->arrivalKeyB = -1;
-            ((FadeRequest*)event->secondArg.p)->flags = 0;
-            ((FadeRequest*)event->secondArg.p)->text = (u8*)AllocateZeroedFrontMemory(0x20);
-            ReadBufferedStreamBytes(stream, 0x20, ((FadeRequest*)event->secondArg.p)->text);
+            event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+            event->secondArg.fade->arrivalKeyA = ReadBufferedS16(stream);
+            event->secondArg.fade->arrivalKeyB = -1;
+            event->secondArg.fade->flags = 0;
+            event->secondArg.fade->text = (u8*)AllocateZeroedFrontMemory(0x20);
+            ReadBufferedStreamBytes(stream, 0x20, event->secondArg.fade->text);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
             event->firstArg.i = ReadBufferedU8(stream);
             event->secondArg.i = ReadBufferedS16(stream);
             break;
         case ANIM_EVENT_START_ANIMATION:
-            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
-            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.p)->startTime = ReadBufferedFloat(stream);
-            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
+            event->firstArg.pair = (EventObjectPair*)AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            event->firstArg.pair->animationId = ReadBufferedS16(stream);
+            event->firstArg.pair->targetId = ReadBufferedS16(stream);
+            event->firstArg.pair->startTime = ReadBufferedFloat(stream);
+            event->firstArg.pair->speed = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_PAD_RECORD_PATTERN:
             event->firstArg.h.lo = ReadBufferedS16(stream);
@@ -4493,11 +4493,11 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             event->secondArg.i = ReadBufferedS16(stream);
             break;
         case ANIM_EVENT_SEND_REQUEST:
-            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
-            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.p)->linkedId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
+            event->firstArg.pair = (EventObjectPair*)AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            event->firstArg.pair->animationId = ReadBufferedS16(stream);
+            event->firstArg.pair->targetId = ReadBufferedS16(stream);
+            event->firstArg.pair->linkedId = ReadBufferedS16(stream);
+            event->firstArg.pair->speed = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_SHOW_OBJECT:
         case ANIM_EVENT_HIDE_OBJECT:
@@ -4517,7 +4517,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             // PAL's caption is a text id, where US reads a string.
             event->secondArg.i = ReadBufferedS16(stream);
 #else
-            ReadBufferedString(stream, (u8**)&event->secondArg.i);
+            ReadBufferedString(stream, (u8**)&event->secondArg.p);
 #endif
             break;
         case ANIM_EVENT_SET_SPEED:
@@ -5195,14 +5195,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         break;
     case ANIM_EVENT_START_VOICE:
-        StartStreamVoice((KeyRecord*)event->firstArg.p);
+        StartStreamVoice(event->firstArg.keyRecord);
         break;
     case ANIM_EVENT_STOP_VOICE:
         StopStreamVoice();
         break;
     case ANIM_EVENT_PLAY_SOUND: {
 // The event's sound choice
-#define SOUND_CHOICE ((SoundChoice*)event->firstArg.p)
+#define SOUND_CHOICE (event->firstArg.sound)
         s32 choice;
         s32 busy;
         s32 id;
@@ -5365,7 +5365,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         TrackAttachment* attachment;
         s32 key;
         if (event->kind == ANIM_EVENT_DRIVE_POSITION || event->kind == ANIM_EVENT_DRIVE_ROTATION) {
-            key = ((EventAttachmentDrive*)event->firstArg.p)->owner;
+            key = event->firstArg.drive->owner;
         } else {
             key = event->firstArg.i;
         }
@@ -5398,10 +5398,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_SCREEN_FADE:
-        StartScreenFade(&g_screenFade, (FadeRequest*)event->secondArg.p, event->firstArg.h.lo);
+        StartScreenFade(&g_screenFade, event->secondArg.fade, event->firstArg.h.lo);
         break;
     case ANIM_EVENT_FADE_SKIP:
-        SetFadeSkipRequest(&g_screenFade, (FadeRequestBlock*)event->secondArg.p, event->firstArg.h.lo);
+        SetFadeSkipRequest(&g_screenFade, (FadeRequestBlock*)event->secondArg.fade, event->firstArg.h.lo);
         break;
     case ANIM_EVENT_LEVEL_EXIT: {
         Player* player = g_player;
@@ -5419,15 +5419,15 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         StopTimer(&g_timerElement);
         break;
     case ANIM_EVENT_START_ANIMATION: {
-        Collider* animation = (Collider*)FindNearestObjectById(world, ((EventObjectPair*)event->firstArg.p)->animationId, anim->parent);
+        Collider* animation = (Collider*)FindNearestObjectById(world, event->firstArg.pair->animationId, anim->parent);
         Collider* object;
-        if (((EventObjectPair*)event->firstArg.p)->targetId != -1) {
-            object = (Collider*)FindNearestObjectById(anim->world, ((EventObjectPair*)event->firstArg.p)->targetId, anim->parent);
+        if (event->firstArg.pair->targetId != -1) {
+            object = (Collider*)FindNearestObjectById(anim->world, event->firstArg.pair->targetId, anim->parent);
         } else {
             object = 0;
         }
         if (animation != 0) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, object, ((EventObjectPair*)event->firstArg.p)->startTime, ((EventObjectPair*)event->firstArg.p)->speed, 0, 0);
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, object, event->firstArg.pair->startTime, event->firstArg.pair->speed, 0, 0);
         }
         break;
     }
@@ -5579,7 +5579,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_SEND_REQUEST: {
-        EventObjectPair* pair = (EventObjectPair*)event->firstArg.p;
+        EventObjectPair* pair = event->firstArg.pair;
         void* scope = self->object ? self->object : (void*)anim;
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, pair->animationId, scope);
         if (target == 0) {
@@ -5631,7 +5631,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         HideLetterbox(world);
         break;
     case ANIM_EVENT_QUEUE_MOVIE:
-        QueueMovie(&g_moviePlayer, event->firstArg.p);
+        QueueMovie(&g_moviePlayer, event->firstArg.keyRecord);
         break;
     case ANIM_EVENT_RESIZE_CAPTIONS:
         g_itemColumn.vt->setClock(&g_itemColumn, &self->time);
@@ -5828,7 +5828,7 @@ void ReleasePlayerAttachment(void* player, s32 owner, s32 how)
 // maximum on, linear in between.
 f32 GetRangeFalloffScale(AnimEvent* event, f32 distance)
 {
-    EventAttachmentDrive* range = (EventAttachmentDrive*)event->firstArg.p;
+    EventAttachmentDrive* range = event->firstArg.drive;
     f32 scale;
     if (distance < range->minimum) {
         scale = 1.0f;

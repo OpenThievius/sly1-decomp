@@ -14,6 +14,11 @@
 #include "quadratic_curve.h"
 
 struct BufferedStream;  // the level stream an animation is read from (ReadBufferedS16 and friends)
+struct EventAttachmentDrive;  // the payloads ReadAnimationEvents allocates (src/game/placed_object.cpp)
+struct EventObjectPair;
+struct SoundChoice;
+struct FadeRequest;     // screen_fade.h
+struct KeyRecord;       // key_record.h
 
 // A track (28 bytes, LoadAnimation): the id of the object it poses and one curve for each part of
 // that object's local pose (in its parent's frame) the flags select: position 0x1, rotation 0x2
@@ -37,7 +42,8 @@ struct AnimationTrack {
 };
 
 // An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
-// words whose meaning the kind gives (RunAnimationEvent runs it).
+// words whose meaning the kind gives (RunAnimationEvent runs it). A payload too large for a word is
+// read into front memory and the word points to it, its type chosen by the kind.
 struct AnimEvent {
     union {
         f32 f;              // 0x00: the time, in seconds
@@ -47,7 +53,10 @@ struct AnimEvent {
     union {
         s32 i;
         f32 f;
-        void* p;
+        SoundChoice* sound;         // ANIM_EVENT_PLAY_SOUND
+        EventAttachmentDrive* drive; // ANIM_EVENT_DRIVE_POSITION, ANIM_EVENT_DRIVE_ROTATION
+        EventObjectPair* pair;      // ANIM_EVENT_START_ANIMATION, ANIM_EVENT_SEND_REQUEST
+        KeyRecord* keyRecord;       // ANIM_EVENT_START_VOICE, ANIM_EVENT_QUEUE_MOVIE (ReadOptionalKeyRecord; 0 for none)
         struct {
             s16 lo;
             s16 hi;
@@ -56,7 +65,9 @@ struct AnimEvent {
     union {
         s32 i;
         f32 f;
-        void* p;
+        FadeRequest* fade;          // ANIM_EVENT_SCREEN_FADE, ANIM_EVENT_FADE_SKIP
+        void* p;                    // ANIM_EVENT_POST_CAPTION's string in US (ReadBufferedString; PAL reads a
+                                    // text id), and ANIM_EVENT_NOTIFY_OBJECT's id handed on as the message's word
         struct {
             s16 lo;
             s16 hi;
@@ -192,7 +203,8 @@ struct Animation : BaseObject {
 struct BlendAnimation : Animation {
     s32 itemStride;         // 0xB0: the bytes from one item to the next
     s32 itemCount;          // 0xB4
-    void* itemWeights;      // 0xB8: the items, itemCount of them (SetBlendItemWeights copies new ones in)
+    u8* itemWeights;        // 0xB8: the items, itemCount of them itemStride bytes apart, each a BlendEntry first
+                            // (BuildCombinedBlendAnimation's items; SetBlendItemWeights copies new ones in)
     s32 sequenceCount;      // 0xBC
     BlendSequence* sequences; // 0xC0: the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
     u8 padC4[0xD0 - 0xC4];

@@ -26,7 +26,8 @@ struct ScalarCurve;
 
 // The prefix of every curve.
 struct AnimCurve {
-    const void* vt;         // 0x00: the family's table
+    const void* vt;         // 0x00: the family's table (ScalarCurveVt, PositionCurveVt, RotationCurveVt or
+                            // ScaleCurveVt); no code reads a curve through this prefix, each family's own type does
     s32 kind;               // 0x04: the kind the factory was asked for
 };
 
@@ -47,7 +48,7 @@ struct ScalarCurveVt {
     ScalarCurveEval eval;      // 0x00
     ScalarCurveRead read;      // 0x04
     ScalarCurveTimes times;    // 0x08
-    void* m3;                  // 0x0C: 0
+    void* m3;                  // 0x0C: 0 in all five tables; no code calls it
 };
 
 struct ScalarCurve {
@@ -163,7 +164,7 @@ struct PositionCurveVt {
     PositionCurveEval eval;         // 0x00
     PositionCurveRead read;         // 0x04
     PositionCurveTimes times;       // 0x08
-    void* m3;                       // 0x0C: 0
+    void* m3;                       // 0x0C: 0 in all three tables; no code calls it
 };
 
 struct PositionCurve {
@@ -266,7 +267,7 @@ struct ScaleCurveVt {
     ScaleCurveEval eval;       // 0x00
     ScaleCurveRead read;       // 0x04
     ScaleCurveTimes times;     // 0x08
-    void* m3;                  // 0x0C: 0
+    void* m3;                  // 0x0C: 0 in both tables; no code calls it
 };
 
 struct ScaleCurve {

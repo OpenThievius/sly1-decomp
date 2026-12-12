@@ -83,7 +83,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     blend->desc->removeFromParent(blend);
     blend->itemCount = count;
     blend->itemStride = stride;
-    blend->itemWeights = AllocateFrontMemory(count * stride);
+    blend->itemWeights = (u8*)AllocateFrontMemory(count * stride);
     blend->sequenceCount = sequenceCount;
     blend->sequences = (BlendSequence*)AllocateFrontMemory(sequenceCount * sizeof(BlendSequence));
     for (s32 seq = 0; seq < sequenceCount; seq++) {
