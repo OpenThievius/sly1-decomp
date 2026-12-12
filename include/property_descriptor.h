@@ -49,7 +49,7 @@ enum PropertyFlag {
     PROP_GET_FUNCTION = 0x4,    // reading calls getter as a function (otherwise a method slot at getter)
     PROP_SET_FIELD = 0x10,      // writing stores at putter's offset
     PROP_SET_FUNCTION = 0x20,   // writing calls putter as a function (otherwise a method slot at putter)
-    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter [inference: no reader tests it]
+    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name slots 29, 30, 33 and 47 (putter 0x84, 0x88, 0x94, 0xCC); WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
     PROP_LOAD_FIELD = 0x80,     // loading stores at offset
     PROP_LOAD_FUNCTION = 0x100, // loading calls offset as a function (otherwise a method slot at offset)
     PROP_LOAD_CALL = 0x400,     // loading reads argCount values and calls setter as a script function
@@ -88,8 +88,15 @@ typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -
 // defines them); the registry's lists point into them.
 extern PropertyDescriptor g_objectPropertyDescriptors[1179];
 
-// One property of a class in the registry (g_classPropertyLists): its id and its
-// descriptor. A class's list is sorted by id; FindPropertyDescriptor binary-searches it.
+// One property of a class in the registry (g_classPropertyLists): its id and its descriptor. The id
+// is the key a script passes (DispatchScriptObjectProperty's second argument, read as an int;
+// [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
+// PROPERTY_EXTRA_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
+// class's list holds every entry of its parent's and its own, sorted by id (FindPropertyDescriptor
+// binary-searches it); the one exception is class 0x7D, whose list has class 0x01's entries and its
+// own but not class 0x02's. A descriptor serves one id; one id names different descriptors only in
+// classes neither of which descends from the other. A level's records name a descriptor by its
+// index in g_objectPropertyDescriptors instead (ReadPropertyRecords), not by id.
 struct PropertyEntry {
     s32 id;                         // 0x00
     PropertyDescriptor* prop;       // 0x04: in g_objectPropertyDescriptors
@@ -101,6 +108,7 @@ struct PropertyList {
     const PropertyEntry* entries;   // 0x04
 };
 
+// The record after the lists: its middle word points at them; nothing reads the record.
 struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
 // The lists by class id, the record that names them, then each script event's argument kinds (a
 // ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
