@@ -1149,13 +1149,6 @@ void SetGatheredWalkerTargets(void* self, s32 count, WalkerTargetEntry* entries,
     }
 }
 
-// FindOrCreateSeekedAnimationPlayer's seek modes as a zone uses them (always with time 0).
-enum ZoneClipSeek {
-    ZONE_CLIP_FROM_START = 0,   // ANIM_SEEK_ABSOLUTE: the start
-    ZONE_CLIP_FROM_HERE = 1,    // ANIM_SEEK_RELATIVE: where it is
-    ZONE_CLIP_FROM_END = 2,     // ANIM_SEEK_FROM_END: the end
-};
-
 // Runs one side of a zone record: plays each clip queued on it at the record's clip speed (on
 // the object of its target id), sends the listed state walkers to their states, and, unless
 // restored, makes the record's step sequence choose its state (activate side) or resets it
@@ -1178,24 +1171,23 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
             } else {
                 target = 0;
             }
-            // On a restore a clip that holds at its end (endMode 0, ANIM_END_HOLD) jumps to it;
-            // a looping one keeps its place
-            if (restoreSeek != 0 && clip->endMode == 0) {
+            // On a restore a clip that holds at its end jumps to it; a looping one keeps its place
+            if (restoreSeek != 0 && clip->endMode == ANIM_END_HOLD) {
                 f32 speed = self->clipSpeed;
-                seek = ZONE_CLIP_FROM_START;
+                seek = ANIM_SEEK_ABSOLUTE;
                 if (speed >= 0.0f) {
-                    seek = ZONE_CLIP_FROM_END;
+                    seek = ANIM_SEEK_FROM_END;
                 }
                 FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
             } else if (self->reversed != 0) {
                 f32 speed = self->clipSpeed;
-                seek = ZONE_CLIP_FROM_START;
+                seek = ANIM_SEEK_ABSOLUTE;
                 if (speed < 0.0f) {
-                    seek = ZONE_CLIP_FROM_END;
+                    seek = ANIM_SEEK_FROM_END;
                 }
                 FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
             } else {
-                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, ZONE_CLIP_FROM_HERE, 0, 0.0f, self->clipSpeed);
+                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
             }
         }
     }
