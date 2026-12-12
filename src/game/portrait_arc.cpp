@@ -324,7 +324,6 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
 // (0 - 0) * Ad + Cd: the color stays, only the source's alpha is written
 #define ARC_ALPHA_KEEP_COLOR GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST)
 #define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
-enum { ARC_DEPTH_NEAREST = 0x0FFFFFF0 };
 
 // Writes the arc's ticks: one blended strip, its color fading in 0.2 s (since fadeSince) to
 // g_binocucomBlue while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
@@ -805,8 +804,8 @@ void DrawArcOutlinePacket(DeferredRequest* request)
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DRAW_ALL);
     AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&buf, 0);
-    AddGifXyzfEntry(&buf, ScreenToGs::X(left), (s32)((top + GS_FIELD_TOP) * GS_SUBPIXELS), ARC_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&buf, ScreenToGs::X(boxRight), (s32)((boxBottom + GS_FIELD_TOP) * GS_SUBPIXELS), ARC_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, ScreenToGs::X(left), (s32)((top + GS_FIELD_TOP) * GS_SUBPIXELS), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, ScreenToGs::X(boxRight), (s32)((boxBottom + GS_FIELD_TOP) * GS_SUBPIXELS), GS_DEPTH_NEAREST, 0);
     // The outline as a strip that writes depth only
     BeginGifTag(&buf, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY);
@@ -855,8 +854,8 @@ void EndArcMaskPacket(DeferredRequest* request)
     AddGifXyzfEntry(&buf, gsRight, gsBottom, 0, 0);
     BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY_MARKED);
-    AddGifXyzfEntry(&buf, gsLeft, gsTop, ARC_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&buf, gsRight, gsBottom, ARC_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, gsLeft, gsTop, GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&buf, gsRight, gsBottom, GS_DEPTH_NEAREST, 0);
     BeginGifTag(&buf, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_COLOR_ONLY);
     AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);

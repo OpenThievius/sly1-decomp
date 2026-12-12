@@ -8,6 +8,8 @@
 // g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after which
 // it is named.
 #include "common.h"
+#include "sort_compare_fn.h"
+#include "functions/collider.h"
 #include "world.h"
 #include "list_iter.h"
 #include "globals.h"
@@ -29,8 +31,6 @@
 #include "functions/vif_writer.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
-
-typedef s32 (*SortCompareFn)(void* a, void* b);
 
 extern s32 g_projectionConstantsUploaded;
 extern s32 g_colorCleared;
@@ -54,7 +54,6 @@ void PrepareUnzoomedGroup(void);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void ClearFrameOnce(void);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.

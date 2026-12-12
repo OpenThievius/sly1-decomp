@@ -38,6 +38,10 @@
 #define GS_FIELD_HEIGHT 224
 #endif
 
+// The depth drawn in front of everything (the screen's sprites and lines, the Binocucom's lens
+// mask, the portrait arcs).
+#define GS_DEPTH_NEAREST 0x0FFFFFF0
+
 #define GS_FIELD_LEFT 1728.0f
 #ifdef VERSION_EU
 #define GS_FIELD_TOP 1920.0f

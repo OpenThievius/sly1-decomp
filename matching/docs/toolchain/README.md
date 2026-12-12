@@ -471,7 +471,7 @@ section explaining it; search for the title or the function name.
   try_constants keep the inline frame's base pseudo, and CSE then holds it in a
   saved register. Pass a variable (func_001366A0 "One layout helper for three
   layouts"). In the same section: a pointer argument to an inline
-  (`StyleDrawer::Draw(.., &g_gsPacketWriter)`) keeps its %hi live across the
+  (`FrameStyleBox::Draw(.., &g_gsPacketWriter)`) keeps its %hi live across the
   code before the call, which changes reload's spill registers.
 - **An inline's frame** is a single BLKmode temporary per call. Locals declared
   in an inner block release their slots when the block ends (func_00125138,

@@ -8,6 +8,7 @@
 // choice). Its code ends with a linker remnant (func_001782A8). Its .data ends with the two words
 // SetPlayerState reads (0x2639B8, 0x2639BC). Its name is ours, after the class.
 #include "common.h"
+#include "sort_compare_fn.h"
 #include "animation_marker.h"
 #include "sound_effect_id.h"
 #include "sound_volume_channel.h"
@@ -141,8 +142,6 @@
 // and Player::caneTip (0x170).
 struct SpinRamp { RampProfile ramp; s32 f10; s32 f14; };
 
-typedef s32 (*SortCompareFn)(void* a, void* b);
-
 extern u8 g_childSumPoseSourceMethods[];
 extern u8 g_snapshotPoseSourceMethods[];
 extern f32 g_contactSideSigns[];
@@ -163,7 +162,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void UpdateColliderBounds(Collider* self);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
 // This file's functions, called before their definitions.
 void DropPlayerFromHold(Player* self);

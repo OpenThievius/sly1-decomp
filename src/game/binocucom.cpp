@@ -13,6 +13,8 @@
 // (SetupBinocucomScreen, the first reader of its .data); it is at InitNotchedEdge, whose notched
 // edges only the Binocucom draws. All of it is the Binocucom screen, and no signal shows a cut.
 #include "common.h"
+#include "sort_compare_fn.h"
+#include "functions/collider.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "asm_func.h"
@@ -59,7 +61,10 @@
 #include "functions/math_helpers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
-#include "rounded_lerp.h"
+#include "gs_color.h"
+#include "sound_effect_id.h"
+#include "frame_style_box.h"
+#include "animation.h"
 #ifdef VERSION_EU
 #include "debug_assert.h"
 #include "pal_text_reader.h"
@@ -98,22 +103,11 @@ struct NotchedEdge {
     f32 notchTipValue;      // the value at its tip: the parabola's at the middle plus the notch's depth
 };
 
-// The copied caption's announce flag (CopiedTextCaption::announce), an unaligned word.
-#ifdef VERSION_EU
-struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
-#else
-struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 announce; };
-#endif
-
-// The vault-reward bit of the current episode's blueprints (GetEpisodeBlueprintsReward).
-struct EpisodeRewardMask { s32 mask; };
-
-// A RampProfile's first three words, its two speeds read as one doubleword.
+// A RampProfile's (ramp_profile.h) first three words, its two speeds read as one doubleword: the
+// aim's two ramps in .rodata (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp). Matching needs
+// the view: HandleBinocucomPad copies each ramp to its frame as 12 bytes (an unaligned doubleword
+// and a word); as a RampProfile the copy takes two doublewords and the function differs.
 struct AimRamp { u64 speeds __attribute__((packed)); u32 rampTime; };
-struct __attribute__((aligned(16))) AimVector { f32 x, y, z, w; };
-
-// A clue bottle or breakable as the marker callbacks read it: its position at 0x140.
-struct MarkerTarget { char pad[0x140]; Vec4 position; };
 
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
@@ -125,48 +119,26 @@ struct MarkerCandidate {
     Vec4 position;          // 0x10
 };
 
-struct AnimationPlayerGroup { u8 pad0[0x6C]; ObjectList players; };
-
-typedef s32 (*SortCompareFn)(void* a, void* b);
-
 extern const AimRamp g_binocucomAimActiveRamp;
 extern const AimRamp g_binocucomAimIdleRamp;
 
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
+
+// CopiedTextCaption::announce (screen_element.h) as an unaligned word. Matching needs the view:
+// SetBinocucomState clears the field with an unaligned store (through the field itself the
+// compiler stores an aligned word).
+#ifdef VERSION_EU
+struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
+#else
+struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 announce; };
+#endif
 
 // This file's functions, called before their definitions.
 void SetBinocucomState(BinocucomScreen* self, s32 state);
 void SetBinocucomSubject(BinocucomScreen* self, BaseObject* subject);
 void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
-
-// A color as the GS takes it, one byte a channel.
-struct BinocucomColor
-{
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    BinocucomColor() {}
-    BinocucomColor(const BinocucomColor& other) { *this = other; }
-    BinocucomColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
-
-    // The four channels as one word, as the GS takes it.
-    u32 Word() const { return *(const u32*)this; }
-
-    // A blend of two colors, channel by channel.
-    static BinocucomColor Blend(BinocucomColor from, BinocucomColor to, f32 t)
-    {
-        BinocucomColor blended;
-        blended.r = RoundedLerp::Of(from.r, to.r, t);
-        blended.g = RoundedLerp::Of(from.g, to.g, t);
-        blended.b = RoundedLerp::Of(from.b, to.b, t);
-        blended.a = RoundedLerp::Of(from.a, to.a, t);
-        return blended;
-    }
-};
 
 // A cosine wave along the screen: its value at x, for a wave `wavelength` long shifted by `phase`
 // (radians). The reticle's colors run along it.
@@ -178,10 +150,7 @@ struct ColorWave {
 };
 
 // The light blue the compass's faced point and the stick labels are drawn in.
-#define BINOCUCOM_LIGHT_BLUE BinocucomColor(0x32, 0x84, 0xB0, 0x80)
-
-// The depth the lens mask is drawn at, in front of everything.
-enum { GS_DEPTH_NEAREST = 0x0FFFFFF0 };
+#define BINOCUCOM_LIGHT_BLUE GsColor(0x32, 0x84, 0xB0, 0x80)
 
 // The GS state most of the binocucom's drawing sets: color only, never depth (the alpha test
 // always fails and a failing pixel still writes the frame), and the drawing rectangle over the
@@ -219,16 +188,16 @@ s32 g_binocucomStickLabelOffset[4] = { 75, 0, 0, 0 };
 Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f, 0.0f };          // y 80 at the sides, 8 at the middle
 Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f, 0.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
 Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f, 0.0f };             // 8 above the center at the ends, 18 at the middle
-BinocucomColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
-BinocucomColor g_binocucomBlue(0x00, 0x52, 0x7E, 0x80);
-BinocucomColor g_binocucomDarkBlue(0x19, 0x1E, 0x6E, 0x80);
-BinocucomColor g_binocucomReticleOrange(0x7E, 0x28, 0x0A, 0x80);
-BinocucomColor g_binocucomReticleDarkRed(0x50, 0x28, 0x28, 0x80);
-BinocucomColor g_binocucomReticleYellow(0xF0, 0xF0, 0x00, 0x80);
-BinocucomColor g_binocucomReticleDarkYellow(0x28, 0x28, 0x00, 0x80);
-BinocucomColor g_binocucomReticleWhite(0xFF, 0xFF, 0xFF, 0x80);
-BinocucomColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
-BinocucomColor g_binocucomGreen(0x2F, 0x72, 0x3E, 0x80);
+GsColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
+GsColor g_binocucomBlue(0x00, 0x52, 0x7E, 0x80);
+GsColor g_binocucomDarkBlue(0x19, 0x1E, 0x6E, 0x80);
+GsColor g_binocucomReticleOrange(0x7E, 0x28, 0x0A, 0x80);
+GsColor g_binocucomReticleDarkRed(0x50, 0x28, 0x28, 0x80);
+GsColor g_binocucomReticleYellow(0xF0, 0xF0, 0x00, 0x80);
+GsColor g_binocucomReticleDarkYellow(0x28, 0x28, 0x00, 0x80);
+GsColor g_binocucomReticleWhite(0xFF, 0xFF, 0xFF, 0x80);
+GsColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
+GsColor g_binocucomGreen(0x2F, 0x72, 0x3E, 0x80);
 // By savedMarkersOn, the vault rewards that bring the markers back on opening: any episode's
 // blueprints, either way.
 s32 g_binocucomMarkerRewardMasks[2] = {
@@ -402,7 +371,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     BeginGifTag(&gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
     AddGifRegisterWrite(&gs, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
     AddGifRegisterWrite(&gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    BinocucomColor maskColor = g_binocucomMaskColor;
+    GsColor maskColor = g_binocucomMaskColor;
     maskColor.a = 0x60;
     AddGifRgbaEntry(&gs, maskColor.Word());
     BeginGifTag(&gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
@@ -550,7 +519,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     // The neighbors in blue.
     layout.h = (f32)self->compassFont->height * self->compassFont->sy;
     layout.w = g_binocucomCompassLabelWidth;
-    *(BinocucomColor*)&layout.color = BinocucomColor(g_binocucomBlue);
+    *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
     layout.x = previousX;
     layout.y = labelTop;
     DrawWrappedAlignedText(&previousText, &layout, 0, gs);
@@ -562,7 +531,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     {
         Parabola brightness = { 0.0f, 4.0f, -4.0f };
         f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        *(BinocucomColor*)&layout.color = BinocucomColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
+        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
     }
     layout.x = facedX;
     layout.y = labelTop;
@@ -659,7 +628,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     font = self->compassFont;
     layout.h = (f32)font->height * font->sy;
     layout.w = g_binocucomCompassLabelWidth;
-    *(BinocucomColor*)&layout.color = BinocucomColor(g_binocucomBlue);
+    *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
     layout.x = previousX;
     layout.y = labelTop;
     DrawFontString(self->compassFont, g_binocucomCompassPoints[previous], &layout, 0, gs);
@@ -672,7 +641,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     {
         Parabola brightness = { 0.0f, 4.0f, -4.0f };
         f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        *(BinocucomColor*)&layout.color = BinocucomColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
+        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
     }
     layout.x = facedX;
     layout.y = labelTop;
@@ -765,8 +734,8 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     // The zoom gauge, as US draws it (DrawBinocucomZoomGaugeAndLabels), above PAL's y 348.6.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
-        const BinocucomColor* const lit = &g_binocucomBlue;
-        const BinocucomColor* const dim = &g_binocucomDarkBlue;
+        const GsColor* const lit = &g_binocucomBlue;
+        const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 348.610168f;
         f32 meanWeight = 0.5f;
@@ -776,7 +745,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
         f32 topHalfWidth = ((1.0f - bandEnd) * 55.0f + 1.0f) - 9.0f;
         f32 bottomY = gaugeBottom - bandStart * 60.0f;
         f32 topY = gaugeBottom - bandEnd * 60.0f;
-        BinocucomColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
+        GsColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
         AddGifRgbaEntry(gs, *(u32*)&color);
         s32 bottomLeft = ScreenToGs::X(SCREEN_CENTER_X - bottomHalfWidth);
         s32 gsBottomY = ScreenToGs::Y(bottomY);
@@ -823,7 +792,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     layout.y = rowY;
     DrawFontString(glyphFont, (u8*)glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
-    *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
+    *(GsColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
     TextBoxLayout& moveLabel = layout;
     moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
@@ -851,8 +820,8 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     // camera's zoom reaches its middle, else dark blue.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
-        const BinocucomColor* const lit = &g_binocucomBlue;
-        const BinocucomColor* const dim = &g_binocucomDarkBlue;
+        const GsColor* const lit = &g_binocucomBlue;
+        const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 372.800018f;
         f32 meanWeight = 0.5f;
@@ -862,7 +831,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
         f32 topHalfWidth = ((1.0f - bandEnd) * 55.0f + 1.0f) - 9.0f;
         f32 bottomY = gaugeBottom - bandStart * 60.0f;
         f32 topY = gaugeBottom - bandEnd * 60.0f;
-        BinocucomColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
+        GsColor color = (bandStart + bandEnd) * meanWeight <= zoom ? *lit : *dim;
         AddGifRgbaEntry(gs, *(u32*)&color);
         s32 bottomLeft = ScreenToGs::X(SCREEN_CENTER_X - bottomHalfWidth);
         s32 gsBottomY = ScreenToGs::Y(bottomY);
@@ -908,7 +877,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     layout.y = rowY;
     DrawFontString(glyphFont, glyph, &layout, 0, gs);
     PopFontScale(glyphFont);
-    *(BinocucomColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
+    *(GsColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
     TextBoxLayout& moveLabel = layout;
     moveLabel.horizontalAlign = TEXT_ALIGN_END;
@@ -930,8 +899,8 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
 // while the right stick zooms.
 void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
 {
-    BinocucomColor darkColor;
-    BinocucomColor brightColor;
+    GsColor darkColor;
+    GsColor brightColor;
     f32 phaseSpeed;
     PadRecord* pad;
     u8 alpha;
@@ -964,14 +933,14 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     switch (self->reticlePalette) {
     case 0:
         if (self->state == BINOCUCOM_STATE_TURRET_SIGHT) {
-            BinocucomColor color = g_binocucomReticleLightGray;
+            GsColor color = g_binocucomReticleLightGray;
             color.a = alpha;
             darkColor = color;
             color = g_binocucomReticleWhite;
             color.a = alpha;
             brightColor = color;
         } else {
-            BinocucomColor color = g_binocucomDarkBlue;
+            GsColor color = g_binocucomDarkBlue;
             color.a = alpha;
             darkColor = color;
             color = g_binocucomBlue;
@@ -980,7 +949,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
         }
         break;
     case 1: {
-        BinocucomColor color = g_binocucomReticleDarkYellow;
+        GsColor color = g_binocucomReticleDarkYellow;
         color.a = alpha;
         darkColor = color;
         color = g_binocucomReticleYellow;
@@ -989,7 +958,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
         break;
     }
     case 2: {
-        BinocucomColor color = g_binocucomReticleDarkRed;
+        GsColor color = g_binocucomReticleDarkRed;
         color.a = alpha;
         darkColor = color;
         color = g_binocucomReticleOrange;
@@ -1010,9 +979,9 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
         f32 wavelength = 256.0f;
         f32 sideWavelength = 512.0f;
         f32 wave = ColorWave::At(-8.0f, wavelength, self->colorPhase);
-        BinocucomColor innerColor = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+        GsColor innerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
         wave = ColorWave::At(-18.0f, wavelength, self->colorPhase);
-        BinocucomColor outerColor = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+        GsColor outerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
         f32 left = centerX - scale * 35.0f;
         f32 right = left + scale * 70.0f;
         f32 u;
@@ -1082,7 +1051,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
                 f32 wave = ColorWave::At(tickX, sideWavelength, self->colorPhase);
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
-                BinocucomColor color = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
                 AddGifRgbaEntry(gs, color.Word());
                 // Right of the center, then its mirror to the left.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
@@ -1101,7 +1070,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
                 f32 wave = ColorWave::At(tickY, wavelength, self->colorPhase);
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
-                BinocucomColor color = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
                 AddGifRgbaEntry(gs, color.Word());
                 // Below the center, then its mirror above.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
@@ -1125,18 +1094,18 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
 // shaded across their width between three blues a quarter turn apart along colorPhase.
 void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
 {
-    BinocucomColor outerColor;
-    BinocucomColor middleColor;
-    BinocucomColor edgeColor;
+    GsColor outerColor;
+    GsColor middleColor;
+    GsColor edgeColor;
     f32 stepWidth = 1.0f / 24.0f;
     f32 t;
     // Three colors from the dark blue to the blue, a quarter turn apart along the color wave.
     t = 0.5f - Cosine(self->colorPhase) * 0.5f;
-    outerColor = BinocucomColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    outerColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
     t = 0.5f - Cosine(self->colorPhase + PI / 2.0f) * 0.5f;
-    middleColor = BinocucomColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    middleColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
     t = 0.5f - Cosine(self->colorPhase + PI) * 0.5f;
-    edgeColor = BinocucomColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    edgeColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
     s32 i;
     f32 u;
 
@@ -1251,16 +1220,6 @@ s32 CompareObjectsFarthestFirst(void** a, void** b)
     return aIsNearer == 0 ? -1 : 1;
 }
 
-// Draws a frame style's box around a layout with its font's DrawFrame, when it has a font.
-struct StyleDrawer {
-    static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
-    {
-        if (style->font != 0) {
-            style->font->DrawFrame(style, layout, gs);
-        }
-    }
-};
-
 // A slot of the font's vtable as g++ lays it out: the adjustment to `this`, the slot's index and
 // the method (DrawFrame's in slot 9). The vtable pointer is FontBase's last word.
 struct FontVtableSlot {
@@ -1269,7 +1228,7 @@ struct FontVtableSlot {
     void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
 };
 
-// StyleDrawer::Draw as the point labels call it, reading DrawFrame from the font's vtable.
+// FrameStyleBox::Draw as the point labels call it, reading DrawFrame from the font's vtable.
 struct LabelFrameDrawer {
     static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
     {
@@ -1384,7 +1343,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         ColorAlpha(&style.color) = (s32)(alpha * (f32)ColorAlpha(&style.color));
         style.paddingX *= point->labelScale;
         style.paddingY *= point->labelScale;
-        StyleDrawer::Draw(&style, &layout, gs);
+        FrameStyleBox::Draw(&style, &layout, gs);
         ColorAlpha(&layout.color) = (s32)(alpha * (f32)ColorAlpha(&layout.color));
         DrawWrappedAlignedText(&reader, &layout, 0, gs);
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
@@ -1564,7 +1523,7 @@ enum {
 struct FrozenAnimations {
     static void SetSpeed(f32 speed)
     {
-        AnimationPlayerGroup* group = (AnimationPlayerGroup*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, 0);
+        Animation* group = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, 0);
         if (group != 0) {
             ListFrame frame;
             ListWalkBegin::Of(&frame, &group->players);
@@ -1593,12 +1552,6 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// The sounds of the Binocucom being raised and lowered.
-enum {
-    SOUND_BINOCUCOM_RAISE = 0x8E,
-    SOUND_BINOCUCOM_LOWER = 0x8F,
-};
-
 // Plays one of them, not placed in the world (heard within 300 at full volume, fading out to 3000).
 struct BinocucomSound {
     static void Play(s32 sound)
@@ -1623,12 +1576,12 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
             }
         }
     } else {
-        BinocucomSound::Play(SOUND_BINOCUCOM_LOWER);
+        BinocucomSound::Play(SOUND_EFFECT_BINOCUCOM_LOWER);
     }
     // What entering the new one does.
     switch (state) {
     case BINOCUCOM_STATE_LOOK:
-        BinocucomSound::Play(SOUND_BINOCUCOM_RAISE);
+        BinocucomSound::Play(SOUND_EFFECT_BINOCUCOM_RAISE);
         self->state = state;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
@@ -1801,9 +1754,9 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
 LINKER_REMNANT(func_00135E20);
 
 // The position callback of the Binocucom's markers: the object's position, and a radius of 0.
-void ReadMarkerTargetPosition(MarkerTarget* self, Vec4* position, f32* radius)
+void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius)
 {
-    *position = self->position;
+    *position = self->worldPos;
     *radius = 0.0f;
 }
 
@@ -1811,9 +1764,9 @@ LINKER_REMNANT(func_00135E40);
 
 // The points callback of a marker's effect: its one point, the object's position, seen from the
 // camera (ComputeHullSeenFromCamera); returns their count.
-s32 ReadMarkerEffectPoint(MarkerTarget* self, s32 maxPoints, Vec4* points)
+s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points)
 {
-    *points = self->position;
+    *points = self->worldPos;
     return ComputeHullSeenFromCamera((Vec4*)points, 1, (HullPoint*)points);
 }
 
@@ -1850,9 +1803,9 @@ enum {
 // nearest five breakables, at any distance.
 void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
 {
-    EpisodeRewardMask blueprints;
-    GetEpisodeBlueprintsReward((u32*)&blueprints);
-    if ((GetUsableVaultRewards() & blueprints.mask) == 0) {
+    u32 blueprints;
+    GetEpisodeBlueprintsReward(&blueprints);
+    if ((GetUsableVaultRewards() & blueprints) == 0) {
         ReleaseBinocucomMarkers(self, 0, 1);
         return;
     }
@@ -1866,7 +1819,6 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
 }
 
 enum {
-    OPTION_INVERT_AIM = 0x200,  // GameProgress::optionBits: the vertical aim inverted
     AIM_REACH = 50,             // how far the aim goes from the screen's center each way
 };
 
@@ -1877,16 +1829,16 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
 {
     switch (self->state) {
     case BINOCUCOM_STATE_LOOK: {
-        AimVector aim;
-        AimVector target;
-        AimVector eased;
+        Vec4 aim;
+        Vec4 target;
+        Vec4 eased;
         // The push: the two sticks' sideways pushes added, and the left stick's vertical one
         // (flipped by the invert option), each limited to -1 .. 1.
         AimRamp activeRamp = g_binocucomAimActiveRamp;
         AimRamp idleRamp = g_binocucomAimIdleRamp;
         f32 sideways = ClampHelper::Of(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
         f32 vertical = ClampHelper::Of(pad->stickY, -1.0f, 1.0f);
-        if (g_saveData->optionBits & OPTION_INVERT_AIM) {
+        if (g_saveData->optionBits & GAME_OPTION_INVERT_LOOK) {
             vertical = -vertical;
         }
         // Ease the aim toward the point the push asks for, faster while a stick is pushed.
@@ -1928,7 +1880,7 @@ enum {
 // whether the markers were on and ends them.
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
 {
-    EpisodeRewardMask blueprints;
+    u32 blueprints;
     void* textPoints[MAX_TEXT_POINTS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
@@ -1940,8 +1892,8 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     self->reticlePalette = 0;
     if (open != 0) {
         self->vt->setMode(self, 2);
-        GetEpisodeBlueprintsReward((u32*)&blueprints);
-        if (GetUsableVaultRewards() & blueprints.mask) {
+        GetEpisodeBlueprintsReward(&blueprints);
+        if (GetUsableVaultRewards() & blueprints) {
             if (GetUsableVaultRewards() & g_binocucomMarkerRewardMasks[self->savedMarkersOn]) {
                 ReleaseBinocucomMarkers(self, self->savedMarkersOn, 1);
             }
@@ -2272,7 +2224,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
-        StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
+        FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = saved;
     }
     // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
@@ -2436,7 +2388,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
-        StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
+        FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = saved;
     }
     // The text typed so far: its first `typed` characters, the time since it was set times the

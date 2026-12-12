@@ -734,7 +734,7 @@ D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle'
 D_00261100	g_binocucomReticleDarkYellow	dark yellow, the dark end of the reticle's palette 1
 D_00261108	g_binocucomReticleWhite	white, the light end of the reticle's palette 0 in state 5 (the turret sight)
 D_00261110	g_binocucomReticleLightGray	light gray (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
-D_00261118	g_binocucomGreen	BinocucomColor (0x2F, 0x72, 0x3E, 0x80), a green: the last of the colors ConstructBinocucomStatics builds, after g_binocucomReticleLightGray; no code or data of US or PAL reads it, so the name comes from its value alone
+D_00261118	g_binocucomGreen	GsColor (0x2F, 0x72, 0x3E, 0x80), a green: the last of the colors ConstructBinocucomStatics builds, after g_binocucomReticleLightGray; no code or data of US or PAL reads it, so the name comes from its value alone
 D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (ReleaseBinocucomMarkers)
 D_00261128	g_binocucomCompassPoints	the eight compass points N NW W SW S SE E NE the Binocucom's compass prints and measures (indexed by the camera heading divided by pi/4)
 D_00261148	g_binocucomTextFrameStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3

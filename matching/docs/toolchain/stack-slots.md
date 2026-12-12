@@ -281,8 +281,8 @@ and the `-dr -ds -dG -dl -dg` dumps:
   box (`drawBox` through the style's first word) written in place left the `lwl/lwr` copies of
   the colors (movstrsi with four scratches) choosing their scratches from {v0 .. a2}: retail
   uses a3 for several copies and a1/a0 for the style's, so a3 is one of retail's spill registers.
-  The file's StyleDrawer::Draw (the inline other files use, `Draw(Font** h, out, tbl)`), called
-  as `StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
+  The file's FrameStyleBox::Draw (the inline other files use, `Draw(Font** h, out, tbl)`), called
+  as `FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
   the frame word's reload and `addiu a3,v0,%lo` at the call, and with it every scratch register
   of the copies (reload's round robin, "The reload register's round robin"); 40 lines at once.
 - **A two-character string from an aggregate initializer.** `char glyph[2] = { c, 0 };` builds a

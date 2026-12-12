@@ -2,6 +2,8 @@
 // The file from 0x184D78 to 0x185C18: an object sort, the aim helpers, the main loop with the
 // IOP modules it loads and the startup initializers it runs. Its name is ours, after the loop.
 #include "common.h"
+#include "sort_compare_fn.h"
+#include "functions/collider.h"
 #include "world_load_request.h"
 #include "dma_channel.h"
 #include "render_frame.h"
@@ -106,8 +108,6 @@ struct ProgressFrame {
 typedef char check_ProgressFrame[sizeof(ProgressFrame) == 0x70 ? 1 : -1];
 typedef void (*StartupFn)(void);
 
-typedef s32 (*SortCompareFn)(void* a, void* b);
-
 extern DmaChannel* g_vif0Channel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
@@ -123,7 +123,6 @@ LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0,
 void BeginLoadProgress(LoadProgress* p);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
 // This file's functions.
 s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b);

@@ -2831,7 +2831,7 @@ fall-through, and keeps both `%hi`'s (and g_camera's, s5) from the prologue on.
   anticipated (PRE hoists them), but the arms become plain copies, which jump.c's first pass
   hoists before the branch, and sched1 then issues that copy first (the ALU is free at cycle
   2): retail's delay slot never appears.
-- **The form.** `const BinocucomColor* const lit = &D_002610D8;` (and `dim`) at the top of the loop
+- **The form.** `const GsColor* const lit = &D_002610D8;` (and `dim`) at the top of the loop
   body. g++ substitutes a const pointer's constant initializer at each use, so the arms are
   the direct addresses (two insns each, REG_EQUAL notes: no hoist before reload), while the
   declarations still emit their own `%hi`/`%lo` at the top. Those make each `%hi` anticipated:

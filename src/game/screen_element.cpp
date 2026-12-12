@@ -2185,9 +2185,6 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 #else
 #define LETTERBOX_HEIGHT 66.40001f
 #endif
-// The depth the screen's sprites and lines are drawn at, in front of everything.
-#define GS_DEPTH_NEAREST 0x0FFFFFF0
-
 // The tests of the screen's flat sprites: depth written, always passing.
 #define SCREEN_TEST_DEPTH_ONLY GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 // A flat translucent sprite: two A+D writes (the tests, the blend), its color and two corners.
@@ -2259,8 +2256,8 @@ void DrawMessageElement(CopiedTextCaption* self)
         AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
         AddGifRgbaEntry(gs, color.v);
-        AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), 0xFFFFFF0, 0);
-        AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0xFFFFFF0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);

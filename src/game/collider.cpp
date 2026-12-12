@@ -10,6 +10,7 @@
 // lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
 // file), or the two could be one file. Its name is ours, after its class.
 #include "common.h"
+#include "sort_compare_fn.h"
 #include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
@@ -85,9 +86,6 @@ enum AnchorMode {
 
 // An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
-
-// The comparison HeapSortRecords's heap sort orders its records by.
-typedef s32 (*SortCompareFn)(void* a, void* b);
 
 // The two counts CollectConnectedColliders fills, kept together.
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
