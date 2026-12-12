@@ -19,7 +19,7 @@ executable: no code, names, maps or splits are taken from other projects or from
 - **Declarations** agree with their functions' definitions in parameters and return type, so
   the source links with a normal linker.
 - **Names.** Every C function has a readable name, but the linker's leftovers, which have no role
-  and keep their address names. 6,868 functions and globals are named in `config/names/`
+  and keep their address names. 6,878 functions and globals are named in `config/names/`
   ([NAMING.md](NAMING.md)). Every global and field the source uses has been read for a role, the
   libraries' per-function views of an object are one type per object, and class-id and size
   names are replaced by role names.
@@ -33,11 +33,11 @@ executable: no code, names, maps or splits are taken from other projects or from
 ## Next
 
 1. **Names and types.** Left:
-   - 59 globals still named by address, each with its reason in `config/unnamed.tsv`: 48 never
-     read, 8 whose role the code does not show, 3 whose only role is their value;
-   - 124 fields still named by offset, 67 of `include/` and 57 of the sources' local types,
-     listed the same way: 92 never read, 31 whose role the code does not show, 1 whose only role
-     is its value;
+   - 33 globals still named by address, each with its reason in `config/unnamed.tsv`: 26 never
+     read and 7 whose role the code does not show (the descriptors and property lists of
+     classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
+   - 78 fields still named by offset, 28 of `include/` and 50 of the sources' local types,
+     listed the same way: 74 never read and 4 whose role the code does not show;
    - types still defined locally in a source file rather than shared in `include/`, in game code
      and in PAL's code, among them views of a class kept for a stated reason;
    - fields of `include/` still typed `void*`: method slots; unions and generic arguments that
