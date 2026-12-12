@@ -20,6 +20,7 @@
 #include "placed_object.h"
 
 struct StateGraph;      // state_graph.h
+struct StateWalker;     // state_walker.h
 struct Camera;
 struct Pickup;
 
@@ -53,7 +54,7 @@ struct Pickup : PlacedObject {
     s32 idleKey;            // 0x2DC: the walker key state 0 starts, -1 for PICKUP_KEY_IDLE (0x261); a script property
     f32 walkerTimeOffset;   // 0x2E0: how far a new walker starts in; i times g_scatterStagger for the i-th scattered (ScatterPickups); a script property
     StateGraph* stateGraph; // 0x2E4: the graph of its state walker (SetPickupState)
-    void* stateWalker;      // 0x2E8: its state walker (CreateStateWalker in SetPickupState), none in states without a key
+    StateWalker* stateWalker; // 0x2E8: its state walker (CreateStateWalker in SetPickupState), none in states without a key
     BaseObject* aimSpot;    // 0x2EC: its aim spot (class 0x75, LoadPickup enables it), in the world only at rest, while vanishing and a second into a fall, so that attacks aim at it and hit it (SetPickupState)
     Vec4 motionPos;         // 0x2F0: its position in free motion, pushed clear of what it overlaps (BouncePickupOffSurfaces); while orbiting the orbit's angle, radius and height around the charm anchor, while arriving its offset from it (SetPickupState)
     Vec4 motionVel;         // 0x300: the rate of motionPos, split along the push of a bounce (BouncePickupOffSurfaces)
@@ -64,7 +65,7 @@ struct Pickup : PlacedObject {
     s32 belowCameraPlane;   // 0x32C: which side of the camera's plane it was last frame
     f32 lastGlintTime;      // 0x330: the time of the last glint
     s32 notPooled;          // 0x334: a script property set in the level's data: when it goes gone it does not join the drop pool, and FillPickupDropPool does not copy it
-    void* pooled;           // 0x338: set (non-zero) once it has entered PICKUP_STATE_GONE with notPooled clear, and never cleared: one of the drop pool, which GatherFreePickups reuses; a pooled coin or extra life at rest counts its lifetime down
+    s32 pooled;             // 0x338: set (1) once it has entered PICKUP_STATE_GONE with notPooled clear, and never cleared: one of the drop pool, which GatherFreePickups reuses; a pooled coin or extra life at rest counts its lifetime down
     s32 landed;             // 0x33C: set once a falling bounce off a floor comes out slower than minBounceSpeed (BouncePickupOffSurfaces); the fall then ends at rest when it rises slower than 25 (UpdatePickup)
     s32 collectible;        // 0x340: touch and strikes collect it only when set (a script property); a nitro clears it
     f32 f344;               // 0x344

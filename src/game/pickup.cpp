@@ -893,7 +893,7 @@ void SetPickupState(Pickup* self, s32 state)
     // Back to the pool when dropped, and out of the world
     case PICKUP_STATE_GONE:
         if (self->notPooled == 0) {
-            self->pooled = (void*)1;
+            self->pooled = 1;
         }
         self->desc->removeFromParent(self);
         break;
@@ -949,20 +949,20 @@ void SetPickupState(Pickup* self, s32 state)
     self->stateSince = g_gameClock.time;
     // A key starts the state walker or moves it on; no key destroys it
     if (event != -1) {
-        void* walker = self->stateWalker;
+        StateWalker* walker = self->stateWalker;
         if (walker == 0) {
-            void* made = CreateStateWalker(self->stateGraph, self, event, 0);
+            StateWalker* made = CreateStateWalker(self->stateGraph, self, event, 0);
             self->stateWalker = made;
             if (0.0f < self->walkerTimeOffset) {
-                AdvanceStateWalkerTime((StateWalker*)made, self->walkerTimeOffset);
+                AdvanceStateWalkerTime(made, self->walkerTimeOffset);
             }
         } else {
-            SetStateWalkerTarget((StateWalker*)walker, event);
+            SetStateWalkerTarget(walker, event);
         }
     } else {
-        void* walker = self->stateWalker;
+        StateWalker* walker = self->stateWalker;
         if (walker != 0) {
-            DestroyStateWalker((StateWalker*)walker);
+            DestroyStateWalker(walker);
             self->stateWalker = 0;
         }
     }
