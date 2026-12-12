@@ -325,18 +325,18 @@ MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_logoMovieWatched;
 
-// Slot 0: initializes the child group object and marks it ready (to face its velocity).
+// Slot 0: initializes the explosive and marks it ready (to face its velocity).
 void InitContactListObject(ContactListObject* self)
 {
-    InitChildGroupObject(self);
+    InitExplosive(self);
     self->ready = 1;
 }
 
-// Slot 10: loads the child group object, resolves its links and sets flag bit 40, clearing
+// Slot 10: loads the explosive, resolves its links and sets flag bit 40, clearing
 // bit 41.
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 {
-    LoadChildGroupObject(self, stream);
+    LoadExplosive(self, stream);
     ResolveObjectLinks(self, 1, g_contactListObjectLinks);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }

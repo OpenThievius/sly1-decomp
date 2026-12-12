@@ -1520,13 +1520,13 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
     FillMemory(&event, 0, sizeof(event));
     event.source = req->source;
     event.target = self;
-    // A sink passes through; otherwise a child group object (class 0x3B and its subclasses)
+    // A sink passes through; otherwise an explosive (class 0x3B and its subclasses)
     // hits as a projectile, anything else as a cane.
     if (req->kind == HIT_KIND_SINK) {
         event.attackMask = req->kind;
     } else if (event.source == 0) {
         event.attackMask = ATTACK_KIND_CANE;
-    } else if (event.source->desc->flags & CLASS_FLAG_CHILD_GROUP) {
+    } else if (event.source->desc->flags & CLASS_FLAG_EXPLOSIVE) {
         event.attackMask = ATTACK_KIND_PROJECTILE;
     } else {
         event.attackMask = ATTACK_KIND_CANE;

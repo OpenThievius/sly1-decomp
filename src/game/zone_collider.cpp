@@ -58,7 +58,7 @@
 enum MaskedAcceptBit {
     MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
     MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
-    MASKED_ACCEPT_CHILD_GROUP = 0x4,        // any object of CLASS_FLAG_CHILD_GROUP
+    MASKED_ACCEPT_EXPLOSIVE = 0x4,          // any object of CLASS_FLAG_EXPLOSIVE
     MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
 };
 
@@ -555,16 +555,16 @@ void GetAcceptsPlayer(MaskedCollider* self, s32* result)
     *result = self->mask & MASKED_ACCEPT_PLAYER;
 }
 
-// Script setter: whether child group objects can set the collider off.
+// Script setter: whether explosives can set the collider off.
 void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled)
 {
-    SetMaskedAcceptBit(self, MASKED_ACCEPT_CHILD_GROUP, enabled);
+    SetMaskedAcceptBit(self, MASKED_ACCEPT_EXPLOSIVE, enabled);
 }
 
-// Script getter: whether child group objects can set the collider off.
+// Script getter: whether explosives can set the collider off.
 void GetAcceptsFlaggedObjects(MaskedCollider* self, s32* result)
 {
-    *result = (self->mask & MASKED_ACCEPT_CHILD_GROUP) != 0;
+    *result = (self->mask & MASKED_ACCEPT_EXPLOSIVE) != 0;
 }
 
 // Script setter: adds an object id to the ids the collider accepts (ignored when full).
@@ -602,7 +602,7 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self)
 }
 
 // Whether the collider's accept mask lets an object set it off: an empty mask accepts every
-// object, otherwise Sly, a child group object or an object whose id or class is listed, each
+// object, otherwise Sly, an explosive or an object whose id or class is listed, each
 // when its bit is set.
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
 {
@@ -614,8 +614,8 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
             return 1;
         }
     }
-    if (self->mask & MASKED_ACCEPT_CHILD_GROUP) {
-        if (object->desc->flags & CLASS_FLAG_CHILD_GROUP) {
+    if (self->mask & MASKED_ACCEPT_EXPLOSIVE) {
+        if (object->desc->flags & CLASS_FLAG_EXPLOSIVE) {
             return 1;
         }
     }
@@ -691,12 +691,12 @@ void SetTimedState(TimedStateObject* self, s32 state)
     }
 }
 
-// Slot 0: a masked collider that Sly and child group objects set off, dropping the assisted coin
+// Slot 0: a masked collider that Sly and explosives set off, dropping the assisted coin
 // count.
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
 {
     InitMaskedCollider(self);
-    self->mask = MASKED_ACCEPT_PLAYER | MASKED_ACCEPT_CHILD_GROUP;
+    self->mask = MASKED_ACCEPT_PLAYER | MASKED_ACCEPT_EXPLOSIVE;
     self->coinDropCount = -1;
 }
 

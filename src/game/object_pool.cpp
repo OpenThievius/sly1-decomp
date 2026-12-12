@@ -45,7 +45,7 @@
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
-#define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds after which a launched child group blows at the latest, by default
+#define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds after which a launched explosive blows at the latest, by default
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
 
 struct ReleasedObject;
@@ -349,7 +349,7 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* query)
 }
 
 // Tells whether an object can be released: not chosen by another pool sharing the same objects,
-// not attached anywhere, and, for child groups and masked colliders, in their right state.
+// not attached anywhere, and, for explosives and masked colliders, in their right state.
 s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
 {
     ObjectPoolShare* share = self->share;
@@ -387,11 +387,11 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
         }
         ListWalkEnd::Of(&it);
     }
-    // Nor is an object in the world, an unselectable child group or a held masked collider
+    // Nor is an object in the world, an unselectable explosive or a held masked collider
     if (IsObjectAttached(object) != 0) {
         return 0;
     }
-    if (IsObjectOfKind(object, CLASS_CHILD_GROUP_OBJECT) != 0 && ((ChildGroupObject*)object)->selectable == 0) {
+    if (IsObjectOfKind(object, CLASS_EXPLOSIVE) != 0 && ((Explosive*)object)->selectable == 0) {
         return 0;
     }
     if (IsObjectOfKind(object, CLASS_MASKED_COLLIDER) != 0 && ((MaskedCollider*)object)->hold != 0) {
@@ -501,7 +501,7 @@ struct ReleasedObject {
     u8 pad1E0[0x224 - 0x1E0];
     LinkRecord* linkRecord;        // 0x224: PlacedObject::linkRecord
     u8 pad228[0x554 - 0x228];
-    f32 blastTime;                  // 0x554: ChildGroupObject::blastTime, the game time at which a launched child group blows at the latest
+    f32 blastTime;                  // 0x554: Explosive::blastTime, the game time at which a launched explosive blows at the latest
     u8 pad558[0x690 - 0x558];
     f32 speed;                      // 0x690
     u8 pad694[0x6E4 - 0x694];
@@ -646,8 +646,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             obj->desc->setSpin(obj, &pool->launch.spin);
         }
     }
-    // A child group blows at the latest after its lifetime (its blast time; UpdateChildGroupObject)
-    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_CHILD_GROUP_OBJECT)) {
+    // An explosive blows at the latest after its lifetime (its blast time; UpdateExplosive)
+    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE)) {
         obj->blastTime = g_gameTime + pool->launch.lifetime;
     }
     // A contact-list object heads for the target point, or, homing, for the target's frame

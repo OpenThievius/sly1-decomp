@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_0018D8E0	InitContactListObject	slot 0 of class 0x3C: runs InitChildGroupObject, then sets the flag at 0x6B8 that its slot 27 tests
-func_0018D910	LoadContactListObject	slot 10 of class 0x3C: runs LoadChildGroupObject, resolves its one object link (D_002699B0, id 0x317 into +0x6B0) and clears flag bits 32, 40 and 41 and sets bit 40
+func_0018D8E0	InitContactListObject	slot 0 of class 0x3C: runs InitExplosive, then sets the flag at 0x6B8 that its slot 27 tests
+func_0018D910	LoadContactListObject	slot 10 of class 0x3C: runs LoadExplosive, resolves its one object link (D_002699B0, id 0x317 into +0x6B0) and clears flag bits 32, 40 and 41 and sets bit 40
 func_0018D978	UnregisterContactListObject	slot 7 of class 0x3C: runs UnregisterCollider, then stops the animation player at +0x6B4 with StopAnimationPlayer and clears the field
 func_0018D9B8	MoveContactListObject	slot 0x7C (motion) of class 0x3C: when ready turns its placement by its velocity (func_00189350), then runs the base motion func_001BC088 with its two attachments (+0x1EC, +0x1F0) cleared and puts them back
 func_0018DA40	LaunchContactListObject	slot 0x130 of class 0x3C: stores its argument at +0x694 and the vector at +0x6A0, starts the animation of +0x6B0 into +0x6B4 and, when +0x6B8 is set and it moves, turns it to face its velocity (slot 0x88)

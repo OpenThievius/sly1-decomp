@@ -5,7 +5,7 @@
 // player_request.cpp. The senders named below are among those of the C. The level's scripts and
 // data set the kind of a guard's attack part (AddScriptAgentAttackPart), an overlap tracker
 // (ContactTrackerRecord::hitKind), a latched hit zone (LatchedSwitchCollider::hitKind) and a blast
-// (ChildGroupObject::hitKind), which is how kinds 4 and 6, which no C sends, reach the player.
+// (Explosive::hitKind), which is how kinds 4 and 6, which no C sends, reach the player.
 #ifndef HIT_KIND_H
 #define HIT_KIND_H
 

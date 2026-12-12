@@ -2574,7 +2574,7 @@ extern const PropertyEntry g_listedCollisionPartProperties[152] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148), PROP(0x1EE, 642), PROP(0x2B6, 640), PROP(0x2BC, 641),
 };
-extern const PropertyEntry g_childGroupObjectProperties[169] = {
+extern const PropertyEntry g_explosiveProperties[169] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4887,7 +4887,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_alarmProperties },
     { 163, g_securityDeviceProperties }, { 167, g_laserProperties }, { 167, g_searchlightProperties }, { 179, g_floorSensorProperties },
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
-    { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },
+    { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_explosiveProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },
     { 167, g_objectCyclerProperties }, { 160, g_fleeingCritterProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },

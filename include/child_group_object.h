@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x3B (descriptor g_childGroupObjectClass, 0x690 bytes) and its children 0x3C (g_contactListObjectClass, 0x6F0 bytes, the
-// movie player's object, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, explosive_hat.cpp). A 0x3B object
-// waits until a time (+0x554), collects up to sixteen of its children of kind 0x27 (slot 16) and
-// keeps a table of animation entries it starts by key (slot 58). Written for this project from
+// Class 0x3B, the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children 0x3C (g_contactListObjectClass, 0x6F0
+// bytes, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive
+// waits for its blast time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
+// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (slot 16). Written for this project from
 // what retail's code does (matching/config/us/classes.tsv).
 #ifndef CHILD_GROUP_OBJECT_H
 #define CHILD_GROUP_OBJECT_H
@@ -15,17 +15,17 @@ struct AnimationPlayer; // attachment.h
 struct ContactPair;
 struct BufferedStream;
 
-// A quadratic of the blast radius the scatter of a group's members follows, on 16 bytes.
-struct __attribute__((aligned(16))) ChildGroupCurve {
+// A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
+struct __attribute__((aligned(16))) ExplosiveCurve {
     TimePolynomial poly;    // 0x00
     f32 unused0C;           // 0x0C
 };
 
-typedef char check_ChildGroupCurve[sizeof(ChildGroupCurve) == 0x10 ? 1 : -1];
+typedef char check_ExplosiveCurve[sizeof(ExplosiveCurve) == 0x10 ? 1 : -1];
 
-// A 0x30-byte entry of the table at +0x68C: an aim spot the group's last move passed into
-// (RefreshChildGroupObjectContacts records it, RunKeyedChildGroupEntry makes a contact of it).
-struct ChildHitRecord {
+// A 0x30-byte entry of the table at +0x68C: an aim spot the explosive's last move passed into
+// (RecordExplosiveAimSpotHits records it, AddExplosiveAimSpotContact makes a contact of it).
+struct ExplosiveAimSpotHit {
     Vec4 point;             // 0x00: where the move entered the spot's sphere
     Vec4 normal;            // 0x10: the sphere's normal there
     f32 depth;              // 0x20: point . normal, the contact's depth
@@ -33,32 +33,32 @@ struct ChildHitRecord {
     u8 pad28[8];
 };
 
-typedef char check_ChildHitRecord[sizeof(ChildHitRecord) == 0x30 ? 1 : -1];
+typedef char check_ExplosiveAimSpotHit[sizeof(ExplosiveAimSpotHit) == 0x30 ? 1 : -1];
 
-struct ChildGroupObject : Collider {
+struct Explosive : Collider {
     s32 contactMode;        // 0x550: 0 at set-up; a message of kind 10 starts the clock while it is 0
-    f32 blastTime;          // 0x554: FLT_MAX at set-up; the clock plus a delay (StartChildGroupDelay)
-    f32 settleSpeed;        // 0x558: a speed: slower than it, or once the clock passes f554, slot 17 settles it (ApplyChildGroupRepulsion)
+    f32 blastTime;          // 0x554: FLT_MAX at set-up; the clock plus a delay (StartExplosiveCountdown)
+    f32 settleSpeed;        // 0x558: a speed: slower than it, or once the clock passes blastTime, slot 17 detonates it (DetonateExplosive)
     f32 blastRadius;        // 0x55C: 200.0
     f32 playerBlastRadius;  // 0x560: 200.0
     s32 contactBlast;       // 0x564: set, the blast reaches the parts in contact with it (CollectContactingParts); clear, the colliders in its radius
     f32 pushStrength;       // 0x568: 800.0
     ValueRange massRange;   // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
-    s32 memberCount;        // 0x578: the objects of members (at most 16)
-    Collider* members[16];  // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
+    s32 debrisCount;        // 0x578: the objects of debris (at most 16)
+    Collider* debris[16];   // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
     void* memberGroup;      // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
-    ChildGroupCurve speedCurve; // 0x5D0
+    ExplosiveCurve speedCurve; // 0x5D0
     ValueRange speedRange;  // 0x5E0
     u8 pad5E8[0x5F0 - 0x5E8];
-    ChildGroupCurve spinCurve; // 0x5F0
+    ExplosiveCurve spinCurve; // 0x5F0
     ValueRange spinRange;   // 0x600
-    s32 poseMode;           // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
-    s32 poseRecorded;       // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
+    s32 poseMode;           // 0x608: 0, 1 or 2: how RecordExplosiveHitPose takes the pose
+    s32 poseRecorded;       // 0x60C: set by it (HandleExplosiveContact and RecordExplosiveHitPose do nothing while it is set)
     Vec4 hitPos;            // 0x610: the position it was given when hit, or the object's own
-                            // (RecordChildGroupPose); the center of its repulsion (ApplyChildGroupRepulsion)
+                            // (RecordExplosiveHitPose); the center of its repulsion (DetonateExplosive)
     Mat3 hitRot;            // 0x620: the orientation it records then
     Vec4 hitVelocity;       // 0x650: the object's velocity then
     Vec4 hitAngularVelocity; // 0x660: the object's angularVelocity then
@@ -66,15 +66,15 @@ struct ChildGroupObject : Collider {
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up
     s32 hitKind;            // 0x67C: the HitKind of its blast, HIT_KIND_KNOCKBACK at set-up
-    SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetChildGroupSoundParams); slot 9 copies the other's
-    void* tracksAimSpots;   // 0x684: set, it records the aim spots its moves pass through as contacts (entries)
-    s32 entryCount;         // 0x688
-    ChildHitRecord* entries; // 0x68C: entryCount of them (0xC0 bytes allocated when active)
+    SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetExplosiveBlastSound); slot 9 copies the other's
+    void* tracksAimSpots;   // 0x684: set, it records the aim spots its moves pass through as contacts (aimSpotHits)
+    s32 aimSpotHitCount;    // 0x688
+    ExplosiveAimSpotHit* aimSpotHits; // 0x68C: aimSpotHitCount of them (0xC0 bytes allocated when active)
 };
 
 // The movie player's object (movie_player.cpp): the lists of objects it asks about (slot 56),
 // the movie's data (+0x6B4) and a flag.
-struct ContactListObject : ChildGroupObject {
+struct ContactListObject : Explosive {
     f32 initialSpeed;       // 0x690: the speed a target follower launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
@@ -104,23 +104,23 @@ struct ContactListGlider : ContactListObject {
 // 0x3B blast that DropPlayerExplosiveHat drops from the place of the cap Sly wears [inference: the
 // Explosive Hat page]; it spins and drifts forward until it touches something (StepExplosiveHat),
 // and blows as a 0x3B object does when set off.
-struct ExplosiveHat : ChildGroupObject {
+struct ExplosiveHat : Explosive {
     f32 startTime;          // 0x690: the clock when DropPlayerExplosiveHat dropped it; its steering gains grow over the first quarter second
     s32 running;            // 0x694: 1 from the drop until it touches something (StopExplosiveHat, HandleExplosiveHatNotification)
     u8 pad698[0x6A0 - 0x698];
 };
 
-typedef char check_ChildGroupObject[sizeof(ChildGroupObject) == 0x690 ? 1 : -1];
+typedef char check_Explosive[sizeof(Explosive) == 0x690 ? 1 : -1];
 typedef char check_ContactListObject[sizeof(ContactListObject) == 0x6F0 ? 1 : -1];
 typedef char check_ContactListGlider[sizeof(ContactListGlider) == 0x710 ? 1 : -1];
 typedef char check_ExplosiveHat[sizeof(ExplosiveHat) == 0x6A0 ? 1 : -1];
 
-void InitChildGroupObject(ChildGroupObject* self);                                  // slot 0
-void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other);         // slot 9
-void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream);          // slot 10
-void StartChildGroupObject(ChildGroupObject* self);                                 // slot 16
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, s32 a2, s32 a3, s32 a4, void* arg5); // slot 58
-void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 kind); // slot 60
+void InitExplosive(Explosive* self);                                  // slot 0
+void CopyExplosive(Explosive* self, Explosive* other);         // slot 9
+void LoadExplosive(Explosive* self, BufferedStream* stream);          // slot 10
+void StartExplosive(Explosive* self);                                 // slot 16
+void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 a2, s32 a3, s32 a4, void* arg5); // slot 58
+void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 kind); // slot 60
 void InitContactListObject(ContactListObject* self);                                // slot 0
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // slot 10
 void UnregisterContactListObject(ContactListObject* self);                          // slot 7

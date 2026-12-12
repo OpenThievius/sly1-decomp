@@ -8,27 +8,27 @@
 
 struct BodyContact;
 struct BufferedStream;
-struct ChildGroupObject;
 struct Collider;
 struct ContactPair;
+struct Explosive;
 struct ObjectEvent;
 struct ObjectMessage;
 struct Vec4;
 
-void InitChildGroupObject(ChildGroupObject* self);
-void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream);
-void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other);
-void StartChildGroupObject(ChildGroupObject* self);
-void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessage* msg);
-void UpdateChildGroupObject(ChildGroupObject* self, f32 dt);
-void RefreshChildGroupObjectContacts(ChildGroupObject* self);
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);
-void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 which);
-s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev);
-void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, Vec4* direction);
-void StartChildGroupDelay(ChildGroupObject* self, f32 delta);
-void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other);
-void ApplyChildGroupRepulsion(ChildGroupObject* self);
-s32 GetChildGroupSoundParams(ChildGroupObject* self);
+void InitExplosive(Explosive* self);
+void LoadExplosive(Explosive* self, BufferedStream* stream);
+void CopyExplosive(Explosive* self, Explosive* other);
+void StartExplosive(Explosive* self);
+void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectMessage* msg);
+void UpdateExplosive(Explosive* self, f32 dt);
+void RecordExplosiveAimSpotHits(Explosive* self);
+void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);
+void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which);
+s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev);
+void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction);
+void StartExplosiveCountdown(Explosive* self, f32 delta);
+void ApplyExplosiveKnockback(Explosive* self, Collider* other);
+void DetonateExplosive(Explosive* self);
+s32 GetExplosiveBlastSound(Explosive* self);
 
 #endif

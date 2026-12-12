@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The child group (class 0x3B): an object that, once hit, touched or told to, waits for its blast
-// time and blows: it pushes away or knocks back the colliders around it, sets off the other groups
-// it reaches, announces the blast with its sound and scatters its member debris.
+// The explosive (class 0x3B): an object that, once hit, touched or told to, waits for its blast
+// time and blows: it pushes away or knocks back the colliders around it, sets off the other
+// explosives it reaches, announces the blast with its sound and scatters its debris. Its subclasses
+// are the contact-list objects (0x3C to 0x3E) a pool or a target follower launches and the Mine
+// power-up's explosive hat (0x3F).
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -45,82 +47,82 @@
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// ChildGroupObject::contactMode: which contacts set the group off (HandleChildGroupObjectContact).
-enum ChildGroupContactMode {
-    CHILD_GROUP_CONTACT_ANY = 0,        // any contact, at the point it touched
-    CHILD_GROUP_CONTACT_NEVER = 1,      // none (a notification or a strike still does)
-    CHILD_GROUP_CONTACT_PLAYER = 2,     // only the active switched collider (Sly) or its parts
+// Explosive::contactMode: which contacts set the explosive off (HandleExplosiveContact).
+enum ExplosiveContactMode {
+    EXPLOSIVE_CONTACT_ANY = 0,        // any contact, at the point it touched
+    EXPLOSIVE_CONTACT_NEVER = 1,      // none (a notification or a strike still does)
+    EXPLOSIVE_CONTACT_PLAYER = 2,     // only the active switched collider (Sly) or its parts
 };
 
-// ChildGroupObject::poseMode: the orientation RecordChildGroupPose records when the group is hit.
-enum ChildGroupPoseMode {
-    CHILD_GROUP_POSE_FACE_HIT = 0,      // turned so its z axis points along the hit
-    CHILD_GROUP_POSE_ALONG_VELOCITY = 1, // x along its velocity, z as close to up as it can be
-    CHILD_GROUP_POSE_KEEP = 2,          // its own rotation
+// Explosive::poseMode: the orientation RecordExplosiveHitPose records when the explosive is hit.
+enum ExplosivePoseMode {
+    EXPLOSIVE_POSE_FACE_HIT = 0,      // turned so its z axis points along the hit
+    EXPLOSIVE_POSE_ALONG_VELOCITY = 1, // x along its velocity, z as close to up as it can be
+    EXPLOSIVE_POSE_KEEP = 2,          // its own rotation
 };
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
-#define CHILD_GROUP_NO_BLAST F32_MAX
-// The most children of class 0x27 a group keeps as its members.
-#define CHILD_GROUP_MAX_MEMBERS 16
-// The most aim spots a group records as contacts in a frame (its entries table).
-#define CHILD_GROUP_MAX_AIM_HITS 4
-// A child group the blast reaches goes off this many seconds later.
-#define CHILD_GROUP_CHAIN_DELAY 0.1f
+#define EXPLOSIVE_NO_BLAST F32_MAX
+// The most children of class 0x27 an explosive keeps as its debris.
+#define EXPLOSIVE_MAX_DEBRIS 16
+// The most aim spots an explosive records as contacts in a frame (aimSpotHits).
+#define EXPLOSIVE_MAX_AIM_HITS 4
+// An explosive the blast reaches goes off this many seconds later.
+#define EXPLOSIVE_CHAIN_DELAY 0.1f
 // The push aims this high above a pushed object's position, so it lifts as it flies.
-#define CHILD_GROUP_PUSH_LIFT 200.0f
+#define EXPLOSIVE_PUSH_LIFT 200.0f
 // A pushed object spins at random up to this fraction of its push on each axis, once the push
-// is over CHILD_GROUP_MIN_SPIN_IMPULSE.
-#define CHILD_GROUP_SPIN_PER_IMPULSE 0.01f
-#define CHILD_GROUP_MIN_SPIN_IMPULSE 0.0001f
-// A scattered member flies forward up to this many times the launch speed.
-#define CHILD_GROUP_FORWARD_LAUNCH_SCALE 2.5f
-// The message the member group gets when the group blows (BlastMessage).
-#define CHILD_GROUP_MESSAGE_BLAST 9
-// The blast's sound when the group has no record of its own, and its ranges and volume.
-#define CHILD_GROUP_DEFAULT_SOUND 0x35
-#define CHILD_GROUP_DEFAULT_SOUND_OUTER 3000.0f
-#define CHILD_GROUP_DEFAULT_SOUND_INNER 300.0f
-#define CHILD_GROUP_DEFAULT_SOUND_VOLUME 1.0f
+// is over EXPLOSIVE_MIN_SPIN_IMPULSE.
+#define EXPLOSIVE_SPIN_PER_IMPULSE 0.01f
+#define EXPLOSIVE_MIN_SPIN_IMPULSE 0.0001f
+// A scattered piece of debris flies forward up to this many times the launch speed.
+#define EXPLOSIVE_FORWARD_LAUNCH_SCALE 2.5f
+// The message the member group gets when the explosive blows (BlastMessage).
+#define EXPLOSIVE_MESSAGE_BLAST 9
+// The blast's sound when the explosive has no record of its own, and its ranges and volume.
+#define EXPLOSIVE_DEFAULT_SOUND 0x35
+#define EXPLOSIVE_DEFAULT_SOUND_OUTER 3000.0f
+#define EXPLOSIVE_DEFAULT_SOUND_INNER 300.0f
+#define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
 // The file's .data: class 0x3B's set-up values, then the constants of its blast.
-ValueRange g_childGroupMassRange __attribute__((aligned(16))) = { 50.0f, 5000.0f };
-ChildGroupCurve g_childGroupScatterCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
-ChildGroupCurve g_childGroupSpreadCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
-ValueRange g_childGroupScatterRange = { 600.0f, 1400.0f };
-ValueRange g_childGroupSpreadRange = { 20.0f, 50.0f };
-f32 g_childGroupKnockbackSpeed = 600.0f;
-f32 g_childGroupKnockbackLift = 800.0f;
+ValueRange g_explosiveMassRange __attribute__((aligned(16))) = { 50.0f, 5000.0f };
+ExplosiveCurve g_explosiveScatterSpeedCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
+ExplosiveCurve g_explosiveScatterSpinCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
+ValueRange g_explosiveScatterSpeedRange = { 600.0f, 1400.0f };
+ValueRange g_explosiveScatterSpinRange = { 20.0f, 50.0f };
+f32 g_explosiveKnockbackSpeed = 600.0f;
+f32 g_explosiveKnockbackLift = 800.0f;
 // The two curves the push evaluates: of an object's speed away from the blast, and of its distance
 // from it.
-ChildGroupCurve g_childGroupApproachCurve = { { 1.0f, -1.0f, 0.0f }, 0.0f };
-ChildGroupCurve g_childGroupDistanceCurve = { { 2.0f, -1.5f, 0.0f }, 0.0f };
+ExplosiveCurve g_explosiveApproachCurve = { { 1.0f, -1.0f, 0.0f }, 0.0f };
+ExplosiveCurve g_explosiveDistanceCurve = { { 2.0f, -1.5f, 0.0f }, 0.0f };
 
-// Slot 0, the constructor body of a child group: no blast due, blast radius 200 for both other
+// Slot 0, the constructor body of an explosive: no blast due, blast radius 200 for both other
 // objects and the player, any contact sets it off, push strength 800, objects up to 5000 heavy
 // pushed, and the mass range and the scatter speed and spin curves and ranges from the globals
 // (the mass range is the first half of a 16-aligned quad).
-void InitChildGroupObject(ChildGroupObject* self)
+void InitExplosive(Explosive* self)
 {
     InitCollider(self);
-    self->blastTime = CHILD_GROUP_NO_BLAST;
+    self->blastTime = EXPLOSIVE_NO_BLAST;
     self->blastRadius = 200.0f;
     self->playerBlastRadius = 200.0f;
-    self->contactMode = CHILD_GROUP_CONTACT_ANY;
-    self->massRange = g_childGroupMassRange;
+    self->contactMode = EXPLOSIVE_CONTACT_ANY;
+    self->massRange = g_explosiveMassRange;
     self->pushStrength = 800.0f;
     self->maxMass = 5000.0f;
-    self->speedCurve = g_childGroupScatterCurve;
-    self->speedRange = g_childGroupScatterRange;
-    self->spinCurve = g_childGroupSpreadCurve;
-    self->spinRange = g_childGroupSpreadRange;
+    self->speedCurve = g_explosiveScatterSpeedCurve;
+    self->speedRange = g_explosiveScatterSpeedRange;
+    self->spinCurve = g_explosiveScatterSpinCurve;
+    self->spinRange = g_explosiveScatterSpinRange;
     self->announceBlast = 1;
     self->selectable = 1;
     self->hitKind = HIT_KIND_KNOCKBACK;
 }
 
 // Slot 10: loads the collider from the stream, then finds or builds the member group.
-void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream)
+void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->memberGroup, self);
@@ -128,7 +130,7 @@ void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream)
 
 // Slot 9: copies the collider and gives this object its own copy (in front memory) of the
 // other's blast sound record, if it has one.
-void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other)
+void CopyExplosive(Explosive* self, Explosive* other)
 {
     CopyCollider(self, other);
     if (other->blastSound) self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
@@ -150,76 +152,77 @@ struct ChildListFrame {
     void* Next() { void* next = *(void**)link; link = (u8*)next + offset; return next; }
 };
 
-// Slot 16, the start of a child group: starts the placed object, then keeps its children of
-// class 0x27 (TimedStateObject, at most 16) as its members, resolving and starting each; a group
-// that tracks aim spots gets its table of them.
-void StartChildGroupObject(ChildGroupObject* self)
+// Slot 16, the start of an explosive: starts the placed object, then keeps its children of class
+// 0x27 (TimedStateObject, at most 16) as its debris, resolving and starting each; an explosive that
+// tracks aim spots gets its table of them.
+void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
     ChildListFrame frame(&self->children);
     for (void* child = frame.Next(); child != 0; child = frame.Next()) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_TIMED_STATE)) {
-            s32 count = self->memberCount;
-            if ((u32)count < CHILD_GROUP_MAX_MEMBERS) {
-                self->members[count] = (Collider*)child;
-                self->memberCount = count + 1;
+            s32 count = self->debrisCount;
+            if ((u32)count < EXPLOSIVE_MAX_DEBRIS) {
+                self->debris[count] = (Collider*)child;
+                self->debrisCount = count + 1;
                 StartAndDetachObject((BaseObject*)child);
             }
         }
     }
     if (self->tracksAimSpots != 0) {
-        self->entries = (ChildHitRecord*)AllocateFrontMemory(CHILD_GROUP_MAX_AIM_HITS * sizeof(ChildHitRecord));
+        self->aimSpotHits = (ExplosiveAimSpotHit*)AllocateFrontMemory(EXPLOSIVE_MAX_AIM_HITS * sizeof(ExplosiveAimSpotHit));
     }
 }
 
-// Slot 13: handles the notification as a placed object does, then, when it is the set-off
-// notification aimed at this group and the group is not already counting down, starts its blast
-// now (HandleExplosiveHatNotification builds on it).
-void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessage* msg)
+// Slot 13: handles the notification as a placed object does, then, when the explosive floated into
+// a liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, UpdateLiquidVolume's notice naming it) while its
+// contact mode is EXPLOSIVE_CONTACT_ANY, starts its blast now (HandleExplosiveHatNotification builds
+// on it: the hat also stops drifting).
+void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        ChildGroupObject* target = (ChildGroupObject*)msg->target;
-        if (target == self && target->contactMode == CHILD_GROUP_CONTACT_ANY) {
-            StartChildGroupDelay(target, 0.0f);
+        Explosive* target = (Explosive*)msg->target;
+        if (target == self && target->contactMode == EXPLOSIVE_CONTACT_ANY) {
+            StartExplosiveCountdown(target, 0.0f);
         }
     }
 }
 
-// Slot 17, the per-frame update: once the blast time has passed, or the group has slowed under
-// its settle speed, it blows (ApplyChildGroupRepulsion); otherwise it moves as a collider and,
+// Slot 17, the per-frame update: once the blast time has passed, or the explosive has slowed under
+// its settle speed, it blows (DetonateExplosive); otherwise it moves as a collider and,
 // when it tracks aim spots, records those it passed into.
-void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
+void UpdateExplosive(Explosive* self, f32 dt)
 {
     s32 slow;
     if (self->blastTime <= g_gameTime || (slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed)) {
-        ApplyChildGroupRepulsion(self);
+        DetonateExplosive(self);
     } else {
         UpdateCollider(self, dt);
         if (self->tracksAimSpots != 0) {
-            RefreshChildGroupObjectContacts(self);
+            RecordExplosiveAimSpotHits(self);
         }
     }
 }
 
-// Rebuilds the group's table of up to 4 aim spots its last move passed into: it first stops
+// Rebuilds the explosive's table of up to 4 aim spots its last move passed into: it first stops
 // forcing contact with last frame's ones, then looks through the aim spots open to projectiles
 // for those whose sphere the move crossed, forces contact with each one's owner and records where
 // and along which normal the move entered the sphere.
-void RefreshChildGroupObjectContacts(ChildGroupObject* self)
+void RecordExplosiveAimSpotHits(Explosive* self)
 {
     ListFrame frame;
     Vec4 spotPos;
     ColliderSpan span;
 
     // Forget the objects of last frame.
-    for (s32 i = 0; i < self->entryCount; i++) {
-        PlacedObject* hitObject = self->entries[i].key;
+    for (s32 i = 0; i < self->aimSpotHitCount; i++) {
+        PlacedObject* hitObject = self->aimSpotHits[i].key;
         if (hitObject->root != 0) {
             SetContactPairFlags(self->world, self->contacts, ((Collider*)hitObject->root)->contacts, 0, CONTACT_PAIR_FORCED);
         }
     }
-    self->entryCount = 0;
+    self->aimSpotHitCount = 0;
     // Aim spots open to projectiles, owned by an attached collider, whose sphere the object's
     // last move passed through.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
@@ -245,38 +248,38 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, CONTACT_PAIR_FORCED, 0);
         // The span's entry point and normal (its first and third vectors).
-        ChildHitRecord* entry = &self->entries[self->entryCount++];
+        ExplosiveAimSpotHit* entry = &self->aimSpotHits[self->aimSpotHitCount++];
         entry->key = owner;
         u128 point = Vu0::Q(span.q[0]);
         Vu0::Q(entry->point) = point;
         u128 normal = Vu0::Q(span.q[2]);
         Vu0::StoreX(entry->depth, Vu0::Dot(point, normal));
         Vu0::Q(entry->normal) = normal;
-        if (self->entryCount >= CHILD_GROUP_MAX_AIM_HITS) {
+        if (self->aimSpotHitCount >= EXPLOSIVE_MAX_AIM_HITS) {
             return;
         }
     }
 }
 
-// Slot 58, the slot the class tables share with the other colliders: when the group tracks aim
+// Slot 58, the slot the class tables share with the other colliders: when the explosive tracks aim
 // spots and recorded one for the given object this frame, creates a pooled contact (a swept
 // sphere) with it from the recorded point, normal and depth.
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result)
+void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result)
 {
     s32 i;
     if (self->tracksAimSpots) {
-        for (i = 0; i < self->entryCount; i++) {
-            if (self->entries[i].key == key) break;
+        for (i = 0; i < self->aimSpotHitCount; i++) {
+            if (self->aimSpotHits[i].key == key) break;
         }
-        if (i < self->entryCount) {
-            ChildHitRecord* entry = &self->entries[i];
+        if (i < self->aimSpotHitCount) {
+            ExplosiveAimSpotHit* entry = &self->aimSpotHits[i];
             CreatePooledContact(self, (Collider*)key, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, 0, 0, result);
         }
     }
 }
 
-// What HandleChildGroupObjectContact is given: the two sides of a contact, 0x40 bytes each (the object at +4),
-// and its normal after them (a BodyContact, collider.h).
+// What HandleExplosiveContact is given: the two sides of a contact, 0x40 bytes each (the object at
+// +4), and its normal after them (a BodyContact, collider.h).
 struct ContactSide {
     u8 pad0[4];
     Collider* obj;          // 0x04
@@ -288,10 +291,10 @@ struct ContactPair {
     Vec4 normal;            // 0x80: BodyContact::normal, seen from side 0
 };
 
-// Slot 60, called for a contact of the group with another collider (the group is side `which` of
-// the pair): unless it was already hit, a contact its contact mode accepts records the hit (with
-// the contact's normal, turned to face the group) and starts the blast now.
-void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s32 which)
+// Slot 60, called for a contact of the explosive with another collider (the explosive is side
+// `which` of the pair): unless it was already hit, a contact its contact mode accepts records the
+// hit (with the contact's normal, turned to face the explosive) and starts the blast now.
+void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which)
 {
     Vec4 pos;
     ColliderSpan span;
@@ -307,16 +310,16 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     // Mode 0 blows on any contact, at the point it touched; mode 2 only on the active switched
     // collider (Sly) or its parts; mode 1 never.
     switch (self->contactMode) {
-    case CHILD_GROUP_CONTACT_NEVER:
+    case EXPLOSIVE_CONTACT_NEVER:
         return;
-    case CHILD_GROUP_CONTACT_PLAYER: {
+    case EXPLOSIVE_CONTACT_PLAYER: {
         Collider* active = (Collider*)GetActiveSwitchedCollider();
         if (active == 0 || IsObjectDescendantOf(hitter, active) == 0) {
             return;
         }
         break;
     }
-    case CHILD_GROUP_CONTACT_ANY:
+    case EXPLOSIVE_CONTACT_ANY:
         if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->obj, &span) != 0) {
             Vu0::Q(pos) = Vu0::Q(span.q[0]);
         }
@@ -332,26 +335,26 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
         normal = Vu0::MulX(Vu0::Q(pair->normal), Vu0::Q(negOne));
     }
     Vu0::Q(dir) = normal;
-    RecordChildGroupPose(self, hitter, &pos, &dir);
-    StartChildGroupDelay(self, 0.0f);
+    RecordExplosiveHitPose(self, hitter, &pos, &dir);
+    StartExplosiveCountdown(self, 0.0f);
 }
 
-// Handles an event for the group: after the normal handling, a handled strike records the hit
+// Handles an event for the explosive: after the normal handling, a handled strike records the hit
 // with the event's direction (normalized, the z axis when zero) and starts the blast now.
-s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
+s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
         Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitZVector));
-        RecordChildGroupPose(self, 0, 0, &dir);
-        StartChildGroupDelay(self, 0.0f);
+        RecordExplosiveHitPose(self, 0, 0, &dir);
+        StartExplosiveCountdown(self, 0.0f);
     }
     return handled;
 }
 
 // The product of the turn and the object's matrix, row by row, into the pose at +0x620.
-static inline void MulPoseRows(ChildGroupObject* self, const Mat3& turn, const Mat3& matrix)
+static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& matrix)
 {
     const u128* rows = (const u128*)&matrix;
     Vec4 row0;
@@ -364,10 +367,10 @@ static inline void MulPoseRows(ChildGroupObject* self, const Mat3& turn, const M
     self->hitRot = pose;
 }
 
-// Records the group's state at the moment it is hit (once: it does nothing when already
+// Records the explosive's state at the moment it is hit (once: it does nothing when already
 // recorded), for the blast to start from: the object that hit it, the hit position (or its own),
 // its velocity and spin, and an orientation chosen by its pose mode.
-void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, Vec4* direction)
+void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction)
 {
     Mat3 turn;
 
@@ -384,7 +387,7 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, V
     self->hitVelocity = self->velocity;
     self->hitAngularVelocity = self->angularVelocity;
     switch (self->poseMode) {
-    case CHILD_GROUP_POSE_FACE_HIT: {
+    case EXPLOSIVE_POSE_FACE_HIT: {
         // Turn the world rotation so its z axis lies along the hit (up when none is given),
         // then express it in the frame its rotation is kept in.
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : (Vec4*)&g_unitZVector, &turn);
@@ -394,27 +397,27 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, V
         TransformRotationBetweenFrames(0, (PlacedObject*)frame, &self->hitRot, &self->hitRot);
         break;
     }
-    case CHILD_GROUP_POSE_ALONG_VELOCITY:
+    case EXPLOSIVE_POSE_ALONG_VELOCITY:
         BuildBasisFromXAndZHint(&self->hitVelocity, &g_unitZVector, &self->hitRot);
         break;
-    case CHILD_GROUP_POSE_KEEP:
+    case EXPLOSIVE_POSE_KEEP:
         self->hitRot = self->rot;
         break;
     }
 }
 
-// Sets the blast time to the game time plus delta (the group blows once that time has passed).
-void StartChildGroupDelay(ChildGroupObject* self, f32 delta)
+// Sets the blast time to the game time plus delta (the explosive blows once that time has passed).
+void StartExplosiveCountdown(Explosive* self, f32 delta)
 {
     self->blastTime = g_gameTime + delta;
 }
 
-// The owner-message callback of a group's knockback: pushes the object away from the group
-// (from the group to it, flat and unit length, or along X when they coincide; a glider (class
-// 0x3D) group's own velocity instead), by g_childGroupKnockbackSpeed along it and
-// g_childGroupKnockbackLift upward, constrained by the object's parent anchor, through the
-// object's slot 36; Sly is knocked back.
-void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
+// The owner-message callback of an explosive's knockback: pushes the object away from the
+// explosive (from the explosive to it, flat and unit length, or along X when they coincide; a
+// glider's (class 0x3D) own velocity instead), by g_explosiveKnockbackSpeed along it and
+// g_explosiveKnockbackLift upward, constrained by the object's parent anchor, through the object's
+// slot 36; Sly is knocked back.
+void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
     Vec4 push;
@@ -426,7 +429,7 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
     away.z = 0.0f;
     Vec4* awayPtr = &away;
     *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_childGroupKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_childGroupKnockbackLift));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, 0);
     other->desc02()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
@@ -437,15 +440,15 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
 // The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
-// The message a ChildGroupObject's member group gets when it blows (CHILD_GROUP_MESSAGE_BLAST):
-// the group, then the blast's strength (0x30, blastStrength) and radius (0x34, blastRadius).
-struct BlastMessage { s32 kind; ChildGroupObject* from; u8 pad08[0x30 - 0x08]; f32 strength; f32 radius; };
+// The message an Explosive's member group gets when it blows (EXPLOSIVE_MESSAGE_BLAST):
+// the explosive, then the blast's strength (0x30, blastStrength) and radius (0x34, blastRadius).
+struct BlastMessage { s32 kind; Explosive* from; u8 pad08[0x30 - 0x08]; f32 strength; f32 radius; };
 
-// Slot 17's blast, once the group's time has come: from the state recorded when it was hit,
-// it takes the colliders touching the group (or those within the larger of its two blast radii)
-// and pushes each away, sets off the other groups among them, puts itself back where it was
-// hit, announces the blast with its sound, scatters its members and removes itself.
-void ApplyChildGroupRepulsion(ChildGroupObject* self)
+// Slot 17's blast, once the explosive's time has come: from the state recorded when it was hit,
+// it takes the colliders touching the explosive (or those within the larger of its two blast radii)
+// and pushes each away, sets off the other explosives among them, puts itself back where it was
+// hit, announces the blast with its sound, scatters its debris and removes itself.
+void DetonateExplosive(Explosive* self)
 {
     Collider* player;
     s32 count;
@@ -454,7 +457,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     Mat3* rot;
     Vec4* vel;
     Vec4* spin;
-    RecordChildGroupPose(self, 0, 0, 0);
+    RecordExplosiveHitPose(self, 0, 0, 0);
     player = (Collider*)GetActiveSwitchedCollider();
     PushBackMemoryMark();
     // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
@@ -480,9 +483,9 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     rot = &self->hitRot;
     vel = &self->hitVelocity;
     spin = &self->hitAngularVelocity;
-    // Push each one away (not the group's own parts, nor objects of id 1, which world.cpp's
-    // wheels pass over too): other groups go off in turn 0.1 s later; a mesh the sphere does not
-    // touch is left alone; Sly and the other switched colliders take a knockback hit; light
+    // Push each one away (not the explosive's own parts, nor objects of id 1, which world.cpp's
+    // wheels pass over too): other explosives go off in turn 0.1 s later; a mesh the sphere does
+    // not touch is left alone; Sly and the other switched colliders take a knockback hit; light
     // loose objects fly off spinning; and each gets a projectile event.
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
@@ -490,8 +493,8 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             continue;
         if (collider->id == 1)
             continue;
-        if ((collider->desc->flags & CLASS_FLAG_CHILD_GROUP) != 0 && ((ChildGroupObject*)collider)->contactMode != CHILD_GROUP_CONTACT_NEVER) {
-            StartChildGroupDelay((ChildGroupObject*)collider, CHILD_GROUP_CHAIN_DELAY);
+        if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0 && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
+            StartExplosiveCountdown((Explosive*)collider, EXPLOSIVE_CHAIN_DELAY);
             continue;
         }
         if (self->contactBlast == 0 && collider->tree.nodes != 0) {
@@ -502,7 +505,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
-            msg.callback = (void (*)())ApplyChildGroupKnockback;
+            msg.callback = (void (*)())ApplyExplosiveKnockback;
             ((const SwitchedColliderDescriptor*)collider->desc)->applyHit((SwitchedCollider*)collider, &msg);
             continue;
         }
@@ -519,20 +522,20 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             Vec4 offset;
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
             Vu0::Q(offset) = Vu0::Q(dir);
-            dir.z += CHILD_GROUP_PUSH_LIFT;
+            dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_childGroupApproachCurve.poly.Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.poly.Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
             f32 gap = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
-            f32 distanceScale = g_unitRange.Limit(g_childGroupDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
+            f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
             ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, 0);
             Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
             ((const PlacedObjectDescriptor*)collider->desc)->setVelocity(collider, &newVelocity);
             // A random spin in proportion to the push.
-            if (CHILD_GROUP_MIN_SPIN_IMPULSE < impulse) {
-                f32 jitter = impulse * CHILD_GROUP_SPIN_PER_IMPULSE;
+            if (EXPLOSIVE_MIN_SPIN_IMPULSE < impulse) {
+                f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
                 f32 negJitter = -jitter;
                 f32 spinX = RandomFloatInRange(negJitter, jitter);
                 f32 spinY = RandomFloatInRange(negJitter, jitter);
@@ -553,7 +556,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         DeliverObjectEvent(&ev, 0, 0);
     }
     PopBackMemoryMark();
-    // Put the group back where and how it was hit (its position in the frame it is kept in).
+    // Put the explosive back where and how it was hit (its position in the frame it is kept in).
     Vec4 at;
     {
         PlacedObject* frame;
@@ -571,7 +574,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     if (self->announceBlast != 0) {
         if (self->memberGroup != 0) {
             BlastMessage msg;
-            msg.kind = CHILD_GROUP_MESSAGE_BLAST;
+            msg.kind = EXPLOSIVE_MESSAGE_BLAST;
             msg.strength = self->blastStrength;
             msg.radius = self->blastRadius;
             msg.from = self;
@@ -584,51 +587,51 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         if (sound != 0)
             StartSoundEffect(sound->soundId, 0, 0, at, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, 0, 0);
         else
-            StartSoundEffect(CHILD_GROUP_DEFAULT_SOUND, 0, 0, at, CHILD_GROUP_DEFAULT_SOUND_OUTER, CHILD_GROUP_DEFAULT_SOUND_INNER, CHILD_GROUP_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, 0, 0, at, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, 0, 0);
     }
-    // Scatter the members still attached to nothing (the debris): each is detached, put in its
-    // timed state 1, and launched from the group at a random speed (mostly forward, in the
-    // group's frame) and spin, both set by the blast radius through the group's curves.
-    if (self->memberCount > 0) {
+    // Scatter the debris still attached to nothing: each is detached, put in its timed state 1,
+    // and launched from the explosive at a random speed (mostly forward, in the explosive's frame)
+    // and spin, both set by the blast radius through its curves.
+    if (self->debrisCount > 0) {
         f32 launchSpeed = self->speedRange.Limit(self->speedCurve.poly.Eval(self->blastRadius));
         f32 launchSpin = self->spinRange.Limit(self->spinCurve.poly.Eval(self->blastRadius));
-        for (s32 j = 0; j < self->memberCount; j++) {
-            Collider* member = self->members[j];
-            if (IsObjectAttached(member))
+        for (s32 j = 0; j < self->debrisCount; j++) {
+            Collider* piece = self->debris[j];
+            if (IsObjectAttached(piece))
                 continue;
             f32 velX, velY, velZ;
             f32 negSpeed = -launchSpeed;
             f32 negSpin = -launchSpin;
             Vec4 launch;
-            Vec4 memberSpin;
+            Vec4 pieceSpin;
             Vec4 rotatedLaunch;
-            member->desc->addToParent(member);
-            member->desc->reparent(member, 0);
-            SetTimedState((TimedStateObject*)member, 1);
-            ((const PlacedObjectDescriptor*)member->desc)->setPosition(member, &self->worldPos);
-            velX = RandomFloatInRange(0.0f, launchSpeed * CHILD_GROUP_FORWARD_LAUNCH_SCALE);
+            piece->desc->addToParent(piece);
+            piece->desc->reparent(piece, 0);
+            SetTimedState((TimedStateObject*)piece, 1);
+            ((const PlacedObjectDescriptor*)piece->desc)->setPosition(piece, &self->worldPos);
+            velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_FORWARD_LAUNCH_SCALE);
             velY = RandomFloatInRange(negSpeed, launchSpeed);
             velZ = RandomFloatInRange(negSpeed, launchSpeed);
             Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
             Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
-            ((const PlacedObjectDescriptor*)member->desc)->setVelocity(member, &rotatedLaunch);
+            ((const PlacedObjectDescriptor*)piece->desc)->setVelocity(piece, &rotatedLaunch);
             f32 spinX = RandomFloatInRange(negSpin, launchSpin);
             f32 spinY = RandomFloatInRange(negSpin, launchSpin);
             f32 spinZ = RandomFloatInRange(negSpin, launchSpin);
-            Vu0::Q(memberSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
-            ((const PlacedObjectDescriptor*)member->desc)->setSpin(member, &memberSpin);
+            Vu0::Q(pieceSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
+            ((const PlacedObjectDescriptor*)piece->desc)->setSpin(piece, &pieceSpin);
         }
     }
-    // The group itself is gone: off the world, its script hears the event, and it is ready to be
-    // hit again.
+    // The explosive itself is gone: off the world, its script hears the event, and it is ready to
+    // be hit again.
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     self->poseRecorded = 0;
-    self->blastTime = CHILD_GROUP_NO_BLAST;
+    self->blastTime = EXPLOSIVE_NO_BLAST;
 }
 
-// Gives back the group's blast sound record, creating it with the defaults on first use.
-s32 GetChildGroupSoundParams(ChildGroupObject* self)
+// Gives back the explosive's blast sound record, creating it with the defaults on first use.
+s32 GetExplosiveBlastSound(Explosive* self)
 {
     if (self->blastSound == 0) {
         InitSoundParams(&self->blastSound);

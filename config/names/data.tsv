@@ -183,7 +183,7 @@ D_0021B1D8	g_hookSpotClass	class descriptor of HookSpot, class 0x76 (class_descr
 D_0021B258	g_climbableClass	class descriptor of Climbable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Climbable methods and its parent chain is read from the descriptor)
 D_0021B2D8	g_idFilterObjectClass	class descriptor of IdFilterObject (include/id_filter_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B408	g_chainLinkClass	class descriptor of ChainLink, class 0x5E (include/chain_link.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021B4D8	g_childGroupObjectClass	class descriptor of ChildGroupObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ChildGroupObject methods and its parent chain is read from the descriptor)
+D_0021B4D8	g_explosiveClass	class descriptor of Explosive, class 0x3B (class_descriptors.cpp defines it; its methods are InitExplosive, LoadExplosive, StartExplosive, UpdateExplosive and the others of child_group_object.cpp, and the classes 0x3C to 0x3F derive from it): an object that blows once hit, touched or set off (DetonateExplosive)
 D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EntryQueue methods and its parent chain is read from the descriptor)
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
 D_0021B7F8	g_targetFindingPointClass	class descriptor of TargetFindingPoint, class 0x80 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to TargetFindingPoint methods and its parent chain is read from the descriptor)
@@ -342,7 +342,7 @@ D_002331F0	g_overlapTrackerProperties	the 156 (property id, descriptor) pairs of
 D_002336D0	g_signalRepeaterProperties	the 152 (property id, descriptor) pairs of class g_signalRepeaterClass in g_classPropertyLists[56]; ObjectProperties indexes that registry by the object's class id
 D_00233B90	g_scaledOffsetObjectProperties	the 150 (property id, descriptor) pairs of class g_scaledOffsetObjectClass in g_classPropertyLists[57]; ObjectProperties indexes that registry by the object's class id
 D_00234040	g_listedCollisionPartProperties	the 152 (property id, descriptor) pairs of class g_listedCollisionPartClass in g_classPropertyLists[58]; ObjectProperties indexes that registry by the object's class id
-D_00234500	g_childGroupObjectProperties	the 169 (property id, descriptor) pairs of class g_childGroupObjectClass in g_classPropertyLists[59]; ObjectProperties indexes that registry by the object's class id
+D_00234500	g_explosiveProperties	the 169 (property id, descriptor) pairs of class g_explosiveClass in g_classPropertyLists[59]; ObjectProperties indexes that registry by the object's class id
 D_00234A48	g_contactListObjectProperties	the 175 (property id, descriptor) pairs of class g_contactListObjectClass in g_classPropertyLists[60]; ObjectProperties indexes that registry by the object's class id
 D_00234FC0	g_contactListObjectWithoutGravityProperties	the 178 (property id, descriptor) pairs of class g_contactListObjectWithoutGravityClass in g_classPropertyLists[61]; ObjectProperties indexes that registry by the object's class id
 D_00235550	g_timedContactListObjectProperties	the 179 (property id, descriptor) pairs of class g_timedContactListObjectClass in g_classPropertyLists[62]; ObjectProperties indexes that registry by the object's class id
@@ -754,15 +754,15 @@ D_002612E0	g_binocucomReticleEdge	the NotchedEdge of the reticle's brackets, set
 D_00261310	g_binocucomCompassLabelWidth	the widest of the eight compass points, measured once with the compass font; a compass slot is it plus 4 wide
 D_00261314	g_alphaStatePacket1	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for index 1
 D_00261318	g_alphaStatePacket2	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for index 2
-D_00261320	g_childGroupMassRange	range (50, 5000) the group's mass clamp: ApplyChildGroupRepulsion divides the clamped mass of a pushed collider by the first element and takes the square root for its push factor (InitChildGroupObject copies it to f56C)
-D_00261330	g_childGroupScatterCurve	polynomial (500, 1.8) InitChildGroupObject copies to f5D0: the blast handler evaluates it at the group's radius f55C for the horizontal scatter speed of the objects it releases
-D_00261340	g_childGroupSpreadCurve	polynomial (0.5, 0.2) InitChildGroupObject copies to f5F0: evaluated at the radius f55C for the second scatter speed of released objects
-D_00261350	g_childGroupScatterRange	range (600, 1400) InitChildGroupObject copies to f5E0: the limit of g_childGroupScatterCurve's result
-D_00261358	g_childGroupSpreadRange	range (20, 50) InitChildGroupObject copies to f600: the limit of g_childGroupSpreadCurve's result
-D_00261360	g_childGroupKnockbackSpeed	600.0: ApplyChildGroupKnockback multiplies the unit flat direction from the group to the other object by it
-D_00261364	g_childGroupKnockbackLift	800.0: ApplyChildGroupKnockback adds this much along z to the knockback velocity
-D_00261370	g_childGroupApproachCurve	quadratic curve (1, -1, 0) ApplyChildGroupRepulsion evaluates at the other collider's closing speed over f568, limited to g_unitRange, as a factor of the push
-D_00261380	g_childGroupDistanceCurve	quadratic curve (2, -1.5, 0) ApplyChildGroupRepulsion evaluates at the gap between the two radii over f55C, limited to g_unitRange, as a factor of the push
+D_00261320	g_explosiveMassRange	range (50, 5000) of the explosive's mass clamp: DetonateExplosive divides the clamped mass of a pushed collider by the first element and takes the square root for its push factor (InitExplosive copies it to massRange)
+D_00261330	g_explosiveScatterSpeedCurve	polynomial (500, 1.8) InitExplosive copies to speedCurve: DetonateExplosive evaluates it at the blast radius for the speed it launches its debris at
+D_00261340	g_explosiveScatterSpinCurve	polynomial (0.5, 0.2) InitExplosive copies to spinCurve: DetonateExplosive evaluates it at the blast radius for the spin it gives its debris
+D_00261350	g_explosiveScatterSpeedRange	range (600, 1400) InitExplosive copies to speedRange: the limit of g_explosiveScatterSpeedCurve's result
+D_00261358	g_explosiveScatterSpinRange	range (20, 50) InitExplosive copies to spinRange: the limit of g_explosiveScatterSpinCurve's result
+D_00261360	g_explosiveKnockbackSpeed	600.0: ApplyExplosiveKnockback multiplies the unit flat direction from the explosive to the other object by it
+D_00261364	g_explosiveKnockbackLift	800.0: ApplyExplosiveKnockback adds this much along z to the knockback velocity
+D_00261370	g_explosiveApproachCurve	quadratic curve (1, -1, 0) DetonateExplosive evaluates at the other collider's speed away from the blast (its velocity along the blast-to-object direction) over pushStrength, limited to g_unitRange, as a factor of the push: an object already moving away is pushed less
+D_00261380	g_explosiveDistanceCurve	quadratic curve (2, -1.5, 0) DetonateExplosive evaluates at the gap between the two radii (sphereRadius plus outerRadius) over blastRadius, limited to g_unitRange, as a factor of the push
 D_00261390	g_planeTreeBelowBounds	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_planeTreeEmptyBelow QueryPlaneTreePoint gives a cut's empty back side
 D_002613B0	g_planeTreeAboveBounds	the same face with a plane distance of +1e8, the face of the stand-in node g_planeTreeEmptyAbove QueryPlaneTreePoint gives a cut's empty front side
 D_002613D0	g_planeTreeEmptyBelow	the stand-in node the plane tree's below link is set to (886)
@@ -1855,8 +1855,8 @@ D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWi
 D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
 D_00275C90	g_mzRubyDodgeColliderLoadLinks	the 1-entry ObjectLink table LoadMzRubyDodgeCollider resolves (1871)
 D_00275CA0	g_mzRubyDodgeColliderStartLinks	the 4-entry ObjectLink table StartMzRubyDodgeCollider resolves (1883)
-D_00275CD0	g_mzRubyKnockbackSpeed	700.0: ContinueMzRubyDodgeColliderRequest, the knockback of a missed note, sets the player's velocity to minus it along the collider's x axis (as g_childGroupKnockbackSpeed)
-D_00275CD4	g_mzRubyKnockbackLift	650.0: and it along the collider's z axis (as g_childGroupKnockbackLift)
+D_00275CD0	g_mzRubyKnockbackSpeed	700.0: ContinueMzRubyDodgeColliderRequest, the knockback of a missed note, sets the player's velocity to minus it along the collider's x axis (as g_explosiveKnockbackSpeed)
+D_00275CD4	g_mzRubyKnockbackLift	650.0: and it along the collider's z axis (as g_explosiveKnockbackLift)
 D_00275CD8	g_mzRubyDodgeStates	four state ids JudgeMzRubyDodgeInput indexes by f678 for SetStateWalkerTarget (1967)
 D_00275CE8	g_mzRubyDodgeSounds	four sound ids JudgeMzRubyDodgeInput indexes by f678 for StartSoundEffect (1968)
 D_00275CF8	g_mzRubyBossNoteClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)

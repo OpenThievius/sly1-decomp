@@ -115,8 +115,8 @@ func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints an
 func_00105500	LeapScriptAgentToPathPoint	builtin without arguments: calls slot 97 of class 0x08 (LeapAgentToPathPoint) on the object, empty result
 func_001055A8	SetScriptAgentPatrolClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to func_001CB328 (SetAgentPatrolClip)
 func_00105658	SetScriptFlashlightGuardLookId	builtin: two int arguments forwarded to SetFlashlightGuardLookId, empty result
-func_00105728	StartScriptChildGroupDelay	builtin wrapper: unpacks one value and passes it to func_0013BE00 (StartChildGroupDelay)
-func_001057D8	StepScriptChildGroupObject	builtin without arguments: calls func_0013BF68, the large step UpdateChildGroupObject also calls, which records the pose (RecordChildGroupPose) and then moves the group, empty result
+func_00105728	StartScriptExplosiveCountdown	builtin wrapper: unpacks one value, the seconds, and passes it to func_0013BE00 (StartExplosiveCountdown): the explosive blows that long from now
+func_001057D8	DetonateScriptExplosive	builtin without arguments: calls func_0013BF68 (DetonateExplosive), the blast UpdateExplosive also runs, which records the hit pose (RecordExplosiveHitPose), blows and removes the explosive, empty result
 func_00105878	LaunchScriptPlayerOnArc	builtin: its three arguments (target, angle, air steer scale) forwarded to LaunchPlayerOnArc, empty result
 func_00105960	DropScriptPlayerFromHold	builtin: no arguments, calls DropPlayerFromHold on the object, empty result
 func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to func_001777F8, an empty function, empty result; its sibling SetScriptPlayerScripted uses the real func_00177800 the same way

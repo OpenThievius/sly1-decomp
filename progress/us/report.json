@@ -1275,7 +1275,7 @@
      "address": "22112",
      "metadata": {
       "virtual_address": "1070888",
-      "demangled_name": "StartScriptChildGroupDelay"
+      "demangled_name": "StartScriptExplosiveCountdown"
      }
     },
     {
@@ -1285,7 +1285,7 @@
      "address": "22288",
      "metadata": {
       "virtual_address": "1071064",
-      "demangled_name": "StepScriptChildGroupObject"
+      "demangled_name": "DetonateScriptExplosive"
      }
     },
     {
@@ -11119,7 +11119,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1291456",
-      "demangled_name": "InitChildGroupObject"
+      "demangled_name": "InitExplosive"
      }
     },
     {
@@ -11129,7 +11129,7 @@
      "address": "216",
      "metadata": {
       "virtual_address": "1291672",
-      "demangled_name": "LoadChildGroupObject"
+      "demangled_name": "LoadExplosive"
      }
     },
     {
@@ -11139,7 +11139,7 @@
      "address": "264",
      "metadata": {
       "virtual_address": "1291720",
-      "demangled_name": "CopyChildGroupObject"
+      "demangled_name": "CopyExplosive"
      }
     },
     {
@@ -11149,7 +11149,7 @@
      "address": "336",
      "metadata": {
       "virtual_address": "1291792",
-      "demangled_name": "StartChildGroupObject"
+      "demangled_name": "StartExplosive"
      }
     },
     {
@@ -11159,7 +11159,7 @@
      "address": "584",
      "metadata": {
       "virtual_address": "1292040",
-      "demangled_name": "HandleChildGroupNotification"
+      "demangled_name": "HandleExplosiveNotification"
      }
     },
     {
@@ -11169,7 +11169,7 @@
      "address": "696",
      "metadata": {
       "virtual_address": "1292152",
-      "demangled_name": "UpdateChildGroupObject"
+      "demangled_name": "UpdateExplosive"
      }
     },
     {
@@ -11179,7 +11179,7 @@
      "address": "872",
      "metadata": {
       "virtual_address": "1292328",
-      "demangled_name": "RefreshChildGroupObjectContacts"
+      "demangled_name": "RecordExplosiveAimSpotHits"
      }
     },
     {
@@ -11189,7 +11189,7 @@
      "address": "1304",
      "metadata": {
       "virtual_address": "1292760",
-      "demangled_name": "RunKeyedChildGroupEntry"
+      "demangled_name": "AddExplosiveAimSpotContact"
      }
     },
     {
@@ -11199,7 +11199,7 @@
      "address": "1456",
      "metadata": {
       "virtual_address": "1292912",
-      "demangled_name": "HandleChildGroupObjectContact"
+      "demangled_name": "HandleExplosiveContact"
      }
     },
     {
@@ -11209,7 +11209,7 @@
      "address": "1760",
      "metadata": {
       "virtual_address": "1293216",
-      "demangled_name": "HandleChildGroupObjectEvent"
+      "demangled_name": "HandleExplosiveEvent"
      }
     },
     {
@@ -11219,7 +11219,7 @@
      "address": "1984",
      "metadata": {
       "virtual_address": "1293440",
-      "demangled_name": "RecordChildGroupPose"
+      "demangled_name": "RecordExplosiveHitPose"
      }
     },
     {
@@ -11229,7 +11229,7 @@
      "address": "2368",
      "metadata": {
       "virtual_address": "1293824",
-      "demangled_name": "StartChildGroupDelay"
+      "demangled_name": "StartExplosiveCountdown"
      }
     },
     {
@@ -11239,7 +11239,7 @@
      "address": "2392",
      "metadata": {
       "virtual_address": "1293848",
-      "demangled_name": "ApplyChildGroupKnockback"
+      "demangled_name": "ApplyExplosiveKnockback"
      }
     },
     {
@@ -11249,7 +11249,7 @@
      "address": "2728",
      "metadata": {
       "virtual_address": "1294184",
-      "demangled_name": "ApplyChildGroupRepulsion"
+      "demangled_name": "DetonateExplosive"
      }
     },
     {
@@ -11259,7 +11259,7 @@
      "address": "5264",
      "metadata": {
       "virtual_address": "1296720",
-      "demangled_name": "GetChildGroupSoundParams"
+      "demangled_name": "GetExplosiveBlastSound"
      }
     }
    ],

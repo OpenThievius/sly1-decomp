@@ -401,10 +401,10 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* messag
     }
 }
 
-// Slot 56: an object set ignores agents and child group objects, and nothing else.
+// Slot 56: an object set ignores agents and explosives, and nothing else.
 s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other)
 {
-    if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_CHILD_GROUP_OBJECT) != 0) {
+    if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_EXPLOSIVE) != 0) {
         return 1;
     }
     return 0;

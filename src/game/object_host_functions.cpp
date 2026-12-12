@@ -1680,26 +1680,26 @@ ScriptValue SetScriptFlashlightGuardLookId(FlashlightGuard* obj, s32 count, Scri
     return result;
 }
 
-// Script function: starts the child group's blast delay of the given number of seconds
-// (StartChildGroupDelay).
-ScriptValue StartScriptChildGroupDelay(ChildGroupObject* obj, s32 count, ScriptValue* args)
+// Script function: starts the explosive's blast delay of the given number of seconds
+// (StartExplosiveCountdown).
+ScriptValue StartScriptExplosiveCountdown(Explosive* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     f32 seconds;
     kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &seconds);
-    StartChildGroupDelay(obj, seconds);
+    StartExplosiveCountdown(obj, seconds);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: applies the child group's blast (ApplyChildGroupRepulsion).
-ScriptValue StepScriptChildGroupObject(ChildGroupObject* obj, s32 count, ScriptValue* args)
+// Script function: applies the explosive's blast (DetonateExplosive).
+ScriptValue DetonateScriptExplosive(Explosive* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    ApplyChildGroupRepulsion(obj);
+    DetonateExplosive(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3544,7 +3544,7 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3052; p->putter = 3052; p->offset = 3052; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddFlashlightGuardExcludedId; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = 1740; p->floatValue = 35.0f; p++;
-    // Turning colliders and child groups.
+    // Turning colliders and explosives.
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)ScaleTurningColliderRamp; p->offset = (sptr)ScaleTurningColliderRamp; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 1792; p->putter = (sptr)SetTurningColliderGravityScale; p->offset = (sptr)SetTurningColliderGravityScale; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1372; p->putter = 1372; p->offset = 1372; p++;
@@ -3556,15 +3556,15 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1396; p->putter = 1396; p->offset = 1396; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1388; p->putter = 1388; p->offset = 1388; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1472; p->putter = 1472; p->offset = 1472; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptChildGroupDelay; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StepScriptChildGroupObject; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptExplosiveCountdown; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DetonateScriptExplosive; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1652; p->putter = 1652; p->offset = 1652; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1656; p->putter = 1656; p->offset = 1656; p++;
     p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1660; p->putter = 1660; p->offset = 1660; p++;
-    p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 0; p->putter = 0; p->offset = 0; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 8; p->putter = 8; p->offset = 8; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetChildGroupSoundParams; p++;
+    p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 0; p->putter = 0; p->offset = 0; p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 8; p->putter = 8; p->offset = 8; p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 1668; p->offset = 1668; p++;
     // The player: ground, hold, paths, scripted control, stun, explosive hat, probes, walker

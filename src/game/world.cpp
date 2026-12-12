@@ -510,7 +510,7 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
 // Class 0x19's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
 // player-flagged class): each wheel sweeps a segment from its start point to its rest position,
 // both lowered by its radius, the start drawn back by one radius more, and keeps its lowest hit of
-// the frame; the ground hit may be a child group (which starts its delay) or a mass-scaling
+// the frame; the ground hit may be an explosive (which starts its delay) or a mass-scaling
 // collider (which takes the follower's weight). Anything else meets the follower's contact mesh.
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
@@ -545,12 +545,12 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                     wheel->contactDirection = hit.q[2];
                     ComputeObjectMotionInFrame(other, 0, &wheel->contactPoint, &wheel->contactVelocity, 0, 0, 0);
                 }
-                // A child group touched starts its delay; a mass-scaling collider that accepts the
+                // An explosive touched starts its delay; a mass-scaling collider that accepts the
                 // follower takes its weight (and its anchor presets)
                 if (other->id != 1) {
-                    if ((other->desc->flags & CLASS_FLAG_CHILD_GROUP) != 0) {
-                        if (((ChildGroupObject*)other)->contactMode == 0) {
-                            StartChildGroupDelay((ChildGroupObject*)other, 0.0f);
+                    if ((other->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0) {
+                        if (((Explosive*)other)->contactMode == 0) {
+                            StartExplosiveCountdown((Explosive*)other, 0.0f);
                         }
                     } else if (IsObjectOfKind(other, CLASS_MASS_SCALING_COLLIDER) != 0 && ((MassScalingCollider*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {
                         MassScalingCollider* scaler = (MassScalingCollider*)other;

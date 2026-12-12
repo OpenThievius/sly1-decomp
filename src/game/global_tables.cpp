@@ -103,7 +103,7 @@ extern const ClassDescriptor<28> g_hookSpotClass;
 extern const ClassDescriptor<28> g_climbableClass;
 extern const ClassDescriptor<72> g_idFilterObjectClass;
 extern const ClassDescriptor<48> g_chainLinkClass;
-extern const ClassDescriptor<72> g_childGroupObjectClass;
+extern const ClassDescriptor<72> g_explosiveClass;
 extern const ClassDescriptor<28> g_entryQueueClass;
 extern const ClassDescriptor<88> g_playerClass;
 extern const ClassDescriptor<28> g_targetFindingPointClass;
@@ -455,7 +455,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_signalRepeaterClass,
     &g_scaledOffsetObjectClass,
     &g_listedCollisionPartClass,
-    &g_childGroupObjectClass,
+    &g_explosiveClass,
     &g_contactListObjectClass,
     &g_contactListObjectWithoutGravityClass,
     &g_timedContactListObjectClass,

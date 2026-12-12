@@ -540,7 +540,7 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
         return 0;
     }
     if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_TIMED_STATE) != 0 ||
-        IsObjectOfKind(self->root, CLASS_CHILD_GROUP_OBJECT) != 0 || IsObjectOfKind(self->root, CLASS_OBJECT_CYCLER) != 0 ||
+        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_OBJECT_CYCLER) != 0 ||
         IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE) != 0) {
         return 0;
     }

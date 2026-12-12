@@ -63,7 +63,7 @@ enum ClassId {
     CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
     CLASS_SCALED_OFFSET_OBJECT = 0x39,              // g_scaledOffsetObjectClass
     CLASS_LISTED_COLLISION_PART = 0x3A,             // g_listedCollisionPartClass: a part that catches thrown pooled objects and holds up to heldLimit of them
-    CLASS_CHILD_GROUP_OBJECT = 0x3B,                // g_childGroupObjectClass
+    CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (child_group_object.h)
     CLASS_CONTACT_LIST_OBJECT = 0x3C,               // g_contactListObjectClass
     CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (child_group_object.h)
     CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
@@ -160,7 +160,7 @@ enum ClassFlag {
     CLASS_FLAG_COLLIDER = 0x2,                  // CLASS_COLLIDER and below
     CLASS_FLAG_SWITCHED_COLLIDER = 0x8,         // CLASS_SWITCHED_COLLIDER and below
     CLASS_FLAG_PLAYER_FLAGGED_COLLIDER = 0x10,  // CLASS_PLAYER_FLAGGED_COLLIDER and below (0x21 to 0x24)
-    CLASS_FLAG_CHILD_GROUP = 0x20,              // CLASS_CHILD_GROUP_OBJECT and below (0x3B to 0x3F)
+    CLASS_FLAG_EXPLOSIVE = 0x20,                // CLASS_EXPLOSIVE and below (0x3B to 0x3F)
     CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION
     CLASS_FLAG_LIQUID_VOLUME = 0x80,            // CLASS_LIQUID_VOLUME, the only class with it
     CLASS_FLAG_OBJECT_GROUP = 0x100,            // CLASS_OBJECT_GROUP

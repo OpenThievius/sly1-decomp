@@ -3,5 +3,5 @@ func_001D6CB0	DropPlayerExplosiveHat	the Mine power-up's drop [inference: called
 func_001D6DA0	TestExplosiveHatIgnoresContact	slot 56 of class 0x3F, the explosive hat DropPlayerExplosiveHat drops: returns 1 for the player (g_player) and otherwise asks TestCollidersIgnoreContact
 func_001D6DD8	StepExplosiveHat	slot 28 of class 0x3F (the explosive hat DropPlayerExplosiveHat drops), its override of StepCollider: steers it upright and, while running, spins it and pushes it forward
 func_001D7018	StopExplosiveHat	slot 60 of class 0x3F: runs the base func_0013BA70 and clears the running flag at +0x694 that DropPlayerExplosiveHat sets
-func_001D7040	HandleExplosiveHatNotification	slot 13 of class 0x3F: runs HandleChildGroupNotification and, for a kind 10 message about itself, clears the running flag at +0x694 that DropPlayerExplosiveHat sets
+func_001D7040	HandleExplosiveHatNotification	slot 13 of class 0x3F: runs HandleExplosiveNotification and, for a kind 10 message about itself, clears the running flag at +0x694 that DropPlayerExplosiveHat sets
 func_001D7098	InitHitRequest	fills a HitRequest: the hit kind (HitKind) and the sender, as source and context; clears 0x10 bytes then stores a mode (0 or 2 from callers) at 0 and the owner object at 4 and 8; callers pass it to a virtual slot of another object

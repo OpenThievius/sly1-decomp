@@ -124,18 +124,18 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     SteerColliderTowardPosition(self, 0, 0, &push, (f32*)&turnGains, dt);
 }
 
-// Handles the contact as the child group object does and then stops the hat's run.
+// Handles the contact as the explosive does and then stops the hat's run.
 void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind)
 {
-    HandleChildGroupObjectContact(self, pair, kind);
+    HandleExplosiveContact(self, pair, kind);
     self->running = 0;
 }
 
-// Handles the child group notification (which sets off the blast at once when it is aimed at the
+// Handles the explosive notification (which sets off the blast at once when it is aimed at the
 // hat and contactMode allows it) and, for message 10 aimed at this hat, stops its run.
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message)
 {
-    HandleChildGroupNotification(self, kind, message);
+    HandleExplosiveNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->target == self) {
         ((ExplosiveHat*)message->target)->running = 0;
     }
