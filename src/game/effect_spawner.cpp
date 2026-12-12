@@ -120,18 +120,6 @@ struct SpawnRing {
     f32 startAngle;         // 0x10: the random angle of each ring's first slot
 };
 
-// The flags of a spawn message: which of its fields replace the spawner's record.
-enum SpawnMessageFlag {
-    SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
-    SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
-    SPAWN_MESSAGE_POINT = 0x04,     // a single point (shape kind 0)
-    SPAWN_MESSAGE_SCALE = 0x08,     // scales the count, speed and size (effect mode 0)
-    SPAWN_MESSAGE_EFFECT_SCALE = 0x10, // each effect's scale (effect mode 1)
-    SPAWN_MESSAGE_FOUND = 0x20,     // the collider each effect is tested against (found[2], effect mode 1)
-    SPAWN_MESSAGE_FRAME = 0x40,     // a frame the points are placed in
-    SPAWN_MESSAGE_COUNT = 0x80      // the number of effects
-};
-
 // The spawn message BroadcastSpawnAtPoint sends each record member (a SpawnMessage's first words).
 struct BroadcastMessage {
     s32 flags;              // 0x00: SpawnMessageFlag

@@ -27,6 +27,21 @@ struct ParticleRange {
 
 struct RecordMember;   // transform_object.h
 
+// The flags of a spawn message (the first word of the message a member object's slot 27 takes,
+// HandleSpawnMessage): which of its fields replace the spawner's record. Senders outside
+// effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp, object_cycler.cpp,
+// pair_controller.cpp and effect.cpp (the last four still write the flags as numbers).
+enum SpawnMessageFlag {
+    SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
+    SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
+    SPAWN_MESSAGE_POINT = 0x04,     // a single point (shape kind 0)
+    SPAWN_MESSAGE_SCALE = 0x08,     // scales the count, speed and size (effect mode 0)
+    SPAWN_MESSAGE_EFFECT_SCALE = 0x10, // each effect's scale (effect mode 1)
+    SPAWN_MESSAGE_FOUND = 0x20,     // the collider each effect is tested against (found[2], effect mode 1)
+    SPAWN_MESSAGE_FRAME = 0x40,     // a frame the points are placed in
+    SPAWN_MESSAGE_COUNT = 0x80      // the number of effects
+};
+
 // The spawn record the spawner points to (LoadEffectSpawner makes it, GetOwnSpawnRecord makes it
 // the spawner's own before a change, ResolveEffectSpawnerLinks fills it from the ids). Its parts,
 // in order: the shape the points are chosen on (0x10..0x84, SpawnShape in effect_spawner.cpp), the

@@ -37,6 +37,7 @@
 #include "object_finder.h"
 #include "path_curve_object.h"
 #include "point_object.h"
+#include "effect_spawner.h"
 #include "functions/agent.h"
 #include "functions/guard_squad.h"
 #include "functions/base_object.h"
@@ -1466,12 +1467,11 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
     // The member group (FindOrBuildMemberGroup: the member objects under the agent) hands this to
     // its spawner members (class 0x7A, SendMessageAfterDelay), which take it as a spawn message
-    // (HandleSpawnMessage, effect_spawner.cpp): its first word is not a kind
-    // but the flags SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT (2 | 4), so the spawn goes off at
-    // vb, the agent's position at the hit's height, in the direction va, away from the attacker (or
-    // along the hit's velocity when the source has no position).
+    // (HandleSpawnMessage): the spawn goes off at vb, the agent's position at the hit's height, in
+    // the direction va, away from the attacker (or along the hit's velocity when the source has no
+    // position).
     if (self->memberGroup != 0) {
-        msg.kind = 6;   // SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT
+        msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         Vu0::Q(msg.vb) = Vu0::Q(self->worldPos);
         msg.vb.z = ev->pos.z;
         if (ev->source != 0 && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {

@@ -1773,8 +1773,9 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
     }
 }
 
-// Object event slot of the gatherer (it is hit): the first time, it is caught and sends kind 6,
-// with the event's position and velocity, to its group's object; always returns 1 (handled).
+// Object event slot of the gatherer (it is hit): the first time, it is caught and has its member
+// group spawn its effects at the event's position, along the event's velocity (a spawn message,
+// HandleSpawnMessage); always returns 1 (handled).
 s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event)
 {
     SlotMessage message;
@@ -1782,7 +1783,7 @@ s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event)
         SetObjectGathererState(self, GATHERER_STATE_CAUGHT);
         BaseObject* groupObject = (BaseObject*)self->group;
         if (groupObject != 0) {
-            message.kind = 6;
+            message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.vb = event->pos;
             message.va = event->velocity;
             groupObject->desc->receiveMessage(groupObject, &message);
