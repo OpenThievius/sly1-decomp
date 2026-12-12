@@ -34,6 +34,14 @@ struct __attribute__((aligned(16))) Quadratic16 {
     f32 w;                  // 0x0C
 };
 
+// A quadratic in t, c[0] + t * (c[1] + t * c[2]), as the three coefficients its readers pass as an
+// f32* (agent.cpp's EvaluateQuadratic, the hacking avatar's step curve), padded to a 16-aligned
+// quadword like Quadratic16: retail's .data puts each on a 16-byte line (agent.cpp,
+// hacking_avatar.cpp).
+struct __attribute__((aligned(16))) PaddedQuadratic {
+    f32 c[3];               // 0x00
+};
+
 // Four words moved one by one (the views that copy with four lw/sw).
 struct Quad4 {
     s32 w[4];               // 0x00

@@ -16,6 +16,7 @@
 #include "switched_collider.h"
 #include "globals.h"
 #include "screen_element.h"
+#include "shapes.h"
 #include "attachment.h"
 #include "animation.h"
 #include "hit_request.h"
@@ -65,10 +66,6 @@ enum HackingAvatarState {
 #define HACKING_AVATAR_TINT_NORMAL 0x8010FF00
 #define HACKING_AVATAR_TINT_ALERT 0x800000FF
 
-// A quadratic in t (c[0] + t * (c[1] + t * c[2])), on 16 bytes: the file's four start on a
-// 16-byte line, so 0x274A48 is padding after the float before the first.
-struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
-
 extern f32 g_stepScale;
 // g_hackingHitsCaption's shown word, under its own label (PAL's caption is longer, so the word
 // lies at another offset there).
@@ -80,7 +77,8 @@ void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 void SetHackingAvatarState(HackingAvatar* self, s32 state);
 void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);
 
-// The file's .data.
+// The file's .data. Its PaddedQuadratics (shapes.h) start on a 16-byte line, so 0x274A48 is padding
+// after the float before the first.
 s32 g_hackingAvatarLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };
 s32 g_hackingCodeTotal = 13;
 f32 g_hackingAvatarHitRadius = 150.0f;
