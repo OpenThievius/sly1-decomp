@@ -49,6 +49,8 @@
 #include "effect.h"
 #include "deferred_request.h"
 #include "cursor_animator.h"
+#include "model_part_request.h"
+#include "model_part.h"
 #include "texture_table.h"
 #include "hit_request.h"
 #include "switched_collider.h"
@@ -63,19 +65,11 @@
 #include "functions/symmetric_solve.h"
 #include "functions/vif_writer.h"
 
-// What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the object's
-// transform, the object, its record at +0x22C, the part, and the view matrix.
+// What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the part's draw
+// request (the object's transform, the object, its model block and the part), and after it the view
+// matrix.
 struct PartDrawFrame {
-    void* fn;
-    u8 pad0[4];
-    s32 kind;
-    u8 pad1[0x10 - 0x0C];
-    ScaledTransform copy;
-    u8 pad2[0x70 - 0x60];
-    TextureRenderObject* object;
-    void* record;
-    void* part;
-    u8 pad3[0x80 - 0x7C];
+    ModelPartRequest request;
     Quad16 matrix[4];     // 0x80: the view matrix the parts are drawn with
     Quad16 product[4];    // 0xC0: the clip matrix times the draw range's view projection
 };
@@ -83,10 +77,7 @@ struct PartDrawFrame {
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// The size of one drawn part record (TextureRenderObject::drawParts) and of the zeroed head of the
-// part draw frame, and the frame's kind word [inference: DrawPlacedObjectParts is its one writer].
-#define PART_DRAW_RECORD_SIZE 0x70
-#define PART_DRAW_FRAME_HEAD_SIZE 0x80
+// The frame's kind word [inference: DrawPlacedObjectParts is its one writer].
 #define PART_DRAW_FRAME_KIND 3
 
 // What cut a pivot step short (PivotActiveSet): nothing (a full step), an at-low or at-high item
@@ -125,12 +116,12 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     PartDrawFrame frame;
     TextureRenderObject* object = (TextureRenderObject*)self->arg;
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
-    FillMemory(&frame, 0, PART_DRAW_FRAME_HEAD_SIZE);
-    frame.kind = PART_DRAW_FRAME_KIND;
-    frame.fn = (void*)DrawModelPart;
-    frame.copy = self->block;
-    frame.object = object;
-    frame.record = object->model;
+    FillMemory(&frame.request, 0, sizeof(frame.request));
+    frame.request.kind = PART_DRAW_FRAME_KIND;
+    frame.request.fn = (void*)DrawModelPart;
+    frame.request.block = self->block;
+    frame.request.obj = object;
+    frame.request.model = (AttachmentCopy*)object->model;
     // The product goes straight into the frame.
     ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &object->drawRange->viewProjection);
     frame.matrix[0] = frame.product[0];
@@ -142,8 +133,8 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)frame.matrix, 4);
     CloseDmaTag((PacketWriter*)&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
-        frame.part = (u8*)object->drawParts + partIndex * PART_DRAW_RECORD_SIZE;
-        DrawModelPart((ModelPartRequest*)&frame);
+        frame.request.part = &object->drawParts[partIndex];
+        DrawModelPart(&frame.request);
     }
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }

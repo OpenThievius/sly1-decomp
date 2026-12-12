@@ -34,6 +34,8 @@
 #include "state_graph.h"
 #include "camera_positioned_object.h"
 #include "attachment.h"
+#include "model_part.h"
+#include "model_part_request.h"
 #include "state_walker.h"
 #include "asm_func.h"
 #include "color_quad.h"
@@ -85,15 +87,6 @@ union GifWord {
         u64 wms : 2;    // how u wraps
         u64 wmt : 2;    // how v wraps
     } clamp;
-};
-
-struct PartFacingSource { u8 pad0[0x34]; s32 cameraFacing; };
-
-// A queued draw whose function is DrawModelPart, as its facing is read: ModelPartRequest's layout
-// (model_part_request.h), its matrix's first row at 0x10 and its part at 0x78.
-struct DrawnPart {
-    void* vt; u8 pad0[0xC]; Vec4 vec; u8 pad1[0x58];
-    PartFacingSource* part; // 0x78: ModelPartRequest::part, the model part drawn
 };
 
 // An entry of a table of functions defined at the end of this file.
@@ -1246,7 +1239,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
 // Slot 4 of an angle frame: for a part drawn by DrawModelPart, shows the frame of the angle it
 // faces (its own facing, or the camera's when it faces the camera): the angle from the start
 // phase, wrapped to one sector, divided by one frame's angle.
-void FollowObjectAngle(AngleFrameAnimator* self, void* unused, DrawnPart* drawn)
+void FollowObjectAngle(AngleFrameAnimator* self, void* unused, ModelPartRequest* drawn)
 {
     if (self->cursor.record == 0) {
         return;
@@ -1254,12 +1247,12 @@ void FollowObjectAngle(AngleFrameAnimator* self, void* unused, DrawnPart* drawn)
     if (self->cursor.record->count < 2) {
         return;
     }
-    if (drawn->vt != (void*)DrawModelPart) {
+    if (drawn->fn != (void*)DrawModelPart) {
         return;
     }
     const Vec4* facing;
     if (drawn->part->cameraFacing != 0) {
-        facing = &drawn->vec;
+        facing = (const Vec4*)&drawn->block.q[0];
     } else {
         facing = &g_camera->forward;
     }
