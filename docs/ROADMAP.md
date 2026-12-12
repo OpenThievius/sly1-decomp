@@ -36,16 +36,19 @@ executable: no code, names, maps or splits are taken from other projects or from
    - 33 globals still named by address, each with its reason in `config/unnamed.tsv`: 26 never
      read and 7 whose role the code does not show (the descriptors and property lists of
      classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
-   - 79 fields still named by offset, 29 of `include/` and 50 of the sources' local types,
-     listed the same way: 75 never read and 4 whose role the code does not show;
-   - types still defined locally in a source file rather than shared in `include/`, in game code
-     and in PAL's code, among them views of a class kept for a stated reason;
+   - 75 fields still named by offset, 34 of `include/` and 41 of the sources' local types,
+     listed the same way: 71 never read and 4 whose role the code does not show;
+   - 376 types still defined locally in a source file (271 in game code, 102 in the libraries,
+     3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
+     type is used by its file alone, or is a view whose shared form changes the code (a stack
+     slot, a copy width, a store's alignment), and its comment says which. Open: `effect.cpp`'s
+     `EffectDraw`, a 0x48-byte copy of `ScaledTransform` not yet tried, and `clockwerk_boss.cpp`'s
+     `JetpackAimMarker`, whose object's class is not identified;
    - about 50 fields of `include/` still typed `void*`, each with a comment saying what it holds:
      method slots that are 0 in every table or whose installers take different types; generic
      arguments and lists that hold several kinds (`ObjectList`, `QueuedCall`, `ScriptValue`,
      `CameraControllerEntry::arg`, tagged feature pointers); packet copies filled through
-     `DetachPacketBufferCopy`'s `void**`; one field read through local views that disagree
-     (`EffectSpawnerRecord::links`); and fields no code reads.
+     `DetachPacketBufferCopy`'s `void**`; and fields no code reads.
 2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
    the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
 3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'
