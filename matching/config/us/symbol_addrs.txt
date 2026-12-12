@@ -100,8 +100,6 @@ D_00274B78 = 0x00274B78;
 D_00274B7C = 0x00274B7C;
 // The same in the player's file (player): after the float at 0x263704 (238689) that
 // func_0016F810 loads, two zero floats no code reads before the vector at 0x263710.
-D_00263708 = 0x00263708;
-D_0026370C = 0x0026370C;
 
 // Constructors (_GLOBAL_$I$) behind the linker's leftovers: retail's constructor list
 // (D_0027B130) names each as func_X + 0x10, after the two 8-byte runs (a store, then a nop) the
@@ -147,7 +145,6 @@ D_0024F830 = 0x0024F830;
 D_0027AE70 = 0x0027AE70;
 D_0027AE88 = 0x0027AE88;
 D_0027AEA8 = 0x0027AEA8;
-D_0027AEB4 = 0x0027AEB4;
 // The graphics library's identification string (src/sdk/graph.c's .data), inside the label of
 // the VIF1 words before it, which no code reads.
 D_00279320 = 0x00279320;
@@ -165,11 +162,9 @@ D_0024F5E0 = 0x0024F5E0;
 // bytes) end at 0x2793EC; after the padding to 16, 16 zero bytes no code reads, then the CD
 // library's identification string; its .rodata (one message) is followed by the CD library's
 // messages, which no code reads.
-D_002793F0 = 0x002793F0;
 // The end of the MPEG library's .data inside a coarse label (D_0027B068): its last table (16
 // words) ends at 0x27B0A8, then 8 zero bytes of padding to the IPU library's .data, which starts
 // on 16 with its identification string (src/sdk/ipu_reset.cpp), which no code reads.
-D_0027B0A8 = 0x0027B0A8;
 D_0027B0B0 = 0x0027B0B0;
 // The end of the MPEG library's .rodata: its last message (D_00250528) ends at 0x25053B; the
 // zeros after it, to 0x250580, are the padding before .data.
@@ -195,7 +190,6 @@ D_002BE510 = 0x002BE510;
 D_0027C120 = 0x0027C120;
 // The word after the element stack's resumeState (D_00275BF0) and the unread table that follows it,
 // up to D_00275C18: no instruction names them.
-D_00275BF4 = 0x00275BF4;
 // unwind.c's .data: its frame table lock, initialized and never read, the word between
 // exception.cpp's .data (ending at D_00278644's frame records) and new_handler.cpp's.
 D_002789D4 = 0x002789D4;
