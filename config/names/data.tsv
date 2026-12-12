@@ -2005,10 +2005,10 @@ D_0027B110	g_ipuColorTable	two quadwords ResetIpu writes to the IPU FIFO registe
 D_0027B130	g_constructorList	the list of 0x12 constructors RunConstructorsOnce walks (constructor_list.cpp)
 D_0027B184	g_destructorFunctions	a label inside g_constructorList at the destructor list's first function (constructor_list.cpp); g_tlbSetup's last word holds its address
 D_0027B198	g_frameInfoList	list of the six frame-information objects, ending in 0
-D_0027B300	g_payloadRefCounts	the per-entry reference counts of the payload pools: AddRef/Release...Payload index them by the block's offset in its pool
-D_0027B304	g_matrixPayloadRefCounts	g_payloadRefCounts[1]: the byte reference counts of the matrix pool's slots, allocated zeroed by InitPayloadPools
-D_0027B308	g_quadraticPayloadRefCounts	g_payloadRefCounts[2]: the reference counts of the quadratic pool's slots, allocated by InitPayloadPools
-D_0027B30C	g_pairPayloadRefCounts	g_payloadRefCounts[3]: the reference counts of the pair pool's slots, allocated by InitPayloadPools
+D_0027B300	g_vectorPayloadRefCounts	the byte reference counts of the vector pool's slots, allocated zeroed by InitPayloadPools; AddRefVectorPayload and ReleaseVectorPayload index them by (address - pool base) / 16; the first of the five pools' count pointers (the matrix, quadratic, pair and triple ones follow)
+D_0027B304	g_matrixPayloadRefCounts	the second of the five pools' count pointers (after g_vectorPayloadRefCounts): the byte reference counts of the matrix pool's slots, allocated zeroed by InitPayloadPools
+D_0027B308	g_quadraticPayloadRefCounts	the third of the five pools' count pointers: the reference counts of the quadratic pool's slots, allocated by InitPayloadPools
+D_0027B30C	g_pairPayloadRefCounts	the fourth of the five pools' count pointers: the reference counts of the pair pool's slots, allocated by InitPayloadPools
 D_0027B310	g_triplePayloadRefCounts	the triple pool's reference count bytes (InitPayloadPools allocates one per slot); AddRefTriplePayload and ReleaseTriplePayload index it by (address - pool origin) / 12
 D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item to the next one; list_iter.h declares it as the ListFrame chain head.
 D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendSignalFor clears it before the call and copies it into the state record after

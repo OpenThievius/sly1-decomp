@@ -45,7 +45,7 @@ extern u8* g_matrixPayloadBase;
 extern u8* g_quadraticPayloadBase;
 extern u8* g_pairPayloadBase;
 extern u8* g_triplePayloadBase;
-extern u8* g_payloadRefCounts;
+extern u8* g_vectorPayloadRefCounts;
 extern u8* g_matrixPayloadRefCounts;
 extern u8* g_quadraticPayloadRefCounts;
 extern u8* g_pairPayloadRefCounts;
@@ -259,7 +259,7 @@ f32* AcquireVectorPayload(void)
 // Adds one reference to a vector payload (counted per 16-byte slot) and gives the new count.
 s32 AddRefVectorPayload(void* payload)
 {
-    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - g_vectorPayloadBase) / PAYLOAD_VECTOR_SIZE;
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - g_vectorPayloadBase) / PAYLOAD_VECTOR_SIZE;
     return AddPayloadRef(refCount);
 }
 
@@ -267,7 +267,7 @@ s32 AddRefVectorPayload(void* payload)
 void ReleaseVectorPayload(void* payload)
 {
     FreeListPool* pool = &g_vectorPayloadPool;
-    u8* refCount = g_payloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_SIZE;
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
@@ -379,7 +379,7 @@ static inline void InitPayloadPool(FreeListPool* pool, s32 slotSize, s32* capaci
 // reference counts.
 void InitPayloadPools(void)
 {
-    InitPayloadPool(&g_vectorPayloadPool, PAYLOAD_VECTOR_SIZE, &g_vectorPayloadCapacity, &g_payloadRefCounts);
+    InitPayloadPool(&g_vectorPayloadPool, PAYLOAD_VECTOR_SIZE, &g_vectorPayloadCapacity, &g_vectorPayloadRefCounts);
     InitPayloadPool(&g_matrixPayloadPool, PAYLOAD_MATRIX_SIZE, &g_matrixPayloadCapacity, &g_matrixPayloadRefCounts);
     InitPayloadPool(&g_quadraticPayloadPool, PAYLOAD_QUADRATIC_SIZE, &g_quadraticPayloadCapacity, &g_quadraticPayloadRefCounts);
     InitPayloadPool(&g_pairPayloadPool, PAYLOAD_PAIR_SIZE, &g_pairPayloadCapacity, &g_pairPayloadRefCounts);

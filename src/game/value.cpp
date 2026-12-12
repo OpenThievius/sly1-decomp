@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
+// 0x11AE78 to 0x11C128 (.rodata from 0x2492F0, .data from 0x25C250): the script machine's value
+// (ScriptValue, include/script_value.h), a tag and one word, its constructors, setters,
+// comparison, deep copy and conversions; the chain and keyed-value records built of it; the
+// reader of stored value chains (a level's scripts); and the five entry pools of the script
+// machine's records (value nodes, scopes, keyed values, function records, host calls), with the
+// static initializer that constructs them. The payloads of the vector, matrix,
+// quadratic, pair and triple values come from the reference-counted slot pools of
+// value_pools.cpp. Its name is ours, after the value.
 #include "common.h"
 #include "asm_functions.h"
 #include "entry_pool.h"
@@ -588,9 +596,10 @@ KeyedScriptValueList* NewKeyedList(void)
     return list;
 }
 
-// Sets up the script value pools at startup: the mark roots, then the pools of value nodes,
-// scopes, keyed values, payload records and property refs (each with the callback that cleans up
-// an entry the collector frees), and the payload pools.
+// Sets up the script value pools at startup: the mark roots, then the pools of 0x2000 value nodes,
+// 0x190 scopes and 0x800 keyed values (each with the callback that cleans up an entry the
+// collector frees), 0x800 function records (no callback), the five payload pools, and 0x80 host
+// calls (no callback).
 void InitScriptValuePools(void)
 {
     ResetMarkRoots(&g_markStacks);

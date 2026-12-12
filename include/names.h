@@ -2014,7 +2014,7 @@
 #define g_constructorList                                 D_0027B130
 #define g_destructorFunctions                             D_0027B184
 #define g_frameInfoList                                   D_0027B198
-#define g_payloadRefCounts                                D_0027B300
+#define g_vectorPayloadRefCounts                          D_0027B300
 #define g_matrixPayloadRefCounts                          D_0027B304
 #define g_quadraticPayloadRefCounts                       D_0027B308
 #define g_pairPayloadRefCounts                            D_0027B30C
