@@ -726,7 +726,11 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         return 0;
     }
     // Whether the hit counts: water and pits do not when the Water Safety or Defy Gravity page
-    // saves Sly; a counted hit with a Lucky Charm starts the charm's protection pulse
+    // saves Sly; a counted hit with a Lucky Charm starts the charm's protection pulse. None counts
+    // while he is already hurt or scripted, during the pulse, under BUTTON_CODE_FLAG_BLOCK_REQUESTS
+    // or while the pad select is held. Only water and pits get past IsPlayerImmuneToHit then (while
+    // hurt, during the pulse or under the flag), and hitCounted is left as it is: once
+    // RecoverPlayerFromHit has cleared it, they cost nothing
     self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {

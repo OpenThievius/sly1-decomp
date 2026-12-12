@@ -73,16 +73,16 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_HURT_RECOVER = 36,      // a Lucky Charm took the hit
     PLAYER_SUBSTATE_HURT_SHOCKED = 37,      // HIT_KIND_SHOCK; motion held, a ring of the Electric Roll's texture drawn
     PLAYER_SUBSTATE_HURT_BURNED = 38,       // HIT_KIND_BURN; motion held, a ring of the texture drawn on Muggshot's burns
-    PLAYER_SUBSTATE_WATER_SURVIVE = 39,     // fell in water with Water Safety or a charm
+    PLAYER_SUBSTATE_WATER_SURVIVE = 39,     // fell in water with Water Safety, a charm or the charm's protection pulse
     PLAYER_SUBSTATE_SINK_SURVIVE = 40,      // HIT_KIND_SINK with a charm
-    PLAYER_SUBSTATE_PIT_SURVIVE = 41,       // fell into a pit with Defy Gravity or a charm
+    PLAYER_SUBSTATE_PIT_SURVIVE = 41,       // fell into a pit with Defy Gravity, a charm or the charm's protection pulse
     PLAYER_SUBSTATE_KNOCKED_DOWN = 42,      // HIT_KIND_KNOCKDOWN on the ground after the knockback
     PLAYER_SUBSTATE_KNOCKED_BACK = 43,      // the plain hit
-    PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // thrown back to a safe point (TossPlayerAtTarget)
-    PLAYER_SUBSTATE_DEATH_KNOCKED = 45,     // a hit with no charm left
-    PLAYER_SUBSTATE_DEATH_COLLAPSE = 46,
-    PLAYER_SUBSTATE_DEATH_DROWN = 47,
-    PLAYER_SUBSTATE_DEATH_PIT = 48,
+    PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // thrown back to a safe point (TossPlayerAtTarget): out of water or a pit, or stuck in the air
+    PLAYER_SUBSTATE_DEATH_KNOCKED = 45,     // a knockback, knockdown, shock or burn with no charm left, while moving backward faster than 250
+    PLAYER_SUBSTATE_DEATH_COLLAPSE = 46,    // DEATH_KNOCKED asked for otherwise: he drops where he stands (SetPlayerState)
+    PLAYER_SUBSTATE_DEATH_DROWN = 47,       // HIT_KIND_WATER with no page or charm to save him: the tail floats, he faces the camera
+    PLAYER_SUBSTATE_DEATH_PIT = 48,         // HIT_KIND_PIT with no page or charm to save him: he faces the camera, held up but for the fall
     PLAYER_SUBSTATE_DEATH_SINK = 49,        // HIT_KIND_SINK without a charm
     // PLAYER_STATE_SWING
     PLAYER_SUBSTATE_SWING_PUSH_TOWARD = 50,

@@ -618,10 +618,10 @@ struct Player : TurningCollider {
     RingAnchor* ringAnchors; // 0x26AC: the parts the shock and burn rings go around (g_playerRingAnchors)
     void (*pendingCallback)(Player* self); // 0x26B0: set by SetPlayerCallback, taken and called once by RunPlayerCallback
     HitRequest lastHit;     // 0x26B4: the last hit taken (ApplyHitToPlayer); its callback is called once
-    s32 pulseActive;        // 0x26C4: set while the marker pulses
-    f32 pulseStartTime;     // 0x26C8: the time the pulse began
-    f32 pulseFadeStart;     // 0x26CC: the time the pulse's fade began
-    f32 pulseFadeDuration;  // 0x26D0: how long the fade lasts
+    s32 pulseActive;        // 0x26C4: a Lucky Charm took a counted hit (ApplyHitToPlayer): Sly is immune to every hit but water and pits (IsPlayerImmuneToHit), which then cost nothing once RecoverPlayerFromHit has cleared hitCounted, and his outline pulses red (QueuePlayerEffectRingDraw); cleared pulseFadeDuration after he leaves PLAYER_STATE_HURT (UpdatePlayer)
+    f32 pulseStartTime;     // 0x26C8: the clock at that hit, the phase of the red pulse
+    f32 pulseFadeStart;     // 0x26CC: F32_MAX while hurt, the clock when PLAYER_STATE_HURT ended: the protection and the red fade from there (SetPlayerState)
+    f32 pulseFadeDuration;  // 0x26D0: 2 s (InitPlayer): how long the protection lasts after the hurt state; Mz. Ruby's fight sets its own
     PlacedObject* walkerHost; // 0x26D4: the object that sent the player to state 9 (RunPlayerQueuedActivations)
     HitStamp hitStamps[8];  // 0x26D8: the objects UpdatePlayerWaterContact hit and when
 
@@ -631,7 +631,7 @@ struct Player : TurningCollider {
     f32 outerFadeScale;     // 0x2724: 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 0x2728: 1.0 at set-up
     BaseObject* invisibilityObject; // 0x272C: link 0x18B; slot 2 on entering PLAYER_CONTEXT_MODE_INVISIBLE, slot 3 on leaving PLAYER_STATE_CONTEXT [inference: the invisibility effect]
-    s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer)
+    s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // 0x2734: the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // 0x2738: set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
     MeshMotion* savedHook;  // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
