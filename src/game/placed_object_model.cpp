@@ -77,11 +77,16 @@ struct StripPackets {
     u8 pad18[0x18];
 };
 
+// A part's 0x28-byte state record, the one PlacedObject::partStates points at (ModelPartState,
+// model_part.h; PartLightCache below is DrawModelPart's view of it).
 struct ModelPose {
-    u32 f0;                 // 0x00
+    u32 areaMask;           // 0x00: the camera area bits the part is drawn under (ModelPartState::mask:
+                            // QueueModelPartDraws, and QueuePlacedObjectModelParts in area cull mode 1,
+                            // skip the part unless it has all of the camera's)
     StripPackets* packets;  // 0x04
     u8 pad08[8];
-    f32 f10;                // 0x10
+    f32 fade;               // 0x10: the part's own fade, 1 when read in (ModelPartState::fade: the same
+                            // two ease it and scale the part's outer fade by it)
     u8 pad14[0x14];
 };
 
@@ -204,7 +209,7 @@ s32 g_vu1BufferBase = 0x28;
 // ReadPlacedObjectModel's per-part flag word: which optional fields follow.
 enum ModelPartReadFlag {
     MODEL_PART_COPIES_PART = 0x001,       // copy another part and pose by index, then read a matrix
-    MODEL_PART_HAS_POSE_WORD = 0x002,
+    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPose::areaMask)
     MODEL_PART_HAS_SORT_DIST = 0x004,
     MODEL_PART_HAS_FOG_STRENGTH = 0x008,
     MODEL_PART_HAS_OUTER_FADE = 0x010,
@@ -227,12 +232,12 @@ enum ModelPartReadFlag {
 //  2. Parts (a u16 count; 0x70-byte parts and 0x28-byte poses, in parallel). Each starts with a
 //     flag word: bit 0 copies another part and pose by index and reads a new matrix, otherwise the
 //     defaults are set (outer fade 1e10, inner fade 2000, dist = float max); the optional fields
-//     follow in order, 0x02 a word of the pose, 0x200 radiusScale, 0x04 dist (stored squared with
-//     its sign kept, float max kept as is), 0x08 fogStrength, 0x10 the outer and 0x20 the inner
-//     fade distance (float max means the default; the inner is then clamped to the outer), 0x40 an
-//     animator (counted in nanimators), 0x80 a fade by the camera's angle, 0x100 a link record
-//     (owner, id, bone and, when the bone is not -1, four floats and a matrix, three counts),
-//     pushed on the model's link list. Then the part's position, radius, an ignored s16,
+//     follow in order, 0x02 the area mask (ModelPose::areaMask), 0x200 radiusScale, 0x04 dist
+//     (stored squared with its sign kept, float max kept as is), 0x08 fogStrength, 0x10 the outer
+//     and 0x20 the inner fade distance (float max means the default; the inner is then clamped to
+//     the outer), 0x40 an animator (counted in nanimators), 0x80 a fade by the camera's angle, 0x100
+//     a link record (owner, id, bone and, when the bone is not -1, four floats and a matrix, three
+//     counts), pushed on the model's link list. Then the part's position, radius, an ignored s16,
 //     cameraFacing, kind and flags (bytes), and the camera's fog terms for the part.
 //  3. A copied part calls CopyAttachmentPart and is done. Otherwise it reads its strips: for each
 //     (0x50 bytes) the vectors, normals, tints, UVs and vertex refs, the mesh record (from
@@ -284,10 +289,10 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
             part->fogStrength = 1.0f;
             part->radiusScale = 1.0f;
             part->skinned = defaultSkinned;
-            pose->f10 = 1.0f;
+            pose->fade = 1.0f;
         }
-        if (flags & MODEL_PART_HAS_POSE_WORD) {
-            pose->f0 = ReadBufferedU32(stream);
+        if (flags & MODEL_PART_HAS_AREA_MASK) {
+            pose->areaMask = ReadBufferedU32(stream);
         }
         if (flags & MODEL_PART_HAS_RADIUS_SCALE) {
             part->radiusScale = ReadBufferedFloat(stream);
@@ -334,10 +339,10 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
             link->id = ReadBufferedS16(stream);
             link->bone = ReadBufferedS8(stream);
             if (link->bone != -1) {
-                link->f24 = ReadBufferedFloat(stream);
-                link->f28 = ReadBufferedFloat(stream);
-                link->f2C = ReadBufferedFloat(stream);
-                link->f30 = ReadBufferedFloat(stream);
+                link->endDistance = ReadBufferedFloat(stream);
+                link->endWeight = ReadBufferedFloat(stream);
+                link->startDistance = ReadBufferedFloat(stream);
+                link->startWeight = ReadBufferedFloat(stream);
                 ReadBufferedMatrix4(stream, link->matrix);
             }
             link->extraCount = ReadBufferedU8(stream);

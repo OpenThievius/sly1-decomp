@@ -20,17 +20,43 @@ struct CursorAnimator;
 struct AnimRecord;
 struct TextureTable;
 
-// The 0x1C bytes slot 0 reads from the stream (ReadBufferedStreamBytes(stream, 0x1C, block)).
+// The 0x1C bytes slot 0 reads from the stream (ReadBufferedStreamBytes(stream, 0x1C, block)). The
+// words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
 struct AnimatorParams {
     s16 recordKey;          // 0x00: the record's key (LoadAnimatorBase)
     u16 flag;               // 0x02: nonzero sets bit 2 of the cursor's flags
-    f32 f4;                 // 0x04
     union {
-        f32 f8;             // 0x08
-        s32 sectorCount;    // 0x08: type 4 (LoadAngleFrameAnimator): the sectors a full turn is divided into, read as unsigned
+        f32 runTimeMin;     // 0x04: types 1 and 2: the shortest run through the frames, in seconds (durMin)
+        f32 jumpWaitMin;    // 0x04: type 3: the shortest wait between jumps (RandomJumpAnimator::waitMin)
+        f32 phase;          // 0x04: type 4: the start phase, ANGLE_PHASE_RANDOM for a random one
+        f32 crossfadeTime;  // 0x04: type 5: the seconds of a pass over the frames and back (CrossfadeAnimator::scale)
+        f32 velocityU;      // 0x04: type 6: the scroll's speed along u (velU)
+        f32 angularSpeed;   // 0x04: type 7: radians per second round the circle (omega)
+        f32 uOrigin;        // 0x04: type 8: the coordinates' origin, u (uOffset)
     };
-    f32 fC;                 // 0x0C
-    f32 f10;                // 0x10
+    union {
+        f32 runTimeMax;     // 0x08: types 1 and 2: the longest run (durMax)
+        f32 jumpWaitMax;    // 0x08: type 3: the longest wait between jumps
+        s32 sectorCount;    // 0x08: type 4 (LoadAngleFrameAnimator): the sectors a full turn is divided into, read as unsigned
+        f32 crossfadeWaitMin; // 0x08: type 5: the range a wait is drawn from (CrossfadeAnimator::lo)
+        f32 velocityV;      // 0x08: type 6: the scroll's speed along v (velV)
+        f32 radius;         // 0x08: type 7: the circle's radius
+        f32 vOrigin;        // 0x08: type 8: the origin's v (vOffset)
+    };
+    union {
+        f32 waitMin;        // 0x0C: types 1 and 2: the shortest wait after a run
+        f32 crossfadeWaitMax; // 0x0C: type 5 (CrossfadeAnimator::hi)
+        f32 wrapU;          // 0x0C: type 6: the size u wraps at
+        f32 centerU;        // 0x0C: type 7: the circle's center, u
+        f32 uLow;           // 0x0C: type 8: the low u limit (uMin keeps it relative to uOrigin)
+    };
+    union {
+        f32 waitMax;        // 0x10: types 1 and 2: the longest wait after a run
+        f32 noWaitChance;   // 0x10: type 5: the chance a wait is skipped (CrossfadeAnimator::limit, SetCrossfadeMode)
+        f32 wrapV;          // 0x10: type 6: the size v wraps at
+        f32 centerV;        // 0x10: type 7: the circle's center, v
+        f32 uHigh;          // 0x10: type 8: the high u limit (uMax, likewise)
+    };
     union {
         u16 startFrame;     // 0x14: types 1 to 3: the cursor's starting position (LoadFrameRunAnimator,
                             // LoadFramePingPongAnimator)

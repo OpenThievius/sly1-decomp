@@ -90,7 +90,7 @@ enum AnimRecordFlag {
 #define GS_IMAGE_BLOCK_START 0x1E00
 #define GS_MEMORY_BLOCKS 0x4000
 
-// AnimatorParams::f4 of an angle-frame animator that starts at a random phase (the largest float).
+// AnimatorParams::phase of an angle-frame animator that starts at a random phase (the largest float).
 #define ANGLE_PHASE_RANDOM F32_MAX
 
 // RGBAQ's value written whole: the color and the bits of q.
@@ -1095,10 +1095,10 @@ static inline void ChooseFrameRun(FrameRunAnimator* animator)
 void LoadFrameRunAnimator(FrameRunAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->durMin = params->f4;
-    self->durMax = params->f8;
-    self->waitMin = params->fC;
-    self->waitMax = params->f10;
+    self->durMin = params->runTimeMin;
+    self->durMax = params->runTimeMax;
+    self->waitMin = params->waitMin;
+    self->waitMax = params->waitMax;
     self->pos = (f32)params->startFrame;
 }
 
@@ -1157,10 +1157,10 @@ static inline void ChoosePingPongRun(FramePingPongAnimator* animator)
 void LoadFramePingPongAnimator(FramePingPongAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->durMin = params->f4;
-    self->durMax = params->f8;
-    self->waitMin = params->fC;
-    self->waitMax = params->f10;
+    self->durMin = params->runTimeMin;
+    self->durMax = params->runTimeMax;
+    self->waitMin = params->waitMin;
+    self->waitMax = params->waitMax;
     self->pos = (f32)params->startFrame;
 }
 
@@ -1218,8 +1218,8 @@ f32 GetFramePingPongProgress(FramePingPongAnimator* self)
 void LoadRandomJumpAnimator(RandomJumpAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->waitMin = params->f4;
-    self->waitMax = params->f8;
+    self->waitMin = params->jumpWaitMin;
+    self->waitMax = params->jumpWaitMax;
 }
 
 // Slot 2 of a random jump: waits out its wait, then jumps the cursor forward by 1 to count - 1
@@ -1248,7 +1248,7 @@ void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->phase = params->f4;
+    self->phase = params->phase;
     f32 sector = TWO_PI / (f32)(u32)params->sectorCount;
     self->sector = sector;
     if (self->phase == ANGLE_PHASE_RANDOM) {
@@ -1300,10 +1300,10 @@ void FollowObjectAngle(AngleFrameAnimator* self, void* unused, DrawnPart* drawn)
 void LoadScrollAnimator(ScrollAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->velU = params->f4;
-    self->velV = params->f8;
-    self->wrapU = params->fC;
-    self->wrapV = params->f10;
+    self->velU = params->velocityU;
+    self->velV = params->velocityV;
+    self->wrapU = params->wrapU;
+    self->wrapV = params->wrapV;
     self->mulV = 1.0f;
     self->mulU = 1.0f;
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
@@ -1348,10 +1348,10 @@ void SetScrollScale(ScrollAnimator* self, f32 scaleU, f32 scaleV)
 void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->omega = params->f4;
-    self->radius = params->f8;
-    self->centerU = params->fC;
-    self->centerV = params->f10;
+    self->omega = params->angularSpeed;
+    self->radius = params->radius;
+    self->centerU = params->centerU;
+    self->centerV = params->centerV;
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 
@@ -1381,12 +1381,12 @@ f32 GetCircleProgress(CircleAnimator* self)
 void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    self->uOffset = params->f4;
-    self->vOffset = params->f8;
-    self->uMin = params->fC - params->f4;
-    self->uMax = params->f10 - params->f4;
-    self->vMin = params->vLow - params->f8;
-    self->vMax = params->vHigh - params->f8;
+    self->uOffset = params->uOrigin;
+    self->vOffset = params->vOrigin;
+    self->uMin = params->uLow - params->uOrigin;
+    self->uMax = params->uHigh - params->uOrigin;
+    self->vMin = params->vLow - params->vOrigin;
+    self->vMax = params->vHigh - params->vOrigin;
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 

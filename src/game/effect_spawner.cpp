@@ -2609,10 +2609,10 @@ void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src)
     LoadAnimatorBase(self, src);
     self->cursor2.flags = self->cursor.flags;
     self->recordKey2 = src->recordKey2;
-    self->scale = src->f4;
-    self->lo = src->f8;
-    self->hi = src->fC;
-    self->limit = src->f10;
+    self->scale = src->crossfadeTime;
+    self->lo = src->crossfadeWaitMin;
+    self->hi = src->crossfadeWaitMax;
+    self->limit = src->noWaitChance;
 }
 
 // Binds the first record, then looks up the second by its key (claiming it if the first one's owner

@@ -171,11 +171,12 @@ enum KeyWalkerTarget {
 #define KEY_EFFECT_OUT_SPEED 1800.0f   // units a second, flying out (life = distance / speed)
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
 
-// The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and a
-// word of its own at 0x1C.
+// The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and the
+// number of attachments after it whose poses it sums (ChildPoseSource, player_aim.cpp).
 struct ChildSumPoseSource : Attachment {
     u8 pad18[0x1C - 0x18];
-    s32 f1C;                // 0x1C: 2 at set-up
+    s32 count;              // 0x1C: 2 at set-up; SumChildPoseOffsets and CombineChildPoseRotations
+                            // take that many sources that give a pose
 };
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
@@ -600,7 +601,7 @@ void StartPlayer(Player* self)
     sumSource->positionMode = 9;
     sumSource->rotationMode = 9;
     sumSource->key = 3;
-    sumSource->f1C = 2;
+    sumSource->count = 2;
     InsertAttachment(self->rigObject, sumSource);
     self->rigSumPoseSource = sumSource;
     AddMatrixAttachment(self->rigObject, 5, (Attachment**)&self->rigAttachment);

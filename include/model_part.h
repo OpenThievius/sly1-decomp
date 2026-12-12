@@ -39,10 +39,13 @@ struct ModelLink {
     s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
     u8 pad1C[4];
     s32 bone;               // 0x20: -1 for none
-    f32 f24;                // 0x24
-    f32 f28;                // 0x28
-    f32 f2C;                // 0x2C
-    f32 f30;                // 0x30
+    // The vertex weight ramp of the oscillator the record is attached to (StartAttachments): the
+    // oscillator reads the record as its OscPart (oscillator.h, RefreshOscillatorFrames). Read
+    // from the stream when bone is not -1.
+    f32 endDistance;        // 0x24: the distance at which a vertex's weight is endWeight
+    f32 endWeight;          // 0x28
+    f32 startDistance;      // 0x2C: the distance at which it is startWeight
+    f32 startWeight;        // 0x30
     u8 pad34[0xC];
     u8 matrix[0x40];        // 0x40
     ModelLink* next;        // 0x80

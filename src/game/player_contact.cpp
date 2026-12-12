@@ -162,11 +162,15 @@ void RecoverPlayerFromHit(Player* self)
     self->canDoubleJump = 0;
 }
 
+// The message UpdatePlayerWaterContact sends a struck member through its slot 27: a spawn message
+// (SpawnMessage, effect_spawner.cpp), kind being its flags (SPAWN_MESSAGE_POINT, with
+// SPAWN_MESSAGE_FOUND for 0x24).
 struct HitMessage {
     s32 kind;               // 0x00
     u8 pad04[0x20 - 0x04];
     Vec4 point;             // 0x20: where the hit is: the member's position at the height of the point found
-    f32 f30;                // 0x30
+    f32 scale;              // 0x30: SpawnMessage::scale, read only with SPAWN_MESSAGE_SCALE or
+                            // SPAWN_MESSAGE_EFFECT_SCALE, which this message never sets: left unset
     u8 pad34[0x38 - 0x34];
     Collider* source;       // 0x38
     u8 pad3C[0x50 - 0x3C];

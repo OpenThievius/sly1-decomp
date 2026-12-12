@@ -14,6 +14,7 @@
 #include "sound_level.h"
 struct BufferedStream;
 struct ObjectPool;      // object_pool.h
+struct StateEntry;      // state_graph.h
 
 struct FollowableObject;
 
@@ -32,9 +33,10 @@ struct FollowerStateEdge {
     u8 pad0C[0x14 - 0x0C];
 };
 
+// The follower's view of its StateGraph (state_graph.h): edgeCount and edges at 0x3C and 0x40.
 struct FollowerStateGraph {
     u8 pad0[0x38];
-    u32 f38;                // 0x38
+    StateEntry* states;     // 0x38: StateGraph::states, the state table GetStateEntryKey reads through the graph
     s32 count;              // 0x3C
     FollowerStateEdge* items; // 0x40
 };
@@ -63,11 +65,13 @@ struct TargetFollower : Collider {
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (slot 16)
     f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
-    s32 f57C;               // 0x57C: loaded (id 0x2F8)
-    s32 f580;               // 0x580: loaded (id 0x2F9)
-    s32 f584;               // 0x584: loaded (id 0x2FA)
-    s32 f588;               // 0x588: loaded (id 0x2FB)
-    s32 f58C;               // 0x58C: loaded (id 0x2FC)
+    // Objects found by id and started (ResolveObjectLinks stores each and starts it); nothing reads
+    // them after.
+    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_targetFollowerLoadLinks)
+    BaseObject* f580;       // 0x580: id 0x2F9, at load
+    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_targetFollowerResolveLinks)
+    BaseObject* f588;       // 0x588: id 0x2FB, at load
+    BaseObject* f58C;       // 0x58C: id 0x2FC, at load
     BaseObject* lookTarget; // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: -1 at set-up
