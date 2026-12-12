@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x03 (descriptor g_colliderClass, 0x550 bytes), the parent of every object with collision:
-// what its load method 0x1BAC30 reads before the common block is the collision prefix of
+// what its load method LoadCollider reads before the common block is the collision prefix of
 // docs/DISC.md ("Collision"). Written for this project from what retail's code does
 // (matching/config/us/classes.tsv).
 //
@@ -192,9 +192,9 @@ struct BodyContactTable {
     BodyContactTable* prev; // 0x0C
 };
 
-// A list of up to four ids (classes 0x30 and 0x34): AddSecurityDeviceAcceptedObjectId/001AF028/001AF050/001AF078
-// and AddIdFilterObjectId/0012FCD0 add one; IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterIgnoresContact test an
-// object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
+// A list of up to four ids (classes 0x30 and 0x34): AddSecurityDeviceAcceptedObjectId, AddSecurityDeviceExcludedObjectId,
+// AddSecurityDeviceAcceptedClassId, AddSecurityDeviceExcludedClassId, AddIdFilterObjectId and AddIdFilterClassId add one;
+// IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterIgnoresContact test an object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
 struct ObjectIdList {
     s32 count;              // 0x00
     s32 items[4];           // 0x04

@@ -872,7 +872,7 @@ PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
     RewindTextReader(this);
 }
 
-// Sets a text reader up on the text of an id (func_eu_001DDAB0): kind 1, the default font, the
+// Sets a text reader up on the text of an id (GetTextTableEntry): kind 1, the default font, the
 // plain flag and every color 0xFF808080; then rewinds it.
 PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
 {

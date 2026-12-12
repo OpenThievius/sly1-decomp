@@ -12,7 +12,7 @@ struct BufferedStream;
 // 0x86: registers itself in its level (InitValueListObject) and loads a list of values
 // (LoadValueList).
 struct ValueListObject : BaseObject {
-    s32 itemCount;          // 0x34: filled by ReadPlaneTree with f38
+    s32 itemCount;          // 0x34: filled by ReadPlaneTree with items
     void* items;            // 0x38
     s32 valueCount;         // 0x3C: number of values
     s32* values;            // 0x40

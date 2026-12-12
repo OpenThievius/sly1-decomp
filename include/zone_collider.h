@@ -21,9 +21,9 @@ struct TriggerVolume : Collider {
     s32 countInside;        // 0x598: the objects inside at the last update (UpdateTriggerVolume keeps them)
     void* inside[8];        // 0x59C: ListTriggerVolumeInside hands each to a script list
     s32 testsActiveCollider; // 0x5BC: set to 1 when there are no ids
-    TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, 0013E950, 0013EA38, 0013EB68)
+    TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, CollectZoneChildren, StartZoneRecord, SetZoneMode)
     s32 timedModeNext;      // 0x78C: UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)
-    s32 reportInside;       // 0x790: tested by slot 10 (then zone.f13C = 1)
+    s32 reportInside;       // 0x790: tested by slot 10 (then zone.staysActive = 1)
     u8 pad794[0x7A0 - 0x794];
 };
 

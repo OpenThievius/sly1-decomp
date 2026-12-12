@@ -1571,7 +1571,7 @@ void SetColliderCameraClass(Collider* self, u32 value) { self->colliderFlags = (
 // which TestCollidersIgnoreContact makes the collider ignore tree-locked bodies.
 void SetColliderIgnoresLocked(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_IGNORES_LOCKED) | ((u64)(value & 1) << COLLIDER_FLAG_IGNORES_LOCKED_BIT); }
 
-// Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48 (its role is unknown).
+// Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48, a bit no code reads.
 void SetColliderFlagBit48(Collider* self, s32 flag)
 {
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BIT48) | ((u64)(flag & 1) << COLLIDER_FLAG_BIT48_BIT);

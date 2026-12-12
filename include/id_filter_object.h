@@ -19,7 +19,7 @@ struct IdFilterObject : Collider {
     ObjectIdList objectIds; // 0x554: object ids (AddIdFilterObjectId)
     ObjectIdList classIds;  // 0x568: class ids (AddIdFilterClassId)
     u8 pad57C[0x580 - 0x57C];
-    s32 mode;               // 0x580: 1 when f590 holds a position taken from the one child, 2 when it holds the
+    s32 mode;               // 0x580: 1 when pos holds a position taken from the one child, 2 when found holds the
                             // object that was found by id
     u8 pad584[0x590 - 0x584];
     union {
@@ -27,7 +27,7 @@ struct IdFilterObject : Collider {
         PlacedObject* found; // 0x590: the object found by that id (mode 2)
         Vec4 pos;           // 0x590: the child's placement in this object's frame (mode 1)
     };
-    PlacedObject* pendingTarget;     // 0x5A0: the object slot 17 sets the placement of, then keeps in f5A4
+    PlacedObject* pendingTarget;     // 0x5A0: the object slot 17 sets the placement of, then keeps in placedTarget
     PlacedObject* placedTarget;      // 0x5A4
     u8 pad5A8[0x5B0 - 0x5A8];
 };

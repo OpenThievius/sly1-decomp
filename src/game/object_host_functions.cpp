@@ -944,7 +944,7 @@ ScriptValue AddScriptRecordMemberRangeEntry(RecordMember* obj, s32 count, Script
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
-// method 0x1B; used for the object of class 0xC7A.
+// slot 27 (receiveMessage); used for a class 0x7A object.
 ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -955,7 +955,7 @@ ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, S
 }
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
-// message to the member object (SendTwoVectorMessage); same arguments as the C78 version.
+// message to the member object (SendTwoVectorMessage); the same arguments as SendScriptMemberGroupTwoVectorMessage.
 ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -975,7 +975,7 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
-// method 0x1B; used for the object of class 0xC78.
+// slot 27 (receiveMessage); used for a class 0x78 object.
 ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -986,7 +986,7 @@ ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, Scrip
 }
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
-// message to the member group (SendTwoVectorMessage); same arguments as the C7A version.
+// message to the member group (SendTwoVectorMessage); the same arguments as SendScriptHoldingMemberTwoVectorMessage.
 ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;

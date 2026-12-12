@@ -26,7 +26,7 @@ struct Crab : Collider {
     f32 nextOffsetTime; // 0x580: the clock time after which state 2 moves the offset on (UpdateCrab)
     f32 offsetWaitMin; // 0x584: 1.0 at set-up
     f32 offsetWaitMax; // 0x588: 2.5 at set-up
-    Animation* roamAnimation; // 0x58C: the animations SetCrabState starts by state (f58C..f598)
+    Animation* roamAnimation; // 0x58C: the animations SetCrabState starts by state (roamAnimation to removeAnimation)
     Animation* pairedAnimation; // 0x590
     Animation* attachAnimation; // 0x594
     Animation* removeAnimation; // 0x598

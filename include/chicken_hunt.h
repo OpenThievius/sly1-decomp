@@ -92,7 +92,7 @@ struct ChickenHuntAssistCurve {
 // clears `taken` when it is done with it (EnterChickenState, EnterBombRoosterState through BombRooster::slot).
 struct ChickenHuntSpawn {
     union {
-        s32 id;             // 0x00: the object's id, until PostLoad finds it
+        s32 id;             // 0x00: the object's id, until StartChickenHuntManager finds it
         BaseObject* obj;    // 0x00
     };
     BaseObject* anchor;     // 0x04: the object whose position and rotation the agent takes

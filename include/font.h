@@ -87,7 +87,7 @@ struct FontBase {
     s32 useTestWord;        // 0x30
     u8 pad34[4];            // 0x34
     union {
-        s64 testWord;       // 0x38: a register word used when f30 is set (Font::Begin)
+        s64 testWord;       // 0x38: a register word used when useTestWord is set (Font::Begin)
         u64 testWordU;
     };
     s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry

@@ -185,7 +185,7 @@ typedef char check_JetpackAimMarker[sizeof(JetpackAimMarker) == 0xE4 ? 1 : -1];
 // The animation record of the aim reticle's icon.
 #define JETPACK_RETICLE_ICON 0x36A
 
-// Starts the jetpack (class slot StartObject): resolves its links, makes its follow objects and
+// Starts the jetpack (class slot start): resolves its links, makes its follow objects and
 // state walker, builds its five-way lean blend at rest (rest weight 1), starts flying and gives
 // the aim reticle its icon, fully transparent.
 void StartJetpack(Jetpack* self)
@@ -217,7 +217,7 @@ void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity)
         self->steerRateY * g_jetpackAnchorVerticalCurve[1]);
 }
 
-// Per-frame forces of the jetpack (class slot StepObject): in modes below JETPACK_MODE_FLY the
+// Per-frame forces of the jetpack (class slot stepBeforeMove): in modes below JETPACK_MODE_FLY the
 // ordinary collider step; flying or charm-hit it is pulled toward its anchor point (taken to the
 // frame of the anchor object), falling it holds its own position; either way it then turns toward
 // its target rotation.
@@ -278,7 +278,7 @@ static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
 // How long the hurt flash lasts after a hit's clip ends.
 #define JETPACK_HURT_FLASH_TIME 2.0f
 
-// Per-frame update of the jetpack (class slot UpdateObject): when the fall clip has reached its
+// Per-frame update of the jetpack (class slot update): when the fall clip has reached its
 // release event, hands Sly back to the player object falling with a pit hit; ends the hurt flash
 // JETPACK_HURT_FLASH_TIME after the hit clip; shows the aim reticle while Sly flies it; and turns
 // its motion relative to the anchor frame into the weights of its five-way lean blend.
@@ -683,7 +683,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
 #define JETPACK_CLIP_EVENT_PRESS_WINDOW_CLOSE 0x15F
 #define JETPACK_CLIP_EVENT_RELEASE 0x467
 
-// Notification handler (class slot): marks the events of its mode clip (ControlJetpack and
+// Notification handler (class slot handleNotification): marks the events of its mode clip (ControlJetpack and
 // UpdateJetpack act on them), then runs the switched collider's own handler.
 void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* message)
 {
@@ -776,7 +776,7 @@ void InitClockwerkBoss(ClockwerkBoss* self)
 #define CLOCKWERK_HOVER_CLIP_COUNT 4
 #define CLOCKWERK_LOOK_CLIP_COUNT 5
 
-// Starts the flying Clockwerk (class slot StartObject): resolves his links, builds his three blend
+// Starts the flying Clockwerk (class slot start): resolves his links, builds his three blend
 // animations (flight with its fourth clip at weight 1, hover and look at rest), starts flying and
 // turns his look on.
 void StartClockwerkBoss(ClockwerkBoss* self)
@@ -907,7 +907,7 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-// A hit on the flying Clockwerk (class slot handleObjectEvent): a projectile's event that hit the
+// A hit on the flying Clockwerk (class slot handleEvent): a projectile's event that hit the
 // object the script set (weakPoint) takes one away from his power meter, plays his hit animation
 // and sends SCRIPT_EVENT_ACTIVATED. Always gives 1.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
@@ -1046,7 +1046,7 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-// A hit on Clockwerk's head (class slot handleObjectEvent): a damaging event takes one hit off his
+// A hit on Clockwerk's head (class slot handleEvent): a damaging event takes one hit off his
 // count and his power meter and requests his defeat at zero; otherwise it plays a hit clip by the
 // move (the first for one cane swing, the second for the other, the third for the jump attack) and
 // sends SCRIPT_EVENT_ACTIVATED. The event, with its damage flag consumed, then goes to the

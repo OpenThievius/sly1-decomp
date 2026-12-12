@@ -184,7 +184,7 @@ struct OwnerSnapshotAttachment : Attachment {
     Vec4 vec;               // 0x30
     Mat3 rot;               // 0x40: PlacedObject::initialRot
     Vec4 rotVec;            // 0x70: the vector getRot gives with rot (GetSnapshotRotation); a pose source
-                            // on another adds it to the rotated one (GetNextPoseSourceRotation)
+                            // on another adds it to the rotated one (GetIdentityPoseRotation)
     f32 value;              // 0x80: the value getValue gives (GetSnapshotValue): LinkRecord::initialAngle,
                             // when its flag is set
     f32 slope;              // 0x84: and its slope (GetSnapshotValue)

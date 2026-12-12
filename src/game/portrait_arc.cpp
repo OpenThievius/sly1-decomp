@@ -134,7 +134,7 @@ void EndArcMaskPacket(ArcDrawRequest* request);
 void SetArcSpecialObject(PortraitArc* self, void* special);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// Class slot Init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
+// Method slot init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
 // stands against and its center, the points down the half circle and the rates of their flicker.
 void InitArcPoints(PortraitArc* self, s32 kind)
@@ -201,7 +201,7 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     }
 }
 
-// Class slot SetupText of the arcs: makes the arc's light, a cone volume (class 0x51) in mode 1
+// Method slot setUp of the arcs: makes the arc's light, a cone volume (class 0x51) in mode 1
 // with the shared cone volume color, angles and levels and the arcs' range, kept out of the world
 // until the arc shows it.
 void CreateArcLight(PortraitArc* self)

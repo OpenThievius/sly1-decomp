@@ -43,8 +43,8 @@ struct BlendItem { f32 weight; Animation* src; };
 #define SCALAR_CURVE_KIND_ANGLE_BLEND 3
 #define SCALAR_CURVE_KIND_VALUE_BLEND 4
 
-// Loops min(countA, countB) times doing nothing; probably what is left of a compiled-out loop
-// over two event lists (BuildCombinedBlendAnimation's timed events).
+// Loops min(countA, countB) times doing nothing. BuildCombinedBlendAnimation calls it, when it has no
+// sequences, with the combined blend's timed list and the first source's, which it has just made the same list.
 void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB)
 {
     s32 i;

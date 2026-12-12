@@ -131,7 +131,7 @@ struct MenuPage {
     f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items;
 };
 
-// A choice's labels, one per state (g_menuChoiceStates).
+// A choice's labels, one per state (g_choiceTextSets).
 struct ChoiceLabels { s32 count; char** labels; };
 
 // The pause menu's choices: indices into g_menuChoiceLabels and g_choiceTextSets, and the items
@@ -359,7 +359,7 @@ s32 g_controlsMenuItems[4] = {
 // PAL: 35 pages, their titles text ids (0x53 to 0x74, then 0xBD), where US has 33 with pointers
 // to the strings: page n's title is PAL_TEXT_PAGE_TITLES + n, the same message as US's title (with
 // the game's PAL name, and "console" for "system"), up to page 0x21, which lists the languages
-// (D_eu_0026B510, filled by PAL's BuildPauseMenuPage, 0x1943D8) under "Language...", and page 0x22
+// (g_languageMenuItems, filled by PAL's BuildPauseMenuPage, 0x1943D8) under "Language...", and page 0x22
 // is PAL's boot-swap warning.
 MenuPage g_pauseMenuPages[35] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_PAUSED, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"

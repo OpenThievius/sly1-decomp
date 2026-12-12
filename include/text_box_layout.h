@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// The text layout the font's draws read (DrawFontString, DrawAlignedText, and a frame style's
-// drawBox, which takes its first four words as the rectangle): the rectangle, the text's color and
+// The text layout the font's draws read (DrawFontString, DrawAlignedText, and Font::DrawFrame,
+// which takes its first four words as the rectangle): the rectangle, the text's color and
 // where the text sits in the rectangle on each axis. Other files fill it through setters they call
 // and never inline. With `#pragma interface`, the one file that names this header in
 // `#pragma implementation` (src/game/binocucom.cpp) writes them out, after its static
 // initializer; every other file refers to them by name.
 //
-// PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (its
-// func_eu_0015E7E0 reads it), and the two alignments move to 0x18 and 0x1C. The setters here are
+// PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (PAL's
+// DrawWrappedAlignedText reads it), and the two alignments move to 0x18 and 0x1C. The setters here are
 // the same bytes in both versions, so in PAL SetHorizontalAlign writes the line record and
 // SetVerticalAlign the horizontal alignment; PAL's own SetTextLayoutVerticalPlacement
-// (func_eu_001374E0) writes the vertical one, the word PAL adds (verticalPlacement). PAL's code
+// writes the vertical one, the word PAL adds (verticalPlacement). PAL's code
 // says so where it uses them.
 #ifndef TEXT_BOX_LAYOUT_H
 #define TEXT_BOX_LAYOUT_H

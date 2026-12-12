@@ -353,7 +353,7 @@ void FireTurret(Turret* self)
     }
 }
 
-// Class slot HandleNotification: passes it to the switched collider and, for an animation marker,
+// Class slot handleNotification: passes it to the switched collider and, for an animation marker,
 // launches the pool's chosen object on the walker animation's LAUNCH marker, or sets and clears
 // pressArmed on the agent animation's ARM and DISARM markers.
 void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message)
@@ -394,7 +394,7 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
     return 0;
 }
 
-// Class slot StartEffect: through its agent's startEffect when it has an agent, else as a
+// Class slot startEffect: through its agent's startEffect when it has an agent, else as a
 // switched collider's.
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 {
@@ -405,14 +405,14 @@ void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
     }
 }
 
-// Class slot GetInteractFlags: none; this collider never interacts.
+// Class slot getInteractFlags: none; this collider never interacts.
 void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out)
 {
     out->lo = 0;
     out->hi = 0;
 }
 
-// Class slot GetTarget: the object it stands for, or the collider itself when it has none.
+// Class slot getTarget: the object it stands for, or the collider itself when it has none.
 void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
 ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };

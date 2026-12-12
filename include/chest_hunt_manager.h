@@ -88,7 +88,7 @@ struct ChestHuntManager : PlacedObject {
         Crab* spareChestsHead;
         u8 spareChests[0x380 - 0x374];
     };
-    s32 chestsOut;  // 0x380: chests out; at chestLimit a removal schedules the next start (f62C to f630 later, at f634)
+    s32 chestsOut;  // 0x380: chests out; at chestLimit a removal schedules the next start (chestDelayMin to chestDelayMax later, at nextChestTime)
     union {
         Crab* activeCrabsHead;
         u8 activeCrabs[0x390 - 0x384];
@@ -97,7 +97,7 @@ struct ChestHuntManager : PlacedObject {
         Crab* spareCrabsHead;
         u8 spareCrabs[0x39C - 0x390];
     };
-    s32 crabsOut;  // 0x39C: crabs out of their tubes; at f628 a removal schedules the next (f638 to f63C later, at f640)
+    s32 crabsOut;  // 0x39C: crabs out of their tubes; at crabLimit a removal schedules the next (crabDelayMin to crabDelayMax later, at nextCrabTime)
     union {
         SoundStateObject* freeTubesHead;
         u8 freeTubes[0x3AC - 0x3A0];

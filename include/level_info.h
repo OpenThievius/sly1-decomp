@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A level of the game: an entry of g_levelInfos (g_levelInfos; global_tables.cpp defines its 46
+// A level of the game: an entry of g_levelInfos (global_tables.cpp defines its 46
 // entries, stride 0x2C). Each holds the key of the level's world file, the level's id
 // ((episode << 8) | its number in the episode, the indexes of its records in the saved game,
 // include/game_progress.h), its name and the LevelFlag bits for what it has: a key, a vault, a
@@ -17,7 +17,7 @@ struct LevelInfo {
 #ifdef VERSION_EU
     // PAL: a key per language. FindLevelInfoByAnyKey (PAL 0x160680) compares all five, 0x20 apart,
     // with entries 0xAC apart up to +0x1EE8; the reader at PAL 0x160718 reads the id at +0xA0.
-    // The shared code PAL keeps (func_0016B190, PAL 0x16B788) reads the first key's words 1 and 7.
+    // The shared code PAL keeps (ConfirmHideoutChoice, PAL 0x16B788) reads the first key's words 1 and 7.
     union {
         IdentityKey keys[PAL_LANGUAGE_COUNT];   // 0x00
         IdentityKey key;    // 0x00: the first language's key

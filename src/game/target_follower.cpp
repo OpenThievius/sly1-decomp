@@ -81,7 +81,7 @@ enum FollowerStateKey {
 // The codes of the animation markers (notification 0x13) the follower acts on.
 enum FollowerMarkerCode {
     FOLLOWER_MARKER_LAUNCH_ITEM = 0x2FD,  // launch the pool item at the look target
-    FOLLOWER_MARKER_VOICE = 0x2FE,        // maybe start a voice line
+    FOLLOWER_MARKER_VOICE = 0x2FE,        // start a random voice line, 20 times in 101 (StartRandomStreamVoice)
     FOLLOWER_MARKER_ATTACK = 0x2FF,       // back to attacking
     FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
 };
@@ -453,7 +453,7 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     self->phaseOneEndTime = arrival - self->leadTime;
 }
 
-// With a 20 in 100 chance, when voices are enabled and none is playing, opens one of six stream
+// With a 20 in 101 chance (a roll of 0 to 100 below 20), when voices are enabled and none is playing, opens one of six stream
 // voice keys at random and marks the voice pending (PAL: by its key record id, through
 // GetLoadedKeyRecord).
 void StartRandomStreamVoice(TargetFollower* self)

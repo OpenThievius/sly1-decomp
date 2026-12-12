@@ -13,7 +13,7 @@ enum PlayerState {
     PLAYER_STATE_SWING = 3,         // on a hook (ControlPlayerOnHook)
     PLAYER_STATE_HURT = 4,          // hit by a guard or a hazard, tossed back to safety, or dying
     PLAYER_STATE_WALK_EIGHT_WAY = 5, // moving with an eight-way blend in place of the six-way one
-    PLAYER_STATE_CONTEXT = 6,       // a Circle move on a target: sneaking, a barrel, invisibility, a rail, a spire, a vault (Player::targetMode)
+    PLAYER_STATE_CONTEXT = 6,       // a Circle move on a target: sneaking, a barrel, invisibility, a rail, a spire, a vault (Player::contextMode)
     PLAYER_STATE_CLIMB = 7,         // along a path (GrabClimbable) [inference: climbing a pipe or a rope]
     PLAYER_STATE_LEDGE_HANG = 8,
     PLAYER_STATE_KEY_SCENE = 9,     // a treasure key collected, or keys unlocking a door
@@ -35,7 +35,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_DOUBLE_JUMP = 3,        // Cross in the air, once per jump (Player::canDoubleJump)
     PLAYER_SUBSTATE_LEAP_INTO_BARREL = 4,   // ends in PLAYER_STATE_CONTEXT with a barrel [inference: the barrel]
     PLAYER_SUBSTATE_BARREL_EXIT = 5,
-    PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown on a ballistic path (LaunchPlayerTowardPoint)
+    PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown on a ballistic path (LaunchPlayerOnArc, RecoverPlayerFromHit)
     PLAYER_SUBSTATE_JUMP_ATTACK = 7,        // Square in the air
     PLAYER_SUBSTATE_DIVE_COLLECTION = 8,    // the Dive power-up in the air, with Dive Collection
     PLAYER_SUBSTATE_LEAP_TO_TARGET = 9,     // the leap to Player::leapTarget

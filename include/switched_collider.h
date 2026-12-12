@@ -293,7 +293,7 @@ struct AgentDescriptor : TurningColliderDescriptor {
 
 struct SwitchedCollider : Collider {
     s32 enabled;            // 0x550: on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by slots 0 and 9
-    s32 holdFocus;          // 0x554: slot 69 keeps v560 while it is set
+    s32 holdFocus;          // 0x554: slot 69 keeps focusPoint while it is set
     u8 pad558[0x560 - 0x558];
     Vec4 focusPoint;        // 0x560: worldPos kept by slot 72; slot 69 reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
@@ -1210,7 +1210,7 @@ struct PathEmitter {
 };
 struct PathEmitters {
     u8 pad00[0x18];
-    f32 grip;               // 0x18: the grip a path follower using them has in place of its f868 (StepPathFollower)
+    f32 grip;               // 0x18: the grip a path follower using them has in place of its own grip (StepPathFollower)
     f32 maxSpeed;           // 0x1C: the most pace a path follower using them may have (ControlPathFollower)
     PathEmitter* firstEmitter; // 0x20
     PathEmitter* secondEmitter; // 0x24
@@ -1450,7 +1450,7 @@ struct HackingAvatar : SwitchedCollider {
     f32 stickGain;          // 0x670
     u8 pad674[0x678 - 0x674];
     Animation* hitClip;     // 0x678
-    AnimationPlayer* hitPlayer; // 0x67C: the player UpdateHackingAvatar starts from f678 and stops at speed 0
+    AnimationPlayer* hitPlayer; // 0x67C: the player UpdateHackingAvatar starts from hitClip and stops at speed 0
     s32 hitPending;         // 0x680: set when a hit is to be played
     BaseObject* touchedObject; // 0x684: an object of kind 0x21 that touched it; slot 3 sends it a request
     BaseObject* collectedObject; // 0x688: an object id 0x52F that hit it (NoteHackingAvatarContact); slot 3 takes it out
@@ -1458,7 +1458,7 @@ struct HackingAvatar : SwitchedCollider {
     s32 collectedCount;     // 0x690: the codes collected, out of g_hackingCodeTotal (g_hackingCodeCaption)
     s32 hitsLeft;           // 0x694: the touches it takes before a real hit: 5 at start, 3 after a
                             //       Lucky Charm saved it, 0 once hit (g_hackingHitsCaption)
-    s32 placePointCount;    // 0x698: the objects in f69C
+    s32 placePointCount;    // 0x698: the objects in placePoints
     BaseObject* placePoints[32]; // 0x69C: objects the script adds (AddHackingAvatarPlacePoint), where
                             //       PlaceHackingAvatarItem puts items back
     s32 itemCount;          // 0x71C

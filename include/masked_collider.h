@@ -37,11 +37,11 @@ struct MaskedColliderDescriptor : ColliderDescriptor {
 
 struct MaskedCollider : Collider {
     s32 slotCount;          // 0x550: entries of slots
-    MaskedQueueEntry slots[16]; // 0x554: AddMaskedColliderKeyKind0, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
+    MaskedQueueEntry slots[16]; // 0x554: AddMaskedColliderKeyKind0 to AddMaskedColliderKeyKind3 append (kind 0, 1, 2, 3)
     s32 receiverKey;        // 0x614: a key for FindFirstObjectById, -1 at set-up
-    BaseObject* receiver;   // 0x618: the object it found (slot 10, FindOrBuildMemberGroup when f614 is -1)
-    s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 sphereRadius or f2A4, 1 outerRadius or boundRadius)
-    f32 releaseScale;       // 0x620: the scale of the kind-9 message slot 72 sends receiver with the radius (ObjectMessage::scale, HandleMaskedColliderActivation)
+    BaseObject* receiver;   // 0x618: the object it found (slot 10, FindOrBuildMemberGroup when receiverKey is -1)
+    s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 sphereRadius or extentRadius, 1 outerRadius or boundRadius)
+    f32 releaseScale;       // 0x620: the scale of the kind-9 message slot 72 sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
     f32 impulseScale;       // 0x624: 1.0 at set-up
     f32 scaleMin;           // 0x628: 0.8 at set-up
     f32 scaleMax;           // 0x62C: 1.2 at set-up
@@ -61,7 +61,7 @@ struct MaskedCollider : Collider {
     s32 quiet;              // 0x684: set, slot 72 only marks it done
     s32 flagIndex;          // 0x688: TakeFlagTableIndex at set-up; slot 9 keeps it
     s32 hitLimit;           // 0x68C: 1 at set-up
-    s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against f68C)
+    s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against hitLimit)
     u8 pad694[0x698 - 0x694];
     s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
     u8 pad69C[0x6A0 - 0x69C];

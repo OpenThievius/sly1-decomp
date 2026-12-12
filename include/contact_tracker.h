@@ -41,7 +41,7 @@ struct HeldContact {
     Vec4 normal;           // 0x20
 };
 
-// 0x36: set up by InitContactTracker, which marks the part (f4E0 = 1, flag bits 36 to 39 = 2) and
+// 0x36: set up by InitContactTracker, which marks the part (partMode = 1, flag bits 36 to 39 = 2) and
 // sets up the record; slot 17 (CollectTouchingObjects) collects up to ten of the other bodies' objects it
 // touches in `slots`.
 struct ContactTracker : Collider {

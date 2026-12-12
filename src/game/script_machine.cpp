@@ -10,7 +10,7 @@
 // 0x249200 after 12 zero bytes following GetScriptVectorElement's jump table (ending at
 // 0x2491F4), where a string literal of the same file, aligned to 8, would lie at 0x2491F8 (as one
 // file built whole with the literal puts it); the zeros are the linker's padding. Its end is
-// proved by retail's constructor list (D_0027B130), which names its _GLOBAL_$I$ (0x11AE38). Its
+// proved by retail's constructor list (g_constructorList), which names its _GLOBAL_$I$ (0x11AE38). Its
 // start in the code is a choice: the data allows any start after GetScriptVectorElement
 // (0x1159B8) up to EvalScriptAssert (0x118F48), the string's reader; the cut is at
 // EvalScriptVariable (0x118D48), where the evaluator begins after the built-ins and their

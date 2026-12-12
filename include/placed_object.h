@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x02 (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every placed object: what its
-// load method 0x1289C0 reads is the common block of docs/DISC.md ("Objects"). Written for this
+// load method LoadPlacedObject reads is the common block of docs/DISC.md ("Objects"). Written for this
 // project from what retail's code does (matching/config/us/classes.tsv).
 //
 // The fields are the ones the class's own methods (src/game/pose_source.cpp,

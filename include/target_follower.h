@@ -59,7 +59,7 @@ struct TargetFollower : Collider {
     FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
     ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
     BaseObject* heightObject; // 0x568: loaded (id 0x2F7)
-    f32 heightOffset;       // 0x56C: the object's z less that of f568
+    f32 heightOffset;       // 0x56C: the object's z less that of heightObject
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (slot 16)
     f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
@@ -73,7 +73,7 @@ struct TargetFollower : Collider {
     s32 mode;               // 0x598: -1 at set-up
     f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
     f32 heading;            // 0x5A0: read by slot 28 (BuildAxisAngleMatrix)
-    f32 leadTime;           // 0x5A4: slot 10 reads it from f550's entry
+    f32 leadTime;           // 0x5A4: slot 10 reads it from stateGraph's entry
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
     f32 arrivalTime;        // 0x5AC
     union {

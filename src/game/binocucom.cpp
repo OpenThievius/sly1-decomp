@@ -472,9 +472,9 @@ void SetupBinocucomScreen(BinocucomScreen* self)
 // center.
 #ifdef VERSION_EU
 // PAL: the object's small font and tick scroll sit 0x28C later (0x59C, 0x5A0); each compass point
-// is a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
-// (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear
-// (func_eu_001374E0) and the screen is PAL's 468.6 units (256 lines a field) high.
+// is a text id, read into a text reader (0xC0 bytes, InitTextReaderFromTextTable) that is measured
+// (SumTextWidth) and drawn (DrawWrappedAlignedText); the layout has a fourth word to clear
+// (SetTextLayoutVerticalPlacement) and the screen is PAL's 468.6 units (256 lines a field) high.
 
 // The full-screen layout the compass points are drawn in: the screen's size, a color written into
 // a four-word buffer and passed by the buffer's address, and the other words cleared.
@@ -758,9 +758,9 @@ enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 #ifdef VERSION_EU
 // PAL: the Binocucom screen's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
 // label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the layout
-// has a fourth word (0x1C, func_eu_001374E0), and the words US writes at 0x14 and 0x18 are at 0x18
+// has a fourth word (0x1C, SetTextLayoutVerticalPlacement), and the words US writes at 0x14 and 0x18 are at 0x18
 // and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50) read into text readers (0xC0 bytes,
-// func_eu_0015DD18) and drawn with func_eu_0015E7E0, in the player's language.
+// InitTextReaderFromTextTable) and drawn with DrawWrappedAlignedText, in the player's language.
 
 // The full-screen layout, its color written into a four-word buffer.
 struct ControlLabelsLayout {
@@ -1308,10 +1308,10 @@ struct LabelFrameDrawer {
 // is labeled at its place on the screen with its text (spaces for underscores), the one nearest
 // the focus point larger and opaque; the points out of view are reset (ResetTextPointToHalf).
 #ifdef VERSION_EU
-// PAL's own definition: a label's name is read into a text reader (0xC0 bytes, func_eu_0015DCB8)
-// and laid out into the Binocucom screen's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)
+// PAL's own definition: a label's name is read into a text reader (0xC0 bytes, InitWideTextReader)
+// and laid out into the Binocucom screen's line record at 0x408 (BreakTextIntoLines), whose height (0x410)
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
-// word to clear (func_eu_001374E0); the reader is drawn (func_eu_0015E7E0), and the screen is PAL's
+// word to clear (SetTextLayoutVerticalPlacement); the reader is drawn (DrawWrappedAlignedText), and the screen is PAL's
 // 468.6 units (256 lines a field) high.
 
 struct MarkerLabelLayout {
@@ -2000,8 +2000,8 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // to the text box's width, records the character index of each line break in lineBreaks and
 // stamps the time the text was set (the typing starts there).
 #ifdef VERSION_EU
-// PAL: 16-bit text (func_eu_001E3018/001E3050), the line record at 0x408, state and textSince at
-// 0x570/0x578, line breaks laid out by func_eu_0015E4A8, no line-start scan.
+// PAL: 16-bit text (GetWideStringLength, CopyWideString), the line record at 0x408, state and textSince at
+// 0x570/0x578, line breaks laid out by BreakTextIntoLines, no line-start scan.
 
 void SetBinocucomText(BinocucomScreen* self, const char* text)
 {
@@ -2176,11 +2176,11 @@ struct PlacedLayout {
 // the pulsing button glyph.
 #ifdef VERSION_EU
 // PAL's own definition: the Binocucom screen's fields sit later (state 0x570, frame 0x520, color 0x580, glyph
-// 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, func_eu_0015DCB8, and PAL's copy
-// and append, func_eu_001E3050, func_eu_001E3178); the line breaks are a record of their own (0x408,
-// laid out by func_eu_0015E4A8 in SetBinocucomText), copied whole and cut at the line being typed
+// 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, InitWideTextReader, and PAL's copy
+// and append, CopyWideString, AppendStringToWide); the line breaks are a record of their own (0x408,
+// laid out by BreakTextIntoLines in SetBinocucomText), copied whole and cut at the line being typed
 // when the box is shorter than the Binocucom screen element (h, 0x548), as every state's box is;
-// the layout has a fourth word (func_eu_001374E0), the text's layout takes the copied record in
+// the layout has a fourth word (SetTextLayoutVerticalPlacement), the text's layout takes the copied record in
 // its first word, and the screen is PAL's 468.6 units (256 lines a field) high.
 //
 // The record is copied first and its address taken after, before the cut: retail sets the pointer

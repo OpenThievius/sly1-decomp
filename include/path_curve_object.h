@@ -28,7 +28,7 @@ struct PathCurveObject : BaseObject {
     PathCurve* curve;           // 0x34
 };
 
-// 0x6F, a target curve: registers itself in the list g_targetCurveList (g_targetCurveList, slots 6
+// 0x6F, a target curve: registers itself in the list g_targetCurveList (slots 6
 // and 7); an object id (-1 for none) resolved after loading (slot 15) into an object whose
 // 0x398 it clears.
 struct TargetCurve : PathCurveObject {

@@ -291,7 +291,7 @@ struct SoundChoice {
 #define H0(x) (*(s16*)&(x))
 #define H2(x) (*((s16*)&(x) + 1))
 
-// An entry of the table at PlacedObject::keyedValues (f2B8 of them): a key and the values it selects.
+// An entry of the table at PlacedObject::keyedValues (keyedValueCount of them): a key and the values it selects.
 struct KeyedValues { s32 key; f32* values; };
 
 // Sets an attachment's valueMode and tells whether it changed.
@@ -5171,7 +5171,7 @@ LINKER_REMNANT(func_0012D5C8);
 // player while a streamed voice is pending (time = event time, event cursor stepped back); 43 stops
 // the streamed voice; 44 starts a voice line (a key record); 45 selects a value entry by key; 46 /
 // 47 create / destroy a state walker between two objects; 48 starts a request on an object (anchored to an
-// owner or a world position, with optional extra object and scale, method 0x1B); 49 / 50 show /
+// owner or a world position, with optional extra object and scale, slot 27, receiveMessage); 49 / 50 show /
 // hide the letterbox bars (ShowLetterbox); 51 queues a movie; 52 to 54 resize, clear, or post to the
 // item column (g_itemColumn); 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
 // with / without its target; 59 binds an entry queue to the player.

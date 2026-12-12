@@ -106,7 +106,7 @@ void InitHackingAvatar(HackingAvatar* self)
     self->hitsLeft = HACKING_AVATAR_START_HITS;
 }
 
-// Two floats (+0x2DC, +0x2E0 of f62C) copied as one unaligned doubleword, and a pointer stored
+// Two floats (drivenObject's arcBoxU and arcBoxV) copied as one unaligned doubleword, and a pointer stored
 // unaligned into a screen element.
 struct __attribute__((packed)) UnalignedFloatPair { u64 v; };
 struct __attribute__((packed)) UnalignedPointer { void* p; };

@@ -11,8 +11,8 @@
 #include "shapes.h"
 #include "pal_text_lines.h"
 
-// The reader (US TextReader), 0xC0 bytes: built on a byte string (func_eu_0015DC58), a 16-bit
-// string (func_eu_0015DCB8) or a text id (func_eu_0015DD18), then measured or drawn.
+// The reader (US TextReader), 0xC0 bytes: built on a byte string (InitByteTextReader), a 16-bit
+// string (InitWideTextReader) or a text id (InitTextReaderFromTextTable), then measured or drawn.
 struct PalTextReader {
     // Each sets the reader up with the default font, every color at the starting color and
     // the plain flag, and rewinds it: on a string of bytes (kind 0), of 16-bit characters (kind
