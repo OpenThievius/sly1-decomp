@@ -10,6 +10,7 @@
 #include "base_object.h"
 
 struct BodyContact;
+struct ImpulseRow;      // collider.h
 
 // ActiveSetItem::kind: a contact's non-negative item, a friction item AddFrictionItemsAndSolve adds,
 // or an equality item RunActiveSetSolver activates at once and PivotActiveSet never drops.
@@ -35,7 +36,7 @@ struct ActiveSetItem {
     BodyContact* contact;   // 0x00: the contact it solves, whose groupIndex picks its entry of `responses` (AddActiveSetItem)
     u8 pad04[0x10 - 0x04];
     f32 axis[4];            // 0x10: the item's direction (a contact's normal, a friction item's sliding direction), dotted with each item's responses (AddActiveSetItem)
-    f32* rows[2];           // 0x20: one array of rows for each end of the contact: each part's change of velocity and spin per unit x (BuildContactItemRows)
+    ImpulseRow* rows[2];    // 0x20: one array of rows for each end of the contact: each part's change of velocity and spin per unit x (BuildContactItemRows)
     s32 kind;               // 0x28: an ActiveSetItemKind
     s32 bounded;            // 0x2C: nonzero, x stops at `limit` (PivotActiveSet)
     f32 limit;              // 0x30

@@ -95,13 +95,6 @@ struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 // What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 
-// A row of what ComputeColliderImpulseResponse writes, one per part (Collider::index): the
-// change of velocity and of spin.
-struct ImpulseRow {
-    Vec4 linear;           // 0x00
-    Vec4 angular;          // 0x10
-};
-
 // The box UpdateColliderBounds starts from (global_tables.cpp): every coordinate at the largest
 // float for its minimum, at the lowest for its maximum.
 extern const f32 g_colliderBoundsStartMin[4];

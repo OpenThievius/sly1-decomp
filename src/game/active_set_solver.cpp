@@ -218,10 +218,10 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
         Collider* body = contact->end[i].body;
         if (body != 0 && body->solverIndex >= 0) {
             s32 group = body->solverIndex;
-            f32* rows = (f32*)AllocateZeroedBackMemory(sizes[group] << 5);
+            ImpulseRow* rows = (ImpulseRow*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
-            body->desc03()->computeImpulseResponse(body, flags, contact, i, item, (ImpulseRow*)rows);
-            body->desc03()->addParentVelocityToChildRows(body, flags, sizes[group], (Collider**)lists[group], (ImpulseRow*)rows);
+            body->desc03()->computeImpulseResponse(body, flags, contact, i, item, rows);
+            body->desc03()->addParentVelocityToChildRows(body, flags, sizes[group], (Collider**)lists[group], rows);
         }
     }
     Vec4* responses = (Vec4*)AllocateBackMemory(contactCount << 4);
@@ -235,10 +235,10 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
                 Collider* part = ends[endIndex].part;
-                ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[0] + (part->index << 5)), &endVelocity[endIndex]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[0][part->index], &endVelocity[endIndex]);
             } else if (body == contact->end[1].body) {
                 Collider* part = ends[endIndex].part;
-                ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[1] + (part->index << 5)), &endVelocity[endIndex]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[1][part->index], &endVelocity[endIndex]);
             } else {
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             }
@@ -535,12 +535,6 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
     }
 }
 
-// A part's share of the solved impulses: a linear and an angular one.
-struct PartImpulse {
-    Vec4 lin;              // 0x00
-    Vec4 ang;              // 0x10
-};
-
 // acc += v, with v cut to length `limit` when it is longer (limitSq is limit squared).
 static inline void AddLimited(Vec4* acc, Vec4* v, f32 limitSq, f32 limit)
 {
@@ -560,16 +554,16 @@ static inline void AddLimited(Vec4* acc, Vec4* v, f32 limitSq, f32 limit)
 // the parent's frame when it has one, constrained and cut to maxLin and maxAng.
 void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng)
 {
-    PartImpulse** groupImpulses;
+    ImpulseRow** groupImpulses;
     f32 maxLinSq;
     f32 maxAngSq;
     s32 group;
 
     // An impulse accumulator for each part of each group
     PushBackMemoryMark();
-    groupImpulses = (PartImpulse**)AllocateBackMemory(groupCount * sizeof(PartImpulse*));
+    groupImpulses = (ImpulseRow**)AllocateBackMemory(groupCount * sizeof(ImpulseRow*));
     for (group = 0; group < groupCount; group++) {
-        groupImpulses[group] = (PartImpulse*)AllocateZeroedBackMemory(counts[group] * sizeof(PartImpulse));
+        groupImpulses[group] = (ImpulseRow*)AllocateZeroedBackMemory(counts[group] * sizeof(ImpulseRow));
     }
     maxLinSq = maxLin * maxLin;
     maxAngSq = maxAng * maxAng;
@@ -591,13 +585,13 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
             if (bodyGroup < 0) {
                 continue;
             }
-            Vec4* row = (Vec4*)item->rows[endIndex];
-            PartImpulse* impulses = groupImpulses[bodyGroup];
+            ImpulseRow* row = item->rows[endIndex];
+            ImpulseRow* impulses = groupImpulses[bodyGroup];
             for (part = 0; part < counts[bodyGroup]; part++) {
-                u128 lin = Vu0::Q(impulses[part].lin);
-                Vu0::Q(impulses[part].lin) = Vu0::MulAddX(lin, Vu0::Q(row[2 * part]), Vu0::ScalarAt(item->x));
-                u128 ang = Vu0::Q(impulses[part].ang);
-                Vu0::Q(impulses[part].ang) = Vu0::MulAddX(ang, Vu0::Q(row[2 * part + 1]), Vu0::ScalarAt(item->x));
+                u128 lin = Vu0::Q(impulses[part].linear);
+                Vu0::Q(impulses[part].linear) = Vu0::MulAddX(lin, Vu0::Q(row[part].linear), Vu0::ScalarAt(item->x));
+                u128 ang = Vu0::Q(impulses[part].angular);
+                Vu0::Q(impulses[part].angular) = Vu0::MulAddX(ang, Vu0::Q(row[part].angular), Vu0::ScalarAt(item->x));
             }
         }
     }
@@ -605,21 +599,21 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
     // its anchors and limited in length
     for (group = 0; group < groupCount; group++) {
         s32 count = counts[group];
-        PartImpulse* impulses = groupImpulses[group];
+        ImpulseRow* impulses = groupImpulses[group];
         Collider** list = lists[group];
         for (s32 i = 0; i < count; i++) {
             Collider* body = list[i];
-            PartImpulse* own = &impulses[body->index];
+            ImpulseRow* own = &impulses[body->index];
             Collider* parent = (Collider*)body->parent;
             if (parent != 0) {
-                PartImpulse* up = &impulses[parent->index];
+                ImpulseRow* up = &impulses[parent->index];
                 Vec4 lin;
                 Vec4 ang;
                 Vec4 linLocal;
                 Vec4 angLocal;
-                ComputeColliderPointVelocity(parent, &body->worldPos, (ImpulseRow*)up, &lin);
-                Vu0::Q(lin) = Vu0::Sub(Vu0::Vec::Of(own->lin), Vu0::Vec::Of(lin)).q;
-                Vu0::Q(ang) = Vu0::Sub(Vu0::Vec::Of(own->ang), Vu0::Vec::Of(up->ang)).q;
+                ComputeColliderPointVelocity(parent, &body->worldPos, up, &lin);
+                Vu0::Q(lin) = Vu0::Sub(Vu0::Vec::Of(own->linear), Vu0::Vec::Of(lin)).q;
+                Vu0::Q(ang) = Vu0::Sub(Vu0::Vec::Of(own->angular), Vu0::Vec::Of(up->angular)).q;
                 Vu0::Q(linLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(lin)).q;
                 Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(ang)).q;
                 ConstrainColliderVector(body, &body->linearAnchor, &linLocal, &linLocal, 0);
@@ -627,8 +621,8 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
                 AddLimited(&body->pendingLinear, &linLocal, maxLinSq, maxLin);
                 AddLimited(&body->pendingAngular, &angLocal, maxAngSq, maxAng);
             } else {
-                AddLimited(&body->pendingLinear, &own->lin, maxLinSq, maxLin);
-                AddLimited(&body->pendingAngular, &own->ang, maxAngSq, maxAng);
+                AddLimited(&body->pendingLinear, &own->linear, maxLinSq, maxLin);
+                AddLimited(&body->pendingAngular, &own->angular, maxAngSq, maxAng);
             }
         }
     }

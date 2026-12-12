@@ -30,7 +30,6 @@ struct ActiveSetItem;   // active_set_solver.h
 struct BodyContact;
 struct HitRequest;      // hit_request.h
 struct MeshFace;        // mesh_collision.h
-struct ImpulseRow;      // a part's row of an item's response (collider.cpp)
 struct LiquidVolume;    // liquid_volume.h
 // A collider's slot 62 at 0x108 (ColliderDescriptor::clampContactLimit): told of a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
@@ -43,6 +42,14 @@ typedef void (*ColliderContactFn)(Collider* self, BodyContact* contact, s32 end)
 struct VectorConstraint {
     Vec4 axis;              // 0x00
     s32 kind;               // 0x10
+};
+
+// A part's row of a solver item's response (one per part, Collider::index; ActiveSetItem::rows),
+// as ComputeColliderImpulseResponse writes it: the change of velocity and of spin a unit x gives.
+// SolveActiveSetSystem sums the parts' solved impulses in rows of the same kind.
+struct ImpulseRow {
+    Vec4 linear;           // 0x00
+    Vec4 angular;          // 0x10
 };
 
 // A collision mesh as the loader keeps it (ReadMeshFromStream reads it, CopyMeshTransformed copies it,
