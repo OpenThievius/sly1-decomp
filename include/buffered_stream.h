@@ -40,7 +40,11 @@ enum BufferedStreamFlag {
 struct BufferedStream {
     s32 flags;              // 0x00: BufferedStreamFlag bits (InitBufferedStream's last argument)
     s32 mode;               // 0x04: BufferedStreamMode; -1 while closed (InitBufferedStream, CloseBufferedStream)
-    sptr buffer;            // 0x08: the buffer's start, rounded up to 64 (InitBufferedStream)
+    union {
+        sptr buffer;        // 0x08: the buffer's start, rounded up to 64 (InitBufferedStream)
+        u8* bufferBytes;    // 0x08: the same, as the ring of chunks a sector stream fills and the
+                            //       block a file stream reads into (the refills)
+    };
     s32 bufferSize;         // 0x0C: the usable size of the buffer: the size given less the bytes the 64-byte alignment of buffer skips (InitBufferedStream); its megabytes set the chunk count
     s32 totalSize;          // 0x10: the size of the whole sector range (OpenBufferedSectorStream); WriteMemoryCardKeyedFile copies that many bytes
     s32 bytesToRead;        // 0x14: the bytes not yet handed to the reader: RefillBufferedStream counts it down and gives it to the load progress; ReadLevelFileHeader and ReadLevelImageData adjust it

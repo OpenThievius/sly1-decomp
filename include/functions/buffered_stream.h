@@ -8,11 +8,9 @@
 
 struct BufferedStream;
 struct CollisionMesh;
-struct FileStreamState;
 struct KeyId;
 struct MeshTree;
 struct PlaneNode;
-struct SectorStreamState;
 
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags);
 void DestroyBufferedStream(BufferedStream* self, s32 flags);
@@ -21,8 +19,8 @@ void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
 s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair);
 void CloseBufferedStream(BufferedStream* self);
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n);
-void RefillBufferedStreamFromSectors(SectorStreamState* self);
-void RefillBufferedStreamFromFile(FileStreamState* self);
+void RefillBufferedStreamFromSectors(BufferedStream* self);
+void RefillBufferedStreamFromFile(BufferedStream* self);
 void RefillBufferedStream(BufferedStream* self);
 void UnpackBufferedStream(BufferedStream* stream);
 void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out);

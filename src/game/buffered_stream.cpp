@@ -53,33 +53,6 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// A BufferedStream as RefillBufferedStreamFromSectors reads it (its own names for the same words:
-// readPos and available are the stream's nextPtr and nextCount).
-struct SectorStreamState {
-    s32 flags;          // 0x00: BufferedStreamFlag
-    s32 mode;
-    u8* buffer;         // 0x08: the ring of chunks
-    s32 bufferSize;     // 0x0C
-    u8 pad10[0x10];
-    u8* readPos;        // 0x20: where the reader is
-    s32 available;      // 0x24: the bytes handed to the reader by the last refill
-    u8 pad28[0x10];
-    s32 readDone;       // 0x38: the bytes of the read in flight that have arrived
-    s32 readSize;       // 0x3C: the bytes of the read in flight (0: none)
-    s32 bytesLeft;      // 0x40: the bytes still to request from the disc
-    s32 readStart;      // 0x44: where in its chunk the last (re)issued request began
-    s32 sector;         // 0x48: the next sector to request
-    s32 chunkCount;     // 0x4C
-    s32 filledChunks;   // 0x50: chunks requested and not yet consumed
-    s32 readChunk;      // 0x54: the chunk the reader is in
-    s32 writeChunk;     // 0x58: the chunk being filled
-};
-typedef char check_SectorStreamState[sizeof(SectorStreamState) == 0x5C ? 1 : -1];
-
-// A BufferedStream as RefillBufferedStreamFromFile reads it (fileLeft is the stream's bytesToRead,
-// fillPtr and fillCount its nextPtr and nextCount).
-struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
-
 extern "C" s32 StopDiscRead();
 extern "C" s32 GetDiscReadPosition();
 extern "C" s32 SyncDiscNCommand(s32 mode);
@@ -218,7 +191,7 @@ s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 // Starts reading len sectors from sector into dst, through the low-level or the stream reader as
 // the stream's flag 2 says, retrying until the request is accepted.
 struct SectorReadIssue {
-    static void Read(SectorStreamState* self, s32 sector, s32 sectorCount, void* dst)
+    static void Read(BufferedStream* self, s32 sector, s32 sectorCount, void* dst)
     {
         if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) StartLowLevelDiscReadUntilAccepted(sector, sectorCount, dst);
         else StartDiscReadUntilAccepted(sector, sectorCount, dst);
@@ -229,19 +202,19 @@ struct SectorReadIssue {
 // past what was consumed, wraps it to the next chunk of the ring when it reaches the end of one,
 // and requests the next sectors (the chunk size is the total divided by the chunk count, in
 // 0x800-byte sectors).
-void RefillBufferedStreamFromSectors(SectorStreamState* self)
+void RefillBufferedStreamFromSectors(BufferedStream* self)
 {
     // Consume what was read; at the end of a chunk move on to the next chunk of the ring.
-    self->readPos += self->available;
-    self->available = 0;
+    self->next += self->nextCount;
+    self->nextCount = 0;
     s32 chunkBytes = (self->bufferSize / self->chunkCount) & -DISC_SECTOR_BYTES;
     if (self->filledChunks > 0) {
         s32 chunk = self->readChunk + 1;
-        if (self->readPos == self->buffer + chunk * chunkBytes) {
+        if (self->next == self->bufferBytes + chunk * chunkBytes) {
             chunk = chunk % self->chunkCount;
             self->filledChunks--;
             self->readChunk = chunk;
-            self->readPos = chunk * chunkBytes + self->buffer;
+            self->next = chunk * chunkBytes + self->bufferBytes;
         }
     }
     do {
@@ -271,7 +244,7 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
                         self->readStart = 0;
                     } else {
                         s32 readDone = self->readDone;
-                        u8* dst = self->buffer + self->writeChunk * chunkBytes + readDone;
+                        u8* dst = self->bufferBytes + self->writeChunk * chunkBytes + readDone;
                         s32 sectorCount = SectorsFor(self->readSize - readDone);
                         self->readStart = readDone;
                         s32 sector = self->sector + readDone / DISC_SECTOR_BYTES;
@@ -289,7 +262,7 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
             s32 chunk = (self->writeChunk + 1) % self->chunkCount;
             self->filledChunks = filledChunks + 1;
             s32 sectorCount = SectorsFor(readSize);
-            u8* dst = self->buffer + chunk * chunkBytes;
+            u8* dst = self->bufferBytes + chunk * chunkBytes;
             s32 sector = self->sector;
             self->writeChunk = chunk;
             SectorReadIssue::Read(self, sector, sectorCount, dst);
@@ -297,26 +270,26 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
         // What can be consumed now: the rest of the current chunk (only what has arrived while it
         // is the one being read), at most BUFFERED_STREAM_REFILL_MAX bytes.
         if (self->filledChunks == 0) {
-            self->available = 0;
+            self->nextCount = 0;
         } else {
             s32 singleBuffer = 1; // only the chunk being read is queued: it may still be loading
             s32 limit = chunkBytes;
             if (self->filledChunks == singleBuffer) limit = self->readDone;
-            s32 unread = limit - (self->readPos - (self->buffer + self->readChunk * chunkBytes));
-            self->available = MinOf::Of(unread, BUFFERED_STREAM_REFILL_MAX);
+            s32 unread = limit - (self->next - (self->bufferBytes + self->readChunk * chunkBytes));
+            self->nextCount = MinOf::Of(unread, BUFFERED_STREAM_REFILL_MAX);
         }
-    } while (self->available == 0 && self->bytesLeft > 0);
+    } while (self->nextCount == 0 && self->bytesLeft > 0);
 }
 
 // Reads the next piece of the file (at most 0x8000 bytes, and no more than is left) into the
 // stream's buffer.
-void RefillBufferedStreamFromFile(FileStreamState* self)
+void RefillBufferedStreamFromFile(BufferedStream* self)
 {
     s32 size = self->bufferSize;
-    s32 limit = self->fileLeft;
-    self->fillPtr = self->buffer;
+    s32 limit = self->bytesToRead;
+    self->next = self->bufferBytes;
     size = (size > BUFFERED_STREAM_REFILL_MAX) ? MinOf::Of(BUFFERED_STREAM_REFILL_MAX, limit) : MinOf::Of(size, limit);
-    self->fillCount = ReadFile(self->fileHandle, self->fillPtr, size);
+    self->nextCount = ReadFile(self->fileHandle, self->next, size);
 }
 
 // The larger of two counts.
@@ -327,8 +300,8 @@ struct MaxOf { static s32 Of(s32 a, s32 b) { return a < b ? b : a; } };
 void RefillBufferedStream(BufferedStream* self)
 {
     switch (self->mode) {
-    case BUFFERED_STREAM_MODE_FILE: RefillBufferedStreamFromFile((FileStreamState*)self); break;
-    case BUFFERED_STREAM_MODE_SECTORS: RefillBufferedStreamFromSectors((SectorStreamState*)self); break;
+    case BUFFERED_STREAM_MODE_FILE: RefillBufferedStreamFromFile(self); break;
+    case BUFFERED_STREAM_MODE_SECTORS: RefillBufferedStreamFromSectors(self); break;
     }
     s32 toRead = self->bytesToRead - self->nextCount;
     toRead = MaxOf::Of(0, toRead);
