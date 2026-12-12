@@ -35,7 +35,7 @@
 #include "screen_to_gs.h"
 
 struct GsOffset;
-struct GsDBuff;
+struct DisplayDoubleBuffer;
 
 // The size of a screen-clear packet (FillScreenColor), in quadwords.
 #define SCREEN_CLEAR_PACKET_QWORDS 0x2C
@@ -70,15 +70,15 @@ void SignalDisplaySync(void);
 extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
 extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centerX, s16 centerY, s16 oddField);
 extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 SwapDoubleBuffer(void* self, s32 field);
+extern "C" s32 FlipDisplayDoubleBuffer(void* self, s32 field);
 void SendGsPacketAndWait(DmaChannel* channel, void* chain);
-extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
+extern "C" void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
 void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
 void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void ResetDisplayBuffers(void);
 s32 HandleVblankStart(s32 cause);
 s32 HandleGsFinish(s32 cause);
-extern "C" s32 SendDrawEnvironment(void* self);
+extern "C" s32 SendDrawRegisterWrites(void* self);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 s32 WaitGsPaths(s32 unused0, s32 unused1); // src/asm/graph.c's definition takes no arguments
@@ -90,22 +90,22 @@ extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" void WriteDisplayRegisters(void* self);
 
 // The file's .data (0x262480 to 0x2626D0): the word HandleVblankStart reads, then the double buffer
-// SetUpDoubleBuffer fills (graph.c's GsDBuff, 0x230 bytes from g_displayRegisters, in retail's
+// FillDisplayDoubleBuffer fills (graph.c's DisplayDoubleBuffer, 0x230 bytes from g_displayRegisters, in retail's
 // labels): the two display register records (0x28 bytes each, read by ApplyFieldDisplayOffset,
-// aligned to 16 after the 4-byte g_displayFieldCountdown), then each drawing environment: its GIF
-// tag (what SendDrawEnvironment sends), its FRAME_1 write (the environment's start, which
+// aligned to 16 after the 4-byte g_displayFieldCountdown), then each drawing register packet: its GIF
+// tag (what SendDrawRegisterWrites sends), its FRAME_1 write (the packet's start, which
 // SetFieldDrawOffset is given) and the rest from its ZBUF_1 write on; then the frame counter and
 // modes. Then its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with
 // HandleVblankStart and HandleGsFinish.
 s32 g_displayFieldReload = 0xF;
 s32 g_displayFieldCountdown = 0;
 DisplayRegs g_displayRegisters[2] __attribute__((aligned(16))) = { { 0 } };
-u8 g_drawEnvTag0[16] = { 0 };
-u8 g_drawEnv0[16] = { 0 };
-u8 g_drawEnv0Zbuf[208] = { 0 };
-u8 g_drawEnvTag1[16] = { 0 };
-u8 g_drawEnv1[16] = { 0 };
-u8 g_drawEnv1Zbuf[208] = { 0 };
+u8 g_drawRegistersTag0[16] = { 0 };
+u8 g_drawRegisters0[16] = { 0 };
+u8 g_drawRegisters0Zbuf[208] = { 0 };
+u8 g_drawRegistersTag1[16] = { 0 };
+u8 g_drawRegisters1[16] = { 0 };
+u8 g_drawRegisters1Zbuf[208] = { 0 };
 s32 g_displayFrameCounter = 0;
 s32 g_drawFieldParity = 0;
 s32 g_displayFieldParity = 0;
@@ -212,14 +212,14 @@ void FlipDisplayFrame(void)
     // drawn
     u8* packet;
     if (g_displayFrameCounter & 1) {
-        packet = g_drawEnv0;
+        packet = g_drawRegisters0;
     } else {
-        packet = g_drawEnv1;
+        packet = g_drawRegisters1;
     }
     SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
-    SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
+    FlipDisplayDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
     if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_REARM || g_fieldOffsetMode == DISPLAY_FIELD_MODE_CORRECT) {
         ApplyFieldDisplayOffset();
     }
@@ -228,7 +228,7 @@ void FlipDisplayFrame(void)
 
 // Finishes a flip HandleVblankStart made (mode 3, set by the movie player and the frame loop):
 // sets the new draw buffer's field draw offset for the field the GS is not showing and sends its
-// drawing environment. Also moves mode 3 to 2, so later blanks only correct the field.
+// drawing register packet. Also moves mode 3 to 2, so later blanks only correct the field.
 void ApplyPendingDisplayFlip(void)
 {
     if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_FLIP_IN_VBLANK) {
@@ -242,19 +242,19 @@ void ApplyPendingDisplayFlip(void)
         g_drawFieldParity = (field == 0);
         u8* packet;
         if (g_displayFrameCounter & 1) {
-            packet = g_drawEnv1;
+            packet = g_drawRegisters1;
         } else {
-            packet = g_drawEnv0;
+            packet = g_drawRegisters0;
         }
         SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncDataCache(0);
         u8* drawEnv;
         if (g_displayFrameCounter & 1) {
-            drawEnv = g_drawEnvTag1;
+            drawEnv = g_drawRegistersTag1;
         } else {
-            drawEnv = g_drawEnvTag0;
+            drawEnv = g_drawRegistersTag0;
         }
-        SendDrawEnvironment(drawEnv);
+        SendDrawRegisterWrites(drawEnv);
     }
 }
 
@@ -277,14 +277,14 @@ void ResetDisplayBuffers(void)
     g_drawFieldParity = (field == 0);
     u8* packet;
     if (g_displayFrameCounter & 1) {
-        packet = g_drawEnv0;
+        packet = g_drawRegisters0;
     } else {
-        packet = g_drawEnv1;
+        packet = g_drawRegisters1;
     }
     SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
-    SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
+    FlipDisplayDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
 }
 
 // The GS interrupt handler: when SendGsPacketAndWait is waiting and the CSR shows FINISH, clears
@@ -352,7 +352,7 @@ void InitDisplay(void)
     Rgba4 color;
 
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
-    SetUpDoubleBuffer((GsDBuff*)g_displayRegisters, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
+    FillDisplayDoubleBuffer((DisplayDoubleBuffer*)g_displayRegisters, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
     u8* pmode = (u8*)g_displayRegisters;
@@ -385,7 +385,7 @@ void InitDisplay(void)
     ResetDisplayBuffers();
 }
 
-// Draws a DMA chain into both frame buffers: for each, sends its drawing environment and then the
+// Draws a DMA chain into both frame buffers: for each, sends its drawing register packet and then the
 // chain, and waits on the GIF channel at the end.
 void SendPacketToBothBuffers(void* chain)
 {
@@ -394,11 +394,11 @@ void SendPacketToBothBuffers(void* chain)
     do {
         void* drawEnv;
         if (((i + g_displayFrameCounter) & 1) != 0) {
-            drawEnv = g_drawEnvTag0;
+            drawEnv = g_drawRegistersTag0;
         } else {
-            drawEnv = g_drawEnvTag1;
+            drawEnv = g_drawRegistersTag1;
         }
-        SendDrawEnvironment(drawEnv);
+        SendDrawRegisterWrites(drawEnv);
         i++;
         StartDmaChain(g_gifChannel, chain);
     } while (i < 2);

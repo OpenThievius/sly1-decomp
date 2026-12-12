@@ -21,7 +21,7 @@ shared helpers.
 
   | Helper | Sequence | Form | Users |
   | --- | --- | --- | --- |
-  | `Sync()` | `sync` | no operands | DisableInterruptCause, EnableInterruptCause, DisableDmaInterrupt, EnableDmaInterrupt (after the system call), DefineDrawEnvironment (at the end), func_00210C38 (before starting the DMA) |
+  | `Sync()` | `sync` | no operands | DisableInterruptCause, EnableInterruptCause, DisableDmaInterrupt, EnableDmaInterrupt (after the system call), FillDrawRegisterWrites (at the end), func_00210C38 (before starting the DMA) |
   | `SyncAndEnableInterrupts()` | `sync; ei` | no operands | the ends of the interrupt handlers WakeDiscWaiter, WakeCardWaiter, func_001F89F8, HandleGsFinish, HandleVblankStart, func_0015E6A8 (and the near misses HandleCommandInterrupt, func_00210F18) |
   | `ReadCop0Status()` | `mfc0 r, $12` | `"=r"` u32 | the four interrupt wrappers of system_calls.cpp, RefreshPadFrames |
   | `ReadCop0Count()` | `mfc0 r, $9` | `"=r"` u64 | ResetGameClockTick |
@@ -50,7 +50,7 @@ shared helpers.
   leaves.
 - **Statement order is store order.** In InitPlayer, InitIdLinkedObject and ResetFlagTable the
   stores of constants come out in the C's order (matching/tools/permute.py found InitPlayer's last seven);
-  DefineDrawEnvironment writes each register's address before its value, as retail stores them.
+  FillDrawRegisterWrites writes each register's address before its value, as retail stores them.
 - **The assembler and a macro in a delay slot.** A store to a constant address whose low half is
   negative (`sw $3,0x1000b000`, a macro of lui and sw) that the assembler moves into a `jal`'s
   delay slot came out with the lui's carry lost (`lui at, 0x1000`, where retail has 0x1001; the

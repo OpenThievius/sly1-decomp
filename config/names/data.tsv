@@ -938,12 +938,12 @@ D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's 
 D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown g_displayFieldCountdown with in display mode 1
 D_00262484	g_displayFieldCountdown	count of fields: reloaded from g_displayFieldReload by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
 D_00262490	g_displayRegisters	two 0x28-byte display register records (double buffered): InitDisplay sets them up, HandleVblankStart writes the one chosen by the frame counter's low bit (WriteDisplayRegisters), ApplyFieldDisplayOffset reads their pmode, display and dispfb, and the pause menu's screen-position page edits them
-D_002624E0	g_drawEnvTag0	the GIF tag of drawing environment 0 in the double buffer SetUpDoubleBuffer fills from g_displayRegisters (GsDBuff's drawTag0, +0x50): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
-D_002624F0	g_drawEnv0	drawing environment 0's start, its FRAME_1 A+D write (GsDBuff's draw0, +0x60): FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers pass it to SetFieldDrawOffset, which sets its XYOFFSET_1 for the field; BlendPreviousFrame reads its FRAME word as the texture when environment 1 draws
-D_00262500	g_drawEnv0Zbuf	drawing environment 0 from its ZBUF_1 write on (and the clear words after it, GsDBuff's +0x70): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is even
-D_002625D0	g_drawEnvTag1	the GIF tag of drawing environment 1 (GsDBuff's drawTag1, +0x140): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
-D_002625E0	g_drawEnv1	drawing environment 1's start, its FRAME_1 A+D write (GsDBuff's draw1, +0x150), passed to SetFieldDrawOffset; BlendPreviousFrame reads its FRAME word as the texture when environment 0 draws
-D_002625F0	g_drawEnv1Zbuf	drawing environment 1 from its ZBUF_1 write on (GsDBuff's +0x160): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is odd
+D_002624E0	g_drawRegistersTag0	the GIF tag of drawing register packet 0 in the double buffer FillDisplayDoubleBuffer fills from g_displayRegisters (DisplayDoubleBuffer's drawTag0, +0x50): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawRegisterWrites
+D_002624F0	g_drawRegisters0	drawing register packet 0's start, its FRAME_1 A+D write (DisplayDoubleBuffer's draw0, +0x60): FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers pass it to SetFieldDrawOffset, which sets its XYOFFSET_1 for the field; BlendPreviousFrame reads its FRAME word as the texture when environment 1 draws
+D_00262500	g_drawRegisters0Zbuf	drawing register packet 0 from its ZBUF_1 write on (and the clear words after it, DisplayDoubleBuffer's +0x70): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is even
+D_002625D0	g_drawRegistersTag1	the GIF tag of drawing register packet 1 (DisplayDoubleBuffer's drawTag1, +0x140): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawRegisterWrites
+D_002625E0	g_drawRegisters1	drawing register packet 1's start, its FRAME_1 A+D write (DisplayDoubleBuffer's draw1, +0x150), passed to SetFieldDrawOffset; BlendPreviousFrame reads its FRAME word as the texture when environment 0 draws
+D_002625F0	g_drawRegisters1Zbuf	drawing register packet 1 from its ZBUF_1 write on (DisplayDoubleBuffer's +0x160): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is odd
 D_002626C0	g_displayFrameCounter	incremented in ResetDisplayBuffers and FlipDisplayFrame; its parity selects the display record
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
@@ -1958,7 +1958,7 @@ D_00278E88	g_frameInfoObject5	sixth of the six objects g_frameInfoList lists
 D_00279300	g_vif1ResetCodes	the four VIF1 codes ResetGsPaths writes first (STCYCL 4/4, STMASK, NOP, STMOD 0)
 D_00279310	g_vif1ResetPathCodes	the four VIF1 codes ResetGsPaths writes next (MSKPATH3, BASE, OFFSET, ITOP)
 D_00279320	g_graphLibraryVersion	the version string "PsIIlibgraph2400" the graphics library keeps
-D_00279330	g_gsParams	the GS parameters ResetGs records: interlacing, video mode, field mode and GS version (GetGsParams returns it)
+D_00279330	g_videoModeSettings	the GS parameters ResetGs records: interlacing, video mode, field mode and GS version (GetVideoModeSettings returns it)
 D_00279340	g_dmaChannels	the register blocks of the EE's ten DMA channels (0x10008000 to 0x1000D400) GetDmaChannel returns
 D_00279370	g_dmaLibraryVersion	16-byte string "PsIIlibdma  2400" in the DMA library's data: no code reads it, it names the library's version
 D_00279380	g_dmaChannelsToReset	which channels ResetDmaController clears
@@ -2042,7 +2042,7 @@ D_002BE464	g_gsFinishSemaphore	lock semaphore InitDisplay creates; HandleGsFinis
 D_002BE468	g_gsFinishWaiting	flag SendGsPacketAndWait sets before waiting; HandleGsFinish clears it when the CSR shows FINISH
 D_002BE46C	g_vblankWaiting	flag SignalDisplaySync sets before waiting on the vblank semaphore; HandleVblankStart clears it and posts the semaphore
 D_002BE470	g_displayFlipBusy	set to 1 by FlipDisplayFrame and ResetDisplayBuffers while they change the display state; HandleVblankStart skips its mode 1 and 2 work while it is set
-D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and draw environment
+D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and drawing register packet
 D_002BE478	g_queueOverflowEntry	the entry AddQueueEntry returns when the queue's 0x80 entries are all used (entry_queue.cpp 729-735)
 D_002BE540	g_cardDirectoryBuffer	0x480-byte buffer ListMemoryCardDirectory zeroes and ReadCardDirectory fills, then converts entry by entry
 D_002BE9C0	g_cardDirectoryPath	buffer ListMemoryCardDirectory copies its path argument into (or reads it from when none is given)
@@ -2109,7 +2109,7 @@ D_00628E28	g_moduleLoaderVersion	the module loader's version word that BindModul
 D_00628E40	g_iopResetPacket	64-byte aligned reset command SendIopReset fills (the reset text, its length, command 0x80000003) and sends to the IOP, writing back the first 0x68 bytes of the data cache
 D_006292C0	g_commandReceiveBuffer	0x80-byte buffer, accessed uncached (| 0x20000000), that InitCommandChannel gives the control record as its first receive buffer and the IOP set-up requests as their buffer
 D_00629340	g_commandReceiveBuffer2	0x40-byte buffer, accessed uncached, the control record's second receive buffer (buffer2)
-D_00629380	g_commandRequest	the request record InitCommandChannel fills (buffer, opt) and sends with SendCommand to set the channel up with the IOP
+D_00629380	g_commandRequest	the request record InitCommandChannel fills (buffer, senderWord) and sends with SendCommand to set the channel up with the IOP
 D_00629394	g_commandDmaHandlerId	the id AddDmaHandler(5, HandleCommandInterrupt, 0) returned in InitCommandChannel; ShutDownCommandChannel removes the handler with it
 D_00629398	g_commandChannel	the control record of the command channel to the IOP (buffers, the IOP's address, the system and user handler tables and the word table); its address is written to the IOP register 0x80000001
 D_006293C0	g_commandSystemSlots	32 handler slots (handler, arg) of the channel's system commands; slots 0 and 1 are StoreIopChannelAddress and StoreChannelWord

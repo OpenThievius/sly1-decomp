@@ -93,15 +93,16 @@ typedef struct PadRequest {
     u32* iopBuffer; /* the IOP's address for it, in the open request's reply */
 } PadRequest;
 
-/* The actuator request: the bytes that drive each of the controller's actuators. */
-typedef struct PadActRequest {
+/* The actuator map request: which bytes of the slot's DMA words drive each of the controller's
+ * actuators. */
+typedef struct PadActuatorMapRequest {
     s32 command;
     s32 port;
     s32 slot;
     u8 bytes[6];
     u8 pad12[2];
     s32 result;
-} PadActRequest;
+} PadActuatorMapRequest;
 
 /* The mode request: the mode and its lock. */
 typedef struct PadModeRequest {
@@ -489,7 +490,7 @@ s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
  * the request running when sent (UpdatePadConnection calls it). */
 s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src)
 {
-    PadActRequest* request = (PadActRequest*)g_padRequest;
+    PadActuatorMapRequest* request = (PadActuatorMapRequest*)g_padRequest;
     s32 i;
 
     request->command = PAD_COMMAND_SET_ACTUATORS;

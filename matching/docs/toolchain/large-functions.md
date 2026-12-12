@@ -124,7 +124,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
   value matters after any call: FillMemory (memset), CopyBytes (memcpy),
   MoveMemory (memmove) and CopyStringBounded are original assembly that
   returns the destination in v0, and EnableInterrupts, WaitGsPaths and
-  DefineClearPacket return a value too. Declared `void`, a value loaded right
+  FillClearSpritePacket return a value too. Declared `void`, a value loaded right
   after the call takes v0 where retail's takes v1 (func_001A2E68,
   func_001CAF38 after FillMemory, func_001790B8 after MoveMemory: all three
   matched once declared `void*`). Every declaration in src/ now says so.

@@ -16,7 +16,7 @@
 
 // sync: waits until every earlier load and store has completed. An interrupt handler ends with
 // it before ei (SyncAndEnableInterrupts); alone it follows a write to a device or a system call
-// whose effects the code must see (DisableInterruptCause's wrappers, DefineDrawEnvironment, StartBlockChainToScratchpad).
+// whose effects the code must see (DisableInterruptCause's wrappers, FillDrawRegisterWrites, StartBlockChainToScratchpad).
 static __inline__ void Sync(void)
 {
     __asm__ volatile("sync");

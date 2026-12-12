@@ -50622,7 +50622,7 @@
      "address": "712",
      "metadata": {
       "virtual_address": "2109160",
-      "demangled_name": "GetGsParams"
+      "demangled_name": "GetVideoModeSettings"
      }
     },
     {
@@ -50642,7 +50642,7 @@
      "address": "920",
      "metadata": {
       "virtual_address": "2109368",
-      "demangled_name": "SendDrawEnvironment"
+      "demangled_name": "SendDrawRegisterWrites"
      }
     },
     {
@@ -50652,7 +50652,7 @@
      "address": "1152",
      "metadata": {
       "virtual_address": "2109600",
-      "demangled_name": "SetUpDoubleBuffer"
+      "demangled_name": "FillDisplayDoubleBuffer"
      }
     },
     {
@@ -50662,7 +50662,7 @@
      "address": "1816",
      "metadata": {
       "virtual_address": "2110264",
-      "demangled_name": "SwapDoubleBuffer"
+      "demangled_name": "FlipDisplayDoubleBuffer"
      }
     },
     {
@@ -50702,7 +50702,7 @@
      "address": "2144",
      "metadata": {
       "virtual_address": "2110592",
-      "demangled_name": "DefineDisplayEnvironment"
+      "demangled_name": "FillDisplayRegisterWords"
      }
     },
     {
@@ -50722,7 +50722,7 @@
      "address": "2968",
      "metadata": {
       "virtual_address": "2111416",
-      "demangled_name": "DefineDrawEnvironment"
+      "demangled_name": "FillDrawRegisterWrites"
      }
     },
     {
@@ -50732,7 +50732,7 @@
      "address": "3456",
      "metadata": {
       "virtual_address": "2111904",
-      "demangled_name": "DefineClearPacket"
+      "demangled_name": "FillClearSpritePacket"
      }
     }
    ],

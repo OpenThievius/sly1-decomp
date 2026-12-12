@@ -146,12 +146,12 @@ extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
 extern s32 g_displayFrameCounter;
 extern s32 g_displayFieldParity;
-// The two drawing environments' register writes (display.cpp, as A+D quadwords): each one's FRAME_1
-// word, then from its ZBUF_1 word on; environment 0 draws while the frame counter is even.
-extern u8 g_drawEnv0[];
-extern u8 g_drawEnv0Zbuf[];
-extern u8 g_drawEnv1[];
-extern u8 g_drawEnv1Zbuf[];
+// The two drawing register packets' register writes (display.cpp, as A+D quadwords): each one's FRAME_1
+// word, then from its ZBUF_1 word on; packet 0 draws while the frame counter is even.
+extern u8 g_drawRegisters0[];
+extern u8 g_drawRegisters0Zbuf[];
+extern u8 g_drawRegisters1[];
+extern u8 g_drawRegisters1Zbuf[];
 
 extern "C" s32 PostSemaphore(s32 sema);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
@@ -527,10 +527,10 @@ void BlendPreviousFrame(void)
     // FRAME as the texture, bilinear filtering, the depth test always passing, the top and bottom
     // lines left out of the scissor.
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
-    u64 zbuf = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnv1Zbuf : g_drawEnv0Zbuf);
+    u64 zbuf = *(u64*)((g_displayFrameCounter & 1) ? g_drawRegisters1Zbuf : g_drawRegisters0Zbuf);
     AddGifRegisterWrite(&writer, GS_TEXFLUSH, (u64)0);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
-    u64 sourceFrame = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnv0 : g_drawEnv1);
+    u64 sourceFrame = *(u64*)((g_displayFrameCounter & 1) ? g_drawRegisters0 : g_drawRegisters1);
     AddGifRegisterWrite(&writer, GS_TEX0_1, TextureFromFrame(sourceFrame));
     AddGifRegisterWrite(&writer, GS_TEX1_1, (u64)BLIT_TEX1);
     AddGifRegisterWrite(&writer, GS_CLAMP_1, (u64)BLIT_CLAMP);

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The build's graphics-library routines that src/sdk/graph.c keeps as original assembly:
  * the reset of the paths to the GS (ResetGsPaths) and the wait for them to go idle
- * (WaitGsPaths), which need the VU control registers, and the clear packet (DefineClearPacket).
+ * (WaitGsPaths), which need the VU control registers, and the clear packet (FillClearSpritePacket).
  * Written for this project from what retail's routines do; the registers and their bits are
  * those of the public EE and GS documentation. */
 #include "common.h"
@@ -149,7 +149,7 @@ s32 WaitGsPaths(void)
  * back to method ztest & 3 (or to "always" when ztest is 0). Returns the count of register
  * writes, 6. The closing sync makes the stores complete before the packet is sent by DMA, as
  * retail's. */
-s32 DefineClearPacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue,
+s32 FillClearSpritePacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue,
                       s32 alpha, s32 depth)
 {
     s32 left = (s16)x;
