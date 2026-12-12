@@ -4534,7 +4534,7 @@
 #define PassMovieDataToStream                             func_0018EC80
 #define FlushMovieToIpu                                   func_0018ECA8
 #define FeedMovieDecoderWithoutWaiting                    func_0018ED78
-#define AcceptMovieDecoderEvent                           func_0018EDA0
+#define IgnoreMovieDecoderError                           func_0018EDA0
 #define UploadMovieFrame                                  func_0018EDA8
 #define DrawMovieFrame                                    func_0018EF78
 #define QueueMovie                                        func_0018F0E8
@@ -6848,10 +6848,10 @@
 #define SelectLanguageFromSystem                          func_eu_00160568
 #define SelectLanguage                                    func_eu_00160620
 #define FindLevelInfoByAnyKey                             func_eu_00160680
-#define InitIopRingSinkByKind                             func_eu_0018ED38
-#define GroupRingBlockColumns                             func_eu_0018EE08
-#define WriteIopRingBlockByKind                           func_eu_0018F118
-#define UpdateIopRingSinkByKind                           func_eu_0018F210
+#define InitIopRingSinkFromHeader                         func_eu_0018ED38
+#define SplitMovieAudioChannels                           func_eu_0018EE08
+#define WriteIopRingBlockByFormat                         func_eu_0018F118
+#define UpdateIopRingSinkByFormat                         func_eu_0018F210
 #define SetScreenElementByteText                          func_eu_001AB238
 #define SetScreenElementWideText                          func_eu_001AB2B0
 #define SetElementWideTextFromEntry                       func_eu_001ADE38

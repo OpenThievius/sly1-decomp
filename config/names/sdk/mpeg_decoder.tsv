@@ -17,7 +17,7 @@ func_0020B2E8	RunMpegPictureLoop	the decoder's picture loop: parses headers and 
 func_0020B458	DecodeFramePicture	the picture loop's step for a picture whose structure is 3: selects the output picture, decodes its data when its number is below the limit, runs the stall callback when it is not, and advances the picture counters
 func_0020B570	DecodePictureByStructure	runs DecodeFieldPicture when the current picture's structure is not 3 and DecodeFramePicture when it is
 func_0020B5B8	DecodeFieldPicture	the picture loop's step for a field picture: decodes the first field, parses the headers up to the second field's and decodes it, and returns -1 when the second field's structure is wrong
-func_0020B718	FlushPendingPicture	when a picture has been decoded and is waiting, outputs it with OutputPendingPicture, records its size in the owner and clears the waiting flag, returning 1
+func_0020B718	FlushPendingPicture	when a picture has been decoded and is waiting, outputs it with OutputPendingPicture, records the output picture's index in the handle and clears the waiting flag, returning 1
 func_0020B780	ResetMpegPictureMode	clears a word of the decoder's state at +0x848 and sets the IPU to MPEG-1 mode with SetIpuMpeg1Mode(1) (ResetMpegDecoder calls it)
 func_0020B790	OutputPendingPicture	outputs the decoded picture by its structure, with OutputFramePicture for 3 and OutputFieldPicturePair otherwise, reporting "the second field is missing" when a second field is still expected
 func_0020B810	SetUpMpegScratchpadBuffers	sets the IPU to MPEG-1 mode and points the decoder's two pictures' buffers at 0x70000000, +0x1800, +0x1B00 and +0x3300 in the scratchpad (CreateMpegDecoder calls it)

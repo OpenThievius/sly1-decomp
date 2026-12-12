@@ -26279,7 +26279,7 @@
      "address": "5312",
      "metadata": {
       "virtual_address": "1633696",
-      "demangled_name": "AcceptMovieDecoderEvent"
+      "demangled_name": "IgnoreMovieDecoderError"
      }
     },
     {

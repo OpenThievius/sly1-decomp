@@ -11,9 +11,11 @@ struct ContactListGlider;
 struct ContactListObject;
 struct IdentityKey;
 struct IopRingSink;
-struct MovieDataBlock;
 struct MoviePlayer;
 struct MovieStream;
+struct MpegHandle;
+struct MpegMessage;
+struct MpegStreamPacket;
 struct PlacedObject;
 struct Vec4;
 
@@ -50,11 +52,11 @@ void ResetMovieStream(MovieStream* self);
 void StopMovieStream(MovieStream* self);
 s32 FeedMovieStream(MovieStream* self, s32 size, u8* data);
 void UpdateMovieStream(MovieStream* self);
-s32 AcceptMovieDataIntoRing(void* decoder, MovieDataBlock* block, MoviePlayer* player);
-s32 PassMovieDataToStream(void* decoder, MovieDataBlock* block, MoviePlayer* player);
-s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self);
-s32 FeedMovieDecoderWithoutWaiting(void* decoder, s32 message, MoviePlayer* player);
-s32 AcceptMovieDecoderEvent(void);
+s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player);
+s32 PassMovieDataToStream(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player);
+s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self);
+s32 FeedMovieDecoderWithoutWaiting(MpegHandle* decoder, MpegMessage* message, MoviePlayer* player);
+s32 IgnoreMovieDecoderError(void);
 void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height);
 void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
 void QueueMovie(MoviePlayer* self, void* key);
@@ -67,10 +69,10 @@ void FinishMovie(MoviePlayer* self);
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 
 #ifdef VERSION_EU
-s32 InitIopRingSinkByKind(IopRingSink* self, PalMovieStreamHeader* header);
-void GroupRingBlockColumns(IopRingSink* self, s32 size, u8* data);
-s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
-void UpdateIopRingSinkByKind(IopRingSink* self);
+s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieStreamHeader* header);
+void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data);
+s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data);
+void UpdateIopRingSinkByFormat(IopRingSink* self);
 #endif
 
 #endif

@@ -248,9 +248,9 @@ void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
     return old;
 }
 
-// Runs the decoder's callback for the kind a message names (kinds 0 to 4: error text, stall,
-// quantizer matrix load, color conversion start and end as the callers use them) with the
-// message's argument.
+// Runs the decoder's callback for the kind a message names (MpegMessageKind: an error's text, a
+// stall, the start and end of a stretch of DMA, a color conversion, a request for time stamps)
+// with the argument registered with it.
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message)
 {
     s32 result = 0;
@@ -480,8 +480,8 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     return result;
 }
 
-// When a picture has been decoded and is waiting, outputs it with OutputPendingPicture, records its
-// size in the owner and clears the waiting flag, returning 1.
+// When a picture has been decoded and is waiting, outputs it with OutputPendingPicture, records the
+// output picture's index in the handle and clears the waiting flag, returning 1.
 s32 FlushPendingPicture(MpegHandle* self)
 {
     s32 flushed = 0;

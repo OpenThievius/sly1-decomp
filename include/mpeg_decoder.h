@@ -148,9 +148,10 @@ struct MpegPictureInfo {
 // What the library hands out: the decoder state at +0x40 and the information about the last
 // pictures output.
 struct MpegHandle {
-    s32 pictureWidth;       // 0x00: the size the picture buffers were laid out for
-    s32 pictureHeight;      // 0x04
-    s32 pictureIndex;       // 0x08: the output picture's number, cleared by ResetMpegDecoder (the reset)
+    s32 pictureWidth;       // 0x00: the size the picture buffers were laid out for (AllocatePictureBuffers);
+    s32 pictureHeight;      // 0x04: the movie player sizes its GS packets by them
+    s32 pictureIndex;       // 0x08: the output picture's number counted from the first one output (0 for
+                            // it), cleared by ResetMpegDecoder; StepMovieFrame builds its packets at 0
     u8 pad0C[0x10 - 0x0C];
     MpegPictureInfo info[2]; // 0x10: the first picture (or field) and the second field
     MpegDecoder* decoder;   // 0x40

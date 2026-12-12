@@ -26357,7 +26357,7 @@
      "address": "6400",
      "metadata": {
       "virtual_address": "1636464",
-      "demangled_name": "AcceptMovieDecoderEvent"
+      "demangled_name": "IgnoreMovieDecoderError"
      }
     },
     {

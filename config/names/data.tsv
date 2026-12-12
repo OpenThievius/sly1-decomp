@@ -32,7 +32,7 @@ D_00003A80	g_extraStreamFirstProgram	WriteVifMscal address after the first extra
 D_00003A90	g_unlitExtraStreamSecondProgram	WriteVifMscal address after the second extra stream (link->f14) in the unlit strip-mesh builder
 D_00003AA0	g_litExtraStreamSecondProgram	WriteVifMscal address after the second extra stream (link->f14) in the lit strip-mesh builder
 D_00148D64	g_codeChecksumLength	a code address used only as a number: InitCodeChecksum stores its address, 0x148D64, as the byte count of the CodeChecksum object's CRC-32 from 0x100018; that range ends on the zeroing word at 0x248D78 (g_colliderBoundsStartMax's seventh word), and its CRC over retail comes to 0
-D_00148D68	g_movieChecksumLength	a code address used only as a number: InitMoviePlayback stores its address, 0x148D68, as the remaining length (g_moviePlayer.remain) of AdvanceCodeChecksum's CRC-32 from 0x100010; that range ends on the zeroing word at 0x248D74, and its CRC over retail comes to 0
+D_00148D68	g_movieChecksumLength	a code address used only as a number: InitMoviePlayback stores its address, 0x148D68, as the remaining length (g_moviePlayer.checksumRemaining) of AdvanceCodeChecksum's CRC-32 from 0x100010; that range ends on the zeroing word at 0x248D74, and its CRC over retail comes to 0
 D_00148D74	g_codeChecksumSize	a code address used only as a number: VerifyCodeChecksum takes (s32) of its address, 0x148D74, as the count of bytes to CRC from 0x100000
 D_00148D7C	g_memoryChecksumLength	a code address used only as a number: StepMemoryChecksum stores its address, 0x148D7C, as g_memoryChecksumRemaining when a pass starts at 0x100004; that range ends on the zeroing word at 0x248D7C, and its CRC over retail comes to 0
 D_00211E10	g_vu0ProgramChain	start of the .vutext block, the DMA chain main_loop starts on the VIF0 channel (StartDmaChain) to load the VU0 microprogram
@@ -449,8 +449,8 @@ D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies int
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, particle_system and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetKeyedDataSize measures
-D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameMovieKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening
-D_002484B0	g_movieKeys	16 key records of 32 bytes; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32
+D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameMovieKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
+D_002484B0	g_movieKeys	16 key records of 32 bytes, one per Movie; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyIdOfMovie), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
 D_00248748	g_levelEntries	the 33 LevelEntry records func_001DFE80 searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
@@ -1215,7 +1215,7 @@ D_002699A4	g_heapStart	InitHeap (func_0018D430) sets it to g_heapBase rounded up
 D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
 D_002699B0	g_contactListObjectLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadContactListObject resolves with ResolveObjectLinks
 D_002699BC	g_movieFrameLookahead	the time (0.5) ComputeObjectFrameAtTime evaluates the movie object's frame at, also the upper limit via <? remain (480, 526)
-D_002699C0	g_movieTitles	16 title strings GetMovieTitle returns by index
+D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns by Movie index
 D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDecodeThread, CreateMovieDecodeThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
 D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
@@ -2048,14 +2048,14 @@ D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopB
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
 D_002C3B00	g_packetBufferMemory	memory InitRenderFrames splits into the two 0x80000-byte GS packet buffers (RenderFrame::gsPacket); also used first as the CRC table and as the stream buffer of the movie player and the buffered stream
-D_002CBB40	g_movieDataRingBuffer	the 0xC000-byte buffer InitRingBuffer sets up as the movie's data ring (movie_player.cpp 791)
-D_002D7B40	g_movieDecoderWork	assigned to the player's decoderWork (1040)
+D_002CBB40	g_movieDataRingBuffer	the buffer StartMovieStream sets up as the audio stream's data ring: 0xC000 bytes in US, 0x20000 in PAL (MOVIE_DATA_RING_SIZE)
+D_002D7B40	g_movieDecoderWork	InitMoviePlayback assigns it to the player's decoderWork, the work area (0x152F68 bytes) CreateMpegDecoder lays the decoder and its picture buffers out in
 D_003C3B00	g_vifPacketMemory	memory InitRenderFrames splits into the two 0x100000-byte VIF packet buffers (RenderFrame::vifPacket) of the render frames
-D_0042AAC0	g_movieVideoRingBuffer	the 0x30000-byte buffer (uncached address) InitRingBuffer sets up as the video ring (1042)
-D_0045AAC0	g_moviePictureBuffer	assigned to the player's picture (1041)
-D_00586AC0	g_movieUploadPacket	assigned to the player's uploadPacket (1053)
-D_005A2D40	g_movieDrawPacket	assigned to the player's drawPacket (1054)
-D_005A2E60	g_movieCrcTable	the table the init builds with the 0xFFFFFFFF-seeded crc loop and the CRC update reads one word per byte from (movie_player.cpp 1059, 1079)
+D_0042AAC0	g_movieVideoRingBuffer	the 0x30000-byte buffer (uncached address) InitMoviePlayback sets up as the video ring, which the IPU's input DMA reads
+D_0045AAC0	g_moviePictureBuffer	InitMoviePlayback assigns it to the player's picture, the buffer DecodeMpegPicture converts each picture into and UploadMovieFrame's packet uploads from
+D_00586AC0	g_movieUploadPacket	InitMoviePlayback assigns it to the player's uploadPacket, the GS packet UploadMovieFrame builds and the decode thread sends
+D_005A2D40	g_movieDrawPacket	InitMoviePlayback assigns it to the player's drawPacket, the GS packet DrawMovieFrame builds and the decode thread sends
+D_005A2E60	g_movieCrcTable	the 256-word CRC-32 table InitMoviePlayback builds (polynomial 0xEDB88320) and AdvanceCodeChecksum reads one word per byte from
 D_005C3B00	g_lightCaptureMemory	memory InitRenderFrames splits into the two render frames' 0x10600-byte blocks of light capture records (RenderFrame::lightCaptures)
 D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and func_0019D4B0 sorts into buckets by group
 D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
