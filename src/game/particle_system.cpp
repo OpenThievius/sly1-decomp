@@ -72,10 +72,8 @@ enum ParticleMotionMode {
                                     // record keeps (GenerateSpawnSetupPair), reached at its end time
 };
 
-// A bank of a particle chunk (ParticleChunk::points) holds three arrays of PARTICLE_CHUNK_CAPACITY
-// vectors: the positions (w: the time the particle was born), the velocities (w: the time it ends)
-// and the looks (x: its color index, y: its first texture frame, z: its turn rate, w: its angle).
-#define PARTICLE_CHUNK_CAPACITY 0x2C
+// The velocities and looks of a bank of a particle chunk (ParticleBank, particle_chunk.h) as
+// indexes into ParticleChunk::points.
 #define PARTICLE_CHUNK_VELOCITIES PARTICLE_CHUNK_CAPACITY
 #define PARTICLE_CHUNK_LOOKS (2 * PARTICLE_CHUNK_CAPACITY)
 
@@ -165,7 +163,7 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
         record->owner = owner;
     } else {
         void* extra = PopFreeSlot(&owner->world->particleSecondEndPool);
-        record->secondEnds = (VecPair*)extra;
+        record->secondEnds = (ParticleSecondEnd*)extra;
         if (extra) {
             FillMemory(extra, 0, PARTICLE_CHUNK_EXTRA_SIZE);
             record->owner = owner;
@@ -508,9 +506,6 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     }
 }
 
-// One entry of a chunk's extra record: the position and velocity a curved particle's segment ends on.
-struct VecPair { Vec4 a; Vec4 b; };
-
 // Class 0x4D's move slot. A moving system steps its particles (StepMovingParticles).
 // Otherwise each chunk's live particles are copied from the bank in use to the other, closing
 // the gaps of the particles whose end time has come: a still system's particle moves by its
@@ -555,7 +550,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             }
             case PARTICLE_MOTION_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->secondEnds[j].a, &node->secondEnds[j].b, newPos, newVel, 0);
+                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->secondEnds[j].pos, &node->secondEnds[j].vel, newPos, newVel, 0);
                 if (kept != j) {
                     node->secondEnds[kept] = node->secondEnds[j];
                 }

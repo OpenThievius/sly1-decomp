@@ -148,17 +148,6 @@ struct SpawnRecordParts {
 };
 typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
 
-struct SpawnCurve;
-typedef void (*CurveEvalFn)(SpawnCurve* self, f32 t, Vec4* pos, Vec4* dir);
-struct SpawnCurveClass { u8 pad0[8]; CurveEvalFn eval; };
-struct SpawnCurve {
-    SpawnCurveClass* desc;  // 0x00
-    u8 pad04[8];
-    s32 count;              // 0x0C
-    u8 pad10[4];
-    f32* lengths;           // 0x14
-};
-
 struct SpawnShape {
     s32 kind;               // 0x00
     u8 pad04[0xC];
@@ -168,7 +157,7 @@ struct SpawnShape {
             f32 lo[4];      // 0x10
             f32 hi[4];      // 0x20
         } box;
-        SpawnCurve* curve;  // 0x10
+        PathCurve* curve;  // 0x10
         struct {
             s32 count;      // 0x10: EffectSpawnerRecord::linkCount
             SpawnLink* links; // 0x14
@@ -221,8 +210,6 @@ typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1
 
 // The list link of the spawners that feed a shared spawner (EffectSpawner::feeders).
 #define FEEDER_LINK_OFFSET offsetof(EffectSpawner, feederLink)
-// The particles one chunk of a particle owner holds.
-#define PARTICLES_PER_CHUNK 0x2C
 
 // The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
 enum SpawnShapeKind { SHAPE_POINT, SHAPE_BOX, SHAPE_CURVE, SHAPE_SEGMENTS, SHAPE_MESH };
@@ -1124,25 +1111,25 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         break;
     // The index-th equal stretch of a curve, at a random place in it.
     case SHAPE_CURVE: {
-        SpawnCurve* curve = shape->curve;
+        PathCurve* curve = shape->curve;
         f32 step = curve->lengths[curve->count - 1] / (f32)count;
         f32 lo = (f32)index * step;
         f32 t = RandomFloatInRange(lo, lo + step);
         switch (shape->mode) {
         default:
-            if (curve->desc->eval) {
-                curve->desc->eval(curve, t, pos, 0);
+            if (curve->vt->sampleAtLength) {
+                curve->vt->sampleAtLength(curve, t, pos, 0);
             }
             break;
         case DIR_ALONG_SHAPE:
-            if (curve->desc->eval) {
-                curve->desc->eval(curve, t, pos, axis);
+            if (curve->vt->sampleAtLength) {
+                curve->vt->sampleAtLength(curve, t, pos, axis);
             }
             goto normalize;
         case DIR_ACROSS_SHAPE: {
             Vec4 tangent;
-            if (curve->desc->eval) {
-                curve->desc->eval(curve, t, pos, &tangent);
+            if (curve->vt->sampleAtLength) {
+                curve->vt->sampleAtLength(curve, t, pos, &tangent);
             }
             Vu0::Set(*axis, Vu0::Cross(Vu0::Vec::Of(tangent), Vu0::Vec::Of(shape->dir)).q);
             goto normalize;
@@ -1436,35 +1423,6 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
     }
 }
 
-// One quadword of a particle: four words, read as integers or floats by what it holds.
-union ParticleQuad {
-    Quad16 q;
-    s32 w[4];
-    f32 f[4];
-};
-
-// A bank of a particle chunk (ParticleChunk::points[n]) as EmitParticleChunk writes it.
-struct ParticleBank {
-    ParticleQuad pos[PARTICLES_PER_CHUNK];  // 0x000: w: the time the particle was born (its start)
-    ParticleQuad vel[PARTICLES_PER_CHUNK];  // 0x2C0: w: the time it ends
-    ParticleQuad look[PARTICLES_PER_CHUNK]; // 0x580: its color index, first texture frame, turn rate and angle
-};
-// The second end of a particle of a curved system (motion mode 2), where its Hermite segment ends.
-struct ParticleSecondEnd {
-    Quad16 secondPos;
-    Quad16 secondVel;
-};
-// A particle chunk (ParticleChunk) as EmitParticleChunk writes it.
-struct EmittedChunk {
-    ParticleBank bank0;     // 0x000
-    ParticleBank bank1;     // 0x840
-    s32 bank;               // 0x1080: the bank in use (ParticleChunk::bank)
-    u32 count;              // 0x1084
-    ParticleSecondEnd* secondEnds; // 0x1088
-    s32 owner;              // 0x108C: ParticleChunk::owner
-    EmittedChunk* next;     // 0x1090
-};
-
 // Adds n particles to the particle system the slot holds (or a free one set up from the record),
 // chunk after chunk; each gets its position and start time, velocity and end time, a random color
 // and first texture frame, a turn rate and angle for spinning sprites, and its second end in a
@@ -1474,7 +1432,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
 {
     ParticleSystem* owner = 0;
     s32 i;
-    EmittedChunk* chunk;
+    ParticleChunk* chunk;
     // The particle system: the slot's cached one, or a free one set up from the record when the
     // world's pools have room.
     if (slot) {
@@ -1501,15 +1459,15 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
         if (!owner) return;
     }
     // Fill the system's chunks in turn, taking a new chunk when one is full.
-    chunk = (EmittedChunk*)owner->chunks.head;
+    chunk = (ParticleChunk*)owner->chunks.head;
     i = 0;
-    while (i < n && (chunk != 0 || (chunk = (EmittedChunk*)AcquireParticleChunk(owner)) != 0)) {
+    while (i < n && (chunk != 0 || (chunk = AcquireParticleChunk(owner)) != 0)) {
         u32 index = chunk->count;
-        ParticleBank* other = &chunk->bank1;
-        while (index < PARTICLES_PER_CHUNK && i < n) {
-            ParticleQuad* particlePos = &chunk->bank0.pos[index];
-            ParticleQuad* particleVel = &chunk->bank0.vel[index];
-            ParticleQuad* look = &chunk->bank0.look[index];
+        ParticleBank* other = &chunk->banks[1];
+        while (index < PARTICLE_CHUNK_CAPACITY && i < n) {
+            ParticleQuad* particlePos = &chunk->banks[0].pos[index];
+            ParticleQuad* particleVel = &chunk->banks[0].vel[index];
+            ParticleQuad* look = &chunk->banks[0].look[index];
             particlePos->q = pos[i];
             particlePos->f[3] = starts[i];
             particleVel->q = vel[i];
@@ -1532,8 +1490,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             }
             if (owner->motionMode == 2) {
                 ParticleSecondEnd* end = &chunk->secondEnds[index];
-                end->secondPos = secondPos[i];
-                end->secondVel = secondVel[i];
+                end->pos = *(Vec4*)&secondPos[i];
+                end->vel = *(Vec4*)&secondVel[i];
             }
             // The other bank gets the same particle.
             other->pos[index] = *particlePos;
