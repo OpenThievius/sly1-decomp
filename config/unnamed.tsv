@@ -38,33 +38,33 @@ type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes
 type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
 type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/sdk/unwind.c)
 type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/sdk/unwind.c)
-include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	float read last from the stream
-include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in assist_controller.cpp
+include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	the float LoadAimBlendGrid reads last from the stream; no code of US or PAL reads a grid's 0xE0, and no property of the grid's class names it
+include/assist_controller.h:AssistTuning.f5C	no reader	0 in all four tunings (g_assistTuningNormal[2], g_assistTuningKeyFound, g_assistTuningNoCarryOver); no code of US or PAL reads a tuning's 0x5C
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/camera_controller.h:CameraControllerVt.m05	no reader	slot 5: 0 in all five tables (g_cameraControllerMethods to g_followCameraControllerMethods), never called
 include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
-include/contact_tracker.h:ContactTrackerRecord.f08	no reader	150.0 at set-up
+include/contact_tracker.h:ContactTrackerRecord.f08	role not shown	150.0 set by InitTrackedNodes; a float property of the contact and overlap trackers (0x558) and of the liquid volume (0x598, LiquidVolume::trackedNodes) that levels load and scripts read and write; no code of US or PAL reads it
 include/cursor_animator.h:CursorAnimatorMethods.m07	no reader	slot 7: 0 in every animator's table (class_descriptors.cpp), never called
-include/font.h:FontBase.f00	no reader	byte 4 of a font's header (FontHeader.b4), stored by LoadFont and copied by CopyFontMetrics; nothing else reads it
-include/group_marker.h:GroupMarker.f08	no reader	only set to -1 at start; never read in C
+include/font.h:FontBase.f00	no reader	byte 4 of a font's header (FontHeader.b4), stored by LoadFont and copied by CopyFontMetrics; no other code of US or PAL (PAL's text readers included) reads a font's 0x00
+include/group_marker.h:GroupMarker.f08	no reader	-1 from InitGroupMarkers, at DeferredRequest::group's place; BucketDeferredRequests reads only the requests' groups, never a marker's
 include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (matching/config/us/classes.tsv), never called through this type
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	DecodeAllMacroblocks clears it with currentMacroblock at each picture's start; no other code writes or reads it (US, PAL)
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called
-include/pickup.h:Pickup.f344	no reader	250, 300 or 500 set by each subclass init; no reader in C or in pickup.cpp's retail code, and no script property
+include/pickup.h:Pickup.f344	no reader	250, 300 or 500 set by each subclass's Init (coin, lucky charm, treasure key, sprint hourglass, extra life); no code of US or PAL reads it, and the only property at offset 836 is the chest hunt manager's
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService before each bind; no code reads it (US, PAL)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	HandleRemoteCallReply stores the bind reply's third word (0x2C) here; no code reads it. On the serving side that word is the service record's word 0x14 (AnswerServiceLookup, ServiceRecord.f14)
 include/remote_call_client.h:RemoteCallClient.fC	no reader	no code writes or reads it (the clients are .bss or zero-initialized; US, PAL)
 include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every screen element's table (class_descriptors.cpp), never called
-include/screen_element.h:SprintCaption.f270	no reader	only cleared
+include/screen_element.h:SprintCaption.f270	no reader	cleared by InitSprintCaption (0x270 in US, 0x580 in PAL's layout); no code of US or PAL reads it
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
-include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
-include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
-include/target_follower.h:TargetFollower.f57C	no reader	loaded by id only
-include/target_follower.h:TargetFollower.f580	no reader	loaded by id only
-include/target_follower.h:TargetFollower.f584	no reader	loaded by id only
-include/target_follower.h:TargetFollower.f588	no reader	loaded by id only
-include/target_follower.h:TargetFollower.f58C	no reader	loaded by id only
+include/switched_collider.h:Player.f23DC	no reader	set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState), its only access in US and PAL; no property or link table names it
+include/switched_collider.h:Player.f249C	no reader	set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState), its only access in US and PAL; no property or link table names it
+include/target_follower.h:TargetFollower.f57C	no reader	the object of id 0x2F8, which LoadTargetFollowerRecords' ResolveObjectLinks (g_targetFollowerLoadLinks) stores here and starts; no code of US or PAL reads it after
+include/target_follower.h:TargetFollower.f580	no reader	the same for id 0x2F9
+include/target_follower.h:TargetFollower.f584	no reader	the same for id 0x2FA, resolved at start (ResolveTargetFollowerLinks, g_targetFollowerResolveLinks)
+include/target_follower.h:TargetFollower.f588	no reader	the same for id 0x2FB, at load
+include/target_follower.h:TargetFollower.f58C	no reader	the same for id 0x2FC, at load
 include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDecodeThread and CreateRenderThread leave it 0 from their FillMemory of the record, which goes only to MakeThread (system call 0x20); no code of the program reads it
 src/sdk/command_channel.cpp:CommandChannel.f20	no reader	word 0x20 of g_commandChannel (a 0x28-byte .bss label); no code writes or reads it in US or PAL, though the record's address goes to the IOP through IOP register 0x80000001
 src/sdk/command_channel.cpp:CommandChannel.f24	no reader	word 0x24 of g_commandChannel; the same as f20
@@ -105,14 +105,14 @@ src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sen
 src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued request's words (0x1C on); QueueServerRequest does not write it and no code reads it
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	no code writes or reads it in a record (QueueServerRequest reads the queue's word 0x04, not the record's); no record exists in retail
 src/sdk/request_thread.cpp:ThreadParams.f0	no reader	StartRequestThread never sets it in its stack record, which goes only to MakeThread (system call 0x20); no code of the program reads it
-src/game/effect_spawner.cpp:SplashTail.f08	no reader	brace-initialized to 0; the spawn record's word at 0x1B8, padding EffectSpawnerRecord never reads
+src/game/effect_spawner.cpp:SplashTail.f08	no reader	brace-initialized to 0 and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads it, and no property names it
 src/game/effect_spawner.cpp:SplashTail.f0C	no reader	brace-initialized to 0; the spawn record's word at 0x1BC, padding EffectSpawnerRecord never reads
-src/game/effect_spawner.cpp:SplashTail.f1C	no reader	brace-initialized to 0; the spawn record's word at 0x1CC, padding EffectSpawnerRecord never reads
+src/game/effect_spawner.cpp:SplashTail.f1C	no reader	brace-initialized to 0 and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only script property reads and writes move, as one 16-byte block; no code of US or PAL reads the word
 src/game/effect_spawner.cpp:SplashTail.f3C	no reader	brace-initialized to 0; the spawn record's word at 0x1EC, padding EffectSpawnerRecord never reads
 src/game/font.cpp:FontHeader.b4	no reader	copied by LoadFont into FontBase.f00, which nothing reads
 src/game/switched_collider.cpp:EffectSpawnParams.f8	no reader	g_switchedEffectParams's 0 at the spawn record's 0x1B8, padding EffectSpawnerRecord never reads
 src/game/switched_collider.cpp:EffectSpawnParams.fC	no reader	the same at 0x1BC
-src/game/switched_collider.cpp:EffectSpawnParams.f1C	no reader	the same at 0x1CC
+src/game/switched_collider.cpp:EffectSpawnParams.f1C	no reader	g_switchedEffectParams's 0 at the spawn record's 0x1CC, the size curve's fourth word, as SplashTail.f1C
 src/game/switched_collider.cpp:EffectSpawnParams.f3C	no reader	the same at 0x1EC
-src/game/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after its ramp profile; only the profile is read (the spin angle's ApproachValueWithRamp)
-src/game/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
+src/game/player.cpp:SpinRampParams.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
+src/game/player.cpp:SpinRampParams.f14	no reader	0x170, the link id of Player::caneTip, as f10
