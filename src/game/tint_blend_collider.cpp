@@ -50,28 +50,11 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "attachment.h"
+#include "object_link.h"
 #include "math_constants.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
-
-// HoverBlaster::state [inference: the names, from what each state does].
-enum HoverBlasterState {
-    HOVER_BLASTER_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
-    HOVER_BLASTER_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
-    HOVER_BLASTER_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
-    HOVER_BLASTER_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
-};
-
-// The keys of its state walker.
-enum HoverBlasterKey {
-    HOVER_BLASTER_KEY_PARK = 0x351,   // HOVER_BLASTER_STATE_PARKED's target
-    HOVER_BLASTER_KEY_STAND = 0x352,  // HOVER_BLASTER_STATE_STEERED's target, and where it stands while steered
-    HOVER_BLASTER_KEY_AIMED = 0x353,  // steered, the right stick pushed about the way it faces [inference: its clip fires]
-    HOVER_BLASTER_KEY_HIT = 0x354,    // HOVER_BLASTER_STATE_HIT's (teleported to)
-    HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
-};
-
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
 #define HOVER_BLASTER_FADE_TIME_HELD F32_MAX
@@ -81,11 +64,6 @@ enum HoverBlasterKey {
 #define HOVER_BLASTER_AIM_STICK_THRESHOLD 0.7f
 // Its pickup reach radius.
 #define HOVER_BLASTER_PICKUP_REACH_RADIUS 150.0f
-
-// The links StartHoverBlaster resolves (ResolveObjectLinks: flags, id, offset), and the word after
-// them that aligns the next table.
-struct ColliderLink { s32 flags, id, offset; };
-struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
 
 // Descriptor slots whose declared types differ from how these calls pass them.
 typedef void (*CopyMeshesFn)(void* self, void* src, s32 flag);
@@ -98,7 +76,9 @@ extern "C" f32 Cosine(f32 x);
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
-ColliderLinkTable g_hoverBlasterLinks = { {
+// The links StartHoverBlaster resolves (ResolveObjectLinks); the next table's alignment adds the
+// word after them.
+ObjectLink g_hoverBlasterLinks[9] = {
     { 0x0, 0x34D, offsetof(HoverBlaster, targetShape) },
     { 0x0, 0x350, offsetof(HoverBlaster, walkerGraph) },
     { 0x4, 0x60, offsetof(HoverBlaster, primaryPart) },
@@ -108,7 +88,7 @@ ColliderLinkTable g_hoverBlasterLinks = { {
     { 0x2, 0x162, offsetof(HoverBlaster, data.charmDisplays[1]) },
     { 0x2, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
     { 0x4, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
-    }, 0 };
+};
 f32 g_hoverBlasterSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterPositionSpringScale[1] = { 6.0f };
 f32 g_hoverBlasterRotationSpringScale = 3.0f;
@@ -422,7 +402,7 @@ void StartHoverBlaster(HoverBlaster* self)
     s32 state;
 
     StartTurningCollider(self);
-    ResolveObjectLinks(self, 9, (ObjectLink*)&g_hoverBlasterLinks);
+    ResolveObjectLinks(self, sizeof(g_hoverBlasterLinks) / sizeof(g_hoverBlasterLinks[0]), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->desc03()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = 1;

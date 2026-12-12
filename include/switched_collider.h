@@ -1058,6 +1058,23 @@ struct MzRubyBoss : Agent {
     RingAnchor* ringAnchors; // 0xC9C: the burn ring's anchors (a copy of g_mzRubyBossRingAnchors)
 };
 
+// HoverBlaster::state [inference: the names, from what each state does].
+enum HoverBlasterState {
+    HOVER_BLASTER_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
+    HOVER_BLASTER_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
+    HOVER_BLASTER_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
+    HOVER_BLASTER_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
+};
+
+// The hover blaster's state walker keys.
+enum HoverBlasterKey {
+    HOVER_BLASTER_KEY_PARK = 0x351,   // HOVER_BLASTER_STATE_PARKED's target
+    HOVER_BLASTER_KEY_STAND = 0x352,  // HOVER_BLASTER_STATE_STEERED's target, and where it stands while steered
+    HOVER_BLASTER_KEY_AIMED = 0x353,  // steered, the right stick pushed about the way it faces [inference: its clip fires]
+    HOVER_BLASTER_KEY_HIT = 0x354,    // HOVER_BLASTER_STATE_HIT's (teleported to)
+    HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
+};
+
 // Class 0x14 (tint_blend_collider.cpp), the hover blaster Sly drives in A Ghastly Voyage and
 // Rapid Fire Assault [inference: Sly rides inside it (playerFrameObject) and steers it with both
 // sticks, the left moving it (up to 800 units a second, headingVelocity) and the right turning
@@ -1066,7 +1083,7 @@ struct MzRubyBoss : Agent {
 // (0x15) and the hacking avatar (0x1D) are the game's other twin-stick vehicles]. A turning
 // collider whose color blends to red while it is hit: with a Lucky Charm it only flashes, without
 // one Sly is thrown out of it. Cross parks it when it is parkable. Formerly named
-// TintBlendCollider. state: HoverBlasterState (tint_blend_collider.cpp).
+// TintBlendCollider. state: HoverBlasterState.
 struct HoverBlaster : TurningCollider {
     s32 state;              // 0x720: the state SetHoverBlasterState sets (HOVER_BLASTER_STATE_*)
     f32 stateTime;          // 0x724: the clock when it last changed (SetHoverBlasterState)
