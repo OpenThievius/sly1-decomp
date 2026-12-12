@@ -104,11 +104,6 @@ void InitHackingAvatar(HackingAvatar* self)
     self->hitsLeft = HACKING_AVATAR_START_HITS;
 }
 
-// Two floats (drivenObject's arcBoxU and arcBoxV) copied as one unaligned doubleword, and a pointer stored
-// unaligned into a screen element.
-struct __attribute__((packed)) UnalignedFloatPair { u64 v; };
-struct __attribute__((packed)) UnalignedPointer { void* p; };
-
 // Start of the collider: starts the placed object, keeps its radius as the base radius, resolves
 // its links, creates the state walker, and records its heading and its aim object's heading and
 // the driven object's base values; it points the two counter captions at its collected count (out
@@ -123,11 +118,13 @@ void StartHackingAvatar(HackingAvatar* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&self->drivenObject->arcBoxU;
+    // Two floats (drivenObject's arcBoxU and arcBoxV) copied as one unaligned doubleword, and the
+    // captions' targets stored unaligned.
+    *(U64P*)&self->drivenBaseX = *(U64P*)&self->drivenObject->arcBoxU;
     CounterCaption* collectedCaption = &g_hackingCodeCaption;
-    ((UnalignedPointer*)&collectedCaption->target)->p = &self->collectedCount;
+    ((PtrP*)&collectedCaption->target)->v = &self->collectedCount;
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
-    ((UnalignedPointer*)&hitsCaption->target)->p = &self->hitsLeft;
+    ((PtrP*)&hitsCaption->target)->v = &self->hitsLeft;
     collectedCaption->limit = &g_hackingCodeTotal;
     hitsCaption->rate = 4.0f;
     SetWorldActiveFollower(self->world, self);

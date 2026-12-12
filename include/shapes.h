@@ -63,7 +63,7 @@ struct __attribute__((packed)) U32P {
 // SetChestHuntState, StartWarpPage).
 struct __attribute__((packed)) PtrP {
     void* v;                // 0x00: any pointer: each site writes a field of its own type through it
-                            // (CardSlot*, StepSequence*, WarpPage*)
+                            // (CardSlot*, s32*, StepSequence*, WarpPage*)
 };
 
 // A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetConeVolumeRange).
