@@ -8,6 +8,8 @@
 // choice). Its code ends with a linker remnant (func_001782A8). Its .data ends with the two words
 // SetPlayerState reads (0x2639B8, 0x2639BC). Its name is ours, after the class.
 #include "common.h"
+#include "animation_marker.h"
+#include "sound_effect_id.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -127,36 +129,6 @@
 #include "step_sequence.h"
 #include "identity_key.h"
 #include "math_constants.h"
-
-// The animation markers of Sly's clips the player acts on (OBJECT_NOTIFY_ANIMATION_MARKER's code).
-enum PlayerAnimMarker {
-    PLAYER_MARKER_ROOT_MOTION = 0x138,     // take the velocity from the clip's moved track
-    PLAYER_MARKER_HOLD_FOCUS = 0x13A,
-    PLAYER_MARKER_RELEASE_FOCUS = 0x13B,
-    PLAYER_MARKER_SPIN_START = 0x13C,
-    PLAYER_MARKER_SPIN_STOP = 0x13D,
-    PLAYER_MARKER_KEYS_FLY_OUT = 0x13E,    // key scene: effects fly from Sly to the keys
-    PLAYER_MARKER_KEYS_RETURN_END = 0x13F, // key scene: the time the returning effects arrive
-    PLAYER_MARKER_KEYS_OPEN = 0x140,       // key scene: the keys open their locks
-    PLAYER_MARKER_NEXT_ATTACK = 0x143,     // the next attack may start
-    PLAYER_MARKER_CALLBACK = 0x144,        // run the player's callback
-    PLAYER_MARKER_PRESS_ARM = 0x15E,
-    PLAYER_MARKER_PRESS_DISARM = 0x15F,
-};
-
-// The sounds the player's state changes and controls start [inference: named from where they start].
-enum PlayerSound {
-    PLAYER_SOUND_JUMP_ATTACK = 0xA,
-    PLAYER_SOUND_DIVE = 0xE,
-    PLAYER_SOUND_LAND = 0x49,
-    PLAYER_SOUND_BARREL_ENTER = 0x4D,
-    PLAYER_SOUND_BARREL_EXIT = 0x4E,
-    PLAYER_SOUND_JUMP = 0x4F,
-    PLAYER_SOUND_LEAP = 0x50,           // the boosted leap up to a spire or a rail
-    PLAYER_SOUND_LEDGE_GRAB = 0x59,
-    PLAYER_SOUND_CIRCLE_REFUSED = 0x7E, // a Circle press with nothing to do, or invisibility under alert
-    PLAYER_SOUND_CIRCLE_MOVE = 0x94,    // a sneak or invisibility starting unseen
-};
 
 // The targets the key walkers are set to (SetStateWalkerTarget).
 enum KeyWalkerTarget {
@@ -1108,7 +1080,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         switch (msg->code) {
         // Root motion: set the velocity from the clip's moved track.
-        case PLAYER_MARKER_ROOT_MOTION: {
+        case ANIMATION_MARKER_ROOT_MOTION: {
             Vec4 velocity;
             AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track == 0) {
@@ -1126,27 +1098,27 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             break;
         }
-        case PLAYER_MARKER_SPIN_START:
+        case ANIMATION_MARKER_SPIN_START:
             if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 self->spinTargetRate = (f32)g_diveCollectionSpinRate;
             } else {
                 self->spinTargetRate = (f32)g_spinTargetRateDefault;
             }
             break;
-        case PLAYER_MARKER_SPIN_STOP:
+        case ANIMATION_MARKER_SPIN_STOP:
             self->spinTargetRate = 0;
             break;
-        case PLAYER_MARKER_HOLD_FOCUS:
+        case ANIMATION_MARKER_HOLD_FOCUS:
             self->holdFocus = 1;
             break;
-        case PLAYER_MARKER_RELEASE_FOCUS:
+        case ANIMATION_MARKER_RELEASE_FOCUS:
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(self->pos));
             self->holdFocus = 0;
             self->poseOffset.z = 0.0f;
             break;
         // Key scene: send an effect (0x1A) from Sly to each key collected so far.
-        case PLAYER_MARKER_KEYS_FLY_OUT: {
-            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, PLAYER_MARKER_KEYS_OPEN) - msg->time;
+        case ANIMATION_MARKER_KEYS_FLY_OUT: {
+            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
@@ -1171,7 +1143,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             break;
         }
         // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
-        case PLAYER_MARKER_KEYS_OPEN: {
+        case ANIMATION_MARKER_KEYS_OPEN: {
             s32 i;
 #ifdef VERSION_EU
             // PAL opens them all only when every key is found and the memory checksum has not failed.
@@ -1215,7 +1187,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
             }
 #endif
-            f32* marker = (f32*)FindAnimationMarkerEvent(self->stateAnimPlayer->anim, PLAYER_MARKER_KEYS_RETURN_END);
+            f32* marker = (f32*)FindAnimationMarkerEvent(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_RETURN_END);
             if (marker == 0) {
                 break;
             }
@@ -1244,16 +1216,16 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             break;
         }
-        case PLAYER_MARKER_PRESS_ARM:
+        case ANIMATION_MARKER_PRESS_ARM:
             self->pressArmed = 1;
             break;
-        case PLAYER_MARKER_PRESS_DISARM:
+        case ANIMATION_MARKER_PRESS_DISARM:
             self->pressArmed = 0;
             break;
-        case PLAYER_MARKER_CALLBACK:
+        case ANIMATION_MARKER_CALLBACK:
             self->pendingFlags |= PLAYER_PENDING_CALLBACK;
             break;
-        case PLAYER_MARKER_NEXT_ATTACK:
+        case ANIMATION_MARKER_NEXT_ATTACK:
             self->nextAttackAllowed = 1;
             break;
         }
@@ -2653,7 +2625,7 @@ held:
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (toggleBinocucom) {
@@ -2692,7 +2664,7 @@ held:
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (toggleBinocucom) {
@@ -2725,7 +2697,7 @@ held:
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
             }
             if (toggleBinocucom) {
@@ -3436,7 +3408,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_AIR: {
             self->penalizedTarget = 0;
             if (state != PLAYER_STATE_SWING && state != PLAYER_STATE_CLIMB) {
-                StartSoundEffect(PLAYER_SOUND_LAND, 0, self, 0, 1000.0f, 500.0f, 0.7f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_LAND, 0, self, 0, 1000.0f, 500.0f, 0.7f, 0.0f, 0.0f, 0, 0);
             }
             self->jumpKind = PLAYER_JUMP_KIND_NONE;
             if (self->caneMode == PLAYER_CANE_MODE_REACH && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
@@ -3546,7 +3518,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
-                StartSoundEffect(PLAYER_SOUND_BARREL_EXIT, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_BARREL_EXIT, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
                 SetPartHeldByPlayer(self->heldObject, 0);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
@@ -3821,7 +3793,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Onto a ledge: the grab clip and the slack between his hands and the ledge point.
         case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            entrySound = PLAYER_SOUND_LEDGE_GRAB;
+            entrySound = SOUND_EFFECT_LEDGE_GRAB;
             SetContactForcedWithOwner(self, self->ledgeCollider, 1);
             Vec4 pos;
             Mat3 frame;
@@ -3856,7 +3828,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
-                StartSoundEffect(PLAYER_SOUND_BARREL_ENTER, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_BARREL_ENTER, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
                 loud = 1;
                 SetPartHeldByPlayer(self->heldObject, 1);
                 break;
@@ -3897,9 +3869,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     loud = 1;
                 }
                 if (HasNoAlertedGuardSquad(self)) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
                 } else {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
                 break;
             }
@@ -3907,7 +3879,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 loud = 1;
                 if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
-                    StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
                 }
                 break;
             }
@@ -4113,7 +4085,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->jumpStartTime = now;
             self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->groundContact = 0;
-            StartSoundEffect(PLAYER_SOUND_JUMP, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_JUMP, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             ComputePlayerJumpVelocity(self, &velocity);
             switch (self->jumpKind) {
             case PLAYER_JUMP_KIND_FROM_HOLD:
@@ -4211,7 +4183,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
             AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(PLAYER_SOUND_LEAP, 0, 0, 0, 3000.0f, 300.0f, g_leapSoundVolume, g_leapSoundPitch, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_LEAP, 0, 0, 0, 3000.0f, 300.0f, g_leapSoundVolume, g_leapSoundPitch, 0.0f, 0, 0);
             break;
         }
         // Leaping to a curve, point, hook or path: carried by the leap, the clip kept.
@@ -4224,7 +4196,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
             if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
-                StartSoundEffect(PLAYER_SOUND_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, 0, 0);
             }
             break;
         // Out of a barrel: thrown up out of it.
@@ -4270,7 +4242,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_JUMP_ATTACK:
             self->foundNodeCount = 0;
             self->airMomentumReleased = 1;
-            entrySound = PLAYER_SOUND_JUMP_ATTACK;
+            entrySound = SOUND_EFFECT_JUMP_ATTACK;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             stateAnim = self->jumpAttackAnim;
             AimPlayerJumpAttackAhead(self);
@@ -4458,7 +4430,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Dive on the ground: its clip and sound.
         case PLAYER_SUBSTATE_DIVE:
             stateAnim = self->diveAnim;
-            entrySound = PLAYER_SOUND_DIVE;
+            entrySound = SOUND_EFFECT_DIVE;
             break;
         case PLAYER_SUBSTATE_DIVE_32:
             stateAnim = self->diveAnim32;

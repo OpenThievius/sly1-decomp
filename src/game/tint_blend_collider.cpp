@@ -4,6 +4,7 @@
 // [inference: A Ghastly Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives
 // the evidence]. The file keeps the class's former name, TintBlendCollider.
 #include "common.h"
+#include "animation_marker.h"
 #include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"
@@ -71,10 +72,6 @@ enum HoverBlasterKey {
     HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
 };
 
-// The codes of the walker player's markers (OBJECT_NOTIFY_ANIMATION_MARKER's code) that arm and
-// disarm the second stick.
-#define HOVER_BLASTER_MARKER_ARM_PRESS 0x15E
-#define HOVER_BLASTER_MARKER_DISARM_PRESS 0x15F
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
 #define HOVER_BLASTER_FADE_TIME_HELD F32_MAX
@@ -822,7 +819,7 @@ void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s
     }
 }
 
-// Slot 13: the walker player's markers arm (HOVER_BLASTER_MARKER_ARM_PRESS) and disarm the press that lets
+// Slot 13: the walker player's markers arm (ANIMATION_MARKER_PRESS_ARM) and disarm the press that lets
 // the second stick end the hit state (ControlHoverBlaster); on the walker's arrival its keys
 // are read and not used. Then the switched collider's handling.
 void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, MessageBody* rec)
@@ -841,8 +838,8 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, MessageBody* r
         s32 source = rec->sourceId;
         if (walker != 0 && source == (s32)walker->player) {
             s32 marker = rec->code;
-            if (marker != HOVER_BLASTER_MARKER_ARM_PRESS) {
-                if (marker == HOVER_BLASTER_MARKER_DISARM_PRESS) {
+            if (marker != ANIMATION_MARKER_PRESS_ARM) {
+                if (marker == ANIMATION_MARKER_PRESS_DISARM) {
                     self->pressArmed = 0;
                 }
             } else {

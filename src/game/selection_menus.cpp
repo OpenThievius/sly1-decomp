@@ -3,6 +3,7 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initializer builds. Its name is ours, after that role.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "frame_style_box.h"
 #include "key_record.h"
 #include "game_clock.h"
@@ -78,8 +79,6 @@
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
     (PAD_BUTTON_START | PAD_BUTTON_SELECT | PAD_BUTTON_SQUARE | PAD_BUTTON_CIRCLE | PAD_BUTTON_TRIANGLE)
-#define SOUND_EFFECT_MENU_MOVE 0x79             // the cursor moves (as pad_input.cpp's)
-#define SOUND_EFFECT_MENU_REFUSE 0x7B           // a locked entry is picked (as movie_player.cpp's)
 // The movie selector's grid: 4 by 4 cells, one per movie.
 #define MOVIE_GRID_SIDE 4
 #define MOVIE_CELL_SCALE 1.3f                   // font 4's scale for the grid's letters

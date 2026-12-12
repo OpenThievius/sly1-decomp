@@ -999,8 +999,8 @@ D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores it
 D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where a jump or a launch starts (SetPlayerState); StepPlayerInAir turns the stick into a horizontal push of stickLevel * airSteerSpeed
 D_00262E18	g_jumpKind3AirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_3
 D_00262E1C	g_ledgeJumpAirSteerScale	0.6: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_FROM_LEDGE (a jump from a ledge hang)
-D_00262E20	g_circleMoveSoundVolume	the volume (0.7) of PLAYER_SOUND_CIRCLE_MOVE (0x94) in SetPlayerState and ControlPlayer: a Circle move (sneak, invisibility) starting unseen
-D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, PLAYER_SOUND_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerTargetByCost with no target) or invisibility under alert
+D_00262E20	g_circleMoveSoundVolume	the volume (0.7) of SOUND_EFFECT_CIRCLE_MOVE (0x94) in SetPlayerState and ControlPlayer: a Circle move (sneak, invisibility) starting unseen
+D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFECT_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerTargetByCost with no target) or invisibility under alert
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)
@@ -1033,8 +1033,8 @@ D_002637B8	g_standContactFriction	1.5: ComputePlayerSlideRates gives it as the f
 D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_HURT, flags 0x10 and 1, lowers the contact limit to -mass * gravity.z * dt * it
 D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT, flag 0x10 without 1, lowers the contact limit to -mass * gravity.z * [0]
 D_002637CC	g_keyEffectScale	[inference] 0.876: HandlePlayerNotification message 0x13E starts an effect 0x1A per found key (keysFound) at the trail source with it as the scale argument of m00; message 0x140 starts the effects back from the key holders with 1 / it
-D_002637D0	g_spinTargetRateDefault	50: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (PLAYER_MARKER_SPIN_START) outside PLAYER_SUBSTATE_DIVE_COLLECTION, as a float
-D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (PLAYER_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
+D_002637D0	g_spinTargetRateDefault	50: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) outside PLAYER_SUBSTATE_DIVE_COLLECTION, as a float
+D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
 D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
 D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalized, times it, times the pull factor g of g_followPullCurve
@@ -1073,8 +1073,8 @@ D_00263930	g_stateFallbackChain	16 sub-states, one per hurt sub-state from PLAYE
 D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
 D_00263980	g_waterChainGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
 D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets railReversed when the dot of the rail's horizontal tangent with the player's facing (worldRot.r[0]) is under it
-D_00263994	g_leapSoundVolume	1.0: the volume of PLAYER_SOUND_LEAP (0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
-D_00263998	g_leapSoundPitch	0.5: the pitch of the same PLAYER_SOUND_LEAP call
+D_00263994	g_leapSoundVolume	1.0: the volume of SOUND_EFFECT_LEAP (0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
+D_00263998	g_leapSoundPitch	0.5: the pitch of the same SOUND_EFFECT_LEAP call
 D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)
 D_002639A0	g_knockedTurnCurve	(-1, 0.004, 0): SetPlayerState entering PLAYER_SUBSTATE_DEATH_KNOCKED while moving backward faster than 250 turns the heading toward the reverse of the velocity by this quadratic of the horizontal speed, clamped to g_unitRange
 D_002639B0	g_rollHeadingStartSpeed	{150, -0.75}: SetPlayerState entering PLAYER_SUBSTATE_ROLL with a ground speed under [0] starts the roll along the heading at g_rollMinStartSpeed instead of along the velocity
@@ -1675,9 +1675,9 @@ D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, obje
 D_00275020	g_hurtHoldVelocityGain	(0, 10, 0.01): the velocity gain StepPlayerHurt passes to SteerColliderTowardPosition in PLAYER_SUBSTATE_HURT_SHOCKED, HURT_BURNED, PIT_SURVIVE and DEATH_PIT, easing Sly to rest while gravity is canceled
 D_00275030	g_knockbackTurnAwayRamp	the ramp with which UpdatePlayerHurt turns the heading in PLAYER_SUBSTATE_KNOCKED_BACK to face away from the velocity (ApproachAngleWithRamp)
 D_00275040	g_sinkVelocity	(0, 0, -1000): ApplyHitToPlayer gives it to the player's setVelocity on a hit of HIT_KIND_SINK, before PLAYER_SUBSTATE_SINK_SURVIVE or DEATH_SINK
-D_00275050	g_knockbackLandingVolumeCurve	(-0.5, -0.0025, 0): ContinueAfterPlayerKnockback's quadratic of velocity.z giving the volume of HURT_SOUND_LAND (0x49), louder the faster Sly falls
+D_00275050	g_knockbackLandingVolumeCurve	(-0.5, -0.0025, 0): ContinueAfterPlayerKnockback's quadratic of velocity.z giving the volume of SOUND_EFFECT_LAND (0x49), louder the faster Sly falls
 D_00275060	g_knockbackLandingVolumeRange	{0, 0.7}: the clamp of g_knockbackLandingVolumeCurve's volume
-D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gives the landing sound (HURT_SOUND_LAND)
+D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gives the landing sound (SOUND_EFFECT_LAND)
 D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)

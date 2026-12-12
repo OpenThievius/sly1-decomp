@@ -5,6 +5,7 @@
 // hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a
 // death, and the rings drawn around a shocked, burned or electric-rolling Sly. Its name is ours.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "class_id.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -102,12 +103,6 @@ struct BlendSlotObject {
 struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 
 // The six-entry blend's grid: three rows of two items (FillOuterProductTable).
-// The sounds of the hurt states [inference: named from when they play].
-enum HurtSound {
-    HURT_SOUND_LAND = 0x49,     // landing after a knockback, louder the faster the fall
-    HURT_SOUND_HIT = 0xA3,      // knocked back, or knocked down and thrown up fast
-    HURT_SOUND_KNOCKED_DOWN = 0xA6,
-};
 
 // The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
 // textures (animation records) [inference: the shock and burn effects].
@@ -762,7 +757,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     switch (msg->kind) {
     // Knocked back: the hit's own reaction, or the knockback, then ContinueAfterPlayerKnockback
     case HIT_KIND_KNOCKBACK:
-        StartSoundEffect(HURT_SOUND_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_HURT_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         {
             PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
             if (fn != 0) {
@@ -786,7 +781,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             }
         }
         if (400.0f < self->velocity.z) {
-            StartSoundEffect(HURT_SOUND_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_HURT_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
         break;
@@ -890,7 +885,7 @@ void ContinueAfterPlayerKnockback(Player* self)
         } else if (loudest < volume) {
             volume = loudest;
         }
-        StartSoundEffect(HURT_SOUND_LAND, 0, 0, 0, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_LAND, 0, 0, 0, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, 0, 0);
     }
 }
 
@@ -898,7 +893,7 @@ void ContinueAfterPlayerKnockback(Player* self)
 // (PLAYER_SUBSTATE_KNOCKED_DOWN) and sets RecoverPlayerOrDie as the callback for when that ends.
 void ContinueAfterPlayerKnockdown(Player* self)
 {
-    StartSoundEffect(HURT_SOUND_KNOCKED_DOWN, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_DOWN);
     SetPlayerCallback(self, RecoverPlayerOrDie);
 }

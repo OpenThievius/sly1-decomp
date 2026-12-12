@@ -27,6 +27,7 @@
 // more than one language is offered; a choice reloads Paris in that language) and a boot-swap
 // warning.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "frame_style_box.h"
 #include "class_id.h"
 #include "state_graph.h"
@@ -186,10 +187,9 @@ enum PauseMenuLayer {
     PAUSE_MENU_LAYER_COUNT = 3,
 };
 
-// The pause menu's font, its menu-move sound, and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
+// The pause menu's font and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
 // is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
-#define SOUND_MENU_MOVE 0x79
 #define CHEST_HUNT_MANAGER_CLASS_ID 0x5F
 #define CHEST_HUNT_EXIT_STATE 6
 
@@ -1425,12 +1425,12 @@ void UpdatePauseMenu(PauseMenu* self)
     // The cursor wraps around the page's items.
     if (step > 0) {
         self->cursor = (self->cursor + 1) % row->count;
-        StartSoundEffect(SOUND_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     if (step < 0) {
         self->cursor = (self->cursor + row->count - 1) % row->count;
-        StartSoundEffect(SOUND_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     if (!buttonsReady) {
@@ -2142,9 +2142,6 @@ void SetPauseMenuPage(PauseMenu* self, s32 page)
     }
 }
 
-// The sound of a choice that cannot be taken (no map yet, a used slot for a new game).
-#define SOUND_MENU_REFUSE 0x7B
-
 // Rebuilds the page on view (its toggles' labels changed) with the cursor left where it was.
 struct RebuildPauseMenuPageInPlace { template <class Menu> static void Do(Menu* self)
 {
@@ -2175,7 +2172,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
                 PushStackElement(&g_elementStack, &g_mapScreenList);
                 return;
             }
-            StartSoundEffect(SOUND_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             return;
         }
         // While the race is on, the vehicle goes back to its last progress point and the race
@@ -2405,7 +2402,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             ResumeAtSavedLevel();
             return;
         }
-        StartSoundEffect(SOUND_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     case PAUSE_MENU_PAGE_LOAD_GAME:

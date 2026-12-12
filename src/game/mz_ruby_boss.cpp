@@ -11,6 +11,7 @@
 // from 0x1EE560, so its end could lie from 0x1ED558 to 0x1EE560; it is where her timelines end. Its
 // name is ours, after Mz. Ruby.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "class_id.h"
 #include "agent_state.h"
 #include "boss_stage.h"
@@ -62,10 +63,6 @@
 #include "functions/math_helpers.h"
 #include "functions/mz_ruby_boss.h"
 #include "math_constants.h"
-
-// The menu sounds MoveWarpCursor plays (warp_menu.cpp): the cursor moved, or it could not.
-// JudgeMzRubyDodgeInput plays the second for a press that is not the expected note in time.
-enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
 
 // Other files' data.
 extern u8 g_mzRubySpareTimelineEntry[];
@@ -243,7 +240,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 self->pressedNote = note;
                 self->pressBeat = beatNow;
             } else {
-                StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         }
     }

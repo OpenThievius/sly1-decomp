@@ -37,6 +37,7 @@
 // - The sound level (sound_level.h), the highest of the levels objects and scripts push (an
 //   alerted guard squad 0x6B, the top), goes to the IOP as a number 0 to 127.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "game_clock.h"
 #include "sound_record.h"
 #include "script_value.h"
@@ -84,13 +85,6 @@
 #include "sound_entry.h"
 #include "sound_volume_channel.h"
 #include "math_constants.h"
-
-// Sound ids StartSoundEffect takes besides the indexes into g_soundEntries.
-enum SoundEffectId {
-    SOUND_EFFECT_NONE = -1,         // plays nothing
-    SOUND_EFFECT_STREAM_VOICE = -2, // the stream voice already playing (StartStreamVoice)
-    SOUND_EFFECT_LOW_LEVEL_DRONE = 0x77, // PlaySoundWithWanderingPitch's sound below level 0 [inference]
-};
 
 // The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {

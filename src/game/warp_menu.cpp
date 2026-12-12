@@ -11,6 +11,7 @@
 // 0x1F0490 (screen_fade.cpp says why); GetCurrentWarpEntry, between the two, is put with the warp
 // entries. Its name is ours, after the warp menu.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "warp_page.h"
@@ -46,9 +47,6 @@
 #include "gs_registers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
-
-// The sounds MoveWarpCursor plays: the cursor moved, or it could not.
-enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
 
 // The camera zoom the warp page is built at (ApplyWarpPageTransform).
 #ifdef VERSION_EU
@@ -798,7 +796,7 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
 {
     s32 (*table)[4] = g_warpCursorTables[self->slot];
     if (table == 0) {
-        StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     s32 next = table[self->cursor][direction];
@@ -807,9 +805,9 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
     }
     if (next != -1 && self->entries[next].reachable != 0) {
         SetWarpCursor(self, next, WARP_OPEN_FROM_MENU);
-        StartSoundEffect(WARP_SOUND_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     } else {
-        StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
 }
 
@@ -938,7 +936,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
                 PopStackElement(&g_elementStack);
                 StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
             } else {
-                StartSoundEffect(WARP_SOUND_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         } else {
             PopStackElement(&g_elementStack);

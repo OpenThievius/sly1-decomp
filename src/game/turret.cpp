@@ -11,6 +11,7 @@
 // 0x1E6188 (CreateArcLight); it is at 0x1E5E70, where the turret's methods end and the arc's begin.
 // Its name is ours, after the class.
 #include "common.h"
+#include "animation_marker.h"
 #include "class_id.h"
 #include "world.h"
 #include "switched_collider.h"
@@ -51,14 +52,12 @@
 #define TURRET_ID_LIMIT 0x11 // the linked ids it keeps (one more than its 0x40-byte tables hold)
 #define TURRET_TABLE_SIZE 0x40
 
-// The keys of the turret's state walker and the messages it reacts to.
+// The keys of the turret's state walker and the message it reacts to.
 enum TurretKey {
     TURRET_KEY_OFF = 0x358,          // switched off
     TURRET_KEY_AIMING = 0x359,       // switched on, the sight up
     TURRET_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
     TURRET_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
-    TURRET_MESSAGE_ARM = 0x15E,      // from the agent's animation: pressArmed set
-    TURRET_MESSAGE_DISARM = 0x15F,   // from the agent's animation: pressArmed cleared
 };
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
@@ -368,10 +367,10 @@ void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message)
             }
         } else if (self->agent != 0 && source == (s32)(self->agent)->statePlayer) {
             switch (message->code) {
-            case TURRET_MESSAGE_ARM:
+            case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
                 break;
-            case TURRET_MESSAGE_DISARM:
+            case ANIMATION_MARKER_PRESS_DISARM:
                 self->pressArmed = 0;
                 break;
             }

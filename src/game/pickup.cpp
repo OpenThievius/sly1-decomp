@@ -4,6 +4,7 @@
 // derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after
 // them.
 #include "common.h"
+#include "sound_effect_id.h"
 #include "class_id.h"
 #include "assist_controller.h"
 #include "globals.h"
@@ -74,14 +75,6 @@ enum PickupWalkerKey {
 enum PickupEffectClass {
     PICKUP_EFFECT_COLLECT = 0x10,   // the coin's and extra life's flight to the counter
     PICKUP_EFFECT_GLINT = 0x19,     // the glint as the face turns past the camera
-};
-
-// The sounds a pickup plays when taken.
-enum PickupSound {
-    PICKUP_SOUND_NITRO = 0x2C,
-    PICKUP_SOUND_EXTRA_LIFE = 0x69,
-    PICKUP_SOUND_LUCKY_CHARM = 0x74,
-    PICKUP_SOUND_COIN = 0x78,
 };
 
 // Most lives Sly can have.
@@ -1104,7 +1097,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
                 CollectCoin(self);
             }
             g_coinCountCaption.vt->show(&g_coinCountCaption);
-            StartSoundEffect(PICKUP_SOUND_COIN, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             if (self->collectListener != 0) {
                 ListenerMessage msg;
                 msg.state = PICKUP_STATE_COLLECTED;
@@ -1142,7 +1135,7 @@ void SetLuckyCharmPickupState(LuckyCharmPickup* self, s32 state)
 {
     if (self->state == state) return;
     if (state == PICKUP_STATE_COLLECTED) {
-        StartSoundEffect(PICKUP_SOUND_LUCKY_CHARM, 0, self, 0, 1500.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_LUCKY_CHARM_PICKUP, 0, self, 0, 1500.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         state = PICKUP_STATE_ORBITING;
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
@@ -1477,7 +1470,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         }
         g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
-        StartSoundEffect(PICKUP_SOUND_EXTRA_LIFE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         if (self->collectListener != 0) {
             ListenerMessage msg;
             msg.state = PICKUP_STATE_COLLECTED;
@@ -1545,7 +1538,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             msg.sender = self;
             self->collectListener->vtbl[31](self->collectListener, &msg);
         }
-        StartSoundEffect(PICKUP_SOUND_NITRO, 0, 0, &self->worldPos, 7500.0f, 2500.0f, 2.0f, g_nitroSoundPitch, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_NITRO_PICKUP, 0, 0, &self->worldPos, 7500.0f, 2500.0f, 2.0f, g_nitroSoundPitch, 0.0f, 0, 0);
         self->desc02()->setState(self, PICKUP_STATE_GONE);
     }
 }

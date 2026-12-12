@@ -444,7 +444,7 @@ void UpdatePlayerAimTarget(Player* self)
 // The player's reaction to Square: on a hook a press lets go (the player falls), standing turns a
 // moving attack into its standing counterpart; then a press less than SQUARE_PRESS_WINDOW ago
 // starts a cane attack, from no mode or, once the attack's clip has reached its marker
-// PLAYER_MARKER_NEXT_ATTACK (nextAttackAllowed), from an attack: the combo. The attack is allowed
+// ANIMATION_MARKER_NEXT_ATTACK (nextAttackAllowed), from an attack: the combo. The attack is allowed
 // standing, running, walking, on a rail or a spire, and in the power-up states DECOY, STUN and
 // MINE; the air has its own (PLAYER_SUBSTATE_JUMP_ATTACK, ControlPlayer).
 void HandlePlayerSquareButton(Player* self, PadRecord* pad)
