@@ -17,10 +17,11 @@ struct World;     // the world, class 0x6C (include/world.h): the level every ob
 
 // A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
 // first and the last element, and the offset inside an element of its link, the element's
-// next and previous ones.
+// next and previous ones. The list serves elements of every kind (objects, attachments, pool
+// records, ...), so its ends stay `void*`; each owner's comment names what its list holds.
 struct ObjectList {
-    void* head;     // 0x00
-    void* tail;     // 0x04
+    void* head;     // 0x00: the first element, of whatever kind the list holds
+    void* tail;     // 0x04: the last
     s32 offset;     // 0x08
 };
 
@@ -28,7 +29,7 @@ struct ObjectList {
 // the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
-    void* ctx;                                     // 0x04
+    void* ctx;                                     // 0x04: fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), or the context AddObjectCallback and AddEffectCallback are given (the trail, for OnTrailAnchorEnded)
     u8 pad08[0x10 - 0x08];
     ObjectCallback* next;                               // 0x10
 };
@@ -49,7 +50,7 @@ struct ObjectAlias {
 // 0x01's own methods (and 0x02's where 0x01 has none); a slot no matched method fixes stays
 // `void*`.
 struct BaseObjectDescriptor {
-    const void* parent;                             // 0x00: the parent class's descriptor
+    const BaseObjectDescriptor* parent;             // 0x00: the parent class's descriptor (class 0x01's is the ClassHead g_classRoot); IsObjectOfKind reads its id and parent
     s32 id;                                         // 0x04
     u32 flags;                                      // 0x08: ClassFlag bits (class_id.h), what the class is; a class has its parent's and its own
     s32 size;                                       // 0x0C
@@ -64,8 +65,8 @@ struct BaseObjectDescriptor {
     void (*cloneFrom)(BaseObject* self, BaseObject* src); // 0x30: slot 8, copy src through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it
     void (*copyFrom)(BaseObject* self, BaseObject* src); // 0x34: slot 9, copy src's data (CopyObjectData, CopyPlacedObject and 39 overrides)
     void (*load)(BaseObject* self, void* stream);   // 0x38: slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
-    void* m0B;                                      // 0x3C: slot 11, 0 in every class
-    void* m0C;                                      // 0x40: slot 12, 0 in every class
+    void* m0B;                                      // 0x3C: slot 11, 0 in every class; nothing calls it
+    void* m0C;                                      // 0x40: slot 12, 0 in every class; nothing calls it
     void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed
     void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // 0x48: slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
     void (*postLoad)(BaseObject* self);             // 0x4C: slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
@@ -90,7 +91,7 @@ struct BaseObjectDescriptor {
 // and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
 // of zeros).
 struct ClassHead {
-    const void* parent;                     // 0x00
+    const ClassHead* parent;                // 0x00: g_classRoot; 0 in the root itself and in g_emptyClass (class table entry 0x94, all zeros)
     s32 id;                                 // 0x04
 };
 

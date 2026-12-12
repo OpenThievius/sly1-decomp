@@ -11,7 +11,7 @@
 typedef void (*Fn_Table)();
 
 template <int N> struct ClassDescriptor {
-    const void* parent;     // 0x00
+    const void* parent;     // 0x00: the parent class's descriptor: a ClassDescriptor of the parent's own slot count, or the ClassHead g_classRoot; their types differ, so the initializers take it untyped (BaseObjectDescriptor::parent is the readers' view)
     s32 id;                 // 0x04
     s32 flags;              // 0x08
     s32 size;               // 0x0C

@@ -446,7 +446,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
 {
     StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
     walker->object = (BaseObject*)object;
-    walker->vt = (void*)&g_stateWalkerMethods;
+    walker->vt = &g_stateWalkerMethods;
     walker->playFlags = playFlags;
     walker->speed = 1.0f;
     walker->owner = self;

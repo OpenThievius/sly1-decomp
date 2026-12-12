@@ -18,9 +18,10 @@ struct StateGraph;
 struct StateEdge;
 struct AnimationPlayer;
 struct QueuedCall;
+struct ClassHead;       // base_object.h
 
 struct StateWalker {
-    const void* vt;         // 0x00: g_stateWalkerMethods
+    const ClassHead* vt;    // 0x00: g_stateWalkerMethods (CreateStateWalker), a class head of id CLASS_STATE_WALKER_METHODS
     u8 pad04[0x08 - 0x04];
     StateWalker* next;      // 0x08: in its graph's list (FindStateWalkerForObject walks it)
     u8 pad0C[0x10 - 0x0C];

@@ -194,10 +194,6 @@ struct RangeEmitter {
     RangeEntry* entries;
 };
 
-// A class descriptor's first two words (ClassHead, base_object.h): its parent's descriptor and its
-// class id, which IsClassOfKind walks up.
-struct ClassKindNode { ClassKindNode* parent; s32 id; };
-
 // The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
 // quadwords.
@@ -3104,7 +3100,7 @@ BaseObject* FindDescendantById(World* self, s32 id, void* root)
 // descends from it (as IsObjectOfKind, by index).
 s32 IsClassOfKind(s32 index, s32 value)
 {
-    ClassKindNode* node = ((ClassKindNode**)g_classDescriptorTable)[index];
+    const ClassHead* node = ((const ClassHead* const*)g_classDescriptorTable)[index];
     while (node != 0) {
         if (node->id != value) {
             node = node->parent;

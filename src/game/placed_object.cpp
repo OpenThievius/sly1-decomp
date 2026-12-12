@@ -6628,7 +6628,7 @@ s32 IsObjectOfKind(BaseObject* object, s32 classId)
         if (desc->id == classId) {
             return 1;
         }
-        desc = (const BaseObjectDescriptor*)desc->parent;
+        desc = desc->parent;
     }
     return 0;
 }
