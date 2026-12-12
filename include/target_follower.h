@@ -17,6 +17,7 @@ struct ObjectPool;      // object_pool.h
 struct StateEntry;      // state_graph.h
 
 struct FollowableObject;
+struct EntryTableObject; // class 0x64 (entry_table_object.h)
 
 // The 0x14-byte entries of the records at +0x550 (LoadTargetFollowerRecords looks for the one whose two
 // ends have the ids 0x2EF and 0x2F0 and reads a float at +0x34 of the object its first word
@@ -89,7 +90,7 @@ struct TargetFollower : Collider {
             f32 soundFarRange; // 0x5C4: 3000.0 at set-up; the far range of its pending sound (PlaceStreamVoiceAtObject, PlayingSound::farRange)
             f32 soundNearRange; // 0x5C8: 1000.0 at set-up; its near range
             s32 voicePending; // 0x5CC
-            void* lastTune; // 0x5D0
+            EntryTableObject* lastTune; // 0x5D0: the tune object of the last followed object (SetFollowedObject)
             s32 trailCountdown; // 0x5D4
         };
     };

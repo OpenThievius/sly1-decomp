@@ -316,7 +316,7 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* followable)
     if (followable == self->followedObject) {
         return;
     }
-    void* tune = 0;
+    EntryTableObject* tune = 0;
     if (followable != 0) {
         tune = followable->tuneObject;
     }
