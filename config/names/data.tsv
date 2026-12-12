@@ -1001,11 +1001,11 @@ D_00262E38	g_rollContactBounce	0.5: ComputePlayerSlideRates gives it as a contac
 D_00262E3C	g_rollMinDuration	0.25: ControlPlayer ends PLAYER_STATE_ROLL (PLAYER_SUBSTATE_ROLL_END) on Triangle's release only once g_gameClock.time - stateStartTime exceeds it
 D_00262E40	g_playerCharacterLinks	0x97-entry link table LoadPlayerCharacter (class 0x07 slot 10) installs through func_00124DF8
 D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table InitPlayer-time LoadPlayer-side code passes to ResolveObjectLinks(self, 27, ...) (player.cpp:444)
-D_002636A0	g_phaseSoundInitial0	first of five 4-float records InitPlayer copies whole into phaseSoundStates[0]
-D_002636B0	g_phaseSoundInitial1	record InitPlayer copies whole into phaseSoundStates[1]
-D_002636C0	g_phaseSoundInitial2	record InitPlayer copies whole into phaseSoundStates[2]
-D_002636D0	g_phaseSoundInitial3	record InitPlayer copies whole into phaseSoundStates[3]
-D_002636E0	g_phaseSoundInitial4	record InitPlayer copies whole into phaseSoundStates[4]
+D_002636A0	g_footstepCueDefaults0	(0, 0.5, 0.5, 0.5): the footstep cues InitPlayer copies whole into Player::footstepCues[0], those of the run and the context move: the two step points of the clip's phase and their volumes (PlayFootstepSound)
+D_002636B0	g_footstepCueDefaults1	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[1], the cues of the eight-way walk and of sneaking while invisible (PlayFootstepSound)
+D_002636C0	g_footstepCueDefaults2	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[2]; no reader of that entry found
+D_002636D0	g_footstepCueDefaults3	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[3], the sneak's cues (PlayFootstepSound in PLAYER_CONTEXT_MODE_SNEAK)
+D_002636E0	g_footstepCueDefaults4	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[4], the reversed sneak's cues (PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
 D_00263700	g_playerGravityScale	1.3: passed to SetTurningColliderGravityScale in the player's start-up, turning InitPlayer's gravity -1750 into -2275 unless the level sets his gravity; the fixed jump speeds, g_airFallSpeedLimit and g_airSteerSpeed go with its square root, so it sets how fast Sly moves in the air, not how high he jumps, and his contact friction is divided by it, which cancels his larger weight on the ground
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
@@ -1038,7 +1038,7 @@ D_00263810	g_railWalkAttackRigAngles	(0, -0.6, 0.5): the Euler angles PosePlayer
 D_00263820	g_railSlideAttackRigOffset	(-20, 5, -25): the rig pose source's offset PosePlayerTargetPart sets on a sliding rail (Rail::slides) in PLAYER_CANE_MODE_ATTACK_A/B
 D_00263830	g_railSlideAttackRigAngles	(0, -0.6, 0.5): the Euler angles of the rig pose source in that case
 D_00263840	g_railWalkAttackRigPivot	(0, 0, -100): the point PosePlayerTargetPart turns g_railWalkAttackRigOffset about (about the y axis): pivot + rotate(offset - pivot)
-D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of footPartA over footPartB, g_railWalkFootSpan)
+D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of footAttachmentA over footAttachmentB, g_railWalkFootSpan)
 D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerTargetPart tilts the rig by the feet's height difference over it
 D_00263858	g_hookTurnRamp	ramp profile for ApproachValueClampingVelocity of f1098 (player.cpp 1392)
 D_00263870	g_followPullFootCurve	(0, 0.5, 0): PosePlayerTargetPart evaluates it (EvalCurve3) at each foot attachment's offset z and keeps the rig attachment's z at or below the results
@@ -1549,7 +1549,7 @@ D_00274B30	g_turningColliderHeadingWeightCurve	InitTurningCollider copies it int
 D_00274B40	g_turningColliderRestRamp	InitTurningCollider copies the three words into restRamp
 D_00274B50	g_turningColliderSinkRamp	InitTurningCollider copies the three words into sinkRamp
 D_00274B5C	g_previousStickLevel	ReadTurningColliderStickHeading decays it by 0.25 (not below 0), compares it with the pad's stick level f48 to decide camera-relative heading, then stores the level
-D_00274B60	g_phaseSoundMinInterval	PlayPhaseCrossingSound returns without a sound if less than D_00274B60[0] (0.1 s) passed since f6C8 (turning_collider.cpp 226)
+D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than D_00274B60[0] (0.1 s) passed since TurningCollider::stepSoundHoldTime
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
 D_00274B68	g_turningColliderHookRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
 D_00274B74	g_turningColliderContactFriction	ComputeTurningColliderContactValue sets friction to it (bounce 0) when slot 0x168 says so
@@ -2069,7 +2069,7 @@ D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopp
 D_006053E0	g_musicParams	the parameters of the level music's voice as last set or read (ClearMusicParams resets the first eight; scripts may pass any index): SetMusicParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, ReadBackMusicParam reads one back (GetVoiceParam) and GetMusicParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached
 D_006054C0	g_sprChainTagsB	the 8 DMA tags of the second scratchpad transfer's chain (MakeSprTransfer(1)), read uncached
-D_00605548	g_lastPhaseSoundId	the sound id (0x47-0x4A) PlayPhaseCrossingSound last played; a repeat is replaced by the next id (turning_collider.cpp 235-239)
+D_00605548	g_lastFootstepSoundId	the sound id (0x47-0x4A) PlayFootstepSound last played; a repeat is replaced by the next id
 D_006056D0	g_renderThreadStack	func_001E2398 passes it as the stack (size 0x20000) in the record that creates the render thread stored in g_mainAndRenderThreads.
 D_006256D0	g_memoryChecksumCursor	StepMemoryChecksum starts it at 0x100004 and advances it a word at a time as the next address to sum.
 D_006256D4	g_memoryChecksumRemaining	StepMemoryChecksum loads it with the byte count, subtracts 4 per word summed and finishes when it reaches 0.

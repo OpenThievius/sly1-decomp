@@ -29,14 +29,14 @@
 #include "functions/world_contacts.h"
 #include "math_constants.h"
 
-extern s32 g_lastPhaseSoundId;
+extern s32 g_lastFootstepSoundId;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The time a probe span keeps while it has found nothing: later than any hit.
-#define PART_PROBE_NO_HIT F32_MAX
-// The gap left between a part probe's end and the link's anchor object.
-#define PART_PROBE_ANCHOR_GAP 15.0f
+// The time a foot probe's hit keeps while it has found nothing: later than any hit.
+#define FOOT_PROBE_NO_HIT F32_MAX
+// How far short of the leg chain's upper bone (the hip) a foot probe stops.
+#define FOOT_PROBE_HIP_GAP 15.0f
 // The least up component (z) of a contact normal that IsTurningColliderGroundContact takes as ground.
 #define TURNING_GROUND_MIN_UP 0.7f
 // The contact kind CollectTurningColliderContacts adds for a steep side contact: the normal
@@ -47,7 +47,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // CollectColliderSpansInTree's spanKind: the segment enters or leaves the surface.
 #define PROBE_SPAN_ENTER 0
 #define PROBE_SPAN_LEAVE 1
-// The four step sounds PlayPhaseCrossingSound picks from.
+// The four step sounds PlayFootstepSound picks from.
 #define STEP_SOUND_FIRST 0x47
 #define STEP_SOUND_LAST 0x4A
 #define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
@@ -60,7 +60,7 @@ Vec4 g_turningColliderHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 s32 g_turningColliderRestRamp[3] = { 0x453B8000, 0, 0x40000000 };
 s32 g_turningColliderSinkRamp[3] = { 0x453B8000, 0, 0x3E800000 };
 f32 g_previousStickLevel = 0;
-f32 g_phaseSoundMinInterval[1] = { 0.1f };
+f32 g_footstepSoundMinInterval[1] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
 f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
@@ -86,32 +86,34 @@ void InitTurningCollider(TurningCollider* self)
     *(ThreeWords*)self->sinkRamp = *(ThreeWords*)g_turningColliderSinkRamp;
 }
 
-// Starts the placed object, resolves its six links and sets their link flag, picks its two link
-// parts: each foot tip when it is set, otherwise the leg part, and sets the heading matrix to
+// Starts the placed object, resolves its six links, sets the arms' reach limit, picks its two
+// feet: each foot tip when it is set, otherwise the leg part, and sets the heading matrix to
 // identity.
 void StartTurningCollider(TurningCollider* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 6, g_turningColliderLinks);
-    SetTurningColliderLinkFlag(self, 1);
+    SetTurningColliderArmReachLimit(self, 1);
     if (self->footTipA != 0) {
-        self->linkPartA = self->footTipA;
+        self->footA = self->footTipA;
     } else {
-        self->linkPartA = self->legPartA;
+        self->footA = self->legPartA;
     }
     if (self->footTipB != 0) {
-        self->linkPartB = self->footTipB;
+        self->footB = self->footTipB;
     } else {
-        self->linkPartB = self->legPartB;
+        self->footB = self->legPartB;
     }
     Mat3* heading = &self->headingMatrix;
     *heading = g_identityMatrix;
 }
 
-// Sets or clears the limit-reach bit in the link records of the two arm parts (armPartB, then
-// armPartA) whose records pose a two-segment chain. Clearing through armPartA clears armPartB's
-// record instead, a slip in the game's code.
-void SetTurningColliderLinkFlag(TurningCollider* self, s32 set)
+// Sets or clears LINK_CHAIN_LIMIT_REACH in the link records of the two arm parts (armPartB, then
+// armPartA) whose records pose a two-segment chain (ApplyLinkConstraint then pulls the hand in when
+// its target is out of reach). Clearing through armPartA clears armPartB's record instead, a slip
+// in the game's code. StartTurningCollider sets it; the player clears it on a hook and sets it
+// again when he leaves it.
+void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set)
 {
     PlacedObject* armB = self->armPartB;
     if (armB != 0) {
@@ -131,20 +133,21 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 set)
     }
 }
 
-// Builds a probe segment for the part: if the object's link record poses a two-segment chain, the
-// probe runs from a point radius below the part's position, back along the direction from the link
-// record's anchor object toward the link's point, for that distance minus 15. Leaves valid at 0
-// when there is no link or the distance is under 0.0001.
-void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out)
+// Builds the probe that places a foot on the ground: if the leg's link record poses a two-segment
+// chain, the probe runs from drop below the foot (footEnd) back along the direction from the
+// chain's upper bone (the hip) toward the leg's target, for that distance minus
+// FOOT_PROBE_HIP_GAP (hipEnd). Leaves valid at 0 when there is no chain or the distance is under
+// 0.0001. RecomputePlayerFrame builds one per foot each frame.
+void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObject* leg, f32 drop, FootProbe* out)
 {
-    Vec4 linkPoint;
+    Vec4 target;
     Vec4 dir;
     out->valid = 0;
-    LinkRecord* record = obj->linkRecord;
+    LinkRecord* record = leg->linkRecord;
     if (record != 0 && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
-        // The direction from the link's anchor object to the link's point
-        TransformPointBetweenFrames(obj, 0, (Vec4*)&record->quads[0], &linkPoint);
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(linkPoint), Vu0::Q(((PlacedObject*)obj->linkRecord->linkParent)->worldPos));
+        // The direction from the hip to the leg's target
+        TransformPointBetweenFrames(leg, 0, (Vec4*)&record->quads[0], &target);
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(((PlacedObject*)leg->linkRecord->linkParent)->worldPos));
         u128 len = Vu0::Length(Vu0::Q(dir));
         const Vec4* fallback = &g_unitXVector;
         if (Vu0::ToFloat(len) < 0.0001f) {
@@ -152,30 +155,31 @@ void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, 
         } else {
             Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
         }
-        f32 dist = Vu0::ToFloatMoved(len) - PART_PROBE_ANCHOR_GAP;
+        f32 dist = Vu0::ToFloatMoved(len) - FOOT_PROBE_HIP_GAP;
         out->distance = dist;
         if (dist < 0.0001f) {
             return;
         }
-        // The probe runs from radius below the part, back along that direction
-        u128 base = Vu0::MulAddX(Vu0::Q(part->worldPos), Vu0::Q(g_unitZVector), Vu0::Scalar(-radius));
+        // The probe runs from drop below the foot, back along that direction
+        u128 base = Vu0::MulAddX(Vu0::Q(foot->worldPos), Vu0::Q(g_unitZVector), Vu0::Scalar(-drop));
         u128 tip = Vu0::MulAddX(base, Vu0::Q(dir), Vu0::Scalar(-dist));
-        Vu0::Q(out->pointB) = tip;
+        Vu0::Q(out->hipEnd) = tip;
         out->valid = 1;
-        Vu0::Q(out->pointA) = base;
-        out->span.time[0] = PART_PROBE_NO_HIT;
+        Vu0::Q(out->footEnd) = base;
+        out->span.time[0] = FOOT_PROBE_NO_HIT;
     }
 }
 
-// Collects up to 2 spans of the collider's tree node between the part's two points (skipping one
-// that starts at time 0) and keeps the nearest one (smallest first time) in the part's span.
-void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe)
+// Casts the foot probe from hipEnd to footEnd against the collider's tree node, collecting up to 2
+// spans (skipping one that starts at time 0), and keeps the nearest hit (smallest first time) of
+// all the colliders the player meets this frame (CollidePlayerWithObject calls it for each).
+void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe)
 {
     ColliderSpan spans[2];
     s32 count;
     s32 first;
     if (probe->valid == 0) return;
-    count = CollectColliderSpansInTree(collider, node, &probe->pointB, &probe->pointA, 2, spans);
+    count = CollectColliderSpansInTree(collider, node, &probe->hipEnd, &probe->footEnd, 2, spans);
     // A span starting at time 0 is the probe already touching at its start: skip it
     first = 0;
     if (count > 0) {
@@ -187,33 +191,34 @@ void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, F
     }
 }
 
-// If the probe is valid, clears it and, when it recorded a hit, moves the part to the point the
-// probe found (converted into the part's parent frame), then removes from its velocity the
-// component going into the hit surface: when the part's motion relative to frameObject runs into
-// the surface normal, the normal times that depth is added back.
-void PlacePartAtProbeSpan(void* unused0, PlacedObject* frameObject, PlacedObject* part, FootProbe* probe)
+// If the probe is valid, clears it and, when it recorded a hit, moves the foot to the hit (one
+// unit further along the probe, converted into the foot's parent frame), then removes from its
+// velocity the component going into the hit surface: when the foot's motion relative to
+// frameObject runs into the surface normal, the normal times that depth is added back. DrawPlayer
+// places each foot so.
+void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject* foot, FootProbe* probe)
 {
     Vec4 dir;
     Vec4 pos;
     Vec4 vel;
     if (probe->valid != 0) {
         probe->valid = 0;
-        if (probe->span.time[0] != PART_PROBE_NO_HIT) {
-            // Move the part by the hit's offset from the probe's start, plus the probe's unit direction
+        if (probe->span.time[0] != FOOT_PROBE_NO_HIT) {
+            // Move the foot by the hit's offset from the probe's foot end, plus the probe's unit direction
             u128 distance = Vu0::FromFloatAt(probe->distance);
             Vu0::Set(vel, distance);
-            Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->pointA), Vu0::Q(probe->pointB)), distance);
-            Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(part->worldPos), Vu0::Sub(Vu0::Q(probe->span.q[0]), Vu0::Q(probe->pointA))), Vu0::Q(dir));
-            TransformPointBetweenFrames(0, (PlacedObject*)part->parent, &pos, &pos);
-            part->desc02()->setPosition(part, &pos);
+            Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
+            Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.q[0]), Vu0::Q(probe->footEnd))), Vu0::Q(dir));
+            TransformPointBetweenFrames(0, (PlacedObject*)foot->parent, &pos, &pos);
+            foot->desc02()->setPosition(foot, &pos);
             // Cancel the motion into the surface (span.q[2] is its normal)
-            ComputeObjectMotionInFrame(part, 0, &frameObject->worldPos, &vel, 0, 0, 0);
+            ComputeObjectMotionInFrame(foot, 0, &frameObject->worldPos, &vel, 0, 0, 0);
             f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.q[2])));
             if (depth < 0.0f) {
-                TransformDirectionBetweenFrames(0, (PlacedObject*)part->parent, &probe->span.q[2], &dir);
-                const PlacedObjectDescriptor* desc = part->desc02();
-                Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(part->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
-                desc->setVelocity(part, &vel);
+                TransformDirectionBetweenFrames(0, (PlacedObject*)foot->parent, &probe->span.q[2], &dir);
+                const PlacedObjectDescriptor* desc = foot->desc02();
+                Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
+                desc->setVelocity(foot, &vel);
             }
         }
     }
@@ -242,29 +247,29 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 }
 
 // Sets the player's step phase to phase and, when it crosses one of the two step points
-// settings[0] and settings[1] (and g_phaseSoundMinInterval has passed since stepSoundHoldTime),
+// cues[0] and cues[1] (and g_footstepSoundMinInterval has passed since stepSoundHoldTime),
 // plays a step sound at the player, never the same one twice in a row, with the volume
-// settings[2] or settings[3], then varies the pitch. A point at offset is crossed when the phase
+// cues[2] or cues[3], then varies the pitch. A point at offset is crossed when the phase
 // now lies in the first half-cycle after it and lay in the second half before.
-void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase)
+void PlayFootstepSound(Player* self, f32* cues, f32 phase)
 {
     f32 oldPhase = self->stepPhase;
     f32 volume;
     self->stepPhase = phase;
-    if (g_gameClock.time - self->stepSoundHoldTime < g_phaseSoundMinInterval[0]) return;
-    if (WrapModulo(phase - settings[0], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - settings[0], 1.0f)) {
-        volume = settings[2];
-    } else if (WrapModulo(self->stepPhase - settings[1], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - settings[1], 1.0f)) {
-        volume = settings[3];
+    if (g_gameClock.time - self->stepSoundHoldTime < g_footstepSoundMinInterval[0]) return;
+    if (WrapModulo(phase - cues[0], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[0], 1.0f)) {
+        volume = cues[2];
+    } else if (WrapModulo(self->stepPhase - cues[1], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[1], 1.0f)) {
+        volume = cues[3];
     } else {
         return;
     }
     // A repeat of the last sound moves on to the next of the four
     s32 sound = RandomIntInRange(STEP_SOUND_FIRST, STEP_SOUND_LAST);
-    if (sound == g_lastPhaseSoundId) {
+    if (sound == g_lastFootstepSoundId) {
         sound = (sound - STEP_SOUND_FIRST + 1) % STEP_SOUND_COUNT + STEP_SOUND_FIRST;
     }
-    g_lastPhaseSoundId = sound;
+    g_lastFootstepSoundId = sound;
     StartSoundEffect(sound, 0, 0, (Vec4*)&self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, 0, 0);
     PlaySoundWithWanderingPitch();
 }

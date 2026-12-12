@@ -77,19 +77,19 @@ float g_pathPlaceStep[2] = {10.0f, 0.0f};
 float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
 
 // Sets up the player's path animations: each of the two path clips' speed (the forward velocity
-// of linkPartB in it), the blend of the two, and the hand and foot points the player holds the
+// of footB in it), the blend of the two, and the hand and foot points the player holds the
 // path by, taken from the idle clip and centered between each other.
 void CreatePlayerClimbBlend(Player* self)
 {
     f32 velocity[4];
     PlayerBlendEntry* entry = self->pathBlendEntries;
     for (s32 i = 0; i < PATH_BLEND_CLIP_COUNT; i++, entry++) {
-        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
+        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
         entry->speed = velocity[2];
     }
     BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
     SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
-    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
     self->climbFootPoint.y = 0.0f;
     self->climbHandPoint.y = 0.0f;

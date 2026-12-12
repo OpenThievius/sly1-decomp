@@ -36899,7 +36899,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "1852792",
-      "demangled_name": "SetTurningColliderLinkFlag"
+      "demangled_name": "SetTurningColliderArmReachLimit"
      }
     },
     {
@@ -36909,7 +36909,7 @@
      "address": "448",
      "metadata": {
       "virtual_address": "1852952",
-      "demangled_name": "BuildPartProbeTowardLink"
+      "demangled_name": "BuildFootProbe"
      }
     },
     {
@@ -36919,7 +36919,7 @@
      "address": "824",
      "metadata": {
       "virtual_address": "1853328",
-      "demangled_name": "KeepNearestPartSpan"
+      "demangled_name": "KeepNearestFootProbeHit"
      }
     },
     {
@@ -36929,7 +36929,7 @@
      "address": "1008",
      "metadata": {
       "virtual_address": "1853512",
-      "demangled_name": "PlacePartAtProbeSpan"
+      "demangled_name": "PlaceFootAtProbeHit"
      }
     },
     {
@@ -36959,7 +36959,7 @@
      "address": "1576",
      "metadata": {
       "virtual_address": "1854080",
-      "demangled_name": "PlayPhaseCrossingSound"
+      "demangled_name": "PlayFootstepSound"
      }
     },
     {

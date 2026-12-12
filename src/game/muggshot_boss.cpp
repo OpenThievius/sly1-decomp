@@ -451,7 +451,7 @@ static inline void PlayMuggshotFootfall()
 // blend), he sets the blend's walk-to-run amount [inference, as SetPlayerBlendWeights' two clips]
 // from the target's distance, mixed between the unassisted and the assisted pace curve by his
 // level factor and scaled down while his heading still turns, and takes a step (a footfall) each
-// time the blend entry of either foot (linkPartA, linkPartB) enters its cycle's first range.
+// time the blend entry of either foot (footA, footB) enters its cycle's first range.
 // Attacking, he faces where the target will be a moment ahead, the lead growing with distance up to
 // a limit set by his level factor.
 void UpdateMuggshotBossState(MuggshotBoss* self)
@@ -488,10 +488,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         // A footfall each time either foot's blend entry enters its cycle's first range
         PoseSource* mover;
         CyclicRanges* ranges;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartA))->mover;
+        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->footA))->mover;
         ranges = mover->ranges;
         s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, 0) == 0;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->linkPartB))->mover;
+        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->footB))->mover;
         ranges = mover->ranges;
         s32 footBInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, 0) == 0;
         if (footAInRange && self->footAInFirstRange == 0) {

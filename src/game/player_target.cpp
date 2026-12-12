@@ -1396,7 +1396,7 @@ static inline f32 StateClipPhase(Player* self)
 
 // The per-frame update of the player's state 6 by sub-state: CONTEXT_SNEAK and CONTEXT_MOVE update
 // the animation blend weights for the target mode (eight- or six-entry blend) and play the
-// phase-crossing sounds for the animation's phase, with the push limit kept in CONTEXT_SNEAK;
+// footstep sounds for the animation's phase, with the push limit kept in CONTEXT_SNEAK;
 // CONTEXT_IDLE on a track measures both foot probes and collects the spans they touch.
 void UpdatePlayerContextAnimation(Player* self)
 {
@@ -1404,22 +1404,22 @@ void UpdatePlayerContextAnimation(Player* self)
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
         BlendSlot* slots;
         BlendAnimation* blend;
-        void* sounds;
+        void* cues;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
             slots = self->sneakSlots;
             blend = self->sneakBlend;
-            sounds = &self->phaseSoundStates[3];
+            cues = &self->footstepCues[3];
             break;
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
             slots = self->sneakReversedSlots;
             blend = self->sneakReversedBlend;
-            sounds = &self->phaseSoundStates[4];
+            cues = &self->footstepCues[4];
             break;
         case PLAYER_CONTEXT_MODE_INVISIBLE:
             slots = self->eightWaySlots;
             blend = self->eightWayBlend;
-            sounds = &self->phaseSoundStates[1];
+            cues = &self->footstepCues[1];
             break;
         }
         UpdateEightEntryBlendWeights(self, slots, blend);
@@ -1439,7 +1439,7 @@ void UpdatePlayerContextAnimation(Player* self)
                 }
             }
         }
-        PlayPhaseCrossingSound(self, (f32*)sounds, phase);
+        PlayFootstepSound(self, (f32*)cues, phase);
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_MOVE: {
@@ -1455,18 +1455,18 @@ void UpdatePlayerContextAnimation(Player* self)
             break;
         }
         f32 phase = StateClipPhase(self);
-        PlayPhaseCrossingSound(self, (f32*)self->phaseSoundStates, phase);
+        PlayFootstepSound(self, (f32*)self->footstepCues, phase);
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_IDLE:
         if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             f32 footLift = RAIL_FOOT_LIFT;
             u8* probeA = (u8*)&self->footProbeA;
-            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footPartA, footLift, probeA);
+            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, footLift, probeA);
             u8* probeB = (u8*)&self->footProbeB;
-            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footPartB, footLift, probeB);
-            FitPlayerFootToRail(self, (TargetProbe*)probeA, (u8*)self->footPartA);
-            FitPlayerFootToRail(self, (TargetProbe*)probeB, (u8*)self->footPartB);
+            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, footLift, probeB);
+            FitPlayerFootToRail(self, (TargetProbe*)probeA, (u8*)self->footAttachmentA);
+            FitPlayerFootToRail(self, (TargetProbe*)probeB, (u8*)self->footAttachmentB);
         }
         break;
     }

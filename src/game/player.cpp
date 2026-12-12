@@ -450,11 +450,11 @@ ObjectLink g_playerObjectLinks[27] = {
     { 0x22, 0x192, 0x1518 },
     { 0x26, 0x151, 0x2750 }
 };
-Vec4U g_phaseSoundInitial0 = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_phaseSoundInitial1 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
-Vec4U g_phaseSoundInitial2 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
-Vec4U g_phaseSoundInitial3 = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_phaseSoundInitial4 = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_footstepCueDefaults0 = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_footstepCueDefaults1 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
+Vec4U g_footstepCueDefaults2 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
+Vec4U g_footstepCueDefaults3 = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_footstepCueDefaults4 = { 0.0f, 0.5f, 0.5f, 0.5f };
 Vec4 g_ledgeHandOffsetInitial = { 37.0f, 0.0f, 25.0f, 0.0f };
 f32 g_playerGravityScale = 1.29999995f;
 f32 g_playerMass = 238689.0f;
@@ -540,11 +540,11 @@ void InitPlayer(Player* self)
     self->caneMode = PLAYER_CANE_MODE_NONE;
     self->subState = PLAYER_SUBSTATE_NONE;
     self->jumpKind = PLAYER_JUMP_KIND_NONE;
-    self->phaseSoundStates[0] = g_phaseSoundInitial0;
-    self->phaseSoundStates[1] = g_phaseSoundInitial1;
-    self->phaseSoundStates[2] = g_phaseSoundInitial2;
-    self->phaseSoundStates[3] = g_phaseSoundInitial3;
-    self->phaseSoundStates[4] = g_phaseSoundInitial4;
+    self->footstepCues[0] = g_footstepCueDefaults0;
+    self->footstepCues[1] = g_footstepCueDefaults1;
+    self->footstepCues[2] = g_footstepCueDefaults2;
+    self->footstepCues[3] = g_footstepCueDefaults3;
+    self->footstepCues[4] = g_footstepCueDefaults4;
     self->boundsRadius = 15.0f;
     Vu0::Q(self->gravity) = Vu0::FromFloats(0.0f, 0.0f, -1750.0f);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
@@ -609,8 +609,8 @@ void StartPlayer(Player* self)
     AddMatrixAttachment(self->rigObject, 5, (Attachment**)&self->rigAttachment);
     AddMatrixAttachment((PlacedObject*)self->armPartA, 5, (Attachment**)&self->armAttachmentA);
     AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->armAttachmentB);
-    AddMatrixAttachment(self->linkPartA, 7, (Attachment**)&self->footPartA);
-    AddMatrixAttachment(self->linkPartB, 7, (Attachment**)&self->footPartB);
+    AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
+    AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
     self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     ((OwnerSnapshotAttachment*)self->rigPoseSource)->key = 1;
     InsertAttachment(self->rigObject, self->rigPoseSource);
@@ -1396,7 +1396,7 @@ void PosePlayerTargetPart(Player* self)
         } else {
             Vec4 footDelta;
             Mat3 tilt;
-            Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(((PosedPart*)self->footPartA)->offset), Vu0::Q(((PosedPart*)self->footPartB)->offset));
+            Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(((PosedPart*)self->footAttachmentA)->offset), Vu0::Q(((PosedPart*)self->footAttachmentB)->offset));
             f32 angle = g_railWalkAttackTiltScale * ArctangentOfRatio(footDelta.z, g_railWalkFootSpan);
             BuildAxisAngleMatrix((const Vec4*)&g_unitYVector, angle, (Mat3*)&tilt);
             Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Add(Vu0::Q(g_railWalkAttackRigPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackRigOffset), Vu0::Q(g_railWalkAttackRigPivot))));
@@ -1512,8 +1512,8 @@ motion:
         Vu0::Q(push) = Vu0::Q(g_zeroVector);
     }
     Vu0::Q(((PosedPart*)self->rigAttachment)->offset) = Vu0::Q(push);
-    f32 footLimitA = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footPartA)->offset.z);
-    f32 footLimitB = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footPartB)->offset.z);
+    f32 footLimitA = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footAttachmentA)->offset.z);
+    f32 footLimitB = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footAttachmentB)->offset.z);
     f32 height;
     if (push.z < footLimitA)
         height = footLimitB <? push.z;
@@ -1529,7 +1529,7 @@ motion:
     }
 }
 
-// The record of a probe the player keeps for each of its two parts (+0x1190, +0x1290):
+// The record of a probe the player keeps for each of its two feet (+0x1190, +0x1290):
 // MeasurePlayerFootProbe fills it (the animation it was measured for, whether the segment hit, the probe
 // radius, the part's position, the probe's start and the segment's ends) and ProbePlayerFootGround reads
 // it back for the block of the part.
@@ -1661,13 +1661,13 @@ void UpdatePlayerStanding(Player* self)
             self->heading = self->heading + spin.z * g_gameClock.dt;
         }
     }
-    if (self->footPartA == 0) {
+    if (self->footAttachmentA == 0) {
         return;
     }
     // Both feet probe for ground 5 units below their posed height.
-    MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footPartA, 5.0f, &self->footProbeA);
-    MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footPartB, 5.0f, &self->footProbeB);
-    if (ProbePlayerFootGround(self, &self->footProbeA, self->footPartA) != 0 && ProbePlayerFootGround(self, &self->footProbeB, self->footPartB) != 0) {
+    MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, 5.0f, &self->footProbeA);
+    MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, 5.0f, &self->footProbeB);
+    if (ProbePlayerFootGround(self, &self->footProbeA, self->footAttachmentA) != 0 && ProbePlayerFootGround(self, &self->footProbeB, self->footAttachmentB) != 0) {
         return;
     }
     // A foot over nothing: teeter at the edge, once.
@@ -1812,15 +1812,15 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
     ((Collider*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
 }
 
-// Recomputes the collider frame, then the two foot probes toward the linked parts (linkPartA and
-// linkPartB), or marks both invalid when a link is missing or Sly is at the vault.
+// Recomputes the collider frame, then the two feet's ground probes (BuildFootProbe on footA and
+// footB), or marks both invalid when a foot is missing or Sly is at the vault.
 void RecomputePlayerFrame(Player* self)
 {
     RecomputeTurningColliderFrame(self);
     if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT)) {
-        if (self->linkPartA != 0 && self->linkPartB != 0) {
-            BuildPartProbeTowardLink(self, self->linkPartA, self->linkPartA, (PlacedObject*)self->legPartA, 6.0f, &self->footProbeA);
-            BuildPartProbeTowardLink(self, self->linkPartB, self->linkPartB, (PlacedObject*)self->legPartB, 6.0f, &self->footProbeB);
+        if (self->footA != 0 && self->footB != 0) {
+            BuildFootProbe(self, self->footA, self->footA, (PlacedObject*)self->legPartA, 6.0f, &self->footProbeA);
+            BuildFootProbe(self, self->footB, self->footB, (PlacedObject*)self->legPartB, 6.0f, &self->footProbeB);
             return;
         }
     }
@@ -1828,7 +1828,7 @@ void RecomputePlayerFrame(Player* self)
     self->footProbeB.valid = 0;
 }
 
-// Draws Sly: places the two linked parts at their probe spans (not at the vault), and while the
+// Draws Sly: places the two feet on the ground their probes hit (not at the vault), and while the
 // cane spins draws it four times at quarter steps back through the frame, each a quarter as
 // opaque (a motion blur). Then, on a hook, updates the link pose; draws the turning collider,
 // queues the cane trail ribbon if it is enabled and queues the effect ring.
@@ -1839,8 +1839,8 @@ void DrawPlayer(Player* self, void* camera, void* transform)
 
     if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT))
     {
-        PlacePartAtProbeSpan(self, self->linkPartA, self->linkPartA, &self->footProbeA);
-        PlacePartAtProbeSpan(self, self->linkPartB, self->linkPartB, &self->footProbeB);
+        PlaceFootAtProbeHit(self, self->footA, self->footA, &self->footProbeA);
+        PlaceFootAtProbeHit(self, self->footB, self->footB, &self->footProbeB);
     }
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
     {
@@ -2084,8 +2084,8 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
         }
         break;
     }
-    KeepNearestPartSpan(self, part, last, &self->footProbeA);
-    KeepNearestPartSpan(self, part, last, &self->footProbeB);
+    KeepNearestFootProbeHit(self, part, last, &self->footProbeA);
+    KeepNearestFootProbeHit(self, part, last, &self->footProbeB);
     // An active attack volume meets a collider that reacts to that attack: add their contacts.
     volume = FindFirstAttachedAttackVolume(self, &group);
     if (volume)
@@ -2970,7 +2970,7 @@ static inline f32 StateAnimationPhase(Player* self)
 }
 
 // The player's per-frame update: the turning collider's, pending state requests, the
-// animation-driven case and the per-state update (blend weights and phase sounds, the ledge hold,
+// animation-driven case and the per-state update (blend weights and footstep sounds, the ledge hold,
 // facing the host or camera). In aim mode 0 it tests the bounds points against the bound object or
 // curve; it also hands queued contacts to their owners and runs the spin and target upkeep.
 void UpdatePlayer(Player* self, f32 dt)
@@ -2990,14 +2990,14 @@ void UpdatePlayer(Player* self, f32 dt)
         UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
         {
             f32 phase = StateAnimationPhase(self);
-            PlayPhaseCrossingSound(self, (f32*)&self->phaseSoundStates[0], phase);
+            PlayFootstepSound(self, (f32*)&self->footstepCues[0], phase);
         }
         break;
     case PLAYER_STATE_WALK_EIGHT_WAY:
         UpdateEightEntryBlendWeights(self, self->eightWaySlots, self->eightWayBlend);
         {
             f32 phase = StateAnimationPhase(self);
-            PlayPhaseCrossingSound(self, (f32*)&self->phaseSoundStates[1], phase);
+            PlayFootstepSound(self, (f32*)&self->footstepCues[1], phase);
         }
         break;
     case PLAYER_STATE_AIR:
@@ -3246,17 +3246,17 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         self->armAttachmentA->positionMode = rigOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
         self->armAttachmentB->positionMode = rigOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
         s32 footOn = flags & PLAYER_PART_LAYER_FEET;
-        self->footPartA->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
-        self->footPartB->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
+        self->footAttachmentA->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
+        self->footAttachmentB->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
         PlacedObject* part = self->rigObject;
         part->desc02()->chooseActiveAttachments(part);
         part = (PlacedObject*)self->armPartA;
         part->desc02()->chooseActiveAttachments(part);
         part = (PlacedObject*)self->armPartB;
         part->desc02()->chooseActiveAttachments(part);
-        part = self->linkPartA;
+        part = self->footA;
         part->desc02()->chooseActiveAttachments(part);
-        part = self->linkPartB;
+        part = self->footB;
         part->desc02()->chooseActiveAttachments(part);
     }
 }
@@ -3508,7 +3508,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->releasedHook = self->swingHook;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             ReleaseHookPoses(self);
-            SetTurningColliderLinkFlag(self, 1);
+            SetTurningColliderArmReachLimit(self, 1);
             if (self->hookAttachment != 0) {
                 ColliderAttachment* link = self->hookAttachment;
                 RemoveColliderAttachment(link->target, link);
@@ -3724,7 +3724,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->linkBlend;
             self->linkPushTime = g_gameClock.time;
             animStart = 0.5f;
-            SetTurningColliderLinkFlag(self, 0);
+            SetTurningColliderArmReachLimit(self, 0);
             animSpeed = 0.0f;
             HoldHookPoses(self);
             Vec4 pos;

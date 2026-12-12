@@ -177,16 +177,18 @@ struct MzRubyExpectedPress {
     f32 beat;               // 0x04
 };
 
-// A 0x100-byte record class 0x07 keeps twice (0x1190, 0x1290), one per object it holds.
+// A 0x100-byte record class 0x07 keeps twice (0x1190, 0x1290), one per foot: the ground probe
+// MeasurePlayerFootProbe fills, and from 0x50 the probe of a foot's placement on the ground
+// (BuildFootProbe, KeepNearestFootProbeHit, PlaceFootAtProbeHit).
 struct FootProbe {
     u8 pad00[0x50];
-    s32 valid;              // 0x50: cleared by RecomputePlayerFrame when the object is missing; KeepNearestPartSpan needs it set
+    s32 valid;              // 0x50: set by BuildFootProbe; cleared by RecomputePlayerFrame when a foot is missing and by PlaceFootAtProbeHit; KeepNearestFootProbeHit needs it set
     u8 pad54[0x60 - 0x54];
-    Vec4 pointA;            // 0x60: the two points KeepNearestPartSpan queries a collider's spans between
-    Vec4 pointB;            // 0x70: the second point of the span query
-    f32 distance;           // 0x80: the distance BuildPartProbeTowardLink measures between the two points
+    Vec4 footEnd;           // 0x60: the probe's end below the foot (BuildFootProbe's drop under it)
+    Vec4 hipEnd;            // 0x70: its other end, back along the leg toward the leg chain's anchor; KeepNearestFootProbeHit casts from it to footEnd
+    f32 distance;           // 0x80: the length from footEnd to hipEnd (BuildFootProbe)
     u8 pad84[0x90 - 0x84];
-    ColliderSpan span;      // 0x90: the nearest span found (KeepNearestPartSpan)
+    ColliderSpan span;      // 0x90: the nearest ground hit found (KeepNearestFootProbeHit); time FOOT_PROBE_NO_HIT when none
 };
 
 // One of the vault's six reaction groups (VaultReaction) at 0x658: count keys, the n objects they resolve to (slot 16),
@@ -305,14 +307,14 @@ struct SwitchedCollider : Collider {
 };
 
 struct TurningCollider : SwitchedCollider {
-    PlacedObject* linkPartA; // 0x610: the first of the two link parts
-    PlacedObject* linkPartB; // 0x614: the second link part
+    PlacedObject* footA;    // 0x610: the first foot: footTipA, or legPartA when that is not set (StartTurningCollider); the player gives it a matrix attachment (footAttachmentA) layered with PLAYER_PART_LAYER_FEET and places it on the ground (PlaceFootAtProbeHit)
+    PlacedObject* footB;    // 0x614: the second foot, likewise from footTipB or legPartB
     PlacedObject* armPartA; // 0x618: link 0x35; a part the player gives a matrix attachment and layers with its rig (SetPlayerPartLayers flag 1) [inference: an arm]
     PlacedObject* armPartB; // 0x61C: link 0x36; as armPartA, and the part the player's cane hangs from: the cane's pose and the spin are taken in its frame (ComputeHookArmPose, DrawPlayer) [inference: the cane arm]
-    PlacedObject* legPartA; // 0x620: link 0x38; linkPartA when footTipA is not set; the part with the body MeasurePlayerFootProbe measures the foot from
-    PlacedObject* legPartB; // 0x624: link 0x3B; the same for linkPartB
-    PlacedObject* footTipA; // 0x628: link 0x37; when set, linkPartA instead of legPartA; the point MeasurePlayerFootProbe lowers to find the ground
-    PlacedObject* footTipB; // 0x62C: link 0x3A; the same for linkPartB and legPartB
+    PlacedObject* legPartA; // 0x620: link 0x38; footA when footTipA is not set; its link record poses the leg's two-segment chain (BuildFootProbe); the part with the body MeasurePlayerFootProbe measures the foot from
+    PlacedObject* legPartB; // 0x624: link 0x3B; the same for footB
+    PlacedObject* footTipA; // 0x628: link 0x37; when set, footA instead of legPartA; the point MeasurePlayerFootProbe lowers to find the ground
+    PlacedObject* footTipB; // 0x62C: link 0x3A; the same for footB and legPartB
     f32 stickHeading;       // 0x630: the heading the stick asks for
     f32 stickLevel;         // 0x634: the stick's push level
     f32 heading;            // 0x638: the facing angle about z
@@ -330,7 +332,7 @@ struct TurningCollider : SwitchedCollider {
     Vec4 groundContactNormal; // 0x6B0
     Collider* groundContactPart; // 0x6C0
     f32 stepPhase;          // 0x6C4
-    f32 stepSoundHoldTime;  // 0x6C8: PlayPhaseCrossingSound plays no step sound until g_phaseSoundMinInterval after this clock time (no writer found in retail's code)
+    f32 stepSoundHoldTime;  // 0x6C8: PlayFootstepSound plays no step sound until g_footstepSoundMinInterval after this clock time (no writer found in retail's code)
     f32 probeDepth;         // 0x6CC: how far below the lowest vertex the probe vertex is put
     s32 probeIndex;         // 0x6D0: the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
     Vec4* probeVertex;      // 0x6D4: the probe vertex in the mesh copy
@@ -371,7 +373,7 @@ struct PlayerBlendItem {
     BlendSlotObject* anim;  // 0x04: its animation (a link of g_playerCharacterLinks); none leaves the item out
     u8 pad08[0x10 - 0x08];
     Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated)
-    Vec4 keyMidpoint;       // 0x20: the midpoint of the two link parts' positions at the two keys
+    Vec4 keyMidpoint;       // 0x20: the midpoint of the two feet's positions (footA, footB) at the two keys
     f32 timeAtFirstKey;     // 0x30: the time of marker 286 (FillBlendItemKeyRanges)
     f32 firstKeySpan;       // 0x34: the time from it to marker 287, wrapped round the end
     f32 timeAtFirstKeyEnd;  // 0x38: the time of marker 287
@@ -386,7 +388,7 @@ struct BlendSlot {
     f32 weight;             // 0x00: its weight in the blend
     BlendSlotObject* anim;  // 0x04: its animation
     u8 pad08[0x10 - 0x08];
-    Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated); without a root mover, the link part's position at its start
+    Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated); without a root mover, the foot's position at its start
 };
 
 // The index of each of Player::attackVolumes: the collider ApplyPlayerAttackHits reaches with.
@@ -450,8 +452,8 @@ struct Player : TurningCollider {
     Animation* subStateAnims[59]; // 0x109C: the animation of each sub-state (+0x2228), by its number (SetPlayerState)
     StateGraph* stateGraph; // 0x1188: the state graph the player's walker runs
     s32 edgeEntered;        // 0x118C: set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
-    FootProbe footProbeA;   // 0x1190: given to PlacePartAtProbeSpan/BuildPartProbeTowardLink with f610 (slot 37)
-    FootProbe footProbeB;   // 0x1290: the same with f614
+    FootProbe footProbeA;   // 0x1190: footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
+    FootProbe footProbeB;   // 0x1290: the same for footB
     Collider* stateNodes[0x11]; // 0x1390: the mesh of each state, which the player's own mesh follows (SelectPlayerStateAnimation)
     Collider* contextModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
     Collider* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
@@ -542,7 +544,7 @@ struct Player : TurningCollider {
     PlacedObject* climbCane; // 0x23D8: the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
     s32 f23DC;              // 0x23DC
     Vec4 climbHandPoint;    // 0x23E0: armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerClimbBlend): where the player holds the path
-    Vec4 climbFootPoint;    // 0x23F0: linkPartB's point in the same, likewise
+    Vec4 climbFootPoint;    // 0x23F0: footB's point in the same, likewise
     Vec4 pathPoseOffset;    // 0x2400: the hand point's gap from the climbable on grabbing (SetPlayerState), eased to zero each frame (ControlPlayerClimbing) so that the grab closes smoothly; PinPlayerToClimbable and AddPlayerObjectContacts add it
     f32 pathPos;            // 0x2410: the length along climbable the player climbs at (ControlPlayerClimbing moves it, StepPlayerClimbing and PinPlayerToClimbable place him there)
     f32 pathSpeed;          // 0x2414: the speed along it (CapturePlayerPose scales the path's direction by it)
@@ -556,7 +558,7 @@ struct Player : TurningCollider {
     f32 spinAngle;          // 0x2434: the spin angle
     Collider* containingCollider; // 0x2438: the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
     TextureRenderObject* textureObject; // 0x243C
-    Vec4U phaseSoundStates[5]; // 0x2440: g_phaseSoundInitial0 to g_phaseSoundInitial4 at set-up, copied whole (InitPlayer)
+    Vec4U footstepCues[5];  // 0x2440: per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_footstepCueDefaults0 to 4 at set-up (InitPlayer)
     ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
     ChainLink* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
@@ -574,8 +576,8 @@ struct Player : TurningCollider {
     Attachment* rigAttachment; // 0x2500: five parts whose byte at +0x10 SetPlayerPartLayers sets to 9 or -1
     Attachment* armAttachmentA; // 0x2504: the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
     Attachment* armAttachmentB; // 0x2508: the same on armPartB
-    Attachment* footPartA;  // 0x250C: also given to MeasurePlayerFootProbe and ProbePlayerFootGround with f1190
-    Attachment* footPartB;  // 0x2510: the same with f1290
+    Attachment* footAttachmentA; // 0x250C: footA's matrix attachment (AddMatrixAttachment kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
+    Attachment* footAttachmentB; // 0x2510: the same for footB, with footProbeB
     OwnerSnapshotAttachment* selfPoseSource; // 0x2514: the player's own pose source
     Attachment* rigPoseSource; // 0x2518: the pose source on rigObject
     Attachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on armPartB
@@ -880,8 +882,8 @@ struct MuggshotBoss : Agent {
     u8 padC14[0xC20 - 0xC14];
     PlayerBlendItem blendItems[6]; // 0xC20: the six entries of his chase clip's blend (CreateSixEntryBlend)
     BlendAnimation* blendView; // 0xE00
-    s32 footAInFirstRange;  // 0xE04: linkPartA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
-    s32 footBInFirstRange;  // 0xE08: the same for linkPartB
+    s32 footAInFirstRange;  // 0xE04: footA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
+    s32 footBInFirstRange;  // 0xE08: the same for footB
     StateGraph* walkerGraph; // 0xE0C
     StateWalker* walker;    // 0xE10: his stage walker (MuggshotStage keys); a script property
     BaseObject* returnObject; // 0xE14: a frame (class 0x73) the level's script sets: AGENT_STATE_RETURN heads for it

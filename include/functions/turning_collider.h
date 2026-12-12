@@ -21,13 +21,13 @@ struct Vec4;
 
 void InitTurningCollider(TurningCollider* self);
 void StartTurningCollider(TurningCollider* self);
-void SetTurningColliderLinkFlag(TurningCollider* self, s32 set);
-void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out);
-void KeepNearestPartSpan(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
-void PlacePartAtProbeSpan(void* unused0, PlacedObject* frameObject, PlacedObject* part, FootProbe* probe);
+void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set);
+void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObject* leg, f32 drop, FootProbe* out);
+void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
+void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject* foot, FootProbe* probe);
 void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
-void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase);
+void PlayFootstepSound(Player* self, f32* cues, f32 phase);
 void TrackFollowedMeshVertexVelocities(TurningCollider* self);
 void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 all);
 void UpdateTurningCollider(TurningCollider* self, f32 dt);

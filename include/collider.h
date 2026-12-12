@@ -111,7 +111,7 @@ struct ContactEnd {
 
 // A span a collider query writes (CollectTreeNodeSpans collects them from a tree, MergeOverlappingSpans merges
 // the overlapping ones, FindFirstFreeSpan looks for a gap between them; CollectColliderSpansInTree
-// fills up to n of them, and KeepNearestPartSpan keeps the one with the least entry time, skipping a
+// fills up to n of them, and KeepNearestFootProbeHit keeps the one with the least entry time, skipping a
 // first one at 0): entry and exit points (q[0..1]), their normals (q[2..3]), the two times and a kind.
 struct ColliderSpan {
     Vec4 q[4];              // 0x00

@@ -87,7 +87,7 @@ enum LinkRecordFlag {
 };
 
 // LinkRecord::linkFlags bits ApplyLinkConstraint reads (LINK_CHAIN_LIMIT_REACH is the one
-// SetTurningColliderLinkFlag toggles).
+// SetTurningColliderArmReachLimit toggles).
 enum LinkChainFlag {
     LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
     LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
@@ -117,7 +117,7 @@ struct LinkRecord {
             f32 initialAngle;   // 0x8C: the angle the link started at
             f32 angle;          // 0x90: EvaluateAngleBlendCurve
             f32 angleSlope;     // 0x94: copied with angle (CopyPlacedObjectFrame)
-            s32 linkFlags;      // 0x98: 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderLinkFlag when flags has 0x20
+            s32 linkFlags;      // 0x98: 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderArmReachLimit when flags has 0x20
         };
     };
     s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)

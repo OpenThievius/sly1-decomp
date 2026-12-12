@@ -122,7 +122,8 @@ enum HurtSound {
 // The eight-entry blend's slot count.
 #define EIGHT_BLEND_SLOTS 8
 // Track keys (object ids) of the six-entry blend: 0x37..0x39 keep their own curves, 0x3A..0x3C
-// follow the blend's second sequence [inference: the two link parts' sides].
+// follow the blend's second sequence [inference: the two legs' sides; 0x37 and 0x38 are the link
+// ids of footTipA and legPartA, 0x3A and 0x3B those of footTipB and legPartB].
 #define SIX_BLEND_KEY_OWN_CURVE_FIRST 0x37
 #define SIX_BLEND_KEY_SECOND_SEQUENCE_FIRST 0x3A
 #define SIX_BLEND_KEY_SECOND_SEQUENCE_END 0x3D
@@ -157,11 +158,11 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &endPos, 0);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration)).q;
             Vec4 firstKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->linkPartA)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->footA)->mover;
+            (*mover->vtbl)((PoseSource*)mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
             Vec4 secondKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->linkPartB)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
+            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->footB)->mover;
+            (*mover->vtbl)((PoseSource*)mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
         }
@@ -422,8 +423,8 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     Vec4 scale;
     s32 i;
     slots[6].weight = 1.0f;
-    // Each slot's velocity: its animation's motion over its duration, or its link part's (part A
-    // for the even slots, B for the odd)
+    // Each slot's velocity: its animation's motion over its duration, or its foot's (footA for
+    // the even slots, footB for the odd)
     for (i = 0; i < EIGHT_BLEND_SLOTS; i++) {
         BlendSlot* slot = &slots[i];
         BlendSlotObject* slotObject = slot->anim;
@@ -436,22 +437,22 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->duration);
             Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
         } else {
-            // The even slots follow link part A, the odd ones part B
+            // The even slots follow footA, the odd ones footB
             switch (i) {
             case 0:
             case 2:
             case 4:
             case 6: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->linkPartA)->mover;
-                (*mover->vtbl)((PoseSource*)mover, self->linkPartA, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->footA)->mover;
+                (*mover->vtbl)((PoseSource*)mover, self->footA, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             case 1:
             case 3:
             case 5:
             case 7: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->linkPartB)->mover;
-                (*mover->vtbl)((PoseSource*)mover, self->linkPartB, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->footB)->mover;
+                (*mover->vtbl)((PoseSource*)mover, self->footB, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             }
