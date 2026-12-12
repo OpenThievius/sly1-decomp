@@ -16,6 +16,7 @@ struct ModelPart;       // model_part.h
 
 struct PlacedObject;
 struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
+struct CursorAnimator;      // a model part's texture animator (cursor_animator.h)
 struct LinkRecord;          // the 0xC0-byte record at +0x224 (attachment.h)
 struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
 struct TiltValueAttachment; // the own-value attachment at +0x204 (attachment.h)
@@ -57,22 +58,18 @@ struct __attribute__((packed)) ObjectListLink {
     u32 prev;
 };
 
+// A row of PlacedObject::keyedValues, read by LoadPlacedObject: a key and one value for each of the
+// object's values (valueCount floats), which SelectValueEntryByKey hands to keyedValueAttachment.
+struct KeyedValues {
+    s32 key;                // 0x00
+    f32* values;            // 0x04
+};
+
 // An entry of the list at +0x2C4 (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
 // object slot 16 (StartPlacedObject) starts and takes out of its parent's list.
 struct StartRemovalNode {
     s32 id;         // 0x00: the object's id, found in the owner's descendants (or the owner itself)
     StartRemovalNode* next; // 0x04
-};
-
-// An element of the list at +0x280 (ApplyScaledOffset, SetElementsScrollScale, StartFloorSensor): its kind,
-// then the values ApplyScaledOffset sets in a kind 6. The elements are cursor animators
-// (cursor_animator.h): StartFloorSensor reads them as CursorAnimator.
-struct PlacedObjectElement {
-    u8 pad00[0x08];
-    s32 kind;               // 0x08: SetElementsScrollScale takes kind 6, SetCrossfadeRatioDeep kind 5, StartFloorSensor kind 1
-    u8 pad0C[0x2C - 0x0C];
-    f32 x;                  // 0x2C: ApplyScaledOffset (kind 6)
-    f32 y;                  // 0x30
 };
 
 // The 0x14-byte record at +0x2A0 (EnsureTimerRecord makes it): the animation the object starts when
@@ -117,8 +114,8 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other); // 0x8C: slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
     void (*setVelocity)(PlacedObject* self, const Vec4* v);  // 0x90: slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
     void (*setSpin)(PlacedObject* self, const Vec4* v);      // 0x94: slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
-    void* getPositionAt;                                     // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt)
-    void* getRotationAt;                                     // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt)
+    void (*getPositionAt)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel); // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it)
+    void (*getRotationAt)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin); // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it)
     void (*applyTransform)(PlacedObject* self, void* a, void* b); // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
     void (*draw)(PlacedObject* self, void* a, void* m);      // 0xA4: slot 37 (DrawPlacedObject, DrawCollider and 17 overrides)
     void (*queueModelParts)(PlacedObject* self, void* a, void* m); // 0xA8: slot 38, queue the model parts' draws; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws)
@@ -132,7 +129,7 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*chooseActiveAttachments)(PlacedObject* self);     // 0xBC: slot 43, pick the attachments that give the position, orientation and values (ChooseActiveAttachments)
     void (*updateLinkConstraint)(PlacedObject* self);        // 0xC0: slot 44 (UpdateLinkConstraint, SimulateChain); slot 37 calls it
     s32 (*handleEvent)(PlacedObject* self, ObjectEvent* ev); // 0xC4: slot 45, take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent)
-    void* showScreenElements;                                // 0xC8: slot 46, 0 in class 0x02: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...)
+    void (*showScreenElements)(PlacedObject* self);          // 0xC8: slot 46, 0 in class 0x02: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower
     // 0xCC: slot 47, 0 in class 0x02; colliders and pickups fill it differently.
     union {
         void (*applyPendingMove)(PlacedObject* self, s32 flag);  // class 0x03: add the pending move and turn, then tell the parts (ApplyColliderPendingMove)
@@ -197,7 +194,7 @@ struct PlacedObject : BaseObject {
     Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (slot 4)
     Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (slot 5)
     Attachment* matrixAttachment; // 0x1F4
-    void** indexedAttachments; // 0x1F8: valueCount entries
+    Attachment** indexedAttachments; // 0x1F8: valueCount entries: the attachment that gives each value, or 0 (ChooseActiveAttachments fills it, QueuePlacedObjectModelParts applies it)
     Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
     AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
     TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (SetValueAttachment)
@@ -234,7 +231,7 @@ struct PlacedObject : BaseObject {
                             // displacement is added to the object's points, and StartLiquidVolume calls slot 50
                             // while it is set
     s32 elemCount;          // 0x27C
-    PlacedObjectElement** elems; // 0x280: elemCount of them
+    CursorAnimator** elems; // 0x280: elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyScaledOffset and StartFloorSensor pick them by type
     RangeRecord* rangeRecord; // 0x284: a 0x2E0-byte record in the world's list at 0x1C00
     ColorRecord* colorRecord; // 0x288: a 0x40-byte record
     f32 xyScale;            // 0x28C
@@ -256,7 +253,7 @@ struct PlacedObject : BaseObject {
     u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
     u8 pad2B5[0x2B8 - 0x2B5];
     s32 keyedValueCount;    // 0x2B8
-    void* keyedValues;      // 0x2BC
+    KeyedValues* keyedValues; // 0x2BC: keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
     StartRemovalNode* removedAtStart; // 0x2C4: the objects to take out of the tree at its start; slot 16 empties it
     union {

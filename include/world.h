@@ -185,12 +185,12 @@ struct World : BaseObject {
     s32 signalRepeaterCount; // 0x2304: numbers class 0x38's objects (InitSignalRepeater)
     f32 deadlineTime;       // 0x2308: the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up
     f32 timerDuration;      // 0x230C: the Master Thief Sprint's time in seconds (SetSprintCaptionState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitSprintCaption)
-    void* commentaryRecord; // 0x2310
-    void* creditsText;      // 0x2314
+    KeyRecord* commentaryRecord; // 0x2310: the level's commentary stream (LoadWorld's optional key record, else its LevelEntry's: InitSprintCaption); StartLockedStreamVoice plays it
+    const char* creditsText; // 0x2314: the credits text (LoadWorld's stream string, else its LevelEntry's: InitSprintCaption) the sprint caption shows with the commentary
     f32 soundLevel;         // 0x2318: a script property: SetWorldSoundLevel sends it to the IOP as it is (no +20), overriding the stepping (g_previousSoundLevel = -100)
     s32 padSelectHolds;     // 0x231C: how many holds of the pad select flag
     s32 letterboxHolds;     // 0x2320: how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
-    void* activeFollower;   // 0x2324
+    PlacedObject* activeFollower; // 0x2324: the object whose screen elements are shown (SetWorldActiveFollower: the bosses, the minigame managers, the swamp skiff, the path followers); NotifyWorldActiveFollower calls its slot 46 each frame
     IopChannelSetting channel2[4]; // 0x2328: the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
     s32 channel2Count;      // 0x2348
     f32 value;              // 0x234C: the value that approaches valueTarget

@@ -17,6 +17,7 @@
 #include "object_event.h"
 #include "world.h"
 #include "scaled_offset_object.h"
+#include "cursor_animator.h"
 #include "game_progress.h"
 #include "object_link.h"
 #include "switched_collider.h"
@@ -239,15 +240,15 @@ void SetOffsetScale(ScaledOffsetObject* self, f32 scale)
     }
 }
 
-// Finds the first element of kind 6 and sets its x and y offset to the scale times the object's two
-// factors, negated.
+// Finds the first scroll animator element (type 6) and sets its scroll velocity to the scale times
+// the object's two factors, negated.
 void ApplyScaledOffset(ScaledOffsetObject* self)
 {
     for (s32 i = 0; i < self->elemCount; i++) {
-        if (self->elems[i]->kind == 6) {
-            PlacedObjectElement* element = self->elems[i];
-            element->x = -(self->scale * self->factorX);
-            element->y = -(self->scale * self->factorY);
+        if (self->elems[i]->type == 6) {
+            ScrollAnimator* element = (ScrollAnimator*)self->elems[i];
+            element->velU = -(self->scale * self->factorX);
+            element->velV = -(self->scale * self->factorY);
             break;
         }
     }

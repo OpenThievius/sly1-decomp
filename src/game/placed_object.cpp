@@ -126,8 +126,6 @@
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
-typedef void (*PositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
-typedef void (*RotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
 // A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
@@ -290,9 +288,6 @@ struct SoundChoice {
 #define F32(x) (*(f32*)&(x))
 #define H0(x) (*(s16*)&(x))
 #define H2(x) (*((s16*)&(x) + 1))
-
-// An entry of the table at PlacedObject::keyedValues (keyedValueCount of them): a key and the values it selects.
-struct KeyedValues { s32 key; f32* values; };
 
 // Sets an attachment's valueMode and tells whether it changed.
 struct SetMode3 {
@@ -1020,7 +1015,7 @@ void StartPlacedObject(PlacedObject* self)
         }
     }
     if (self->valueCount != 0) {
-        self->indexedAttachments = (void**)AllocateZeroedFrontMemory(self->valueCount * sizeof(void*));
+        self->indexedAttachments = (Attachment**)AllocateZeroedFrontMemory(self->valueCount * sizeof(void*));
     }
     // The objects its start-removal list names (itself included): started when attached, then out
     // of their parents
@@ -1367,14 +1362,14 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         PlacedObject* level = self = chain[depth];
         if (pos != 0 || vel != 0) {
             // position += R p; velocity += R v + spin x (R p)
-            ((PositionAtFn)level->desc02()->getPositionAt)(level, t, &levelPos, &levelVel);
+            level->desc02()->getPositionAt(level, t, &levelPos, &levelVel);
             Vu0::Q(levelPos) = Vu0::RotateUntied(sumRot, Vu0::Q(levelPos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(levelPos));
             if (vel != 0) {
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Add(Vu0::Q(sumVel), Vu0::Rotate(sumRot, Vu0::Q(levelVel))), Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(levelPos)));
             }
         }
-        ((RotationAtFn)level->desc02()->getRotationAt)(level, t, &levelRot, &levelSpin);
+        level->desc02()->getRotationAt(level, t, &levelRot, &levelSpin);
         if (spin != 0 || vel != 0) {
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Rotate(sumRot, Vu0::Q(levelSpin)));
         }
@@ -1802,7 +1797,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         if (self->indexedAttachments != 0) {
             for (s32 index = 0; index < self->valueCount; index++) {
                 if (self->indexedAttachments[index] != 0) {
-                    ApplyPoseSourceIndexedValue((Attachment*)self->indexedAttachments[index], index);
+                    ApplyPoseSourceIndexedValue(self->indexedAttachments[index], index);
                 } else {
                     self->currentValues[index] = (self->defaultValues)[index];
                 }
@@ -2713,12 +2708,6 @@ Attachment* CreateTrackAttachment(BaseObject* item)
     return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)g_trackPoseSourceMethods);
 }
 
-// One baked value row of a placed object (PlacedObject::keyedValues): an id and one float per value.
-struct BakedRow {
-    s32 id;
-    f32* values;
-};
-
 // The fade distances a placed object loads with (FADE_DISTANCE_UNSET at the file's top: none).
 #define DEFAULT_FADE_DISTANCE_FAR 10000000000.0f
 #define DEFAULT_FADE_DISTANCE_NEAR 2000.0f
@@ -2756,11 +2745,11 @@ void LoadPlacedObject(PlacedObject* self, void* r)
     }
     // The baked value rows: an id and a value for each of the object's values
     self->keyedValueCount = ReadBufferedU8(stream);
-    BakedRow* rows = (BakedRow*)AllocateFrontMemory(self->keyedValueCount * sizeof(BakedRow));
+    KeyedValues* rows = (KeyedValues*)AllocateFrontMemory(self->keyedValueCount * sizeof(KeyedValues));
     self->keyedValues = rows;
     for (s32 i = 0; i < self->keyedValueCount; i++) {
-        BakedRow* row = &((BakedRow*)self->keyedValues)[i];
-        row->id = ReadBufferedS16(stream);
+        KeyedValues* row = &self->keyedValues[i];
+        row->key = ReadBufferedS16(stream);
         row->values = (f32*)AllocateFrontMemory(self->valueCount * sizeof(f32));
         for (s32 j = 0; j < self->valueCount; j++) {
             row->values[j] = ReadBufferedFloat(stream);
@@ -3184,7 +3173,7 @@ void ChooseActiveAttachments(PlacedObject* self)
     if (self->indexedAttachments) {
         for (i = 0; i < self->valueCount; i++) {
             if (self->indexedAttachments[i] != 0) {
-                if (((Attachment*)self->indexedAttachments[i])->valueMode == 0) self->indexedAttachments[i] = 0;
+                if (self->indexedAttachments[i]->valueMode == 0) self->indexedAttachments[i] = 0;
             }
         }
     }
@@ -3722,7 +3711,7 @@ void SetAimSpotEnabled(void* self, s32 enabled)
     FindOrCreateAimSpot((PlacedObject*)self)->enabled = enabled;
 }
 
-// PlacedObjectElement::kind of the animators below.
+// CursorAnimator::type of the animators below.
 #define ELEMENT_KIND_CROSSFADE 5
 #define ELEMENT_KIND_SCROLL 6
 
@@ -3730,8 +3719,8 @@ void SetAimSpotEnabled(void* self, s32 enabled)
 void SetElementsScrollScale(PlacedObject* self, f32 scaleU, f32 scaleV)
 {
     for (s32 i = 0; i < self->elemCount; i++) {
-        PlacedObjectElement* element = self->elems[i];
-        if (element->kind == ELEMENT_KIND_SCROLL) SetScrollScale((ScrollAnimator*)element, scaleU, scaleV);
+        CursorAnimator* element = self->elems[i];
+        if (element->type == ELEMENT_KIND_SCROLL) SetScrollScale((ScrollAnimator*)element, scaleU, scaleV);
     }
 }
 
@@ -3741,8 +3730,8 @@ void SetCrossfadeRatioDeep(PlacedObject* self, f32 ratio)
 {
     ListFrame frame;
     for (s32 i = 0; i < self->elemCount; i++) {
-        PlacedObjectElement* element = self->elems[i];
-        if (element->kind == ELEMENT_KIND_CROSSFADE) SetCrossfadeRatio((CrossfadeAnimator*)element, ratio);
+        CursorAnimator* element = self->elems[i];
+        if (element->type == ELEMENT_KIND_CROSSFADE) SetCrossfadeRatio((CrossfadeAnimator*)element, ratio);
     }
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) SetCrossfadeRatioDeep(child, ratio);
@@ -4061,7 +4050,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
         }
     } else {
         for (i = 0; i < self->keyedValueCount; i++) {
-            if (((KeyedValues*)self->keyedValues)[i].key == key) {
+            if (self->keyedValues[i].key == key) {
                 break;
             }
         }
@@ -4072,7 +4061,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
             }
             changed = SetMode3::Of(self->keyedValueAttachment, 3);
             self->keyedValueAttachment->count = &self->valueCount;
-            self->keyedValueAttachment->values = ((KeyedValues*)self->keyedValues)[i].values;
+            self->keyedValueAttachment->values = self->keyedValues[i].values;
         }
     }
     if (changed != 0) {

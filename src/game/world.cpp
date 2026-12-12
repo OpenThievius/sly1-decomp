@@ -106,7 +106,6 @@ struct ColoredTriangleSet;
 
 typedef void (*FollowerEffectFn)(void* self, s32 mode, PlacedObject* other);
 typedef int Quadword __attribute__((mode(TI)));
-typedef void (*ActiveFollowerFn)(void* self);
 typedef u64 UQuadword __attribute__((mode(TI)));
 
 struct FollowerEffectTarget { FollowerEffectFn* vtbl; };
@@ -141,8 +140,6 @@ struct RangeClamp {
 // The four key/value slots after offset 0x44 of a level entry (SetEntrySlotValue, GetEntrySlotValue).
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
-
-struct ActiveFollowerChild { ActiveFollowerFn* vtbl; };
 
 struct __attribute__((aligned(16))) CurveSample { s32 v[4]; };
 struct __attribute__((packed)) PackedCurveColor { s32 v; };
@@ -2247,15 +2244,15 @@ void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry)
 // Makes an object the world's active follower (NotifyWorldActiveFollower calls it).
 void SetWorldActiveFollower(World* self, void* follower)
 {
-    self->activeFollower = follower;
+    self->activeFollower = (PlacedObject*)follower;
 }
 
-// Calls slot 50 of the active follower's method table, if there is a follower and a method.
+// Calls the active follower's slot 46 (showScreenElements), if there is a follower and a method.
 void NotifyWorldActiveFollower(World* self)
 {
-    ActiveFollowerChild* follower = (ActiveFollowerChild*)self->activeFollower;
+    PlacedObject* follower = self->activeFollower;
     if (follower != 0) {
-        ActiveFollowerFn method = follower->vtbl[50];
+        void (*method)(PlacedObject* self) = follower->desc02()->showScreenElements;
         if (method != 0) {
             method(follower);
         }

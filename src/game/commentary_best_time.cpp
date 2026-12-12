@@ -17,6 +17,7 @@
 // SPRINT_BEATEN offers only Continue, which leaves to the map, or plays the goal movie once every
 // sprint is beaten (ActivatePauseMenuSelection).
 #include "common.h"
+#include "key_record.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
@@ -137,17 +138,11 @@ void* FindLevelEntry(s32 levelKey)
 // The commentary's voice key a level entry keeps at +8 (World::commentaryRecord points to it;
 // UpdateSprintCaption streams it with StartLockedStreamVoice): a KeyRecord, whose wordB and maskB
 // (+4 and +0x1C) differ while it names a stream, as StartStreamVoice tests their XOR.
-struct CommentaryRecord {
-    u8 pad0[4];
-    s32 wordB;              // 0x04: KeyRecord::wordB
-    u8 pad1[0x1C - 8];
-    s32 maskB;              // 0x1C: KeyRecord::maskB
-    static s32 HasVoice(CommentaryRecord* record)
-    {
-        if (record == 0) return 0;
-        return record->wordB != record->maskB;
-    }
-};
+static inline s32 HasCommentaryVoice(const KeyRecord* record)
+{
+    if (record == 0) return 0;
+    return record->wordB != record->maskB;
+}
 
 // Sets up the sprint caption as the level starts: the level entry's sprint time, commentary and
 // credits (where the world has none), the frame font, the scale 0.6 and the color; the sprint is
@@ -167,12 +162,12 @@ void InitSprintCaption(SprintCaption* self)
         }
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
-        if (!CommentaryRecord::HasVoice((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
-            g_currentWorld->commentaryRecord = (CommentaryRecord*)entry->commentary;
+        if (!HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
+            g_currentWorld->commentaryRecord = (KeyRecord*)entry->commentary;
         }
 #endif
-        if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {
-            g_currentWorld->creditsText = (void*)entry->credits;
+        if (g_currentWorld->creditsText == 0 || !GetStringLength(g_currentWorld->creditsText)) {
+            g_currentWorld->creditsText = entry->credits;
         }
     }
     if (IsFontLoaded(CAPTION_FRAME_FONT)) {
@@ -189,7 +184,7 @@ void InitSprintCaption(SprintCaption* self)
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
-        if (CommentaryRecord::HasVoice((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
+        if (HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
 #ifdef VERSION_EU
             self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
@@ -225,13 +220,13 @@ void UpdateSprintCaption(SprintCaption* self)
         }
         if (g_padRecord.pressed & PAD_BUTTON_L1) {
             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
-            StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
+            StartLockedStreamVoice(g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {
                 SetScreenElementHoldTime(self, 15.0f);
 #ifdef VERSION_EU
-                SetScreenElementByteText(self, (const char*)g_currentWorld->creditsText);
+                SetScreenElementByteText(self, g_currentWorld->creditsText);
 #else
-                self->vt->setText(self, (const char*)g_currentWorld->creditsText);
+                self->vt->setText(self, g_currentWorld->creditsText);
 #endif
             } else {
                 self->vt->hide(self);

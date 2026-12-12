@@ -1247,7 +1247,7 @@ void StartFloorSensor(FloorSensor* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->elemCount; i++) {
-        CursorAnimator* animator = (CursorAnimator*)self->elems[i];
+        CursorAnimator* animator = self->elems[i];
         if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record != 0) {
             self->frameAnimator = animator;
             break;
