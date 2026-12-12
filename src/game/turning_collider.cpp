@@ -58,8 +58,8 @@ f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
 ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
 f32 g_turningColliderPushFactor = 0.5f;
 Vec4 g_turningColliderHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
-s32 g_turningColliderRestRamp[3] = { 0x453B8000, 0, 0x40000000 };
-s32 g_turningColliderSinkRamp[3] = { 0x453B8000, 0, 0x3E800000 };
+RampProfileHead g_turningColliderRestRamp = { 3000.0f, 0.0f, 2.0f };
+RampProfileHead g_turningColliderSinkRamp = { 3000.0f, 0.0f, 0.25f };
 f32 g_previousStickLevel = 0;
 f32 g_footstepSoundMinInterval[1] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
@@ -67,12 +67,7 @@ f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
 f32 D_00274B78 = 2.0f;
 f32 D_00274B7C = 0.0333333351f;
-f32 g_turningColliderTurnRampDefaults[3] = { 25.0f, 0.0f, 0.25f };
-
-// Three words copied whole from .data to a place only 4-aligned: the first two as one
-// unaligned doubleword.
-struct __attribute__((packed)) UnalignedPair { u64 v; };
-struct ThreeWords { UnalignedPair a; s32 b; };
+RampProfileHead g_turningColliderTurnRampDefaults = { 25.0f, 0.0f, 0.25f };
 
 // Initializes the switched collider with a gravity scale of 1.0, its push factor, the ramp
 // scaled by 1.0 and its heading curve and rest and sink ramps taken from constants.
@@ -83,8 +78,8 @@ void InitTurningCollider(TurningCollider* self)
     self->pushFactor = g_turningColliderPushFactor;
     ScaleTurningColliderRamp(self, 1.0f);
     self->headingWeightCurve = g_turningColliderHeadingWeightCurve;
-    *(ThreeWords*)self->restRamp = *(ThreeWords*)g_turningColliderRestRamp;
-    *(ThreeWords*)self->sinkRamp = *(ThreeWords*)g_turningColliderSinkRamp;
+    self->restRamp = g_turningColliderRestRamp;
+    self->sinkRamp = g_turningColliderSinkRamp;
 }
 
 // Starts the placed object, resolves its six links, sets the arms' reach limit, picks its two
@@ -544,12 +539,6 @@ void RecomputeTurningColliderFrame(TurningCollider* self)
     self->headingWeight = weight;
 }
 
-// A ramp's three words copied to the stack, read back as floats.
-union RampCopy {
-    ThreeWords words;
-    f32 values[3];
-};
-
 // v less its part along the unit vector n.
 static inline u128 RemoveAlong(u128 v, u128 n)
 {
@@ -586,8 +575,8 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(contact->end[0].point), Vu0::Q(contact->end[1].point));
         Vu0::StoreX(contact->depth, Vu0::Dot(Vu0::Q(offset), Vu0::Q(contact->normal)));
     }
-    RampCopy restCopy;
-    RampCopy sinkCopy;
+    RampProfileHead restCopy;
+    RampProfileHead sinkCopy;
     f32 out1;
     f32 out2;
     // The push: the ends' closing speed along the normal, raised to the sink ramp's speed toward
@@ -596,16 +585,16 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     Vu0::Q(closing) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
     cur = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
     push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
-    restCopy.words = *(ThreeWords*)self->restRamp;
-    sinkCopy.words = *(ThreeWords*)self->sinkRamp;
-    restCopy.values[0] = restCopy.values[0] * self->gravityScale;
-    sinkCopy.values[0] = sinkCopy.values[0] * self->gravityScale;
+    restCopy = self->restRamp;
+    sinkCopy = self->sinkRamp;
+    restCopy.maxSpeed = restCopy.maxSpeed * self->gravityScale;
+    sinkCopy.maxSpeed = sinkCopy.maxSpeed * self->gravityScale;
     ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, (RampProfile*)&restCopy, &out1);
     ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, (RampProfile*)&sinkCopy, &out2);
     if (push < out2) {
         push = out2;
     }
-    push = push + ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.values[0] - sinkCopy.values[1]) / sinkCopy.values[2]);
+    push = push + ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.maxSpeed - sinkCopy.endSpeed) / sinkCopy.rampTime);
 apply:
     // The end's velocity gains the push along the up axis and the heading's velocity across the
     // normal
@@ -797,7 +786,7 @@ void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 
 // scale (the ramp time by 1/sqrt(scale)).
 void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
 {
-    *(ThreeWords*)&self->turnGain = *(ThreeWords*)g_turningColliderTurnRampDefaults;
+    *(RampProfileHead*)&self->turnGain = g_turningColliderTurnRampDefaults;
     self->turnGain *= scale;
     self->turnEndSpeed *= scale;
     self->turnRampTime *= 1.0f / Fpu::Sqrt(scale);

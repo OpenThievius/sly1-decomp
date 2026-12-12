@@ -24,4 +24,12 @@ struct RampProfile {
     }
 };
 
+// The first three fields of a RampProfile, all ApproachValueWithRamp reads: a ramp kept in 12
+// bytes and copied whole (TurningCollider's sink, rest and turn ramps, and their defaults).
+struct RampProfileHead {
+    f32 maxSpeed;           // 0x00
+    f32 endSpeed;           // 0x04
+    f32 rampTime;           // 0x08
+};
+
 #endif

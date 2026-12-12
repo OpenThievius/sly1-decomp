@@ -12,6 +12,7 @@
 #include "trail_ring.h"
 #include "value_range.h"
 #include "blend_item_slot.h"
+#include "ramp_profile.h"
 
 struct Effect;          // effect.h
 struct StateWalkerGroup; // state_walker_group.h
@@ -356,14 +357,14 @@ struct TurningCollider : SwitchedCollider {
     Vec4* probeVertex;      // 0x6D4: the probe vertex in the mesh copy
     Vec4* lowestVertex;     // 0x6D8: the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
     Collider* targetShape;  // 0x6DC: the collider whose mesh the body's collision mesh moves toward (SetTurningColliderTargetShape, TrackTargetShapeVertexVelocities); while it is 0 the probe vertex makes no contact, no contact counts as ground and the drive turns about the center
-    f32 turnGain;           // 0x6E0: the turn ramp (a RampProfile): its top speed, scaled by ScaleTurningColliderRamp
+    f32 turnGain;           // 0x6E0: the turn ramp (a RampProfileHead): its top speed, scaled by ScaleTurningColliderRamp
     f32 turnEndSpeed;       // 0x6E4: the turn ramp's speed at the target, scaled with turnGain
     f32 turnRampTime;       // 0x6E8: the turn ramp's time, scaled by 1/sqrt of turnGain's scale
     u8 pad6EC[0x6F0 - 0x6EC];
     Vec4 headingWeightCurve; // 0x6F0
     f32 gravityScale;       // 0x700: 1 at set-up; SetTurningColliderGravityScale multiplies gravity by its change (InitAgent stores 1.5 without one, so a guard keeps the world's unless its level sets a gravity scale). It also scales the rest and sink ramps. The player scales his fixed jump speeds, fall-speed cap and air steering by its square root, so it changes how fast he moves in the air, not how high he jumps, and divides his contact friction by it
-    s32 sinkRamp[3];        // 0x704
-    s32 restRamp[3];        // 0x710
+    RampProfileHead sinkRamp; // 0x704: the ramp the ground push is raised to toward -probeDepth (ResolveTurningColliderGroundContact)
+    RampProfileHead restRamp; // 0x710: the ramp the ground push eases to toward rest
     u8 pad71C[0x720 - 0x71C];
 
     const TurningColliderDescriptor* desc06() const { return (const TurningColliderDescriptor*)desc; }
