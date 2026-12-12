@@ -9,7 +9,6 @@
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
-struct ContactPair;
 struct Explosive;
 struct ObjectEvent;
 struct ObjectMessage;
@@ -23,7 +22,7 @@ void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectMessage* msg);
 void UpdateExplosive(Explosive* self, f32 dt);
 void RecordExplosiveAimSpotHits(Explosive* self);
 void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);
-void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which);
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which);
 s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev);
 void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction);
 void StartExplosiveCountdown(Explosive* self, f32 delta);

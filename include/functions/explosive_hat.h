@@ -6,8 +6,8 @@
 
 #include "common.h"
 
+struct BodyContact;
 struct Collider;
-struct ContactPair;
 struct ExplosiveHat;
 struct HitRequest;
 struct ObjectMessage;
@@ -16,7 +16,7 @@ struct Player;
 void DropPlayerExplosiveHat(Player* self);
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
-void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message);
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
 

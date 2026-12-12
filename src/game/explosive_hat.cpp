@@ -125,7 +125,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
 }
 
 // Handles the contact as the explosive does and then stops the hat's run.
-void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind)
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind)
 {
     HandleExplosiveContact(self, pair, kind);
     self->running = 0;

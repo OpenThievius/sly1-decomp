@@ -13,7 +13,6 @@
 
 struct AnimationPlayer; // attachment.h
 struct MemberObject;    // class 0x77 (transform_object.h)
-struct ContactPair;
 struct BufferedStream;
 
 // A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
@@ -36,8 +35,22 @@ struct ExplosiveAimSpotHit {
 
 typedef char check_ExplosiveAimSpotHit[sizeof(ExplosiveAimSpotHit) == 0x30 ? 1 : -1];
 
+// Explosive::contactMode: which contacts set the explosive off (HandleExplosiveContact).
+enum ExplosiveContactMode {
+    EXPLOSIVE_CONTACT_ANY = 0,        // any contact, at the point it touched
+    EXPLOSIVE_CONTACT_NEVER = 1,      // none (a notification or a strike still does)
+    EXPLOSIVE_CONTACT_PLAYER = 2,     // only the active switched collider (Sly) or its parts
+};
+
+// Explosive::poseMode: the orientation RecordExplosiveHitPose records when the explosive is hit.
+enum ExplosivePoseMode {
+    EXPLOSIVE_POSE_FACE_HIT = 0,      // turned so its z axis points along the hit
+    EXPLOSIVE_POSE_ALONG_VELOCITY = 1, // x along its velocity, z as close to up as it can be
+    EXPLOSIVE_POSE_KEEP = 2,          // its own rotation
+};
+
 struct Explosive : Collider {
-    s32 contactMode;        // 0x550: 0 at set-up; a message of kind 10 starts the clock while it is 0
+    s32 contactMode;        // 0x550: ExplosiveContactMode; 0 at set-up; a message of kind 10 starts the clock while it is 0
     f32 blastTime;          // 0x554: FLT_MAX at set-up; the clock plus a delay (StartExplosiveCountdown)
     f32 settleSpeed;        // 0x558: a speed: slower than it, or once the clock passes blastTime, slot 17 detonates it (DetonateExplosive)
     f32 blastRadius;        // 0x55C: 200.0
@@ -56,7 +69,7 @@ struct Explosive : Collider {
     u8 pad5E8[0x5F0 - 0x5E8];
     ExplosiveCurve spinCurve; // 0x5F0
     ValueRange spinRange;   // 0x600
-    s32 poseMode;           // 0x608: 0, 1 or 2: how RecordExplosiveHitPose takes the pose
+    s32 poseMode;           // 0x608: ExplosivePoseMode: how RecordExplosiveHitPose takes the pose
     s32 poseRecorded;       // 0x60C: set by it (HandleExplosiveContact and RecordExplosiveHitPose do nothing while it is set)
     Vec4 hitPos;            // 0x610: the position it was given when hit, or the object's own
                             // (RecordExplosiveHitPose); the center of its repulsion (DetonateExplosive)
@@ -121,7 +134,7 @@ void CopyExplosive(Explosive* self, Explosive* other);         // slot 9
 void LoadExplosive(Explosive* self, BufferedStream* stream);          // slot 10
 void StartExplosive(Explosive* self);                                 // slot 16
 void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // slot 58
-void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 kind); // slot 60
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 kind); // slot 60
 void InitContactListObject(ContactListObject* self);                                // slot 0
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // slot 10
 void UnregisterContactListObject(ContactListObject* self);                          // slot 7
@@ -129,6 +142,6 @@ void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);           
 void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // slot 36
 s32 TestContactListIgnoresContact(ContactListObject* self, void* key);              // slot 56
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // slot 56
-void StopExplosiveHat(ExplosiveHat* self, ContactPair* pair, s32 kind);             // slot 60
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // slot 60
 
 #endif

@@ -543,7 +543,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                 // follower takes its weight (and its anchor presets)
                 if (other->id != 1) {
                     if ((other->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0) {
-                        if (((Explosive*)other)->contactMode == 0) {
+                        if (((Explosive*)other)->contactMode == EXPLOSIVE_CONTACT_ANY) {
                             StartExplosiveCountdown((Explosive*)other, 0.0f);
                         }
                     } else if (IsObjectOfKind(other, CLASS_MASS_SCALING_COLLIDER) != 0 && ((MassScalingCollider*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {

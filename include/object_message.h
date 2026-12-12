@@ -34,8 +34,8 @@ struct SlotMessage {
     Vec4 vb;                // 0x20
     f32 scale;              // 0x30: a scale (flags 8 and 0x10): RunAnimationEvent's event 48; an effect spawner
                             // takes it as its effects' scale (SpawnMessage::scale); a zone's releaseScale (kind 9,
-                            // HandleMaskedColliderActivation)
-    f32 radius;             // 0x34: the zone's radius (kind 9, HandleMaskedColliderActivation)
+                            // HandleMaskedColliderActivation); an explosive's blastStrength (kind 9, DetonateExplosive)
+    f32 radius;             // 0x34: the zone's radius (kind 9, HandleMaskedColliderActivation); an explosive's blastRadius
     Collider* linkedObject; // 0x38: an object found by id (flag 0x20, RunAnimationEvent's event 48), which an
                             // effect spawner keeps as its record's found2 (SpawnMessage)
     u8 pad3C[0x50 - 0x3C];

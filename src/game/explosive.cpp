@@ -49,20 +49,6 @@
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// Explosive::contactMode: which contacts set the explosive off (HandleExplosiveContact).
-enum ExplosiveContactMode {
-    EXPLOSIVE_CONTACT_ANY = 0,        // any contact, at the point it touched
-    EXPLOSIVE_CONTACT_NEVER = 1,      // none (a notification or a strike still does)
-    EXPLOSIVE_CONTACT_PLAYER = 2,     // only the active switched collider (Sly) or its parts
-};
-
-// Explosive::poseMode: the orientation RecordExplosiveHitPose records when the explosive is hit.
-enum ExplosivePoseMode {
-    EXPLOSIVE_POSE_FACE_HIT = 0,      // turned so its z axis points along the hit
-    EXPLOSIVE_POSE_ALONG_VELOCITY = 1, // x along its velocity, z as close to up as it can be
-    EXPLOSIVE_POSE_KEEP = 2,          // its own rotation
-};
-
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
 #define EXPLOSIVE_NO_BLAST F32_MAX
 // The most children of class 0x27 an explosive keeps as its debris.
@@ -79,7 +65,8 @@ enum ExplosivePoseMode {
 #define EXPLOSIVE_MIN_SPIN_IMPULSE 0.0001f
 // A scattered piece of debris flies forward up to this many times the launch speed.
 #define EXPLOSIVE_FORWARD_LAUNCH_SCALE 2.5f
-// The message the member group gets when the explosive blows (BlastMessage).
+// The message the member group gets when the explosive blows (a SlotMessage: the explosive, the
+// blast's strength as its scale and its radius).
 #define EXPLOSIVE_MESSAGE_BLAST 9
 // The blast's sound when the explosive has no record of its own, and its ranges and volume.
 #define EXPLOSIVE_DEFAULT_SOUND 0x35
@@ -264,23 +251,10 @@ void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, v
     }
 }
 
-// What HandleExplosiveContact is given: the two sides of a contact, 0x40 bytes each (the object at
-// +4), and its normal after them (a BodyContact, collider.h).
-struct ContactSide {
-    u8 pad0[4];
-    Collider* obj;          // 0x04
-    u8 pad8[0x40 - 8];
-};
-
-struct ContactPair {
-    ContactSide side[2];    // 0x00
-    Vec4 normal;            // 0x80: BodyContact::normal, seen from side 0
-};
-
 // Slot 60, called for a contact of the explosive with another collider (the explosive is side
-// `which` of the pair): unless it was already hit, a contact its contact mode accepts records the
+// `which` of the contact): unless it was already hit, a contact its contact mode accepts records the
 // hit (with the contact's normal, turned to face the explosive) and starts the blast now.
-void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which)
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
 {
     Vec4 pos;
     ColliderSpan span;
@@ -291,8 +265,8 @@ void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which)
         return;
     }
     pos = self->worldPos;
-    ContactSide* side = &pair->side[1 - which];
-    Collider* hitter = side->obj;
+    ContactEnd* side = &contact->end[1 - which];
+    Collider* hitter = side->part;
     // Mode 0 blows on any contact, at the point it touched; mode 2 only on the active switched
     // collider (Sly) or its parts; mode 1 never.
     switch (self->contactMode) {
@@ -306,7 +280,7 @@ void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which)
         break;
     }
     case EXPLOSIVE_CONTACT_ANY:
-        if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->obj, &span) != 0) {
+        if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->part, &span) != 0) {
             Vu0::Q(pos) = Vu0::Q(span.q[0]);
         }
         break;
@@ -315,10 +289,10 @@ void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 which)
     }
     u128 normal;
     if (which == 0) {
-        normal = Vu0::Q(pair->normal);
+        normal = Vu0::Q(contact->normal);
     } else {
         Vu0::Q(negOne) = Vu0::FromFloat(-1.0f);
-        normal = Vu0::MulX(Vu0::Q(pair->normal), Vu0::Q(negOne));
+        normal = Vu0::MulX(Vu0::Q(contact->normal), Vu0::Q(negOne));
     }
     Vu0::Q(dir) = normal;
     RecordExplosiveHitPose(self, hitter, &pos, &dir);
@@ -425,10 +399,6 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 
 // The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
-
-// The message an Explosive's member group gets when it blows (EXPLOSIVE_MESSAGE_BLAST):
-// the explosive, then the blast's strength (0x30, blastStrength) and radius (0x34, blastRadius).
-struct BlastMessage { s32 kind; Explosive* from; u8 pad08[0x30 - 0x08]; f32 strength; f32 radius; };
 
 // Slot 17's blast, once the explosive's time has come: from the state recorded when it was hit,
 // it takes the colliders touching the explosive (or those within the larger of its two blast radii)
@@ -559,11 +529,11 @@ void DetonateExplosive(Explosive* self)
     // Announce the blast to the member group or the world's listeners, with its sound.
     if (self->announceBlast != 0) {
         if (self->memberGroup != 0) {
-            BlastMessage msg;
+            SlotMessage msg;
             msg.kind = EXPLOSIVE_MESSAGE_BLAST;
-            msg.strength = self->blastStrength;
+            msg.scale = self->blastStrength;
             msg.radius = self->blastRadius;
-            msg.from = self;
+            msg.owner = self;
             self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         } else {
             SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
