@@ -33,7 +33,7 @@ struct CameraControllerVt {
     CameraControllerFn pushed;      // 0x08: it was pushed (PushCameraController)
     CameraControllerFn removed;     // 0x0C: it was removed (RemoveCameraControllers)
     void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt); // 0x10: every frame, the top one
-    void* m05;                      // 0x14: unused
+    void* m05;                      // 0x14: 0 in all five tables; no code calls it
 };
 
 // The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
@@ -145,7 +145,10 @@ struct CameraControllerEntry {
     s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
     CameraController* ctl;  // 0x04: the controller
     Collider* target;       // 0x08: an object it works on (UpdateCamera calls its slot 73)
-    void* arg;              // 0x0C: passed to the controller's slots
+    void* arg;              // 0x0C: passed to the controller's slots, its kind chosen by the pusher: the LookupObject
+                            //       (PushObjectCameraController) for the value controller, the CameraZone when
+                            //       SetCameraZoneState pushes the follow controller, else 0
+                            //       (HandleSwitchedColliderActivation pushes the follow controller with 0)
 };
 
 typedef char check_CameraController[sizeof(CameraController) == 0xC ? 1 : -1];

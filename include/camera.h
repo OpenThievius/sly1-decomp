@@ -141,7 +141,8 @@ struct Camera : BaseObject {
     u8 pad2C4[0x2D0 - 0x2C4];
     Vec4 orbitFocus;        // 0x2D0: the point the orbit was last placed around (UpdateOrbitCameraPlacement,
                             //       SetCameraLookAnchor)
-    void* currentTarget;    // 0x2E0: the target object the camera last tracked
+    Collider* currentTarget; // 0x2E0: the target object the camera last tracked (the top entry's target, UpdateCamera;
+                            //       SetColliderPosition clears it when the object jumps)
     u8 pad2E4[0x2F0 - 0x2E4];
     CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in objects

@@ -572,12 +572,12 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
     if (self->stackCount > 0) {
         CameraController* controller = self->stack[0].ctl;
         CameraController* previous = 0;
-        void* trackedTarget = 0;
+        Collider* trackedTarget = 0;
         if (controller != 0) {
             do {
                 // The controller's target captures its pose, once per target per frame, and the
                 // camera's tracking of it restarts when the target changes.
-                void* target = self->stack[0].target;
+                Collider* target = self->stack[0].target;
                 CameraPlacement* placement;
                 if (target != 0) {
                     placement = &self->placement;
