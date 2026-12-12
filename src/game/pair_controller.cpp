@@ -1230,36 +1230,36 @@ static inline f32 LerpTuning(f32 from, f32 to, f32 t)
 // while it was reached, the next start (or attach) is scheduled at once.
 void UpdateChestHuntTuning(ChestHuntManager* self, f32 dt)
 {
-    f32 t0;
-    ClampedQuadratic::Get(t0, &self->blend.chestDelay.q, dt);
-    self->chestDelayMin = LerpTuning(self->blend.chestDelay.value[0], self->blend.chestDelay.value[2], t0);
-    self->chestDelayMax = LerpTuning(self->blend.chestDelay.value[1], self->blend.chestDelay.value[3], t0);
+    f32 chestDelayMix;
+    ClampedQuadratic::Get(chestDelayMix, &self->blend.chestDelay.q, dt);
+    self->chestDelayMin = LerpTuning(self->blend.chestDelay.value[0], self->blend.chestDelay.value[2], chestDelayMix);
+    self->chestDelayMax = LerpTuning(self->blend.chestDelay.value[1], self->blend.chestDelay.value[3], chestDelayMix);
 
-    f32 t1;
-    ClampedQuadratic::Get(t1, &self->blend.crabDelay.q, dt);
-    self->crabDelayMin = LerpTuning(self->blend.crabDelay.value[0], self->blend.crabDelay.value[2], t1);
-    self->crabDelayMax = LerpTuning(self->blend.crabDelay.value[1], self->blend.crabDelay.value[3], t1);
+    f32 crabDelayMix;
+    ClampedQuadratic::Get(crabDelayMix, &self->blend.crabDelay.q, dt);
+    self->crabDelayMin = LerpTuning(self->blend.crabDelay.value[0], self->blend.crabDelay.value[2], crabDelayMix);
+    self->crabDelayMax = LerpTuning(self->blend.crabDelay.value[1], self->blend.crabDelay.value[3], crabDelayMix);
 
-    f32 t2;
-    ClampedQuadratic::Get(t2, &self->blend.crabSpeed.q, dt);
-    self->crabSpeed = LerpTuning(self->blend.crabSpeed.value[0], self->blend.crabSpeed.value[1], t2);
+    f32 crabSpeedMix;
+    ClampedQuadratic::Get(crabSpeedMix, &self->blend.crabSpeed.q, dt);
+    self->crabSpeed = LerpTuning(self->blend.crabSpeed.value[0], self->blend.crabSpeed.value[1], crabSpeedMix);
 
-    f32 t3;
-    ClampedQuadratic::Get(t3, &self->blend.crabTurn.q, dt);
-    self->crabTurn = LerpTuning(self->blend.crabTurn.value[0], self->blend.crabTurn.value[1], t3);
+    f32 crabTurnMix;
+    ClampedQuadratic::Get(crabTurnMix, &self->blend.crabTurn.q, dt);
+    self->crabTurn = LerpTuning(self->blend.crabTurn.value[0], self->blend.crabTurn.value[1], crabTurnMix);
 
     // A higher limit while the old one was reached schedules the next start now
-    f32 t4;
-    ClampedQuadratic::Get(t4, &self->blend.chestLimit.q, dt);
-    s32 limit = (s32)LerpTuning(self->blend.chestLimit.value[0], self->blend.chestLimit.value[1], t4);
+    f32 chestLimitMix;
+    ClampedQuadratic::Get(chestLimitMix, &self->blend.chestLimit.q, dt);
+    s32 limit = (s32)LerpTuning(self->blend.chestLimit.value[0], self->blend.chestLimit.value[1], chestLimitMix);
     if (self->chestLimit < limit && self->chestsOut == self->chestLimit) {
         self->nextChestTime = g_gameClock.time + RandomFloatInRange(self->chestDelayMin, self->chestDelayMax);
     }
     self->chestLimit = limit;
 
-    f32 t5;
-    ClampedQuadratic::Get(t5, &self->blend.crabLimit.q, dt);
-    limit = (s32)LerpTuning(self->blend.crabLimit.value[0], self->blend.crabLimit.value[1], t5);
+    f32 crabLimitMix;
+    ClampedQuadratic::Get(crabLimitMix, &self->blend.crabLimit.q, dt);
+    limit = (s32)LerpTuning(self->blend.crabLimit.value[0], self->blend.crabLimit.value[1], crabLimitMix);
     if (self->crabLimit < limit && self->crabsOut == self->crabLimit) {
         self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, self->crabDelayMax);
     }
