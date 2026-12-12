@@ -66,9 +66,6 @@
 
 // world.cpp's text lookup, only in PAL.
 const char* GetTextTableEntry(s32 i);
-// PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
-// function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* p);
 #endif
 
 // A text's color with no tint (the top byte is the alpha).
@@ -868,7 +865,7 @@ void DrawCounterCaption(CounterCaption* self)
         fade = pauseMenu->fade;
     }
     faded.word = self->colorWord;
-    void* lines = &self->lines;
+    PalTextLines* lines = &self->lines;
     faded.bytes.c[3] = (u8)(s32)(fade * 255.0f);
     s32 colorWord = faded.word.v;
     f32 width = self->w;
@@ -1635,14 +1632,10 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 // PAL: the 16-bit text through PAL's reader; the layout is linked to the element's line record
 // and has a fourth word (SetTextLayoutVerticalPlacement).
 
-// PAL's layout (LayoutBuilder) with its line record, handed through SetTextLayoutHorizontalAlign.
-struct PalFadedFrameLayout : LayoutBuilder {
-    void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
-};
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
     S32P fadedColor;
-    PalFadedFrameLayout layout;
+    LayoutBuilder layout;
     if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
         fadedColor = self->colorWord;
@@ -1657,7 +1650,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
             colorWord.v = held;
             layout.Color(&colorWord.v);
         }
-        layout.Link(lines);
+        layout.SetLines(lines);
         layout.SetVerticalAlign(0);
         layout.SetVerticalPlacement(0);
         FrameStyle* frame = self->frame;

@@ -84,10 +84,6 @@
 #include "pal_language.h"
 #include "pal_text.h"
 
-// PAL hands the layout's word at 0x14 the lines it wraps where US passes flags (DrawPauseMenu): the
-// layout's horizontal alignment setter, declared as the free function on that word.
-void SetTextLayoutHorizontalAlign(TextBoxLayout* out, PalTextLines* lines);
-
 // PAL's own data: the 16-bit escape keys of the font (font.cpp's g_fontEscapeKeys in 16 bits) and
 // a flag PAL's page 34, the boot-swap warning, sets (what it gates is not known).
 extern s8 g_fontEscapeKeys[];

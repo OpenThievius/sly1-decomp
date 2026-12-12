@@ -417,19 +417,10 @@ static inline void FadeAlpha(void* color, f32 blend)
 // and the text in it from its top left corner.
 #ifdef VERSION_EU
 // PAL: draws the 16-bit text with its line record set on the layout.
-// PAL hands the layout's word at 0x14 an address where the US build passes flags: left as the free
-// function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* lines);
-
-// PAL's layout filled through forwarders, as LayoutBuilder's are: PAL's line record.
-struct PalFrameLayout : LayoutBuilder {
-    void Lines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
-};
-
 void DrawSprintCaption(SprintCaption* self)
 {
     S32P color;
-    PalFrameLayout layout;
+    LayoutBuilder layout;
     S32P savedColor;
 
     if (self->wideText[0] != 0) {
@@ -444,7 +435,7 @@ void DrawSprintCaption(SprintCaption* self)
         layout.Size(width, height);
         savedColor.v = fadedColor;
         layout.Color(&savedColor.v);
-        layout.Lines(lines);
+        layout.SetLines(lines);
         layout.SetVerticalAlign(0);
         layout.SetVerticalPlacement(0);
 
