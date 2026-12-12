@@ -175,7 +175,7 @@ void ReplaceQueueCameraZone(EntryQueue* self, CameraZone* next)
             next->desc->addToParent(next);
         }
         next->switchedCollider = self->player;
-        SetCameraZoneForcedState(next, 1);
+        SetCameraZoneForcedState(next, CAMERA_ZONE_STATE_ON);
     }
 }
 

@@ -16,6 +16,7 @@
 #include "shapes.h"
 #include "walker_target_entry.h"
 struct MemberGroup;
+struct FaceTreePlane;  // collider.h
 
 // 0x73: position and orientation; InitTransformObject sets the orientation to identity
 // (g_identityMatrix), ReparentObjectKeepingTransform/TransformObjectIntoFrame move both into and out of the parent's frame.
@@ -29,7 +30,7 @@ struct TransformObject : BaseObject {
 // stream (ReadObjectTransformAndTables, ReadMeshTables).
 struct MeshObject : TransformObject {
     s32 pointCount;         // 0x80
-    void* points;           // 0x84: the points (MeshPoint, on_off_object.cpp), which no code reads but through the links
+    FaceTreePlane* points;  // 0x84: the planes (ReadMeshTables), which no code reads but through the links
     s32 linkCount;          // 0x88
     FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };

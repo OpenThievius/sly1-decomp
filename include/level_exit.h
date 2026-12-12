@@ -12,6 +12,7 @@
 
 #include "placed_object.h"
 struct BufferedStream;
+struct FaceTreePlane;  // collider.h
 struct LevelInfo;
 struct LevelExit;
 
@@ -38,7 +39,7 @@ struct LevelExit : PlacedObject {
     s32 state;              // 0x2E4: LevelExitState, cleared by the load
     f32 stateStartTime;     // 0x2E8
     s32 meshPointCount;     // 0x2EC: the mesh tables ReadMeshTables reads: the points' count,
-    void* meshPoints;       // 0x2F0  the points (MeshPoint, on_off_object.cpp), which no code reads but through the links,
+    FaceTreePlane* meshPoints; // 0x2F0  the planes (ReadMeshTables), which no code reads but through the links,
     s32 meshLinkCount;      // 0x2F4  and the links' count
     FaceTreeNode* faceTree; // 0x2F8: and the links (the face tree UpdateLevelExit tests the player against)
     LevelInfo* levelEntry;  // 0x2FC: the level entry it shows (GetLevelIdByKey)

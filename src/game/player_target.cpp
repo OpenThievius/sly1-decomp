@@ -1529,12 +1529,12 @@ void SetPlayerSneakPhase(Player* self, s32 phase)
     }
 }
 
-// Puts the player's own camera zone back to its defaults (orbit flags 5, the defaults block, no
+// Puts the player's own camera zone back to its defaults (orbit flags SIDE_1 | FREE, the defaults block, no
 // mesh or curve) and forces its state to 0.
 void ResetPlayerCameraZone(Player* self)
 {
     CameraZone* zone = self->ownCameraZone;
-    zone->orbitFlags = 5;
+    zone->orbitFlags = FOLLOW_CAMERA_MODE_SIDE_1 | FOLLOW_CAMERA_MODE_FREE;
     zone->meshPointCount = 0;
     zone->meshLinkCount = 0;
     zone->curve = 0;
@@ -1546,7 +1546,7 @@ void ResetPlayerCameraZone(Player* self)
     zone->limitEnabled = 0;
     zone->frameAngleStepLimit = 0;
     zone->angleBits = 0;
-    SetCameraZoneForcedState(zone, 0);
+    SetCameraZoneForcedState(zone, CAMERA_ZONE_STATE_OFF);
 }
 
 // The step of state 6: on a sliding rail, gravity along the rail (scaled by slideGravityScale)

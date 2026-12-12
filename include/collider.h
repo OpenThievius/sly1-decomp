@@ -80,6 +80,15 @@ struct FaceTreeNode {
     FaceTreeNode* front;    // 0x08
 };
 
+// The plane of a node of a level object's face tree (MeshObject::points and the like; ReadMeshTables
+// reads them, IsPointInsideFaceTree tests a point against them): its distance from the origin,
+// then its normal. Such a tree's FaceTreeNode::face points at one of these, not at a MeshFace.
+struct FaceTreePlane {
+    f32 dist;               // 0x00
+    u8 pad04[0x10 - 0x04];
+    Vec4 normal;            // 0x10
+};
+
 // A mesh's BSP tree (ReadFaceTree reads it, CloneTreeNodes copies it).
 struct MeshTree {
     s32 count;              // 0x00

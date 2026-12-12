@@ -19,6 +19,24 @@
 #include "placed_object.h"
 #include "path_curve.h"
 struct SwitchedCollider; // switched_collider.h
+struct FaceTreePlane;   // collider.h
+
+// The camera zone's states (CameraZone::onOffState).
+enum CameraZoneState {
+    CAMERA_ZONE_STATE_OFF = 0,
+    CAMERA_ZONE_STATE_ON = 1
+};
+
+// The ways the camera controller may place the camera (CameraZone::orbitFlags bits, and the
+// values of FollowCameraController::mode): one of the rail's two sides, or turning freely round
+// the look point.
+enum FollowCameraMode {
+    FOLLOW_CAMERA_MODE_START = 0,
+    FOLLOW_CAMERA_MODE_SIDE_1 = 1,
+    FOLLOW_CAMERA_MODE_SIDE_2 = 2,
+    FOLLOW_CAMERA_MODE_SIDES = 3,
+    FOLLOW_CAMERA_MODE_FREE = 4
+};
 
 // The 0x90 bytes at 0x2F0, copied from the table at g_cameraZoneSettingsDefaults at construction:
 // the camera settings the follow camera controller (on_off_object.cpp) reads. With no zone (the
@@ -64,7 +82,7 @@ struct __attribute__((packed)) CameraZonePackedRange {
 struct CameraZone : PlacedObject {
     SwitchedCollider* switchedCollider; // 0x2D0: the switched collider the object last saw active
     s32 meshPointCount;     // 0x2D4: the mesh tables ReadMeshTables reads at load: the points' count,
-    void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp), which no code reads but through the links,
+    FaceTreePlane* meshPoints; // 0x2D8  the planes (ReadMeshTables), which no code reads but through the links,
     s32 meshLinkCount;      // 0x2DC  and the links' count; the links are faceTree
     FaceTreeNode* faceTree; // 0x2E0: the face tree the active collider is tested against
     PathCurve* curve;       // 0x2E4: the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
@@ -77,7 +95,7 @@ struct CameraZone : PlacedObject {
     s32 controllerKindBase; // 0x388: camera controller kind, plus 2
     s32 orbitsPoint;        // 0x38C: nonzero: orbit the point orbitCenter when there is no list
     f32 frameAngleStepLimit; // 0x390: largest angle step per update
-    s32 onOffState;         // 0x394: the current state (0 off, 1 on)
+    s32 onOffState;         // 0x394: the current state (CameraZoneState)
     s32 forcedState;        // 0x398: -1 at construction
     f32 stateChangeTime;    // 0x39C: the game time of the last state change
     union {
@@ -92,7 +110,7 @@ struct CameraZone : PlacedObject {
     Vec4 orbitCenter;       // 0x400: the point the angle is measured from: the center of the circle
                             // of orbitRadius the rail is when orbitsPoint is set
     f32 orbitRadius;        // 0x410: scales the angle
-    s32 orbitFlags;         // 0x414: 7 with a list, 5 without
+    s32 orbitFlags;         // 0x414: FollowCameraMode bits: 7 with a curve, 5 without
     s32 holdEnabled;        // 0x418: passed on as the hold branch flag
     s32 limitEnabled;       // 0x41C: passed on as the limit branch flag
     f32 holdRampTime;       // 0x420: seconds the hold weight takes to reach full

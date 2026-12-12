@@ -11,11 +11,12 @@
 
 #include "placed_object.h"
 struct BufferedStream;
+struct FaceTreePlane;  // collider.h
 struct ScalingVolume;
 
 struct ScalingVolume : PlacedObject {
     s32 pointCount;         // 0x2D0: written by ReadMeshTables (slot 10): the point count,
-    void* points;           // 0x2D4: the points (MeshPoint, on_off_object.cpp), which no code reads but through the links,
+    FaceTreePlane* points;  // 0x2D4: the planes (ReadMeshTables), which no code reads but through the links,
     s32 linkCount;          // 0x2D8: the link count
     FaceTreeNode* links;    // 0x2DC: and the links (the face tree IsPointInsideFaceTree walks)
     f32 v[3];               // 0x2E0: 1.0, 0.2, 0.1 at setup

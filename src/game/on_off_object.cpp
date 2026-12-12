@@ -67,23 +67,6 @@
 #include "math_constants.h"
 #include "world_load_request.h"
 
-// The camera zone's states (CameraZone::onOffState).
-enum CameraZoneState {
-    CAMERA_ZONE_STATE_OFF = 0,
-    CAMERA_ZONE_STATE_ON = 1
-};
-
-// The ways the camera controller may place the camera (CameraZone::orbitFlags bits, and the
-// values of FollowCameraController::mode): one of the rail's two sides, or turning freely round
-// the look point.
-enum FollowCameraMode {
-    FOLLOW_CAMERA_MODE_START = 0,
-    FOLLOW_CAMERA_MODE_SIDE_1 = 1,
-    FOLLOW_CAMERA_MODE_SIDE_2 = 2,
-    FOLLOW_CAMERA_MODE_SIDES = 3,
-    FOLLOW_CAMERA_MODE_FREE = 4
-};
-
 // The forced state's value when the state follows the switched collider.
 #define CAMERA_ZONE_NOT_FORCED (-1)
 
@@ -98,19 +81,15 @@ enum FollowCameraMode {
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
 
-// A point of a mesh's tables: a float and a vector (32 bytes).
-struct MeshPoint {
-    f32 f;
-    u8 pad04[0xC];
-    Vec4 v;
-};
-
-// A link of a mesh's tables: the point it starts at and two other links, or none.
+// A FaceTreeNode as ReadMeshTables fills it: its plane (a FaceTreePlane, where FaceTreeNode's
+// face is a MeshFace) and its two children, set by index (SetLink).
 struct MeshLink {
-    MeshPoint* point;
+    FaceTreePlane* point;
     MeshLink* next[2];
 };
 
+// The level stream RunPendingWorldLoad reads, given its load progress through a setter: kept for
+// matching (storing BufferedStream::progress directly changes that function's code).
 struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
@@ -156,6 +135,8 @@ Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0,
 void* GetCameraZoneSettings(CameraZone* self) { return self ? (void*)&self->cameraSettings : (void*)g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
+// Kept for matching: a plain f32[12] cleared by FillMemory gives BlendFollowCameraLookPoint a
+// larger frame.
 struct OrbitPoly {
     f32 f[12];
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
@@ -1155,13 +1136,13 @@ static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index
 // and a vector each) and a table of links between them (a point and two child link ids, laid out
 // as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
 // pointers.
-void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
 {
     s32 pointCount = ReadBufferedU16(stream);
-    MeshPoint* points = (MeshPoint*)AllocateFrontMemory(pointCount * sizeof(MeshPoint));
+    FaceTreePlane* points = (FaceTreePlane*)AllocateFrontMemory(pointCount * sizeof(FaceTreePlane));
     for (s32 i = 0; i < pointCount; i++) {
-        points[i].f = ReadBufferedFloat(stream);
-        ReadBufferedVector3(stream, &points[i].v);
+        points[i].dist = ReadBufferedFloat(stream);
+        ReadBufferedVector3(stream, &points[i].normal);
     }
     s32 linkCount = ReadBufferedU16(stream);
     MeshLink* links = (MeshLink*)AllocateFrontMemory(linkCount * sizeof(MeshLink));
@@ -1176,14 +1157,6 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut
     *linkCountOut = linkCount;
     *linksOut = (FaceTreeNode*)links;
 }
-
-// A face tree node's plane as IsPointInsideFaceTree reads it: its distance from the origin, then
-// its normal.
-struct FaceTreePlane {
-    f32 dist;               // 0x00
-    u8 pad04[0x10 - 0x04];
-    Vec4 normal;            // 0x10
-};
 
 // Whether a point lies inside a face tree: it walks to the back of each plane the point is
 // behind and to the front otherwise, and the point is inside when the last step went back.
