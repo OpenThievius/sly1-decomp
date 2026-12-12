@@ -2183,15 +2183,15 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
         return;
     }
     out->lookAheadDistance = 0.0f;
-    // Where the camera looks while sneaking along a wall: ahead (phase 1) or behind (phase 2)
-    // along the curve (or the facing) by the peek weight, or at Sly (phase 0).
+    // Where the camera looks while sneaking along a wall: ahead (SNEAK_PHASE_BACKWARD) or behind
+    // (SNEAK_PHASE_FORWARD) along the curve (or the facing) by the peek weight, or at Sly.
     switch (self->sneakPhase) {
-    case 1 ... 2: {
+    case SNEAK_PHASE_BACKWARD ... SNEAK_PHASE_FORWARD: {
         TargetCurve* track = self->targetCurve;
         if (track != 0) {
             // The curve length to look at, kept within the curve (plus a margin past an open end).
             f32 lookLength;
-            if (self->sneakPhase == 1) {
+            if (self->sneakPhase == SNEAK_PHASE_BACKWARD) {
                 PathCurve* path = track->curve;
                 lookLength = self->targetCurvePos + self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE);
                 if (path->wrap == 0) {
@@ -2223,7 +2223,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
         } else {
             // No curve: peek along the facing's y axis.
             Vec4 lead;
-            if (self->sneakPhase == 1) {
+            if (self->sneakPhase == SNEAK_PHASE_BACKWARD) {
                 Vu0::Q(lead) = Vu0::FromFloat(self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE));
                 Vu0::Q(self->cameraLookPoint) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(lead)));
             } else {
@@ -3799,7 +3799,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             }
-            self->sneakPhase = -1;
+            self->sneakPhase = SNEAK_PHASE_NONE;
             if (loud) {
                 self->soundLevelEntry = PushSoundLevel(-20);
             }

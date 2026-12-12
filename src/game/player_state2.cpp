@@ -704,6 +704,8 @@ s32 ChoosePlayerNextState(Player* self)
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link (as effect_spawner.cpp's).
+// Kept beside list_walk.h's BeginListWalk because it reads the offset back through the frame
+// (it->list->offset): SendDiveLandingEvents needs that load (with BeginListWalk it differs).
 struct BeginListWalkFromFrame {
     static void Of(ListFrame* it, ObjectList* list)
     {

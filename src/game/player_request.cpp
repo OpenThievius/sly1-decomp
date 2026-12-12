@@ -56,7 +56,6 @@
 #include "functions/placed_object.h"
 #include "math_constants.h"
 
-typedef void (*SlotMoveFn)(PoseSource* source, void* body, f32 time, f32 scale, s32 flags, Vec4* out, Vec4* out2);
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
 extern "C" f32 ConvertDoubleToFloat(double x);
@@ -88,19 +87,6 @@ f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
 float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
 float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
-
-struct SlotMover { SlotMoveFn* vtbl; };
-struct SlotMoverHolder { u8 pad00[4]; SlotMover* mover; };
-// The animation of a blend item or slot (switched_collider.h) as these functions read it: its
-// length and the mover of its root.
-struct BlendSlotObject {
-    u8 pad00[0x34];
-    f32 duration;           // 0x34
-    u8 pad38[0x9C - 0x38];
-    SlotMoverHolder* holder; // 0x9C
-};
-
-struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 
 // The six-entry blend's grid: three rows of two items (FillOuterProductTable).
 
@@ -145,19 +131,19 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     // parts' key positions
     for (i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
-        BlendSlotObject* slotObject = item->anim;
+        Animation* slotObject = item->anim;
         if (slotObject != 0) {
-            SlotMover* mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, 1.0f, 0, &startPos, 0);
-            mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &endPos, 0);
-            Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration)).q;
+            PositionCurve* mover = slotObject->movedTrack->pos;
+            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &startPos, 0);
+            mover = slotObject->movedTrack->pos;
+            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, 0);
+            Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->length)).q;
             Vec4 firstKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->footA)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
+            mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footA)->mover;
+            mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
             Vec4 secondKeyPos;
-            mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, self->footB)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
+            mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footB)->mover;
+            mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
         }
@@ -174,19 +160,19 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             }
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_END) {
                 if (entry->mover != 0) {
-                    ((PlayerBlendCurve*)entry->mover)->sequence = blend->sequences + 1;
+                    ((BlendedPositionCurve*)entry->mover)->sequence = blend->sequences + 1;
                 }
                 if (entry->sub != 0) {
-                    ((PlayerBlendCurve*)entry->sub)->sequence = blend->sequences + 1;
+                    ((BlendedRotationCurve*)entry->sub)->sequence = blend->sequences + 1;
                 }
                 continue;
             }
         }
         if (entry->mover != 0) {
-            ((PlayerBlendCurve*)entry->mover)->sequence = 0;
+            ((BlendedPositionCurve*)entry->mover)->sequence = 0;
         }
         if (entry->sub != 0) {
-            ((PlayerBlendCurve*)entry->sub)->sequence = 0;
+            ((BlendedRotationCurve*)entry->sub)->sequence = 0;
         }
     }
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
@@ -301,9 +287,6 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
     return changed;
 }
 
-struct BlendSpan { f32 time; u8 pad4[8]; f32 length; };
-struct BlendSpans { u8 pad0[8]; BlendSpan* first; u8 padC[8]; BlendSpan* second; };
-
 // Per-frame weights for the six-entry blend: works out two blend factors from where the player
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
@@ -339,18 +322,20 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         lastRowWeight = 0.0f;
         middleRowWeight = lastRowWeight;
     } else {
-        BlendSpans* spans = (BlendSpans*)blend->sequences;
+        // The first key range of each of the blend's two sequences; both fractions are of the
+        // length of the first sequence's second range.
+        BlendSequence* spans = blend->sequences;
         f32 now = ((AnimationPlayer*)player)->time;
-        f32 untilFirst = spans->first->time - now;
+        f32 untilFirst = spans[0].ranges[0].start - now;
         if (untilFirst <= 0.0f) {
             untilFirst += blend->length;
         }
-        f32 firstFraction = untilFirst / spans->first->length;
-        f32 untilSecond = spans->second->time - now;
+        f32 firstFraction = untilFirst / spans[0].ranges[1].length;
+        f32 untilSecond = spans[1].ranges[0].start - now;
         if (untilSecond <= 0.0f) {
             untilSecond += blend->length;
         }
-        f32 secondFraction = untilSecond / spans->first->length;
+        f32 secondFraction = untilSecond / spans[0].ranges[1].length;
         middleRowWeight = firstFraction;
         lastRowWeight = (secondFraction <? firstFraction);
         InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 2, 3, &middleRowPos);
@@ -422,14 +407,14 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     // the even slots, footB for the odd)
     for (i = 0; i < EIGHT_BLEND_SLOTS; i++) {
         BlendSlot* slot = &slots[i];
-        BlendSlotObject* slotObject = slot->anim;
-        if (slotObject->holder && slotObject->holder->mover) {
-            SlotMover* mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, 1.0f, 0, &here, 0);
-            mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &there, 0);
+        Animation* slotObject = slot->anim;
+        if (slotObject->movedTrack && slotObject->movedTrack->pos) {
+            PositionCurve* mover = slotObject->movedTrack->pos;
+            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &here, 0);
+            mover = slotObject->movedTrack->pos;
+            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &there, 0);
             Vu0::Q(delta) = Vu0::Sub(Vu0::Q(there), Vu0::Q(here));
-            Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->duration);
+            Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->length);
             Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
         } else {
             // The even slots follow footA, the odd ones footB
@@ -438,16 +423,16 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 2:
             case 4:
             case 6: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->footA)->mover;
-                (*mover->vtbl)((PoseSource*)mover, self->footA, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footA)->mover;
+                mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             case 1:
             case 3:
             case 5:
             case 7: {
-                SlotMover* mover = (SlotMover*)FindEntryByObjectId((Animation*)slot->anim, self->footB)->mover;
-                (*mover->vtbl)((PoseSource*)mover, self->footB, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footB)->mover;
+                mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             }

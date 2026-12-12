@@ -233,9 +233,9 @@ void UpdatePlayerWaterContact(Player* self)
                 inSpan = 1;
             }
             if (inSpan != 0) {
-                // A spawn message (effect_spawner.cpp's SpawnMessage) with flags 4 (the point, vb: the
-                // member's position at the surface's height), or 0x24 also naming the volume
-                // (linkedObject) for a member that spawns effect kind 2.
+                // A spawn message (effect_spawner.cpp's SpawnMessage) with flags 4 (SPAWN_MESSAGE_POINT:
+                // the point, vb: the member's position at the surface's height), or 0x24 also naming
+                // the volume (SPAWN_MESSAGE_FOUND, linkedObject) for a member that spawns effect kind 2.
                 SlotMessage message;
                 message.vb = lo;
                 message.vb.z = surface.z;

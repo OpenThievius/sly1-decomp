@@ -373,15 +373,12 @@ struct PlayerBlendEntry {
 
 struct MemberObject;
 
-// The animation of a blend item or slot, as CreateSixEntryBlend and CreateEightEntryBlend read it
-// (player_request.cpp).
-struct BlendSlotObject;
 
 // An item of the player's six-entry blends (0x50 bytes, a 3 by 2 grid; CreateSixEntryBlend builds
 // the blend from them, UpdateSixEntryBlendWeights and SetPlayerBlendWeights set their weights).
 struct PlayerBlendItem {
     f32 weight;             // 0x00: its weight in the blend (SetBlendItemWeights)
-    BlendSlotObject* anim;  // 0x04: its animation (a link of g_playerCharacterLinks); none leaves the item out
+    Animation* anim;        // 0x04: its animation (a link of g_playerCharacterLinks); none leaves the item out
     u8 pad08[0x10 - 0x08];
     Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated)
     Vec4 keyMidpoint;       // 0x20: the midpoint of the two feet's positions (footA, footB) at the two keys
@@ -397,7 +394,7 @@ struct PlayerBlendItem {
 // UpdateEightEntryBlendWeights sets the weights from the heading velocity).
 struct BlendSlot {
     f32 weight;             // 0x00: its weight in the blend
-    BlendSlotObject* anim;  // 0x04: its animation
+    Animation* anim;        // 0x04: its animation
     u8 pad08[0x10 - 0x08];
     Vec4 velocity;          // 0x10: the animation's motion over its length, per second (negated); without a root mover, the foot's position at its start
 };
@@ -431,6 +428,16 @@ enum PathStickSide {
 #define PATH_STICK_ENGAGE 0.35f
 #define PATH_STICK_RELEASE 0.25f
 #define PATH_STICK_REVERSE 0.7f
+
+// Player::sneakPhase while sneaking along a target curve, by how the player moves
+// (SetPlayerSneakPhase); FillPlayerPushRecord turns the camera's look along the curve by it.
+enum SneakPhase {
+    SNEAK_PHASE_NONE = -1,      // not sneaking (SetPlayerState)
+    SNEAK_PHASE_FAST = 0,       // moving faster than 45
+    SNEAK_PHASE_BACKWARD = 1,   // drifting back (heading velocity y below -20) [inference]
+    SNEAK_PHASE_FORWARD = 2,    // drifting ahead (heading velocity y above 20) [inference]
+    SNEAK_PHASE_STILL = 3,      // not moving
+};
 
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // 0x720: the six items of state 1's blend (CreateSixEntryBlend)
@@ -640,7 +647,7 @@ struct Player : TurningCollider {
     CameraZone* ownCameraZone; // 0x2678: the record ResetPlayerCameraZone fills
     CameraZone* keyCollectedCameraZone; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedCameraZone and forces it to state 1
     f32 poseStampTime;      // 0x2680: the last time the pose was stamped (CapturePlayerPose)
-    s32 sneakPhase;         // 0x2684: the sneak phase
+    s32 sneakPhase;         // 0x2684: a SneakPhase
     f32 sneakPhaseTime;     // 0x2688: the time the phase was set
     s32 cameraSpringMode;   // 0x268C: 0, 1 or 2: the camera's spring set
     Vec4 cameraLookPoint;   // 0x2690: the point the follow camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)

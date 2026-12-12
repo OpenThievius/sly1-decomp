@@ -49,9 +49,9 @@
 #include "functions/collider.h"
 #include "math_constants.h"
 
-// What a target cost search passes to its scorer: the player, the target, and the record at
-// +0x10 the scorer hands on.
-struct TargetCostContext { Player* player; BaseObject* target; u8 pad08[0x10 - 8]; Vec4 point; };
+// What a target cost search (FindLocalMinimum) hands its scorer (ScoreRailAt, ScoreTargetPointAt,
+// ScoreTargetCurveAt): the player, the target, and the velocity the landing is scored with.
+struct TargetCostContext { Player* player; BaseObject* target; u8 pad08[0x10 - 8]; Vec4 velocity; };
 // What ScoreRailAt and the point/curve scorers place: the landing point (and a rail's step).
 struct ObjectPlacementScore { Vec4 point; Vec4 step; f32 result; };
 struct PointPlacementScore { Vec4 point; f32 result; };
@@ -74,15 +74,6 @@ struct ClimbableScoreFrame {
 
 typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
-struct TargetSpanHit {
-    Vec4 point;
-    u8 pad10[0x34];
-    f32 exitTime;
-    u8 pad48[0x28];
-};
-
-// What a cost search hands its scorer: the player, the target, and the point at +0x10.
-struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
 
 
 extern f32 g_circleRefusedSoundVolume;
@@ -109,14 +100,6 @@ enum PlayerTargetKind {
 };
 
 #define MAX_GUARD_SQUADS 64
-
-// Player::sneakPhase while sneaking forward along a target, by how the player moves.
-enum SneakPhase {
-    SNEAK_PHASE_FAST = 0,       // moving faster than 45
-    SNEAK_PHASE_BACKWARD = 1,   // drifting back (heading velocity y below -20) [inference]
-    SNEAK_PHASE_FORWARD = 2,    // drifting ahead (heading velocity y above 20) [inference]
-    SNEAK_PHASE_STILL = 3,      // not moving
-};
 
 // The file's .data, in this order.
 float g_nearbyTargetRange = 150.0f;
@@ -452,7 +435,7 @@ f32 ScoreRailAt(TargetCostContext* self, f32 t)
 {
     ObjectPlacementScore score;
     PlaceOnRail(self->player, (Rail*)self->target, &score.point, &score.step, t);
-    ScorePlayerTargetPlacement(self->player, &self->point, self->target->parent, &score.point, &score.step, 0, &score.result, 0, 0);
+    ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, &score.step, 0, &score.result, 0, 0);
     return score.result;
 }
 
@@ -461,7 +444,7 @@ f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
 {
     PointPlacementScore score;
     PlaceOnTargetPoint((TargetPoint*)self->target, &score.point, 0, t);
-    ScorePlayerTargetPlacement(self->player, &self->point, self->target->parent, &score.point, 0, 0, &score.result, 0, 0);
+    ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, 0, 0, &score.result, 0, 0);
     return score.result;
 }
 
@@ -470,7 +453,7 @@ f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t)
 {
     PointPlacementScore score;
     PlaceOnTargetCurve((TargetCurve*)self->target, &score.point, 0, t);
-    ScorePlayerTargetPlacement(self->player, &self->point, self->target->parent, &score.point, 0, 0, &score.result, 0, 0);
+    ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, 0, 0, &score.result, 0, 0);
     return score.result;
 }
 
@@ -587,7 +570,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     Vec4 hi;
     Vec4 prevPoint;
     Vec4 arcPoint;
-    TargetSpanHit hit;
+    ColliderSpan hit;
     s32 count;
     Collider** list;
     // The colliders in the box around the arc (and the point after it).
@@ -606,8 +589,8 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     for (;;) {
         EvaluateHermiteVectorSegment(duration, t, 1.0f, (const Vec4*)start, (const Vec4*)startVel, end, (const Vec4*)endVel, &arcPoint, 0, 0);
         if (t != 0.0f) {
-            if (FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, (ColliderSpan*)&hit) != 0) {
-                if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point), Vu0::Q(*end))))) {
+            if (FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit) != 0) {
+                if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end))))) {
                     break;
                 }
             }
@@ -620,9 +603,9 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     }
     // The line on to the point after the arc must be clear too.
     if (afterPoint != 0) {
-        if (FindNearestSpanObject(0, &prevPoint, afterPoint, count, list, (ColliderSpan*)&hit) != 0) {
-            if (hit.exitTime != 1.0f) {
-                if (OBSTRUCTION_AFTER_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point), Vu0::Q(*afterPoint))))) {
+        if (FindNearestSpanObject(0, &prevPoint, afterPoint, count, list, &hit) != 0) {
+            if (hit.time[1] != 1.0f) {
+                if (OBSTRUCTION_AFTER_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint))))) {
                     // Mark the arc blocked.
                     t = duration - 1.0f;
                 }
@@ -744,7 +727,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // kept clear of the ends.
     for (Rail* rail = (Rail*)self->world->rails.head; rail != 0; rail = *(Rail**)&rail->link) {
         Vec4 nearestPos;
-        CostContext ctx;
+        TargetCostContext ctx;
         Vec4 railOffset;
         TransformPointBetweenFrames(0, (PlacedObject*)rail->parent, self->probeVertex, &targetPos);
         if (rail->curve->vt->findNearestPoint) {
@@ -754,9 +737,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         if (rail != keep && rail->maxHeightAbove < self->pos.z - nearestPos.z) {
             continue;
         }
-        ctx.self = self;
+        ctx.player = self;
         ctx.target = rail;
-        ctx.v = launchVel;
+        ctx.velocity = launchVel;
         // The search runs from the nearest point, clear of both ends.
         f32 start = railStartT;
         f32 step = GetPathCurveSearchStep(rail->curve);
@@ -899,7 +882,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     }
     // Target points: the cheapest place round each point's circle, from the player's bearing.
     for (TargetPoint* candidate = (TargetPoint*)g_targetPointList.head; candidate != 0; candidate = *(TargetPoint**)&candidate->link) {
-        CostContext ctx;
+        TargetCostContext ctx;
         Vec4 fromPoint;
         // The weight the point and curve searches put on their cost, and the limit it is held to.
         const f32& weight = g_sneakTargetCostWeight;
@@ -911,8 +894,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         // The search starts at the player's bearing round the circle.
         MinimumFn scorer = (MinimumFn)ScoreTargetPointAt;
         Vu0::Set(fromPoint, Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(targetPos)).q);
-        ctx.v = self->velocity;
-        ctx.self = self;
+        ctx.velocity = self->velocity;
+        ctx.player = self;
         ctx.target = candidate;
         FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -F32_MAX, F32_MAX, &pointBestPlace, &cost);
         cost = cost * weight;
@@ -942,7 +925,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // Target curves: the cheapest place along each curve, clear of its ends.
     for (TargetCurve* candidate = (TargetCurve*)g_targetCurveList.head; candidate != 0; candidate = *(TargetCurve**)&candidate->link) {
         Vec4 nearestPos;
-        CostContext ctx;
+        TargetCostContext ctx;
         const f32& weight = g_sneakTargetCostWeight;
         const f32& maxCost = g_targetMaxCost;
         TransformPointBetweenFrames(0, (PlacedObject*)candidate->parent, self->probeVertex, &targetPos);
@@ -953,8 +936,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         if (candidate->maxHeightAbove < self->pos.z - nearestPos.z) {
             continue;
         }
-        ctx.self = self;
-        ctx.v = self->velocity;
+        ctx.player = self;
+        ctx.velocity = self->velocity;
         ctx.target = candidate;
         FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, &ctx, curveStartLength, g_curveSearchStep, CURVE_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CURVE_EDGE_INSET,
                          &curveBestLength, &cost);
