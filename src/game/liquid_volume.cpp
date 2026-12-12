@@ -25,7 +25,7 @@
 
 // The notification (OBJECT_NOTIFY_CONTACT_BEGAN or _ENDED) a floater gets when it starts or stops
 // floating in the volume: the volume and the floater.
-struct DetachMsg { LiquidVolume* self; Collider* obj; };
+struct LiquidFloaterNotice { LiquidVolume* liquid; Collider* floater; };
 
 // The type ApplyLiquidToFloater calls a floater's slot 70 (applyLiquidContact) as.
 typedef void (*AttachNotifyFn)(void* self, void* arg);
@@ -70,30 +70,31 @@ void StartLiquidVolume(LiquidVolume* self)
     }
 }
 
-// The liquid's velocity at a world point (outA) and its spin (outB): its own flow (flowVelocity,
-// in the volume's frame) carried into the world with the volume's motion at the point taken to
-// the volume's height plane (local z 0), plus, with an oscillator, the waves' rate of change at the
-// point (ComputeOscillatorDisplacement's slope). Floaters are dragged toward it.
-void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* in, Vec4* outA, Vec4* outB)
+// The liquid's velocity at a world point (velocityOut) and its spin (spinOut): its own flow
+// (flowVelocity, in the volume's frame) carried into the world with the volume's motion at the
+// point taken to the volume's height plane (local z 0), plus, with an oscillator, the waves' rate
+// of change at the point (ComputeOscillatorDisplacement's slope). Floaters' velocities are dragged
+// toward it; their spin is damped toward none.
+void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Vec4* spinOut)
 {
     Vec4 local;
     Vec4 velocity;
     Vec4 spin;
     Vec4 wave;
-    TransformDirectionBetweenFrames(0, self, in, &local);
+    TransformDirectionBetweenFrames(0, self, point, &local);
     velocity = self->flowVelocity;
     local.z = 0.0f;
     spin = g_zeroVector;
     TransformStateToAncestorFrame(self, 0, &local, 0, &velocity, &spin);
     if (self->oscillatorPart != 0) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, in, 0, 0, 0, &wave);
+        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, point, 0, 0, 0, &wave);
         Vu0::Q(velocity) = Vu0::Add(Vu0::Q(velocity), Vu0::Q(wave));
     }
-    if (outA != 0) {
-        *outA = velocity;
+    if (velocityOut != 0) {
+        *velocityOut = velocity;
     }
-    if (outB != 0) {
-        *outB = spin;
+    if (spinOut != 0) {
+        *spinOut = spin;
     }
 }
 
@@ -233,9 +234,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         u64 f = c->colliderFlags;
         if (((f >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
             c->inLiquid = (f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1;
-            DetachMsg m;
-            m.self = self;
-            m.obj = c;
+            LiquidFloaterNotice m;
+            m.liquid = self;
+            m.floater = c;
             c->desc->sendNotification(c, (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN, &m);
             changed = 1;
         }
@@ -295,16 +296,16 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
                     }
                 }
             }
-            DetachMsg m;
-            m.self = self;
-            m.obj = n->target;
+            LiquidFloaterNotice m;
+            m.liquid = self;
+            m.floater = n->target;
             if (n != 0) {
                 n->nextOwn = 0;
                 flag = 1;
                 RemoveColliderAttachment(n->target, n);
                 ReleaseAttachRecords(self->world, n);
             }
-            m.obj->desc->sendNotification(m.obj, OBJECT_NOTIFY_CONTACT_ENDED, &m);
+            m.floater->desc->sendNotification(m.floater, OBJECT_NOTIFY_CONTACT_ENDED, &m);
         }
     }
     if (flag != 0) {

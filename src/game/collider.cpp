@@ -1342,8 +1342,8 @@ static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
 // contact effects or stops its sound.
 void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
 {
-    Vec4 surfaceVelocity;
-    Vec4 surfaceSecond;    // GetLiquidFlowAtPoint's second output, not used here
+    Vec4 flowVelocity;
+    Vec4 flowSpin;          // the liquid's spin there (GetLiquidFlowAtPoint), not used here
     Vec4 force;
     Vec4 spin;
     Vec4 point;
@@ -1383,10 +1383,10 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         Vec4 spinAcross;
         Vec4 spinAlongTarget;
         Vec4 spinAcrossTarget;
-        // Drag: pull the velocity toward the surface's own motion at the collider, across and along
-        // the normal with separate gains, then damp the spin the same way.
-        GetLiquidFlowAtPoint(other, &self->worldPos, &surfaceVelocity, &surfaceSecond);
-        Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVelocity), Vu0::Q(self->velocity));
+        // Drag: pull the velocity toward the liquid's flow at the collider, across and along
+        // the normal with separate gains, then damp the spin toward none the same way.
+        GetLiquidFlowAtPoint(other, &self->worldPos, &flowVelocity, &flowSpin);
+        Vu0::Q(force) = Vu0::Sub(Vu0::Q(flowVelocity), Vu0::Q(self->velocity));
         f32 dot = SplitVectorAlongAxis(&force, &normal, &along, &across);
         f32 scale = 1.0f;
         if (depth != 1.0f && !(0.0f < dot)) {
@@ -1432,7 +1432,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     // Splashes while partly under a near-horizontal surface; otherwise silence a switched
     // collider's sound.
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
-        SpawnSurfaceContactEffects((BaseObject*)self, other, &surfaceVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
+        SpawnSurfaceContactEffects((BaseObject*)self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
     }

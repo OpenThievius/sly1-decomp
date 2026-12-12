@@ -1336,9 +1336,9 @@
 #define g_projectionExtraConstants                        D_0026AC20
 #define g_groupMarkers                                    D_0026AC30
 #define g_defaultEffectAlphaCurve                         D_0026B530
-#define g_attachedHitDuration                             D_0026B540
-#define g_attachedHitBlend                                D_0026B544
-#define g_attachedHitBriefScale                           D_0026B548
+#define g_liquidHitDuration                               D_0026B540
+#define g_liquidHitBlend                                  D_0026B544
+#define g_liquidHitImpactScale                            D_0026B548
 #define g_effectFloorZ                                    D_0026B54C
 #define g_effectFloorLife                                 D_0026B550
 #define g_scaledEffectSizeCurve                           D_0026B560

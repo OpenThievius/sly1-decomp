@@ -108,10 +108,9 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 randomAngle;        // 0x1A4: set, each spinning sprite starts at a random angle
     u8 pad1A8[0x1B0 - 0x1A8];
     s32 effectKind;         // 0x1B0: the EffectKind each spawn is made as, -1 for particles; set, starting the
-                            // spawner sets effectMode (StartEffectSpawner). A record member's spawn message at a
-                            // landing on a surface set [inference: water] also sets the scale for kind 4 and
-                            // the collider for kind 2
-                            // (BroadcastSpawnAtPoint, UpdatePlayerWaterContact)
+                            // spawner sets effectMode (StartEffectSpawner). A record member's spawn message where
+                            // a body crosses a liquid volume's surface also sets the scale for kind 4 and the
+                            // collider for kind 2 (BroadcastSpawnAtPoint, UpdatePlayerWaterContact)
     s32 trailKind;          // 0x1B4: the kind of effect trailing each effect (SetTrailSegmentAnchor), -1 for none
     u8 pad1B8[0x1C0 - 0x1B8];
     f32 effectSizeCurve[3]; // 0x1C0: each effect's size curve over the fraction of its life, k0 replaced by a scale drawn from effectScaleRange (SpawnRecordEffects, AimEffectAtNearestObject)

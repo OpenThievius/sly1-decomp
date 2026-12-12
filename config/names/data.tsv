@@ -1289,7 +1289,7 @@ D_0026A838	g_piranhaSpawnInterval	0.5: added to the time to give nextPlaceTime
 D_0026A83C	g_swampSkiffContactBounce	0.2: written to out->bounce
 D_0026A840	g_swampSkiffContactFriction	0.1: written to out->friction
 D_0026A844	g_swampSkiffContactNormalGainBias	1.3: ApplySwampSkiffLiquidContact scales g_swampSkiffContactVelocityGain by it plus the depth for the velocity along the contact normal
-D_0026A850	g_swampSkiffContactVelocityGain	(0, 3, 0): ApplySwampSkiffLiquidContact's gain of SteerColliderTowardPosition toward the set's point velocity: times (g_swampSkiffContactNormalGainBias + depth) along the normal, times depth across, times the drag factor
+D_0026A850	g_swampSkiffContactVelocityGain	(0, 3, 0): ApplySwampSkiffLiquidContact's gain of SteerColliderTowardPosition toward the liquid's flow at the skiff (GetLiquidFlowAtPoint): times (g_swampSkiffContactNormalGainBias + depth) along the normal, times depth across, times the drag factor
 D_0026A860	g_swampSkiffContactSpinGain	(0, 0.75, 0): ApplySwampSkiffLiquidContact's gain of SteerColliderTowardRotation toward no spin: times depth along the normal, unscaled across, times the drag factor
 D_0026A870	g_piranhaMaxAcceleration	{5000}: StepPiranha clamps its acceleration toward the heading velocity to .x times the factor of g_piranhaAccelTurnCurve
 D_0026A880	g_piranhaAccelTurnCurve	(3, -2, -1): StepPiranha evaluates it at |turn to the heading|, limited to g_unitRange, for the most acceleration
@@ -1327,9 +1327,9 @@ D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: it
 D_0026AC20	g_projectionExtraConstants	the 12 words UploadProjectionConstants copies to the packet after the projection scale and offset (217)
 D_0026AC30	g_groupMarkers	18 rows of 0x80 bytes, one per group of the deferred requests: func_0019DF48 fills a handler into each and -1 into word 2, func_0019D4B0 puts a row with a handler in front of its group's requests in the sorted list
 D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawPhasedEffect evaluates over the life fraction until a kind replaces it
-D_0026B540	g_attachedHitDuration	0.5: HandleEffectContact on an liquid-volume collider sets the acceleration (target - velocity) / this and shortens the effect's life to it
-D_0026B544	g_attachedHitBlend	0.5: HandleEffectContact blends the effect's velocity qA0 halfway toward the attached point's motion with it
-D_0026B548	g_attachedHitBriefScale	1.5: HandleEffectContact multiplies the effect radius by it for the brief effect spawned at the hit (SpawnBriefEffectAt)
+D_0026B540	g_liquidHitDuration	0.5: HandleEffectContact, on an effect touching a liquid volume (CLASS_FLAG_LIQUID_VOLUME), sets the acceleration (flow - velocity) / this and shortens the effect's life to it
+D_0026B544	g_liquidHitBlend	0.5: HandleEffectContact moves the effect's velocity this fraction of the way toward the liquid's flow at the contact (GetLiquidFlowAtPoint)
+D_0026B548	g_liquidHitImpactScale	1.5: HandleEffectContact multiplies the effect radius by it for the impact effect it leaves where an effect touches a liquid volume (SpawnBriefEffectAt)
 D_0026B54C	g_effectFloorZ	200.0: HandleEffectContact raises the effect's velocity z to at least this and shortens its life
 D_0026B550	g_effectFloorLife	0.25: the life HandleEffectContact shortens the effect to (ShortenEffectLife) when its velocity z was below g_effectFloorZ
 D_0026B560	g_scaledEffectSizeCurve	quadratic curve (0.5, 2, -2) InitScaledEffect scales by the effect's scale into q30, the size curve DrawPhasedEffect and HandleEffectContact evaluate over the life fraction
@@ -1676,11 +1676,11 @@ D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes
 D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
 D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's tint toward red (0x800000A0)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
-D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts this far above the player's position (the water set's plane tree is searched for its surface between the two ends)
+D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts this far above the player's position (the liquid volume's plane tree is searched for its surface between the two ends)
 D_00275168	g_waterProbeBottom	-100.0: and ends this far below it
-D_0027516C	g_waterFeetLift	50.0 added to the player's z for the point UpdatePlayerWaterContact tests against a water set's plane tree, and for his height in ApplyPlayerLiquidContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
-D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerLiquidContact multiplies the player's velocity less the water's at the point under him by for the drag force while swimming; the second is unread
-D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueClampingVelocity to raise a swimming player to the water's surface
+D_0027516C	g_waterFeetLift	50.0 added to the player's z for the point UpdatePlayerWaterContact tests against a liquid volume's plane tree, and for his height in ApplyPlayerLiquidContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
+D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerLiquidContact multiplies the player's velocity less the liquid's flow at the point under him (GetLiquidFlowAtPoint) by for the drag force while swimming; the second is unread
+D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueClampingVelocity to raise a swimming player to the liquid volume's surface
 D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
 D_0027518C	g_explosiveHatPushSpeed	StepExplosiveHat scales the explosive hat's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
 D_00275190	g_explosiveHatRotationPull	vector (0, 45, 0, 0) StepExplosiveHat scales by the age curve for the pull argument of SteerColliderTowardRotation

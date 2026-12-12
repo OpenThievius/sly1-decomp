@@ -15,7 +15,7 @@ struct World;
 
 void InitLiquidVolume(LiquidVolume* self);
 void StartLiquidVolume(LiquidVolume* self);
-void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* in, Vec4* outA, Vec4* outB);
+void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Vec4* spinOut);
 void ReconcileColliderAttachments(World* world, ColliderAttachment** head);
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link);

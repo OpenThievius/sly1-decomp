@@ -172,14 +172,15 @@ struct HitMessage {
     u8 pad3C[0x50 - 0x3C];
 };
 
-// For the player standing in a liquid volume (containingCollider): tests whether the player's feet are inside its
-// plane tree (following any oscillator), sends the object a message when the player lands, and
-// calls the hit method of each recent hit object whose height range contains the contact point,
-// at most every 0.05 s per object.
+// For the player in a liquid volume that drowns him (containingCollider, drownsPlayer): when his
+// feet are inside its plane tree (the waves' offset taken out) while he falls or is not airborne,
+// the volume hits him with HIT_KIND_WATER; at its surface, each recently struck member whose motion
+// this frame crosses the surface is told (message 4, or 0x24 naming the volume), at most every
+// 0.05 s per object.
 void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
-    // the player rides a liquid volume (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
+    // the liquid volume the player is in (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
     if (self->containingCollider != 0 && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
         Vec4 feet;
         Vec4 moved;
@@ -188,7 +189,7 @@ void UpdatePlayerWaterContact(Player* self)
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
             feet.z = feet.z - 10.0f;
         }
-        // Take the set's wave motion back out of the point: feet - (moved - feet)
+        // Take the volume's wave motion back out of the point: feet - (moved - feet)
         if (self->containingCollider->oscillatorPart != 0) {
             ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, 0, &moved, 0, 0);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
@@ -248,7 +249,7 @@ void UpdatePlayerWaterContact(Player* self)
                 inSpan = 1;
             }
             if (inSpan != 0) {
-                // Message 4, or 0x24 naming the set for a member that spawns effect kind 2
+                // Message 4, or 0x24 naming the volume for a member that spawns effect kind 2
                 HitMessage message;
                 message.point = lo;
                 message.point.z = surface.z;
@@ -296,8 +297,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
 }
 
 // The player's reaction to touching a liquid volume: launched or knocked back, the collider's own
-// reaction while falling; swimming or drowning, a damped force that follows the set's motion at
-// the point below the player; otherwise the collider's reaction.
+// reaction while falling; swimming or drowning, a damped force toward the liquid's flow at the
+// point below the player and a rise to its surface; otherwise the collider's reaction.
 void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
 {
     switch (self->subState) {
@@ -311,22 +312,22 @@ void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
     case PLAYER_SUBSTATE_DEATH_DROWN: {
         Vec4 point;
         Vec4 ownMotion;
-        Vec4 setVelocity;
-        Vec4 setOther;
+        Vec4 flowVelocity;
+        Vec4 flowSpin;
         Vec4 force;
         Vec4 damping;
         f32 nextSpeedZ;
-        // Swimming or drowning: float with the set's motion at the point below him.
+        // Swimming or drowning: float with the liquid's flow at the point below him.
         if (ProbeColliderSurfaceAtPlayer(self, other, &point) == 0) {
             return;
         }
-        // Drag toward the set's velocity: -10 times his velocity (with his own motion) less the set's
+        // Drag toward the flow: -10 times his velocity (with his own motion) less the flow's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetLiquidFlowAtPoint((LiquidVolume*)other, &point, &setVelocity, &setOther);
+        GetLiquidFlowAtPoint((LiquidVolume*)other, &point, &flowVelocity, &flowSpin);
         Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
-        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(setVelocity)), Vu0::Q(damping)));
+        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - setVelocity.z, point.z, dt, g_swimSurfaceRamp, &nextSpeedZ);
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, g_swimSurfaceRamp, &nextSpeedZ);
         force.z = (nextSpeedZ - self->velocity.z) / dt - self->gravity.z >? force.z;
         AddColliderForce(self, &force);
         return;

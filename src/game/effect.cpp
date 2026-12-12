@@ -177,14 +177,14 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 // Every effect's alpha curve until its kind sets its own (InitEffect).
 f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
 
-// A hit on a moving object (HandleEffectContact): the effect's velocity goes half way to the
-// object's motion there, reaches it over 0.5 s, the effect ends then, and a brief effect 1.5 times
+// An effect touching a liquid volume (HandleEffectContact): its velocity goes half way to the
+// liquid's flow there, reaches it over 0.5 s, the effect ends then, and an impact effect 1.5 times
 // its size is left at the contact.
-f32 g_attachedHitDuration = 0.5f;
+f32 g_liquidHitDuration = 0.5f;
 
-f32 g_attachedHitBlend = 0.5f;
+f32 g_liquidHitBlend = 0.5f;
 
-f32 g_attachedHitBriefScale = 1.5f;
+f32 g_liquidHitImpactScale = 1.5f;
 
 // The least upward speed an effect bounces off a surface with (HandleEffectContact), and the life
 // left to one lifted to it.
@@ -606,9 +606,9 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
 // The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
-// Slot 7 of most kinds, an effect's contact with a part (CollideEffects). Against a moving object
-// (class flag 0x80) it blends half way to the object's motion at the contact, keeps the rest as an
-// acceleration over 0.5 s, cuts its life to that and leaves a brief effect there. Otherwise it
+// Slot 7 of most kinds, an effect's contact with a part (CollideEffects). Against a liquid volume
+// (CLASS_FLAG_LIQUID_VOLUME) it blends half way to the liquid's flow at the contact, keeps the rest
+// as an acceleration over 0.5 s, cuts its life to that and leaves an impact effect there. Otherwise it
 // bounces as a solid ball of its radius (inverse inertia 2.5/r^2 for a unit mass), touching at its
 // own vertex deepest along the normal when its object is a collider, else at the sphere's point: an
 // impulse along the normal with the bounce, then one tilted by the friction against the sliding
@@ -634,15 +634,15 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     f32 lifeFraction = (g_gameTime - self->start) / self->life;
     radius *= ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, lifeFraction);
     if (other->desc->flags & CLASS_FLAG_LIQUID_VOLUME) {
-        // Ride along with a moving object.
-        Vec4 target;
-        GetLiquidFlowAtPoint((LiquidVolume*)other, at, &target, 0);
-        Vu0::Vec vel = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(self->velocity)), Vu0::Vec::ScalarAt(g_attachedHitBlend));
-        f32 duration = g_attachedHitDuration;
+        // Carried by the liquid: drawn toward its flow at the contact.
+        Vec4 flow;
+        GetLiquidFlowAtPoint((LiquidVolume*)other, at, &flow, 0);
+        Vu0::Vec vel = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(flow), Vu0::Vec::Of(self->velocity)), Vu0::Vec::ScalarAt(g_liquidHitBlend));
+        f32 duration = g_liquidHitDuration;
         Vu0::Q(self->velocity) = vel.q;
-        Vu0::Q(self->acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(target), vel), Vu0::Vec::Scalar(duration)).q;
+        Vu0::Q(self->acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
         ShortenEffectLife(self, duration);
-        SpawnBriefEffectAt(at, other, radius * g_attachedHitBriefScale);
+        SpawnBriefEffectAt(at, other, radius * g_liquidHitImpactScale);
         return 1;
     }
     // The lever arm from the center to the touching point.

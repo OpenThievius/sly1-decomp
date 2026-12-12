@@ -80,11 +80,11 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 #define OBJECT_ID_NONE -1
 
 // The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that a liquid volume sends a collider
-// whose riding on it changed (UpdateLiquidVolume's DetachMsg, liquid_volume.cpp): the set and the
-// rider.
+// that entered or left it (UpdateLiquidVolume's LiquidFloaterNotice, liquid_volume.cpp): the
+// volume and the floater.
 struct LiquidChangeNotice {
-    LiquidVolume* set;
-    s32 rider;              // the collider the notification is for
+    LiquidVolume* liquid;
+    s32 floater;            // the collider the notification is for
 };
 
 // The flamethrower's carry walker keys (SwampSkiff::carryWalker).
@@ -793,36 +793,36 @@ void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out)
 }
 
 // Applies the contact of the collider with the liquid volume it rests on, from the depth
-// MeasureLiquidImmersion gives (and a normal perturbed by the set's oscillator): pushes out
-// against gravity by the depth and steers position and rotation toward the set's motion. A shallow
-// flat contact spawns effects, otherwise the sound stops.
-void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* set, f32 dt)
+// MeasureLiquidImmersion gives (and a normal perturbed by the volume's oscillator): pushes out
+// against gravity by the depth, steers its velocity toward the liquid's flow and damps its spin
+// toward none. A shallow flat contact spawns effects, otherwise the sound stops.
+void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt)
 {
-    Vec4 surfaceVel;
-    Vec4 surfaceSpin;
+    Vec4 flowVelocity;
+    Vec4 flowSpin;
     Vec4 force;
     Vec4 spinChange;
     Vec4 point;
     Vec4 normal;
     Vec4 gains;
     // The depth and normal of the contact, the normal moved with a moving surface
-    f32 depth = MeasureLiquidImmersion(set, (TurningCollider*)self, &point, &normal);
-    if (set->oscillatorPart != 0) {
+    f32 depth = MeasureLiquidImmersion(liquid, (TurningCollider*)self, &point, &normal);
+    if (liquid->oscillatorPart != 0) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
         BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(set->oscillatorPart->owner, 50.0f, &point, basis, 0, basis, 0);
+        ComputeOscillatorDisplacement(liquid->oscillatorPart->owner, 50.0f, &point, basis, 0, basis, 0);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
     }
     // Float: push up against gravity by the depth
-    f32 push = self->pushFactor * set->pushFactor;
-    f32 hold = self->dragFactor * set->dragFactor;
+    f32 push = self->pushFactor * liquid->pushFactor;
+    f32 hold = self->dragFactor * liquid->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
         ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
         AddColliderForce(self, &force);
     }
-    // Take on the surface's motion: velocity along and across the normal, then spin
+    // Take on the liquid's flow: velocity along and across the normal, then damp the spin
     if (hold != 0.0f) {
         Vec4 velAlong;
         Vec4 velAcross;
@@ -833,8 +833,8 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* set, f32 dt)
         Vec4 targetSpinAlong;
         Vec4 targetSpinAcross;
         s32 i;
-        GetLiquidFlowAtPoint(set, &self->worldPos, &surfaceVel, &surfaceSpin);
-        Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVel), Vu0::Q(self->velocity));
+        GetLiquidFlowAtPoint(liquid, &self->worldPos, &flowVelocity, &flowSpin);
+        Vu0::Q(force) = Vu0::Sub(Vu0::Q(flowVelocity), Vu0::Q(self->velocity));
         SplitVectorAlongAxis(&force, &normal, &velAlong, &velAcross);
         // Along the normal the pull grows with the depth plus a bias
         f32 normalGain = g_swampSkiffContactNormalGainBias + depth;
@@ -864,7 +864,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* set, f32 dt)
     }
     // A shallow contact on a flat surface makes its effects [inference: the wake]
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
-        SpawnSurfaceContactEffects(self, set, &surfaceVel, dt, &point, 0.1f,
+        SpawnSurfaceContactEffects(self, liquid, &flowVelocity, dt, &point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
         StopSoundRecord(self->playingSound, 0);
@@ -885,7 +885,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         self->liquid = 0;
         return;
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        self->liquid = ((LiquidChangeNotice*)rec)->set;
+        self->liquid = ((LiquidChangeNotice*)rec)->liquid;
         return;
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
@@ -1078,17 +1078,17 @@ void UpdatePiranhaState(Piranha* self)
     SetAnimationPlayerSpeed(self->statePlayer, speed);
 }
 
-// Handles the agent notification and tracks the liquid volume it rides [inference: the lake's
-// water]: getting on stores the set, getting off clears it.
+// Handles the agent notification and tracks the liquid volume it is in [inference: the lake's
+// water]: entering stores the volume, leaving clears it.
 void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
-        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->rider == (s32)self) {
+        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->floater == (s32)self) {
             self->liquid = 0;
         }
-    } else if (req->rider == (s32)self) {
-        self->liquid = req->set;
+    } else if (req->floater == (s32)self) {
+        self->liquid = req->liquid;
     }
 }
 

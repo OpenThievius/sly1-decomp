@@ -40,13 +40,13 @@ struct Oscillator;  // class 0x8D (include/oscillator.h)
 enum EffectKind {
     EFFECT_KIND_BASIC = 0,              // the shared slots only
     EFFECT_KIND_FALLING = 2,            // falls with gravity for 5 s and, back inside its collider, leaves an impact
-                                        // (EndEffectWithImpact): the droplets a fast body throws up from a water
-                                        // surface (SpawnSurfaceContactEffects) [inference: water droplets]
+                                        // (EndEffectWithImpact): the burst a fast body throws up from a liquid
+                                        // volume's surface (SpawnSurfaceContactEffects) [inference: droplets]
     EFFECT_KIND_RISING = 3,             // rises (-0.2 gravity, drag -8), wobbling, and leaves an impact when it
                                         // comes out of its collider [inference: a bubble]
     EFFECT_KIND_IMPACT = 4,             // grows and fades where something meets a surface: a falling effect's landing,
-                                        // the splash of a body on a surface set [inference: water] (SpawnSurfaceContactEffects),
-                                        // an effect hitting a moving object (SpawnBriefEffectAt)
+                                        // the splash of a body in a liquid volume (SpawnSurfaceContactEffects),
+                                        // an effect touching a liquid volume (SpawnBriefEffectAt)
     EFFECT_KIND_GROWING = 5,
     EFFECT_KIND_SHRINKING_FALL = 6,
     EFFECT_KIND_DROPPING = 7,

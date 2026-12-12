@@ -1145,22 +1145,22 @@ struct __attribute__((aligned(16))) SplashTail {
     f32 scaleMax;           // 0x24 (0x1D4)
     BaseObject* shownObject; // 0x28 (0x1D8): null, each droplet shows its kind's own object
     BaseObject* hitMarkObject; // 0x2C (0x1DC)
-    void* collider;         // 0x30 (0x1E0): the surface set the droplets fall back into (Effect::target)
+    void* collider;         // 0x30 (0x1E0): the liquid volume the droplets fall back into (Effect::target)
     s32 ownerExclusive;     // 0x34 (0x1E4): 0, the world's shared effect owner (no collisions)
     s32 f38;                // 0x38
     s32 f3C;                // 0x3C
 };
 
-// Splashes for an object touching a surface set (a liquid volume that reports landings), each
-// frame of the contact: the faster it moves against the surface, the louder its splash sound (a
-// switched collider's) and the more often a splash effect appears, of the object's size at the
-// contact point; past 500 a burst of droplets flies up too.
-void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* set, Vec4* surfaceVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale)
+// Splashes for an object in a liquid volume that splashes (LiquidVolume::splashes), each frame of
+// the contact: the faster it moves against the liquid's flow (flowVelocity), the louder its splash
+// sound (a switched collider's) and the more often a splash effect appears, of the object's size
+// at the contact point; past 500 a burst of droplets flies up too.
+void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* flowVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale)
 {
-    if (set->splashes == 0) {
+    if (liquid->splashes == 0) {
         return;
     }
-    f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*surfaceVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
+    f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*flowVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
     // A splash by chance: about dt / 3 a frame, once every 3 seconds.
     s32 splashNow = RandomFloatInRange(0.0f, 3.0f) < dt;
     SwitchedCollider* collider = 0;
@@ -1181,7 +1181,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* set, Vec4* surfa
             strength = excess;
         }
         // The splash sound, from a tenth of full volume to full by the strength.
-        if (collider != 0 && set->splashSoundEnabled != 0) {
+        if (collider != 0 && liquid->splashSoundEnabled != 0) {
             f32 volume = strength * 0.9f + 0.1f;
             PlayingSound* sound = collider->playingSound;
             if (sound != 0) {
@@ -1217,8 +1217,8 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* set, Vec4* surfa
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
-        if (set->splashBurstEnabled != 0 && 500.0f < speed) {
-            SplashTail tail = { EFFECT_KIND_FALLING, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, set };
+        if (liquid->splashBurstEnabled != 0 && 500.0f < speed) {
+            SplashTail tail = { EFFECT_KIND_FALLING, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, liquid };
             EffectSpawnData block = {
                 { speed * 0.5f, speed * 0.75f, 1.0f }, self->world->gravity, { 0.0f, 0.0f, 0.0f },
                 *(Quad16*)&g_unitZVector, 0, 0.392699093f, 1.04719758f, 0,
@@ -1869,12 +1869,11 @@ void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail
 LINKER_REMNANT(func_00157FF0);
 
 // Sends every member of the current world's keyed group 0 (record members) a spawn message at the
-// point, where a body falling fast has landed on a surface set that reports landings
-// (UpdateLiquidVolume) [inference: water]: a member whose record makes impact effects
-// (EFFECT_KIND_IMPACT) takes the value as their scale, one that makes falling effects
-// (EFFECT_KIND_FALLING) takes obj (the set) as the collider they end in, others only the point
-// (HandleSpawnMessage).
-void BroadcastSpawnAtPoint(void* point, void* obj, f32 value)
+// point, where a collider falling fast has entered a liquid volume that splashes
+// (UpdateLiquidVolume): a member whose record makes impact effects (EFFECT_KIND_IMPACT) takes the
+// value as their scale, one that makes falling effects (EFFECT_KIND_FALLING) takes the liquid
+// volume as the collider they end in, others only the point (HandleSpawnMessage).
+void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
 {
     BroadcastMessage frame;
     MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[0];
@@ -1892,7 +1891,7 @@ void BroadcastSpawnAtPoint(void* point, void* obj, f32 value)
                 break;
             case EFFECT_KIND_FALLING:
                 frame.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
-                frame.found2 = obj;
+                frame.found2 = liquid;
                 break;
             }
         }
