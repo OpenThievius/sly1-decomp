@@ -192,6 +192,17 @@ struct Effect {
     u8 pad138[0x140 - 0x138];   // 0x138
 };
 
+// A point of a convex hull seen from the camera (ComputeHullSeenFromCamera, ComputeProjectedHull,
+// 0x30 bytes): where it is, where it projects (x and y over z), and its angle about the lowest
+// one, which CompareByFloatKeyAscending sorts by. A marker's points callback
+// (ReadMarkerEffectPoint, binocucom.cpp) hands its buffer of points over as these.
+struct HullPoint {
+    Vec4 world;             // 0x00
+    Vec4 screen;            // 0x10
+    f32 angle;              // 0x20
+    u8 pad24[0x30 - 0x24];
+};
+
 typedef char check_EffectEndHook[sizeof(EffectEndHook) == 0x14 ? 1 : -1];
 typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];
 typedef char check_Effect[sizeof(Effect) == 0x140 ? 1 : -1];

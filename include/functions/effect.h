@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct AngledPoint;
 struct BaseObject;
 struct Camera;
 struct Collider;
@@ -85,7 +84,7 @@ void KeepPhasedEffectStill(Effect* self);
 void AdvanceEffectPhases(Effect* self, f32 dt);
 void DrawPhasedEffect(Effect* self, Camera* cam);
 void SetEffectPhase(Effect* self, s32 phase);
-s32 CompareByFloatKeyAscending(AngledPoint* a, AngledPoint* b);
+s32 CompareByFloatKeyAscending(HullPoint* a, HullPoint* b);
 s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts);
 s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts);
 void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src);

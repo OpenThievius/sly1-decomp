@@ -104,10 +104,6 @@ enum TrailAnchor {
 #define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
 #define KEYED_FACING_EFFECT_OBJECT 18
 
-// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a center (its position at 0x10, the
-// angle at 0x20).
-struct AngledPoint { u8 pad00[0x20]; f32 angle; };
-
 // The next object of a list walk, and the walk moved past it.
 struct NextEffect {
     static Effect* Of(ListFrame* it)
@@ -1810,20 +1806,11 @@ void SetEffectPhase(Effect* self, s32 phase)
 }
 
 // Sort comparison on the angle field: -1 when a's is smaller, else 1.
-s32 CompareByFloatKeyAscending(AngledPoint* a, AngledPoint* b)
+s32 CompareByFloatKeyAscending(HullPoint* a, HullPoint* b)
 {
     if (a->angle < b->angle) return -1;
     return 1;
 }
-
-// A point of ComputeProjectedHull: where it is, where it projects (x and y over z), and its
-// angle about the lowest one (0x30 bytes).
-struct HullPoint {
-    Vec4 world;             // 0x00
-    Vec4 screen;            // 0x10
-    f32 angle;              // 0x20
-    u8 pad24[0x30 - 0x24];
-};
 
 // Gives the convex hull, as seen from the camera, of the count points of pts around the point
 // target (binocucom.cpp's caller): builds the view frame looking from the camera toward target
