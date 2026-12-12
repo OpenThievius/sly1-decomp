@@ -46741,7 +46741,7 @@
      "address": "88",
      "metadata": {
       "virtual_address": "2064184",
-      "demangled_name": "RunSyscall5BFirstPatch"
+      "demangled_name": "FindPatchedHandlerFirstPatch"
      }
     },
     {
@@ -47612,7 +47612,7 @@
      "address": "88",
      "metadata": {
       "virtual_address": "2077392",
-      "demangled_name": "RunSyscall5BSecondPatch"
+      "demangled_name": "FindPatchedHandlerSecondPatch"
      }
     },
     {
@@ -47956,7 +47956,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "2079848",
-      "demangled_name": "RunSyscall5BThirdPatch"
+      "demangled_name": "FindPatchedHandlerThirdPatch"
      }
     },
     {

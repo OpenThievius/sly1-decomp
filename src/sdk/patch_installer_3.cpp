@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
 // whole (layout/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
-// (CopyKernelWordsSyscallThirdPatch, RunSyscall5BThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: layout/us/original_asm.tsv),
+// (CopyKernelWordsSyscallThirdPatch, FindPatchedHandlerThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: layout/us/original_asm.tsv),
 // which only InstallThirdKernelPatch calls; the word copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands
 // the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
 // and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.
@@ -10,7 +10,7 @@
 
 // The file's system call stubs (original assembly, below), and the cache flush it calls.
 void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
-u32 RunSyscall5BThirdPatch(u32 call);
+u32 FindPatchedHandlerThirdPatch(u32 call);
 void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
 extern "C" void SyncDataCache(s32 mode);
 // Original assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
@@ -20,7 +20,9 @@ extern "C" void ResumeFromSavedContext(void);
 
 #define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
 #define THIRD_PATCH_CODE_BYTES 0x328        // the code part of g_thirdKernelPatchCode
-#define CACHE_WRITE_BACK_DATA 0             // SyncDataCache modes (the kernel's FlushCache)
+// SyncDataCache's two modes [inference, from its callers: 0 before buffers go to DMA, 0 then 2
+// after code is copied]: write the data cache back, and invalidate the instruction cache.
+#define CACHE_WRITE_BACK_DATA 0
 #define CACHE_INVALIDATE_INSTRUCTIONS 2
 #define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
 
@@ -42,6 +44,16 @@ ASM_FUNC(func_001FA8D8);
 
 ASM_FUNC(func_001FA8E8);
 
+// The patch's code; its first THIRD_PATCH_CODE_BYTES are copied to THIRD_PATCH_CODE_ADDRESS.
+// Its first routine, which system call 0x5B is pointed at, looks a call number up in the five
+// (number, handler) pairs at 0x80075300 and returns the handler, or 0. Those handlers, for the
+// calls 0x55 to 0x59, work on the TLB through COP0's PageMask, EntryHi, EntryLo0, EntryLo1 and
+// Index registers: 0x55 writes an entry at a random index (tlbwr) when its virtual page lies in
+// 0x00000000-0x0FFFFFFF or 0x20000000-0x4FFFFFFF and returns the index tlbp finds it at, else
+// -1; 0x56 writes the entry at an index below 48 (tlbwi), the call WriteTlbEntrySyscall and
+// SetUpTlbEntries make; 0x57 reads the entry at an index (tlbr) into four words; 0x58 finds the
+// entry of a virtual page (tlbp) and reads it; 0x59, a longer routine, calls 0x58's and writes
+// entries with tlbwi.
 u32 g_thirdKernelPatchCode[220] = {
     0x3C028007, 0x0000282D, 0x24435300, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20005, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00051602, 0x304300F0,
@@ -96,6 +108,6 @@ void InstallThirdKernelPatch()
     // copied code's table.
     u32* pair = handlers + 6;
     for (u32 slot = 3; slot < THIRD_PATCH_HANDLER_SLOTS; slot++, pair += 2) {
-        SetSystemCallHandlerThirdPatch(pair[0], RunSyscall5BThirdPatch(pair[0]));
+        SetSystemCallHandlerThirdPatch(pair[0], FindPatchedHandlerThirdPatch(pair[0]));
     }
 }

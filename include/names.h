@@ -1900,8 +1900,8 @@
 #define g_libraryState                                    D_0027696C
 #define g_kernelLibraryId                                 D_00276970
 #define g_firstKernelPatchCode                            D_00276980
-#define g_secondKernelPatchCode                           D_002770C0
-#define g_kernelPatchHandlers                             D_002770E8
+#define g_firstKernelPatchStub                            D_002770C0
+#define g_firstKernelPatchHandlers                        D_002770E8
 #define g_requestThreadId                                 D_00277128
 #define g_outputLineLength                                D_0027712C
 #define g_outputHook                                      D_00277130
@@ -1917,7 +1917,7 @@
 #define g_kernelWordSearchCall                            D_002771D8
 #define g_librarySemaphore0                               D_002771E4
 #define g_librarySemaphore1                               D_002771E8
-#define g_secondInstallerCode                             D_002771F0
+#define g_secondKernelPatchCode                           D_002771F0
 #define g_secondKernelPatchHandlers                       D_00277998
 #define g_heapBaseRecord                                  D_002779B0
 #define g_commandChannelReady                             D_002779B8
@@ -6322,7 +6322,7 @@
 #define SetSystemCallHandlerFirstPatch                    func_001F6EE0
 #define CopyKernelWordsSyscallFirstPatch                  func_001F6EF0
 #define CopyKernelWords                                   func_001F6F00
-#define RunSyscall5BFirstPatch                            func_001F6F38
+#define FindPatchedHandlerFirstPatch                      func_001F6F38
 #define InstallFirstKernelPatch                           func_001F6F48
 #define RunRequestThread                                  func_001F7020
 #define StartRequestThread                                func_001F70F8
@@ -6380,7 +6380,7 @@
 #define SetSystemCallHandlerSecondPatch                   func_001F9EE8
 #define CopyKernelWordsSyscallSecondPatch                 func_001F9EF8
 #define CopyKernelWordsSecondPatch                        func_001F9F08
-#define RunSyscall5BSecondPatch                           func_001F9F40
+#define FindPatchedHandlerSecondPatch                     func_001F9F40
 #define IsSecondKernelPatchNeeded                         func_001F9F50
 #define InstallSecondKernelPatch                          func_001F9FB8
 #define SetUpTlb                                          func_001FA068
@@ -6403,7 +6403,7 @@
 #define WriteBackDataCacheRange                           func_001FA7D8
 #define CopyKernelWordsSyscallThirdPatch                  func_001FA890
 #define CopyKernelWordsThirdPatch                         func_001FA8A0
-#define RunSyscall5BThirdPatch                            func_001FA8D8
+#define FindPatchedHandlerThirdPatch                      func_001FA8D8
 #define SetSystemCallHandlerThirdPatch                    func_001FA8E8
 #define InstallThirdKernelPatch                           func_001FA8F8
 #define WriteTlbEntryForSetUp                             func_001FA9B0

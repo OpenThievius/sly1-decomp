@@ -1891,8 +1891,8 @@ D_00276680	g_libraryStateStorage	the C library's state record (error number, thr
 D_0027696C	g_libraryState	the C library's state record: its first word is the error number (GetErrorNumberAddress returns it), +0x58 the random seed SeedRandom and NextRandom use, +0x1D4 the signal table MakeSignalTable allocates
 D_00276970	g_kernelLibraryId	the kernel library identification string "PsIIlibkernl2430" system_calls.cpp defines; IsModuleLoaderMismatched compares its version digits with the IOP module loader version
 D_00276980	g_firstKernelPatchCode	464 words of code InstallFirstKernelPatch copies to 0x80076000 (0x740 bytes)
-D_002770C0	g_secondKernelPatchCode	10 words of code InstallFirstKernelPatch copies to 0x82000 (0x28 bytes)
-D_002770E8	g_kernelPatchHandlers	the table of eight Slot_1F6F48 handlers the first kernel patch's installer lists
+D_002770C0	g_firstKernelPatchStub	10 words of code InstallFirstKernelPatch copies to 0x82000 (0x28 bytes) beside g_firstKernelPatchCode: they set the stack pointer to 0x81FC0, call the function whose address is in $v1, then make system call -8 (lui/jalr/addiu/li/syscall)
+D_002770E8	g_firstKernelPatchHandlers	the table of eight (call number, handler) pairs InstallFirstKernelPatch installs: 0x5A to CopyKernelWords, 0x5B to the start of g_firstKernelPatchCode at 0x80076000, then 0xFC, 0xFE, 0xFD, 0xFF, 0x12C and 8 to what FindPatchedHandlerFirstPatch returns for each
 D_00277128	g_requestThreadId	the request thread's id; StartRequestThread returns early when it is already positive
 D_0027712C	g_outputLineLength	the number of characters BufferOutputChar has in g_outputLine
 D_00277130	g_outputHook	the character function PrintToOutputHook formats to: WriteConsoleChar by default
@@ -1908,7 +1908,7 @@ D_002771D0	g_moduleLoaderAnyVersion	points to the version string "...." IsModule
 D_002771D8	g_kernelWordSearchCall	system call record {0x83, FindKernelWord, 0} InstallKernelWordSearch passes to SetSystemCallHandlerForWordSearch
 D_002771E4	g_librarySemaphore0	first semaphore (initial count 1, maximum 1) CreateLibrarySemaphores creates with NewSemaphore in the kernel library set-up
 D_002771E8	g_librarySemaphore1	second semaphore (initial count 1, maximum 1) CreateLibrarySemaphores creates with NewSemaphore from its own parameter pair
-D_002771F0	g_secondInstallerCode	490 words of code the second patch installer copies (0x7A8 bytes) to 0x80074000 when its check passes
+D_002771F0	g_secondKernelPatchCode	490 words of code InstallSecondKernelPatch copies (0x7A8 bytes) to 0x80074000 when IsSecondKernelPatchNeeded passes; system call 0x5B is pointed at its start
 D_00277998	g_secondKernelPatchHandlers	three {key, value} records InstallSecondKernelPatch uses to install the system call handlers (0x5A to the word copy, 0x5B to 0x80074000, then 0xFFFFC402)
 D_002779B0	g_heapBaseRecord	record {word, pointer to g_heapBase} ClearHeapBaseRecordWord zeroes the word of; nothing else in the file reads it
 D_002779B8	g_commandChannelReady	flag InitCommandChannel tests and sets so the command channel is set up once; ShutDownCommandChannel clears it

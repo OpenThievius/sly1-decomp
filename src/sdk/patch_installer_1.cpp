@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's first patch installer, its own object from 0x1F6EE0 to 0x1F7020, built
 // whole (layout/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (SetSystemCallHandlerFirstPatch, CopyKernelWordsSyscallFirstPatch, RunSyscall5BFirstPatch, original assembly: layout/us/original_asm.tsv),
-// which only InstallFirstKernelPatch calls; the word copy CopyKernelWords that the table g_kernelPatchHandlers hands
+// (SetSystemCallHandlerFirstPatch, CopyKernelWordsSyscallFirstPatch, FindPatchedHandlerFirstPatch, original assembly: layout/us/original_asm.tsv),
+// which only InstallFirstKernelPatch calls; the word copy CopyKernelWords that the table g_firstKernelPatchHandlers hands
 // the kernel; and the installer InstallFirstKernelPatch, which, unless the hardware word at 0x10001810
-// has bit 8 set, copies the code g_firstKernelPatchCode to 0x80076000 and g_secondKernelPatchCode to 0x82000 and sets
-// the handlers g_kernelPatchHandlers lists. Its .data is the two pieces of code and the table.
+// has bit 8 set, copies the code g_firstKernelPatchCode to 0x80076000 and g_firstKernelPatchStub to 0x82000 and sets
+// the handlers g_firstKernelPatchHandlers lists. Its .data is the two pieces of code and the table.
 #include "common.h"
 #include "asm_func.h"
 
@@ -26,7 +26,7 @@ struct SyscallPatchSlot {
 void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
 void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 mode);
-s32 RunSyscall5BFirstPatch(s32 key);
+s32 FindPatchedHandlerFirstPatch(s32 key);
 
 ASM_FUNC(func_001F6EE0);
 
@@ -45,6 +45,9 @@ s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)
 
 ASM_FUNC(func_001F6F38);
 
+// The patch's code, copied to KERNEL_PATCH_CODE_ADDRESS. Its first routine, which system call
+// 0x5B is pointed at, looks a call number up in the six (number, handler) pairs that end the
+// code (from 0x80076710) and returns the handler, or 0.
 u32 g_firstKernelPatchCode[464] = {
     0x3C028007, 0x0000282D, 0x24436710, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20006, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00A4202A, 0x10800003,
@@ -106,12 +109,18 @@ u32 g_firstKernelPatchCode[464] = {
     0x000000FD, 0x800762A0, 0x000000FF, 0x800762A0, 0x0000012C, 0x80076488, 0x00000008, 0x800766C0,
 };
 
-u32 g_secondKernelPatchCode[10] = {
+// A small piece copied to KERNEL_PATCH_STUB_ADDRESS: it sets the stack pointer to 0x81FC0, calls
+// the function whose address is in $v1, then makes system call -8 (lui, jalr, addiu, li,
+// syscall); the rest is zeros.
+u32 g_firstKernelPatchStub[10] = {
     0x3C1D0008, 0x0060F809, 0x27BD1FC0, 0x2403FFF8, 0x0000000C, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000,
 };
 
-SyscallPatchSlot g_kernelPatchHandlers[8] = {
+// The calls the patch sets, in order: the word copy as 0x5A, the code's lookup as 0x5B, then
+// 0xFC (the call ScheduleAlarm makes), 0xFE, 0xFD, 0xFF, 0x12C and 8, each to the handler the
+// lookup gives for it.
+SyscallPatchSlot g_firstKernelPatchHandlers[8] = {
     { 0x5A, (void*)CopyKernelWords },
     { 0x5B, (void*)0x80076000 },
     { 0xFC, 0 },
@@ -123,23 +132,23 @@ SyscallPatchSlot g_kernelPatchHandlers[8] = {
 };
 
 // Unless bit 8 of the hardware word at 0x10001810 is set, copies g_firstKernelPatchCode to
-// 0x80076000 and g_secondKernelPatchCode to 0x82000, syncs the caches and sets the system calls
-// g_kernelPatchHandlers lists (InitKernelLibrary calls it).
+// 0x80076000 and g_firstKernelPatchStub to 0x82000, syncs the caches and sets the system calls
+// g_firstKernelPatchHandlers lists (InitKernelLibrary calls it).
 void InstallFirstKernelPatch(void)
 {
     if ((*(volatile u32*)KERNEL_PATCH_SKIP_REGISTER & KERNEL_PATCH_SKIP_BIT) != 0) {
         return;
     }
     // First the word copy as system call 0x5A, then the code copied through it.
-    SetSystemCallHandlerFirstPatch(g_kernelPatchHandlers[0].key, (s32)g_kernelPatchHandlers[0].value);
+    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[0].key, (s32)g_firstKernelPatchHandlers[0].value);
     CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_CODE_ADDRESS, g_firstKernelPatchCode, sizeof(g_firstKernelPatchCode));
-    CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_STUB_ADDRESS, g_secondKernelPatchCode, sizeof(g_secondKernelPatchCode));
+    CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_STUB_ADDRESS, g_firstKernelPatchStub, sizeof(g_firstKernelPatchStub));
     SyncDataCache(0);
     SyncDataCache(2);
     // System call 0x5B enters the copied code, which, asked with a number, gives that number's
     // handler (from the table at the code's end); those set the rest.
-    SetSystemCallHandlerFirstPatch(g_kernelPatchHandlers[1].key, (s32)g_kernelPatchHandlers[1].value);
-    for (u32 i = 2; i < sizeof(g_kernelPatchHandlers) / sizeof(g_kernelPatchHandlers[0]); i++) {
-        SetSystemCallHandlerFirstPatch(g_kernelPatchHandlers[i].key, RunSyscall5BFirstPatch(g_kernelPatchHandlers[i].key));
+    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, (s32)g_firstKernelPatchHandlers[1].value);
+    for (u32 i = 2; i < sizeof(g_firstKernelPatchHandlers) / sizeof(g_firstKernelPatchHandlers[0]); i++) {
+        SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[i].key, FindPatchedHandlerFirstPatch(g_firstKernelPatchHandlers[i].key));
     }
 }

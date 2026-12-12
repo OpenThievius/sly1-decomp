@@ -27,4 +27,4 @@
 
 	SYSCALL_STUB func_001F9EE8, 0x74   # SetSystemCallHandlerSecondPatch
 	SYSCALL_STUB func_001F9EF8, 0x5A   # CopyKernelWordsSyscallSecondPatch
-	SYSCALL_STUB func_001F9F40, 0x5B   # RunSyscall5BSecondPatch
+	SYSCALL_STUB func_001F9F40, 0x5B   # FindPatchedHandlerSecondPatch

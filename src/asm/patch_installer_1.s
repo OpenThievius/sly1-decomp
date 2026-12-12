@@ -27,4 +27,4 @@
 
 	SYSCALL_STUB func_001F6EE0, 0x74   # SetSystemCallHandlerFirstPatch
 	SYSCALL_STUB func_001F6EF0, 0x5A   # CopyKernelWordsSyscallFirstPatch
-	SYSCALL_STUB func_001F6F38, 0x5B   # RunSyscall5BFirstPatch
+	SYSCALL_STUB func_001F6F38, 0x5B   # FindPatchedHandlerFirstPatch
