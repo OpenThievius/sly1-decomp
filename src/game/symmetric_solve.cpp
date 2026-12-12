@@ -35,11 +35,12 @@
 // A pivot smaller than this counts as zero.
 #define FACTOR_PIVOT_EPSILON 1e-8f
 
-// Factors the n by n symmetric matrix into factor, row by row (looks like an LDL-transpose
-// decomposition: the upper part with the pivots on its diagonal, and the lower part divided by
-// the pivots, kept in one array; i, j, k are the usual matrix indices), with pivots below
-// FACTOR_PIVOT_EPSILON treated as zero (their column below is 0). The active-set solver runs it
-// before SolveFactoredSystem.
+// Factors the n by n row-major matrix into factor as M = L U without pivoting (Doolittle's LU),
+// row by row: U, the upper part with the pivots on its diagonal, on and above the diagonal; L, unit
+// lower triangular, below it (its diagonal of ones not stored). For a symmetric M, U is D L^T and
+// the factor is LDL^T, but nothing here assumes symmetry: both halves of M are read. A pivot below
+// FACTOR_PIVOT_EPSILON in magnitude is set to 0 with the column of L below it, which drops that
+// unknown in SolveFactoredSystem. The active-set solver and SolveHookSwingImpulse run it.
 void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
 {
     s32 i;
@@ -115,15 +116,18 @@ void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
     }
 }
 
-// Solves a linear system with the factor FactorSymmetricMatrix made: forward then backward
-// substitution of the right-hand side rhs into x (a zero pivot gives a zero component).
+// Solves M^T x = rhs with the factor M = L U FactorSymmetricMatrix made (M x = rhs for a symmetric
+// M): forward substitution through U^T (dividing by the pivots), then back substitution through
+// L^T. An unknown whose pivot is 0 is set to 0 and left out. Both callers fill M with one row per
+// unknown (row r the effect of a unit of unknown r on each condition), so M^T x is the summed
+// effect of the x they solve for.
 void SolveFactoredSystem(s32 n, f32* factor, f32* rhs, f32* x)
 {
     s32 i;
     s32 k;
     f32 sum;
 
-    // Forward: through the lower factor and the pivots.
+    // Forward: U^T y = rhs, through the upper factor read by columns and the pivots.
     for (i = 0; i < n; i++) {
         if (AT(factor, i, i) == 0.0f) {
             x[i] = 0.0f;
@@ -136,7 +140,7 @@ void SolveFactoredSystem(s32 n, f32* factor, f32* rhs, f32* x)
         }
     }
 
-    // Backward: through the upper factor.
+    // Backward: L^T x = y, through the lower factor read by columns.
     for (i = n - 2; i >= 0; i--) {
         if (AT(factor, i, i) != 0.0f) {
             sum = 0.0f;
