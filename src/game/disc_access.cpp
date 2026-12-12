@@ -186,7 +186,7 @@ void StepDiscSectorCheck(void)
         if (CheckDiscChanged(2, changed) != 0) {
             if (changed[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
-                    SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
+                    SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_DISC_REMOVED);
                     g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
                 }
             }
@@ -218,7 +218,7 @@ void StepDiscSectorCheck(void)
             if (crc != g_discCheckExpectedCrc[0]) {
                 g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);
+                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_NONE);
                 g_discSectorCheckState = DISC_CHECK_STATE_WAIT_CHANGE;
             }
         }

@@ -702,7 +702,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     if ((pad->pressed & PAD_BUTTON_START)
         || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
     if ((pad->pressed & HIDEOUT_CONFIRM_BUTTONS) != 0) {

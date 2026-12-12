@@ -661,15 +661,15 @@ void UpdateMemoryCard(MemoryCard* self)
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
         if (self->saveSlot != 0) {
-            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
-        } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[0] == PAUSE_MENU_PAGE_LOAD_GAME) {
-            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
+            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_REMOVED);
+        } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[PAUSE_MENU_LAYER_MENU] == PAUSE_MENU_PAGE_LOAD_GAME) {
+            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
         } else {
             switch (self->state) {
-            case MEMORY_CARD_STATE_NO_CARD: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NO_MEMORY_CARD); break;
-            case MEMORY_CARD_STATE_UNFORMATTED: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_UNFORMATTED); break;
-            case MEMORY_CARD_STATE_FORMATTED: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NO_SAVE_FILE); break;
-            case MEMORY_CARD_STATE_FULL: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_FULL); break;
+            case MEMORY_CARD_STATE_NO_CARD: SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NO_MEMORY_CARD); break;
+            case MEMORY_CARD_STATE_UNFORMATTED: SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_UNFORMATTED); break;
+            case MEMORY_CARD_STATE_FORMATTED: SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NO_SAVE_FILE); break;
+            case MEMORY_CARD_STATE_FULL: SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_FULL); break;
             }
         }
     }
@@ -917,7 +917,7 @@ void StartMemoryCardSave(MemoryCard* self)
     if (self->saveSlot != 0) {
         if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
             g_pauseMenuElement.savePage = PAUSE_MENU_PAGE_NONE;
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
             SavingIconElement* glyph = &g_savingIconElement;

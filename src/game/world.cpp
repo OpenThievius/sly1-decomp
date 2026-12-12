@@ -27,6 +27,7 @@
 #include "explosive.h"
 #include "masked_collider.h"
 #include "screen_element.h"
+#include "pause_menu_page.h"
 #include "object_link.h"
 #include "object_message.h"
 #include "hit_request.h"
@@ -2204,7 +2205,7 @@ void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
     // the page word is written unaligned
     PauseMenu* menu = &g_pauseMenuElement;
     ((PackedWord*)&menu->walker)->v = pageWord;
-    SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
+    SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
 }
 
 // Counts one more hold on the letterbox element; the first hold shows it with a hold time of 0.

@@ -463,7 +463,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         break;
     case HACKING_AVATAR_STATE_FAILED: anim = self->stateAnims[3]; break;
     case HACKING_AVATAR_STATE_TRY_AGAIN:
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN);
         anim = self->stateAnims[3];
         startTime = anim->length;
         break;

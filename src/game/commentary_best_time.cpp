@@ -383,7 +383,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
                 page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, page);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
         break;
     }
     }

@@ -27,6 +27,7 @@
 // more than one language is offered; a choice reloads Paris in that language) and a boot-swap
 // warning.
 #include "common.h"
+#include "rounded_lerp.h"
 #include "sound_effect_id.h"
 #include "frame_style_box.h"
 #include "class_id.h"
@@ -98,7 +99,10 @@ extern s32 D_eu_00263624;
 #endif
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
-// 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones.
+// 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones: the display fields
+// of display.cpp's two DisplayRegs (gs_display.h, GsDisplay at +0x18 and +0x40). Matching needs
+// this view: with GsDisplay (4-aligned) for the first, UpdatePauseMenu and CancelPauseMenuPage
+// differ.
 struct DisplayReg64 { u64 x : 12; u64 y : 11; u64 rest : 41; };
 struct DisplayReg32 { u32 x : 12; u32 y : 11; u32 rest : 9; u32 hi; } __attribute__((aligned(8)));
 struct DisplayPositionRegs {
@@ -179,13 +183,6 @@ enum PauseMenuChoice {
 #define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the menu
 #define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
 #define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the menu
-
-// The menu's layers of pages (PauseMenu::want): the highest layer asking for a page shows it.
-enum PauseMenuLayer {
-    PAUSE_MENU_LAYER_MENU = 0,          // the menu's own pages
-    PAUSE_MENU_LAYER_CARD_DIALOG = 1,   // memory card questions and notices over them
-    PAUSE_MENU_LAYER_COUNT = 3,
-};
 
 // The pause menu's font and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
 // is left through (its id and the state it is put in).
@@ -280,26 +277,14 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
     out->SetVerticalAlign(TEXT_ALIGN_START);
 } };
 
-// Steps one color channel from a to b by t, rounding so that t = 1 reaches b exactly.
-struct LerpChannel { static s32 Do(s32 a, s32 b, f32 t)
-{
-    if (a == b) {
-        return b;
-    }
-    if (a < b) {
-        return a + (s32)(t * ((f32)b + 0.999f - (f32)a));
-    }
-    return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
-} };
-
-// Blends two colors channel by channel (LerpChannel).
+// Blends two colors channel by channel (RoundedLerp), the colors taken by value.
 struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 {
     Rgba4 r;
-    r.r = LerpChannel::Do(a.r, b.r, t);
-    r.g = LerpChannel::Do(a.g, b.g, t);
-    r.b = LerpChannel::Do(a.b, b.b, t);
-    r.a = LerpChannel::Do(a.a, b.a, t);
+    r.r = RoundedLerp::Of(a.r, b.r, t);
+    r.g = RoundedLerp::Of(a.g, b.g, t);
+    r.b = RoundedLerp::Of(a.b, b.b, t);
+    r.a = RoundedLerp::Of(a.a, b.a, t);
     *out = r;
 } };
 

@@ -135,13 +135,13 @@ void UpdateElementStack(ElementStack* self)
             nextState = self->state;
         } else if (pressed & PAD_BUTTON_SELECT) {
             ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
             nextState = self->state;
         }
 #ifdef VERSION_EU
         else if (g_languageCount >= 2 && (pressed & PAD_BUTTON_TRIANGLE)) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_LANGUAGE);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_LANGUAGE);
             nextState = self->state;
         }
 #endif
@@ -155,7 +155,7 @@ void UpdateElementStack(ElementStack* self)
         {
             u32 pressed = pad->pressed;
             if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && 5.0f <= g_gameClock.time)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
+                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_START);
             } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {

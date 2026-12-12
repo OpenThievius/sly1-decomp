@@ -1282,7 +1282,7 @@ void LoseLife(void)
     } else if (g_saveData->lives >= 0) {
         StartScreenFadeFromFlagTable(&g_flagTable);
     } else {
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_GAME_OVER);
     }
     RaiseAssistForFailure(&g_assistController, 1.0f);
 }

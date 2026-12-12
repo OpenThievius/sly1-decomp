@@ -533,7 +533,7 @@ typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 struct PauseMenu : ScreenElement {
     s32 page;                   // 0x260: the screen on view, -1 for none (InitPauseMenu starts it at -1)
     s32 cursor;                 // 0x264: the highlighted row of that screen
-    s32 want[3];                // 0x268: the screen each of the three layers asks for, -1 for none
+    s32 want[3];                // 0x268: the page each layer (PauseMenuLayer, pause_menu_page.h) asks for, -1 for none
     s32 queued;                 // 0x274: 1 while a screen waits for the slide out to finish
     s32 queuedPage;             // 0x278: that screen
     s32 savePage;               // 0x27C: the page whose choice started a save (PAUSE_MENU_PAGE_CONFIRM_QUIT, which leaves

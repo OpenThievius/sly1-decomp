@@ -58,4 +58,13 @@ enum PauseMenuPage {
 #endif
 };
 
+// The menu's layers of pages (PauseMenu::want, SetPauseMenuLayerPage): the highest layer asking for
+// a page shows it.
+enum PauseMenuLayer {
+    PAUSE_MENU_LAYER_MENU = 0,          // the menu's own pages
+    PAUSE_MENU_LAYER_CARD_DIALOG = 1,   // memory card questions and notices over them
+    PAUSE_MENU_LAYER_DISC_ERROR = 2,    // the disc-removed page over everything (StepDiscSectorCheck)
+    PAUSE_MENU_LAYER_COUNT = 3,
+};
+
 #endif
