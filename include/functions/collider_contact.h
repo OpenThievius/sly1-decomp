@@ -8,18 +8,16 @@
 
 struct BodyContact;
 struct Collider;
-struct ColliderPair;
 struct CollisionMesh;
 struct FaceTreeNode;
 struct MeshFace;
 struct MeshHit;
 struct MeshHitEntry;
-struct SurfacePair;
 struct Vec4;
 struct World;
 
-f32 GetSurfacePairFriction(SurfacePair* pair);
-f32 GetSurfacePairBounce(SurfacePair* pair);
+f32 GetSurfacePairFriction(s32* pair);
+f32 GetSurfacePairBounce(s32* pair);
 BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* point, const Vec4* normal, f32 depth, s32 kind, void* featureEnd0, void* featureEnd1, BodyContact** list);
 void RefreshContactEndPoints(World* world, s32 count, BodyContact** list);
 void NotifyContactEnds(World* world, s32 count, BodyContact** list);
@@ -39,6 +37,6 @@ s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, Face
 s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOut, Vec4* nOut, f32* dOut, f32 r);
 s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** contacts);
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor, BodyContact** contacts);
-BodyContact* BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep);
+BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep);
 
 #endif

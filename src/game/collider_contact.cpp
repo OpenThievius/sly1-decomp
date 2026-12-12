@@ -80,15 +80,12 @@ SurfaceWeight g_surfaceBounce[13] = {
     {1.0f, 1.0f}
 };
 
-// Two surface kinds, indexes into the weight tables.
-struct SurfacePair { s32 first; s32 second; };
-
-// The friction of two surface types together: the sum of their values over the sum of their weights,
+// The friction of two surface types together (indexes into the weight tables): the sum of their values over the sum of their weights,
 // at least 0, and a fifth of that while the Slippery Objects code is on.
-f32 GetSurfacePairFriction(SurfacePair* pair)
+f32 GetSurfacePairFriction(s32* pair)
 {
-    f32 num = g_surfaceFriction[pair->first].value + g_surfaceFriction[pair->second].value;
-    f32 den = g_surfaceFriction[pair->first].weight + g_surfaceFriction[pair->second].weight;
+    f32 num = g_surfaceFriction[pair[0]].value + g_surfaceFriction[pair[1]].value;
+    f32 den = g_surfaceFriction[pair[0]].weight + g_surfaceFriction[pair[1]].weight;
     f32 result = num / den;
     if (result < 0.0f) result = 0.0f;
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_SLIPPERY_OBJECTS) result = result * 0.2f;
@@ -97,11 +94,11 @@ f32 GetSurfacePairFriction(SurfacePair* pair)
 
 // The bounce of two surface types together: the sum of their values over the sum of their weights,
 // clamped to 0..1.
-f32 GetSurfacePairBounce(SurfacePair* pair)
+f32 GetSurfacePairBounce(s32* pair)
 {
     f32 maxBounce = 1.0f;
-    f32 num = g_surfaceBounce[pair->first].value + g_surfaceBounce[pair->second].value;
-    f32 den = g_surfaceBounce[pair->first].weight + g_surfaceBounce[pair->second].weight;
+    f32 num = g_surfaceBounce[pair[0]].value + g_surfaceBounce[pair[1]].value;
+    f32 den = g_surfaceBounce[pair[0]].weight + g_surfaceBounce[pair[1]].weight;
     f32 result = num / den;
     if (result < 0.0f) return 0.0f;
     if (maxBounce < result) result = maxBounce;
@@ -155,8 +152,8 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
             pooledEnd->surface = surface;
         }
     }
-    contact->friction = GetSurfacePairFriction((SurfacePair*)surfaces);
-    contact->bounce = GetSurfacePairBounce((SurfacePair*)surfaces);
+    contact->friction = GetSurfacePairFriction(surfaces);
+    contact->bounce = GetSurfacePairBounce(surfaces);
     contact->featureEnd0 = featureEnd0;
     contact->featureEnd1 = featureEnd1;
     // Each end's handler for slot 0x100 may adjust it; then the ends are told and it joins the
@@ -1188,6 +1185,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
     }
 }
 
+// The two bodies of BuildObjectPairContacts, the one with the smaller outer radius first.
 struct ColliderPair {
     Collider* first;
     Collider* second;
@@ -1207,13 +1205,13 @@ struct BackMemoryScope {
 // make the contacts; then the larger body's slot 58 runs against each part of the smaller. The
 // slots link the contacts they make into one list, whose head it returns. sweep is the pass
 // (CollideColliderParts).
-BodyContact* BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep)
+BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
 {
     ColliderPair ordered;
     FaceTreeNode* faceCursor;
     BodyContact* contactList;
-    Collider* firstCollider = pair->first;
-    Collider* secondCollider = pair->second;
+    Collider* firstCollider = pair[0];
+    Collider* secondCollider = pair[1];
     f32 firstRadius = firstCollider->outerRadius;
     f32 secondRadius = secondCollider->outerRadius;
     contactList = 0;
