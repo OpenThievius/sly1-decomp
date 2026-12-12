@@ -1987,7 +1987,7 @@ D_00279454	g_discCommandResult	the status EndDiscCommand copies from the remote 
 D_00279458	g_discLastCommandResult	EndDiscCommand's copy of the status, volatile
 D_00279480	g_discNReceiveBuffer	the 128-byte buffer the N client receives its answer in for command 0xE (cdvd.c 279)
 D_00279500	g_discReadRequest	the 0x1000-byte area the read command builds its ReadRequest in (cdvd.c 553)
-D_0027A500	g_discReadTail	the 192-byte area the read's end callback CopyDiscReadTail copies from (ReadTail, r->tail, cache-flushed 0x90 bytes)
+D_0027A500	g_discReadTail	the 192-byte area the read's end callback CopyDiscReadTail copies from (a ReadHeadTail, the read request's tail; cache-flushed sizeof(ReadHeadTail), 0x90 bytes)
 D_0027A5C0	g_discReadResult	r->result of the read request: cleared before the call, read back uncached (cdvd.c 569, 584, 524)
 D_0027A5D0	g_discNClient	the first disc client, bound to the service 0x80000595 by BeginDiscNCommand
 D_0027A600	g_discReceiveBuffer	the buffer several S-client calls and the init receive their reply words in (cdvd.c 170, 511, 647)

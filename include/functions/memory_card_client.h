@@ -6,13 +6,13 @@
 
 #include "common.h"
 
-struct CardReplyCopy;
+struct ReadHeadTail;
 
 s32 InitMemoryCardClient(void);
 s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags);
 s32 MakeCardDirectory(s32 port, s32 slot, const char* path);
 s32 CloseCardFile(s32 fd);
-void CopyCardReadReply(CardReplyCopy* reply);
+void CopyCardReadReply(ReadHeadTail* reply);
 s32 ReadCardFile(s32 fd, void* buf, s32 size);
 s32 WriteCardFile(s32 fd, const void* src, s32 size);
 void WakeCardWaiter(s32 id, u16 time, s32 thread);

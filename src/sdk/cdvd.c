@@ -11,6 +11,7 @@
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
+#include "read_head_tail.h"
 #include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
@@ -65,17 +66,6 @@ static inline void SpinBeforeRebind(void)
 #define DISC_SECTOR_SIZE_2328 0x918
 #define DISC_SECTOR_SIZE_2340 0x924
 
-/* What the read's end callback receives, in uncached memory: two byte counts, where each
- * goes and the bytes. */
-typedef struct ReadTail {
-    s32 count0;
-    s32 count1;
-    u8* dst0;
-    u8* dst1;
-    u8 src0[0x40];
-    u8 src1[0x40];
-} ReadTail;
-
 /* A read's request: where and how many sectors, the buffer, the read mode's three bytes, and
  * where the IOP puts the tail and the result. */
 typedef struct ReadRequest {
@@ -120,7 +110,7 @@ void WriteBackDataCacheRange(void* start, s32 size);
 
 void WakeDiscWaiter(s32 id, u16 time, s32 sema);
 void EndDiscCommand(s32* code);
-void CopyDiscReadTail(ReadTail* tail);
+void CopyDiscReadTail(ReadHeadTail* reply);
 void CreateDiscSemaphores(void);
 void RunDiscCallback(void);
 s32 BeginDiscNCommand(s32 command);
@@ -224,21 +214,21 @@ LINKER_REMNANT(func_00202E40);
  * unaligned head and tail of a read, so it leaves up to two pieces of 0x40 bytes in uncached
  * memory; this copies each (count, destination, bytes) to where it belongs and then ends the
  * command. */
-void CopyDiscReadTail(ReadTail* tail)
+void CopyDiscReadTail(ReadHeadTail* reply)
 {
-    ReadTail* uncached = (ReadTail*)((u32)tail | EE_UNCACHED);
+    ReadHeadTail* uncached = (ReadHeadTail*)((u32)reply | EE_UNCACHED);
     s32 i;
 
-    if (uncached->count0 > 0) {
-        u8* dst = uncached->dst0;
-        for (i = 0; i < uncached->count0; i++) {
-            dst[i] = uncached->src0[i];
+    if (uncached->headSize > 0) {
+        u8* dst = uncached->headDst;
+        for (i = 0; i < uncached->headSize; i++) {
+            dst[i] = uncached->head[i];
         }
     }
-    if (uncached->count1 > 0) {
-        u8* dst = uncached->dst1;
-        for (i = 0; i < uncached->count1; i++) {
-            dst[i] = uncached->src1[i];
+    if (uncached->tailSize > 0) {
+        u8* dst = uncached->tailDst;
+        for (i = 0; i < uncached->tailSize; i++) {
+            dst[i] = uncached->tail[i];
         }
     }
     EndDiscCommand((s32*)&g_discCommandResult);
@@ -664,7 +654,7 @@ s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode)
     g_discReadResult[0] = 0;
     if (!(g_discReadFlags & DISC_READ_FLAG_NO_WRITEBACK))
         WriteBackDataCacheRange(buffer, size);
-    WriteBackDataCacheRange(g_discReadTail, 0x90);
+    WriteBackDataCacheRange(g_discReadTail, sizeof(ReadHeadTail));
     WriteBackDataCacheRange(request, 0x18);
     WriteBackDataCacheRange(g_discReadResult, 4);
     if (g_discMessagesEnabled > 0)

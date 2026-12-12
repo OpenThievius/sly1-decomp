@@ -18,6 +18,7 @@
 #include "asm_func.h"
 #include "system.h"
 #include "unaligned_word.h"
+#include "read_head_tail.h"
 #ifdef VERSION_EU
 #include "asm_functions.h"
 // What PAL's IsFileServiceVersionUnknown compares the file service's answer with: the kernel
@@ -240,15 +241,6 @@ s32 FindFileHandle(s32 fd)
 // Copies the word at src's uncached address to dst, byte by byte where either may be unaligned.
 static inline void ReadUncachedWord(void* dst, void* src) { *(UnalignedWord*)dst = *(UnalignedWord*)UNCACHED(src); }
 
-struct FileReplyCopy {
-    s32 count0;
-    s32 count1;
-    u8 *dst0;
-    u8 *dst1;
-    u8 buf0[0x40];
-    u8 buf1[0x40];
-};
-
 // The block a reply of type 11 carries (0x144 bytes, copied whole to where the request asked): a
 // status block of type 12's size and 0x104 bytes after it [inference: a name, as a directory
 // entry has].
@@ -301,17 +293,17 @@ void HandleFileReply(void)
     // 12), or up to 0x400 bytes of control data (23, 25, 26).
     switch (type) {
     case FILE_REQUEST_READ: {
-        struct FileReplyCopy *copy = (struct FileReplyCopy *)UNCACHED(g_fileReplyBuffer + FILE_REPLY_EXTRA);
-        if (copy->count0 > 0) {
-            u8 *target = copy->dst0;
-            for (i = 0; i < copy->count0; i++) {
-                target[i] = copy->buf0[i];
+        ReadHeadTail *copy = (ReadHeadTail *)UNCACHED(g_fileReplyBuffer + FILE_REPLY_EXTRA);
+        if (copy->headSize > 0) {
+            u8 *target = copy->headDst;
+            for (i = 0; i < copy->headSize; i++) {
+                target[i] = copy->head[i];
             }
         }
-        if (copy->count1 > 0) {
-            u8 *target = copy->dst1;
-            for (i = 0; i < copy->count1; i++) {
-                target[i] = copy->buf1[i];
+        if (copy->tailSize > 0) {
+            u8 *target = copy->tailDst;
+            for (i = 0; i < copy->tailSize; i++) {
+                target[i] = copy->tail[i];
             }
         }
         break;
@@ -649,7 +641,7 @@ s32 ReadFile(s32 fd, void* buf, s32 size)
     if (!(mode & FILE_MODE_NO_WRITEBACK)) {
         WriteBackDataCacheRange(buf, size);
     }
-    WriteBackDataCacheRange(g_fileReplyBuffer, FILE_REPLY_EXTRA + sizeof(FileReplyCopy));
+    WriteBackDataCacheRange(g_fileReplyBuffer, FILE_REPLY_EXTRA + sizeof(ReadHeadTail));
     WriteBackDataCacheRange(request, sizeof(FileReadRequest));
     // Send it; a refused call or a zero result fails; a request that does not wait returns at once.
     if (CallRemoteService(&g_fileClient, FILE_REQUEST_READ, 0, &g_fileRequestBuffer, sizeof(FileReadRequest), g_fileCallResult, 4, 0, 0) < 0) {

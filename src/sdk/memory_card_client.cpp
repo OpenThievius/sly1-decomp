@@ -17,6 +17,7 @@
 #include "ee_registers.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
+#include "read_head_tail.h"
 #include "functions/request_thread.h"
 
 // The memory card server's service id on the IOP (mcserv.irx).
@@ -131,18 +132,6 @@ struct CardReply {
     s32 serverVersion;    // 0x04
     s32 managerVersion;   // 0x08
     u8 pad0C[0x34];
-};
-
-// What the server leaves in the transfer buffer for a read's completion handler: the bytes of the
-// destination's unaligned head and tail, which the IOP cannot write to cached memory itself, each
-// with its length and the address it is copied to.
-struct CardReplyCopy {
-    s32 headSize;
-    s32 tailSize;
-    u8* headDst;
-    u8* tailDst;
-    u8 head[0x40];
-    u8 tail[0x40];
 };
 
 // The kernel and library calls the client makes, and its own wait, called before its definition.
@@ -315,9 +304,9 @@ LINKER_REMNANT(func_002097D8);
 // A read's completion handler: copies the destination's unaligned head and tail bytes, which the
 // server leaves in the transfer buffer, into the caller's buffer, reading them through uncached
 // memory.
-void CopyCardReadReply(CardReplyCopy* reply)
+void CopyCardReadReply(ReadHeadTail* reply)
 {
-    CardReplyCopy* uncached = (CardReplyCopy*)((u32)reply | EE_UNCACHED);
+    ReadHeadTail* uncached = (ReadHeadTail*)((u32)reply | EE_UNCACHED);
     if (uncached->headSize) {
         u8* dst = uncached->headDst;
         for (s32 i = 0; i < uncached->headSize; i++) {
