@@ -17,6 +17,7 @@
 #include "key_id.h"
 #include "particle_system.h"
 #include "effect_spawner.h"
+#include "deferred_request.h"
 #include "world.h"
 #include "explosive.h"
 #include "aim_blend_grid.h"
@@ -109,20 +110,6 @@ enum ParticleVuAddress {
     PARTICLE_VU_GS_STATE = 0x30,          // the GS state packet (the colors end here)
     PARTICLE_VU_POINTS = 0x34,            // the points
 };
-
-// The deferred draw request QueueParticleSystemDraw queues for WriteParticlePacket
-// (an entry of g_deferredRequests).
-struct ParticleDrawRequest {
-    void (*fn)(void* self);     // 0x00: the draw function
-    s32 zero;                   // 0x04
-    s32 group;                  // 0x08: the group the request is drawn in (a row of g_groupMarkers)
-    u8 pad0[0x50 - 0x0C];
-    f32 fade;                   // 0x50: the fade the single identity frame is drawn with
-    u8 pad1[0x60 - 0x54];
-    void* owner;                // 0x60: the particle system
-    u8 pad2[0x80 - 0x64];
-};
-typedef char check_ParticleDrawRequest[sizeof(ParticleDrawRequest) == 0x80 ? 1 : -1];
 
 extern u8 g_plainParticleProgram[];
 extern u8 g_stretchedParticleProgram[];
@@ -607,32 +594,26 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     }
 }
 
-struct ScaledBlockSource { u8 pad[0x40]; f32 scale; };
-
 // Slot 37 (draw) of the particle system: queues the deferred request that draws its particles in
 // draw group 15 (WriteParticlePacket), with the fade the caller gives (1.0 without one).
-void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledBlockSource* src)
+void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledTransform* src)
 {
-    ParticleDrawRequest request;
+    DeferredRequest request;
     FillMemory(&request, 0, sizeof(request));
     request.group = DRAW_GROUP_PARTICLES;
-    request.fn = WriteParticlePacket;
-    request.zero = 0;
+    request.callback = WriteParticlePacket;
+    request.depth = 0.0f;
     if (src != 0) {
-        request.fade = src->scale;
+        request.block.outerFade = src->outerFade;
     } else {
-        request.fade = 1.0f;
+        request.block.outerFade = 1.0f;
     }
-    request.owner = owner;
-    QueueDeferredRequest((DeferredRequest*)&request);
+    request.arg = owner;
+    QueueDeferredRequest(&request);
 }
 
 // A matrix copied as four quadwords.
 struct Mat4x4Copy { u128 r[4]; };
-// A feeder of a shared spawner as WriteParticlePacket draws at it: its spawn record, whose
-// target (0x7C) gives the frame.
-struct ViewedPartRecord { u8 pad0[0x7C]; PlacedObject* frame; };
-struct ViewedPart : PlacedObject { ViewedPartRecord* rec; };
 // A matrix the particles are drawn at and its fade (0x50 bytes, AllocateBackMemory).
 struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
 
@@ -641,14 +622,13 @@ struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
 // packet per chunk: the shared words for the first two, and for each frame its matrix, fade, the
 // chunk's three arrays and the MSCAL of its sprite kind's microprogram, which turns each particle
 // into a textured four-vertex strip (src/vu/alternate.vsm).
-void WriteParticlePacket(void* self)
+void WriteParticlePacket(DeferredRequest* request)
 {
-    ParticleDrawRequest* request = (ParticleDrawRequest*)self;
     ViewedFrame identityFrame;
     ViewedFrame* frames;
     s32 count;
     PushBackMemoryMark();
-    ParticleSystem* owner = (ParticleSystem*)request->owner;
+    ParticleSystem* owner = (ParticleSystem*)request->arg;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
     if (owner->spawner != 0 && IsListEmpty(&owner->spawner->feeders) == 0) {
@@ -656,14 +636,14 @@ void WriteParticlePacket(void* self)
         ListWalk walk(&owner->spawner->feeders);
         frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->spawner->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
-        ViewedPart* part;
-        while ((part = (ViewedPart*)walk.Next()) != 0) {
+        EffectSpawner* part;
+        while ((part = (EffectSpawner*)walk.Next()) != 0) {
             if ((part->visibilityMask & g_camera->areaMask) == g_camera->areaMask && IsObjectAttached(part)) {
                 Vec4 pos;
                 Mat3 rot;
-                if (part->rec->frame != 0) {
-                    pos = part->rec->frame->worldPos;
-                    rot = part->rec->frame->worldRot;
+                if (part->rec->target != 0) {
+                    pos = ((PlacedObject*)part->rec->target)->worldPos;
+                    rot = ((PlacedObject*)part->rec->target)->worldRot;
                 } else {
                     pos = part->worldPos;
                     if (part->parent != 0)
@@ -693,7 +673,7 @@ void WriteParticlePacket(void* self)
         frames = &identityFrame;
         count = 1;
         *(Mat4x4Copy*)identityFrame.m = *(const Mat4x4Copy*)&g_identityMatrix4.m;
-        identityFrame.fade = request->fade;
+        identityFrame.fade = request->block.outerFade;
     }
     // One packet per chunk; the first two (one for each half of VU memory) also carry the shared
     // words: the projection, the time, the colors, the curves and the texture frames.

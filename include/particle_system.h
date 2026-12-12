@@ -73,7 +73,5 @@ void RegisterParticleSystem(ParticleSystem* self);                             /
 void UnregisterParticleSystem(ParticleSystem* self);                    // slot 7
 void UpdateParticleSystem(ParticleSystem* self, f32 dt);             // slot 17
 void AddParticleSystemListener(ParticleSystem* self, BaseObject* src);      // slot 23
-struct ScaledBlockSource;
-void QueueParticleSystemDraw(ParticleSystem* owner, s32 unused, ScaledBlockSource* src); // slot 37
 
 #endif

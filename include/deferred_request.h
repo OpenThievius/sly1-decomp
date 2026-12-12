@@ -16,10 +16,12 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // (CompareEntriesByValueDescending)
     s32 group;              // 0x08
     u8 pad0C[0x10 - 0x0C];
-    ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts
+    ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
+                            // a particle system's request keeps only its fade in block.outerFade
+                            // (QueueParticleSystemDraw, WriteParticlePacket)
     union {
         Rgba4 col;          // 0x60: UpdateColorFade
-        void* arg;          // 0x60: the object the callback draws, of the kind it takes: a TextureRenderObject (DrawPlacedObjectParts), a boss or the player (the ring draws), a trail (DrawTrailRibbon)
+        void* arg;          // 0x60: the object the callback draws, of the kind it takes: a TextureRenderObject (DrawPlacedObjectParts), a boss or the player (the ring draws), a trail (DrawTrailRibbon), a particle system (WriteParticlePacket)
     };
     u8 pad64[0x80 - 0x64];
 };
