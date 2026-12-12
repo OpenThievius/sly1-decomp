@@ -6374,7 +6374,7 @@
 #define CreateLibrarySemaphores                           func_001F9DC0
 #define FindKernelWord                                    func_001F9E08
 #define RunKernelWordSearchSyscall                        func_001F9E40
-#define InstallKernelWordSearch                           func_001F9E50
+#define FindSystemCallTable                               func_001F9E50
 #define SetSystemCallHandlerForWordSearch                 func_001F9E90
 #define InitKernelLibrary                                 func_001F9EA8
 #define SetSystemCallHandlerSecondPatch                   func_001F9EE8

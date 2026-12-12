@@ -57,7 +57,7 @@ func_001F9DA8:
 # The file's two kernel call stubs: the call number into $v1, syscall, return with the kernel's
 # result in $v0 (see src/asm/system_calls.s). C cannot issue syscall.
 #
-# RunKernelWordSearchSyscall(finder): system call 0x83, the word search InstallKernelWordSearch
+# RunKernelWordSearchSyscall(finder): system call 0x83, the word search FindSystemCallTable
 # installs (g_kernelWordSearchCall's number).
 	.globl	func_001F9E40
 	.type	func_001F9E40, @function

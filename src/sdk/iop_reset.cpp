@@ -5,9 +5,10 @@
 // back; IsIopResetDone tells whether it has; ResetIop resets it with "rom0:UDNL " followed by
 // an argument of up to 69 characters. The original assembly DisableInterrupts and EnableInterrupts
 // disable and enable the interrupts. CreateLibrarySemaphores creates two semaphores (g_librarySemaphore0,
-// g_librarySemaphore1); InstallKernelWordSearch installs FindKernelWord, which finds a word in the kernel's memory,
+// g_librarySemaphore1); FindSystemCallTable installs FindKernelWord, which finds a word in the kernel's memory,
 // as the system call g_kernelWordSearchCall names (0x83), through the file-local system call stubs
-// SetSystemCallHandlerForWordSearch (0x74) and RunKernelWordSearchSyscall (0x83); InitKernelLibrary runs the library's set-ups. Its
+// SetSystemCallHandlerForWordSearch (0x74) and RunKernelWordSearchSyscall (0x83), and uses it to find the kernel's
+// table of system call handlers; InitKernelLibrary runs the library's set-ups. Its
 // .rodata holds four "TTY:" messages no code reads.
 #include "common.h"
 #include "asm_func.h"
@@ -212,8 +213,12 @@ s32* FindKernelWord(s32 value)
 
 ASM_FUNC(func_001F9E40);
 
-// Installs FindKernelWord as the system call g_kernelWordSearchCall names (0x83).
-s32 InstallKernelWordSearch(void)
+// Installs FindKernelWord as the system call g_kernelWordSearchCall names (0x83), runs it on its
+// own address and returns the word found less 0x20C (0x83 four-byte entries); InitKernelLibrary
+// ignores it. [inference: the first kernel word holding that address is call 0x83's entry in
+// the kernel's table of system call handlers, which the kernel has just written, so the result
+// is the start of that table.]
+s32 FindSystemCallTable(void)
 {
     SetSystemCallHandlerForWordSearch(g_kernelWordSearchCall.num, g_kernelWordSearchCall.handler);
     s32 found = RunKernelWordSearchSyscall(FindKernelWord);
@@ -229,7 +234,7 @@ LINKER_REMNANT(func_001F9EA0);
 extern "C" void InitKernelLibrary()
 {
     CreateLibrarySemaphores();
-    InstallKernelWordSearch();
+    FindSystemCallTable();
     InstallFirstKernelPatch();
     StartRequestThread();
     InstallSecondKernelPatch();

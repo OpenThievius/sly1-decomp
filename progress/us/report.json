@@ -47373,7 +47373,7 @@
      "address": "888",
      "metadata": {
       "virtual_address": "2072144",
-      "demangled_name": "InstallKernelWordSearch"
+      "demangled_name": "FindSystemCallTable"
      }
     },
     {
