@@ -367,7 +367,7 @@ u32 ReadPadCommandResult(s32 port, s32 slot)
 LINKER_REMNANT(func_002046C8);
 
 /* Tells of an open, identified controller's actuators: with index -1 how many it has, else byte
- * kind-1 (kind 1 to 4, pad_input.cpp's PadActuatorInfo plus one) of actuator index; 0 for
+ * kind-1 (kind 1 to 4, PadActuatorInfo in pad_library.h) of actuator index; 0 for
  * anything unknown (the pad connection code reads them to set up vibration). */
 s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
 {
@@ -387,13 +387,13 @@ s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
     if (index == -1)
         return count;
     switch (kind) {
-    case 1:
+    case PAD_ACTUATOR_BYTE_0:
         return frame->actuators[index][0];
-    case 2:
+    case PAD_ACTUATOR_BYTE_1:
         return frame->actuators[index][1];
-    case 3:
+    case PAD_ACTUATOR_BYTE_2:
         return frame->actuators[index][2];
-    case 4:
+    case PAD_ACTUATOR_BYTE_3:
         return frame->actuators[index][3];
     }
     return 0;
@@ -401,9 +401,9 @@ s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
 
 LINKER_REMNANT(func_002047F0);
 
-/* Tells of an open controller that has replied and has no request running, by kind: 1 its type
- * (0 when unknown), 2 the id of its current mode, 3 that mode's index, 4 the id of mode index
- * (index -1: how many modes); the modes are 0 while only its type is known. The pad
+/* Tells of an open controller that has replied and has no request running, by kind (PadInfoKind):
+ * 1 its type (0 when unknown), 2 the id of its current mode, 3 that mode's index, 4 the id of
+ * mode index (index -1: how many modes); the modes are 0 while only its type is known. The pad
  * connection code reads kinds 1 and 2 to choose its next step. */
 s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
 {
@@ -417,19 +417,19 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
     if (frame->requestState == PAD_REQUEST_BUSY)
         return 0;
     switch (kind) {
-    case 1:
+    case PAD_INFO_ID:
         if (frame->typeByte == 0xF3)
             return 0;
         return frame->typeByte >> 4;
-    case 2:
+    case PAD_INFO_CURRENT_MODE_ID:
         if (frame->infoLevel == 1)
             return 0;
         return frame->modeIds[frame->currentMode];
-    case 3:
+    case PAD_INFO_MODE_INDEX:
         if (frame->infoLevel == 1)
             return 0;
         return frame->currentMode;
-    case 4:
+    case PAD_INFO_MODE_ID:
         if (frame->infoLevel == 1)
             return 0;
         if (index == -1)
@@ -441,8 +441,8 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
     return 0;
 }
 
-/* Asks the module to put a slot's controller in a mode (the mode and its lock: pad_input.cpp's
- * PadMainMode) and marks the request running when sent (UpdatePadConnection calls it). */
+/* Asks the module to put a slot's controller in a mode (the first word the mode: PadMainMode in
+ * pad_library.h) and marks the request running when sent (UpdatePadConnection calls it). */
 s32 SendPadSetModeCommand(s32 port, s32 slot, s32 firstWord, s32 secondWord)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;

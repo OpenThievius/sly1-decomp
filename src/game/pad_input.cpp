@@ -31,27 +31,6 @@
 #define PAD_SETUP_TIMEOUT 2.0f
 #define PAD_READ_TIMEOUT 2.0f
 
-// The pad library's answers and arguments, by its public documentation's meaning.
-// (The slot and request states: pad_library.h.)
-enum PadInfoKind {
-    PAD_INFO_ID = 1,          // ReadPadModeTable: the controller's id
-    PAD_INFO_EXTENDED_ID = 2, // and its extended id (0 without one)
-};
-enum PadControllerId {
-    PAD_ID_DIGITAL = 4, // a digital pad
-    PAD_ID_ANALOG = 7,  // an analog pad (DualShock)
-};
-enum PadMainMode {
-    PAD_MAIN_MODE_ANALOG = 1, // SendPadSetModeCommand's mode: analog
-    PAD_MAIN_MODE_LOCK = 3,   // and its lock: the pad's own mode button is ignored
-};
-enum PadActuatorInfo {
-    PAD_ACTUATOR_COUNT = 0,    // ReadPadActuatorTable with index -1: how many actuators
-    PAD_ACTUATOR_FUNCTION = 1, // an actuator's function (1: vibration)
-    PAD_ACTUATOR_SUB = 2,      // its kind of control
-    PAD_ACTUATOR_SIZE = 3,     // the bytes of data it takes
-};
-
 // The bytes of a pad's report (ReadPadFrame, public DualShock 2 documentation).
 enum PadReportByte {
     PAD_REPORT_TYPE = 1,         // the controller type and report length
@@ -282,23 +261,23 @@ void UpdatePadConnection(PadRecord* self)
         case PAD_STEP_IDENTIFY: {
             s32 id = ReadPadModeTable(self->port, self->slot, PAD_INFO_ID, 0);
             if (id != 0) {
-                s32 extendedId = ReadPadModeTable(self->port, self->slot, PAD_INFO_EXTENDED_ID, 0);
-                if (extendedId > 0) {
-                    id = extendedId;
+                s32 currentModeId = ReadPadModeTable(self->port, self->slot, PAD_INFO_CURRENT_MODE_ID, 0);
+                if (currentModeId > 0) {
+                    id = currentModeId;
                 }
                 if (id == PAD_ID_DIGITAL || id == PAD_ID_ANALOG) {
                     nextStep = PAD_STEP_DIGITAL;
                     mode = PAD_MODE_READY;
-                    if (extendedId != 0) {
+                    if (currentModeId != 0) {
                         mode = PAD_MODE_SEARCHING;
                     }
                 }
             }
             break;
         }
-        // Lock the pad in its analog mode, then wait for the request.
+        // Ask for the analog mode (second word 3), then wait for the request.
         case PAD_STEP_DIGITAL:
-            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, PAD_MAIN_MODE_LOCK) == 1) {
+            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, 3) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -308,12 +287,12 @@ void UpdatePadConnection(PadRecord* self)
         case PAD_STEP_ANALOG: {
             s32 count = ReadPadActuatorTable(self->port, self->slot, -1, PAD_ACTUATOR_COUNT);
             if (count != 2
-                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != 1
-                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_SUB) != 2
-                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_SIZE) != 0
-                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != 1
-                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_SUB) != 1
-                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_SIZE) != 1) {
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_BYTE_0) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_BYTE_1) != 2
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_BYTE_2) != 0
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_BYTE_0) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_BYTE_1) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_BYTE_2) != 1) {
                 mode = PAD_MODE_READY;
                 break;
             }
