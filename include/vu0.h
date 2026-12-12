@@ -202,7 +202,7 @@ struct Vu0 {
     // inline call passes a const by-value argument as the caller's own memory reference, its
     // flags included (integrate.c copies only a writable parameter to a register), so a
     // structure member's load stays MEM_IN_STRUCT_P and need not wait for the stores before it
-    // (ScalarAt reads the word through a cast pointer: no flag). ApplyLinkConstraint's twist rate
+    // (ScalarAt reads the word through a cast pointer: no flag). SolveTwoBoneChain's twist rate
     // (self->f224->f94) is loaded before an earlier weight's store, as retail does. The slot's
     // address is taken here, not through Q, as Scalar's and ScalarAt's are: Q's reference left
     // it in a pseudo that CSE handed to a later local given the same freed slot (a color

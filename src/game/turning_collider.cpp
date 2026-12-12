@@ -110,7 +110,7 @@ void StartTurningCollider(TurningCollider* self)
 }
 
 // Sets or clears LINK_CHAIN_LIMIT_REACH in the link records of the two arm parts (armPartB, then
-// armPartA) whose records pose a two-segment chain (ApplyLinkConstraint then pulls the hand in when
+// armPartA) whose records pose a two-segment chain (SolveTwoBoneChain then pulls the hand in when
 // its target is out of reach). Clearing through armPartA clears armPartB's record instead, a slip
 // in the game's code. StartTurningCollider sets it; the player clears it on a hook and sets it
 // again when he leaves it.

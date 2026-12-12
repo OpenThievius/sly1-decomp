@@ -4052,7 +4052,7 @@
 #define LoadHookSpot                                      func_0016C4B8
 #define ForwardColliderDraw                               func_0016C4E8
 #define ForwardPlacedObjectDraw                           func_0016C508
-#define ApplyLinkConstraint                               func_0016C528
+#define SolveTwoBoneChain                                 func_0016C528
 #define InitTargetFollower                                func_0016CE00
 #define LoadTargetFollowerRecords                         func_0016CE80
 #define ResolveTargetFollowerLinks                        func_0016CF70

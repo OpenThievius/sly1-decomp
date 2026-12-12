@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x16C470 to 0x16CE00. Its name is ours, after ApplyLinkConstraint, nearly all of its code
-// (0x8D4 of 0x990 bytes); the small overrides before it are described below.
+// From 0x16C470 to 0x16CE00. Its name is ours, after the link record's two-segment chain that
+// SolveTwoBoneChain poses, nearly all of its code (0x8D4 of 0x990 bytes); the small overrides
+// before it are described below.
 #include "common.h"
 #include "attack_kind.h"
 #include "transform_object.h"
@@ -26,7 +27,7 @@
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // Small overrides of three classes (0x76's set-up and transform read, the slot 0xA4 of 0x35 and
-// of 0x52) and ApplyLinkConstraint, a two-bone IK solver on VU0. Its .rodata is
+// of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0. Its .rodata is
 // InitHookSpot's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
 extern "C" f32 Arccosine(f32 x);
@@ -112,11 +113,14 @@ static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inn
     *out = product;
 }
 
-// Poses a two-segment chain (upperBone above lowerBone, under top) so its end reaches the target stored in the
-// link record: two-bone inverse kinematics, the bend from the law of cosines on the segment
-// lengths, then a swing toward the target and a twist about it. LINK_CHAIN_LIMIT_REACH first pulls self in when
-// out of reach; LINK_CHAIN_FOLLOW_VELOCITY also sets the spins from the target's velocity.
-void ApplyLinkConstraint(PlacedObject* self)
+// Poses the two-segment chain self's link record names (upperBone above lowerBone, under top), so
+// that its end reaches the target point the record holds in self's frame: two-bone
+// inverse kinematics, the bend from the law of cosines on the segment lengths, then a swing toward
+// the target and a twist about it. LINK_CHAIN_LIMIT_REACH first pulls self in when out of reach;
+// LINK_CHAIN_FOLLOW_VELOCITY also sets the spins from the target's velocity. The turning
+// collider's arm and leg parts carry such chains (SetTurningColliderArmReachLimit,
+// BuildFootProbe); UpdateLinkConstraint runs it when due.
+void SolveTwoBoneChain(PlacedObject* self)
 {
     typedef Vu0::Vec Vec;
     LinkRecord* record = self->linkRecord;

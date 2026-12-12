@@ -86,7 +86,7 @@ enum LinkRecordFlag {
     LINK_RESOLVED = 0x8000,
 };
 
-// LinkRecord::linkFlags bits ApplyLinkConstraint reads (LINK_CHAIN_LIMIT_REACH is the one
+// LinkRecord::linkFlags bits SolveTwoBoneChain reads (LINK_CHAIN_LIMIT_REACH is the one
 // SetTurningColliderArmReachLimit toggles).
 enum LinkChainFlag {
     LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
@@ -108,11 +108,11 @@ struct LinkRecord {
                                   // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
             BaseObject* second; // 0x64: the second one (flag 0x40); with flag 0x10 a mark instead,
                                 // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
-                                // ApplyPlacedObjectTransform set it, ApplyLinkConstraint clears it)
+                                // ApplyPlacedObjectTransform set it, SolveTwoBoneChain clears it)
             u8 pad68[0x80 - 0x68]; // 0x68
             s32 linkParent;     // 0x80: the parent of chainEnd (flag 0x20)
             BaseObject* chainEnd; // 0x84: flag 0x20: the lower segment of the two-segment chain
-                                  // ApplyLinkConstraint poses, under linkParent
+                                  // SolveTwoBoneChain poses, under linkParent
             PlacedObject* chainTop; // 0x88: the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // 0x8C: the angle the link started at
             f32 angle;          // 0x90: EvaluateAngleBlendCurve

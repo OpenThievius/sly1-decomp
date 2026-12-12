@@ -409,7 +409,7 @@ integrate.c, stmt.c and haifa-sched.c with `-dS` dumps (2026-11-08, still a near
 
 ### The same slot against a twist rate's load (func_0016C528)
 
-A second function with func_001D87C8's blocker (2026-11-08, ApplyLinkConstraint, `-dS
+A second function with func_001D87C8's blocker (2026-11-08, SolveTwoBoneChain, `-dS
 -fsched-verbose-6` dumps; still a near miss):
 
 - **What retail shows.** The last block computes `swingSpin = n * Scalar(lr / lt)`, then
@@ -1513,7 +1513,7 @@ CollectMeshHits (2026-11-10):
 
 - `Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(v));` copies Vec::Length's result into `len` (a movti
   from the inline's return value), and the copy ties the dot's and the root's pseudos into one
-  quantity with both's references. In ApplyLinkConstraint's NormalizeVector that quantity had 4
+  quantity with both's references. In SolveTwoBoneChain's NormalizeVector that quantity had 4
   references over 8 insns (priority 1.0) and was placed before the dv/rest quantity (9 over 38:
   0.71), so it took vf2 and dv, a rotation row and t took the registers the other way round.
   With `u128 len = Vu0::Length(Vu0::Q(v));` the root (used again in the divide's block) is
@@ -1526,7 +1526,7 @@ CollectMeshHits (2026-11-10):
   for the twist rate, "The weight slot is a cast's copy") was made from a copy of the near miss
   that predated this one and put the Vec `len` back, which brought the swap back. With `u128 len`,
   ToFloatMoved for the rest's and the normal's lengths and ScalarAtValue together,
-  ApplyLinkConstraint matches (2026-11-09). When merging two workers' fixes of one near miss,
+  SolveTwoBoneChain matches (2026-11-09). When merging two workers' fixes of one near miss,
   diff the code, not only the notes.
 
 ### A long-lived vector against short products: the conversions and the statement order (func_00187D08)

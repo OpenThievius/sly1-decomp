@@ -1386,11 +1386,11 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime)
 }
 
 // The update method that applies the object's link constraint: when its link record follows an
-// object (LINK_FOLLOW) and has a second one, ApplyLinkConstraint is run on the followed object.
+// object (LINK_FOLLOW) and has a second one, SolveTwoBoneChain is run on the followed object.
 void UpdateLinkConstraint(PlacedObject* self)
 {
     LinkRecord* link = self->linkRecord;
-    if (link && (link->flags & LINK_FOLLOW) && link->second) ApplyLinkConstraint((PlacedObject*)link->followed);
+    if (link && (link->flags & LINK_FOLLOW) && link->second) SolveTwoBoneChain((PlacedObject*)link->followed);
 }
 
 // Updates the frames of the object's attachments: from the inverse of the object's own and its

@@ -27,7 +27,7 @@ struct AnimationTrack {
     RotationCurve* rot;     // 0x08
     ScaleCurve* scale;      // 0x0C
     ScalarCurve* chainTwist; // 0x10: the twist of the object's two-segment chain (LinkRecord::angle, only
-                            // with LINK_TWO_SEGMENT_CHAIN): ApplyLinkConstraint turns the bent chain by
+                            // with LINK_TWO_SEGMENT_CHAIN): SolveTwoBoneChain turns the bent chain by
                             // it about the line from its upper joint to the target (the bend itself
                             // comes from the segment lengths). GetTrackValue gives it,
                             // ApplyPoseSourceRotation moves the link toward it with the rotation, and
