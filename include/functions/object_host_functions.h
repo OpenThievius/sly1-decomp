@@ -216,10 +216,10 @@ ScriptValue AddScriptStepSequencePlayedSlot(StepSequence* obj, s32 count, Script
 ScriptValue TriggerScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args);
 ScriptValue QueueScriptWalkerActivationOnPlayer(StateWalkerGroup* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptOscillatorXEntry(Oscillator* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptOscillatorYZEntry(Oscillator* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptOscillatorEntryVectorA(Oscillator* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptOscillatorEntryVectorB(Oscillator* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptOscillatorWave(Oscillator* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptOscillatorWobble(Oscillator* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptWobbleTurnOctave(Oscillator* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptWobbleTiltOctave(Oscillator* obj, s32 count, ScriptValue* args);
 ScriptValue AdvanceScriptMuggshotBossPhase(MuggshotBoss* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue* args);

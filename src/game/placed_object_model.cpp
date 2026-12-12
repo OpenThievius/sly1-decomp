@@ -1190,7 +1190,7 @@ void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
     for (ModelLink* link = self->links; link != 0; link = link->next) {
         void* oscillator = FindFirstObjectById(ctx->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->id, ctx);
         if (oscillator != 0) {
-            AttachNodeToOwner((Oscillator*)oscillator, ctx, (NodeAttachment*)link->part);
+            AttachPartToOscillator((Oscillator*)oscillator, ctx, (NodeAttachment*)link->part);
         }
     }
 }

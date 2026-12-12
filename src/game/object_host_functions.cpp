@@ -145,7 +145,7 @@ extern const Kinds4 g_addScriptAgentClipGroupArgKinds = { { ARG_ID, ARG_ID, ARG_
 extern const PaddedKinds3 g_setScriptAimBlendGridVectorArgKinds = { { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } }, 0 };
 extern const Kinds4 g_addScriptObjectPoolEntryArgKinds = { { ARG_ID, ARG_INT, ARG_BOOL, ARG_BOOL } };
 extern const Kinds2 g_setScriptObjectPoolEntryCountArgKinds = { { ARG_ID, ARG_INT } };
-extern const Kinds4 g_addScriptOscillatorEntryVectorAArgKinds = { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } };
+extern const Kinds4 g_addScriptWobbleOctaveArgKinds = { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } };
 extern const PaddedKinds5 g_addScriptPathFollowerActiveEntryArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT } }, 0 };
 extern const Kinds2 g_setScriptPathSpeedColliderPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
 extern const Kinds2 g_addScriptQueueEntryKind4ArgKinds = { { ARG_ID, ARG_FLOAT } };
@@ -2134,31 +2134,31 @@ ScriptValue QueueScriptWalkerActivationOnPlayer(StateWalkerGroup* obj, s32 count
     return result;
 }
 
-// Script function: adds an entry that oscillates along the X axis to the oscillator and makes it
-// the current one.
-ScriptValue AddScriptOscillatorXEntry(Oscillator* obj, s32 count, ScriptValue* args)
-{
-    ScriptValue result;
-    result = StoreScriptArgumentsVa(0, args, 0);
-    AddOscillatorXEntry(obj);
-    SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    return result;
-}
-
-// Script function: adds an entry that oscillates in the Y and Z plane (axes Y and Z) to the
+// Script function: adds a wave entry (along the X axis until its properties say otherwise) to the
 // oscillator and makes it the current one.
-ScriptValue AddScriptOscillatorYZEntry(Oscillator* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptOscillatorWave(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    AddOscillatorYZEntry(obj);
+    AddOscillatorWave(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script call: reads four floats and appends them as a vector to the A list of the oscillator's
-// entry (AddOscillatorEntryVectorA).
-ScriptValue AddScriptOscillatorEntryVectorA(Oscillator* obj, s32 count, ScriptValue* args)
+// Script function: adds a wobble entry (turning about Y, tilted about Z) to the oscillator and
+// makes it the current one.
+ScriptValue AddScriptOscillatorWobble(Oscillator* obj, s32 count, ScriptValue* args)
+{
+    ScriptValue result;
+    result = StoreScriptArgumentsVa(0, args, 0);
+    AddOscillatorWobble(obj);
+    SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
+    return result;
+}
+
+// Script call: reads four floats and appends them as an octave (weight, frequency, offset,
+// damping) to the turn-angle noise of the oscillator's current wobble (AddWobbleTurnOctave).
+ScriptValue AddScriptWobbleTurnOctave(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -2166,16 +2166,16 @@ ScriptValue AddScriptOscillatorEntryVectorA(Oscillator* obj, s32 count, ScriptVa
     f32 y;
     f32 z;
     f32 w;
-    kinds = g_addScriptOscillatorEntryVectorAArgKinds;
+    kinds = g_addScriptWobbleOctaveArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &x, &y, &z, &w);
-    AddOscillatorEntryVectorA(obj, x, y, z, w);
+    AddWobbleTurnOctave(obj, x, y, z, w);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script call: reads four floats and appends them as a vector to the B list of the oscillator's
-// entry (AddOscillatorEntryVectorB).
-ScriptValue AddScriptOscillatorEntryVectorB(Oscillator* obj, s32 count, ScriptValue* args)
+// Script call: reads four floats and appends them as an octave to the tilt-angle noise of the
+// oscillator's current wobble (AddWobbleTiltOctave).
+ScriptValue AddScriptWobbleTiltOctave(Oscillator* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds4 kinds;
@@ -2183,9 +2183,9 @@ ScriptValue AddScriptOscillatorEntryVectorB(Oscillator* obj, s32 count, ScriptVa
     f32 y;
     f32 z;
     f32 w;
-    kinds = g_addScriptOscillatorEntryVectorAArgKinds;
+    kinds = g_addScriptWobbleOctaveArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &x, &y, &z, &w);
-    AddOscillatorEntryVectorB(obj, x, y, z, w);
+    AddWobbleTiltOctave(obj, x, y, z, w);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3846,24 +3846,24 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddStateWalkerGroupId; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptWalkerActivationOnPlayer; p->putter = 0; p++;
     p->type = ARG_INT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetStateWalkerGroupMaskBit; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorXEntry; p->method = 0; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorYZEntry; p->method = 0; p->putter = 0; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetOscillatorEntryPeriod; p->putter = (sptr)SetOscillatorEntryPeriod; p->offset = (sptr)SetOscillatorEntryPeriod; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 104; p->putter = 104; p->offset = 104; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 108; p->putter = 108; p->offset = 108; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 64; p->putter = 64; p->offset = 64; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 80; p->putter = 80; p->offset = 80; p->target = (PropertyTarget)GetOscillatorEntryForPeriod; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 56; p->putter = 56; p->offset = 56; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorEntryVectorA; p->method = 0; p->putter = 4; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 128; p->putter = 128; p->offset = 128; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 136; p->putter = 136; p->offset = 136; p->target = (PropertyTarget)GetOscillatorEntryForVectors; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorEntryVectorB; p->method = 0; p->putter = 4; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorWave; p->method = 0; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorWobble; p->method = 0; p->putter = 0; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetOscillatorWavelength; p->putter = (sptr)SetOscillatorWavelength; p->offset = (sptr)SetOscillatorWavelength; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 104; p->putter = 104; p->offset = 104; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 108; p->putter = 108; p->offset = 108; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 64; p->putter = 64; p->offset = 64; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 80; p->putter = 80; p->offset = 80; p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 56; p->putter = 56; p->offset = 56; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptWobbleTurnOctave; p->method = 0; p->putter = 4; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 128; p->putter = 128; p->offset = 128; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 136; p->putter = 136; p->offset = 136; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptWobbleTiltOctave; p->method = 0; p->putter = 4; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD; p->getter = 56; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 1744; p->putter = 1744; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;

@@ -99,20 +99,20 @@ struct NoiseOctave { f32 weight; f32 frequency; f32 offset; f32 damping; };
 // A blend of noise octaves mapped into lo..hi, bent by the bias curve of `bias` (0.5 is straight).
 struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[1]; };
 
-// A noise blend as AppendVector4ToBuffer fills it (NoiseBlend): its count and its octaves.
+// A noise blend as AppendNoiseOctave fills it (NoiseBlend): its count and its octaves.
 struct NoiseOctaveList { u8 pad[0xC]; u32 count; NoiseOctave octaves[NOISE_OCTAVE_CAPACITY]; };
 
 // The wave number (the reciprocal of the wavelength) of an oscillator entry.
 struct OscillatorWavelengthView { u8 pad[0x64]; f32 waveNumber; };
 
-// A model part as AttachNodeToOwner reads it (ModelPart, model_part.h): its link record, which the
+// A model part as AttachPartToOscillator reads it (ModelPart, model_part.h): its link record, which the
 // oscillator takes as its part, and its strips (ModelStrip) with their pointers into the packets
 // (StripExtra) that are set to the oscillator's frames.
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
 struct AttachmentElement { u8 pad0[0x20]; SlotPointers* extra; u8 pad1[0x2C]; };
 struct NodeAttachment { u8 pad0[0x54]; OscPart* link; s32 stripCount; AttachmentElement* strips; };
 
-// A wave entry as AddOscillatorXEntry sets it up (OscillatorEntry).
+// A wave entry as AddOscillatorWave sets it up (OscillatorEntry).
 struct OscillatorWaveSetup {
     s32 kind;
     s32 frame;
@@ -122,7 +122,7 @@ struct OscillatorWaveSetup {
     s32 row;
 };
 
-// A wobble entry as AddOscillatorYZEntry sets it up (OscillatorEntry): its axes and the bias of
+// A wobble entry as AddOscillatorWobble sets it up (OscillatorEntry): its axes and the bias of
 // each noise blend (NoiseBlend::bias).
 struct OscillatorWobbleSetup {
     s32 kind;
@@ -210,7 +210,7 @@ void InitOscillator(Oscillator* self)
 // Attaches a model part to the oscillator: links the part into the oscillator's part list and
 // points each strip's frame pointers (one list for frames A, one for frames B) at the
 // oscillator's matching frames, so that the strips draw with the oscillator's motion.
-void AttachNodeToOwner(Oscillator* self, void* object, NodeAttachment* attachment)
+void AttachPartToOscillator(Oscillator* self, void* object, NodeAttachment* attachment)
 {
     OscPart* part = attachment->link;
     part->next = self->partList;
@@ -413,7 +413,7 @@ struct OscillatorSweepEntry {
     Vec4 sineA;             // 0x40: and of the sine term
     u8 pad50[0x64 - 0x50];
     f32 waveNumber;         // 0x64: the waves per unit along waveAxis, the reciprocal of the
-                            // wavelength (SetOscillatorEntryPeriod)
+                            // wavelength (SetOscillatorWavelength)
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
     f32 phaseOffset;        // 0x6C: the phase added to the clock term
     u8 pad70[0xD0 - 0x70];
@@ -660,7 +660,7 @@ void EvaluateOscillator(Oscillator* self)
 // Adds a wave entry along the X axis (a script call) and makes it current. Two wave entries share
 // a frame: the first takes a new frame id and rows 0 and 1, the second the same id and rows 2 and
 // 3.
-void AddOscillatorXEntry(Oscillator* self)
+void AddOscillatorWave(Oscillator* self)
 {
     s32 index = self->entryCount;
     OscillatorWaveSetup* entry;
@@ -683,7 +683,7 @@ void AddOscillatorXEntry(Oscillator* self)
 
 // Adds a wobble entry (a script call), turning about Y with its tilt about Z and both noise
 // blends straight (bias 0.5), and makes it current; it takes a frame id of its own.
-void AddOscillatorYZEntry(Oscillator* self)
+void AddOscillatorWobble(Oscillator* self)
 {
     s32 current = self->currentEntry;
     s32 index = self->entryCount;
@@ -714,30 +714,30 @@ void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
 }
 
 // The current entry, for the period's property functions.
-void* GetOscillatorEntryForPeriod(Oscillator* self, s32 forWrite)
+void* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
 {
     return GetOscillatorCurrentEntry(self, forWrite, 0);
 }
 
 // The current entry, for the noise blends' octave functions.
-void* GetOscillatorEntryForVectors(void* self, s32 forWrite)
+void* GetCurrentOscillatorWobble(void* self, s32 forWrite)
 {
     return GetOscillatorCurrentEntry((Oscillator*)self, forWrite, 1);
 }
 
 // The setter of the current entry's period property: its wave number is the reciprocal of the
 // wavelength (0 for 0).
-void SetOscillatorEntryPeriod(void* self, f32 wavelength)
+void SetOscillatorWavelength(void* self, f32 wavelength)
 {
-    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetCurrentOscillatorWave((Oscillator*)self, 1);
     if (wavelength == 0.0f) entry->waveNumber = 0.0f;
     else entry->waveNumber = 1.0f / wavelength;
 }
 
 // The getter of the current entry's period property: the reciprocal of its wave number (0 for 0).
-void GetOscillatorEntryPeriod(void* self, f32* out)
+void GetOscillatorWavelength(void* self, f32* out)
 {
-    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetCurrentOscillatorWave((Oscillator*)self, 1);
     f32 waveNumber = entry->waveNumber;
     if (waveNumber == 0.0f) *out = 0.0f;
     else *out = 1.0f / waveNumber;
@@ -745,7 +745,7 @@ void GetOscillatorEntryPeriod(void* self, f32* out)
 
 // Appends the octave (weight, frequency, offset, damping) to a noise blend's octaves, of which
 // there are at most four.
-void AppendVector4ToBuffer(NoiseOctaveList* blend, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AppendNoiseOctave(NoiseOctaveList* blend, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
     u32 count = blend->count;
     if (count < NOISE_OCTAVE_CAPACITY) {
@@ -766,17 +766,17 @@ struct OscillatorWobbleNoise {
 };
 
 // Adds an octave to the current wobble entry's turn-angle noise (a script call).
-void AddOscillatorEntryVectorA(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AddWobbleTurnOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&entry->turnNoise, weight, frequency, offset, damping);
+    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetCurrentOscillatorWobble(self, 1);
+    AppendNoiseOctave(&entry->turnNoise, weight, frequency, offset, damping);
 }
 
 // Adds an octave to the current wobble entry's tilt-angle noise (a script call).
-void AddOscillatorEntryVectorB(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&entry->tiltNoise, weight, frequency, offset, damping);
+    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetCurrentOscillatorWobble(self, 1);
+    AppendNoiseOctave(&entry->tiltNoise, weight, frequency, offset, damping);
 }
 
 // Initializer of the transform object (class 0x73 slot 0): the identity rotation.

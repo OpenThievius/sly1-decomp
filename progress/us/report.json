@@ -1635,7 +1635,7 @@
      "address": "28536",
      "metadata": {
       "virtual_address": "1077312",
-      "demangled_name": "AddScriptOscillatorXEntry"
+      "demangled_name": "AddScriptOscillatorWave"
      }
     },
     {
@@ -1645,7 +1645,7 @@
      "address": "28696",
      "metadata": {
       "virtual_address": "1077472",
-      "demangled_name": "AddScriptOscillatorYZEntry"
+      "demangled_name": "AddScriptOscillatorWobble"
      }
     },
     {
@@ -1655,7 +1655,7 @@
      "address": "28856",
      "metadata": {
       "virtual_address": "1077632",
-      "demangled_name": "AddScriptOscillatorEntryVectorA"
+      "demangled_name": "AddScriptWobbleTurnOctave"
      }
     },
     {
@@ -1665,7 +1665,7 @@
      "address": "29088",
      "metadata": {
       "virtual_address": "1077864",
-      "demangled_name": "AddScriptOscillatorEntryVectorB"
+      "demangled_name": "AddScriptWobbleTiltOctave"
      }
     },
     {
@@ -44840,7 +44840,7 @@
      "address": "64",
      "metadata": {
       "virtual_address": "2041752",
-      "demangled_name": "AttachNodeToOwner"
+      "demangled_name": "AttachPartToOscillator"
      }
     },
     {
@@ -44930,7 +44930,7 @@
      "address": "3984",
      "metadata": {
       "virtual_address": "2045672",
-      "demangled_name": "AddOscillatorXEntry"
+      "demangled_name": "AddOscillatorWave"
      }
     },
     {
@@ -44940,7 +44940,7 @@
      "address": "4112",
      "metadata": {
       "virtual_address": "2045800",
-      "demangled_name": "AddOscillatorYZEntry"
+      "demangled_name": "AddOscillatorWobble"
      }
     },
     {
@@ -44960,7 +44960,7 @@
      "address": "4280",
      "metadata": {
       "virtual_address": "2045968",
-      "demangled_name": "GetOscillatorEntryForPeriod"
+      "demangled_name": "GetCurrentOscillatorWave"
      }
     },
     {
@@ -44970,7 +44970,7 @@
      "address": "4312",
      "metadata": {
       "virtual_address": "2046000",
-      "demangled_name": "GetOscillatorEntryForVectors"
+      "demangled_name": "GetCurrentOscillatorWobble"
      }
     },
     {
@@ -44980,7 +44980,7 @@
      "address": "4344",
      "metadata": {
       "virtual_address": "2046032",
-      "demangled_name": "SetOscillatorEntryPeriod"
+      "demangled_name": "SetOscillatorWavelength"
      }
     },
     {
@@ -44990,7 +44990,7 @@
      "address": "4424",
      "metadata": {
       "virtual_address": "2046112",
-      "demangled_name": "GetOscillatorEntryPeriod"
+      "demangled_name": "GetOscillatorWavelength"
      }
     },
     {
@@ -45000,7 +45000,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "2046192",
-      "demangled_name": "AppendVector4ToBuffer"
+      "demangled_name": "AppendNoiseOctave"
      }
     },
     {
@@ -45010,7 +45010,7 @@
      "address": "4560",
      "metadata": {
       "virtual_address": "2046248",
-      "demangled_name": "AddOscillatorEntryVectorA"
+      "demangled_name": "AddWobbleTurnOctave"
      }
     },
     {
@@ -45020,7 +45020,7 @@
      "address": "4664",
      "metadata": {
       "virtual_address": "2046352",
-      "demangled_name": "AddOscillatorEntryVectorB"
+      "demangled_name": "AddWobbleTiltOctave"
      }
     },
     {

@@ -493,7 +493,7 @@ D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host 
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
 D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host function AddScriptObjectPoolEntry hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F20	g_setScriptObjectPoolEntryCountArgKinds	argument-kind list the script host function SetScriptObjectPoolEntryCount hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248F28	g_addScriptOscillatorEntryVectorAArgKinds	argument-kind list the script host function AddScriptOscillatorEntryVectorA hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptOscillatorEntryVectorB
+D_00248F28	g_addScriptWobbleOctaveArgKinds	argument-kind list the script host function AddScriptWobbleTurnOctave hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptWobbleTiltOctave
 D_00248F38	g_addScriptPathFollowerActiveEntryArgKinds	argument-kind list the script host function AddScriptPathFollowerActiveEntry hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F50	g_setScriptPathSpeedColliderPathArgKinds	argument-kind list the script host function SetScriptPathSpeedColliderPath hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F58	g_addScriptQueueEntryKind4ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind4 hands to StoreScriptArguments (object_host_functions.cpp)
