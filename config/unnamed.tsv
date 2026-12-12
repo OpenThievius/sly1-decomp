@@ -92,8 +92,7 @@ include/model_part.h:ModelLink.f24	no reader	read from the stream when the bone 
 include/model_part.h:ModelLink.f28	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f2C	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
-include/mpeg_decoder.h:MpegDecoder.f814	no reader	cleared only
-include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
+include/mpeg_decoder.h:MpegDecoder.f814	no reader	DecodeAllMacroblocks clears it with currentMacroblock at each picture's start; no other code writes or reads it (US, PAL)
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called
 include/pickup.h:Pickup.f344	no reader	250, 300 or 500 set by each subclass init; no reader in C or in pickup.cpp's retail code, and no script property
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService before each bind; no code reads it (US, PAL)

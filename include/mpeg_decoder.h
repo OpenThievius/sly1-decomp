@@ -221,7 +221,7 @@ struct MpegMacroblock {
     s32 destination;        // 0x128: where the macroblock goes in the picture
     s32 count;              // 0x12C: the predictions
     s32 intra;              // 0x130
-    s32 f134;               // 0x134
+    s32 codedPattern;       // 0x134: 1 for a decoded (not skipped) macroblock with a coded block pattern; never read
     s32 coded;              // 0x138
     s32 skipped;            // 0x13C
 };
@@ -302,7 +302,7 @@ struct MpegDecoder {
     MpegPicture views[9];   // 0x1E8
     MpegMacroblock macroblock[2]; // 0x590
     s32 currentMacroblock;  // 0x810
-    s32 f814;               // 0x814
+    s32 f814;               // 0x814: cleared with currentMacroblock at each picture's start; never read
     u32 windowInvalid;      // 0x818: the IPU's setting, as SendIpuCommand last wrote it
     u32 scratchDestination; // 0x81C: the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;       // 0x820

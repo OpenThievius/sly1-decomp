@@ -40,7 +40,7 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
     s32 cfa;                /* 0x00 */
     UnwindEntry* entry;     /* 0x04 */
     s32 cfaAdjust;          /* 0x08 */
-    s32 fC;                 /* 0x0C */
+    s32 cfaAdjustHigh;      /* 0x0C: the high word of the 64-bit offset unwind.c writes at 0x08 */
     union {
         s32 words[0xA2];    /* 0x10 */
         struct {

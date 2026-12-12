@@ -99,9 +99,9 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
         self->macroblock[self->currentMacroblock].coded = 1;
     }
     if (mode == 1 && (flags & MPEG_MB_PATTERN)) {
-        self->macroblock[self->currentMacroblock].f134 = mode;
+        self->macroblock[self->currentMacroblock].codedPattern = mode;
     } else {
-        self->macroblock[self->currentMacroblock].f134 = 0;
+        self->macroblock[self->currentMacroblock].codedPattern = 0;
     }
     self->macroblock[self->currentMacroblock].intra = intra;
     // The destination: the macroblock's bytes in the frame picture or the field being decoded,
