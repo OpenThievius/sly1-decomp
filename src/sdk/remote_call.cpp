@@ -61,17 +61,20 @@ struct RemoteCallPacket {
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
-// client words, which are the IOP's addresses.
+// client words, which are the IOP's addresses. From 0x20 its words serve two commands: an IOP
+// call (REMOTE_CMD_IOP_CALL) names a block of this side's memory and where the IOP wants it, and
+// a lookup (REMOTE_CMD_BIND) names a service id, which the reply answers with three words. A
+// reply's cmd is the command it answers.
 struct IopCallPacket {
     u32 head[4];
     u32 flags;
     u32 self;
     s32 id;
     u32 client;
-    u32 cmd;                // 0x20: what the IOP asks (an IOP call's first word, a lookup's service id)
-    s32 arg0;               // 0x24: an IOP call's second and third words; a lookup reply's record,
-    s32 arg1;               // 0x28: call address and word 0x14 of the service
-    s32 arg2;               // 0x2C
+    u32 cmd;                // 0x20: a call's address of the data here; a lookup's service id
+    s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
+    s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
+    s32 f2C;                // 0x2C: a lookup reply's copy of the record's word 0x14
     s32 f30;
     s32 f34;
     s32 f38;
@@ -319,7 +322,8 @@ wake_client:
 }
 
 // The handler of REMOTE_CMD_IOP_CALL: answers the IOP's call with a packet from the reply ring,
-// sent back from the interrupt with the three words the call carried.
+// sent from the interrupt together with the block the call names (countOrCallAddr bytes at the
+// address in cmd here, to iopAddrOrRecord on the IOP).
 void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools)
 {
     IopCallPacket* reply = NextReplyPacket(pools);
@@ -328,7 +332,7 @@ void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools)
     reply->self = sender;
     reply->client = client;
     reply->cmd = REMOTE_CMD_IOP_CALL;
-    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, (void*)src->cmd, src->arg0, src->arg1);
+    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, (void*)src->cmd, src->iopAddrOrRecord, src->countOrCallAddr);
 }
 
 // Walks the groups of services in g_remoteCallState and returns the entry whose first word is the
@@ -359,13 +363,13 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     reply->cmd = REMOTE_CMD_BIND;
     ServiceRecord* service = FindRemoteService(src->cmd, pools);
     if (service == 0) {
-        reply->arg0 = 0;
-        reply->arg1 = 0;
-        reply->arg2 = 0;
+        reply->iopAddrOrRecord = 0;
+        reply->countOrCallAddr = 0;
+        reply->f2C = 0;
     } else {
-        reply->arg0 = (s32)service;
-        reply->arg1 = service->callAddr;
-        reply->arg2 = service->f14;
+        reply->iopAddrOrRecord = (s32)service;
+        reply->countOrCallAddr = service->callAddr;
+        reply->f2C = service->f14;
     }
     SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, 0, 0, 0);
 }

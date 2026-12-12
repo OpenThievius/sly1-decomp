@@ -137,7 +137,7 @@ src/sdk/memory_card_client.cpp:CardInfoRequest.f18	no reader
 src/sdk/pad.c:PadFrame.f67	no reader	only cleared)
 src/sdk/pad.c:PadSlot.f14	no reader	only cleared)
 src/sdk/pad.c:PadSlot.f18	no reader	only cleared)
-src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	lookup result word the client never reads)
+src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	a lookup reply's copy of the service record's word 0x14 (ServiceRecord.f14, unnamed), which HandleRemoteCallReply copies into the client's f18 (also unnamed)
 src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	
 src/sdk/remote_call.cpp:IopCallPacket.f34	no reader	
 src/sdk/remote_call.cpp:IopCallPacket.f38	no reader	
