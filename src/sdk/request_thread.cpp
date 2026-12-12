@@ -14,6 +14,7 @@
 #include "asm_func.h"
 #include "system.h"
 #include "semaphore_params.h"
+#include "thread_params.h"
 #include "functions/formatted_output.h"
 
 // What a request asks for.
@@ -28,11 +29,9 @@ struct RequestEntry { u8 kind; u8 operand; };
 #define REQUEST_RING_SIZE 0x200
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
 struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]; };
-// What MakeThread creates a thread from: the function it runs, its stack and the stack's size, the
-// global pointer it runs with and its priority (thread_params.h's ThreadParams, without its tail).
-struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* gp; s32 priority; };
-// StartRequestThread's stack: the thread's and the semaphore's parameters.
-struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
+// StartRequestThread's stack: the thread's parameters (include/thread_params.h) and the
+// semaphore's after them, at the offsets retail's frame gives them.
+struct StartFrame { ThreadParams ctx; SemaphoreParams init; };
 
 extern u8 g_globalPointer[];
 
@@ -98,7 +97,7 @@ s32 StartRequestThread(void)
         return -1;
     }
     // The thread, at the top priority, on its own 1 KiB stack
-    frame.ctx.entry = (void*)RunRequestThread;
+    frame.ctx.entry = (void (*)())RunRequestThread;
     frame.ctx.stack = g_requestThreadStack;
     frame.ctx.stackSize = sizeof(g_requestThreadStack);
     frame.ctx.gp = g_globalPointer;

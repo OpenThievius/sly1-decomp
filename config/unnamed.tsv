@@ -65,7 +65,7 @@ include/target_follower.h:TargetFollower.f580	no reader	the same for id 0x2F9
 include/target_follower.h:TargetFollower.f584	no reader	the same for id 0x2FA, resolved at start (ResolveTargetFollowerLinks, g_targetFollowerResolveLinks)
 include/target_follower.h:TargetFollower.f588	no reader	the same for id 0x2FB, at load
 include/target_follower.h:TargetFollower.f58C	no reader	the same for id 0x2FC, at load
-include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDecodeThread and CreateRenderThread leave it 0 from their FillMemory of the record, which goes only to MakeThread (system call 0x20); no code of the program reads it
+include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDecodeThread and CreateRenderThread leave it 0 from their FillMemory of the record, and StartRequestThread never sets it in its stack record; the record goes only to MakeThread (system call 0x20), and no code of the program reads it
 src/sdk/command_channel.cpp:CommandChannel.f20	no reader	word 0x20 of g_commandChannel (a 0x28-byte .bss label); no code writes or reads it in US or PAL, though the record's address goes to the IOP through IOP register 0x80000001
 src/sdk/command_channel.cpp:CommandChannel.f24	no reader	word 0x24 of g_commandChannel; the same as f20
 src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	ControlFile clears it before each control request (FILE_REQUEST_CONTROL), which sends it to the IOP; no code reads it
@@ -104,7 +104,6 @@ src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	no code writes or reads it i
 src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
 src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued request's words (0x1C on); QueueServerRequest does not write it and no code reads it
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	no code writes or reads it in a record (QueueServerRequest reads the queue's word 0x04, not the record's); no record exists in retail
-src/sdk/request_thread.cpp:ThreadParams.f0	no reader	StartRequestThread never sets it in its stack record, which goes only to MakeThread (system call 0x20); no code of the program reads it
 src/game/effect_spawner.cpp:SplashTail.f08	no reader	brace-initialized to 0 and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads it, and no property names it
 src/game/effect_spawner.cpp:SplashTail.f0C	no reader	brace-initialized to 0; the spawn record's word at 0x1BC, padding EffectSpawnerRecord never reads
 src/game/effect_spawner.cpp:SplashTail.f1C	no reader	brace-initialized to 0 and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only script property reads and writes move, as one 16-byte block; no code of US or PAL reads the word

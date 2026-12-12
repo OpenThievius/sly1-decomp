@@ -2,14 +2,15 @@
 // The parameters a thread is made from (MakeThread): its entry, stack, stack size,
 // global pointer and priority. memory_card.cpp's background job (StartBackgroundJob), movie_player.cpp's
 // decode thread and the render thread (CreateRenderThread) clear 0x30 bytes of one on the stack and fill
-// these. Written for this project from what retail's code does.
+// these; the kernel library's request thread (StartRequestThread, src/sdk/request_thread.cpp) fills
+// them without the clear. Written for this project from what retail's code does.
 #ifndef THREAD_PARAMS_H
 #define THREAD_PARAMS_H
 
 #include "common.h"
 
 struct ThreadParams {
-    s32 f00;                // 0x00: left 0 by the clear; only the kernel reads the record
+    s32 f00;                // 0x00: never set (0 from the clear, where there is one); only the kernel reads the record
     void (*entry)();        // 0x04: the thread's function
     u8* stack;              // 0x08: its stack
     s32 stackSize;          // 0x0C
