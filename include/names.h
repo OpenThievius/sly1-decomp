@@ -671,8 +671,8 @@
 #define g_scopePoolRemoveCallback                         D_0025C288
 #define g_keyedValuePool                                  D_0025C290
 #define g_keyedValuePoolRemoveCallback                    D_0025C2A8
-#define g_payloadPool                                     D_0025C2B0
-#define g_payloadPoolRemoveCallback                       D_0025C2C8
+#define g_functionRecordPool                              D_0025C2B0
+#define g_functionRecordPoolRemoveCallback                D_0025C2C8
 #define g_hostCallPool                                    D_0025C2D0
 #define g_hostCallPoolRemoveCallback                      D_0025C2E8
 #define g_vectorPayloadCapacity                           D_0025C2F0
@@ -2567,8 +2567,8 @@
 #define CopyScriptValueChain                              func_0011AEB8
 #define NewScriptValueNode                                func_0011AF28
 #define DestroyScriptValueNode                            func_0011AF78
-#define CopyScriptValueRecord                             func_0011AF98
-#define NewScriptValueRecord                              func_0011AFC8
+#define CopyScriptFunctionRecord                          func_0011AF98
+#define NewScriptFunctionRecord                           func_0011AFC8
 #define AreScriptValuesEqual                              func_0011B0F8
 #define CloneScriptValue                                  func_0011B258
 #define ReleaseScriptValuePayload                         func_0011B418
@@ -2580,7 +2580,7 @@
 #define SetScriptValueSymbol                              func_0011B640
 #define SetScriptValueBuiltin                             func_0011B680
 #define SetScriptValueChain                               func_0011B6C0
-#define SetScriptValueRecord                              func_0011B700
+#define SetScriptValueFunction                            func_0011B700
 #define SetScriptValueVector                              func_0011B740
 #define SetScriptValueMatrix                              func_0011B788
 #define SetScriptValueQuadratic                           func_0011B7D0

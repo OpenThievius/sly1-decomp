@@ -1052,8 +1052,8 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
         }
         // Functions: the same parameters and scope, then the same body
         case SCRIPT_TAG_FUNCTION: {
-            ScriptValueRecord* functionA = a->rec;
-            ScriptValueRecord* functionB = b->rec;
+            ScriptFunctionRecord* functionA = a->rec;
+            ScriptFunctionRecord* functionB = b->rec;
             if (functionA == functionB) {
                 equal = 1;
             } else if (functionA->paramCount != functionB->paramCount || functionA->takesRest != functionB->takesRest
@@ -2442,7 +2442,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
     SetScriptValueChain(&quoted->value, quote);
     SetScriptValueTag(&quote->value, SCRIPT_FORM_QUOTE);
     quote->next = function;
-    SetScriptValueRecord(&function->value, args[1].rec);
+    SetScriptValueFunction(&function->value, args[1].rec);
     // The rest argument: append each of its cells to the call as (quote argument)
     s32 restIndex = g_scheduleScriptCallArgCount;
     if (restIndex < count) {

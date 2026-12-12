@@ -3,8 +3,8 @@ func_0011AE78	NewScriptHostCall	takes a 12-byte entry from pool D_0025C2D0 with 
 func_0011AEB8	CopyScriptValueChain	deep-copies a value with CloneValue, then recurses over the next pointer, making a new node for each
 func_0011AF28	NewScriptValueNode	takes a 0xC-byte node from the pool D_0025C250, clears it and sets its value to unset (tag -1)
 func_0011AF78	DestroyScriptValueNode	the node pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
-func_0011AF98	CopyScriptValueRecord	copies the five words of a tag 0x1F record, using a given first word unless it is 0
-func_0011AFC8	NewScriptValueRecord	takes a 0x14-byte record from the pool D_0025C2B0 and clears it
+func_0011AF98	CopyScriptFunctionRecord	copies the five words of a function record (tag 0x1F: scope, parameters, their count, rest flag, body), using a given first word (the scope) unless it is 0
+func_0011AFC8	NewScriptFunctionRecord	takes a 0x14-byte function record from g_functionRecordPool and clears it; EvalScriptLambda fills it
 func_0011B0F8	AreScriptValuesEqual	0 when the tags differ; then compares by tag: float equality (0x15), bytes (0x17), 2 or 3 floats (0x19, 0x16/0x18/0x1A), booleans (0x1B), words for the integer and pointer tags
 func_0011B258	CloneScriptValue	copies the tag and, per tag, makes a fresh node chain (0x1E), a fresh pooled payload (0x16..0x1A) or a fresh record (0x1F), else copies the word
 func_0011B418	ReleaseScriptValuePayload	for tags 0x16..0x1A calls the matching Release...Payload on the word
@@ -16,7 +16,7 @@ func_0011B5F0	SetScriptValueBool	releases the payload, stores 1 or 0 from the fl
 func_0011B640	SetScriptValueSymbol	releases the payload, stores the word and sets tag 0x1C, the tag ReadScriptValueChain gives a name: EvalScriptExpression looks a 0x1C node's word up as a variable key (EvalScriptVariable), and define, set!, let and lambda read their names' keys from such nodes
 func_0011B680	SetScriptValueBuiltin	releases the payload, stores the integer and sets tag 0x1D (the stream reader's case 29), the tag EvalScriptCall reads as an index into g_scriptBuiltins
 func_0011B6C0	SetScriptValueChain	releases the payload, stores the first node and sets tag 0x1E
-func_0011B700	SetScriptValueRecord	releases the payload, stores a tag 0x1F record and sets tag 0x1F
+func_0011B700	SetScriptValueFunction	releases the payload, stores a function record (tag 0x1F payload) and sets tag 0x1F (SCRIPT_TAG_FUNCTION)
 func_0011B740	SetScriptValueVector	references the pooled block, releases the old payload, stores it and sets tag 0x16, the vector of MakeScriptVector, the cross product and GetScriptMatrixTranslation
 func_0011B788	SetScriptValueMatrix	references the pooled block, releases the old payload, stores it and sets tag 0x17
 func_0011B7D0	SetScriptValueQuadratic	references the pooled block, releases the old payload, stores it and sets tag 0x18: three curve coefficients, as FitScriptQuadratic makes with FitQuadraticCurve and the ARG_QUADRATIC properties hold (SetAimYawCurve's (a, b, c), SetPositionSpring's gains, a BlendQuad)

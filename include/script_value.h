@@ -21,7 +21,7 @@
 #include "common.h"
 
 struct ScriptValueNode;
-struct ScriptValueRecord;
+struct ScriptFunctionRecord;
 struct BufferedStream;
 struct Vec4;
 
@@ -33,7 +33,7 @@ struct Vec4;
 //   0x18 quadratic, 16 bytes (SetScriptValueQuadratic) 0x19 two floats (SetScriptValuePair)
 //   0x1A three floats (SetScriptValueTriple)     0x1B bool (SetScriptValueBool)
 //   0x1C symbol: a name's key (SetScriptValueSymbol) 0x1D built-in index (SetScriptValueBuiltin)
-//   0x1E a chain of nodes (SetScriptValueChain) 0x1F an ScriptValueRecord (SetScriptValueRecord)
+//   0x1E a chain of nodes (SetScriptValueChain) 0x1F a ScriptFunctionRecord (SetScriptValueFunction)
 //   0x20 object pointer (SetScriptValueObject)   0x21 ScriptHostCall (SetScriptValueHostFunction)
 //   0x22 nothing: SetScriptValueTag sets the tag alone (the built-ins' empty result)
 //   -1 unset (the constructor)
@@ -86,7 +86,7 @@ struct ScriptValue {
         f32* v;                 // 0x04: 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
         void* p;                // 0x04: 0x1C 0x20 (SetScriptValueSymbol, SetScriptValueObject); a payload (CloneScriptValue, ReleaseScriptValuePayload)
         ScriptValueNode* node;  // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
-        ScriptValueRecord* rec; // 0x04: 0x1F (SetScriptValueRecord, CloneScriptValue)
+        ScriptFunctionRecord* rec; // 0x04: 0x1F (SetScriptValueFunction, CloneScriptValue)
     };
 
     // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox). Inlined on an
@@ -136,10 +136,10 @@ struct KeyedScriptValueList {
 
 typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : -1];
 
-// The tag 0x1F payload, a function value: the 0x14-byte entries of g_payloadPool, made by NewScriptValueRecord
-// (cleared) and filled by EvalScriptLambda, copied by CopyScriptValueRecord (its first word given, or kept when 0).
+// The tag 0x1F payload, a function value: the 0x14-byte entries of g_functionRecordPool, made by NewScriptFunctionRecord
+// (cleared) and filled by EvalScriptLambda, copied by CopyScriptFunctionRecord (its first word given, or kept when 0).
 // EvalScriptCall and RunScriptEventHandler run it; CompareScriptValues compares paramCount, takesRest, scope and body.
-struct ScriptValueRecord {
+struct ScriptFunctionRecord {
     s32 scope;                     // 0x00: the scope it was defined in (EvalScriptLambda)
     s32 params;                    // 0x04: the chain of its parameter nodes
     s32 paramCount;                // 0x08: how many parameters
@@ -147,7 +147,7 @@ struct ScriptValueRecord {
     s32 body;                      // 0x10: its body (EvalScriptBody)
 };
 
-typedef char check_ScriptValueRecord[sizeof(ScriptValueRecord) == 0x14 ? 1 : -1];
+typedef char check_ScriptFunctionRecord[sizeof(ScriptFunctionRecord) == 0x14 ? 1 : -1];
 
 // value.cpp. A function that gives a value back takes the place to build it first (the
 // address GCC passes for a class returned by value) and returns it.
@@ -155,8 +155,8 @@ void* NewScriptHostCall(void);
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
 ScriptValueNode* NewScriptValueNode(void);
 void DestroyScriptValueNode(ScriptValueNode* self);
-void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first);
-ScriptValueRecord* NewScriptValueRecord(void);
+void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first);
+ScriptFunctionRecord* NewScriptFunctionRecord(void);
 s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);
 void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first);
 void ReleaseScriptValuePayload(ScriptValue* self);
@@ -168,7 +168,7 @@ void SetScriptValueBool(ScriptValue* self, s32 flag);
 void SetScriptValueSymbol(ScriptValue* self, void* p);
 void SetScriptValueBuiltin(ScriptValue* self, s32 value);
 void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node);
-void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec);
+void SetScriptValueFunction(ScriptValue* self, ScriptFunctionRecord* rec);
 void SetScriptValueVector(ScriptValue* self, f32* v);
 void SetScriptValueMatrix(ScriptValue* self, f32* v);
 void SetScriptValueQuadratic(ScriptValue* self, f32* v);

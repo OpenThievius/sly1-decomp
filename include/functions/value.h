@@ -8,16 +8,16 @@
 
 struct BufferedStream;
 struct KeyedScriptValueList;
+struct ScriptFunctionRecord;
 struct ScriptValue;
 struct ScriptValueNode;
-struct ScriptValueRecord;
 
 void* NewScriptHostCall(void);
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
 ScriptValueNode* NewScriptValueNode(void);
 void DestroyScriptValueNode(ScriptValueNode* self);
-void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first);
-ScriptValueRecord* NewScriptValueRecord(void);
+void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first);
+ScriptFunctionRecord* NewScriptFunctionRecord(void);
 s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);
 void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first);
 void ReleaseScriptValuePayload(ScriptValue* self);
@@ -29,7 +29,7 @@ void SetScriptValueBool(ScriptValue* self, s32 flag);
 void SetScriptValueSymbol(ScriptValue* self, void* p);
 void SetScriptValueBuiltin(ScriptValue* self, s32 value);
 void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node);
-void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec);
+void SetScriptValueFunction(ScriptValue* self, ScriptFunctionRecord* rec);
 void SetScriptValueVector(ScriptValue* self, f32* v);
 void SetScriptValueMatrix(ScriptValue* self, f32* v);
 void SetScriptValueQuadratic(ScriptValue* self, f32* v);

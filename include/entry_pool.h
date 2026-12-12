@@ -48,7 +48,7 @@ typedef char check_EntryPool[sizeof(EntryPool) == 0x20 ? 1 : -1];
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
-extern EntryPool g_payloadPool;
+extern EntryPool g_functionRecordPool;
 extern EntryPool g_hostCallPool;
 
 // An object made in a pool: `new (&pool) T` takes an entry and clears it before T's constructor

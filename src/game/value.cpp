@@ -41,7 +41,7 @@ extern u32 g_scriptStreamExtras;
 EntryPool g_valueNodePool;
 EntryPool g_scopePool;
 EntryPool g_keyedValuePool;
-EntryPool g_payloadPool;
+EntryPool g_functionRecordPool;
 EntryPool g_hostCallPool;
 
 // Takes a ScriptHostCall entry from g_hostCallPool and clears its 12 bytes (ReadPropertyValue fills it).
@@ -78,7 +78,7 @@ void DestroyScriptValueNode(ScriptValueNode* self)
 
 // Copies the record's five words into dst, using first as the first word when it is nonzero and
 // the source's own otherwise.
-void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first)
+void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first)
 {
     if (first == 0) {
         first = src->scope;
@@ -91,9 +91,9 @@ void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 f
 }
 
 // Takes a record from the payload pool and clears it.
-ScriptValueRecord* NewScriptValueRecord(void)
+ScriptFunctionRecord* NewScriptFunctionRecord(void)
 {
-    return new (&g_payloadPool) ScriptValueRecord;
+    return new (&g_functionRecordPool) ScriptFunctionRecord;
 }
 
 // An unset value (tag -1).
@@ -217,8 +217,8 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     }
     // A function record: a copy of the record.
     case SCRIPT_TAG_FUNCTION: {
-        ScriptValueRecord* record = NewScriptValueRecord();
-        CopyScriptValueRecord(src->rec, record, first);
+        ScriptFunctionRecord* record = NewScriptFunctionRecord();
+        CopyScriptFunctionRecord(src->rec, record, first);
         dst->rec = record;
         break;
     }
@@ -315,7 +315,7 @@ void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node)
 }
 
 // Makes the value a record (tag 0x1F).
-void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec)
+void SetScriptValueFunction(ScriptValue* self, ScriptFunctionRecord* rec)
 {
     ReleaseScriptValuePayload(self);
     self->rec = rec;
@@ -609,7 +609,7 @@ void InitScriptValuePools(void)
     g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
     InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 0x800);
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
-    InitEntryPool(&g_payloadPool, sizeof(ScriptValueRecord), 0x800);
+    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), 0x800);
     InitPayloadPools();
     InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 0x80);
 }
@@ -620,7 +620,7 @@ void ShutDownScriptValuePools(void)
     ShutDownEntryPool(&g_valueNodePool);
     ShutDownEntryPool(&g_scopePool);
     ShutDownEntryPool(&g_keyedValuePool);
-    ShutDownEntryPool(&g_payloadPool);
+    ShutDownEntryPool(&g_functionRecordPool);
     ShutDownPayloadPools();
     ShutDownEntryPool(&g_hostCallPool);
     ShutDownMarkRoots(&g_markStacks);

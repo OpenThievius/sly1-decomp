@@ -79,7 +79,7 @@ struct MarkStacks {
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
-extern EntryPool g_payloadPool;
+extern EntryPool g_functionRecordPool;
 extern EntryPool g_hostCallPool;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -388,7 +388,7 @@ ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope)
     ScriptValue result;
     ScriptValueNode* params = expr->value.node->next;
     ScriptValueNode* body = params->next;
-    ScriptValueRecord* function = NewScriptValueRecord();
+    ScriptFunctionRecord* function = NewScriptFunctionRecord();
     function->scope = (s32)scope;
     if (params->value.tag == SCRIPT_TAG_EMPTY_LIST)
         function->params = 0;
@@ -410,7 +410,7 @@ ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope)
     }
     function->paramCount = fixedCount;
     function->takesRest = takesRest;
-    SetScriptValueRecord(&result, function);
+    SetScriptValueFunction(&result, function);
     return result;
 }
 
@@ -459,7 +459,7 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
     s32 paramTotal;
     ScriptBuiltin* builtin;
     ScriptHostCall* host;
-    ScriptValueRecord* function;
+    ScriptFunctionRecord* function;
     s32 fixedCount;
     s32 takesRest;
     s32 argCount;
@@ -793,7 +793,7 @@ void MarkPoolLiveEnds(MarkStacks* self)
     MarkPoolLiveEnd(&g_valueNodePool);
     MarkPoolLiveEnd(&g_scopePool);
     MarkPoolLiveEnd(&g_keyedValuePool);
-    MarkPoolLiveEnd(&g_payloadPool);
+    MarkPoolLiveEnd(&g_functionRecordPool);
     MarkPoolLiveEnd(&g_hostCallPool);
 }
 
@@ -919,7 +919,7 @@ void CollectScriptPools(MarkStacks* self)
     ClearPoolLiveStates(&g_valueNodePool);
     ClearPoolLiveStates(&g_scopePool);
     ClearPoolLiveStates(&g_keyedValuePool);
-    ClearPoolLiveStates(&g_payloadPool);
+    ClearPoolLiveStates(&g_functionRecordPool);
     ClearPoolLiveStates(&g_hostCallPool);
     s32 i = self->rootCount;
     self->objectCount = 0;
@@ -974,6 +974,6 @@ void CollectScriptPools(MarkStacks* self)
     ReleaseDeadPoolEntries(&g_valueNodePool);
     ReleaseDeadPoolEntries(&g_scopePool);
     ReleaseDeadPoolEntries(&g_keyedValuePool);
-    ReleaseDeadPoolEntries(&g_payloadPool);
+    ReleaseDeadPoolEntries(&g_functionRecordPool);
     ReleaseDeadPoolEntries(&g_hostCallPool);
 }

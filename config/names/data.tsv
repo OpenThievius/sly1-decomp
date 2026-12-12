@@ -662,8 +662,8 @@ D_0025C270	g_scopePool	EntryPool of 0x1C-byte scope records: func_0011A630 takes
 D_0025C288	g_scopePoolRemoveCallback	a label at g_scopePool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C290	g_keyedValuePool	EntryPool of 0x10-byte keyed values: func_0011C498 takes from it, func_0011C4E8 is its removeCallback
 D_0025C2A8	g_keyedValuePoolRemoveCallback	a label at g_keyedValuePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2B0	g_payloadPool	EntryPool of 0x14-byte tag 0x1F payloads: func_0011AFC8 takes from it
-D_0025C2C8	g_payloadPoolRemoveCallback	a label at g_payloadPool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_0025C2B0	g_functionRecordPool	EntryPool of 0x800 0x14-byte function records (ScriptFunctionRecord, the payload of tag 0x1F function values EvalScriptLambda makes): NewScriptFunctionRecord takes from it, InitScriptValuePools sets it up with no release callback
+D_0025C2C8	g_functionRecordPoolRemoveCallback	a label at g_functionRecordPool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C2D0	g_hostCallPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): NewScriptHostCall takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) for a tag 0x21 value
 D_0025C2E8	g_hostCallPoolRemoveCallback	a label at g_hostCallPool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C2F0	g_vectorPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x16 vector pool (g_vectorPayloadPool) and its reference counts

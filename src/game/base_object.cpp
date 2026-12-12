@@ -49,7 +49,7 @@
 struct __attribute__((packed)) PairValuePayload { u64 bits; };
 
 // The script function RunScriptEventHandler calls (the value of a script variable), read as the
-// ScriptValueRecord (tag 0x1F) EvalScriptLambda makes: the scope it was made in, its parameter
+// ScriptFunctionRecord (tag 0x1F) EvalScriptLambda makes: the scope it was made in, its parameter
 // chain, its counts, its body. The parameter chain's nodes are ScriptValueNodes of symbol tag
 // (0x1C) whose word is the parameter's key; the first parameter is bound to the object.
 struct ScriptParam { s32 tag; s32 name; ScriptParam* next; };
