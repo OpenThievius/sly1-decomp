@@ -24,6 +24,7 @@
 #include "switched_collider.h"
 #include "camera.h"
 #include "effect.h"
+#include "object_message.h"
 #include "screen_element.h"
 #include "font.h"
 #include "flag_table.h"
@@ -61,56 +62,26 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
-// The state walker keys SetPickupState starts for each state (idleKey replaces the rest key).
-enum PickupWalkerKey {
-    PICKUP_KEY_FALLING = 0x260,
-    PICKUP_KEY_IDLE = 0x261,
-    PICKUP_KEY_PULLED = 0x262,
-    PICKUP_KEY_VANISHING = 0x263,
-};
-
 // The level code (episode << 8 | level) of A Deadly Dance, where collected pickups come back.
 #define PICKUP_LEVEL_A_DEADLY_DANCE 0x308
-
-// The effect classes a pickup starts.
-enum PickupEffectClass {
-    PICKUP_EFFECT_COLLECT = 0x10,   // the coin's and extra life's flight to the counter
-    PICKUP_EFFECT_GLINT = 0x19,     // the glint as the face turns past the camera
-};
 
 // Most lives Sly can have.
 #define PICKUP_MAX_LIVES 99
 // Most nitros the player's race vehicle holds (PathFollower::nitros).
 #define PICKUP_MAX_NITROS 99
 
-// What a pickup tells the world's object (World::keyedObjects[30], its slot 27) or its listener (slot
-// 31): its state and itself.
-struct StateMessage {
-    s32 state;              // 0x00
-    void* sender;           // 0x04
-};
-
 // The frame of a pickup's message handler (HandleCoinPickupNotification, HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the
-// message it sends, and the code GetStateWalkerCurrentKey gives it at 0x50.
+// message it sends the world's object (World::keyedObjects[30], its slot 27: kind 1 and itself),
+// and the code GetStateWalkerCurrentKey gives it at 0x50.
 struct NotifyFrame {
-    StateMessage note;      // 0x00
-    u8 pad08[0x50 - 0x08];
+    SlotMessage note;       // 0x00
     s32 code;               // 0x50
     u8 pad54[0x60 - 0x54];
 };
 
-// The 0x50-byte message a pickup sends its listener's slot 31 (SetCoinPickupState, SetSprintHourglassState,
-// SetExtraLifePickupState): the new state and the sender.
-struct ListenerMessage {
-    s32 state;              // 0x00
-    void* sender;           // 0x04
-    u8 pad08[0x40 - 0x08];
-    s32 units;              // 0x40: the whole units counted so far (state 7)
-    u8 pad44[0x50 - 0x44];
-};
-
 // g_coinCountCaption's rate (CounterCaption::rate) as a byte-packed field, the view CollectCoin
-// sets it through when the coins buy a lucky charm.
+// sets it through when the coins buy a lucky charm. Matching needs the view: through the field
+// itself CollectCoin stores an aligned word and differs.
 struct __attribute__((packed)) CaptionBoxView {
     u8 pad0[offsetof(CounterCaption, rate)];
     f32 rate;
@@ -674,7 +645,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                 at = self->glintAnchorToward;
             }
             if (at != 0) {
-                Effect* effect = CreateEffect(PICKUP_EFFECT_GLINT, 0);
+                Effect* effect = CreateEffect(EFFECT_KIND_FACING, 0);
                 if (effect != 0) {
                     self->lastGlintTime = g_gameClock.time;
                     effect->vt->init(effect, (u8*)&at->activeRootLink, 1.0f, 0);
@@ -691,7 +662,7 @@ void UpdatePickup(Pickup* self, f32 dt)
     if (self->state == PICKUP_STATE_PULLED && self->countListener != 0) {
         self->countAccum = self->countAccum + dt * self->countRate;
         if (1.0f <= self->countAccum) {
-            ListenerMessage msg;
+            PickupListenerMessage msg;
             msg.units = (s32)self->countAccum;
             msg.state = 0x81;
             msg.sender = self;
@@ -966,8 +937,8 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
     if (frame.code != PICKUP_KEY_VANISHING) return;
     BaseObject* pickupListener = self->world->keyedObjects[30];
     if (pickupListener != 0) {
-        frame.note.state = 1;
-        frame.note.sender = self;
+        frame.note.kind = 1;
+        frame.note.owner = self;
         pickupListener->desc->receiveMessage(pickupListener, &frame.note);
     }
     AppendQueuedCall(self->world, (void*)(void (*)(void*))Finish, self, 0, 0);
@@ -1077,7 +1048,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
             break;
         // Collected: the collect effect ends in CollectCoin
         case PICKUP_STATE_COLLECTED:
-            Effect* effect = CreateEffect(PICKUP_EFFECT_COLLECT, 0);
+            Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, 0);
             if (effect != 0) {
                 effect->params = (const CollectFlightParams*)g_coinCollectEffectParams;
                 effect->source = self;
@@ -1092,7 +1063,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
             g_coinCountCaption.vt->show(&g_coinCountCaption);
             StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             if (self->collectListener != 0) {
-                ListenerMessage msg;
+                PickupListenerMessage msg;
                 msg.state = PICKUP_STATE_COLLECTED;
                 msg.sender = self;
                 self->collectListener->vtbl[31](self->collectListener, &msg);
@@ -1240,7 +1211,7 @@ void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 // SPRINT_CAPTION_STATE_RUNNING), tells its listener and is gone.
 void SetSprintHourglassState(SprintHourglass* self, s32 mode)
 {
-    ListenerMessage msg;
+    PickupListenerMessage msg;
     if (self->state == mode) return;
     if (mode == PICKUP_STATE_COLLECTED) {
         SetSprintCaptionState(&g_sprintCaption, SPRINT_CAPTION_STATE_RUNNING);
@@ -1449,7 +1420,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         break;
     // Collected: the collect effect ends in CollectExtraLife
     case PICKUP_STATE_COLLECTED: {
-        Effect* effect = CreateEffect(PICKUP_EFFECT_COLLECT, 0);
+        Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, 0);
         if (effect != 0) {
             effect->source = self;
             effect->params = (const CollectFlightParams*)g_extraLifeCollectEffectParams;
@@ -1465,7 +1436,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
         StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         if (self->collectListener != 0) {
-            ListenerMessage msg;
+            PickupListenerMessage msg;
             msg.state = PICKUP_STATE_COLLECTED;
             msg.sender = self;
             self->collectListener->vtbl[31](self->collectListener, &msg);
@@ -1526,7 +1497,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         push.z = minUpward >? push.z;
         self->desc02()->setVelocity(self, &push);
         if (self->collectListener != 0) {
-            ListenerMessage msg;
+            PickupListenerMessage msg;
             msg.state = 1;
             msg.sender = self;
             self->collectListener->vtbl[31](self->collectListener, &msg);

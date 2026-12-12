@@ -35,6 +35,14 @@ struct Collider;        // the body some records follow (include/collider.h)
 struct Effect;
 struct Oscillator;  // class 0x8D (include/oscillator.h)
 
+// The phases of a phased effect (kind 18; mode, SetEffectPhase).
+enum EffectPhase {
+    EFFECT_PHASE_NONE = -1,         // not started yet (InitPhasedEffect)
+    EFFECT_PHASE_FADE_IN = 0,       // 0.25 s
+    EFFECT_PHASE_STEADY = 1,        // for as long as its source keeps it
+    EFFECT_PHASE_FADE_OUT = 2,      // 0.5 s, then it is removed
+};
+
 // The effect kinds, the numbers CreateEffect and a spawn record's effectKind take, named after
 // their tables (GetEffectKindTable). There is no kind 1. Where the code shows a use, it is given.
 enum EffectKind {
@@ -161,7 +169,7 @@ struct Effect {
         f32 tailTime;       // 0x120: kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
         f32 cameraPoint;    // 0x120: kind 16: its point in the camera's frame, four floats to 0x12C (InitCameraSpaceEffect, MoveCameraSpaceEffect)
         f32 turnAxis;       // 0x120: kind 26: the axis it turns about, four floats to 0x12C, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
-        s32 mode;           // 0x120
+        s32 mode;           // 0x120: kind 18's EffectPhase (SetEffectPhase); the trail segments' anchor (SetTrailSegmentAnchor)
         PlacedObject* host; // 0x120: the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
     };
     union {

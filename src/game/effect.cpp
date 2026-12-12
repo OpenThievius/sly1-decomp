@@ -1542,14 +1542,6 @@ void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->object = object;
 }
 
-// The phases of a phased effect (kind 18; mode, SetEffectPhase).
-enum EffectPhase {
-    EFFECT_PHASE_NONE = -1,         // not started yet (InitPhasedEffect)
-    EFFECT_PHASE_FADE_IN = 0,       // 0.25 s
-    EFFECT_PHASE_STEADY = 1,        // for as long as its source keeps it
-    EFFECT_PHASE_FADE_OUT = 2,      // 0.5 s, then it is removed
-};
-
 // Init method of the phased effect (kind 18, a strip of pieces running around a loop of points):
 // starts with no phase and its piece count not yet chosen (-1).
 void InitPhasedEffect(Effect* self, void* pos, f32 scale, Collider* target)

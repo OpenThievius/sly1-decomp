@@ -24,6 +24,25 @@ struct StateWalker;     // state_walker.h
 struct Camera;
 struct Pickup;
 
+// The state walker keys SetPickupState starts for each state (idleKey replaces the rest key).
+enum PickupWalkerKey {
+    PICKUP_KEY_FALLING = 0x260,
+    PICKUP_KEY_IDLE = 0x261,
+    PICKUP_KEY_PULLED = 0x262,
+    PICKUP_KEY_VANISHING = 0x263,
+};
+
+// The 0x50-byte message a pickup sends its listener's slot 31 (SetCoinPickupState, SetSprintHourglassState,
+// SetExtraLifePickupState): the new state and the sender, or 0x81 and the whole units counted while
+// pulled (UpdatePickup).
+struct PickupListenerMessage {
+    s32 state;              // 0x00
+    void* sender;           // 0x04
+    u8 pad08[0x40 - 0x08];
+    s32 units;              // 0x40: the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
+    u8 pad44[0x50 - 0x44];
+};
+
 // What a pickup tells when it is collected (collectListener) or counts (countListener): an object
 // that takes a message in its class's slot 31 (0x10 + 4 * 31 = 0x8C).
 struct PickupListener {
@@ -42,7 +61,7 @@ enum PickupState {
     PICKUP_STATE_FALLING = 3,       // dropped: falls and bounces, collectible after a second
     PICKUP_STATE_ORBITING = 4,      // an awarded lucky charm circling Sly
     PICKUP_STATE_ARRIVING = 5,      // the charm flying into Sly; counted on arrival
-    PICKUP_STATE_VANISHING = 6,     // its vanish animation (walker key 0x263), still collectible
+    PICKUP_STATE_VANISHING = 6,     // its vanish animation (walker key PICKUP_KEY_VANISHING), still collectible
     PICKUP_STATE_PULLED = 7,        // closing in on the cane's tip, counted at countRate; no code sets it, a level script can (the state property sets through slot 47)
 };
 
@@ -51,7 +70,7 @@ struct Pickup : PlacedObject {
     s32 state;              // 0x2D0: a PickupState
     f32 stateSince;         // 0x2D4: the clock when the state was set
     s32 initialState;       // 0x2D8: the state StartPickup sets
-    s32 idleKey;            // 0x2DC: the walker key state 0 starts, -1 for PICKUP_KEY_IDLE (0x261); a script property
+    s32 idleKey;            // 0x2DC: the walker key state 0 starts, -1 for PICKUP_KEY_IDLE; a script property
     f32 walkerTimeOffset;   // 0x2E0: how far a new walker starts in; i times g_scatterStagger for the i-th scattered (ScatterPickups); a script property
     StateGraph* stateGraph; // 0x2E4: the graph of its state walker (SetPickupState)
     StateWalker* stateWalker; // 0x2E8: its state walker (CreateStateWalker in SetPickupState), none in states without a key

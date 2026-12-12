@@ -1599,9 +1599,6 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
 
 enum {
     MAX_MARKER_CANDIDATES = 0x80,   // the objects of a kind considered
-    MARKER_EFFECT_KIND = 18,        // the phased effect a marker is (effect.h)
-    EFFECT_PHASE_FADE_IN = 0,       // SetEffectPhase's phases
-    EFFECT_PHASE_FADE_OUT = 2,
 };
 
 // The sides of the view an arrow points off screen toward (BinocucomScreen::arrowWanted).
@@ -1734,7 +1731,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             }
         } else if (wanted && mayStart && inView) {
             // A wanted object in view gets a marker, fading in.
-            Effect* marker = CreateEffect(MARKER_EFFECT_KIND, 0);
+            Effect* marker = CreateEffect(EFFECT_KIND_PHASED, 0);
             if (marker != 0) {
                 mayStart = 0;
                 marker->vt->init(marker, &candidate->position, 1.0f, 0);
