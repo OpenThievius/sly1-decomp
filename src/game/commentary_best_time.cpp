@@ -421,11 +421,9 @@ static inline void FadeAlpha(void* color, f32 blend)
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* lines);
 
-// PAL's layout filled through forwarders, as LayoutBuilder's are: PAL's line record and its
-// vertical alignment.
+// PAL's layout filled through forwarders, as LayoutBuilder's are: PAL's line record.
 struct PalFrameLayout : LayoutBuilder {
     void Lines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
-    void SetVerticalPlacement(s32 flag) { SetTextLayoutVerticalPlacement(this, flag); }
 };
 
 void DrawSprintCaption(SprintCaption* self)

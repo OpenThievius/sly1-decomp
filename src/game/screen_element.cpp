@@ -16,6 +16,7 @@
 // cut, and it stays whole: all of it is the screen elements. Named after the screen elements
 // (screen_element.h) whose methods it holds.
 #include "common.h"
+#include "frame_style_box.h"
 #include "background_job.h"
 #include "switched_collider.h"
 #include "list_iter.h"
@@ -105,15 +106,8 @@ struct PopCurve {
     f32 k;
 };
 
-struct StyleDrawerBuilder {
-    static void Draw(FrameStyle* h, LayoutBuilder* out, PacketWriter* tbl)
-    {
-        if (h->font != 0) {
-            h->font->DrawFrame(h, out, tbl);
-        }
-    }
-};
-
+// A float clamped to [lo, hi] as one conditional expression: clamp_helper.h's statement form gives
+// DrawSlidingGlyphElement other code than retail's.
 struct ClampFloatSelect {
     static f32 Of(f32 x, f32 lo, f32 hi)
     {
@@ -1650,22 +1644,10 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 // PAL: the 16-bit text through PAL's reader; the layout is linked to the element's line record
 // and has a fourth word (SetTextLayoutVerticalPlacement).
 
-// PAL's layout (LayoutBuilder) with its line record and PAL's setter of its vertical alignment.
+// PAL's layout (LayoutBuilder) with its line record, handed through SetTextLayoutHorizontalAlign.
 struct PalFadedFrameLayout : LayoutBuilder {
     void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
-    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
-// Draws a frame style's box behind a layout through its font (US StyleDrawerBuilder).
-struct PalFrameStyleDrawer {
-    static void Draw(FrameStyle* frame, PalFadedFrameLayout* layout, PacketWriter* writer)
-    {
-        Font* frameFont = frame->font;
-        if (frameFont != 0) {
-            frameFont->DrawFrame(frame, (TextBoxLayout*)layout, writer);
-        }
-    }
-};
-
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
     S32P fadedColor;
@@ -1692,7 +1674,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         if (frame != 0) {
             S32P saved = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            PalFrameStyleDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = saved;
         }
         scale = self->scale;
@@ -1726,7 +1708,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         if (frame != 0) {
             colorWord = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = colorWord;
         }
         PushFontScale(self->font, self->scale, self->scale);
@@ -2227,16 +2209,12 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // PAL: the 16-bit text through PAL's reader, and the layout's fourth word cleared; the letterbox's
 // blend is read through its label (g_letterboxBlend).
 
-// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
-struct PalMessageLayout : LayoutBuilder {
-    void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
-};
 extern f32 g_letterboxBlend;
 
 void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
-    PalMessageLayout layout;
+    LayoutBuilder layout;
     S32P color;
     f32 fade;
     f32 dropY;
@@ -2753,7 +2731,7 @@ void DrawPromptElement(PromptElement* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #endif
     if (self->frame != 0) {
-        StyleDrawerBuilder::Draw(self->frame, &layout, &g_gsPacketWriter);
+        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU
@@ -2844,10 +2822,6 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
 // size it hands to the layout: its two floats are read before they are written (they sit in $f20
 // and $f21).
 
-// PAL's layout (LayoutBuilder) with PAL's setter of its vertical alignment.
-struct PalLetterGlyphLayout : LayoutBuilder {
-    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
-};
 
 void DrawLetterGlyphElement(ScreenElement* self)
 {
@@ -2869,7 +2843,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
     if (!(size <= 0.0f)) {
         PushFontScale(self->font, size, size);
         PalTextReader reader(self->wideText, self->font, 0);
-        PalLetterGlyphLayout layout;
+        LayoutBuilder layout;
         s32 colorBits = self->color;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);

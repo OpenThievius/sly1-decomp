@@ -16,6 +16,10 @@ struct LayoutBuilder : TextBoxLayout {
     void Color(s32 value) { TextBoxLayout::Color(&value); }
     void SetHorizontalAlign(s32 value) { TextBoxLayout::SetHorizontalAlign(value); }
     void SetVerticalAlign(s32 value) { TextBoxLayout::SetVerticalAlign(value); }
+#ifdef VERSION_EU
+    // PAL's vertical alignment (TextBoxLayout::verticalPlacement), through PAL's own setter.
+    void SetVerticalPlacement(s32 value) { SetTextLayoutVerticalPlacement(this, value); }
+#endif
 };
 
 #endif

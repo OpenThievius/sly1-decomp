@@ -29,6 +29,7 @@
 #include "deferred_request.h"
 #include "shapes.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "attachment.h"
 #include "animation.h"
 #include "anim_curve.h"
@@ -322,23 +323,6 @@ static inline s32 IsNearlyEqual(f32 a, f32 b)
     return AreFloatsNearlyEqual(a, b, 0.0001f);
 }
 
-// A walk of a list with its frame pushed on g_activeListFrames for as long as it lives.
-struct PickupListFrame {
-    void* list;
-    void* cursor;
-    s32 linkOffset;
-    PickupListFrame* prev;
-    PickupListFrame(ObjectList* l)
-    {
-        list = l;
-        cursor = l;
-        linkOffset = l->offset;
-        prev = (PickupListFrame*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~PickupListFrame() { g_activeListFrames = (ListFrame*)prev; }
-};
-
 // An object's placement set to the product b a of two rotations (MulRotation's rows): the
 // object's own pointer is the one the rows are stored through.
 static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const Mat3& b)
@@ -503,9 +487,9 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         }
     }
     // Move the children with it, and recompute its frame unless quiet
-    PickupListFrame frame(&self->children);
+    ScopedListFrame frame(&self->children);
     PlacedObject* first = *(PlacedObject**)frame.list;
-    frame.cursor = (u8*)first + frame.linkOffset;
+    frame.cursor = (u8*)first + frame.next_off;
     PlacedObject* child = first;
     if (child != 0) {
         do {
@@ -513,7 +497,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
                 child->desc->move(child, dt, 1);
             }
             PlacedObject* next = *(PlacedObject**)frame.cursor;
-            frame.cursor = (u8*)next + frame.linkOffset;
+            frame.cursor = (u8*)next + frame.next_off;
             child = next;
         } while (child != 0);
     }

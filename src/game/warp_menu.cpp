@@ -12,6 +12,7 @@
 // entries. Its name is ours, after the warp menu.
 #include "common.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "warp_page.h"
 #include "globals.h"
 #include "object_link.h"
@@ -61,26 +62,6 @@ struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern "C" f32 Sine(f32 x);
-
-struct NextPageNode {
-    static BaseObject* Of(ListFrame* it)
-    {
-        BaseObject* obj = *(BaseObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct BeginPageWalk {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
 
 // The warp menu's scale over an entry that cannot be warped to (1 over one that can; HandleWarpMenuInput).
 f32 g_warpMenuUnavailableScale = 0.5f;
@@ -375,8 +356,8 @@ void PostLoadWarpPage(WarpPage* self)
 
     PostLoadPlacedObject(self);
     ResolveObjectLinks(self, 0x34, g_warpPageLinks);
-    BeginPageWalk::Of(&walk, &self->children);
-    while ((child = NextPageNode::Of(&walk)) != 0) {
+    BeginListWalk::Of(&walk, &self->children);
+    while ((child = ListWalkNextBase::Of(&walk)) != 0) {
         StartAndDetachObject(child);
     }
     WarpEntry* entry = self->entries;
@@ -1068,13 +1049,6 @@ struct WarpColor {
     }
 };
 
-#ifdef VERSION_EU
-// PAL's layout (LayoutBuilder), its vertical alignment set through PAL's own setter.
-struct PalPlacedLayout : LayoutBuilder {
-    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
-};
-#endif
-
 // Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
 // spinning rings on each reachable entry (green on entries 0 and 2 to 7, gray on the rest) and,
 // on levels that have a treasure key (LEVEL_FLAG_KEY in g_levelInfos), a glyph of font 3: "k" once
@@ -1157,11 +1131,7 @@ void DrawWarpMenu(WarpPageList* self)
                 Font* font = GetFontById(FONT_ID_FALLBACK_A);
                 f32 fontScale = g_warpKeyGlyphScale * scale;
                 PushFontScale(font, fontScale, fontScale);
-#ifdef VERSION_EU
-                PalPlacedLayout layout;
-#else
                 LayoutBuilder layout;
-#endif
                 f32 x = pos[0];
                 f32 y = pos[1];
                 b = *(WarpColor*)&self->rgba;

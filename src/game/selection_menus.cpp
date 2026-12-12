@@ -3,6 +3,7 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initializer builds. Its name is ours, after that role.
 #include "common.h"
+#include "frame_style_box.h"
 #include "key_record.h"
 #include "game_clock.h"
 #include "screen_fade.h"
@@ -119,16 +120,6 @@ inline void FadeColorAlpha(void* rgba, f32 blend)
 {
     ColorAlpha(rgba) = (u8)((f32)ColorAlpha(rgba) * blend);
 }
-
-// Draws a frame style's box through its font, when it has a font.
-struct CaptionDrawer {
-    static void Draw(FrameStyle* frame, TextBoxLayout* layout, PacketWriter* packetWriter)
-    {
-        if (frame->font != 0) {
-            frame->font->DrawFrame(frame, layout, packetWriter);
-        }
-    }
-};
 
 // Slot 16 of the part holder (class 0x6A), after loading: starts the placed object and resolves
 // its nine part links. The holders 0x515 to 0x519 stand for episodes 1 to 5 ([inference] on the
@@ -755,9 +746,8 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
 // box, the text's scale pulsing between 0.9 and 1 with the elapsed time.
 #ifdef VERSION_EU
 // PAL: the 16-bit text, through PAL's text reader and layout.
-// PAL's layout (LayoutBuilder), with PAL's setter of its vertical alignment and its draw.
+// PAL's layout (LayoutBuilder) with its draw through PAL's wrapped text.
 struct PalCaptionLayout : LayoutBuilder {
-    void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
     void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, (Vec4U*)z, gs); }
 };
 
@@ -787,7 +777,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         if (frame != 0) {
             color = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
@@ -828,7 +818,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         if (frame != 0) {
             color = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
@@ -1003,7 +993,7 @@ void DrawMovieSelector(MovieSelector* self)
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
     }
@@ -1077,7 +1067,7 @@ void DrawMovieSelector(MovieSelector* self)
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
-            CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
+            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
         }
     }

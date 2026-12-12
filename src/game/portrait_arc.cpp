@@ -8,6 +8,7 @@
 // why no signal shows it and the range it could lie in.
 // Its name is ours, after the class.
 #include "common.h"
+#include "clamp_helper.h"
 #include "class_id.h"
 #include "world.h"
 #include "game_clock.h"
@@ -350,15 +351,6 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
     }
 }
 
-struct FadeClamp {
-    static f32 Of(f32 x, f32 lo, f32 hi)
-    {
-        if (x < lo) return lo;
-        if (hi < x) return hi;
-        return x;
-    }
-};
-
 // PortraitArc::fade and PortraitArc::phase. The fade says whose line is spoken:
 // StartSequenceStep marks the arc of the line's speaker ARC_FADE_SPEAKING and the other
 // ARC_FADE_DIMMED.
@@ -392,10 +384,10 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
     f32 amount;
     switch (self->fade) {
     case ARC_FADE_DIMMED:
-        amount = FadeClamp::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampHelper::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     case ARC_FADE_SPEAKING:
-        amount = FadeClamp::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampHelper::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
@@ -647,7 +639,7 @@ void UpdateArc(PortraitArc* self)
             {
                 boost = boost + boost;
             }
-            self->pts[pulsePoint].level = FadeClamp::Of(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
+            self->pts[pulsePoint].level = ClampHelper::Of(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
             // Each point eases toward its target; one that got there picks new speeds and a new
             // faint target
             for (s32 i = 0; i < ARC_POINT_COUNT; i++)

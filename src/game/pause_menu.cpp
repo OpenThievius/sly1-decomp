@@ -27,6 +27,7 @@
 // more than one language is offered; a choice reloads Paris in that language) and a boot-swap
 // warning.
 #include "common.h"
+#include "frame_style_box.h"
 #include "class_id.h"
 #include "state_graph.h"
 #include "warp_page.h"
@@ -277,15 +278,6 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
     out->Color(colorWords.w);
     out->SetHorizontalAlign(horizontalAlign);
     out->SetVerticalAlign(TEXT_ALIGN_START);
-} };
-
-// Draws a frame style's box through its font, when the style has a font.
-struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, PacketWriter* d)
-{
-    Font* font = style->font;
-    if (font != 0) {
-        font->DrawFrame(style, out, d);
-    }
 } };
 
 // Steps one color channel from a to b by t, rounding so that t = 1 reaches b exactly.
@@ -1872,7 +1864,7 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
-        DrawBoxWithFont::Do(self->frame, &layout, &g_gsPacketWriter);
+        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = savedColor;
     }
     // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
@@ -2042,7 +2034,7 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
-        DrawBoxWithFont::Do(self->frame, &layout, &g_gsPacketWriter);
+        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = savedColor;
     }
     // The title, centered at the top; the items start under it.

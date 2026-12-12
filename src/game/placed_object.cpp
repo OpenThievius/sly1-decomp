@@ -7,6 +7,7 @@
 // curve_segment.cpp made on loop.c's threshold (that file's head), which no boundary signal shows.
 // Between the two it could still be several files.
 #include "common.h"
+#include "clamp_helper.h"
 #include "crc32.h"
 #include "class_id.h"
 #include "player_state.h"
@@ -218,20 +219,6 @@ f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 struct SetupStores {
     static void SetOrientationMode(PlacedObject* o, s32 value) { o->defaultOrientationMode = value; }
     static void Copy(Mat3* dst, const Mat3* src) { *dst = *src; }
-};
-
-// A value kept within [lo, hi].
-struct ClampRange {
-    static f32 Of(f32 x, f32 lo, f32 hi)
-    {
-        if (x < lo) {
-            return lo;
-        }
-        if (hi < x) {
-            return hi;
-        }
-        return x;
-    }
 };
 
 struct FindStartAnimation {
@@ -1058,7 +1045,7 @@ void StartAnimationFromContext(PlacedObject* self)
         binding.startTime = start->value;
         break;
     case 1:
-        binding.startTime = ClampRange::Of(start->value, 0.0f, 1.0f) * anim->length;
+        binding.startTime = ClampHelper::Of(start->value, 0.0f, 1.0f) * anim->length;
         break;
     case 2:
         FindNearestAnimationPathTime(anim, self, 0.0f, &self->pos, &binding.startTime, 0, 0);
@@ -2648,7 +2635,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     case FOLLOW_MOVING: {
         // speed = curve[0] + curve[1] offset + curve[2] offset^2, clamped
         if (0.0001f < distance) {
-            f32 pullSpeed = ClampRange::Of(curve[0] + distance * (curve[1] + distance * curve[2]), limits[0], limits[1]);
+            f32 pullSpeed = ClampHelper::Of(curve[0] + distance * (curve[1] + distance * curve[2]), limits[0], limits[1]);
             Vu0::Q(pull) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(pullSpeed / distance));
         } else {
             Vu0::Q(pull) = Vu0::Zero();
@@ -5165,7 +5152,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     switch (event->kind) {
     case ANIM_EVENT_WAIT_FOR_VOICE:
         if (CheckStreamVoicePending() != 0) {
-            self->time = ClampRange::Of(event->time.f, 0.0f, anim->length);
+            self->time = ClampHelper::Of(event->time.f, 0.0f, anim->length);
             self->nextEventIndex--;
             *out = 1;
         }
@@ -5227,7 +5214,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         SilenceLevelMusic();
         break;
     case ANIM_EVENT_HOLD_AT_TIME:
-        self->time = ClampRange::Of(event->time.f, 0.0f, anim->length);
+        self->time = ClampHelper::Of(event->time.f, 0.0f, anim->length);
         self->speed = 0.0f;
         break;
     case ANIM_EVENT_SET_TIME_AND_SPEED:
@@ -5954,7 +5941,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
                 weight = scale;
             }
         }
-        weight = ClampRange::Of(weight, 0.0f, 1.0f);
+        weight = ClampHelper::Of(weight, 0.0f, 1.0f);
         if (weight < ANIM_TIME_EPSILON) {
             return;
         }
@@ -6126,7 +6113,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 step = -0.2f;
                 behind = 1;
             }
-            t = ClampRange::Of(t + step, 0.0f, end);
+            t = ClampHelper::Of(t + step, 0.0f, end);
             for (;;) {
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(pos));
@@ -6146,7 +6133,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                     Vu0::Q(hiDir) = Vu0::Q(dir);
                     break;
                 }
-                t = ClampRange::Of(t + step, 0.0f, end);
+                t = ClampHelper::Of(t + step, 0.0f, end);
             }
             // Halve the bracket down to 0.05
             while (0.05f < hiT - loT) {
@@ -6169,7 +6156,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             // Then a linear step between its ends
             f32 span = hiDot - loDot;
             if (ANIM_TIME_EPSILON < __builtin_fabsf(span)) {
-                f32 blend = ClampRange::Of(hiDot / span, 0.0f, 1.0f);
+                f32 blend = ClampHelper::Of(hiDot / span, 0.0f, 1.0f);
                 t = loT * blend + (1.0f - blend) * hiT;
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
             } else {

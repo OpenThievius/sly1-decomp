@@ -12,6 +12,7 @@
 #include "common.h"
 #include "crc32.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "globals.h"
 #include "game_clock.h"
 #include "pad_record.h"
@@ -72,37 +73,6 @@ struct NextNode {
         ListedObject* obj = *(ListedObject**)it->link;
         it->link = (u8*)obj + it->offset;
         return obj;
-    }
-};
-
-struct EndNodeWalk {
-    static void Of(ListFrame* it) { g_activeListFrames = it->prev; }
-};
-
-struct BeginByteWalk {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
-
-struct NextByte {
-    static u8* Of(ListFrame* it)
-    {
-        u8* obj = *(u8**)it->link;
-        it->link = obj + it->offset;
-        return obj;
-    }
-};
-
-struct EndByteWalk {
-    static void Of(ListFrame* it)
-    {
-        g_activeListFrames = it->prev;
     }
 };
 
@@ -191,27 +161,27 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     UpdateWorldObjectLists(self);
     {
         ListFrame walk;
-        BeginByteWalk::Of(&walk, (ObjectList*)&self->activeRoots);
-        for (u8* tree = NextByte::Of(&walk); tree != 0; tree = NextByte::Of(&walk)) {
+        BeginListWalk::Of(&walk, (ObjectList*)&self->activeRoots);
+        for (u8* tree = ListWalkNext::Of(&walk); tree != 0; tree = ListWalkNext::Of(&walk)) {
             UpdateObjectTree(tree, dt);
         }
-        EndByteWalk::Of(&walk);
+        ListWalkSteps::End(&walk);
     }
     {
         ListFrame walk;
-        BeginByteWalk::Of(&walk, &self->animationPlayers);
-        for (u8* player = NextByte::Of(&walk); player != 0; player = NextByte::Of(&walk)) {
+        BeginListWalk::Of(&walk, &self->animationPlayers);
+        for (u8* player = ListWalkNext::Of(&walk); player != 0; player = ListWalkNext::Of(&walk)) {
             UpdateAnimationPlayer((AnimationPlayer*)player, dt);
         }
-        EndByteWalk::Of(&walk);
+        ListWalkSteps::End(&walk);
     }
     {
         ListFrame walk;
-        BeginByteWalk::Of(&walk, &self->worldClockNodes);
-        for (u8* node = NextByte::Of(&walk); node != 0; node = NextByte::Of(&walk)) {
+        BeginListWalk::Of(&walk, &self->worldClockNodes);
+        for (u8* node = ListWalkNext::Of(&walk); node != 0; node = ListWalkNext::Of(&walk)) {
             StepObjectLevelRamp((WorldObjectNode*)node, dt);
         }
-        EndByteWalk::Of(&walk);
+        ListWalkSteps::End(&walk);
     }
     DispatchDelayedMessages(self);
     UpdateSoundEmitters();
@@ -252,16 +222,16 @@ void UpdateWorldStepLists(World* self, f32 dt)
     ListFrame walk;
     BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
     for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateObjectTree(obj, dt);
-    EndNodeWalk::Of(&walk);
+    ListWalkSteps::End(&walk);
     BeginNodeWalk::Of(&walk, &self->listedAnimationPlayers);
     for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateAnimationPlayer((AnimationPlayer*)obj, dt);
-    EndNodeWalk::Of(&walk);
+    ListWalkSteps::End(&walk);
     BeginNodeWalk::Of(&walk, &self->stepClockNodes);
     for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) StepObjectLevelRamp((WorldObjectNode*)obj, dt);
-    EndNodeWalk::Of(&walk);
+    ListWalkSteps::End(&walk);
     BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
     for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) obj->vtbl->update(obj, 0, dt);
-    EndNodeWalk::Of(&walk);
+    ListWalkSteps::End(&walk);
     RunQueuedCalls(self);
 }
 
