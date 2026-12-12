@@ -722,7 +722,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         self->tinted = 1;
     }
     self->tintStartTime = g_gameClock.time;
-    ClearRootObjectStateBits(self->world, self, 7);
+    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     // A knockback with a reply: throw the collider and its part away along its heading.
     if (req->kind == HIT_KIND_KNOCKBACK && req->onHit != 0) {
         req->onHit(req->context, self);

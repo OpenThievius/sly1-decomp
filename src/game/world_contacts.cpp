@@ -32,15 +32,6 @@
 #include "functions/world_contacts.h"
 #include "contact_parts.h"
 
-// Collider::stateBits of a body as the contact pass reads them: a clear bit says what changed
-// since the last pass [inference: ClearRootObjectStateBits clears them when a body moves or
-// changes shape]. The pass sets all of them again at its end.
-enum ContactStateBit {
-    CONTACT_STATE_CONTACTS_CURRENT = 1, // clear: the body's contacts with others are rebuilt
-    CONTACT_STATE_PARTS_CURRENT = 4,    // clear: the body's parts release their contacts
-    CONTACT_STATE_SETTLED = 7,          // all set: nothing to redo for the body
-};
-
 #define SWEEP_AXIS_COUNT 3
 #define SWEEP_AXIS_ENTRIES 0x200    // entries of one axis: a start and an end for each of up to
                                     // 0x100 bodies, the world's contact tables; AddColliderToSweepAxes
@@ -278,7 +269,8 @@ void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
     }
 }
 
-// NotifyContactEnds' list of one contact, as the pass passes it.
+// NotifyContactEnds' list of one contact, as the pass passes it. Matching needs the struct: the
+// contact pointer sits at 4 in an 8-byte stack slot (a lone BodyContact* is placed at 0).
 struct ContactCursor
 {
     BodyContact* prev;

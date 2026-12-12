@@ -281,6 +281,17 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     s32 (*prepareHit)(Collider* self, BodyContact* contact, HitRequest* hit);
 };
 
+// Collider::stateBits of a body as the contact pass reads them (UpdateWorldContacts): a clear bit
+// says what changed since the last pass (ClearRootObjectStateBits clears them on the root). The
+// pass sets all of them again at its end.
+enum ContactStateBit {
+    CONTACT_STATE_CONTACTS_CURRENT = 1, // clear: the body's contacts with others are rebuilt [inference: it moved or changed shape]
+    CONTACT_STATE_MOTION_CURRENT = 2,   // clear: its velocity or spin changed (SetColliderVelocity, SetColliderSpin); the ledge grab
+                                        // reports a contact again unless both bodies have it
+    CONTACT_STATE_PARTS_CURRENT = 4,    // clear: the body's parts release their contacts
+    CONTACT_STATE_SETTLED = 7,          // all set: nothing to redo for the body
+};
+
 struct Collider : PlacedObject {
     ObjectListLink bodyLink;         // 0x2D0: kept by slot 9
     ObjectList parts;                // 0x2D8: (a body) its parts, linked at partLink (SetColliderPartListed)
@@ -338,7 +349,7 @@ struct Collider : PlacedObject {
 
     ColliderAttachment* attached; // 0x4B0
     BodyContact* extraContacts; // 0x4B4: a body's contacts outside its table's rows (CollectGroupItems)
-    s32 stateBits;          // 0x4B8: cleared by DropColliderContacts (on the body) and slot 9
+    s32 stateBits;          // 0x4B8: ContactStateBit bits; cleared by DropColliderContacts (on the body) and slot 9
     s32 solverIndex;        // 0x4BC: -1 at set-up
     s32 index;              // 0x4C0: -1 at set-up; the part's number (slot 53)
     u8 pad4C4[0x4D0 - 0x4C4];

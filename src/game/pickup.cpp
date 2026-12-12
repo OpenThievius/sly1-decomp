@@ -204,7 +204,7 @@ void SetOffsetScale(ScaledOffsetObject* self, f32 scale)
 {
     if (scale != self->scale) {
         self->scale = scale;
-        ClearRootObjectStateBits(self->world, self, 7);
+        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
         ApplyScaledOffset(self);
         ResetRootRestFrames(self);
     }

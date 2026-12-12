@@ -331,7 +331,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
     }
     // A change wakes the root and steps the mesh motion
     if (changed) {
-        ClearRootObjectStateBits(self->world, self, 7);
+        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
         if (self->hook != 0) {
             AdvanceColliderMeshMotion(self, 0.0f);
         }

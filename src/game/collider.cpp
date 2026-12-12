@@ -220,7 +220,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
         RemoveFromList(&self->root03()->parts, self);
     }
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | ((u64)(flag & 1) << COLLIDER_FLAG_PART_LISTED_BIT);
-    ClearRootObjectStateBits(self->world, self, 7);
+    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     Collider* sub = self->root03();
     sub->desc03()->updateBounds(sub);
 }
@@ -485,7 +485,7 @@ void RecomputeColliderFrame(Collider* self)
 {
     RecomputePlacedObjectFrame(self);
     self->root03()->desc03()->updateBounds(self->root03());
-    ClearRootObjectStateBits(self->world, self, 7);
+    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     MarkSweepAxesUnsorted(self->world);
 }
 
@@ -942,26 +942,26 @@ void PlaceColliderClearOfContacts(Collider* self, Vec4* start, Vec4* step)
 LINKER_REMNANT(func_001B9938);
 
 // Sets the velocity; when it differs from the old one by 2 or more in some axis, clears the
-// root's state bits 2 (the body is no longer at rest).
+// root's CONTACT_STATE_MOTION_CURRENT (the body is no longer at rest).
 void SetColliderVelocity(Collider* self, const Vec4* velocity)
 {
     SetPlacedObjectVelocity(self, velocity);
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*velocity), Vu0::Q(self->velocity));
     if (!IsVectorNegligible(Vu0::Q(change), 2.0f)) {
-        ClearRootObjectStateBits(self->world, self, 2);
+        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_MOTION_CURRENT);
     }
 }
 
 // Sets the spin; when it differs from the old one by 0.02 or more in some axis, clears the root's
-// state bits 2 (the body is no longer at rest).
+// CONTACT_STATE_MOTION_CURRENT (the body is no longer at rest).
 void SetColliderSpin(Collider* self, const Vec4* spin)
 {
     SetPlacedObjectSpin(self, spin);
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*spin), Vu0::Q(self->angularVelocity));
     if (!IsVectorNegligible(Vu0::Q(change), 0.02f)) {
-        ClearRootObjectStateBits(self->world, self, 2);
+        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_MOTION_CURRENT);
     }
 }
 

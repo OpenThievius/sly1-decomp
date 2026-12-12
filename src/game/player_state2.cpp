@@ -609,7 +609,6 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
     return TestProbeSegmentsAgainstColliders(self, point, (Quad16*)offset);
 }
 
-#define COLLIDER_STATE_BIT_2 2       // Collider::stateBits: unless both bodies have it the contact is reported (no C code sets it)
 #define LEDGE_GRAB_DELAY 0.15f       // no grab this soon after entering the state
 
 // Looks for a contact the player could grab as a ledge (not in the first 0.15 s of the state): of
@@ -665,7 +664,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             if (ComputeLedgeOffsetForContact(self, other, &contact->end[1 - side].point, contact->kind, feature, &offset) == 0) {
                 continue;
             }
-            if ((self->stateBits & COLLIDER_STATE_BIT_2) == 0 || (contact->end[1 - side].body->stateBits & COLLIDER_STATE_BIT_2) == 0) {
+            if ((self->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0 || (contact->end[1 - side].body->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0) {
                 NotifyContactEnds(self->world, 1, &contact);
             }
             // Not while moving up away from it, nor where the space above and behind is solid.
