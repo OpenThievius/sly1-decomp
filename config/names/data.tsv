@@ -1175,7 +1175,7 @@ D_002641C4	g_turretVanReticleSpinRate	3.0: g_gameTime times it is the angle of t
 D_002641C8	g_turretVanReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_turretVanReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
-D_00264248	g_pathSpeedColliderNearEndLevel	UpdatePathSpeedCollider sends the walker to its near-end key once levelLimit - level falls below it (2.5)
+D_00264248	g_pathSpeedColliderNearEndTime	UpdatePathSpeedCollider sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
 D_0026424C	g_pathSpeedColliderHitRange	UpdatePathSpeedCollider hits the player within this distance while the walker is at its near-end key (300)
 D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MovePathSpeedCollider approaches the object's rotation with
 D_00264260	g_lightingChangeFrame	set to the frame count D_002622CC whenever a lighting setting changes (NoteConeVolumeLightingChange, func_001DD5F8 and func_001DD610 for the world's +0x1D6C and +0x1D68); func_00166690 reads it

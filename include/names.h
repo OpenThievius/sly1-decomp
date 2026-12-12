@@ -1184,7 +1184,7 @@
 #define g_turretVanReticleTexCoords                       D_002641C8
 #define g_turretVanReticleCorners                         D_002641F0
 #define g_pathSpeedColliderLinks                          D_00264230
-#define g_pathSpeedColliderNearEndLevel                   D_00264248
+#define g_pathSpeedColliderNearEndTime                    D_00264248
 #define g_pathSpeedColliderHitRange                       D_0026424C
 #define g_pathSpeedColliderRotationRamp                   D_00264250
 #define g_lightingChangeFrame                             D_00264260

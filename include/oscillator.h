@@ -38,9 +38,14 @@ struct OscPart {
     OscPart* next;          // 0x84
 };
 
-// 0x8D: a set of 0xD0-byte entries (at +0x50) that EvaluateOscillator turns by a sine (kind 0)
-// or a noise blend (kind 1) of the clock, once per clock time. Scripts add entries
-// (AddOscillatorXEntry, AddOscillatorYZEntry) and set the current one's period;
+// 0x8D: a mesh deformer. Its entries (0xD0 bytes each, at +0x50) are waves and wobbles; the level
+// data adds them and sets their properties (AddOscillatorXEntry, AddOscillatorYZEntry and the
+// entry's property records, FillObjectPropertyTable). The model parts attached to it
+// (AttachNodeToOwner) draw their vertices displaced: each part's vertices get a weight and, per
+// wave, their own phase along its axis (RefreshOscillatorFrames), and once a clock time
+// EvaluateOscillator writes each entry's frame rows from the clock. The objects that float or
+// stand on such a surface ask where its waves put a point (ComputeOscillatorDisplacement), so
+// colliders, effects and the swamp skiff move with the drawn surface. It moves no object itself.
 // InitOscillator (slot 0) sets the pending id, the current entry and the last time to -1.
 struct Oscillator : BaseObject {
     f32 lastTime;           // 0x34: the clock time EvaluateOscillator last ran at (-1.0 at set-up)
@@ -51,8 +56,10 @@ struct Oscillator : BaseObject {
     u8 entries[8 * 0xD0];   // 0x50: the entries, 0xD0 bytes each (viewed as the entry kind each function works on)
     s32 currentEntry;       // 0x6D0: the index of the current entry (-1 for none)
     u8 pad6D4[0x6E0 - 0x6D4];
-    OscillatorFrame framesA[4]; // 0x6E0: the rows EvaluateOscillator writes (an entry's frame, rows from its row)
-    OscillatorFrame framesB[4]; // 0x7E0: their xy for the second set
+    OscillatorFrame framesA[4]; // 0x6E0: per frame id, the rows the parts' strips read (AttachNodeToOwner): a wave's
+                            //        three-component offset and rate rows, a wobble's turn matrix less the identity
+    OscillatorFrame framesB[4]; // 0x7E0: a wave's second set of rows, two components each (the entry's pairs at
+                            //        +0x30 and +0x50 [inference: a texture-coordinate offset])
     OscPart* partList;      // 0x8E0: the parts the oscillator moves, linked by next (AttachNodeToOwner)
     s32 framesDirty;        // 0x8E4: set when an entry changed (RefreshOscillatorFrames)
     u8 pad8E8[0x8F0 - 0x8E8];

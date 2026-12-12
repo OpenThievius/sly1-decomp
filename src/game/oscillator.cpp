@@ -88,8 +88,8 @@ enum OscillatorPartMode {
     OSC_PART_MODE_ALONG_Z = 6
 };
 
-// The most entries a vector list (VectorList4), a tracker's keys and its nodes hold.
-#define VECTOR_LIST_CAPACITY 4
+// The most octaves a noise blend (NoiseOctaveList) holds; the most keys and nodes a tracker holds.
+#define NOISE_OCTAVE_CAPACITY 4
 #define TRACKER_CAPACITY 32
 // The most objects a gather in this file looks at.
 #define GATHER_CAPACITY 0x40
@@ -99,11 +99,11 @@ struct NoiseOctave { f32 weight; f32 frequency; f32 offset; f32 damping; };
 // A blend of noise octaves mapped into lo..hi, bent by the bias curve of `bias` (0.5 is straight).
 struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[1]; };
 
-struct VectorListItem { f32 x; f32 y; f32 z; f32 w; };
-struct VectorList4 { u8 pad[0xC]; u32 count; VectorListItem items[VECTOR_LIST_CAPACITY]; };
+// A noise blend as AppendVector4ToBuffer fills it (NoiseBlend): its count and its octaves.
+struct NoiseOctaveList { u8 pad[0xC]; u32 count; NoiseOctave octaves[NOISE_OCTAVE_CAPACITY]; };
 
 // The wave number (the reciprocal of the wavelength) of an oscillator entry.
-struct OscillatorEntryScale { u8 pad[0x64]; f32 waveNumber; };
+struct OscillatorWavelengthView { u8 pad[0x64]; f32 waveNumber; };
 
 // A model part as AttachNodeToOwner reads it (ModelPart, model_part.h): its link record, which the
 // oscillator takes as its part, and its strips (ModelStrip) with their pointers into the packets
@@ -113,7 +113,7 @@ struct AttachmentElement { u8 pad0[0x20]; SlotPointers* extra; u8 pad1[0x2C]; };
 struct NodeAttachment { u8 pad0[0x54]; OscPart* link; s32 stripCount; AttachmentElement* strips; };
 
 // A wave entry as AddOscillatorXEntry sets it up (OscillatorEntry).
-struct OscillatorAxisEntry {
+struct OscillatorWaveSetup {
     s32 kind;
     s32 frame;
     u8 pad8[0x8];
@@ -124,7 +124,7 @@ struct OscillatorAxisEntry {
 
 // A wobble entry as AddOscillatorYZEntry sets it up (OscillatorEntry): its axes and the bias of
 // each noise blend (NoiseBlend::bias).
-struct OscillatorPlaneEntry {
+struct OscillatorWobbleSetup {
     s32 kind;
     u8 pad0[0x0C];
     Quad16 turnAxis;
@@ -136,7 +136,7 @@ struct OscillatorPlaneEntry {
 };
 
 // A value property with a set flag: its setter StoreValueAndMarkSet.
-struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
+struct MarkedValue { u8 pad[0x98]; s32 state; f32 value; };
 
 // A tracker's record (ContactTrackerRecord) as the callback of its hit reads it.
 struct TrackedTargetChoice {
@@ -238,8 +238,9 @@ struct OscOut { f32 f[4]; };
 struct OscVertexData { Vec4* verts; u8 pad04[0x24 - 0x04]; OscOut* outs[1]; };
 struct OscBlock { u8 pad00[0x1C]; OscVertexRange* range; OscVertexData* data; u8 pad24[0x50 - 0x24]; };
 struct OscMesh { u8 pad00[0x58]; s32 blockCount; OscBlock* blocks; u8 pad60[0x68 - 0x60]; void* matrix; };
-// An oscillator entry as RefreshOscillatorFrames reads it (0xD0 bytes from +0x50).
-struct OscEntry { s32 mode; s32 out; u8 pad08[0x10 - 0x08]; Vec4 axis; u8 pad20[0x60 - 0x20]; s32 index; f32 rate; u8 pad68[0xD0 - 0x68]; };
+// An entry as RefreshOscillatorFrames reads it (OscillatorEntry, 0xD0 bytes from +0x50): its kind,
+// its frame (the per-vertex table it fills), a wave's axis, first row and wave number.
+struct OscillatorVertexView { s32 kind; s32 frame; u8 pad08[0x10 - 0x08]; Vec4 waveAxis; u8 pad20[0x60 - 0x20]; s32 row; f32 waveNumber; u8 pad68[0xD0 - 0x68]; };
 struct Mat4R { Vec4 r[4]; };
 
 // The smaller and the larger of two floats (GCC's <? and >?, second operand first).
@@ -358,24 +359,31 @@ void RefreshOscillatorFrames(Oscillator* self)
             // For each entry, each vertex's weighted terms: a wave's cosine and sine at the
             // vertex's phase, or a wobble's offset from the pivot.
             for (s32 j = 0; j < self->entryCount; j++) {
-                OscEntry* entry = &((OscEntry*)self->entries)[j];
-                OscOut* out = data->outs[entry->out];
+                OscillatorVertexView* entry = &((OscillatorVertexView*)self->entries)[j];
+                OscOut* out = data->outs[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
                     u128 world = Vu0::TransformRows(Vu0::Q(toWorld.r[0]), Vu0::Q(toWorld.r[1]), Vu0::Q(toWorld.r[2]), Vu0::Q(toWorld.r[3]), Vu0::Q(*vert), 1.0f);
                     u128 worldCopy = Vu0::Copy(world);
-                    switch (entry->mode) {
+                    switch (entry->kind) {
+                    // A wave: the vertex's own phase, its distance along the axis in wavelengths,
+                    // as cosine and sine at the entry's two rows. Weighting the frame's two rows
+                    // (EvaluateOscillator) by them moves the vertex by cosineA cos(p + t) + sineA
+                    // sin(p + t), p this phase and t the clock's: the wave ComputeOscillatorDisplacement
+                    // gives a point [inference: the sum is the microprogram's].
                     case OSC_ENTRY_KIND_WAVE: {
                         f32 sn, cs;
                         s32 slot;
                         Vu0::Vec worldVec; worldVec.q = worldCopy;
-                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->axis))) * (entry->rate * TWO_PI);
-                        slot = entry->index;
+                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
+                        slot = entry->row;
                         ComputeSinCos(phase, &sn, &cs);
                         out->f[slot++] = cs * *weight;
                         out->f[slot] = sn * *weight;
                         break;
                     }
+                    // A wobble: the vertex's weighted offset from the pivot, which the frame's turn
+                    // matrix less the identity takes to the vertex's displacement.
                     case OSC_ENTRY_KIND_WOBBLE: {
                         Vec4 offset;
                         Vu0::Vec worldVec, pivotVec; worldVec.q = world; pivotVec.q = pivot;
@@ -655,11 +663,11 @@ void EvaluateOscillator(Oscillator* self)
 void AddOscillatorXEntry(Oscillator* self)
 {
     s32 index = self->entryCount;
-    OscillatorAxisEntry* entry;
+    OscillatorWaveSetup* entry;
 
     self->entryCount = index + 1;
     self->currentEntry = self->currentEntry + 1;
-    entry = (OscillatorAxisEntry*)((OscillatorEntry*)self->entries + index);
+    entry = (OscillatorWaveSetup*)((OscillatorEntry*)self->entries + index);
     entry->kind = OSC_ENTRY_KIND_WAVE;
     entry->waveAxis = *(Quad16*)&g_unitXVector;
     if (self->pendingId >= 0) {
@@ -679,7 +687,7 @@ void AddOscillatorYZEntry(Oscillator* self)
 {
     s32 current = self->currentEntry;
     s32 index = self->entryCount;
-    OscillatorPlaneEntry* entry = (OscillatorPlaneEntry*)((OscillatorEntry*)self->entries + index);
+    OscillatorWobbleSetup* entry = (OscillatorWobbleSetup*)((OscillatorEntry*)self->entries + index);
     current = current + 1;
     index = index + 1;
     self->entryCount = index;
@@ -721,7 +729,7 @@ void* GetOscillatorEntryForVectors(void* self, s32 forWrite)
 // wavelength (0 for 0).
 void SetOscillatorEntryPeriod(void* self, f32 wavelength)
 {
-    OscillatorEntryScale* entry = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
     if (wavelength == 0.0f) entry->waveNumber = 0.0f;
     else entry->waveNumber = 1.0f / wavelength;
 }
@@ -729,7 +737,7 @@ void SetOscillatorEntryPeriod(void* self, f32 wavelength)
 // The getter of the current entry's period property: the reciprocal of its wave number (0 for 0).
 void GetOscillatorEntryPeriod(void* self, f32* out)
 {
-    OscillatorEntryScale* entry = (OscillatorEntryScale*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
+    OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetOscillatorEntryForPeriod((Oscillator*)self, 1);
     f32 waveNumber = entry->waveNumber;
     if (waveNumber == 0.0f) *out = 0.0f;
     else *out = 1.0f / waveNumber;
@@ -737,38 +745,38 @@ void GetOscillatorEntryPeriod(void* self, f32* out)
 
 // Appends the octave (weight, frequency, offset, damping) to a noise blend's octaves, of which
 // there are at most four.
-void AppendVector4ToBuffer(VectorList4* blend, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AppendVector4ToBuffer(NoiseOctaveList* blend, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
     u32 count = blend->count;
-    if (count < VECTOR_LIST_CAPACITY) {
-        VectorListItem* octave = &blend->items[count];
+    if (count < NOISE_OCTAVE_CAPACITY) {
+        NoiseOctave* octave = &blend->octaves[count];
         blend->count = count + 1;
-        octave->x = weight;
-        octave->y = frequency;
-        octave->z = offset;
-        octave->w = damping;
+        octave->weight = weight;
+        octave->frequency = frequency;
+        octave->offset = offset;
+        octave->damping = damping;
     }
 }
 
 // A wobble entry's two noise blends as the octave functions see them (OscillatorEntry).
-struct OscillatorListEntry {
+struct OscillatorWobbleNoise {
     u8 pad00[0x30];
-    VectorList4 listA;      // 0x30: the turn angle's blend (OscillatorEntry::angleNoise)
-    VectorList4 listB;      // 0x80: the tilt angle's blend (OscillatorEntry::tiltNoise)
+    NoiseOctaveList turnNoise;  // 0x30: the turn angle's blend (OscillatorEntry::angleNoise)
+    NoiseOctaveList tiltNoise;  // 0x80: the tilt angle's blend (OscillatorEntry::tiltNoise)
 };
 
 // Adds an octave to the current wobble entry's turn-angle noise (a script call).
 void AddOscillatorEntryVectorA(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorListEntry* entry = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&entry->listA, weight, frequency, offset, damping);
+    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetOscillatorEntryForVectors(self, 1);
+    AppendVector4ToBuffer(&entry->turnNoise, weight, frequency, offset, damping);
 }
 
 // Adds an octave to the current wobble entry's tilt-angle noise (a script call).
 void AddOscillatorEntryVectorB(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorListEntry* entry = (OscillatorListEntry*)GetOscillatorEntryForVectors(self, 1);
-    AppendVector4ToBuffer(&entry->listB, weight, frequency, offset, damping);
+    OscillatorWobbleNoise* entry = (OscillatorWobbleNoise*)GetOscillatorEntryForVectors(self, 1);
+    AppendVector4ToBuffer(&entry->tiltNoise, weight, frequency, offset, damping);
 }
 
 // Initializer of the transform object (class 0x73 slot 0): the identity rotation.
@@ -1008,7 +1016,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
 s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
 // Stores a value and marks it as set (state 1).
-void StoreValueAndMarkSet(TimedValue* self, f32 value) { self->value = value; self->state = 1; }
+void StoreValueAndMarkSet(MarkedValue* self, f32 value) { self->value = value; self->state = 1; }
 
 // Puts the player at the arrival point (id, scope id) if there is one; otherwise, when no
 // switched collider is in play, activates the current one where it is.

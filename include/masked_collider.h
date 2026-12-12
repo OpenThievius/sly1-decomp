@@ -121,15 +121,21 @@ typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
+// Class 0x24: an object that runs along a path curve in a set time and then strikes the player
+// (UpdatePathSpeedCollider): the script sets the path and the time (BuildPathSpeedProfile), which
+// spreads the time over the path by the speed its bends allow; at the end, or near it within
+// g_pathSpeedColliderHitRange of the player, it hits him and leaves. Its hit burns in the level
+// LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere [inference: the fire slugs that
+// charge Sly in that level].
 struct PathSpeedCollider : PlayerFlaggedCollider {
     PathCurveObject* path;  // 0x6C0: the path object it follows (MovePathSpeedCollider)
     StateGraph* stateGraph; // 0x6C4: loaded (g_pathSpeedColliderLinks)
-    StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for x6C4
+    StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for stateGraph
     RampProfile ramp;       // 0x6CC: the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
-    f32 levelLimit;         // 0x6DC
-    f32 levelRate;          // 0x6E0
-    f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)
-    HermiteScalarCurve* curveTable; // 0x6E8: the path distance over the level, keys at the path's nodes (BuildPathSpeedProfile)
+    f32 travelDuration;     // 0x6DC: the seconds the run along the path takes (BuildPathSpeedProfile's duration; 10 at set-up)
+    f32 timeScale;          // 0x6E0: how fast travelTime advances with the clock (1 at set-up)
+    f32 travelTime;         // 0x6E4: the time into the run, 0 to travelDuration, raised by timeScale each second (UpdatePathSpeedCollider)
+    HermiteScalarCurve* curveTable; // 0x6E8: the distance along the path over travelTime, a key at each of the path's nodes (BuildPathSpeedProfile)
     MemberObject* messageTarget; // 0x6EC: loaded (g_pathSpeedColliderLinks)
 };
 

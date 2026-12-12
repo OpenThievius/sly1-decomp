@@ -48,7 +48,9 @@
 // The state walker's keys: the start of the run, and the near end.
 #define PATH_SPEED_KEY_START 0x36E
 #define PATH_SPEED_KEY_NEAR_END 0x36F
-// The level (episode << 8 | level) where the object's hit burns instead of knocking back.
+// The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), A Temporary
+// Truce, episode 5's fifth job (pause_menu.cpp places Burning Rubber at 2 and Bentley Comes
+// Through at 4, as the jobs' order does).
 #define PATH_SPEED_BURN_LEVEL 0x505
 // The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.
@@ -58,18 +60,18 @@
 
 // The file's .data, 0x264230 to 0x264260.
 ObjectLink g_pathSpeedColliderLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
-f32 g_pathSpeedColliderNearEndLevel = 2.5f;
+f32 g_pathSpeedColliderNearEndTime = 2.5f;
 f32 g_pathSpeedColliderHitRange = 300.0f;
 RampProfile g_pathSpeedColliderRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
 // Initializes a path-speed collider (class slot 0): the player-flagged collider's defaults, then
-// its level limit 10, level rate 1 and the speed ramp toward the path's end (top speed 1000, end
-// speed 0, ramp time 0.5, top acceleration 3000).
+// a run of 10 seconds at time scale 1 and the speed ramp toward the path's end (top speed 1000,
+// end speed 0, ramp time 0.5, top acceleration 3000).
 void InitPathSpeedCollider(PathSpeedCollider* self)
 {
     InitPlayerFlaggedCollider(self);
-    self->levelLimit = 10.0f;
-    self->levelRate = 1.0f;
+    self->travelDuration = 10.0f;
+    self->timeScale = 1.0f;
     self->ramp.maxAccel = 3000.0f;
     self->ramp.maxSpeed = 1000.0f;
     self->ramp.endSpeed = 0.0f;
@@ -90,10 +92,10 @@ void StartPathSpeedCollider(PathSpeedCollider* self)
     self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(PATH_SPEED_CURVE_BYTES);
 }
 
-// Per-frame update of the path-speed object: advances its level by levelRate (kept between 0 and
-// levelLimit); when it reaches the limit, or when the walker is at the near end and the player is
-// within g_pathSpeedColliderHitRange, it hits the player, notifies its message target, leaves its
-// parent and raises script event 2; near the end it sends its state walker to the near-end key.
+// Per-frame update of the path-speed object: advances its travel time by timeScale (kept between 0
+// and travelDuration); when the run is over, or when the walker is at the near-end key and the
+// player is within g_pathSpeedColliderHitRange, it hits the player, notifies its message target,
+// leaves its parent and raises script event 2; near the end it sends its walker to the near-end key.
 void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
 {
     SwitchedCollider* target;
@@ -106,15 +108,15 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         if (IsObjectOfKind(target, CLASS_TURRET) != 0) {
             target = ((Turret*)target)->target;
         }
-        // Advance the level, kept between 0 and the limit.
-        f32 level = self->level + dt * self->levelRate;
-        f32 limit = self->levelLimit;
-        if (level < 0.0f) {
-            level = 0.0f;
-        } else if (limit < level) {
-            level = limit;
+        // Advance the travel time, kept between 0 and the duration.
+        f32 time = self->travelTime + dt * self->timeScale;
+        f32 limit = self->travelDuration;
+        if (time < 0.0f) {
+            time = 0.0f;
+        } else if (limit < time) {
+            time = limit;
         }
-        self->level = level;
+        self->travelTime = time;
         // The walker's key: where it is going, or where it is.
         GetStateWalkerTargetKey(self->walker, &key);
         if (key == -1) {
@@ -124,11 +126,11 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         if (key == PATH_SPEED_KEY_NEAR_END && target != 0 &&
             Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_pathSpeedColliderHitRange) {
             done = 1;
-        } else if (self->level >= self->levelLimit) {
+        } else if (self->travelTime >= self->travelDuration) {
             done = 1;
         }
-        // Done: hit the player (a burn in one level, else a knockback), tell the message target,
-        // leave and raise event 2.
+        // Done: hit the player (a burn in A Temporary Truce, else a knockback), tell the message
+        // target, leave and raise event 2.
         if (done) {
             InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, &hit);
@@ -138,7 +140,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
             return;
         }
         // Close to the end: send the walker to the near-end key.
-        if (self->walker != 0 && self->levelLimit - self->level < g_pathSpeedColliderNearEndLevel) {
+        if (self->walker != 0 && self->travelDuration - self->travelTime < g_pathSpeedColliderNearEndTime) {
             SetStateWalkerTarget(self->walker, PATH_SPEED_KEY_NEAR_END);
         }
     }
@@ -146,9 +148,9 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
 }
 
 // Moves the path-speed object (its class's move slot, each frame) to the point and velocity its
-// curve table gives for the current level, turns it toward the velocity (with the acceleration
-// relative to gravity as its up hint) through a rotation ramp, moves its placed children, and
-// lets the class rebuild its frame unless skipRecompute is set.
+// curve table gives for the current travel time, turns it toward the velocity (with the
+// acceleration relative to gravity as its up hint) through a rotation ramp, moves its placed
+// children, and lets the class rebuild its frame unless skipRecompute is set.
 void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
 {
     if (self->curveTable != 0) {
@@ -158,9 +160,9 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         Vec4 upHint;
         Mat3 basis;
         f32 distance, speed;
-        // The distance along the path and the speed for the current level, as a point and a
+        // The distance along the path and the speed at the travel time, as a point and a
         // velocity in the world.
-        self->curveTable->vt->eval(self->curveTable, self, self->level, self->levelRate, 0, &distance, &speed);
+        self->curveTable->vt->eval(self->curveTable, self, self->travelTime, self->timeScale, 0, &distance, &speed);
         PathCurve* curve = self->path->curve;
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
         if (sample) {
@@ -200,11 +202,11 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
     }
 }
 
-// Builds the speed table for traveling a path curve in a set time: at each curve node the speed
+// Builds the speed table for running a path curve in a set time: at each curve node the speed
 // is limited by sqrt(maxAccel / chord), the chord between the points half a unit either side of
 // the node, and by a ramp toward the end; the times to each node are accumulated and the table is
-// rescaled so the whole path takes the level range 0 to levelLimit (the given duration). Restarts
-// the level at 0 and the walker at its start key.
+// rescaled so the whole path takes the duration. Restarts the run at time 0 and the walker at its
+// start key.
 void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
@@ -213,7 +215,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     s32 i;
     PushBackMemoryMark();
     self->path = path;
-    self->levelLimit = duration;
+    self->travelDuration = duration;
     PathCurve* curve = path->curve;
     f32 totalLength = curve->vt->endLength(curve);
     s32 nodeCount = curve->count;
@@ -261,7 +263,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
         key->outKind = PATH_SPEED_KEY_KIND;
         key->outSlope = key->inSlope;
     }
-    self->level = 0.0f;
+    self->travelTime = 0.0f;
     TeleportStateWalker(self->walker, PATH_SPEED_KEY_START);
     PopBackMemoryMark();
 }
