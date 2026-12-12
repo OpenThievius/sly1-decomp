@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct ExceptionLookupArg;
-struct ThrowMatchHeader;
+struct HandlerSpanTable;
 struct ThrownException;
 struct type_info;
 
@@ -19,7 +19,7 @@ void* GetActiveExceptionRecord(ExceptionLookupArg* self);
 ThrownException* BeginCatchHandler(void);
 void* AllocateRuntimeBlockOrTerminate(u32 size);
 void FreeRuntimeBlock(void* block);
-void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, ThrowMatchHeader* header);
+void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerSpanTable* table);
 void PushThrownException(void* object, const type_info* type, void* destructor);
 void PopThrownException(ThrownException* self);
 void AbandonCatchHandler(void);

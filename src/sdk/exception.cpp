@@ -12,6 +12,8 @@
 #pragma implementation "exception.h"
 #include "exception.h"
 #include "typeinfo.h"
+#include "exception_record.h"
+#include "handler_span_table.h"
 
 // The argument GetActiveExceptionRecord passes through to the slot lookup, which ignores it.
 struct ExceptionLookupArg;
@@ -20,14 +22,13 @@ typedef void (*TerminateHandler)(void) __attribute__((noreturn));
 typedef void (*UnexpectedHandler)(void) __attribute__((noreturn));
 
 // The 0x30-byte record of a thrown exception (PushThrownException makes it and puts it on the
-// slot's chain, GetActiveExceptionSlot): the function that tests whether a handler takes it
-// (MatchPendingThrowType), the object a handler matched, the type it carries, the function that
-// destroys the thrown object, whether a handler has caught it, the next record, how many
-// handlers hold it, and the copy of the thrown value.
+// slot's chain, GetActiveExceptionSlot): its header (include/exception_record.h: the function
+// that tests whether a handler takes it, MatchPendingThrowType, and its kind and subkind), the
+// object a handler matched, the type it carries, the function that destroys the thrown object,
+// whether a handler has caught it, the next record, how many handlers hold it, and the copy of
+// the thrown value.
 struct ThrownException {
-    void* matchFn;          // 0x00: MatchPendingThrowType
-    u16 kind;               // 0x04: THROWN_KIND_CXX
-    u16 revision;           // 0x06: 1 [inference: the record layout's revision]
+    ExceptionRecordHeader header;   // 0x00
     void* object;           // 0x08: the object the handler matched (set by MatchPendingThrowType)
     const type_info* type;  // 0x0C: the thrown type
     void (*cleanup)(void*, s32); // 0x10: destroys the thrown object
@@ -39,7 +40,7 @@ struct ThrownException {
     u8 pad2C[4];
 };
 
-// ThrownException::kind and ThrowMatchHeader::kind of an exception this runtime threw
+// ExceptionRecordHeader::kind and HandlerSpanTable::kind of an exception this runtime threw
 // [inference: a C++ exception, the only kind the game throws].
 #define THROWN_KIND_CXX 4
 
@@ -57,13 +58,6 @@ struct ExceptionSlot {
 };
 
 typedef char check_ThrownException[sizeof(ThrownException) == 0x30 ? 1 : -1];
-
-// What MatchPendingThrowType is handed with the handler: a record whose kind, at 0x04 as in
-// ThrownException's, must be THROWN_KIND_CXX.
-struct ThrowMatchHeader {
-    u8 pad0[4];
-    s16 kind;
-};
 
 // The function a handler gives, which returns the type it takes.
 typedef const type_info* (*HandlerTypeFn)();
@@ -158,9 +152,9 @@ void FreeRuntimeBlock(void* block)
 // Exception record callback: with MATCH_PREVIOUS returns the type match already found; otherwise
 // gets the handler's type from the given function, matches it with MatchThrownType against the
 // record's type and value and remembers a hit.
-void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, ThrowMatchHeader* header)
+void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerSpanTable* table)
 {
-    if (header != 0 && header->kind != THROWN_KIND_CXX) {
+    if (table != 0 && table->kind != THROWN_KIND_CXX) {
         return 0;
     }
     if (handlerTypeFn == MATCH_PREVIOUS) {
@@ -185,9 +179,9 @@ void PushThrownException(void* object, const type_info* type, void* destructor)
     record->value = object;
     record->refs = 0;
     record->caught = 0;
-    record->matchFn = (void*)MatchPendingThrowType;
-    record->kind = THROWN_KIND_CXX;
-    record->revision = 1;
+    record->header.match = (s32 (*)(ExceptionRecordHeader*, void*, void*))MatchPendingThrowType;
+    record->header.kind = THROWN_KIND_CXX;
+    record->header.subkind = 1;
     ThrownException** chain = &GetActiveExceptionSlot()->active;
     record->next = *chain;
     *chain = record;

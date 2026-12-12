@@ -6,6 +6,8 @@
  * and return into the handler through __builtin_unwind_init and __builtin_eh_return, which only
  * GCC's C front end has. Written for this project. */
 #include "common.h"
+#include "exception_record.h"
+#include "handler_span_table.h"
 
 /* The end marker of a range table (FindInnermostRangeValue) and of a handler span table. */
 #define UNWIND_TABLE_END 0xFFFFFFFFu
@@ -55,18 +57,13 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
 
-typedef struct ActiveException ActiveException;
-/* The record of the exception being handled: the function that asks whether it matches a type. */
-struct ActiveException {
-    s32 (*match)(ActiveException* self, void* type, void* extra);
-};
-
 /* The runtime's exception context, one per thread (GetExceptionContext): the handler found at 0,
- * the chain of handlers at 4, the active exception at 8 and the index a throw recorded at 0xC. */
+ * the chain of handlers at 4, the record of the exception being handled at 8
+ * (include/exception_record.h) and the index a throw recorded at 0xC. */
 typedef struct EhContext {
     s32 handler;            /* 0x00 */
     void** chain;           /* 0x04 */
-    ActiveException* active; /* 0x08 */
+    ExceptionRecordHeader* active; /* 0x08 */
     s32 pending;            /* 0x0C */
 } EhContext;
 
@@ -262,21 +259,13 @@ void PopHandlerAndThrow(void)
  * returns whether it did. */
 s32 ActiveExceptionMatches(void* type)
 {
-    ActiveException* info = *(ActiveException**)GetActiveExceptionSlot();
-    s32 (*match)(ActiveException*, void*, void*) = info->match;
+    ExceptionRecordHeader* info = *(ExceptionRecordHeader**)GetActiveExceptionSlot();
+    s32 (*match)(ExceptionRecordHeader*, void*, void*) = info->match;
     if (match == 0) {
         return 0;
     }
     return match(info, type, 0) != 0;
 }
-
-/* The header of an exception record PushThrownException fills: its kind (4, which the matcher
- * tests for) and subkind (1). */
-typedef struct ExceptionRecordHeader {
-    s32 word0;
-    s16 kind;               /* 0x04 */
-    s16 subkind;            /* 0x06 */
-} ExceptionRecordHeader;
 
 /* Reads an exception record's subkind. */
 s16 GetExceptionRecordSubkind(void* object)
@@ -320,21 +309,6 @@ s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
     return 0;
 }
 
-/* An entry of a handler span table: the code range it covers, its handler and the matcher's
- * argument (0 for a cleanup). */
-typedef struct HandlerSpan {
-    u32 lo;
-    u32 hi;
-    s32 value;
-    void* cb;
-} HandlerSpan;
-/* A handler span table: the UNWIND_ENTRY_SPAN_TABLE marker word and a word this file does not read,
- * then the spans, ended by one whose start is UNWIND_TABLE_END. */
-typedef struct HandlerSpanTable {
-    u32 marker;
-    u8 pad04[4];
-    HandlerSpan spans[1];   /* 0x08 */
-} HandlerSpanTable;
 /* The pending record the context's word at 0xC points to: its count is the key to resume from. */
 typedef struct PendingHandlerRecord {
     s32 pad0;
@@ -343,7 +317,7 @@ typedef struct PendingHandlerRecord {
 
 /* Walks a table of code spans with handler callbacks, asks each matching span's callback whether
  * it takes the exception, and returns the span's value, flagging cleanup-only matches. */
-s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s32 resuming, s32* cleanupOnly)
+s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* exception, s32 resuming, s32* cleanupOnly)
 {
     s32 result = 0;
     s32 key = where;
@@ -472,7 +446,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
     CodeAddress* startPc = pc;
     s32 res = 0;
     s32 pending = context->pending != 0;
-    ActiveException* exception = context->active;
+    ExceptionRecordHeader* exception = context->active;
     s32 cleanup;
     s32 savedRes;
     CodeAddress* savedPc;
