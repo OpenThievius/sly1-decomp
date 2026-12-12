@@ -11,7 +11,7 @@
 
 #include "common.h"
 #include "value_range.h"
-struct PadPatternPlayer; // pair_controller.cpp
+struct PadPatternPlayer; // pad_pattern.h
 
 // The bits of a pad's button words (PadRecord::buttons, and pressed and released for the buttons
 // just pressed and let go), as PollPadInput builds them: the first button byte of the pad's report

@@ -3,6 +3,7 @@
 // analog values, include/pad_record.h) and the button codes (include/button_code.h). Its name
 // is ours, after the pad input it reads.
 #include "common.h"
+#include "pad_pattern.h"
 #include "button_code.h"
 #include "globals.h"
 #include "game_clock.h"
@@ -25,8 +26,6 @@
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
 #define PAD_BUFFER_SIZE 0x100
 #define PAD_BUFFER_ALIGN 0x40
-// The bytes of a vibration pattern player (pair_controller.cpp).
-#define PAD_PATTERN_PLAYER_SIZE 0x20
 // How long a set-up step may take before the connection starts over, in seconds; and how long no
 // read may work before the pad counts as lost.
 #define PAD_SETUP_TIMEOUT 2.0f
@@ -237,7 +236,7 @@ void InitPadRecord(PadRecord* self, s32 port, s32 slot)
     u8* buffer = (u8*)(((sptr)ReservePermanentMemory(PAD_BUFFER_SIZE + PAD_BUFFER_ALIGN) + (PAD_BUFFER_ALIGN - 1)) & -PAD_BUFFER_ALIGN);
     self->buffer = buffer;
     OpenPadPort(self->port, self->slot, buffer);
-    self->patternPlayer = (PadPatternPlayer*)ReservePermanentMemory(PAD_PATTERN_PLAYER_SIZE);
+    self->patternPlayer = (PadPatternPlayer*)ReservePermanentMemory(sizeof(PadPatternPlayer));
     self->patternsEnabled = 1;
 }
 

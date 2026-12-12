@@ -34,6 +34,7 @@
 #include "functions/world.h"
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
+#include "pad_pattern.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
@@ -277,7 +278,7 @@ void ResetElementStack(ElementStack* self)
     PadRecord* pad = &g_padRecord;
     self->count = baseCount;
     self->items[0] = 0;
-    SetPadPatternState(pad->patternPlayer, 3);
+    SetPadPatternState(pad->patternPlayer, PAD_PATTERN_RELEASING);
     ResetScreenElements();
 }
 
