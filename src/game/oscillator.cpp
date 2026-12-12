@@ -429,10 +429,11 @@ static inline Vu0::Vec WeightOf(u128 w)
     return r;
 }
 
-// Where the oscillator's waves move a world point now, for the objects that ride a moving
-// surface (colliders, effects, path followers and the skiff call it with minWavelength 50):
-// outPoint gets the moved point, outSlope the waves' rate of change with the phase, and outAxes
-// the three axes (each from point to point + axes[k]) as the waves bend them. Waves shorter than
+// Where the oscillator's waves move a world point now, for what is in or on a moving surface (the
+// liquid volume, the colliders and the player in it, the swamp skiff and the effects call it with
+// minWavelength 50): outPoint gets the moved point, outSlope the waves' rate of change with the
+// phase, and outAxes the three axes (each from point to point + axes[k]) as the waves bend them,
+// found by moving each axis's far end through this function again. Waves shorter than
 // minWavelength are left out.
 void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* point, Vec4* axes, Vec4* outPoint, Vec4* outAxes, Vec4* outSlope)
 {
@@ -713,7 +714,7 @@ void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
     return (OscillatorEntry*)self->entries + self->currentEntry;
 }
 
-// The current entry, for the period's property functions.
+// The current entry, for the wavelength's property functions.
 void* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
 {
     return GetOscillatorCurrentEntry(self, forWrite, 0);
@@ -725,7 +726,7 @@ void* GetCurrentOscillatorWobble(void* self, s32 forWrite)
     return GetOscillatorCurrentEntry((Oscillator*)self, forWrite, 1);
 }
 
-// The setter of the current entry's period property: its wave number is the reciprocal of the
+// The setter of the current entry's wavelength property: its wave number is the reciprocal of the
 // wavelength (0 for 0).
 void SetOscillatorWavelength(void* self, f32 wavelength)
 {
@@ -734,7 +735,7 @@ void SetOscillatorWavelength(void* self, f32 wavelength)
     else entry->waveNumber = 1.0f / wavelength;
 }
 
-// The getter of the current entry's period property: the reciprocal of its wave number (0 for 0).
+// The getter of the current entry's wavelength property: the reciprocal of its wave number (0 for 0).
 void GetOscillatorWavelength(void* self, f32* out)
 {
     OscillatorWavelengthView* entry = (OscillatorWavelengthView*)GetCurrentOscillatorWave((Oscillator*)self, 1);
