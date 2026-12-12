@@ -1288,9 +1288,6 @@ enum PadPatternSetting {
     PAD_SETTING_OFF = 3,
 };
 
-// GameProgress::optionFlags bit: vibration switched off.
-#define OPTION_FLAG_VIBRATION_OFF 0x20
-
 // The binding key that hands the partner to the grab and carry animations.
 #define BINDING_KEY_PARTNER 0x2A0
 
@@ -2413,10 +2410,10 @@ void ApplyPadPatternSetting(GameProgress* progress)
     case PAD_SETTING_FOLLOW_OPTION:
         break;
     case PAD_SETTING_ON:
-        progress->optionFlags &= ~(u32)OPTION_FLAG_VIBRATION_OFF;
+        progress->optionFlags &= ~(u32)GAME_OPTION_VIBRATION_OFF;
         break;
     case PAD_SETTING_OFF:
-        progress->optionFlags |= OPTION_FLAG_VIBRATION_OFF;
+        progress->optionFlags |= GAME_OPTION_VIBRATION_OFF;
         break;
     }
 }
@@ -2434,7 +2431,7 @@ s32 IsPadPatternEnabled(GameProgress* progress)
     case PAD_SETTING_OFF:
         return 0;
     }
-    return (progress->optionFlags & OPTION_FLAG_VIBRATION_OFF) == 0;
+    return (progress->optionFlags & GAME_OPTION_VIBRATION_OFF) == 0;
 }
 
 // The vibration option was toggled: following the option flag flips it, a forced setting writes
@@ -2443,11 +2440,11 @@ s32 IsPadPatternEnabled(GameProgress* progress)
 void TogglePadPatternSetting(GameProgress* self)
 {
     switch (g_padPatternSetting) {
-    case PAD_SETTING_FOLLOW_OPTION: self->optionFlags ^= OPTION_FLAG_VIBRATION_OFF; break;
-    case PAD_SETTING_ON: self->optionFlags |= OPTION_FLAG_VIBRATION_OFF; break;
-    case PAD_SETTING_OFF: self->optionFlags &= ~(u32)OPTION_FLAG_VIBRATION_OFF; break;
+    case PAD_SETTING_FOLLOW_OPTION: self->optionFlags ^= GAME_OPTION_VIBRATION_OFF; break;
+    case PAD_SETTING_ON: self->optionFlags |= GAME_OPTION_VIBRATION_OFF; break;
+    case PAD_SETTING_OFF: self->optionFlags &= ~(u32)GAME_OPTION_VIBRATION_OFF; break;
     }
-    if (self->optionFlags & OPTION_FLAG_VIBRATION_OFF) {
+    if (self->optionFlags & GAME_OPTION_VIBRATION_OFF) {
         g_padPatternSetting = PAD_SETTING_OFF;
         return;
     }

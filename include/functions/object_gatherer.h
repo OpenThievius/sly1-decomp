@@ -8,13 +8,13 @@
 
 struct AimBlendGrid;
 struct AimPlaneNode;
+struct AimSpot;
 struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
 struct ClueBottle;
 struct FlaggedObjectSet;
 struct FleeingCritter;
-struct FramePoint;
 struct GridCell;
 struct LoadStream;
 struct ObjectEvent;
@@ -27,6 +27,7 @@ struct Quad16;
 struct Rail;
 struct StateWalkerGroup;
 struct StateWalkerObject;
+struct TransformObject;
 struct Vault;
 struct VaultDial;
 struct Vec4;
@@ -110,11 +111,11 @@ void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z);
 void DecodeAimBlendGridIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z);
 void SetAimBlendGridVector(AimBlendGrid* self, f32 x, f32 y, f32 z);
 void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z);
-void PlaceFramePointAtTime(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t);
-void PlaceFramePointInOwnerFrame(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t);
+void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t);
+void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t);
 u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point);
 void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* out, GridCell** cellOut, f32* distOut);
-void TrackAimTargetObject(Player* self, AimBlendGrid* grid, void* target);
+void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target);
 void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos);
 
 #endif

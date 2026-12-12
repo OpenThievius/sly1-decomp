@@ -16,7 +16,7 @@
 
 #include "collider.h"
 
-struct HidingPlace;     // a class 0x7C object, as object_gatherer.cpp reads it
+struct HidingPlace;     // class 0x7C (transform_object.h)
 struct MemberObject;    // class 0x77 (transform_object.h)
 
 // A list link (next and previous) as CopyFleeingCritter (slot 9) keeps it across the copy, read as

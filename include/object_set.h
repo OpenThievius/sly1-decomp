@@ -46,7 +46,7 @@ struct ClueBottle : ObjectSet {
     f32 halfCycle;          // 0x5A8: half the length of the cycle
     s32 keyframeCount;      // 0x5AC: LoadClueBottle counts the keyframe objects it finds ...
     BaseObject** keyframes; // 0x5B0: ... in this 0x80-byte array (FindFirstObjectById); the bob reads
-                            //        each through SpinKeyframe (pos at 0x40, rot at 0x50)
+                            //        each as a TransformObject (pos at 0x40, rot at 0x50)
     f32 spinSpeed;          // 0x5B4: StartClueBottle
     f32 spinAngle;          // 0x5B8: the angle round the z axis
     u8* anchorObject;       // 0x5BC: the object CollectClueBottle (slot 73) was made for

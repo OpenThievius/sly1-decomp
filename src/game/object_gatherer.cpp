@@ -17,6 +17,8 @@
 #include "switched_collider.h"
 #include "object_set.h"
 #include "fleeing_critter.h"
+#include "transform_object.h"
+#include "mesh_collision.h"
 #include "path_curve_object.h"
 #include "state_walker_object.h"
 #include "state_walker_group.h"
@@ -101,13 +103,6 @@ enum ObjectSetActivationState {
 
 #define STATE_WALKER_GROUP_MAX 8
 
-// GameProgress::optionFlags bits for scenes played once [inference: Bentley's lines].
-enum OnceSceneFlag {
-    ONCE_SCENE_FIRST_BOTTLE = 0x1,      // sequence 0x348
-    ONCE_SCENE_LAST_BOTTLE = 0x4,       // sequence 0x34A
-    ONCE_SCENE_VAULT_FIRST = 0x8,       // sequence 0x39A
-    ONCE_SCENE_VAULT_SECOND = 0x10,     // sequence 0x39B
-};
 #define SEQUENCE_FIRST_BOTTLE 0x348
 #define SEQUENCE_LAST_BOTTLE 0x34A
 #define SEQUENCE_VAULT_FIRST 0x39A
@@ -618,14 +613,14 @@ void RecordClueBottleFound(ClueBottle* self)
     s32 sequenceId = -1;
     s32 onceFlag = 0;
     // The first-bottle scene not yet seen.
-    if (((g_saveData->optionFlags ^ ONCE_SCENE_FIRST_BOTTLE) & ONCE_SCENE_FIRST_BOTTLE) != 0) {
+    if (((g_saveData->optionFlags ^ GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED) & GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED) != 0) {
         if (found > 0) {
             sequenceId = SEQUENCE_FIRST_BOTTLE;
-            onceFlag = ONCE_SCENE_FIRST_BOTTLE;
+            onceFlag = GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED;
         }
-    } else if ((g_saveData->optionFlags & ONCE_SCENE_LAST_BOTTLE) == 0 && found >= g_currentWorld->clueBottleCount) {
+    } else if ((g_saveData->optionFlags & GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED) == 0 && found >= g_currentWorld->clueBottleCount) {
         sequenceId = SEQUENCE_LAST_BOTTLE;
-        onceFlag = ONCE_SCENE_LAST_BOTTLE;
+        onceFlag = GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED;
     }
     if (found >= g_currentWorld->clueBottleCount) {
         StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -721,13 +716,6 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
     return 1;
 }
 
-// A clue bottle's bob keyframe object: its position and rotation.
-struct SpinKeyframe {
-    u8 pad00[0x40];
-    Vec4 pos;               // 0x40
-    Mat3 rot;               // 0x50
-};
-
 // out = a times b, row by row.
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -780,7 +768,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
             s32 past = index + 1;
             index = twice - past;
         }
-        SpinKeyframe* keyframe = ((SpinKeyframe**)self->keyframes)[index];
+        TransformObject* keyframe = ((TransformObject**)self->keyframes)[index];
         BuildMatrixFromRotationAndTranslation(&keyframe->pos, &keyframe->rot, &bob);
         *(Mat4A*)&transform = MultiplyMatrices(*(Mat4A*)&transform, bob);
     }
@@ -995,9 +983,9 @@ void HandleVaultActivation(Vault* self, void* active)
         }
         ResetPadStepRepeat(&g_padRecord);
         flags = g_saveData->optionFlags;
-        if ((flags & ONCE_SCENE_VAULT_FIRST) == 0) {
+        if ((flags & GAME_OPTION_VAULT_FIRST_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
-        } else if ((flags & ONCE_SCENE_VAULT_SECOND) == 0) {
+        } else if ((flags & GAME_OPTION_VAULT_SECOND_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
         QueueVaultLine(self, self->extraObject);
@@ -1266,10 +1254,10 @@ void OpenVault(Vault* self)
         g_currentLevel->flags |= LEVEL_FLAG_VAULT;
 
         s32 options = progress->optionFlags;
-        if ((options & ONCE_SCENE_VAULT_FIRST) == 0) {
-            progress->optionFlags = options | ONCE_SCENE_VAULT_FIRST;
-        } else if ((options & ONCE_SCENE_VAULT_SECOND) == 0) {
-            progress->optionFlags = options | ONCE_SCENE_VAULT_SECOND;
+        if ((options & GAME_OPTION_VAULT_FIRST_SCENE_PLAYED) == 0) {
+            progress->optionFlags = options | GAME_OPTION_VAULT_FIRST_SCENE_PLAYED;
+        } else if ((options & GAME_OPTION_VAULT_SECOND_SCENE_PLAYED) == 0) {
+            progress->optionFlags = options | GAME_OPTION_VAULT_SECOND_SCENE_PLAYED;
         }
 
         if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {
@@ -1415,20 +1403,11 @@ void CopyFleeingCritter(FleeingCritter* self, FleeingCritter* src)
     self->critterLink = link;
 }
 
-// A hiding place a critter can flee to (a hiding place, class 0x7C, ChooseFleeingCritterHidingPlace): a point
-// in the frame of an object.
-struct HidingPlace {
-    u8 pad00[0x18];
-    void* frame;            // 0x18: the object whose frame pos is in
-    u8 pad1C[0x40 - 0x1C];
-    Vec4 pos;              // 0x40
-};
-
 // Where the critter's hiding place is in the world now.
 static inline void GetCritterHidingPoint(FleeingCritter* self, Vec4* out)
 {
     HidingPlace* place = self->hidingPlace;
-    TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, out);
 }
 
 // Physics step of the critter: after the collider step it turns, in the horizontal plane, toward
@@ -1760,7 +1739,7 @@ void ChooseFleeingCritterHidingPlace(FleeingCritter* self)
     BeginListWalk::Of(&frame, &self->world->hidingPlaces);
     HidingPlace* place;
     while ((place = NextInList<HidingPlace>::Of(&frame)) != 0) {
-        TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, &point);
+        TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
@@ -1924,7 +1903,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
         s32 face = ReadBufferedS16(in);
         s32 behind = ReadBufferedS16(in);
         s32 front = ReadBufferedS16(in);
-        node->face = (u8*)self->mesh.faces + (face << 5);
+        node->face = &self->mesh.faces[face];
         if (behind > 0) {
             behind--;
             node->behind = &self->nodes[behind];
@@ -2129,27 +2108,19 @@ void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z)
     self->blendZ = z;
 }
 
-// What PlaceFramePointAtTime reads: an object to place at a time (+0x18) and a point in its frame (+0x40).
-struct FramePoint {
-    u8 pad0[0x18];
-    void* object;           // 0x18
-    u8 pad1C[0x40 - 0x1C];
-    Vec4 point;            // 0x40
-};
-
 // Gives where a point fixed to an object's frame is at time t: the object's position and rotation
 // at t applied to the point.
-void PlaceFramePointAtTime(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t)
+void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime((PlacedObject*)target->object, 0, t, &pos, &rot, 0, 0);
-    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->point)), Vu0::Q(pos));
+    ComputeObjectFrameAtTime((PlacedObject*)target->parent, 0, t, &pos, &rot, 0, 0);
+    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
 // The point PlaceFramePointAtTime places at time t, in the frame of the aim blend grid's root
 // object at that time.
-void PlaceFramePointInOwnerFrame(AimBlendGrid* self, FramePoint* target, Vec4* out, f32 t)
+void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 rootPos;
     Vec4 point;
@@ -2159,12 +2130,6 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, FramePoint* target, Vec4* o
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(rootPos));
     Vu0::Q(*out) = Vu0::RotateTransposed(rootRot, Vu0::Q(point));
 }
-
-// The plane of a tree node (a mesh face): points with dot(p, normal) = dist lie on it.
-struct TreePlane {
-    Vec4 normal;
-    f32 dist;
-};
 
 // Below this distance from a node's plane a point counts as on it.
 #define AIM_PLANE_EPSILON 0.0001f
@@ -2179,7 +2144,7 @@ u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point
         node = self->nodes;
     }
     for (;;) {
-        TreePlane* plane = (TreePlane*)node->face;
+        MeshFace* plane = node->face;
         f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
         if (d < -AIM_PLANE_EPSILON) {
             if (node->behind == 0) {
@@ -2266,7 +2231,7 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
 
 // Aims at a target object: its point placed at the time left of the cane move (at least one
 // frame), in the grid root's frame, limited to the grid, and the cell's corner poses blended there.
-void TrackAimTargetObject(Player* self, AimBlendGrid* grid, void* target)
+void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
 {
     Quad16 targetPoint;
     Quad16 aimPoint;
@@ -2277,7 +2242,7 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* grid, void* target)
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
         }
-        PlaceFramePointInOwnerFrame(grid, (FramePoint*)target, (Vec4*)&targetPoint, timeLeft);
+        PlaceFramePointInOwnerFrame(grid, target, (Vec4*)&targetPoint, timeLeft);
         FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
         BlendCellCornerRecords(grid, cell, &aimPoint);
     }

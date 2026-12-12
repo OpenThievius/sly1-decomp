@@ -26,10 +26,16 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetSprintCaptionState sets it on a win)
 };
 
-// The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them).
+// The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them),
+// and the scenes played once, which the same word remembers [inference: Bentley's lines].
 // The three control bits flip the default up/down: clear, Up looks, aims or flies down.
 enum GameOptionFlag {
+    GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED = 0x1, // the first clue bottle's scene, sequence 0x348 (RecordClueBottleFound)
     GAME_OPTION_CHOICE_LINE_PLAYED = 0x2,       // the hideout's one-time line for an entered episode (SetHideoutChoice)
+    GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED = 0x4, // a level's last clue bottle's scene, sequence 0x34A (RecordClueBottleFound)
+    GAME_OPTION_VAULT_FIRST_SCENE_PLAYED = 0x8, // the first opened vault's line, sequence 0x39A (StartVault)
+    GAME_OPTION_VAULT_SECOND_SCENE_PLAYED = 0x10, // the second opened vault's line, sequence 0x39B (StartVault)
+    GAME_OPTION_VIBRATION_OFF = 0x20,           // vibration switched off (pair_controller.cpp's pad settings)
     GAME_OPTION_SPEAKERS_MONO = 0x40,
     GAME_OPTION_MUSIC_OFF = 0x80,
     GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,   // StartMemoryCardSave shows the autosave notice until set

@@ -23,7 +23,7 @@ struct SlotObject { SlotObjectFn* vtbl; };
 
 // A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
 // behind and in front of it (0 where that side ends in a leaf cell, AimPlaneEdge).
-struct AimPlaneNode { u8* face; AimPlaneNode* behind; AimPlaneNode* front; };
+struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
 // The leaf cells a node's two sides end in, when they have no child node.
 struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
 // A grid point's record: its id and its 24 slot weights (ComputeGridBlendWeights).

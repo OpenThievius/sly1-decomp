@@ -34,6 +34,14 @@ struct MeshObject : TransformObject {
     FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
+// 0x7C (0xA0 bytes): a hiding place a fleeing critter runs to: its position in its parent's
+// frame (ChooseFleeingCritterHidingPlace reads both) and its mesh, which TestPointAgainstObjectShape
+// tests the critter against. It registers itself in World::hidingPlaces (slots 6 and 7,
+// RegisterHidingPlace).
+struct HidingPlace : MeshObject {
+    u8 pad90[0xA0 - 0x90];
+};
+
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (slot 10, LoadArrivalPoint) makes each
 // object from the stream and has it load itself, then reads a list of ids; copying (slot 9,
 // CopyArrivalPoint) copies the objects; starting (slot 16, StartArrivalPoint) gives each its parent
@@ -154,6 +162,7 @@ extern AimSpotList g_aimSpotList;      // aim_spot.cpp
 
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
+typedef char check_HidingPlace[sizeof(HidingPlace) == 0xA0 ? 1 : -1];
 typedef char check_TransformSet[sizeof(TransformSet) == 0x100 ? 1 : -1];
 typedef char check_MemberObject[sizeof(MemberObject) == 0x90 ? 1 : -1];
 typedef char check_MemberGroup[sizeof(MemberGroup) == 0xC0 ? 1 : -1];
