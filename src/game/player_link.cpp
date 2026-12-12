@@ -68,30 +68,20 @@ float g_linkPoseTiltB = -1.70000005f;
 float g_linkPoseOffsetRamp[3] = {3000.0f, 1000.0f, 0.150000006f};
 float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.150000006f};
 
-// Three blend items of 12 bytes, as CreateThreeEntryBlend sets their weights (0, 0, 1).
-struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[0x18 - 0x10]; f32 weight2; };
-
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, BlendAnimation** out)
+void CreateThreeEntryBlend(void* owner, BlendItemSlot* record, BlendAnimation** out)
 {
     BlendAnimation* blend;
-    record->weight0 = 0;
-    record->weight1 = 0;
-    record->weight2 = 1.0f;
+    record[0].weight = 0.0f;
+    record[1].weight = 0.0f;
+    record[2].weight = 1.0f;
     BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, &blend);
     SetBlendItemWeights(blend, 12, 3, record);
     if (out != 0) {
         *out = blend;
     }
 }
-
-// A row of the link's system: an object's response to a unit impulse along one axis, in its
-// velocity and in its spin.
-struct LinkRow {
-    Vec4 linear;
-    Vec4 angular;
-};
 
 // The right-hand side of the link's system, read as components by index.
 struct __attribute__((aligned(16))) LinkVector {
@@ -103,7 +93,7 @@ struct __attribute__((aligned(16))) LinkVector {
 // changes per unit impulse (mass, inverse inertia; the anchor body's impulse the other way), then
 // factors and solves the 3 by 3 system. Each body's velocity and spin change go to out, in its
 // parent's frame.
-void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out)
+void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, ImpulseRow* out)
 {
     PlacedObject* bodies[2];
     Vec4 points[2];
@@ -111,7 +101,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     Vec4 torqueArm;
     Vec4 linearResponse;
     Vec4 angularResponse;
-    LinkRow responses[2][3];
+    ImpulseRow responses[2][3];
     Vec4 pointVelocity[2];
     Vec4 relativeResponse[3];
     f32 system[3][3];
@@ -309,7 +299,7 @@ void SwingPlayerOnHook(Player* self)
     *(u128*)&result = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(springAngular) = nextDir;
     if (self->hookAttachment != 0) {
-        SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (LinkRow*)&self->linkAcceleration);
+        SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (ImpulseRow*)&self->linkAcceleration);
     } else {
         Vu0::Q(self->linkAcceleration) = Vu0::Q(result);
     }
@@ -492,10 +482,10 @@ void ControlPlayerOnHook(Player* self, void* pad)
     f32 towardWeight = ApproachValueWithRamp(self->linkTowardRamp, towardTarget, g_gameClock.dt, (RampProfile*)g_linkBlendRamp, 0);
     self->linkTowardRamp = towardWeight;
     f32 moveWeight = self->linkMoveRamp;
-    self->linkTowardWeight = moveWeight * towardWeight;
-    self->linkAwayWeight = moveWeight * (1.0f - towardWeight);
-    self->linkIdleWeight = 1.0f - moveWeight;
-    SetBlendItemWeights(self->linkBlend, 0xC, 3, &self->linkTowardWeight);
+    self->linkBlendItems[0].weight = moveWeight * towardWeight;
+    self->linkBlendItems[1].weight = moveWeight * (1.0f - towardWeight);
+    self->linkBlendItems[2].weight = 1.0f - moveWeight;
+    SetBlendItemWeights(self->linkBlend, 0xC, 3, self->linkBlendItems);
     f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
     self->stateAnimPlayer->speed = ClampToMagnitude((self->linkBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
@@ -608,18 +598,13 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     *last = *head;
 }
 
-struct HeadingVector {
-    f32 x;
-    f32 y;
-};
-
 // Gives the heading, as an angle in the x/y plane, of the bound hook's first axis in the world
 // frame: the way the swing faces.
 void GetHookHeading(Player* self, f32* heading)
 {
-    HeadingVector axis;
+    Vec4 axis;
     HookSpot* hook = self->swingHook;
-    TransformDirectionBetweenFrames((PlacedObject*)hook->parent, 0, &hook->rot.r[0], (Vec4*)&axis);
+    TransformDirectionBetweenFrames((PlacedObject*)hook->parent, 0, &hook->rot.r[0], &axis);
     *heading = ArctangentOfRatio(axis.y, axis.x);
 }
 
@@ -657,15 +642,8 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Vu0::Q(*armPos) = Vu0::Add(Vu0::Q(arm->pos), Vu0::Sub(Vu0::Q(hookPoint), tipPos));
 }
 
-struct LinkPoseTarget {
-    u8 pad00[0x20];
-    Vec4 pos;              // 0x20
-    u8 pad30[0x40 - 0x30];
-    Mat3 rot;              // 0x40
-};
-
 // obj's rotation = a times b.
-static inline void MulRotationInto(LinkPoseTarget* obj, const Mat3& a, const Mat3& b)
+static inline void MulRotationInto(OwnerSnapshotAttachment* obj, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
     Vec4 x;
@@ -692,11 +670,11 @@ void UpdateHookArmPose(Player* self)
     *(Quad128*)&self->linkPoseOffset = ApproachPointWithRamp(*(Quad128*)&self->linkPoseOffset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, 0);
     ApproachRotationWithRamp(&self->linkArmRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, 0);
     ApproachRotationWithRamp(&self->linkCaneRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, 0);
-    Vu0::Q(((LinkPoseTarget*)self->snapshotPoseFirst)->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
-    MulRotationInto((LinkPoseTarget*)self->snapshotPoseFirst, self->linkArmRotation, armRot);
-    MulRotationInto((LinkPoseTarget*)self->snapshotPoseSecond, self->linkCaneRotation, caneRot);
-    ApplyPoseSource((Attachment*)self->snapshotPoseFirst, 1);
-    ApplyPoseSource((Attachment*)self->snapshotPoseSecond, 1);
+    Vu0::Q(self->snapshotPoseFirst->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
+    MulRotationInto(self->snapshotPoseFirst, self->linkArmRotation, armRot);
+    MulRotationInto(self->snapshotPoseSecond, self->linkCaneRotation, caneRot);
+    ApplyPoseSource(self->snapshotPoseFirst, 1);
+    ApplyPoseSource(self->snapshotPoseSecond, 1);
 }
 
 // Gives the player's rotation (and spin) at time: while swinging (PLAYER_STATE_SWING) as a plain

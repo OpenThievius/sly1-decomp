@@ -11,6 +11,7 @@
 #include "collider.h"
 #include "trail_ring.h"
 #include "value_range.h"
+#include "blend_item_slot.h"
 
 struct Effect;          // effect.h
 struct StateWalkerGroup; // state_walker_group.h
@@ -410,6 +411,27 @@ enum AttackVolume {
     ATTACK_VOLUME_ELECTRIC_ROLL = 4    // link 0x81: ROLL with VAULT_REWARD_ELECTRIC_ROLL (mask 8)
 };
 
+// Player::padSelectMode: -1 while the stick moves the player along the path; 0 or 1 force a way
+// (and hold the pad-select flag, SetPlayerPadSelectMode).
+enum PathMoveMode {
+    PATH_MOVE_STICK = -1,
+    PATH_MOVE_FORWARD = 0,      // along the path as it runs (backward when it is flipped)
+    PATH_MOVE_BACKWARD = 1,
+};
+
+// Player::pathStickSide: the way the stick last chose along a path or a rail, or none.
+enum PathStickSide {
+    PATH_STICK_NONE = -1,
+    PATH_STICK_FORWARD = 0,
+    PATH_STICK_BACKWARD = 1,
+};
+
+// The stick on a path or a rail (ControlPlayerClimbing, ControlPlayerInContext): past ENGAGE it
+// picks a way, kept until the stick falls below RELEASE or points the other way past REVERSE.
+#define PATH_STICK_ENGAGE 0.35f
+#define PATH_STICK_RELEASE 0.25f
+#define PATH_STICK_REVERSE 0.7f
+
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // 0x720: the six items of state 1's blend (CreateSixEntryBlend)
     BlendAnimation* sixWayBlend; // 0x900: the blend of state 1, six entries
@@ -528,12 +550,8 @@ struct Player : TurningCollider {
     Vec4 linkPoseOffset;    // 0x22F0: armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdateHookArmPose)
     Mat3 linkArmRotation;   // 0x2300: armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
     Mat3 linkCaneRotation;  // 0x2330: the cane's, the same (snapshotPoseSecond)
-    f32 linkTowardWeight;   // 0x2360: the three weights ControlPlayerOnHook gives SetBlendItemWeights, 0xC apart
-    u8 pad2364[0x236C - 0x2364];
-    f32 linkAwayWeight;     // 0x236C: the blend weight of the away animation
-    u8 pad2370[0x2378 - 0x2370];
-    f32 linkIdleWeight;     // 0x2378: the blend weight of the idle animation
-    u8 pad237C[0x2384 - 0x237C];
+    BlendItemSlot linkBlendItems[3]; // 0x2360: the toward, away and idle clips (links 0x157 to 0x159) and the
+                            //        weights ControlPlayerOnHook gives them (CreateThreeEntryBlend)
     BlendAnimation* linkBlend; // 0x2384: the blend those weights go to
     f32 linkTowardRamp;     // 0x2388: eased to 1 pushing toward, 0 pushing away (ControlPlayerOnHook): splits the push weight between the toward and away clips
     f32 linkMoveRamp;       // 0x238C: eased to 1 while pushing, 0 while swinging free: the weight of the push clips against the idle one
@@ -561,7 +579,7 @@ struct Player : TurningCollider {
     f32 pathPos;            // 0x2410: the length along climbable the player climbs at (ControlPlayerClimbing moves it, StepPlayerClimbing and PinPlayerToClimbable place him there)
     f32 pathSpeed;          // 0x2414: the speed along it (CapturePlayerPose scales the path's direction by it)
     f32 pathSpeedEased;     // 0x2418: the climb's speed eased (g_pathSpeedEaseRate), signed by the way he faces; past g_pathTurnThreshold against it he turns round (ControlPlayerClimbing)
-    s32 pathStickSide;      // 0x241C: -1, 0 or 1: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
+    s32 pathStickSide;      // 0x241C: a PathStickSide: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
     f32 boundsRadius;       // 0x2420: the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // 0x2424: the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
     MemberObject* memberGroup; // 0x2428: the member object (class 0x77) or member group (class 0x78) LoadPlayer finds or builds here (FindOrBuildMemberGroup), or 0; no code reads it back
@@ -592,17 +610,17 @@ struct Player : TurningCollider {
     OwnerSnapshotAttachment* footAttachmentB; // 0x2510: the same for footB, with footProbeB
     OwnerSnapshotAttachment* selfPoseSource; // 0x2514: the player's own pose source
     OwnerSnapshotAttachment* rigPoseSource; // 0x2518: the pose source on rigObject
-    Attachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on armPartB
-    Attachment* snapshotPoseSecond; // 0x2520: a snapshot pose source on cane
+    OwnerSnapshotAttachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on armPartB
+    OwnerSnapshotAttachment* snapshotPoseSecond; // 0x2520: a snapshot pose source on cane
     u8 pad2524[0x2530 - 0x2524];
     Vec4 poseOffset;        // 0x2530: an offset of the pose eased to zero (CapturePlayerPose)
-    u8 attackBlendA[0x18];  // 0x2540: the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
+    BlendItemSlot attackBlendA[2]; // 0x2540: the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
     Animation* attackAnimA; // 0x2558: the animation of PLAYER_CANE_MODE_ATTACK_A
-    u8 attackBlendB[0x18];  // 0x255C: PLAYER_CANE_MODE_ATTACK_B's
+    BlendItemSlot attackBlendB[2]; // 0x255C: PLAYER_CANE_MODE_ATTACK_B's
     Animation* attackAnimB; // 0x2574: the animation of PLAYER_CANE_MODE_ATTACK_B
-    u8 attackBlendAStanding[0x18]; // 0x2578: PLAYER_CANE_MODE_ATTACK_A_STANDING's
+    BlendItemSlot attackBlendAStanding[2]; // 0x2578: PLAYER_CANE_MODE_ATTACK_A_STANDING's
     s32 attackAnimAStanding; // 0x2590: the animation of PLAYER_CANE_MODE_ATTACK_A_STANDING
-    u8 attackBlendBStanding[0x18]; // 0x2594: PLAYER_CANE_MODE_ATTACK_B_STANDING's
+    BlendItemSlot attackBlendBStanding[2]; // 0x2594: PLAYER_CANE_MODE_ATTACK_B_STANDING's
     s32 attackAnimBStanding; // 0x25AC: the animation of PLAYER_CANE_MODE_ATTACK_B_STANDING
     Animation* recoilAnimA; // 0x25B0: the animation of PLAYER_CANE_MODE_RECOIL_A (SetPlayerCaneMode)
     Animation* recoilAnimB; // 0x25B4: that of PLAYER_CANE_MODE_RECOIL_B
@@ -639,7 +657,7 @@ struct Player : TurningCollider {
     StateWalkerGroup* walkerHost; // 0x26D4: the group that sent the player to state 9 (RunPlayerQueuedActivations)
     HitStamp hitStamps[8];  // 0x26D8: the objects UpdatePlayerWaterContact hit and when
 
-    s32 padSelectMode;      // 0x2718: -1, or a mode that holds the pad-select flag (SetPlayerPadSelectMode)
+    s32 padSelectMode;      // 0x2718: a PathMoveMode (SetPlayerPadSelectMode)
     MemberObject* landingListener; // 0x271C: link 0x185; sent an empty message when the player lands from the air on the ground or in a sneak (SetPlayerState)
     MemberObject* perchLandingListener; // 0x2720: link 0x186; the same for a landing on a rail or a spire
     f32 outerFadeScale;     // 0x2724: 1.0 at set-up (InitPlayer)

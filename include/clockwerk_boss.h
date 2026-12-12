@@ -12,17 +12,9 @@
 #define CLOCKWERK_BOSS_H
 
 #include "collider.h"
+#include "blend_item_slot.h"
 
 struct AnimationPlayer;
-
-// One item of a blend BuildCombinedBlendAnimation combines, in a 12-byte slot (its stride): the
-// item's weight (SetBlendItemWeights) and its clip, which the object's link table fills
-// (g_clockwerkBossLinks).
-struct BlendItemSlot {
-    f32 weight;             // 0x00
-    Animation* clip;        // 0x04
-    u8 pad08[4];
-};
 
 struct ClockwerkBoss : Collider {
     s32 mode;               // 0x550: its ClockwerkBossMode

@@ -337,13 +337,6 @@ static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 #define SNEAK_STICK_DEAD_ZONE 0.2f
 #define SNEAK_FAST_SPEED 45.0f
 #define SNEAK_DRIFT_SPEED 20.0f
-// Player::pathStickSide on a rail: the way the stick holds the player, as on a path.
-#define PATH_STICK_NONE (-1)
-#define PATH_STICK_FORWARD 0
-#define PATH_STICK_BACKWARD 1
-#define PATH_STICK_RELEASE 0.25f        // a stick level under this lets the way go
-#define PATH_STICK_TURN_COSINE 0.7f     // pushing back along the way past this turns round
-#define PATH_STICK_PRESS 0.35f          // a stick push past this picks a way
 // IsLeapArcBlocked: the arc's walk step in seconds, and how near the arc's end (and the
 // point after it) a hit may be and still not block it.
 #define OBSTRUCTION_TIME_STEP 0.1f
@@ -1261,19 +1254,19 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         case PATH_STICK_FORWARD:
             if (self->stickLevel < PATH_STICK_RELEASE) {
                 self->pathStickSide = PATH_STICK_NONE;
-            } else if (along < -PATH_STICK_TURN_COSINE) {
+            } else if (along < -PATH_STICK_REVERSE) {
                 self->pathStickSide = PATH_STICK_BACKWARD;
             }
             break;
         case PATH_STICK_BACKWARD:
             if (self->stickLevel < PATH_STICK_RELEASE) {
                 self->pathStickSide = PATH_STICK_NONE;
-            } else if (PATH_STICK_TURN_COSINE < along) {
+            } else if (PATH_STICK_REVERSE < along) {
                 self->pathStickSide = PATH_STICK_FORWARD;
             }
             break;
         case PATH_STICK_NONE:
-            if (PATH_STICK_PRESS < pad->stickMagnitude) {
+            if (PATH_STICK_ENGAGE < pad->stickMagnitude) {
                 if (0.0f <= along) {
                     self->pathStickSide = PATH_STICK_FORWARD;
                 } else {

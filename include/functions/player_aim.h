@@ -7,11 +7,11 @@
 #include "common.h"
 
 struct AimSpot;
+struct BlendItemSlot;
 struct ChildSumPoseSource;
 struct Mat3;
 struct PadRecord;
 struct Player;
-struct TwoBlendWeights;
 struct Vec4;
 
 void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
@@ -20,7 +20,7 @@ void SetPlayerCaneMode(Player* self, s32 mode);
 void UpdatePlayerAimTarget(Player* self);
 void HandlePlayerSquareButton(Player* self, PadRecord* pad);
 void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot** found, f32* dir, f32 leadTime, f32 maxAngle);
-void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend);
+void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend);
 void AimPlayerDiveAhead(Player* self);
 void AimPlayerJumpAttackAhead(Player* self);
 

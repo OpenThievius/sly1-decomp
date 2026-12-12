@@ -8,17 +8,17 @@
 
 struct BaseObject;
 struct BlendAnimation;
+struct BlendItemSlot;
 struct Collider;
-struct LinkRow;
+struct ImpulseRow;
 struct LinkVector;
 struct Mat3;
 struct PlacedObject;
 struct Player;
-struct ThreeBlendRecord;
 struct Vec4;
 
-void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, BlendAnimation** out);
-void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, LinkRow* out);
+void CreateThreeEntryBlend(void* owner, BlendItemSlot* record, BlendAnimation** out);
+void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, ImpulseRow* out);
 void SwingPlayerOnHook(Player* self);
 void TurnPlayerTowardHook(Player* self);
 void ApplySwingToHookBody(Player* self);

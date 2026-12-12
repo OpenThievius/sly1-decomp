@@ -28,26 +28,6 @@
 #include "functions/collider_contact.h"
 #include "class_id.h"
 
-// Player::padSelectMode: -1 while the stick moves the player along the path; 0 or 1 force a way
-// (and hold the pad-select flag, SetPlayerPadSelectMode).
-enum PathMoveMode {
-    PATH_MOVE_STICK = -1,
-    PATH_MOVE_FORWARD = 0,      // along the path as it runs (backward when it is flipped)
-    PATH_MOVE_BACKWARD = 1,
-};
-
-// Player::pathStickSide: the way the stick last chose along the path, or none.
-enum PathStickSide {
-    PATH_STICK_NONE = -1,
-    PATH_STICK_FORWARD = 0,
-    PATH_STICK_BACKWARD = 1,
-};
-
-// The stick on a path (ControlPlayerClimbing): past ENGAGE it picks a way, kept until the stick
-// falls below RELEASE or points the other way along the path past REVERSE.
-#define PATH_STICK_ENGAGE 0.35f
-#define PATH_STICK_RELEASE 0.25f
-#define PATH_STICK_REVERSE 0.7f
 
 // The two clips of the path blend: slow and fast (CreatePlayerClimbBlend).
 #define PATH_BLEND_CLIP_COUNT 2

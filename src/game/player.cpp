@@ -467,7 +467,7 @@ void InitPlayer(Player* self)
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->ledgeHandOffset = g_ledgeHandOffsetInitial;
     self->trailEnabled = 1;
-    self->padSelectMode = -1;
+    self->padSelectMode = PATH_MOVE_STICK;
     self->innerFadeScale = 1.0f;
     self->outerFadeScale = 1.0f;
     self->stunTime = -F32_MAX; // -FLT_MAX: long before any clock time
@@ -511,7 +511,7 @@ void StartPlayer(Player* self)
     CreateEightEntryBlend(self, self->sneakSlots, &self->sneakBlend);
     CreateEightEntryBlend(self, self->sneakReversedSlots, &self->sneakReversedBlend);
     CreateSixEntryBlend(self, self->barrelItems, &self->barrelBlend);
-    CreateThreeEntryBlend(self, (ThreeBlendRecord*)&self->linkTowardWeight, &self->linkBlend);
+    CreateThreeEntryBlend(self, self->linkBlendItems, &self->linkBlend);
     CreateSixEntryBlend(self, self->railItems, &self->railBlend);
     self->data.pickupReachObject = self;
     self->data.keyAnimation = self->subStateAnims[28];
@@ -541,10 +541,10 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->worldPos, &self->trail.edgeOffsets[0]);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendB, 0, 0, 0, (BlendAnimation**)&self->attackAnimB);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendAStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimAStanding);
-    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendBStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimBStanding);
+    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
+    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendB, 0, 0, 0, (BlendAnimation**)&self->attackAnimB);
+    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendAStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimAStanding);
+    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendBStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimBStanding);
     if (self->textureObject != 0) {
         self->textureObject->desc->addToParent(self->textureObject);
         BuildTexturePackets(self->textureObject, self->rangeRecord);
@@ -581,10 +581,10 @@ void StartPlayer(Player* self)
     // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
     self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     InsertAttachment(self, self->selfPoseSource);
-    self->snapshotPoseFirst = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
     InsertAttachment((PlacedObject*)self->armPartB, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~(u64)0x0C000000;
@@ -3659,7 +3659,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_CLIMB: {
             ListenToGrabbedObject(self, self->climbable);
             SetContactForcedWithOwner(self, self->climbable, 1);
-            self->pathStickSide = -1;
+            self->pathStickSide = PATH_STICK_NONE;
             Climbable* track = self->climbable;
             PathCurve* curve = track->curve;
             s32 turn = track->climbFlip;
@@ -3758,7 +3758,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 partLayers = PLAYER_PART_LAYER_RIG;
                 ListenToGrabbedObject(self, track);
                 SetContactForcedWithOwner(self, track, 1);
-                self->pathStickSide = -1;
+                self->pathStickSide = PATH_STICK_NONE;
                 Vec4 dir;
                 Vec4 tan;
                 PathCurve* curve = track->curve;

@@ -34,6 +34,7 @@
 #include "liquid_volume.h"
 #include "effect_spawner.h"
 #include "camera.h"
+#include "object_message.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Cosine(f32 x);
@@ -154,19 +155,6 @@ void RecoverPlayerFromHit(Player* self)
     self->canDoubleJump = 0;
 }
 
-// The message UpdatePlayerWaterContact sends a struck member through its slot 27: a spawn message
-// (SpawnMessage, effect_spawner.cpp), kind being its flags (SPAWN_MESSAGE_POINT, with
-// SPAWN_MESSAGE_FOUND for 0x24).
-struct HitMessage {
-    s32 kind;               // 0x00
-    u8 pad04[0x20 - 0x04];
-    Vec4 point;             // 0x20: where the hit is: the member's position at the height of the point found
-    f32 scale;              // 0x30: SpawnMessage::scale, read only with SPAWN_MESSAGE_SCALE or
-                            // SPAWN_MESSAGE_EFFECT_SCALE, which this message never sets: left unset
-    u8 pad34[0x38 - 0x34];
-    Collider* source;       // 0x38
-    u8 pad3C[0x50 - 0x3C];
-};
 
 // For the player in a liquid volume that drowns him (containingCollider, drownsPlayer): when his
 // feet are inside its plane tree (the waves' offset taken out) while he falls or is not airborne,
@@ -245,15 +233,17 @@ void UpdatePlayerWaterContact(Player* self)
                 inSpan = 1;
             }
             if (inSpan != 0) {
-                // Message 4, or 0x24 naming the volume for a member that spawns effect kind 2
-                HitMessage message;
-                message.point = lo;
-                message.point.z = surface.z;
-                message.kind = 4;
+                // A spawn message (effect_spawner.cpp's SpawnMessage) with flags 4 (the point, vb: the
+                // member's position at the surface's height), or 0x24 also naming the volume
+                // (linkedObject) for a member that spawns effect kind 2.
+                SlotMessage message;
+                message.vb = lo;
+                message.vb.z = surface.z;
+                message.flags = 4;
                 EffectSpawnerRecord* spawner = member->rec;
                 if (spawner->effectMode == 1 && spawner->effectKind == 2) {
-                    message.kind = 0x24;
-                    message.source = self->containingCollider;
+                    message.flags = 0x24;
+                    message.linkedObject = self->containingCollider;
                 }
                 member->desc->receiveMessage(member, &message);
                 stamp->time = g_gameClock.time;

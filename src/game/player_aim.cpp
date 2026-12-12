@@ -37,8 +37,6 @@
 // nothing reads.
 struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
 
-// Two entries of a blend record, 0xC bytes apart, whose weights SetBlendItemWeights takes.
-struct TwoBlendWeights { f32 first; u8 pad[0xC - 4]; f32 second; };
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -296,7 +294,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_ATTACK_A:
     attackA:
         self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendA, self->attackAnimA);
+        AimPlayerCaneAttackAhead(self, self->attackBlendA, self->attackAnimA);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = self->attackAnimA;
@@ -305,7 +303,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_ATTACK_B:
     attackB:
         self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendB, self->attackAnimB);
+        AimPlayerCaneAttackAhead(self, self->attackBlendB, self->attackAnimB);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = self->attackAnimB;
@@ -314,7 +312,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_ATTACK_A_STANDING:
     attackAStanding:
         self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendAStanding, (void*)self->attackAnimAStanding);
+        AimPlayerCaneAttackAhead(self, self->attackBlendAStanding, (void*)self->attackAnimAStanding);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimAStanding;
@@ -326,7 +324,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_ATTACK_B_STANDING:
     attackBStanding:
         self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendBStanding, (void*)self->attackAnimBStanding);
+        AimPlayerCaneAttackAhead(self, self->attackBlendBStanding, (void*)self->attackAnimBStanding);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimBStanding;
@@ -579,7 +577,7 @@ struct NearestAhead {
 // higher it is relative to the eye, the more of the second entry, an upward swing; all of it when
 // there is none); remembers that spot as the aim target and, standing, turns the player toward
 // it.
-void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
+void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend)
 {
     NearestAhead nearest;
     f32 turnLimit = CANE_AIM_TURN_LIMIT_MOVING;
@@ -606,9 +604,9 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
     if (g_aimBlendOverride >= 0.0f) {
         high = g_aimBlendOverride;
     }
-    out->first = 1.0f - high;
-    out->second = high;
-    SetBlendItemWeights((BlendAnimation*)blend, sizeof(TwoBlendWeights) - sizeof(f32), 2, out);
+    out[0].weight = 1.0f - high;
+    out[1].weight = high;
+    SetBlendItemWeights((BlendAnimation*)blend, sizeof(BlendItemSlot), 2, out);
     self->swingHook = 0;
     self->aimTarget = nearest.found;
     self->climbable = 0;
