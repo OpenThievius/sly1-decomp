@@ -8,13 +8,7 @@
 // the handlers g_firstKernelPatchHandlers lists. Its .data is the two pieces of code and the table.
 #include "common.h"
 #include "asm_func.h"
-
-// A system call the patch sets: its number and its handler (0: the one system call 0x5B gives
-// for the number, an address inside the copied code).
-struct SyscallPatchSlot {
-    s32 key;
-    void* value;
-};
+#include "syscall_patch_slot.h"
 
 // Where the patch's code goes in the kernel's memory, and its small second piece.
 #define KERNEL_PATCH_CODE_ADDRESS 0x80076000
@@ -121,8 +115,8 @@ u32 g_firstKernelPatchStub[10] = {
 // 0xFC (the call ScheduleAlarm makes), 0xFE, 0xFD, 0xFF, 0x12C and 8, each to the handler the
 // lookup gives for it.
 SyscallPatchSlot g_firstKernelPatchHandlers[8] = {
-    { 0x5A, (void*)CopyKernelWords },
-    { 0x5B, (void*)0x80076000 },
+    { 0x5A, (s32)CopyKernelWords },
+    { 0x5B, (s32)0x80076000 },
     { 0xFC, 0 },
     { 0xFE, 0 },
     { 0xFD, 0 },
@@ -140,14 +134,14 @@ void InstallFirstKernelPatch(void)
         return;
     }
     // First the word copy as system call 0x5A, then the code copied through it.
-    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[0].key, (s32)g_firstKernelPatchHandlers[0].value);
+    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[0].key, g_firstKernelPatchHandlers[0].value);
     CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_CODE_ADDRESS, g_firstKernelPatchCode, sizeof(g_firstKernelPatchCode));
     CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_STUB_ADDRESS, g_firstKernelPatchStub, sizeof(g_firstKernelPatchStub));
     SyncDataCache(0);
     SyncDataCache(2);
     // System call 0x5B enters the copied code, which, asked with a number, gives that number's
     // handler (from the table at the code's end); those set the rest.
-    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, (s32)g_firstKernelPatchHandlers[1].value);
+    SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, g_firstKernelPatchHandlers[1].value);
     for (u32 i = 2; i < sizeof(g_firstKernelPatchHandlers) / sizeof(g_firstKernelPatchHandlers[0]); i++) {
         SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[i].key, FindPatchedHandlerFirstPatch(g_firstKernelPatchHandlers[i].key));
     }

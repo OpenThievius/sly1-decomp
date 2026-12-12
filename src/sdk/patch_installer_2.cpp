@@ -9,9 +9,13 @@
 // table.
 #include "common.h"
 #include "asm_func.h"
+#include "syscall_patch_slot.h"
 
+// The system configuration as ReadSystemConfig and WriteSystemConfig read and write it here: its
+// first word. PAL's src/eu/only/sdk/system_configuration.c gives the record four words
+// (SystemConfig); IsSecondKernelPatchNeeded's frame holds this word alone, which a four-word
+// record does not give.
 struct ConfigWord { u32 value; };
-struct SyscallPatchSlot { s32 key; s32 value; };
 
 void ReadSystemConfig(ConfigWord* word);
 void WriteSystemConfig(ConfigWord* word);
