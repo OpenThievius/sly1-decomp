@@ -53,23 +53,12 @@
 // WrapAngle).
 typedef f32 (*ScriptMathFn)(f32 x);
 
-// A row of the 0x40-byte block of tag 0x17 (AcquireMatrixPayload), 16-aligned: copied with lq/sq.
-struct __attribute__((aligned(16))) MatrixRow {
-    f32 f[4];               // 0x00
-};
-
-// What RotateMatrixUpright fills in for BuildMatrixFromRotationAndTranslation: 0x30 bytes.
-struct UprightBasis {
-    u8 bytes[0x30];         // 0x00
-};
-
-// A sample's 16-aligned quadword and 0x30-byte rotation, as SampleAnimationFrameChain fills them in the
-// untyped back-memory buffers SampleScriptAnimation allocates.
-struct __attribute__((aligned(16))) ScriptSampleQuad {
-    f32 f[4];
-};
-struct __attribute__((aligned(16))) ScriptSampleRotation {
-    f32 f[12];
+// The payloads of the vector and matrix tags (GetScriptVectorElement reads them too): a 16-byte vector
+// (tags 0x16, 0x18) and the four rows of the 0x40-byte block (tag 0x17), 16-aligned. A matrix is
+// copy-constructed with CopyBytes and assigned member by member. SampleScriptAnimation's position
+// and extra samples are rows too.
+struct __attribute__((aligned(16))) ScriptVectorRow {
+    f32 v[4];               // 0x00
 };
 
 // Other files' functions the built-ins call.
@@ -526,14 +515,10 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     return result;
 }
 
-// The payloads of the vector and matrix tags (GetScriptVectorElement reads them too): a 16-byte vector
-// (tags 0x16, 0x18) and the four rows of the 0x40-byte block (tag 0x17), 16-aligned. A matrix is
-// copy-constructed with CopyBytes and assigned member by member.
-struct __attribute__((aligned(16))) ScriptVectorRow {
-    f32 v[4];               // 0x00
-};
-
 extern "C" void CopyBytes(void* dst, void* src, s32 n);
+
+// The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes (the call
+// retail's matrix built-ins make for a copy) and assigned member by member.
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
     ScriptMatrixPayload() {}
@@ -1620,7 +1605,7 @@ ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    MatrixRow* rows = (MatrixRow*)AcquireMatrixPayload();
+    ScriptVectorRow* rows = (ScriptVectorRow*)AcquireMatrixPayload();
     ScriptValueNode* argument = args->node;
     switch (count) {
     // Three or four row vectors over the identity
@@ -1628,7 +1613,7 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     case 4: {
         ResetMatrixHomogeneous((Mat4A*)rows);
         for (s32 row = 0; row < count; row++) {
-            rows[row] = *(MatrixRow*)argument->value.v;
+            rows[row] = *(ScriptVectorRow*)argument->value.v;
             argument = argument->next;
         }
         break;
@@ -1641,7 +1626,7 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
         for (s32 row = 0; row < size; row++) {
             for (s32 column = 0; column < size; column++) {
                 result = ConvertScriptValueToFloat(&argument->value);
-                rows[row].f[column] = result.f;
+                rows[row].v[column] = result.f;
                 argument = argument->next;
             }
         }
@@ -2164,10 +2149,10 @@ ScriptValue MakeScriptDirectionMatrix(s32 count, ScriptValue* args, ScriptScope*
 ScriptValue MakeScriptUprightObjectMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    UprightBasis upright;
+    Mat3 upright;
     f32* matrix = AcquireMatrixPayload();
-    RotateMatrixUpright((Mat3*)args[0].p, 0, (Mat3*)&upright);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)((Mat4A*)args[0].p)->m[3], (const Mat3*)&upright, (Mat4A*)matrix);
+    RotateMatrixUpright((Mat3*)args[0].p, 0, &upright);
+    BuildMatrixFromRotationAndTranslation((const Vec4*)((Mat4A*)args[0].p)->m[3], &upright, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2914,16 +2899,16 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
     // Sample into back-memory buffers for the kinds asked for
     PushBackMemoryMark();
     if (mask & SCRIPT_SAMPLE_POSITIONS) {
-        positions = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptSampleQuad));
+        positions = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptVectorRow));
     }
     if (mask & SCRIPT_SAMPLE_ROTATIONS) {
-        rotations = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptSampleRotation));
+        rotations = (u8*)AllocateBackMemory(sampleCount * sizeof(Mat3));
     }
     if (mask & SCRIPT_SAMPLE_EXTRA_A) {
-        extraA = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptSampleQuad));
+        extraA = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptVectorRow));
     }
     if (mask & SCRIPT_SAMPLE_EXTRA_B) {
-        extraB = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptSampleQuad));
+        extraB = (u8*)AllocateBackMemory(sampleCount * sizeof(ScriptVectorRow));
     }
     SampleAnimationFrameChain((Animation*)anim, start, end, (PlacedObject*)from, (PlacedObject*)to, sampleCount,
                               (Vec4*)positions, (Mat3*)rotations, (Vec4*)extraA, (Vec4*)extraB);
@@ -2946,13 +2931,13 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
         for (s32 i = 0; i < sampleCount; i++) {
             // The sample's byte offsets into the back-memory buffers, computed before the switch:
             // loop.c then finds every index of i in its first pass and counts the loop down.
-            s32 quad = i * sizeof(ScriptSampleQuad);
-            s32 rot = i * sizeof(ScriptSampleRotation);
+            s32 quad = i * sizeof(ScriptVectorRow);
+            s32 rot = i * sizeof(Mat3);
             node = NewScriptValueNode();
             switch (bit) {
             case SCRIPT_SAMPLE_POSITIONS: {
-                ScriptSampleQuad* p = (ScriptSampleQuad*)AcquireVectorPayload();
-                *p = *(ScriptSampleQuad*)(positions + quad);
+                ScriptVectorRow* p = (ScriptVectorRow*)AcquireVectorPayload();
+                *p = *(ScriptVectorRow*)(positions + quad);
                 SetScriptValueVector(&node->value, (f32*)p);
                 break;
             }
@@ -2963,14 +2948,14 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
                 break;
             }
             case SCRIPT_SAMPLE_EXTRA_A: {
-                ScriptSampleQuad* p = (ScriptSampleQuad*)AcquireVectorPayload();
-                *p = *(ScriptSampleQuad*)(extraA + quad);
+                ScriptVectorRow* p = (ScriptVectorRow*)AcquireVectorPayload();
+                *p = *(ScriptVectorRow*)(extraA + quad);
                 SetScriptValueVector(&node->value, (f32*)p);
                 break;
             }
             case SCRIPT_SAMPLE_EXTRA_B: {
-                ScriptSampleQuad* p = (ScriptSampleQuad*)AcquireVectorPayload();
-                *p = *(ScriptSampleQuad*)(extraB + quad);
+                ScriptVectorRow* p = (ScriptVectorRow*)AcquireVectorPayload();
+                *p = *(ScriptVectorRow*)(extraB + quad);
                 SetScriptValueVector(&node->value, (f32*)p);
                 break;
             }

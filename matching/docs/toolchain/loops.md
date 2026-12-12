@@ -254,7 +254,7 @@ dumps:
   q4, rotations, positions) say positions' giv came first: its address in case 1 is a memory
   giv, so the rotations' surviving giv (the add of the base) has to be found after case 1.
 - **Both at once: the multiply ahead, the add in case 2.** Computing the offsets at the top of
-  the body, `s32 quad = i * sizeof(ScriptSampleQuad); s32 rot = i * sizeof(ScriptSampleRotation);`,
+  the body, `s32 quad = i * sizeof(ScriptVectorRow); s32 rot = i * sizeof(Mat3);`,
   and adding them to the buffers in the cases (`rotations + rot`), puts the `li 48` first in
   the movables (moved at 79) and the add giv in case 2: pass 1 reduces every giv, pass 2
   reverses the counter, and the registers are retail's. The buffers are AllocateBackMemory's
