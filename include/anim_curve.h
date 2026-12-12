@@ -112,7 +112,10 @@ struct BlendSource {
 };
 struct BlendEntry {
     f32 weight;             // 0x00: the item's share of the blend, 0 skips it
-    BlendSource* clip;      // 0x04: the item's animation (an Animation), whose curves the blend's slot i holds
+    union {
+        BlendSource* clip;  // 0x04: the item's animation, whose curves the blend's slot i holds
+        Animation* animation; // 0x04: the same, as its Animation (BuildCombinedBlendAnimation)
+    };
 };
 struct BlendConfig {
     u8 pad00[0x34];         // 0x00

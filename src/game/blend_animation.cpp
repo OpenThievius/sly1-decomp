@@ -32,11 +32,6 @@
 #include "functions/pose_source.h"
 #include "functions/math_helpers.h"
 
-// An item of a blend (count of them, stride bytes apart; BlendEntry's layout): its weight, and
-// its clip. The owner's item records carry more after these two words: the key ranges, at the
-// offset each key sequence gives (FillBlendItemKeyRanges fills them from the clip's markers).
-struct BlendItem { f32 weight; Animation* src; };
-
 // The curve kinds a blend's combined tracks use: kind 2 position and rotation curves, and the
 // two blended scalar curves (AngleBlendScalarCurve, ValueBlendScalarCurve).
 #define CURVE_KIND_BLEND 2
@@ -65,7 +60,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
 void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out)
 {
     s32 i;
-    BlendItem* item;
+    BlendEntry* item;
     AnimationTrack* scratchTracks;
     // The first item with a source; its fields are the blend's own.
     for (i = 0; ; i++) {
@@ -73,10 +68,10 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             *out = 0;
             return;
         }
-        item = (BlendItem*)(items + i * stride);
-        if (item->src != 0) break;
+        item = (BlendEntry*)(items + i * stride);
+        if (item->animation != 0) break;
     }
-    Animation* firstSource = item->src;
+    Animation* firstSource = item->animation;
     PushBackMemoryMark();
     // The blend record, its copy of the items and its key sequences.
     BlendAnimation* blend = (BlendAnimation*)CreateTypedRecord(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
@@ -95,8 +90,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     // A scratch table of combined tracks, room for every source's tracks.
     s32 totalTracks = 0;
     for (i = 0; i < count; i++) {
-        item = (BlendItem*)(items + i * stride);
-        if (item->src != 0) totalTracks += item->src->trackCount;
+        item = (BlendEntry*)(items + i * stride);
+        if (item->animation != 0) totalTracks += item->animation->trackCount;
     }
     scratchTracks = (AnimationTrack*)AllocateZeroedBackMemory(totalTracks * sizeof(AnimationTrack));
     s32 usedTracks = 0;
@@ -104,10 +99,10 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     // (position, rotation, weight, and each morph channel's weight) whose slot i is item i's
     // curve. A combined curve is closed only when every source's curve is.
     for (i = 0; i < count; i++) {
-        item = (BlendItem*)(items + i * stride);
-        if (item->src == 0) continue;
-        for (s32 j = 0; j < item->src->trackCount; j++) {
-            AnimationTrack* source = &item->src->tracks[j];
+        item = (BlendEntry*)(items + i * stride);
+        if (item->animation == 0) continue;
+        for (s32 j = 0; j < item->animation->trackCount; j++) {
+            AnimationTrack* source = &item->animation->tracks[j];
             if (source->pos == 0 && source->rot == 0 && source->chainTwist == 0 && source->morph == 0) continue;
             // The combined track of the same target, or a new one.
             AnimationTrack* combined;
@@ -216,7 +211,7 @@ void FillBlendItemKeyRanges(s32 stride, s32 count, u8* items, s32 rangeOffset, s
             remaining = markerCount;
             do {
                 remaining--;
-                range->start = GetAnimationMarkerTime((Animation*)item->clip, *marker);
+                range->start = GetAnimationMarkerTime(item->animation, *marker);
                 marker++;
                 range++;
             } while (remaining != 0);
