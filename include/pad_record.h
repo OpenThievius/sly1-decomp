@@ -115,10 +115,8 @@ struct PadRecord {
     u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog
     u8 padBA[0xBC - 0xBA];
     PadPatternPlayer* patternPlayer; // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
-    union {
-        s32 patternsEnabled; // 0xC0: set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration pattern while it is set
-        void* patternsEnabledPtr; // 0xC0: the same, tested as a pointer (StartPadRecordPattern)
-    };
+    s32 patternsEnabled;    // 0xC0: set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration
+                            // pattern while it is set, StartPadRecordPattern starts one only then
 };
 
 typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];

@@ -575,7 +575,7 @@ void ClearPadPressedBits(PadRecord* self, u32 buttons)
 // is connected with its motors set up.
 void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration)
 {
-    if (self->patternsEnabledPtr == 0) return;
+    if (self->patternsEnabled == 0) return;
     if (self->connectionStep < PAD_STEP_VIBRATION) return;
     if (self->connectionMode != PAD_MODE_READY) return;
     StartPadPatternFromTable(self->patternPlayer, pattern, duration);
