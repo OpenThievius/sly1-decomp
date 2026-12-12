@@ -20,11 +20,6 @@
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
 
-// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (the pool does not align
-// them, so their first two words are copied as one unaligned doubleword).
-struct PairPayload { U64P xy; };
-struct TriplePayload { U64P xy; s32 z; };
-
 extern u32 g_scriptStreamExtras;
 
 // The tag byte of each node in a stored script value chain (ReadScriptValueChain).
@@ -202,15 +197,15 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
-        PairPayload* p = (PairPayload*)AcquirePairPayload();
-        *p = *(PairPayload*)src->p;
+        ScriptValuePair* p = (ScriptValuePair*)AcquirePairPayload();
+        *p = *(ScriptValuePair*)src->p;
         AddRefPairPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
-        TriplePayload* p = (TriplePayload*)AcquireTriplePayload();
-        *p = *(TriplePayload*)src->p;
+        ScriptValueTriple* p = (ScriptValueTriple*)AcquireTriplePayload();
+        *p = *(ScriptValueTriple*)src->p;
         AddRefTriplePayload(p);
         dst->p = p;
         break;

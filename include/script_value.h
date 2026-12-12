@@ -78,6 +78,12 @@ enum ScriptFormKind {
     SCRIPT_FORM_REST = 0x13         // in a parameter list: the next parameter takes the rest
 };
 
+// The payloads of tags 0x19 (two floats) and 0x1A (three floats): pooled (AcquirePairPayload,
+// AcquireTriplePayload) and copied into the pooled block as one value (object_properties.cpp,
+// SetExtraObjectPropertyPair, script_builtins.cpp).
+struct ScriptValuePair { f32 v[2]; };
+struct ScriptValueTriple { f32 v[3]; };
+
 struct ScriptValue {
     s32 tag;                    // 0x00: the constructor (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
     union {

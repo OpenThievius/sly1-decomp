@@ -72,10 +72,6 @@ struct ScriptScope;
 // The scratchpad transfers' chains: at most this many blocks each.
 #define SPR_TRANSFER_MAX_BLOCKS 8
 
-// An entry of World::scriptEntries: an expression read from the level and the scope it was evaluated in
-// (0 until EvalScriptEntry evaluates it).
-struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
-
 // A property's getter (PropertyDescriptor::getter with flags 4, or the method at that offset of
 // the object's table): fills `out` with the value of `obj`.
 typedef void (*PropertyGetter)(void* obj, void* out);
@@ -83,14 +79,6 @@ typedef void (*PropertyGetter)(void* obj, void* out);
 // of the object's table): stores `value` into `obj`.
 typedef void (*PropertySetter)(void* obj, s32 value);
 typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
-
-// A DMA tag of a chain (two doublewords; StartToSprChain writes the first).
-struct DmaTag { u64 lo; u64 hi; };
-
-// The payloads of script values of kinds ARG_PAIR and ARG_TRIPLE (two and three words), copied
-// word by word.
-struct ScriptPair { s32 w[2]; };
-struct ScriptTriple { s32 w[3]; };
 
 // The tags of the two transfers' chains (one per block, read uncached).
 extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
@@ -310,14 +298,14 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             break;
         }
         case ARG_PAIR: {
-            ScriptPair* payload = (ScriptPair*)AcquirePairPayload();
-            *payload = *(ScriptPair*)source;
+            ScriptValuePair* payload = (ScriptValuePair*)AcquirePairPayload();
+            *payload = *(ScriptValuePair*)source;
             SetScriptValuePair(&result, (f32*)payload);
             break;
         }
         case ARG_TRIPLE: {
-            ScriptTriple* payload = (ScriptTriple*)AcquireTriplePayload();
-            *payload = *(ScriptTriple*)source;
+            ScriptValueTriple* payload = (ScriptValueTriple*)AcquireTriplePayload();
+            *payload = *(ScriptValueTriple*)source;
             SetScriptValueTriple(&result, (f32*)payload);
             break;
         }
@@ -511,10 +499,10 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
             *(Quad16*)dst = *(Quad16*)arg.p;
             break;
         case ARG_PAIR:
-            *(ScriptPair*)dst = *(ScriptPair*)arg.p;
+            *(ScriptValuePair*)dst = *(ScriptValuePair*)arg.p;
             break;
         case ARG_TRIPLE:
-            *(ScriptTriple*)dst = *(ScriptTriple*)arg.p;
+            *(ScriptValueTriple*)dst = *(ScriptValueTriple*)arg.p;
             break;
         // Words and object pointers store the value's word, as bool does
         default:

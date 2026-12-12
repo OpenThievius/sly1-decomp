@@ -13,8 +13,8 @@
 #include "placed_object.h"
 #include "shapes.h"      // U64P
 
-struct WorldScriptEntry; // object_properties.cpp
 struct ValueListObject; // value_list_object.h
+struct ScriptValueNode; // script_value.h
 
 struct Vault;
 struct KeyRecord;
@@ -86,6 +86,10 @@ struct IopChannelSetting { s32 index; s32 value; };   // base: the records' bloc
 
 // A batch of copies of one object (PushCloneBatch): how many are left and the copies.
 struct CloneBatch { s32 count; PlacedObject** values; };
+
+// An entry of World::scriptEntries: an expression read from the level and the scope it was
+// evaluated in (0 until EvalScriptEntry evaluates it).
+struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
 
 struct World : BaseObject {
     s32 colliderCount;      // 0x34: the 0x03 objects in the world (RegisterCollider, UnregisterCollider)

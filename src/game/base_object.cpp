@@ -47,8 +47,6 @@
 #include "color_quad.h"
 #include "math_constants.h"
 
-struct __attribute__((packed)) PairValuePayload { u64 bits; };
-
 // Two consecutive floats of a cone volume FitUnitRampBetweenPair reads as the points where a ramp
 // is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
 struct LinePoints { f32 fullAt; f32 zeroAt; };
@@ -574,8 +572,8 @@ void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, void* src)
 void SetExtraObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    PairValuePayload* payload = (PairValuePayload*)AcquirePairPayload();
-    *payload = *(PairValuePayload*)src;
+    ScriptValuePair* payload = (ScriptValuePair*)AcquirePairPayload();
+    *payload = *(ScriptValuePair*)src;
     SetScriptValuePair(&value, (f32*)payload);
     SetExtraObjectProperty(self, key, &value);
 }

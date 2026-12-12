@@ -7,7 +7,8 @@
 
 #include "common.h"
 
-struct DmaTag;
+// A DMA tag of a chain: two doublewords; StartToSprChain writes the first, one per block.
+struct DmaTag { u64 lo; u64 hi; };
 
 // SprTransfer::state.
 enum SprTransferState {

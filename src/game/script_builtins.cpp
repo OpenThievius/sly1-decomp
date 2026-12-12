@@ -53,11 +53,6 @@
 // WrapAngle).
 typedef f32 (*ScriptMathFn)(f32 x);
 
-// The two floats of tag 0x19, copied as one 8-byte value.
-struct ScriptFloatPair {
-    f32 v[2];
-};
-
 // A row of the 0x40-byte block of tag 0x17 (AcquireMatrixPayload), 16-aligned: copied with lq/sq.
 struct __attribute__((aligned(16))) MatrixRow {
     f32 f[4];               // 0x00
@@ -577,7 +572,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     s32 isInt = 0;
     ScriptVectorRow* vector = 0;
     ScriptVectorRow* quadratic = 0;
-    ScriptFloatPair* pair = 0;
+    ScriptValuePair* pair = 0;
     ScriptMatrixPayload* matrix = 0;
     // Copy the first operand into a fresh payload of its kind (a number becomes a float)
     switch (args[0].tag) {
@@ -607,9 +602,9 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         *quadratic = *(ScriptVectorRow*)args[0].v;
         break;
     case SCRIPT_TAG_FLOAT_PAIR:
-        pair = (ScriptFloatPair*)AcquirePairPayload();
+        pair = (ScriptValuePair*)AcquirePairPayload();
         tag = SCRIPT_TAG_FLOAT_PAIR;
-        *pair = *(ScriptFloatPair*)args[0].v;
+        *pair = *(ScriptValuePair*)args[0].v;
         break;
     }
     // Fold in each further operand; the kind of the running product can change
@@ -649,7 +644,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
                 break;
             }
             case SCRIPT_TAG_FLOAT_PAIR: {
-                pair = (ScriptFloatPair*)AcquirePairPayload();
+                pair = (ScriptValuePair*)AcquirePairPayload();
                 tag = SCRIPT_TAG_FLOAT_PAIR;
                 f32* source = operand->value.v;
                 pair->v[0] = source[0] * number;
@@ -762,7 +757,7 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptVectorRow* vector = 0;
     ScriptVectorRow* quadratic = 0;
     s32 isInt = 0;
-    ScriptFloatPair* pair = 0;
+    ScriptValuePair* pair = 0;
     ScriptMatrixPayload* matrix = 0;
     // Copy the first operand into a fresh payload of its kind (a number becomes a float)
     switch (tag) {
@@ -788,8 +783,8 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
         *quadratic = *(ScriptVectorRow*)args[0].v;
         break;
     case SCRIPT_TAG_FLOAT_PAIR:
-        pair = (ScriptFloatPair*)AcquirePairPayload();
-        *pair = *(ScriptFloatPair*)args[0].v;
+        pair = (ScriptValuePair*)AcquirePairPayload();
+        *pair = *(ScriptValuePair*)args[0].v;
         break;
     }
     // Divide by each further number: a number directly, anything else by the reciprocal
