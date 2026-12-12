@@ -1336,20 +1336,20 @@ static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
     out.r[2] = t.r[2];
 }
 
-// Reacts to a collider touching an attached set: measures the penetration depth, then adds a push
-// against gravity, drag-like pulls of the position and spin toward the set's own motion, a torque
-// that tilts the collider onto the surface normal, and spawns surface contact effects or stops
-// its sound.
-void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
+// Reacts to a collider touching a liquid volume: measures the penetration depth, then adds a push
+// against gravity, a drag-like pull of its velocity toward the liquid's flow and a damping of its
+// spin toward none, a torque that tilts the collider onto the surface normal, and spawns surface
+// contact effects or stops its sound.
+void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
 {
     Vec4 surfaceVelocity;
-    Vec4 surfaceSecond;    // GetAttachedSetPointMotion's second output, not used here
+    Vec4 surfaceSecond;    // GetLiquidFlowAtPoint's second output, not used here
     Vec4 force;
     Vec4 spin;
     Vec4 point;
     Vec4 normal;
     f32 gains[3];
-    f32 depth = MeasureAttachedSetContactDepth(other, (TurningCollider*)self, &point, &normal);
+    f32 depth = MeasureLiquidImmersion(other, (TurningCollider*)self, &point, &normal);
     if (depth < 0.0001f) {
         return;
     }
@@ -1385,7 +1385,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
         Vec4 spinAcrossTarget;
         // Drag: pull the velocity toward the surface's own motion at the collider, across and along
         // the normal with separate gains, then damp the spin the same way.
-        GetAttachedSetPointMotion(other, &self->worldPos, &surfaceVelocity, &surfaceSecond);
+        GetLiquidFlowAtPoint(other, &self->worldPos, &surfaceVelocity, &surfaceSecond);
         Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVelocity), Vu0::Q(self->velocity));
         f32 dot = SplitVectorAlongAxis(&force, &normal, &along, &across);
         f32 scale = 1.0f;

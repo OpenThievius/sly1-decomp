@@ -8,7 +8,6 @@
 #include <vu0.h>
 
 struct ActiveSetItem;
-struct AttachedSet;
 struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
@@ -18,6 +17,7 @@ struct ColliderPose;
 struct CollisionMesh;
 struct HitRequest;
 struct ImpulseRow;
+struct LiquidVolume;
 struct Mat3;
 struct ObjectEvent;
 struct PlacedObject;
@@ -72,7 +72,7 @@ void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem
 void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, s32 rem);
 void AddColliderAttachment(Collider* self, ColliderAttachment* node);
 void RemoveColliderAttachment(Collider* self, ColliderAttachment* node);
-void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt);
+void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt);
 void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 dt);
 void LoadCollider(Collider* self, BufferedStream* in);
 void SetColliderOverrideRadius(Collider* self, f32 radius);

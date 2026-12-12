@@ -6,25 +6,25 @@
 
 #include "common.h"
 
-struct AttachedSet;
 struct ColliderAttachment;
 struct HitRequest;
+struct LiquidVolume;
 struct TurningCollider;
 struct Vec4;
 struct World;
 
-void InitAttachedSet(AttachedSet* self);
-void StartAttachedSet(AttachedSet* self);
-void GetAttachedSetPointMotion(AttachedSet* self, Vec4* in, Vec4* outA, Vec4* outB);
+void InitLiquidVolume(LiquidVolume* self);
+void StartLiquidVolume(LiquidVolume* self);
+void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* in, Vec4* outA, Vec4* outB);
 void ReconcileColliderAttachments(World* world, ColliderAttachment** head);
-void UpdateAttachedSet(AttachedSet* self, f32 dt);
-void ForwardAttachedSetLinkStep(AttachedSet* self, ColliderAttachment* link);
-void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg);
-void RebuildAttachedSet(AttachedSet* self);
-f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
-void UpdateAttachedSetBounds(AttachedSet* self);
-s32 PrepareAttachedSetHit(AttachedSet* self, void* source, HitRequest* offer);
-void* GetAttachedSetTrackedNodes(AttachedSet* self);
-void ClearAttachedSetTrackedNodes(AttachedSet* self);
+void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
+void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link);
+void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg);
+void RegisterLiquidVolumeGroup(LiquidVolume* self);
+f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
+void UpdateLiquidVolumeBounds(LiquidVolume* self);
+s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* offer);
+void* GetLiquidVolumeTrackedNodes(LiquidVolume* self);
+void ClearLiquidVolumeTrackedNodes(LiquidVolume* self);
 
 #endif

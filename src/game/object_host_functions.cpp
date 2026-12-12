@@ -715,12 +715,12 @@ ScriptValue ReleaseScriptPlayerAttachment(void* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// Script function: clears the found flag of the attached set's tracked nodes.
-ScriptValue ClearScriptAttachedSetTrackedNodes(AttachedSet* obj, s32 count, ScriptValue* args)
+// Script function: clears the found flag of the liquid volume's tracked nodes.
+ScriptValue ClearScriptLiquidVolumeTrackedNodes(LiquidVolume* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, 0);
-    ClearAttachedSetTrackedNodes(obj);
+    ClearLiquidVolumeTrackedNodes(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3019,11 +3019,11 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1408; p->putter = 1408; p->offset = 1408; p->intValue = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1420; p->putter = 1420; p->offset = 1420; p->intValue = 1; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1392; p->putter = 1392; p->offset = 1392; p++;
-    // Attached sets: tracked keys and nodes.
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
-    p->type = ARG_OBJECT | 0x1; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
-    p->type = ARG_OBJECT | 0x1; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetAttachedSetTrackedNodes; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptAttachedSetTrackedNodes; p->putter = 0; p++;
+    // Liquid volumes: tracked keys and nodes.
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetLiquidVolumeTrackedNodes; p++;
+    p->type = ARG_OBJECT | 0x1; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetLiquidVolumeTrackedNodes; p++;
+    p->type = ARG_OBJECT | 0x1; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetLiquidVolumeTrackedNodes; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptLiquidVolumeTrackedNodes; p->putter = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1432; p->putter = 1432; p->offset = 1432; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1436; p->putter = 1436; p->offset = 1436; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1412; p->putter = 1412; p->offset = 1412; p++;

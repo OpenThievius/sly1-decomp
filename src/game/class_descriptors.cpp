@@ -189,7 +189,7 @@ extern const ClassDescriptor<86> g_colliderClass = { &g_placedObjectClass, CLASS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     0, 0, 0, 0,
     0, (Fn_Table)GetBaseCurveLengthAtTime, (Fn_Table)GetBaseCurveTimeAtLength, (Fn_Table)GetPathCurveEndTime,
     (Fn_Table)GetPathCurveEndLength, 0, 0, 0,
@@ -302,7 +302,7 @@ extern const ClassDescriptor<124> g_switchedColliderClass = { &g_colliderClass, 
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -379,12 +379,12 @@ extern const ClassDescriptor<28> g_coloredTriangleSetClass = { &g_objectClass, C
 } };
 extern const ScreenElementMethods g_pauseMenuElementMethods = { (ElementIntFn)InitScreenElement, (ElementFn)InitPauseMenu, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetPauseMenuOpen, (ElementPadFn)UpdatePauseMenu, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawPauseMenu, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowPauseMenu, (ElementFn)HidePauseMenu, (ElementIntFn)SetPauseMenuMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ScreenElementMethods g_itemColumnMethods = { (ElementIntFn)InitItemColumn, (ElementFn)SetupItemColumn, (ElementFn)UpdateItemColumnSlide, 0, 0, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawItemColumn, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetItemColumnClock, (ElementPairFn)AreScreenElementsTogether, 0 };
-extern const ClassDescriptor<72> g_attachedSetClass = { &g_colliderClass, CLASS_ATTACHED_SET, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_ATTACHED_SET, 0x6B0, {
-    (Fn_Table)InitAttachedSet, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<72> g_liquidVolumeClass = { &g_colliderClass, CLASS_LIQUID_VOLUME, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_LIQUID_VOLUME, 0x6B0, {
+    (Fn_Table)InitLiquidVolume, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
-    0, (Fn_Table)HandleAttachedSetNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartAttachedSet, (Fn_Table)UpdateAttachedSet, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    0, (Fn_Table)HandleLiquidVolumeNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartLiquidVolume, (Fn_Table)UpdateLiquidVolume, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -392,12 +392,12 @@ extern const ClassDescriptor<72> g_attachedSetClass = { &g_colliderClass, CLASS_
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCollider, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, 0, (Fn_Table)ApplyColliderPendingMove,
-    (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateAttachedSetBounds, (Fn_Table)ForwardAttachedSetLinkStep,
+    (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateLiquidVolumeBounds, (Fn_Table)ApplyLiquidToFloater,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAttachedSetHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareLiquidVolumeHit,
 } };
 extern const ClassDescriptor<48> g_cameraZoneClass = { &g_placedObjectClass, CLASS_CAMERA_ZONE, CLASS_FLAG_PLACED_OBJECT, 0x470, {
     (Fn_Table)InitCameraZone, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -431,7 +431,7 @@ extern const ClassDescriptor<74> g_maskedColliderClass = { &g_colliderClass, CLA
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
 extern const ClassDescriptor<72> g_timedStateClass = { &g_colliderClass, CLASS_TIMED_STATE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x570, {
@@ -452,7 +452,7 @@ extern const ClassDescriptor<72> g_timedStateClass = { &g_colliderClass, CLASS_T
     (Fn_Table)TestTimedStateIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<74> g_playerFlaggedColliderClass = { &g_maskedColliderClass, CLASS_PLAYER_FLAGGED_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, 0x6C0, {
     (Fn_Table)InitPlayerFlaggedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -472,7 +472,7 @@ extern const ClassDescriptor<74> g_playerFlaggedColliderClass = { &g_maskedColli
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
 extern const ClassDescriptor<74> g_massScalingColliderClass = { &g_maskedColliderClass, CLASS_MASS_SCALING_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x6D0, {
@@ -493,7 +493,7 @@ extern const ClassDescriptor<74> g_massScalingColliderClass = { &g_maskedCollide
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)LatchContactObject, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
 extern const ClassDescriptor<74> g_latchedSwitchColliderClass = { &g_massScalingColliderClass, CLASS_LATCHED_SWITCH_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x6E0, {
@@ -514,7 +514,7 @@ extern const ClassDescriptor<74> g_latchedSwitchColliderClass = { &g_massScaling
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)LatchAcceptedSwitchedCollider, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
 extern const ClassDescriptor<72> g_triggerVolumeClass = { &g_colliderClass, CLASS_TRIGGER_VOLUME, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x7A0, {
@@ -535,7 +535,7 @@ extern const ClassDescriptor<72> g_triggerVolumeClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_switchClass = { &g_colliderClass, CLASS_SWITCH, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x890, {
     (Fn_Table)InitSwitch, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -555,7 +555,7 @@ extern const ClassDescriptor<72> g_switchClass = { &g_colliderClass, CLASS_SWITC
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     (Fn_Table)RebuildSwitchLimitContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_idLookupObjectClass = { &g_objectClass, CLASS_ID_LOOKUP_OBJECT, 0, 0x68, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -598,7 +598,7 @@ extern const ClassDescriptor<72> D_00219330 = { &g_colliderClass, CLASS_UNNAMED_
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_valueListObjectClass = { &g_objectClass, CLASS_VALUE_LIST_OBJECT, 0, 0x44, {
     (Fn_Table)InitValueListObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -698,7 +698,7 @@ extern const ClassDescriptor<72> g_drawForwardingColliderClass = { &g_colliderCl
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_drawForwardingObjectClass = { &g_placedObjectClass, CLASS_DRAW_FORWARDING_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -732,7 +732,7 @@ extern const ClassDescriptor<72> g_effectOwnerClass = { &g_colliderClass, CLASS_
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 // The effect kinds' tables of functions (GetEffectKindTable returns one per kind); their functions
 // are in src/game/effect.cpp.
@@ -896,7 +896,7 @@ extern const ClassDescriptor<72> g_listedCollisionPartClass = { &g_colliderClass
     (Fn_Table)TestListedCollisionPartIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const AttachmentMethods g_aimSwitchPoseSourceMethods = {
     (AttachInit)InitAim, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, (AttachUpdate)SwitchAimByTargetDistance,
@@ -930,7 +930,7 @@ extern const ClassDescriptor<88> g_turningColliderClass = { &g_switchedColliderC
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideTurningColliderWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeTurningColliderContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampTurningColliderContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -959,7 +959,7 @@ extern const ClassDescriptor<74> g_alarmBoxClass = { &g_playerFlaggedColliderCla
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)BreakAlarmBox, 0,
 } };
 extern const ClassDescriptor<72> g_alarmClass = { &g_colliderClass, CLASS_ALARM, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x6C0, {
@@ -980,7 +980,7 @@ extern const ClassDescriptor<72> g_alarmClass = { &g_colliderClass, CLASS_ALARM,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<78> g_securityDeviceClass = { &g_colliderClass, CLASS_SECURITY_DEVICE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5D0, {
     (Fn_Table)InitSecurityDevice, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1000,7 +1000,7 @@ extern const ClassDescriptor<78> g_securityDeviceClass = { &g_colliderClass, CLA
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     0, 0, 0, 0,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSecurityDeviceState,
 } };
@@ -1022,7 +1022,7 @@ extern const ClassDescriptor<78> g_laserClass = { &g_securityDeviceClass, CLASS_
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)TraceLaserBeams, (Fn_Table)SetLaserAlarmMode, (Fn_Table)ShutDownLaser, (Fn_Table)SwitchLaserToAlarm,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterLaserState,
 } };
@@ -1044,7 +1044,7 @@ extern const ClassDescriptor<78> g_searchlightClass = { &g_securityDeviceClass, 
     (Fn_Table)TestSearchlightIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)SpotPlayerInSearchlight, (Fn_Table)SetSearchlightAlarmMode, (Fn_Table)ShutDownSearchlight, (Fn_Table)SwitchSearchlightToAlarm,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterSearchlightState,
 } };
@@ -1066,7 +1066,7 @@ extern const ClassDescriptor<78> g_floorSensorClass = { &g_securityDeviceClass, 
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)DetectFloorSensorTouch, (Fn_Table)SetFloorSensorAlarmMode, (Fn_Table)ShutDownFloorSensor, (Fn_Table)SwitchFloorSensorToAlarm,
     (Fn_Table)SetSecurityDeviceAlarm, (Fn_Table)EnterFloorSensorState,
 } };
@@ -1115,7 +1115,7 @@ extern const ClassDescriptor<72> g_idFilterObjectClass = { &g_colliderClass, CLA
     (Fn_Table)TestIdFilterIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, (Fn_Table)HandleIdFilterObjectContact, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_chainLinkClass = { &g_placedObjectClass, CLASS_CHAIN_LINK, CLASS_FLAG_PLACED_OBJECT, 0x340, {
     (Fn_Table)InitChainLink, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1149,7 +1149,7 @@ extern const ClassDescriptor<72> g_childGroupObjectClass = { &g_colliderClass, C
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)RunKeyedChildGroupEntry, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)HandleChildGroupObjectContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_entryQueueClass = { &g_objectClass, CLASS_ENTRY_QUEUE, 0, 0x6C, {
     (Fn_Table)InitEntryQueue, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1178,7 +1178,7 @@ extern const ClassDescriptor<88> g_playerClass = { &g_turningColliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollidePlayerWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputePlayerSlideRates, (Fn_Table)ResolvePlayerContact, (Fn_Table)ClampPlayerContactLimit, (Fn_Table)PrunePlayerContacts,
     (Fn_Table)ReleasePlayerContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SavePlayerPreviousPosition, (Fn_Table)CapturePlayerPose, (Fn_Table)ApplyPlayerAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SavePlayerPreviousPosition, (Fn_Table)CapturePlayerPose, (Fn_Table)ApplyPlayerLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)SetPlayerTracked, (Fn_Table)ControlPlayer, (Fn_Table)IsPlayerCameraFree, (Fn_Table)IsPlayerImmuneToHit,
     (Fn_Table)ApplyHitToPlayer, (Fn_Table)GetPlayerHurtPhase, (Fn_Table)StartPlayerEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)RecoverPlayerFromHit, (Fn_Table)GetPlayerInteractFlags, (Fn_Table)ReceivePlayerNode, (Fn_Table)GetSwitchedColliderTarget,
@@ -1211,7 +1211,7 @@ extern const ClassDescriptor<72> g_explosiveHatClass = { &g_childGroupObjectClas
     (Fn_Table)TestExplosiveHatIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)RunKeyedChildGroupEntry, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)StopExplosiveHat, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_decoyClass = { &g_colliderClass, CLASS_DECOY, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x560, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1231,7 +1231,7 @@ extern const ClassDescriptor<72> g_decoyClass = { &g_colliderClass, CLASS_DECOY,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, (Fn_Table)CollectDecoyContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_guardSquadClass = { &g_objectClass, CLASS_GUARD_SQUAD, 0, 0x190, {
     (Fn_Table)InitGuardSquad, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1260,7 +1260,7 @@ extern const ClassDescriptor<100> g_agentClass = { &g_turningColliderClass, CLAS
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -1287,7 +1287,7 @@ extern const ClassDescriptor<100> g_coneAgentClass = { &g_agentClass, CLASS_CONE
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -1314,7 +1314,7 @@ extern const ClassDescriptor<100> g_flashlightAgentClass = { &g_agentClass, CLAS
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -1341,7 +1341,7 @@ extern const ClassDescriptor<72> g_contactTrackerClass = { &g_colliderClass, CLA
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareContactTrackerHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareContactTrackerHit,
 } };
 extern const ClassDescriptor<72> g_overlapTrackerClass = { &g_contactTrackerClass, CLASS_OVERLAP_TRACKER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x860, {
     (Fn_Table)InitOverlapTracker, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1361,7 +1361,7 @@ extern const ClassDescriptor<72> g_overlapTrackerClass = { &g_contactTrackerClas
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareContactTrackerHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareContactTrackerHit,
 } };
 extern const ClassDescriptor<28> g_flagShapeObjectClass = { &g_transformObjectClass, CLASS_FLAG_SHAPE_OBJECT, 0, 0x90, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1390,7 +1390,7 @@ extern const ClassDescriptor<72> g_flaggedObjectClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_pointGraphObjectClass = { &g_objectClass, CLASS_POINT_GRAPH_OBJECT, 0, 0x58, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1433,7 +1433,7 @@ extern const ClassDescriptor<72> g_objectCyclerClass = { &g_colliderClass, CLASS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_pickupClass = { &g_placedObjectClass, CLASS_PICKUP, CLASS_FLAG_PLACED_OBJECT, 0x390, {
     (Fn_Table)InitPickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1551,7 +1551,7 @@ extern const ClassDescriptor<76> g_objectSetClass = { &g_colliderClass, CLASS_OB
     (Fn_Table)TestObjectSetIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)LatchObjectSetContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)GetObjectSetActivationState, (Fn_Table)CollectObjectSet, (Fn_Table)NotifyObjectSetTarget, 0,
 } };
 extern const ClassDescriptor<76> g_flaggedObjectSetClass = { &g_objectSetClass, CLASS_FLAGGED_OBJECT_SET, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5B0, {
@@ -1572,7 +1572,7 @@ extern const ClassDescriptor<76> g_flaggedObjectSetClass = { &g_objectSetClass, 
     (Fn_Table)TestObjectSetIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)LatchObjectSetContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)GetFlaggedObjectSetActivationState, (Fn_Table)CollectFlaggedObjectSet, (Fn_Table)NotifyObjectSetTarget, 0,
 } };
 extern const ClassDescriptor<76> g_clueBottleClass = { &g_objectSetClass, CLASS_CLUE_BOTTLE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5C0, {
@@ -1593,7 +1593,7 @@ extern const ClassDescriptor<76> g_clueBottleClass = { &g_objectSetClass, CLASS_
     (Fn_Table)TestObjectSetIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)LatchObjectSetContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)GetObjectSetActivationState, (Fn_Table)CollectClueBottle, (Fn_Table)NotifyObjectSetTarget, 0,
 } };
 extern const ClassDescriptor<48> g_stateWalkerObjectClass = { &g_placedObjectClass, CLASS_STATE_WALKER_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x2E0, {
@@ -1642,7 +1642,7 @@ extern const ClassDescriptor<84> g_vaultClass = { &g_switchedColliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleVaultActivation, (Fn_Table)ControlVaultDials, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -1674,7 +1674,7 @@ extern const ClassDescriptor<72> g_objectGathererClass = { &g_colliderClass, CLA
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeObjectGathererContactValues, (Fn_Table)ResolveObjectGathererContact, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_chestHuntManagerClass = { &g_placedObjectClass, CLASS_CHEST_HUNT_MANAGER, CLASS_FLAG_PLACED_OBJECT, 0x660, {
     (Fn_Table)InitChestHuntManager, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1708,7 +1708,7 @@ extern const ClassDescriptor<84> g_submarineClass = { &g_switchedColliderClass, 
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeSubmarineContactValue, (Fn_Table)ResolveSubmarineContact, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, (Fn_Table)ControlSubmarine, (Fn_Table)IsSubmarineCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -1731,7 +1731,7 @@ extern const ClassDescriptor<72> g_crabClass = { &g_colliderClass, CLASS_CRAB, C
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_treasureChestClass = { &g_colliderClass, CLASS_TREASURE_CHEST, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5B0, {
     (Fn_Table)InitTreasureChest, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1751,7 +1751,7 @@ extern const ClassDescriptor<72> g_treasureChestClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeTreasureChestContactValue, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_soundStateObjectClass = { &g_colliderClass, CLASS_SOUND_STATE_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x570, {
     (Fn_Table)InitSoundStateObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1771,7 +1771,7 @@ extern const ClassDescriptor<72> g_soundStateObjectClass = { &g_colliderClass, C
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_objectCreatorClass = { &g_colliderClass, CLASS_OBJECT_CREATOR, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x570, {
     (Fn_Table)InitObjectCreator, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1791,7 +1791,7 @@ extern const ClassDescriptor<72> g_objectCreatorClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_pooledObjectClass = { &g_colliderClass, CLASS_POOLED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x590, {
     (Fn_Table)InitPooledObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)AddToWorldQueue,
@@ -1811,7 +1811,7 @@ extern const ClassDescriptor<72> g_pooledObjectClass = { &g_colliderClass, CLASS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<74> g_pooledHolderClass = { &g_playerFlaggedColliderClass, CLASS_POOLED_HOLDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, 0x7C0, {
     (Fn_Table)InitPooledHolder, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1831,7 +1831,7 @@ extern const ClassDescriptor<74> g_pooledHolderClass = { &g_playerFlaggedCollide
     (Fn_Table)TestPooledHolderIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)ReleasePooledHolder, 0,
 } };
 extern const ClassDescriptor<48> g_scalingVolumeClass = { &g_placedObjectClass, CLASS_SCALING_VOLUME, CLASS_FLAG_PLACED_OBJECT, 0x300, {
@@ -1866,7 +1866,7 @@ extern const ClassDescriptor<74> g_contactListObjectClass = { &g_childGroupObjec
     (Fn_Table)TestContactListIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)RunKeyedChildGroupEntry, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)HandleChildGroupObjectContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)LaunchContactListObject, 0,
 } };
 extern const ClassDescriptor<74> g_contactListObjectWithoutGravityClass = { &g_contactListObjectClass, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_CHILD_GROUP, 0x710, {
@@ -1887,7 +1887,7 @@ extern const ClassDescriptor<74> g_contactListObjectWithoutGravityClass = { &g_c
     (Fn_Table)TestContactListIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)RunKeyedChildGroupEntry, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)HandleChildGroupObjectContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)LaunchContactListObjectWithoutGravity, 0,
 } };
 extern const ClassDescriptor<74> g_timedContactListObjectClass = { &g_contactListObjectClass, CLASS_TIMED_CONTACT_LIST_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_CHILD_GROUP, 0x710, {
@@ -1908,7 +1908,7 @@ extern const ClassDescriptor<74> g_timedContactListObjectClass = { &g_contactLis
     (Fn_Table)TestContactListIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)RunKeyedChildGroupEntry, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)HandleChildGroupObjectContact, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)LaunchTimedContactListObject, 0,
 } };
 extern const ClassDescriptor<36> g_objectPoolClass = { &g_objectClass, CLASS_OBJECT_POOL, 0, 0x170, {
@@ -1951,7 +1951,7 @@ extern const ClassDescriptor<72> g_scaledOffsetObjectClass = { &g_colliderClass,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, (Fn_Table)ResolveScaledOffsetContact, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_textureRenderObjectClass = { &g_placedObjectClass, CLASS_TEXTURE_RENDER_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x2F0, {
     (Fn_Table)InitTextureRenderObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1999,7 +1999,7 @@ extern const ClassDescriptor<100> g_raleighBossClass = { &g_coneAgentClass, CLAS
     (Fn_Table)TestRaleighBossIgnoresContactExceptPlatforms, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2026,7 +2026,7 @@ extern const ClassDescriptor<100> g_muggshotBossClass = { &g_agentClass, CLASS_M
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2053,7 +2053,7 @@ extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, CLASS_
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2080,7 +2080,7 @@ extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass = { &g_switchedColli
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMzRubyDodgeColliderActivation, (Fn_Table)JudgeMzRubyDodgeInput, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsMzRubyDodgeColliderImmuneToHit,
     (Fn_Table)ApplyHitToMzRubyDodgeCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2103,7 +2103,7 @@ extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, CLASS_MZ_
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2153,7 +2153,7 @@ extern const ClassDescriptor<72> g_followableObjectClass = { &g_triggerVolumeCla
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_targetFollowerClass = { &g_colliderClass, CLASS_TARGET_FOLLOWER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x5E0, {
     (Fn_Table)InitTargetFollower, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2173,7 +2173,7 @@ extern const ClassDescriptor<72> g_targetFollowerClass = { &g_colliderClass, CLA
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<28> g_spirePointClass = { &g_pointObjectClass, CLASS_SPIRE_POINT, 0, 0x60, {
     (Fn_Table)InitSpirePoint, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2229,7 +2229,7 @@ extern const ClassDescriptor<88> g_hoverBlasterClass = { &g_turningColliderClass
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideTurningColliderWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeHoverBlasterContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampTurningColliderContactLimit, (Fn_Table)CollectHoverBlasterContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)SetHoverBlasterTracked, (Fn_Table)ControlHoverBlaster, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsHoverBlasterImmuneToHit,
     (Fn_Table)ApplyHitToHoverBlaster, (Fn_Table)GetHoverBlasterHitPhase, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishHoverBlasterHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2253,7 +2253,7 @@ extern const ClassDescriptor<84> g_turretClass = { &g_switchedColliderClass, CLA
     (Fn_Table)TestTurretIgnoresContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleTurretActivation, (Fn_Table)ControlTurret, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartTurretEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetTurretInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetTurretTarget,
@@ -2276,7 +2276,7 @@ extern const ClassDescriptor<100> g_seekingAgentClass = { &g_agentClass, CLASS_S
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSeekingAgentImmuneToHit,
     (Fn_Table)ApplyHitToSeekingAgent, (Fn_Table)GetSeekingAgentStateKind, (Fn_Table)StartSeekingAgentEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2303,7 +2303,7 @@ extern const ClassDescriptor<84> g_swampSkiffClass = { &g_switchedColliderClass,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeSwampSkiffContactValue, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplySwampSkiffAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplySwampSkiffLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwampSkiffActivation, (Fn_Table)ControlSwampSkiff, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2326,7 +2326,7 @@ extern const ClassDescriptor<100> g_piranhaAgentClass = { &g_agentClass, CLASS_P
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2353,7 +2353,7 @@ extern const ClassDescriptor<72> g_tikiTorchClass = { &g_colliderClass, CLASS_TI
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_contactlessColliderClass = { &g_colliderClass, CLASS_CONTACTLESS_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x570, {
     (Fn_Table)InitContactlessCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2373,7 +2373,7 @@ extern const ClassDescriptor<72> g_contactlessColliderClass = { &g_colliderClass
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<100> g_worldListedAgentClass = { &g_agentClass, CLASS_WORLD_LISTED_AGENT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC20, {
     (Fn_Table)InitAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2393,7 +2393,7 @@ extern const ClassDescriptor<100> g_worldListedAgentClass = { &g_agentClass, CLA
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2420,7 +2420,7 @@ extern const ClassDescriptor<100> g_chickenAgentClass = { &g_worldListedAgentCla
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2447,7 +2447,7 @@ extern const ClassDescriptor<100> g_bombRoosterAgentClass = { &g_worldListedAgen
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2488,7 +2488,7 @@ extern const ClassDescriptor<84> g_pathFollowerClass = { &g_switchedColliderClas
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollidePathFollowerWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputePathFollowerContactValue, 0, 0, 0,
     (Fn_Table)ReleasePathFollowerContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CapturePathFollowerPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CapturePathFollowerPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandlePathFollowerActivation, (Fn_Table)ControlPathFollower, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2511,7 +2511,7 @@ extern const ClassDescriptor<84> g_jetpackClass = { &g_switchedColliderClass, CL
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleJetpackActivation, (Fn_Table)ControlJetpack, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsJetpackImmuneToHit,
     (Fn_Table)ApplyHitToJetpack, (Fn_Table)HasJetpackAcceptedHit, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishJetpackHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2534,7 +2534,7 @@ extern const ClassDescriptor<72> g_clockwerkBossClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<72> g_clockwerkHeadClass = { &g_colliderClass, CLASS_CLOCKWERK_HEAD, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x570, {
     (Fn_Table)InitClockwerkHead, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2554,7 +2554,7 @@ extern const ClassDescriptor<72> g_clockwerkHeadClass = { &g_colliderClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<74> g_pathSpeedColliderClass = { &g_playerFlaggedColliderClass, CLASS_PATH_SPEED_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, 0x6F0, {
     (Fn_Table)InitPathSpeedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2574,7 +2574,7 @@ extern const ClassDescriptor<74> g_pathSpeedColliderClass = { &g_playerFlaggedCo
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, 0,
 } };
 extern const ClassDescriptor<84> g_turretVanClass = { &g_pathFollowerClass, CLASS_TURRET_VAN, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, 0xC10, {
@@ -2595,7 +2595,7 @@ extern const ClassDescriptor<84> g_turretVanClass = { &g_pathFollowerClass, CLAS
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollidePathFollowerWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputePathFollowerContactValue, 0, 0, (Fn_Table)ExtractTurretVanContacts,
     (Fn_Table)ReleasePathFollowerContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureTurretVanTarget, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureTurretVanTarget, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleTurretVanActivation, (Fn_Table)ControlTurretVan, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsTurretVanImmuneToHit,
     (Fn_Table)ApplyHitToTurretVan, (Fn_Table)HasTurretVanAcceptedHit, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishTurretVanHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2628,7 +2628,7 @@ extern const ClassDescriptor<84> g_hackingAvatarClass = { &g_switchedColliderCla
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)NoteHackingAvatarContact, (Fn_Table)ResolveHackingAvatarContact, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, (Fn_Table)ControlHackingAvatar, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsHackingAvatarImmuneToHit,
     (Fn_Table)ApplyHitToHackingAvatar, (Fn_Table)HasHackingAvatarAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishHackingAvatar, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
@@ -2651,7 +2651,7 @@ extern const ClassDescriptor<72> g_modelPartColliderClass = { &g_colliderClass, 
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, 0, (Fn_Table)AddContactVertexBlendVelocity,
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
-    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
+    (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<48> g_idLinkedObjectClass = { &g_placedObjectClass, CLASS_ID_LINKED_OBJECT, CLASS_FLAG_PLACED_OBJECT, 0x340, {
     (Fn_Table)InitIdLinkedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

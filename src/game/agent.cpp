@@ -859,7 +859,7 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
     // An attack volume counts only when it can be pushed.
     if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
-        if ((candidate->desc->flags & CLASS_FLAG_ATTACHED_SET) == 0)
+        if ((candidate->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0)
             return 0;
         if (candidate->pushFactor == 0.0f)
             return 0;

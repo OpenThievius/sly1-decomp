@@ -622,7 +622,7 @@ struct Vu0 {
 
     // Dot of one vector with itself, the vector a single input: vmul.xyz r, v, v. Given as one
     // operand, v takes another register than Dot(v, v) gives it, and the 1.0 the other way
-    // round: retail's vf3 for v and vf2 for 1.0 in UpdateAttachedSetBounds.
+    // round: retail's vf3 for v and vf2 for 1.0 in UpdateLiquidVolumeBounds.
     // Computes: Dot(v, v): x = v.x^2 + v.y^2 + v.z^2; y and z hold intermediates, w not defined.
     static u128 SelfDot(u128 v)
     {
@@ -632,7 +632,7 @@ struct Vu0 {
         return r;
     }
 
-    // The length of v's xyz through SelfDot: v a single input to the dot (UpdateAttachedSetBounds).
+    // The length of v's xyz through SelfDot: v a single input to the dot (UpdateLiquidVolumeBounds).
     // Computes: Length(v): x = sqrt(v.x^2 + v.y^2 + v.z^2); the other lanes not defined.
     static u128 SelfLength(u128 v)
     {

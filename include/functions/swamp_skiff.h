@@ -7,15 +7,15 @@
 #include "common.h"
 
 struct Animation;
-struct AttachedSet;
 struct BodyContact;
 struct BufferedStream;
 struct Collider;
+struct LiquidChangeNotice;
+struct LiquidVolume;
 struct LoadStream;
 struct ObjectGroup;
 struct PadRecord;
 struct Piranha;
-struct RidingChangeNotice;
 struct SwampSkiff;
 struct TikiTorch;
 
@@ -38,7 +38,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self);
 void SpawnPiranhaAtRandomNode(SwampSkiff* self);
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha);
 void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out);
-void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 dt);
+void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* set, f32 dt);
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
 void StartPiranha(Piranha* self);
 void StepPiranha(Piranha* self, f32 dt);
@@ -47,7 +47,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
 void UpdatePiranhaState(Piranha* self);
-void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 s32 CanPiranhaSeeTarget(Piranha* self);

@@ -2,7 +2,7 @@
 // The file from 0x1D62E0 to 0x1D6CB0 (its .data from 0x275140): the player's hits and contacts
 // (class 0x07): the hurt rings and the charm pulse queued for drawing, the hurt phase, the
 // recovery from a hit, the ground object under him and the probe of it, and his reaction to an
-// attached set. Its start is the edge after player_request.cpp (layout/us/files.tsv). Its end is
+// liquid volume. Its start is the edge after player_request.cpp (layout/us/files.tsv). Its end is
 // a choice: retail shows no file edge from here to path_follower_helpers.cpp (0x1D8E40), whose
 // .rodata and .data run on with no padding of a file's own and no static initializer, and the
 // cut before the explosive hat is by role (explosive_hat.cpp, whose head gives the range). Its
@@ -172,15 +172,15 @@ struct HitMessage {
     u8 pad3C[0x50 - 0x3C];
 };
 
-// For the player standing in an attached set (containingCollider): tests whether the player's feet are inside its
+// For the player standing in a liquid volume (containingCollider): tests whether the player's feet are inside its
 // plane tree (following any oscillator), sends the object a message when the player lands, and
 // calls the hit method of each recent hit object whose height range contains the contact point,
 // at most every 0.05 s per object.
 void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
-    // the player rides an attached set (message 10 names it; HandleAttachedSetNotification's 11 releases it)
-    if (self->containingCollider != 0 && ((AttachedSet*)self->containingCollider)->isWater != 0) {
+    // the player rides a liquid volume (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
+    if (self->containingCollider != 0 && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
@@ -295,16 +295,16 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     return 1;
 }
 
-// The player's reaction to touching an attached set: launched or knocked back, the collider's own
+// The player's reaction to touching a liquid volume: launched or knocked back, the collider's own
 // reaction while falling; swimming or drowning, a damped force that follows the set's motion at
 // the point below the player; otherwise the collider's reaction.
-void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
+void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
     case PLAYER_SUBSTATE_KNOCKED_BACK:
         if (self->velocity.z < 0.0f) {
-            ApplyColliderAttachedSetContact(self, (AttachedSet*)other, dt);
+            ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
         }
         return;
     case PLAYER_SUBSTATE_WATER_SURVIVE:
@@ -322,7 +322,7 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
         }
         // Drag toward the set's velocity: -10 times his velocity (with his own motion) less the set's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetAttachedSetPointMotion((AttachedSet*)other, &point, &setVelocity, &setOther);
+        GetLiquidFlowAtPoint((LiquidVolume*)other, &point, &setVelocity, &setOther);
         Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(setVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
@@ -332,5 +332,5 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt)
         return;
     }
     }
-    ApplyColliderAttachedSetContact(self, (AttachedSet*)other, dt);
+    ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
 }

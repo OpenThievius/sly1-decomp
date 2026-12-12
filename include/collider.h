@@ -224,7 +224,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
     void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // 0xD4: slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
     void (*updateBounds)(Collider* self);                            // 0xD8: slot 50, the box, center and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
-    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: slot 51, run with the frame time for each link of what it is attached to by that object's StepCollider (ForwardAttachedSetLinkStep; IgnoreColliderAttachmentStep does nothing)
+    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: slot 51, run with the frame time for each link of what it is attached to by that object's StepCollider (ApplyLiquidToFloater; IgnoreColliderAttachmentStep does nothing)
     void (*copyMeshesInFrame)(Collider* self, void* src, s32 flag);  // 0xE0: slot 52, take src's meshes (CopyColliderMeshesInFrame)
     void (*numberParts)(Collider* self, s32* index, Collider** list); // 0xE4: slot 53 (NumberColliderParts)
     void* computeImpulseResponse;                                    // 0xE8: slot 54, the rows of each part's change of velocity and spin a unit x of a solver item gives at the body's end of its contact (ComputeColliderImpulseResponse; BuildContactItemRows calls it as descriptor word 58)
@@ -257,7 +257,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out); // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
-    void* applyAttachedSetContact;          // 0x128: slot 70, push and steer it by the attached set it is in (ApplyColliderAttachedSetContact)
+    void* applyLiquidContact;          // 0x128: slot 70, push and steer it by the liquid volume it is in (ApplyColliderLiquidContact)
     // 0x12C: slot 71, fill in the hit a contacted part deals through the contact (none for a
     // part that contains the object); 0 for none (PrepareColliderHit)
     s32 (*prepareHit)(Collider* self, BodyContact* contact, HitRequest* hit);
@@ -282,7 +282,7 @@ struct Collider : PlacedObject {
     MeshMotion* hook;       // 0x3C8: slot 27 calls AdvanceColliderMeshMotion while it is set
     f32 sphereRadius;       // 0x3CC: mesh.radius at load
     f32 outerRadius;        // 0x3D0: mesh.radius at load
-    f32 boundsRadius;       // 0x3D4: grown with outerRadius by an attached set's swing (UpdateAttachedSetBounds)
+    f32 boundsRadius;       // 0x3D4: grown with outerRadius by a liquid volume's swing (UpdateLiquidVolumeBounds)
     u8 pad3D8[0x3E0 - 0x3D8];
     Vec4 boundsCenter;      // 0x3E0: the center of the bounding sphere of radius boundsRadius
                             // (ExpandColliderBoundsBySphere); the sweep's plane-tree
@@ -381,8 +381,8 @@ enum ColliderFlagBit {
     COLLIDER_FLAG_LOCKED_TO_BODY_BIT = 56,  // locked, and so is every parent up to the body
     COLLIDER_FLAG_SEEN_BIT = 57,            // a walk over the contact graph reached it
     COLLIDER_FLAG_MARKED_BIT = 58,          // a body a contact-graph walk collected
-    COLLIDER_FLAG_RIDING_BEFORE_BIT = 59,   // rode an attached set before its records were rebuilt (UpdateAttachedSet)
-    COLLIDER_FLAG_RIDING_AFTER_BIT = 60,    // rides it after them
+    COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT = 59, // floated in a liquid volume before its records were rebuilt (UpdateLiquidVolume)
+    COLLIDER_FLAG_IN_LIQUID_AFTER_BIT = 60, // floats in it after them
     COLLIDER_FLAG_CONTACTS_TOUCHED_BIT = 61, // UpdateWorldContacts: a body whose contacts this pass rebuilt or
                                             // released, collected at its end
     COLLIDER_FLAG_DIVE_GATHERED_BIT = 62,   // gathered by SendDiveLandingEvents, cleared before it returns
@@ -411,8 +411,8 @@ enum ColliderFlagBit {
 #define COLLIDER_FLAG_LOCKED_TO_BODY (1ULL << COLLIDER_FLAG_LOCKED_TO_BODY_BIT)
 #define COLLIDER_FLAG_SEEN (1ULL << COLLIDER_FLAG_SEEN_BIT)
 #define COLLIDER_FLAG_MARKED (1ULL << COLLIDER_FLAG_MARKED_BIT)
-#define COLLIDER_FLAG_RIDING_BEFORE (1ULL << COLLIDER_FLAG_RIDING_BEFORE_BIT)
-#define COLLIDER_FLAG_RIDING_AFTER (1ULL << COLLIDER_FLAG_RIDING_AFTER_BIT)
+#define COLLIDER_FLAG_IN_LIQUID_BEFORE (1ULL << COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT)
+#define COLLIDER_FLAG_IN_LIQUID_AFTER (1ULL << COLLIDER_FLAG_IN_LIQUID_AFTER_BIT)
 #define COLLIDER_FLAG_CONTACTS_TOUCHED (1ULL << COLLIDER_FLAG_CONTACTS_TOUCHED_BIT)
 #define COLLIDER_FLAG_DIVE_GATHERED (1ULL << COLLIDER_FLAG_DIVE_GATHERED_BIT)
 #define COLLIDER_FLAG_TRACKS_TOUCHING (1ULL << COLLIDER_FLAG_TRACKS_TOUCHING_BIT)

@@ -35,7 +35,7 @@ enum ClassId {
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,            // g_mzRubyDodgeColliderClass
     CLASS_HACKING_AVATAR = 0x1D,                    // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)
     CLASS_EFFECT_OWNER = 0x1E,                      // g_effectOwnerClass
-    CLASS_ATTACHED_SET = 0x1F,                      // g_attachedSetClass
+    CLASS_LIQUID_VOLUME = 0x1F,                      // g_liquidVolumeClass
     CLASS_MASKED_COLLIDER = 0x20,                   // g_maskedColliderClass
     CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the pooled holders (0x23)
     CLASS_ALARM_BOX = 0x22,                         // g_alarmBoxClass: a breakable that disables its alarm once it and the alarm's other boxes are broken (masked_collider.h)
@@ -162,7 +162,7 @@ enum ClassFlag {
     CLASS_FLAG_PLAYER_FLAGGED_COLLIDER = 0x10,  // CLASS_PLAYER_FLAGGED_COLLIDER and below (0x21 to 0x24)
     CLASS_FLAG_CHILD_GROUP = 0x20,              // CLASS_CHILD_GROUP_OBJECT and below (0x3B to 0x3F)
     CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION
-    CLASS_FLAG_ATTACHED_SET = 0x80,             // CLASS_ATTACHED_SET: it moves the objects attached to it
+    CLASS_FLAG_LIQUID_VOLUME = 0x80,            // CLASS_LIQUID_VOLUME, the only class with it
     CLASS_FLAG_OBJECT_GROUP = 0x100,            // CLASS_OBJECT_GROUP
 };
 

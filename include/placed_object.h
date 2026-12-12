@@ -230,7 +230,7 @@ struct PlacedObject : BaseObject {
     f32* currentValues;     // 0x270: the object's value array, valueCount floats
     f32* defaultValues;     // 0x274: the values currentValues returns to
     OscPart* oscillatorPart; // 0x278: the part an oscillator moves the object by (oscillator.h); its owner's
-                            // displacement is added to the object's points, and StartAttachedSet calls slot 50
+                            // displacement is added to the object's points, and StartLiquidVolume calls slot 50
                             // while it is set
     s32 elemCount;          // 0x27C
     PlacedObjectElement** elems; // 0x280: elemCount of them
@@ -295,7 +295,7 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u64 : 35;
-            u64 onSet : 1;  // bit 35: Collider::colliderFlags bit 60, copied when it changes (UpdateAttachedSet)
+            u64 inLiquid : 1;  // bit 35: Collider::colliderFlags bit 60, copied when it changes (UpdateLiquidVolume)
         };
         struct {
             u32 flagsLo;    // 0x2C8
@@ -319,7 +319,7 @@ enum PlacedFlagBit {
                                           // arc's held object, the spinning cane DrawPlayer blurs)
     PLACED_FLAG_MESH_SHARED_BIT = 33,     // its geometry is used as loaded, with no transformed copy (LoadCollider,
                                           // QueuePlacedObjectModelParts' fixed part positions)
-    PLACED_FLAG_ON_SET_BIT = 35,          // the onSet bit-field: Collider::colliderFlags bit 60, copied (UpdateAttachedSet)
+    PLACED_FLAG_IN_LIQUID_BIT = 35,          // the inLiquid bit-field: Collider::colliderFlags bit 60, copied (UpdateLiquidVolume)
     PLACED_FLAG_CAMERA_TRACKED_BIT = 36,  // in the camera's object list while attached (SetObjectCameraTracked)
     PLACED_FLAG_IN_ACTIVE_LISTS_BIT = 37,  // a root in the world's activeRoots (and updatedObjects): its group is active, awake
     PLACED_FLAG_FROZEN_BIT = 38,          // frozen, and so are its children (SetPlacedObjectFrozen)
@@ -337,7 +337,7 @@ enum PlacedGroupMode {
 
 #define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)
 #define PLACED_FLAG_MESH_SHARED (1ULL << PLACED_FLAG_MESH_SHARED_BIT)
-#define PLACED_FLAG_ON_SET (1ULL << PLACED_FLAG_ON_SET_BIT)
+#define PLACED_FLAG_IN_LIQUID (1ULL << PLACED_FLAG_IN_LIQUID_BIT)
 #define PLACED_FLAG_CAMERA_TRACKED (1ULL << PLACED_FLAG_CAMERA_TRACKED_BIT)
 #define PLACED_FLAG_IN_ACTIVE_LISTS (1ULL << PLACED_FLAG_IN_ACTIVE_LISTS_BIT)
 #define PLACED_FLAG_FROZEN (1ULL << PLACED_FLAG_FROZEN_BIT)

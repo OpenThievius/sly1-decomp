@@ -79,11 +79,11 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // The id that names no object in the level stream.
 #define OBJECT_ID_NONE -1
 
-// The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that an attached set sends a collider
-// whose riding on it changed (UpdateAttachedSet's DetachMsg, attached_set.cpp): the set and the
+// The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that a liquid volume sends a collider
+// whose riding on it changed (UpdateLiquidVolume's DetachMsg, attached_set.cpp): the set and the
 // rider.
-struct RidingChangeNotice {
-    AttachedSet* set;
+struct LiquidChangeNotice {
+    LiquidVolume* set;
     s32 rider;              // the collider the notification is for
 };
 
@@ -124,7 +124,7 @@ void StartPiranha(Piranha* self);
 s32 ChoosePiranhaState(Piranha* self);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
@@ -488,13 +488,13 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
 {
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
-        if (IsObjectOfKind(self, CLASS_ATTACHED_SET) == 0) return 0;
+        if (IsObjectOfKind(self, CLASS_LIQUID_VOLUME) == 0) return 0;
     }
     return self->root != root;
 }
 
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength
-// by whether it is on the floor or else afloat (riding an attached set), and averages the surface normals under
+// by whether it is on the floor or else afloat (riding a liquid volume), and averages the surface normals under
 // its four probe points into groundNormal (the old one where a hit is steeper than 0.7 in z).
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
 {
@@ -513,7 +513,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffFloorTopSpeed;
         self->pushStrength = g_swampSkiffFloorPushStrength;
-    } else if (self->ridingSet != 0) {
+    } else if (self->liquid != 0) {
         self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffAfloatTopSpeed;
         self->pushStrength = g_swampSkiffAfloatPushStrength;
@@ -533,7 +533,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(1, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != 0) {
             normal = span.q[2];
-            if (IsObjectOfKind(hit, CLASS_ATTACHED_SET) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
+            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
@@ -792,11 +792,11 @@ void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out)
     out->friction = g_swampSkiffContactFriction;
 }
 
-// Applies the contact of the collider with the attached set it rests on, from the depth
-// MeasureAttachedSetContactDepth gives (and a normal perturbed by the set's oscillator): pushes out
+// Applies the contact of the collider with the liquid volume it rests on, from the depth
+// MeasureLiquidImmersion gives (and a normal perturbed by the set's oscillator): pushes out
 // against gravity by the depth and steers position and rotation toward the set's motion. A shallow
 // flat contact spawns effects, otherwise the sound stops.
-void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 dt)
+void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* set, f32 dt)
 {
     Vec4 surfaceVel;
     Vec4 surfaceSpin;
@@ -806,7 +806,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     Vec4 normal;
     Vec4 gains;
     // The depth and normal of the contact, the normal moved with a moving surface
-    f32 depth = MeasureAttachedSetContactDepth(set, (TurningCollider*)self, &point, &normal);
+    f32 depth = MeasureLiquidImmersion(set, (TurningCollider*)self, &point, &normal);
     if (set->oscillatorPart != 0) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
@@ -833,7 +833,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         Vec4 targetSpinAlong;
         Vec4 targetSpinAcross;
         s32 i;
-        GetAttachedSetPointMotion(set, &self->worldPos, &surfaceVel, &surfaceSpin);
+        GetLiquidFlowAtPoint(set, &self->worldPos, &surfaceVel, &surfaceSpin);
         Vu0::Q(force) = Vu0::Sub(Vu0::Q(surfaceVel), Vu0::Q(self->velocity));
         SplitVectorAlongAxis(&force, &normal, &velAlong, &velAcross);
         // Along the normal the pull grows with the depth plus a bias
@@ -871,8 +871,8 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     }
 }
 
-// Handles notifications after the base handler: getting off an attached set (the water) clears
-// ridingSet, getting on sets it, and an edge of the stage walker reacts to its key. At
+// Handles notifications after the base handler: getting off a liquid volume (the water) clears
+// liquid, getting on sets it, and an edge of the stage walker reacts to its key. At
 // SWAMP_SKIFF_STAGE_PLAYING the game starts (caption targets, the world's active follower and the
 // timer with its limit, calling EndSwampSkiffOnTimeout); its end (won or timed out) stops the
 // timer, hides the captions and the timer and releases the active follower.
@@ -882,10 +882,10 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     HandleSwitchedColliderNotification(self, kind, rec);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
-        self->ridingSet = 0;
+        self->liquid = 0;
         return;
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        self->ridingSet = ((RidingChangeNotice*)rec)->set;
+        self->liquid = ((LiquidChangeNotice*)rec)->set;
         return;
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
@@ -924,13 +924,13 @@ void StartPiranha(Piranha* self)
     StartAgent(self);
 }
 
-// Physics step of a piranha: once it is in the water (ridingSet) and its leap has landed, it
+// Physics step of a piranha: once it is in the water (liquid) and its leap has landed, it
 // applies the turning collider's drive, an acceleration toward the heading velocity (limited by a
 // curve of the turn angle), gravity if it has no parent and gravity is on, and the force steps
 // of the attached objects; otherwise it steps as a plain agent.
 void StepPiranha(Piranha* self, f32 dt)
 {
-    if (self->ridingSet != 0 && self->arrivalTime <= g_gameClock.time) {
+    if (self->liquid != 0 && self->arrivalTime <= g_gameClock.time) {
         Vec4 accel;
         Vec4 targetVel;
         ApplyTurningColliderDrive(self);
@@ -956,7 +956,7 @@ void StepPiranha(Piranha* self, f32 dt)
 }
 
 // A piranha's next state: idle it returns once its squad is calm; at its spawn node it waits for
-// the water (ridingSet), then decides; other cases take the ordinary agent choice.
+// the water (liquid), then decides; other cases take the ordinary agent choice.
 s32 ChoosePiranhaState(Piranha* self)
 {
     s32 next;
@@ -971,7 +971,7 @@ s32 ChoosePiranhaState(Piranha* self)
         break;
     case PIRANHA_STATE_AT_SPAWN_NODE:
         next = PIRANHA_STATE_AT_SPAWN_NODE;
-        if (self->ridingSet != 0) {
+        if (self->liquid != 0) {
             next = AGENT_STATE_DECIDE;
         }
         break;
@@ -1078,17 +1078,17 @@ void UpdatePiranhaState(Piranha* self)
     SetAnimationPlayerSpeed(self->statePlayer, speed);
 }
 
-// Handles the agent notification and tracks the attached set it rides [inference: the lake's
+// Handles the agent notification and tracks the liquid volume it rides [inference: the lake's
 // water]: getting on stores the set, getting off clears it.
-void HandlePiranhaNotification(Piranha* self, s32 code, RidingChangeNotice* req)
+void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
         if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->rider == (s32)self) {
-            self->ridingSet = 0;
+            self->liquid = 0;
         }
     } else if (req->rider == (s32)self) {
-        self->ridingSet = req->set;
+        self->liquid = req->set;
     }
 }
 

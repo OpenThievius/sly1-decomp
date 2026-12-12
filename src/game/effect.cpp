@@ -410,7 +410,7 @@ void CollideEffects(EffectOwner* self)
             FaceTreeNode* nearNodes;
             ColliderSpan hits[4];
             BeginListWalk::Of(&effectWalk, &self->effects);
-            if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_ATTACHED_SET) == 0) {
+            if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
                 EndListWalk::Of(&effectWalk);
                 continue;
             }
@@ -633,10 +633,10 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     }
     f32 lifeFraction = (g_gameTime - self->start) / self->life;
     radius *= ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, lifeFraction);
-    if (other->desc->flags & CLASS_FLAG_ATTACHED_SET) {
+    if (other->desc->flags & CLASS_FLAG_LIQUID_VOLUME) {
         // Ride along with a moving object.
         Vec4 target;
-        GetAttachedSetPointMotion((AttachedSet*)other, at, &target, 0);
+        GetLiquidFlowAtPoint((LiquidVolume*)other, at, &target, 0);
         Vu0::Vec vel = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(self->velocity)), Vu0::Vec::ScalarAt(g_attachedHitBlend));
         f32 duration = g_attachedHitDuration;
         Vu0::Q(self->velocity) = vel.q;
@@ -1225,7 +1225,7 @@ void SplitTrailSegment(Effect* self)
 
 // Slot 3 (move) of the trail segments: the velocity dragged and accelerated over dt and the near
 // end moved by it (a fixed segment's far end too). An effect or object anchor then decides: one
-// slower than 200 units/s, or an object with onSet, is let go; one more than 25 units from the
+// slower than 200 units/s, or an object with inLiquid, is let go; one more than 25 units from the
 // segment's point lays down the next piece (SplitTrailSegment).
 void MoveTrailSegment(Effect* self, f32 dt)
 {
@@ -1243,7 +1243,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         break;
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = (PlacedObject*)self->anchorObject;
-        if (object->flags & PLACED_FLAG_ON_SET) {
+        if (object->flags & PLACED_FLAG_IN_LIQUID) {
             SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, 0);
             return;
         }
@@ -2002,7 +2002,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
 
 // Contact method of the projectile effect: passes through objects whose root is of one of the
 // four classes of g_effectImpactIgnoredKinds (gives 0); otherwise leaves a hit mark of its mark
-// object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_ATTACHED_SET, and removes itself (gives 1).
+// object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_LIQUID_VOLUME, and removes itself (gives 1).
 s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* normal)
 {
     u32 i;
@@ -2011,7 +2011,7 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* nor
             return 0;
         }
     }
-    if (IsObjectOfKind(other, CLASS_ATTACHED_SET) == 0) {
+    if (IsObjectOfKind(other, CLASS_LIQUID_VOLUME) == 0) {
         AttachHitMarkEffect(self, self->host, other, (Vec4*)point, (Vec4*)normal, 0);
     }
     RemoveEffect(self);

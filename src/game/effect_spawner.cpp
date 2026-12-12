@@ -1151,13 +1151,13 @@ struct __attribute__((aligned(16))) SplashTail {
     s32 f3C;                // 0x3C
 };
 
-// Splashes for an object touching a surface set (an attached set that reports landings), each
+// Splashes for an object touching a surface set (a liquid volume that reports landings), each
 // frame of the contact: the faster it moves against the surface, the louder its splash sound (a
 // switched collider's) and the more often a splash effect appears, of the object's size at the
 // contact point; past 500 a burst of droplets flies up too.
-void SpawnSurfaceContactEffects(BaseObject* self, AttachedSet* set, Vec4* surfaceVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale)
+void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* set, Vec4* surfaceVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale)
 {
-    if (set->tellsLanding == 0) {
+    if (set->splashes == 0) {
         return;
     }
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*surfaceVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
@@ -1870,7 +1870,7 @@ LINKER_REMNANT(func_00157FF0);
 
 // Sends every member of the current world's keyed group 0 (record members) a spawn message at the
 // point, where a body falling fast has landed on a surface set that reports landings
-// (UpdateAttachedSet) [inference: water]: a member whose record makes impact effects
+// (UpdateLiquidVolume) [inference: water]: a member whose record makes impact effects
 // (EFFECT_KIND_IMPACT) takes the value as their scale, one that makes falling effects
 // (EFFECT_KIND_FALLING) takes obj (the set) as the collider they end in, others only the point
 // (HandleSpawnMessage).

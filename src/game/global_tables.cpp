@@ -58,7 +58,7 @@ extern const ClassDescriptor<48> g_lookupObjectClass;
 extern const ClassDescriptor<48> g_coneVolumeClass;
 extern const ClassDescriptor<124> g_switchedColliderClass;
 extern const ClassDescriptor<28> g_coloredTriangleSetClass;
-extern const ClassDescriptor<72> g_attachedSetClass;
+extern const ClassDescriptor<72> g_liquidVolumeClass;
 extern const ClassDescriptor<48> g_cameraZoneClass;
 extern const ClassDescriptor<74> g_maskedColliderClass;
 extern const ClassDescriptor<72> g_timedStateClass;
@@ -427,7 +427,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_mzRubyDodgeColliderClass,
     &g_hackingAvatarClass,
     &g_effectOwnerClass,
-    &g_attachedSetClass,
+    &g_liquidVolumeClass,
     &g_maskedColliderClass,
     &g_playerFlaggedColliderClass,
     &g_alarmBoxClass,

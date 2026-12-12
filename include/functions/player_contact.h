@@ -16,6 +16,6 @@ s32 GetPlayerHurtPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);
-void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 dt);
+void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt);
 
 #endif

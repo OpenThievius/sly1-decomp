@@ -66,7 +66,7 @@ struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
 struct IdLinkedObject;   // id_linked_object.h
 struct ObjectGatherer;   // object_gatherer.h
-struct AttachedSet;      // attached_set.h
+struct LiquidVolume;      // attached_set.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
@@ -295,7 +295,7 @@ struct SwitchedCollider : Collider {
     u8 pad558[0x560 - 0x558];
     Vec4 focusPoint;        // 0x560: worldPos kept by slot 72; slot 69 reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
-    PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderAttachedSetContact stops it); given to StopSoundRecord by slot 13 (kind 0xB)
+    PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderLiquidContact stops it); given to StopSoundRecord by slot 13 (kind 0xB)
     SwitchedColliderData data; // 0x580: see SwitchedColliderData
     s32 keySceneMode;       // 0x600: set by slot 79 (SetSwitchedColliderMode): 1 when the key effect starts, 2 for slot 78's mode 1, 3 when the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK), 0 when the key scene ends; slot 17 emits the key trail in 1 and 3
     PlacedObject* charmLossObject; // 0x604: link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
@@ -554,7 +554,7 @@ struct Player : TurningCollider {
     f32 spinTargetRate;     // 0x242C: the angular rate the spin approaches
     f32 spinRate;           // 0x2430: the angular rate
     f32 spinAngle;          // 0x2434: the spin angle
-    Collider* containingCollider; // 0x2438: the attached set the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
+    Collider* containingCollider; // 0x2438: the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
     TextureRenderObject* textureObject; // 0x243C
     Vec4U phaseSoundStates[5]; // 0x2440: g_phaseSoundInitial0 to g_phaseSoundInitial4 at set-up, copied whole (InitPlayer)
     ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
@@ -937,7 +937,7 @@ struct SeekingAgent : Agent {
 // 0x0F, a piranha of Piranha Lake [inference: from its timer, its count of torches and its fleeing
 // the boat (UpdatePiranhaGoal)].
 struct Piranha : Agent {
-    AttachedSet* ridingSet; // 0xC10: the attached set it rides [inference: the lake's water], from
+    LiquidVolume* liquid; // 0xC10: the liquid volume it rides [inference: the lake's water], from
                             // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
     SoundStateObject* node; // 0xC14: the node it holds from the gauge collider
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
@@ -1171,7 +1171,7 @@ struct SwampSkiff : SwitchedCollider {
     Vec4 groundNormal;      // 0x630
     ObjectGatherer* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
                             //       is run over and gives a fuel shot (UpdatePiranha)
-    AttachedSet* ridingSet; // 0x644: the attached set it floats on [inference: the lake's water],
+    LiquidVolume* liquid; // 0x644: the liquid volume it floats on [inference: the lake's water],
                             //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds
     u8 pad648[0x64C - 0x648];
     BaseObject* groundProbes[4]; // 0x64C: the four objects whose floor UpdateSwampSkiff samples
