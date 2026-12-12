@@ -52,7 +52,8 @@
 #include "math_constants.h"
 #include "gs_registers.h"
 
-// A packet buffer this reader fills (0x24 bytes: the three are 0x24 apart).
+// A packet buffer this reader fills: PacketWriter's (packet_writer.h) first 0x24 bytes. Kept as a
+// type of its own: the model reader's three sit 0x24 apart, and a PacketWriter is 0x30.
 struct ModelPacket {
     u8* end;
     u8* begin;
@@ -72,6 +73,7 @@ struct StripPacket : ModelPacket {
     StripPacket() { InitPacketWriter((PacketWriter*)this); }
 };
 
+// The three output pointers an animator's slot 6 fills (AnimatorBindFn), cleared first.
 struct StripOutputs {
     s32* p[3];
     StripOutputs() { FillMemory(this, 0, sizeof(*this)); }
@@ -167,20 +169,6 @@ s32 g_stripWeightFormats[6] = { -1, 0, 4, 8, 12, 0 };
 s32 g_litStripStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
 s32 g_litStripWeightFormats[5] = { -1, 0, 4, 8, 12 };
 s32 g_vu1BufferBase = 0x28;
-
-// ReadPlacedObjectModel's per-part flag word: which optional fields follow.
-enum ModelPartReadFlag {
-    MODEL_PART_COPIES_PART = 0x001,       // copy another part and pose by index, then read a matrix
-    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::mask)
-    MODEL_PART_HAS_SORT_DIST = 0x004,
-    MODEL_PART_HAS_FOG_STRENGTH = 0x008,
-    MODEL_PART_HAS_OUTER_FADE = 0x010,
-    MODEL_PART_HAS_INNER_FADE = 0x020,
-    MODEL_PART_HAS_ANIMATOR = 0x040,
-    MODEL_PART_HAS_ANGLE_FADE = 0x080,    // a fade by the camera's angle (ModelPartFade)
-    MODEL_PART_HAS_LINK = 0x100,          // a ModelLink record
-    MODEL_PART_HAS_RADIUS_SCALE = 0x200,
-};
 
 // The part defaults; FLT_MAX in the stream means "use the default".
 #define MODEL_PART_DEFAULT_OUTER_FADE 1.0e10f
@@ -1393,7 +1381,9 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
     }
 }
 
-struct ModelDmaQuadword { u64 data; u64 address; };
+// One quadword of a GIF A+D write: the data, then the register's address (1, RGBAQ: the outlines'
+// color).
+struct GifAdWrite { u64 data; u64 address; };
 
 // Builds (when the object starts) the prebuilt DMA chains DrawModelPart calls for a part drawn
 // unlit or with cached lights: only for a part with no skinning, no morph weights and no bones.
@@ -1406,7 +1396,7 @@ void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, voi
     ModelPart* part = (ModelPart*)partArg;
     ModelPartState* record = (ModelPartState*)recordArg;
     PacketWriter writer;
-    ModelDmaQuadword colorWrite;
+    GifAdWrite colorWrite;
     s32 pass;
     s32 i, k;
     s32 batchCount;
@@ -1494,6 +1484,10 @@ void FlipVifBaseOffset(void)
 // The part drawer DrawPlacedObjectParts runs for each 0x70-byte part of a placed object (ModelPart): it
 // writes the part's header block, its bone matrices and weights and the DMA references of its
 // strips and outlines.
+//
+// The header block it unpacks to VU1 first (0xB quadwords): the layout of vertex_batch.h's
+// VertexBatch up to 0xB0, which the same microprograms read, with this drawer's own types for
+// the fields.
 struct PartHeaderBatch {
     Mat4A m;                // 0x00
     Mat4A inverse;          // 0x40: m's rigid inverse
@@ -1511,7 +1505,6 @@ struct PartHeaderBatch {
 // The header batch's size in quadwords (PartHeaderBatch).
 #define PART_HEADER_QWORDS 0xB
 
-struct ModelVifQuadword { u64 lo; u64 hi; };
 struct VifPacketWriter {
     // Opens a CNT tag whose count Close fills in.
     static u32* Open(PacketWriter* w)
@@ -1624,7 +1617,7 @@ void DrawModelPart(ModelPartRequest* self)
     PartHeaderBatch header;
     void* lights[128];
     void* rangeRecords[16];
-    ModelVifQuadword quad; // the strip's center in view space, then the outlines' color
+    GifAdWrite quad; // the strip's center in view space, then the outlines' color
     s32 staticLightCount;
     s32 lightCount;
     s32 rangeRecordCount;
@@ -1924,11 +1917,11 @@ slow:
         s32 skinWordCount;
         if (skin != 0 && (skin->outlineFlags & 2)) {
             u8 alpha = LimitModelAlpha((s32)(skin->outlineColor[3] * self->block.innerFade));
-            quad.hi = 1;
-            quad.lo = PackRgbaq(alpha, skin->outlineColor[0], skin->outlineColor[1], skin->outlineColor[2]);
+            quad.address = 1;
+            quad.data = PackRgbaq(alpha, skin->outlineColor[0], skin->outlineColor[1], skin->outlineColor[2]);
         } else {
-            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->block.innerFade)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
-            quad.hi = 1;
+            quad.data = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->block.innerFade)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
+            quad.address = 1;
         }
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);

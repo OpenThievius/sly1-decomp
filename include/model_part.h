@@ -82,6 +82,21 @@ struct ModelOutline {
     u8* addr;               // 0x1C: the packet
 };
 
+// The flag word ReadPlacedObjectModel reads before each part of a model in the level stream: which
+// optional fields follow.
+enum ModelPartReadFlag {
+    MODEL_PART_COPIES_PART = 0x001,       // copy another part and pose by index, then read a matrix
+    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::mask)
+    MODEL_PART_HAS_SORT_DIST = 0x004,
+    MODEL_PART_HAS_FOG_STRENGTH = 0x008,
+    MODEL_PART_HAS_OUTER_FADE = 0x010,
+    MODEL_PART_HAS_INNER_FADE = 0x020,
+    MODEL_PART_HAS_ANIMATOR = 0x040,
+    MODEL_PART_HAS_ANGLE_FADE = 0x080,    // a fade by the camera's angle (ModelPartFade)
+    MODEL_PART_HAS_LINK = 0x100,          // a ModelLink record
+    MODEL_PART_HAS_RADIUS_SCALE = 0x200,
+};
+
 struct ModelPart {
     Vec4 pos;               // 0x00: the part's point in the object
     f32 radius;             // 0x10
