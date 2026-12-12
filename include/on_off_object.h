@@ -64,9 +64,9 @@ struct __attribute__((packed)) CameraZonePackedRange {
 struct CameraZone : PlacedObject {
     SwitchedCollider* switchedCollider; // 0x2D0: the switched collider the object last saw active
     s32 meshPointCount;     // 0x2D4: the mesh tables ReadMeshTables reads at load: the points' count,
-    void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp),
+    void* meshPoints;       // 0x2D8  the points (MeshPoint, on_off_object.cpp), which no code reads but through the links,
     s32 meshLinkCount;      // 0x2DC  and the links' count; the links are faceTree
-    void* faceTree;         // 0x2E0: the face tree the active collider is tested against
+    FaceTreeNode* faceTree; // 0x2E0: the face tree the active collider is tested against
     PathCurve* curve;       // 0x2E4: the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
     u8 pad2E8[0x2F0 - 0x2E8];
     FollowCameraSettings cameraSettings; // 0x2F0

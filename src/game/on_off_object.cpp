@@ -322,7 +322,7 @@ void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB)
     s32 state;
     if (self->forcedState == CAMERA_ZONE_NOT_FORCED) {
         TransformPointBetweenFrames(0, self, &((PlacedObject*)collider)->worldPos, (Vec4*)&localPos);
-        state = IsPointInsideFaceTree((FaceTreeNode*)self->faceTree, &localPos) != 0;
+        state = IsPointInsideFaceTree(self->faceTree, &localPos) != 0;
     } else {
         state = self->forcedState;
     }
@@ -1173,7 +1173,7 @@ static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index
 // and a vector each) and a table of links between them (a point and two child link ids, laid out
 // as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
 // pointers.
-void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut)
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
 {
     s32 pointCount = ReadBufferedU16(stream);
     MeshPoint* points = (MeshPoint*)AllocateFrontMemory(pointCount * sizeof(MeshPoint));
@@ -1192,7 +1192,7 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut
     *pointCountOut = pointCount;
     *pointsOut = points;
     *linkCountOut = linkCount;
-    *linksOut = links;
+    *linksOut = (FaceTreeNode*)links;
 }
 
 // A face tree node's plane as IsPointInsideFaceTree reads it: its distance from the origin, then

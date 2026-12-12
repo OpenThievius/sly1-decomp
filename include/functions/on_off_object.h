@@ -43,7 +43,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
 void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center);
 f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
 void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
-void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
+void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut);
 s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);
 void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);

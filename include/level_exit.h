@@ -29,7 +29,7 @@ enum LevelExitState {
 // reads from the stream.
 struct LevelExit : PlacedObject {
     s32 selected;           // 0x2D0: FindActiveLevelExit returns the first exit with it set
-    void* requiresKey;      // 0x2D4: set: at start the exit's whole tree is taken out of its parent
+    s32 requiresKey;        // 0x2D4: a bool property (class default 0, LoadLevelExit's property records); set: at start the exit's whole tree is taken out of its parent
                             // while the level's key (LEVEL_FLAG_KEY) is not found, and reaching it ends
                             // a best-time run (StartLevelExit, StartLevelExitFinish) [inference]
     s32 exitsLevel;         // 0x2D8
@@ -38,9 +38,9 @@ struct LevelExit : PlacedObject {
     s32 state;              // 0x2E4: LevelExitState, cleared by the load
     f32 stateStartTime;     // 0x2E8
     s32 meshPointCount;     // 0x2EC: the mesh tables ReadMeshTables reads: the points' count,
-    void* meshPoints;       // 0x2F0  the points,
+    void* meshPoints;       // 0x2F0  the points (MeshPoint, on_off_object.cpp), which no code reads but through the links,
     s32 meshLinkCount;      // 0x2F4  and the links' count
-    void* faceTree;         // 0x2F8: and the links (the face tree)
+    FaceTreeNode* faceTree; // 0x2F8: and the links (the face tree UpdateLevelExit tests the player against)
     LevelInfo* levelEntry;  // 0x2FC: the level entry it shows (GetLevelIdByKey)
     s32 defaultFadeValue;   // 0x300
     s32 flagSource;         // 0x304: which entry word holds the flag

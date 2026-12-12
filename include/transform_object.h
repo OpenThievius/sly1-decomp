@@ -28,9 +28,9 @@ struct TransformObject : BaseObject {
 // stream (ReadObjectTransformAndTables, ReadMeshTables).
 struct MeshObject : TransformObject {
     s32 pointCount;         // 0x80
-    void* points;           // 0x84
+    void* points;           // 0x84: the points (MeshPoint, on_off_object.cpp), which no code reads but through the links
     s32 linkCount;          // 0x88
-    void* links;            // 0x8C
+    FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (slot 10, LoadArrivalPoint) makes each
