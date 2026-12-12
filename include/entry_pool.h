@@ -21,12 +21,18 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // What a pool calls on an entry's payload when its collector frees the entry.
 typedef void (*PoolRemoveFn)(void* payload);
 
+// PoolEntryHeader::state: the collector's mark (value_pools.cpp).
+enum PoolEntryState {
+    POOL_ENTRY_UNMARKED = 0,    // not reached yet: the sweep frees it
+    POOL_ENTRY_MARKED = 1,      // reached by the collector: the sweep keeps it
+};
+
 // The header of every entry of an entry pool, 8 bytes before the entry's payload: the link of the
 // free or live list, and the state word the collector marks (MarkPoolEntryUsed) and the sweep tests
 // (ReleaseDeadPoolEntries).
 struct PoolEntryHeader {
     PoolEntryHeader* next;  // 0x00: the next entry of the free or live list
-    s32 state;              // 0x04: 1 once marked, 0 when cleared (ClearPoolLiveStates)
+    s32 state;              // 0x04: its PoolEntryState: marked once reached, unmarked when cleared (ClearPoolLiveStates)
 };
 
 struct EntryPool {

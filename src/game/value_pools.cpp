@@ -15,12 +15,6 @@
 
 #define POOL_ENTRY_HEADER_SIZE ((s32)sizeof(PoolEntryHeader))
 
-// The collector's state word of a pool entry.
-enum PoolEntryState {
-    POOL_ENTRY_UNMARKED = 0,    // not reached yet: the sweep frees it
-    POOL_ENTRY_MARKED = 1,      // reached by the collector: the sweep keeps it
-};
-
 // The slot sizes of the five payload pools: a vector, a 4x4 matrix, a quadratic's coefficients, a
 // pair and a triple of floats.
 enum PayloadSlotSize {
