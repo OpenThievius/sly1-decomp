@@ -99,9 +99,6 @@ enum ObjectSetActivationState {
 #define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
 #define CLUE_BOTTLE_KEYFRAME_END 0x338
 
-// The state walker group's keys: every walker starts at one of the two, by the episode flag.
-#define STATE_WALKER_GROUP_KEY_UNSET 0x22E
-#define STATE_WALKER_GROUP_KEY_SET 0x22F
 #define STATE_WALKER_GROUP_MAX 8
 
 // GameProgress::optionFlags bits for scenes played once [inference: Bentley's lines].
@@ -438,8 +435,8 @@ void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream)
 
 // Starts a state walker group: gathers its walker objects (its state walker objects, then those
 // its ids name, up to STATE_WALKER_GROUP_MAX) and starts a state walker for each and for itself,
-// all heading to STATE_WALKER_GROUP_KEY_SET when the current episode has the group's flag bit
-// (MarkEpisodeVisited sets bits 1 to 4), else to STATE_WALKER_GROUP_KEY_UNSET.
+// all heading to STATE_WALKER_GROUP_KEY_OPEN_ALL when the current episode has the group's flag bit
+// (MarkEpisodeVisited sets bits 1 to 4), else to STATE_WALKER_GROUP_KEY_LOCKED.
 void StartStateWalkerGroup(StateWalkerGroup* self)
 {
     StartPlacedObject(self);
@@ -456,7 +453,7 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
             }
         }
     }
-    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? STATE_WALKER_GROUP_KEY_SET : STATE_WALKER_GROUP_KEY_UNSET;
+    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? STATE_WALKER_GROUP_KEY_OPEN_ALL : STATE_WALKER_GROUP_KEY_LOCKED;
     for (i = 0; i < self->objectCount; i++) {
         object = self->objects[i];
         object->walker = CreateStateWalker(object->stateGraph, object, -1, 0);

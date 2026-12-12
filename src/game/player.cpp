@@ -65,6 +65,7 @@
 #include "decoy.h"
 #include "chain_link.h"
 #include "state_walker_group.h"
+#include "state_walker_object.h"
 #include "warp_page.h"
 #include "pooled_object.h"
 #include "object_pool.h"
@@ -130,52 +131,15 @@
 #include "identity_key.h"
 #include "math_constants.h"
 
-// The targets the key walkers are set to (SetStateWalkerTarget).
-enum KeyWalkerTarget {
-    KEY_WALKER_LOCKED = 0x22E,     // the lock waits for Sly (the start key when the episode's flag is not set)
-    KEY_WALKER_OPEN_ALL = 0x22F,   // every key found: the lock opens
-    KEY_WALKER_OPEN_SOME = 0x230,  // found, but keys are still missing
-    KEY_WALKER_MISSING = 0x231,    // not found yet
-};
-
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
 #define KEY_EFFECT_OUT_SPEED 1800.0f   // units a second, flying out (life = distance / speed)
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
-// (UpdatePlayerSpin); the two ids are those of the spin's links (0x16F, 0x170).
-struct SpinRampParams { f32 maxSpeed; f32 endSpeed; f32 rampTime; f32 maxAccel; s32 f10; s32 f14; };
-
-// An object the player was queued to (+0x2BE0, +0x26D4), a StateWalkerGroup (state_walker_group.h):
-// its flag mask, its graph at +0x2D4, its walker at +0x2D8, and the list of the objects at +0x304
-// (count at +0x300), each a StateWalkerObject whose own walker is at +0x2D4 and whose object linked
-// by id 0x22D (g_stateWalkerObjectStartLinks) is at +0x2D8: the place the key effects fly to or from.
-struct WalkerHost { u8 pad00[0x140]; Vec4 worldPos; u8 pad150[0x2D0 - 0x150]; s32 levelFlag; void* walker; union { void* groupWalker; void* keyTarget; }; u8 pad2DC[0x300 - 0x2DC]; s32 count; WalkerHost* list[1]; };
-
-// What HandlePlayerNotification is handed: the sender first; then an object or a time; then an
-// event code.
-struct PlayerNotification {
-    void* source;           // 0x00
-    union {
-        void* obj;          // 0x04
-        f32 time;           // 0x04
-    };
-    s32 code;               // 0x08
-};
-
-// The pose (ColliderPose) as FillPlayerPushRecord fills it: the heading, and the look-ahead distance (0x34)
-// cleared as an integer.
-struct PushRecord { u8 pad00[0x30]; f32 heading; s32 lookAheadDistance; };
-
-// The objects the player is told about (GetPlayerInteractFlags, ReceivePlayerNode and the two
-// activation queues): each reads only the word at 0x2D0. GetPlayerInteractFlags and
-// ReceivePlayerNode read it as a step sequence's mode (SEQUENCE_MODE_); the two activation queues
-// as a pickup's state (PickupState, 0 = not started; RunPlayerQueuedActivations).
-struct InteractTarget {
-    u8 pad0[0x2D0];
-    s32 mode;               // 0x2D0
-};
+// (UpdatePlayerSpin), followed in .data by two link ids no code reads: those of Player::cane (0x16F)
+// and Player::caneTip (0x170).
+struct SpinRamp { RampProfile ramp; s32 f10; s32 f14; };
 
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
@@ -203,7 +167,7 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 
 // This file's functions, called before their definitions.
 void DropPlayerFromHold(Player* self);
-void FillPlayerPushRecord(Player* self, PushRecord* out);
+void FillPlayerPushRecord(Player* self, ColliderPose* out);
 void UpdatePlayerWhileAnimationDriven(Player* self);
 void SetPlayerState(Player* self, s32 state, s32 sub);
 void ApplyPlayerAttackHits(Player* self);
@@ -454,7 +418,7 @@ f32 g_footProbeBottomOffset = -50.0f;
 f32 g_scaleApproachRamp[3] = { 5.0f, 0.0f, 0.100000001f };
 f32 g_invisibleOuterFadeScale = 0.349999994f;
 f32 g_invisibleInnerFadeScale = 0.0f;
-SpinRampParams g_spinRampParams = { 50.0f, 0.0f, 0.25f, 0.0f, 0x16F, 0x170 };
+SpinRamp g_spinRampParams = { { 50.0f, 0.0f, 0.25f, 0.0f }, 0x16F, 0x170 };
 f32 g_cameraPoseMaxOffset = 75.0f;
 f32 g_cameraPoseMinOffset = -325.0f;
 f32 g_cameraHeightMaxOffset = -50.0f;
@@ -564,8 +528,8 @@ void StartPlayer(Player* self)
     AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->armAttachmentB);
     AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
     AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
-    self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
-    ((OwnerSnapshotAttachment*)self->rigPoseSource)->key = 1;
+    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->rigPoseSource->key = 1;
     InsertAttachment(self->rigObject, self->rigPoseSource);
     // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
     self->trail.target = self->cane;
@@ -993,7 +957,7 @@ static inline s32 MinOfCounts(s32 a, s32 b)
 // half, a clip's markers set the spin rate, the focus hold, root motion, the key scene's effects
 // and flags, entering or leaving a collider sets or clears the containing collider, and the
 // object Sly holds going away drops him.
-void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
+void HandlePlayerNotification(Player* self, s32 kind, MessageBody* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
@@ -1110,20 +1074,20 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             break;
         // Key scene: send an effect (0x1A) from Sly to each key collected so far.
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
-            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->time;
+            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->markerTime;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = ((WalkerHost*)self->walkerHost)->count;
+            s32 count = self->walkerHost->objectCount;
             s32 keyCount = MinOfCounts(count, most);
             for (s32 i = 0; i < keyCount; i++) {
-                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
+                StateWalkerObject* host = self->walkerHost->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, 0);
                 self->data.effects[self->data.effectCount++] = keyEffect;
                 if (keyEffect != 0) {
                     f32 nearest = KEY_EFFECT_MIN_DISTANCE;
                     keyEffect->vt->init(keyEffect, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
                     AddEffectListener(keyEffect, self);
-                    PlacedObject* key = (PlacedObject*)host->keyTarget;
+                    PlacedObject* key = host->keyTarget;
                     f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(key->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = key;
                     distance = nearest >? distance;
@@ -1139,44 +1103,44 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 i;
 #ifdef VERSION_EU
             // PAL opens them all only when every key is found and the memory checksum has not failed.
-            s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && g_memoryChecksumFailed == 0;
-            for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
-                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
+            s32 all = !(g_currentEpisode->keysFound < self->walkerHost->objectCount) && g_memoryChecksumFailed == 0;
+            for (i = 0; i < self->walkerHost->objectCount; i++) {
+                StateWalkerObject* host = self->walkerHost->objects[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (all) {
-                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_ALL);
+                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_SOME);
+                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_MISSING);
+                    SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_MISSING);
                 }
             }
             if (all) {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_ALL);
-                g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
+                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
+                g_currentEpisode->flags |= self->walkerHost->flagMask;
             } else {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
+                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
             }
 #else
-            for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
-                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
+            for (i = 0; i < self->walkerHost->objectCount; i++) {
+                StateWalkerObject* host = self->walkerHost->objects[i];
                 s32 most = g_currentEpisode->keysFound;
                 if (i < most) {
-                    if (!(most < ((WalkerHost*)self->walkerHost)->count)) {
-                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_ALL);
+                    if (!(most < self->walkerHost->objectCount)) {
+                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_OPEN_SOME);
+                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget((StateWalker*)host->walker, KEY_WALKER_MISSING);
+                    SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_MISSING);
                 }
             }
-            if (!(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count)) {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_ALL);
-                g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
+            if (!(g_currentEpisode->keysFound < self->walkerHost->objectCount)) {
+                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
+                g_currentEpisode->flags |= self->walkerHost->flagMask;
             } else {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
+                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
             }
 #endif
             f32* marker = (f32*)FindAnimationMarkerEvent(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_RETURN_END);
@@ -1186,17 +1150,17 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             f32 timeLeft = marker[0] - self->stateAnimPlayer->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = ((WalkerHost*)self->walkerHost)->count;
+            s32 count = self->walkerHost->objectCount;
             s32 keyCount = MinOfCounts(count, most);
             for (i = 0; i < keyCount; i++) {
-                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
+                StateWalkerObject* host = self->walkerHost->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, 0);
                 self->data.effects[self->data.effectCount++] = keyEffect;
                 if (keyEffect != 0) {
                     f32 nearest = KEY_EFFECT_MIN_DISTANCE;
-                    keyEffect->vt->init(keyEffect, (u8*)&((PlacedObject*)host->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
+                    keyEffect->vt->init(keyEffect, (u8*)&host->keyTarget->worldPos, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(keyEffect, self);
-                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)host->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(host->keyTarget->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = self->data.trailSources[0];
                     distance = nearest >? distance;
                     f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
@@ -1225,7 +1189,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     }
     // Entered or left a containing collider.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        if (msg->obj == self) {
+        if (msg->object == self) {
             self->containingCollider = (Collider*)msg->source;
             for (u32 slot = 0; slot < 8; slot++) {
                 self->hitStamps[slot].time = 0;
@@ -1233,7 +1197,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     case OBJECT_NOTIFY_CONTACT_ENDED:
-        if (msg->obj == self && msg->source == self->containingCollider) {
+        if (msg->object == self && msg->source == self->containingCollider) {
             self->containingCollider = 0;
         }
         break;
@@ -1302,10 +1266,6 @@ s32 AimPlayerAtTarget(Player* self)
     return 1;
 }
 
-// A part of the player's model as PosePlayerTargetPart poses it: its state (0x10) and the state asked
-// for (0x11), its offset and its rotation (BuildEulerRotationMatrix).
-struct PosedPart { u8 pad00[0x10]; s8 state; s8 next; u8 pad12[0x20 - 0x12]; Vec4 offset; u8 pad30[0x40 - 0x30]; Mat3 rotation; };
-
 // The smaller of two floats.
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
@@ -1344,26 +1304,26 @@ void PosePlayerTargetPart(Player* self)
         void* angles;
         mode = 2;
         if (self->rail->slides != 0) {
-            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Q(g_railSlideAttackRigOffset);
+            Vu0::Q(self->rigPoseSource->pos) = Vu0::Q(g_railSlideAttackRigOffset);
             angles = g_railSlideAttackRigAngles;
         } else {
             Vec4 footDelta;
             Mat3 tilt;
-            Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(((PosedPart*)self->footAttachmentA)->offset), Vu0::Q(((PosedPart*)self->footAttachmentB)->offset));
+            Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(self->footAttachmentA->pos), Vu0::Q(self->footAttachmentB->pos));
             f32 angle = g_railWalkAttackTiltScale * ArctangentOfRatio(footDelta.z, g_railWalkFootSpan);
             BuildAxisAngleMatrix((const Vec4*)&g_unitYVector, angle, (Mat3*)&tilt);
-            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Add(Vu0::Q(g_railWalkAttackRigPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackRigOffset), Vu0::Q(g_railWalkAttackRigPivot))));
+            Vu0::Q(self->rigPoseSource->pos) = Vu0::Add(Vu0::Q(g_railWalkAttackRigPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackRigOffset), Vu0::Q(g_railWalkAttackRigPivot))));
             angles = g_railWalkAttackRigAngles;
         }
-        BuildEulerRotationMatrix((f32*)angles, (f32*)(&((PosedPart*)self->rigPoseSource)->rotation));
+        BuildEulerRotationMatrix((f32*)angles, (f32*)(&self->rigPoseSource->rot));
     } else {
         mode = -1;
     }
-    PosedPart* part = (PosedPart*)self->rigPoseSource;
-    if (part->state != mode) {
-        part->next = mode;
-        s32 next = ((PosedPart*)self->rigPoseSource)->next;
-        part->state = next;
+    OwnerSnapshotAttachment* part = self->rigPoseSource;
+    if (part->positionMode != mode) {
+        part->rotationMode = mode;
+        s32 next = self->rigPoseSource->rotationMode;
+        part->positionMode = next;
         ((const PlacedObjectDescriptor*)self->rigObject->desc)->chooseActiveAttachments(self->rigObject);
     }
     Vec4 turnDelta;
@@ -1377,8 +1337,8 @@ void PosePlayerTargetPart(Player* self)
     Vu0::Q(turnDelta) = Vu0::Q(g_zeroVector);
     PlacedObject* frame = 0;
     Vec4* contactPoint = 0;
-    PosedPart* lead = (PosedPart*)self->rigAttachment;
-    if (lead == 0 || lead->state == -1)
+    OwnerSnapshotAttachment* lead = self->rigAttachment;
+    if (lead == 0 || lead->positionMode == -1)
         return;
     switch (self->state) {
     case PLAYER_STATE_STAND:
@@ -1464,21 +1424,21 @@ motion:
     } else {
         Vu0::Q(push) = Vu0::Q(g_zeroVector);
     }
-    Vu0::Q(((PosedPart*)self->rigAttachment)->offset) = Vu0::Q(push);
-    f32 footLimitA = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footAttachmentA)->offset.z);
-    f32 footLimitB = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footAttachmentB)->offset.z);
+    Vu0::Q(self->rigAttachment->pos) = Vu0::Q(push);
+    f32 footLimitA = EvalCurve3(g_followPullFootCurve, self->footAttachmentA->pos.z);
+    f32 footLimitB = EvalCurve3(g_followPullFootCurve, self->footAttachmentB->pos.z);
     f32 height;
     if (push.z < footLimitA)
         height = footLimitB <? push.z;
     else
         height = footLimitB <? footLimitA;
-    ((PosedPart*)self->rigAttachment)->offset.z = height;
+    self->rigAttachment->pos.z = height;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         u128 armPush = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(g_followPullArmScale[0]));
-        Vu0::Q(((PosedPart*)self->armAttachmentA)->offset) = armPush;
-        Vu0::Q(((PosedPart*)self->armAttachmentB)->offset) = armPush;
+        Vu0::Q(self->armAttachmentA->pos) = armPush;
+        Vu0::Q(self->armAttachmentB->pos) = armPush;
     } else {
-        ((PosedPart*)self->armAttachmentB)->offset = ((PosedPart*)self->armAttachmentA)->offset = g_zeroVector;
+        self->armAttachmentB->pos = self->armAttachmentA->pos = g_zeroVector;
     }
 }
 
@@ -1488,7 +1448,6 @@ motion:
 // (LinkRecord::chainEnd), whose position is the second extent. Kept as a view: it reads LinkRecord's
 // union as two vectors where attachment.h names the followed objects.
 struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; PlacedObject* extentSource; };
-struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
 
 // The clip marker event whose time is the pose a foot probe is measured at [inference: the foot
 // planted]; time 0 when the clip has none.
@@ -1502,7 +1461,7 @@ struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
 void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part, f32 footLift, FootProbe* record)
 {
     Player* player = (Player*)self;
-    ProbeHolder* leg = (ProbeHolder*)legPart;
+    PlacedObject* leg = (PlacedObject*)legPart;
     FootProbe* rec = record;
     AnimationPlayer* node;
     // The clip that drives Sly now: the state walker's, or the cane's during a standing attack.
@@ -1540,13 +1499,13 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
-    ProbeBody* legBody = leg->body;
+    ProbeBody* legBody = (ProbeBody*)leg->linkRecord;
     footPoint.z = footPoint.z - footLift;
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
-    Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->body->partOffset))).q;
+    Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(((ProbeBody*)leg->linkRecord)->partOffset))).q;
     *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
-    ProbeBody* body = leg->body;
+    ProbeBody* body = (ProbeBody*)leg->linkRecord;
     rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
@@ -1557,17 +1516,13 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     rec->segmentEnd = span.q[1];
 }
 
-// The part's record ProbePlayerFootGround writes: the offset from the ground hit to the foot point.
-struct ProbeResult { u8 pad00[0x20]; Vec4 groundOffset; };
-
 // Checks one foot's ground with the probe MeasurePlayerFootProbe stored: casts the stored segment
 // against the colliders in its box, and on a hit writes the offset from the hit to the probe's
 // start into the part's record. Gives 0 only when nothing is hit while the player is on the ground
 // and the segment's far end is below -85; every other case gives 1.
-s32 ProbePlayerFootGround(Player* self, FootProbe* record, void* part)
+s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachment* part)
 {
     FootProbe* probe = record;
-    ProbeResult* result = (ProbeResult*)part;
     if (probe->hit == 0) {
         return 1;
     }
@@ -1586,10 +1541,10 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* record, void* part)
     if (found != 0) {
         Vu0::Q(span.q[0]) = Vu0::Sub(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector));
         TransformPointBetweenFrames(0, (PlacedObject*)self, (Vec4*)&span, &hitPoint);
-        Vu0::Q(result->groundOffset) = Vu0::Sub(Vu0::Q(hitPoint), Vu0::Q(probe->footPoint));
+        Vu0::Q(part->pos) = Vu0::Sub(Vu0::Q(hitPoint), Vu0::Q(probe->footPoint));
         return 1;
     }
-    result->groundOffset = g_zeroVector;
+    part->pos = g_zeroVector;
     // On the ground with the probe reaching far below the foot: no ground under it.
     if (self->groundContact != 0 && probe->segmentEnd.z < -85.0f) {
         return 0;
@@ -1835,7 +1790,7 @@ void UpdatePlayerSpin(Player* self)
         if (self->spinAngle == 0.0f) {
             return;
         }
-        self->spinAngle = ApproachValueWithRamp(self->spinAngle, TWO_PI, g_gameClock.dt, (RampProfile*)&g_spinRampParams, &self->spinRate);
+        self->spinAngle = ApproachValueWithRamp(self->spinAngle, TWO_PI, g_gameClock.dt, &g_spinRampParams.ramp, &self->spinRate);
         if (self->spinAngle == TWO_PI) {
             self->spinAngle = 0.0f;
         }
@@ -2116,7 +2071,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             }
         }
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            FillPlayerPushRecord(self, (PushRecord*)pose);
+            FillPlayerPushRecord(self, pose);
         }
         u128 offset = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt, &g_pivotApproachRamp, 0);
         Vu0::Q(self->poseOffset) = offset;
@@ -2221,13 +2176,13 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 // heading from the heading matrix's x axis and, by the sneak phase, the point cameraLookPoint the player is
 // pushed toward. It also eases the force (+0x300) of the player's camera zone, pushing back near
 // each end of the curve.
-void FillPlayerPushRecord(Player* self, PushRecord* out)
+void FillPlayerPushRecord(Player* self, ColliderPose* out)
 {
     out->heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
     if (self->forcedCameraZone != self->ownCameraZone) {
         return;
     }
-    out->lookAheadDistance = 0;
+    out->lookAheadDistance = 0.0f;
     // Where the camera looks while sneaking along a wall: ahead (phase 1) or behind (phase 2)
     // along the curve (or the facing) by the peek weight, or at Sly (phase 0).
     switch (self->sneakPhase) {
@@ -2888,24 +2843,6 @@ held:
     ApplyPlayerAttackHits(self);
 }
 
-struct ContactedObject;
-struct ContactedObjectDescriptor {
-    u8 pad00[0x12C];
-    s32 (*prepareHit)(ContactedObject* self, BodyContact* contact, HitRequest* msg); // 0x12C: slot 71 (ColliderDescriptor::prepareHit)
-    u8 pad130[0x140 - 0x130];
-    void (*applyHit)(ContactedObject* self, HitRequest* msg); // 0x140: slot 76 (SwitchedColliderDescriptor::applyHit)
-    u8 pad144[0x160 - 0x144];
-    void (*buildHeadingMatrix)(ContactedObject* self); // 0x160: slot 84 (TurningColliderDescriptor's buildHeadingMatrix)
-};
-
-struct ContactedObject {
-    ContactedObjectDescriptor* desc;
-    u8 pad04[0x18 - 0x04];
-    ContactedObject* parent;     // 0x18
-    u8 pad1C[0x4E0 - 0x1C];
-    s32 partMode;                   // 0x4E0: Collider::partMode: the parents are walked to the first set; 1 or 4 takes the hit
-};
-
 // Which end of the contact the object is: 0 when it is end 0's body, else 1.
 static inline s32 ContactEndOf(BodyContact* contact, void* obj)
 {
@@ -2973,7 +2910,7 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_KEY_SCENE: {
         Vec4 toFocus;
         if (self->walkerHost != 0) {
-            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(((Player*)self->walkerHost)->worldPos), Vu0::Q(g_player->worldPos));
+            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->walkerHost->worldPos), Vu0::Q(g_player->worldPos));
         } else {
             Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
         }
@@ -3003,7 +2940,7 @@ void UpdatePlayer(Player* self, f32 dt)
         break;
     }
     UpdatePlayerAimTarget(self);
-    ((ContactedObject*)self)->desc->buildHeadingMatrix((ContactedObject*)self);
+    self->desc06()->buildHeadingMatrix(self);
     ForgetReleasedGrabTargets(self);
     UpdatePlayerWaterContact(self);
     ResetRootRestFrames(self);
@@ -3047,19 +2984,19 @@ void UpdatePlayer(Player* self, f32 dt)
     // Contacts queued against hitting parts (part mode 1 or 4) knock Sly back.
     if (self->contactChainHead != 0) {
         for (BodyContact* contact = self->contactChainHead; contact != 0; contact = contact->next) {
-            ContactedObject* part = (ContactedObject*)contact->end[1 - ContactEndOf(contact, self)].part;
+            Collider* part = contact->end[1 - ContactEndOf(contact, self)].part;
             while (part != 0 && part->partMode == 0) {
-                part = part->parent;
+                part = (Collider*)part->parent;
             }
             if (part != 0 && (part->partMode == 1 || part->partMode == 4)) {
                 HitRequest msg;
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, part);
-                for (; part != 0; part = part->parent) {
-                    if (part->desc->prepareHit(part, contact, &msg) != 0) {
+                for (; part != 0; part = (Collider*)part->parent) {
+                    if (part->desc03()->prepareHit(part, contact, &msg) != 0) {
                         break;
                     }
                 }
-                ((ContactedObject*)self)->desc->applyHit((ContactedObject*)self, &msg);
+                self->desc05()->applyHit(self, &msg);
             }
         }
         FreePooledContactChain((World*)self->world, self->contactChainHead);
@@ -3214,12 +3151,6 @@ void SetPlayerPartLayers(Player* self, s32 flags)
 // The argument id CreateAnimationPlayer binds the held object to.
 #define ANIM_ARG_HELD_OBJECT 0x61
 
-// An animation argument CreateAnimationPlayer takes: the held object as argument ANIM_ARG_HELD_OBJECT.
-struct AnimationArgument {
-    s32 id;
-    void* value;
-};
-
 // Stops the state's animation player, or destroys its state walker.
 static inline void StopPlayerAnimation(Player* self)
 {
@@ -3231,13 +3162,6 @@ static inline void StopPlayerAnimation(Player* self)
         self->stateWalker = 0;
     }
 }
-
-// TransformObject::swingFacing: the way the player faces as he catches a hook.
-enum SwingFacing {
-    SWING_FACING_BY_STICK = 0,  // the hook's way or the opposite, whichever is nearer the stick
-    SWING_FACING_FORWARD = 1,
-    SWING_FACING_REVERSED = 2,
-};
 
 // A 16-byte vector in memory viewed as a Vu0::Vec to store to.
 template <class T>
@@ -4602,14 +4526,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     if (!keepPlaying) {
         StopPlayerAnimation(self);
         if (stateAnim != 0) {
-            AnimationArgument args[2];
-            AnimationArgument* arg = args;
+            TargetBinding args[2];
+            TargetBinding* arg = args;
             if (self->heldObject != 0) {
-                arg->id = ANIM_ARG_HELD_OBJECT;
-                arg->value = self->heldObject;
+                arg->key = ANIM_ARG_HELD_OBJECT;
+                arg->object = self->heldObject;
                 arg++;
             }
-            CreateAnimationPlayer(stateAnim, self, arg - args, (TargetBinding*)args, animFlags, &self->stateAnimPlayer, animStart, animSpeed);
+            CreateAnimationPlayer(stateAnim, self, arg - args, args, animFlags, &self->stateAnimPlayer, animStart, animSpeed);
         } else if (walkerGraph != 0) {
             self->stateWalker = CreateStateWalker(walkerGraph, self, walkerEntry, animFlags);
         }
@@ -4842,7 +4766,7 @@ void StartPlayerEffect(Player* self, s32 mode, PlacedObject* other)
 // be offered) and out[1] (it may start). On the ground any may; in the air, hurt or busy mostly a
 // framed caption only; scripted (a cutscene's Sly) every one may start; in the Binocucom only the
 // conversation he raised it for. No replay is offered while the element stack does not play.
-void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
+void GetPlayerInteractFlags(Player* self, StepSequence* other, s32* out)
 {
     s32 flag;
     switch (self->state) {
@@ -4892,16 +4816,16 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
 // already looking through it, Sly is asked to raise it with the sequence as its caption (pushed in
 // PLAYER_SUBSTATE_BINOCUCOM_LOOK); the request is carried out by ApplyPendingPlayerStateRequest
 // (pending flag 1, a state change).
-void ReceivePlayerNode(Player* self, InteractTarget* node)
+void ReceivePlayerNode(Player* self, StepSequence* node)
 {
     if (node->mode == SEQUENCE_MODE_FRAMED_CAPTION || node->mode == SEQUENCE_MODE_CUTSCENE) {
-        g_binocucomScreen.sequence = (StepSequence*)node;
+        g_binocucomScreen.sequence = node;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {
         self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
-        self->pendingCaption = (StepSequence*)node;
+        self->pendingCaption = node;
         self->pendingState = PLAYER_STATE_BINOCUCOM;
         self->pendingFlags |= 1;
     }
@@ -4925,8 +4849,8 @@ void RegisterPlayer(Player* self)
 
 // Runs each frame: in the stand, run and eight-way walk states, activates the queued first or
 // second activation object (method 0x2F) if it is not running yet. Otherwise it handles a queued
-// walker host whose walker waits locked (KEY_WALKER_LOCKED): with keys found the player enters the
-// key scene's unlock, else the group's walkers are set to KEY_WALKER_MISSING and the player turns
+// walker host whose walker waits locked (STATE_WALKER_GROUP_KEY_LOCKED): with keys found the player enters the
+// key scene's unlock, else the group's walkers are set to STATE_WALKER_GROUP_KEY_MISSING and the player turns
 // toward the host.
 void RunPlayerQueuedActivations(Player* self)
 {
@@ -4937,7 +4861,7 @@ void RunPlayerQueuedActivations(Player* self)
         return;
     }
     // Start a queued activation object.
-    PlacedObject* activation = self->firstActivation;
+    Pickup* activation = self->firstActivation;
     if (activation != 0) {
         self->firstActivation = 0;
     } else {
@@ -4947,13 +4871,13 @@ void RunPlayerQueuedActivations(Player* self)
         }
         self->secondActivation = 0;
     }
-    if (((Pickup*)activation)->state == 0) {
-        activation->desc02()->setState(activation, 1);
+    if (activation->state == PICKUP_STATE_IDLE) {
+        activation->desc02()->setState(activation, PICKUP_STATE_COLLECTED);
     }
     return;
 walker:
     {
-        WalkerHost* host = (WalkerHost*)self->walkerActivation;
+        StateWalkerGroup* host = self->walkerActivation;
         if (host == 0) {
             return;
         }
@@ -4961,22 +4885,22 @@ walker:
         s32 cur;
         s32 target;
         // A key door waiting for Sly: with keys found he plays the unlock scene; without, the locks
-        // refuse (KEY_WALKER_MISSING) and he turns to face the door.
-        GetStateWalkerCurrentKey((StateWalker*)host->groupWalker, &cur);
-        GetStateWalkerTargetKey((StateWalker*)host->groupWalker, &target);
-        if (cur != KEY_WALKER_LOCKED) {
+        // refuse (STATE_WALKER_GROUP_KEY_MISSING) and he turns to face the door.
+        GetStateWalkerCurrentKey(host->walker, &cur);
+        GetStateWalkerTargetKey(host->walker, &target);
+        if (cur != STATE_WALKER_GROUP_KEY_LOCKED) {
             return;
         }
         if (target != cur && target != -1) {
             return;
         }
         if (g_currentEpisode->keysFound > 0) {
-            g_player->walkerHost = (PlacedObject*)host;
+            g_player->walkerHost = host;
             SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
             return;
         }
-        for (s32 i = 0; i < host->count; i++) {
-            SetStateWalkerTarget((StateWalker*)host->list[i]->walker, KEY_WALKER_MISSING);
+        for (s32 i = 0; i < host->objectCount; i++) {
+            SetStateWalkerTarget(host->objects[i]->walker, STATE_WALKER_GROUP_KEY_MISSING);
         }
         Vec4 toHost;
         Vu0::Q(toHost) = Vu0::Sub(Vu0::Q(host->worldPos), Vu0::Q(g_player->worldPos));
@@ -4985,7 +4909,7 @@ walker:
 }
 
 // Remembers a key door's group as the pending walker activation when the player is not in the key
-// scene and the group's state walker is locked (KEY_WALKER_LOCKED) and not heading elsewhere.
+// scene and the group's state walker is locked (STATE_WALKER_GROUP_KEY_LOCKED) and not heading elsewhere.
 void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
 {
     s32 current;
@@ -4993,27 +4917,27 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
     if (self->state != PLAYER_STATE_KEY_SCENE) {
         GetStateWalkerCurrentKey(other->walker, &current);
         GetStateWalkerTargetKey(other->walker, &target);
-        if (current == KEY_WALKER_LOCKED && (target == current || target == -1)) {
+        if (current == STATE_WALKER_GROUP_KEY_LOCKED && (target == current || target == -1)) {
             self->walkerActivation = other;
         }
     }
 }
 
-// Remembers a pickup not yet started (its state at 0x2D0 is 0) as the first pending activation
+// Remembers an idle pickup (PICKUP_STATE_IDLE) as the first pending activation
 // (not during the key scene); RunPlayerQueuedActivations starts it.
-void QueuePlayerFirstActivation(Player* self, InteractTarget* target)
+void QueuePlayerFirstActivation(Player* self, Pickup* target)
 {
-    if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {
-        self->firstActivation = (PlacedObject*)target;
+    if (self->state != PLAYER_STATE_KEY_SCENE && target->state == PICKUP_STATE_IDLE) {
+        self->firstActivation = target;
     }
 }
 
-// Remembers a pickup not yet started (its state 0) as the second pending activation (not during
+// Remembers an idle pickup as the second pending activation (not during
 // the key scene); RunPlayerQueuedActivations starts it when there is no first one.
-void QueuePlayerSecondActivation(Player* self, InteractTarget* target)
+void QueuePlayerSecondActivation(Player* self, Pickup* target)
 {
-    if (self->state != PLAYER_STATE_KEY_SCENE && target->mode == 0) {
-        self->secondActivation = (PlacedObject*)target;
+    if (self->state != PLAYER_STATE_KEY_SCENE && target->state == PICKUP_STATE_IDLE) {
+        self->secondActivation = target;
     }
 }
 

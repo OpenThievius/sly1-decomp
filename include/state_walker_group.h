@@ -15,8 +15,20 @@
 struct StateWalkerObject; // state_walker_object.h
 struct BufferedStream;
 
+// The keys the group's state walkers are set to: the group's own and its objects' (the vault lock
+// and its keys). StartStateWalkerGroup starts every walker at STATE_WALKER_GROUP_KEY_OPEN_ALL when
+// the current episode has the group's flag, else at STATE_WALKER_GROUP_KEY_LOCKED; the player's key
+// scene sets the others (HandlePlayerNotification, RunPlayerQueuedActivations).
+enum StateWalkerGroupKey {
+    STATE_WALKER_GROUP_KEY_LOCKED = 0x22E,    // the lock waits for Sly
+    STATE_WALKER_GROUP_KEY_OPEN_ALL = 0x22F,  // every key found: the lock opens
+    STATE_WALKER_GROUP_KEY_OPEN_SOME = 0x230, // found, but keys are still missing
+    STATE_WALKER_GROUP_KEY_MISSING = 0x231,   // not found yet
+};
+
 struct StateWalkerGroup : PlacedObject {
-    s32 flagMask;           // 0x2D0: tested against the global's flags (0x448) to choose 0x22F or 0x22E
+    s32 flagMask;           // 0x2D0: tested against the episode's flags to choose the walkers' first key; the
+                            //        player's key scene sets it in them when every key is found
     StateGraph* graph;      // 0x2D4: what the handle at 0x2D8 is made from
     StateWalker* walker;    // 0x2D8: the object's own handle
     s32 idCount;            // 0x2DC: ids in the list below

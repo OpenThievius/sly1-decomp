@@ -16,7 +16,9 @@ struct BufferedStream;
 struct StateWalkerObject : PlacedObject {
     StateGraph* stateGraph; // 0x2D0: what its state walker is made from (StartStateWalkerGroup)
     StateWalker* walker;    // 0x2D4: its state walker (StartStateWalkerGroup)
-    u8 pad2D8[0x2E0 - 0x2D8];
+    PlacedObject* keyTarget; // 0x2D8: the object of link id 0x22D (g_stateWalkerObjectStartLinks): where the
+                            //        key scene's key effects fly to and from (HandlePlayerNotification)
+    u8 pad2DC[0x2E0 - 0x2DC];
 };
 
 typedef char check_StateWalkerObject[sizeof(StateWalkerObject) == 0x2E0 ? 1 : -1];

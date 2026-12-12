@@ -14,6 +14,7 @@
 
 struct Effect;          // effect.h
 struct StateWalkerGroup; // state_walker_group.h
+struct Pickup;           // pickup.h
 
 struct PointGraphObject;
 struct BlendAnimation;
@@ -584,13 +585,13 @@ struct Player : TurningCollider {
     void* ledgeFeature;     // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1: a vertex, an edge or a face by ledgeKind)
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
     Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
-    Attachment* rigAttachment; // 0x2500: five parts whose byte at +0x10 SetPlayerPartLayers sets to 9 or -1
-    Attachment* armAttachmentA; // 0x2504: the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
-    Attachment* armAttachmentB; // 0x2508: the same on armPartB
-    Attachment* footAttachmentA; // 0x250C: footA's matrix attachment (AddMatrixAttachment kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
-    Attachment* footAttachmentB; // 0x2510: the same for footB, with footProbeB
+    OwnerSnapshotAttachment* rigAttachment; // 0x2500: the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
+    OwnerSnapshotAttachment* armAttachmentA; // 0x2504: the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
+    OwnerSnapshotAttachment* armAttachmentB; // 0x2508: the same on armPartB
+    OwnerSnapshotAttachment* footAttachmentA; // 0x250C: footA's matrix attachment (AddMatrixAttachment kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
+    OwnerSnapshotAttachment* footAttachmentB; // 0x2510: the same for footB, with footProbeB
     OwnerSnapshotAttachment* selfPoseSource; // 0x2514: the player's own pose source
-    Attachment* rigPoseSource; // 0x2518: the pose source on rigObject
+    OwnerSnapshotAttachment* rigPoseSource; // 0x2518: the pose source on rigObject
     Attachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on armPartB
     Attachment* snapshotPoseSecond; // 0x2520: a snapshot pose source on cane
     u8 pad2524[0x2530 - 0x2524];
@@ -635,7 +636,7 @@ struct Player : TurningCollider {
     f32 pulseStartTime;     // 0x26C8: the clock at that hit, the phase of the red pulse
     f32 pulseFadeStart;     // 0x26CC: F32_MAX while hurt, the clock when PLAYER_STATE_HURT ended: the protection and the red fade from there (SetPlayerState)
     f32 pulseFadeDuration;  // 0x26D0: 2 s (InitPlayer): how long the protection lasts after the hurt state; Mz. Ruby's fight sets its own
-    PlacedObject* walkerHost; // 0x26D4: the object that sent the player to state 9 (RunPlayerQueuedActivations)
+    StateWalkerGroup* walkerHost; // 0x26D4: the group that sent the player to state 9 (RunPlayerQueuedActivations)
     HitStamp hitStamps[8];  // 0x26D8: the objects UpdatePlayerWaterContact hit and when
 
     s32 padSelectMode;      // 0x2718: -1, or a mode that holds the pad-select flag (SetPlayerPadSelectMode)
@@ -676,8 +677,8 @@ struct Player : TurningCollider {
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
     BaseObject* penalizedTarget; // 0x2BDC: the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
     StateWalkerGroup* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations
-    PlacedObject* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
-    PlacedObject* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
+    Pickup* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
+    Pickup* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
     u8 pad2BEC[0x2BF0 - 0x2BEC];
 };
 

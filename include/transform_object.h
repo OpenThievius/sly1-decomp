@@ -121,11 +121,18 @@ struct AimSpot : TransformObject {
     u8 pad94[0xA0 - 0x94];
 };
 
+// HookSpot::swingFacing: the way the player faces as he catches the hook (SetPlayerState).
+enum SwingFacing {
+    SWING_FACING_BY_STICK = 0,  // the hook's way or the opposite, whichever is nearer the stick
+    SWING_FACING_FORWARD = 1,
+    SWING_FACING_REVERSED = 2,
+};
+
 // Class 0x76 (0xC0 bytes), a hook: an aim spot that answers only to the cane's reach
 // (ATTACK_KIND_HOOK), with the sounds of catching it and letting go and how far above the player
 // it is taken as a target (InitHookSpot).
 struct HookSpot : AimSpot {
-    s32 swingFacing;        // 0xA0: the way the player faces as he catches it: 0 chosen by the stick, 1 forward, 2 reversed (SetPlayerState)
+    s32 swingFacing;        // 0xA0: a SwingFacing
     u8 padA4[0xA8 - 0xA4];
     s32 grabSound;          // 0xA8: 8, played as the player catches it (SetPlayerState)
     s32 releaseSound;       // 0xAC: 9, played as the player lets go (SetPlayerCaneMode)

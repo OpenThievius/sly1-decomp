@@ -91,6 +91,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
+#include "pickup.h"
 
 // The shared shape of every script function below: the result starts as what
 // StoreScriptArgumentsVa gives back after reading the arguments, then the function does its work
@@ -1816,7 +1817,7 @@ ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue
 {
     ScriptValue result;
     s32 kinds;
-    InteractTarget* target;
+    Pickup* target;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerFirstActivation(obj, target);
@@ -1830,7 +1831,7 @@ ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValu
 {
     ScriptValue result;
     s32 kinds;
-    InteractTarget* target;
+    Pickup* target;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerSecondActivation(obj, target);

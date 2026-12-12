@@ -113,5 +113,5 @@ src/game/switched_collider.cpp:EffectSpawnParams.f8	no reader	g_switchedEffectPa
 src/game/switched_collider.cpp:EffectSpawnParams.fC	no reader	the same at 0x1BC
 src/game/switched_collider.cpp:EffectSpawnParams.f1C	no reader	g_switchedEffectParams's 0 at the spawn record's 0x1CC, the size curve's fourth word, as SplashTail.f1C
 src/game/switched_collider.cpp:EffectSpawnParams.f3C	no reader	the same at 0x1EC
-src/game/player.cpp:SpinRampParams.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
-src/game/player.cpp:SpinRampParams.f14	no reader	0x170, the link id of Player::caneTip, as f10
+src/game/player.cpp:SpinRamp.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
+src/game/player.cpp:SpinRamp.f14	no reader	0x170, the link id of Player::caneTip, as f10
