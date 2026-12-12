@@ -33,13 +33,6 @@
 #include "functions/vif_writer.h"
 #include "gs_registers.h"
 
-// The GS register TEX0 an image or palette record keeps (GsTex0, include/texture_upload_packet.h;
-// ImageRecord at 0x18, PaletteRecord at 0x10), as BuildPaletteTexRegister and BuildImageTexRegister
-// fill it: the base, width and format, the size as powers of two, then the palette's base, format
-// and load mode.
-
-struct TexturePacketBuffer : PacketWriter { u8* packet; };
-
 // GS memory in 256-byte blocks (as anim_record.cpp): the level's images from
 // GS_IMAGE_BLOCK_START to the end, the masked-image uploads below them from TEXTURE_UPLOAD_BLOCK_START,
 // which lie over the z buffer's pages (display.cpp, InitDisplay: PAL's z buffer exactly, US's from
@@ -225,7 +218,8 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
 // mask.
 void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
 {
-    TexturePacketBuffer writer;
+    PacketWriter writer;
+    u8* packet;
 
     if (mask == 0) {
         return;
@@ -241,8 +235,8 @@ void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
         AddGifRegisterWrite(&writer, GS_FINISH, 0);
         EndGifPacket(&writer);
         AddDmaEndTag(&writer);
-        DetachPacketBuffer(&writer, 0, &writer.packet);
-        SendGsPacketAndWait(g_gifChannel, writer.packet);
+        DetachPacketBuffer(&writer, 0, &packet);
+        SendGsPacketAndWait(g_gifChannel, packet);
     }
     PopBackMemoryMark();
 }
