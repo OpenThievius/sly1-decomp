@@ -46,7 +46,7 @@ D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the
 D_002173C8	g_frameCameraControllerMethods	method table InitCamera stores in the vt of frameController, the FrameCameraController
 D_002173E0	g_valueCameraControllerMethods	method table InitCamera stores in the vt of valueController, the ValueCameraController
 D_002173F8	g_followCameraControllerMethods	method table InitCamera stores in the vt of followController (Camera+0x520), the FollowCameraController: ActivateFollowCameraController, DeactivateFollowCameraController, the two notes and UpdateFollowCameraController, the third-person camera a switched collider (CAMERA_KEY_FOLLOW) or a camera zone (CAMERA_KEY_ZONE plus its base) pushes
-D_00217410	g_classRoot	the ClassHead every class descriptor's parent chain ends at (the parent of D_00217418, whose own parent field is the root; matching/tools/classes.py calls it root)
+D_00217410	g_classRoot	the ClassHead every class descriptor's parent chain ends at (the parent of g_objectClass, whose own parent field is the root; matching/tools/classes.py calls it root)
 D_00217418	g_objectClass	class descriptor of Object (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Object methods and its parent chain is read from the descriptor)
 D_00217498	g_placedObjectClass	class descriptor of PlacedObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlacedObject methods and its parent chain is read from the descriptor)
 D_00217568	g_colliderClass	class descriptor of Collider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Collider methods and its parent chain is read from the descriptor)
@@ -78,8 +78,8 @@ D_00218240	g_firstTallyCaptionMethods	plain-caption table InstallScreenElements 
 D_00218290	g_secondTallyCaptionMethods	plain-caption table InstallScreenElements stores in g_secondTallyCaption
 D_002182E0	g_gaugeBarElementMethods	screen-element table (InitGauge, DrawGauge) screen_element_set.cpp stores in g_gaugeBarElement
 D_00218330	g_buttonHintElementMethods	base screen-element table (no fields of its own, screen_element.h) InstallScreenElements stores in g_buttonHintElement; item_column.cpp also gives it to its sub-elements and calls its slot 0 with 0x12
-D_00218380	g_pointerTextCaptionMethods	screen-element table (InitPointerTextCaption, SetElementTextAfterSlideOut) for the caption at D_0026EED0
-D_002183D0	g_copiedTextCaptionMethods	screen-element table (InitCopiedTextCaption, SetElementTextCopiedAfterSlideOut) for the caption at D_0026F138
+D_00218380	g_pointerTextCaptionMethods	screen-element table (InitPointerTextCaption, SetElementTextAfterSlideOut) for the caption at g_pointerTextCaption
+D_002183D0	g_copiedTextCaptionMethods	screen-element table (InitCopiedTextCaption, SetElementTextCopiedAfterSlideOut) for the caption at g_copiedTextCaption
 D_00218420	g_replayPromptElementMethods	screen-element table (InitReplayPromptElement, UpdateReplayPromptElement, DrawReplayPromptElement)
 D_00218470	g_titleElementMethods	screen-element table (InitTitleElement, DrawTitleElement)
 D_002184C0	g_promptElementMethods	screen-element table (InitPromptElement, UpdatePromptElement, DrawPromptElement)
@@ -106,19 +106,19 @@ D_00219588	g_snapshotPoseSourceMethods	pose-source table built from InitSnapshot
 D_002195B0	g_linkedPoseSourceMethods	pose-source table built from InitLinkedPoseSource, GetLinkedPosition/Rotation/Value/Matrix
 D_002195D8	g_identityPoseSourceMethods	pose-source table built from InitIdentityPoseSource, GetIdentityPosePosition/Rotation/Matrix
 D_00219600	g_aimPoseSourceBases	one record holding a pose-source table with InitAimPoseSource/GetAimPoseRotation and the four 'no curve' tables (EvaluateNoPositionCurve, ...Rotation, ...Scale, ...Scalar)
-D_00219668	g_scalarCurveKind0Methods	method table func_00121160 stores for weight curve kind 0
-D_00219678	g_scalarCurveKind1Methods	method table func_00121160 stores for weight curve kind 1
-D_00219688	g_scalarCurveKind2Methods	method table func_00121160 stores for weight curve kind 2
-D_00219698	g_scalarCurveKind3Methods	method table func_00121160 stores for weight curve kind 3
-D_002196A8	g_scalarCurveKind4Methods	method table func_00121160 stores for weight curve kind 4
-D_002196B8	g_positionCurveKind0Methods	method table func_00120FB0 stores for position curve kind 0
-D_002196C8	g_positionCurveKind1Methods	method table func_00120FB0 stores for position curve kind 1
-D_002196D8	g_positionCurveKind2Methods	method table func_00120FB0 stores for position curve kind 2
-D_002196E8	g_rotationCurveKind0Methods	method table func_00121050 stores for rotation curve kind 0
-D_002196F8	g_rotationCurveKind1Methods	method table func_00121050 stores for rotation curve kind 1
-D_00219708	g_rotationCurveKind2Methods	method table func_00121050 stores for rotation curve kind 2
-D_00219718	g_scaleCurveKind0Methods	method table func_001210F0 stores for scale curve kind 0
-D_00219728	g_scaleCurveKind1Methods	method table func_001210F0 stores for scale curve kind 1
+D_00219668	g_scalarCurveKind0Methods	method table CreateScalarCurve stores for weight curve kind 0
+D_00219678	g_scalarCurveKind1Methods	method table CreateScalarCurve stores for weight curve kind 1
+D_00219688	g_scalarCurveKind2Methods	method table CreateScalarCurve stores for weight curve kind 2
+D_00219698	g_scalarCurveKind3Methods	method table CreateScalarCurve stores for weight curve kind 3
+D_002196A8	g_scalarCurveKind4Methods	method table CreateScalarCurve stores for weight curve kind 4
+D_002196B8	g_positionCurveKind0Methods	method table CreatePositionCurve stores for position curve kind 0
+D_002196C8	g_positionCurveKind1Methods	method table CreatePositionCurve stores for position curve kind 1
+D_002196D8	g_positionCurveKind2Methods	method table CreatePositionCurve stores for position curve kind 2
+D_002196E8	g_rotationCurveKind0Methods	method table CreateRotationCurve stores for rotation curve kind 0
+D_002196F8	g_rotationCurveKind1Methods	method table CreateRotationCurve stores for rotation curve kind 1
+D_00219708	g_rotationCurveKind2Methods	method table CreateRotationCurve stores for rotation curve kind 2
+D_00219718	g_scaleCurveKind0Methods	method table CreateScaleCurve stores for scale curve kind 0
+D_00219728	g_scaleCurveKind1Methods	method table CreateScaleCurve stores for scale curve kind 1
 D_00219738	g_animationClass	class descriptor of Animation (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Animation methods and its parent chain is read from the descriptor)
 D_002197B8	g_animationPlayerMethods	table NewAnimationPlayer stores at +0 of each animation player record
 D_002197C0	g_trackPoseSourceMethods	pose-source table built from CopyTrackPoseSource, GetTrackPosition/Rotation/Value/ScaleMatrix
@@ -228,14 +228,14 @@ D_0021DF10	g_contactListObjectClass	class descriptor of ContactListObject (class
 D_0021E048	g_contactListObjectWithoutGravityClass	class descriptor of ContactListObjectWithoutGravity (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactListObjectWithoutGravity methods and its parent chain is read from the descriptor)
 D_0021E180	g_timedContactListObjectClass	class descriptor of TimedContactListObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TimedContactListObject methods and its parent chain is read from the descriptor)
 D_0021E2B8	g_objectPoolClass	class descriptor of ObjectPool (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectPool methods and its parent chain is read from the descriptor)
-D_0021E358	g_frameRunAnimatorMethods	method table func_001B4980 returns for cursor animator type 1, the table of FrameRunAnimator (include/cursor_animator.h)
-D_0021E378	g_framePingPongAnimatorMethods	method table func_001B4980 returns for cursor animator type 2, the table of FramePingPongAnimator (include/cursor_animator.h)
-D_0021E398	g_randomJumpAnimatorMethods	method table func_001B4980 returns for cursor animator type 3, the table of RandomJumpAnimator (include/cursor_animator.h)
-D_0021E3B8	g_angleFrameAnimatorMethods	method table func_001B4980 returns for cursor animator type 4, the table of AngleFrameAnimator (include/cursor_animator.h)
-D_0021E3D8	g_scrollAnimatorMethods	method table func_001B4980 returns for cursor animator type 6, the table of ScrollAnimator (include/cursor_animator.h)
-D_0021E3F8	g_circleAnimatorMethods	method table func_001B4980 returns for cursor animator type 7, the table of CircleAnimator (include/cursor_animator.h)
-D_0021E418	g_triangleAnimatorMethods	method table func_001B4980 returns for cursor animator type 8, the table of TriangleAnimator (include/cursor_animator.h)
-D_0021E438	g_crossfadeAnimatorMethods	method table func_001B4980 returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
+D_0021E358	g_frameRunAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 1, the table of FrameRunAnimator (include/cursor_animator.h)
+D_0021E378	g_framePingPongAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 2, the table of FramePingPongAnimator (include/cursor_animator.h)
+D_0021E398	g_randomJumpAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 3, the table of RandomJumpAnimator (include/cursor_animator.h)
+D_0021E3B8	g_angleFrameAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 4, the table of AngleFrameAnimator (include/cursor_animator.h)
+D_0021E3D8	g_scrollAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 6, the table of ScrollAnimator (include/cursor_animator.h)
+D_0021E3F8	g_circleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 7, the table of CircleAnimator (include/cursor_animator.h)
+D_0021E418	g_triangleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 8, the table of TriangleAnimator (include/cursor_animator.h)
+D_0021E438	g_crossfadeAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
 D_0021E458	g_scaledOffsetObjectClass	class descriptor of ScaledOffsetObject (include/scaled_offset_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021E588	g_textureRenderObjectClass	class descriptor of TextureRenderObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TextureRenderObject methods and its parent chain is read from the descriptor)
 D_0021E658	g_patrolStopClass	class descriptor of PatrolStop (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PatrolStop methods and its parent chain is read from the descriptor)
@@ -432,10 +432,10 @@ D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of cla
 D_00244950	g_classPropertyLists	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
 D_00244DFC	g_scriptEventArgKinds	the argument kinds of each script event (ScriptArgKind words: ARG_FLOAT for the update's time step, ARG_OBJECT for most, ARG_ID, ARG_INT, ARG_WORD) that TriggerScriptEvent passes to BuildScriptListFromValues at the offset g_scriptEventArgKindOffsets gives
 D_00244EC0	g_scriptEventArgKindOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's argument-kind list inside g_scriptEventArgKinds
-D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs func_001BE268 decodes into the key it loads each bank with
+D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs EnsureSoundBankLoaded decodes into the key it loads each bank with
 D_00245020	g_soundEntries	table of (bank, index) pairs indexed by sound id; StartSoundEffect and EnsureSoundEntryBankLoaded read the entry's bank before starting or loading
 D_00245024	g_soundEntryIndexes	a label at the second word of g_soundEntries (+4, the first entry's index in its bank); UpdateSoundEmitters indexes it by sound id * 8 for a sound's index in its bank
-D_00246838	g_soundEntryForcedLoops	0x304 words ORed into the per-entry loops flag by func_001BE268
+D_00246838	g_soundEntryForcedLoops	0x304 words ORed into the per-entry loops flag by EnsureSoundBankLoaded
 D_00247448	g_classDescriptorTable	the class descriptors listed by class id: IsClassOfKind and the pose-source lookup index it by id (include/class_descriptor.h names it as the list of descriptors)
 D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck index to run a table-driven CRC-32
 D_00247AA0	g_discReadMode	the ReadMode word (0x17F) every disc read of disc_access.cpp passes: StepDiscSectorCheck's, StartDiscReadUntilAccepted's (StartDiscRead) and StartLowLevelDiscReadUntilAccepted's (ReadDiscSectors), so the stream's reads too; not only the sector check's
@@ -445,21 +445,21 @@ D_00247AB0	g_frontEndLevelKey	the level the game starts in and returns to (Reset
 D_00247AD0	g_hideoutLevelKey	the level key the pause menu's "Exit to Hideout" (item 22) and BeginLevelExit fade to, and FadeOutToGoalMovie's StartLevelFade(key, -1, 1) (game_progress.cpp 1368)
 D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven key record ids (7 to 13), which it opens through GetLoadedKeyRecord
-D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
+D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format g_passwordMessageFormat (pad_input.cpp)
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, particle_system and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetKeyedDataSize measures
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameMovieKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
 D_002484B0	g_movieKeys	16 key records of 32 bytes, one per Movie; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyIdOfMovie), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
-D_00248748	g_levelEntries	the 33 LevelEntry records func_001DFE80 searches by their first word
+D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildTurningColliderHeadingMatrix) and copied into direction fields
 D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
 D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (center -/+ radius, pickup.cpp; camera.cpp's corner shift)
-D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds (func_001B8540) starts the minimum corner of the parts' bounds from it
-D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds (func_001B8540) starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
+D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds starts the minimum corner of the parts' bounds from it
+D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
 D_00248D80	g_createScriptObjectCopyArgKinds	argument-kind list the script host function CreateScriptObjectCopy hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptFollowObjects
 D_00248D88	g_setScriptExtraObjectPropertyBoolArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyBool hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248D90	g_setScriptExtraObjectPropertyIntArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyInt hands to StoreScriptArguments (object_host_functions.cpp)
@@ -507,7 +507,7 @@ D_00248FB0	g_appendScriptMzRubyTimelineScriptEventArgKinds	argument-kind list th
 D_00248FC0	g_appendScriptMzRubyTimelineResponseStartArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineResponseStart hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptMzRubyTimelineResponseEnd, AppendScriptMzRubyTimelineCallStart, AppendScriptMzRubyTimelineCallEnd
 D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FD8	g_takeScriptDecoyHitArgKinds	argument-kind list the script host function TakeScriptDecoyHit hands to StoreScriptArguments (object_host_functions.cpp)
-D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (func_001E1F10) when binding an RPC client fails
+D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (PrintFormatted) when binding an RPC client fails
 D_00249450	g_sndSourceName	the file name "989snd.c" the IOP commands pass to g_rpcBindErrorFormat in their RPC error messages
 D_00249460	g_rpcNotBusyMessage	error text IsIopReplyReady prints when the RPC is not busy but no reply has come from the IOP
 D_002494E8	g_rpcCollisionMessage	error text (RPC collision / call failed / load in progress) the bank-load functions print when a call fails
@@ -523,7 +523,7 @@ D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the GCC vtable of the memory reader's base class, its entry 1 being ReadNothing; nothing builds that class, the memory reader's own table is g_memoryReaderMethods
 D_00249D98	g_memoryReaderMethods	method table installed in the MemoryReader FillRingBufferFromMemory builds; slot 1 is ReadMemoryReader
-D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint (func_0013F8A0) starts the nearest distance from its first word, and returns it when the object stores no point
+D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
 D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDiscPath copies to the start of its buffer before appending the name
 D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
@@ -629,7 +629,7 @@ D_0024E0A8	g_levelCredits0503	the credits text of the LevelEntry for level 0x050
 D_0024E0C8	g_levelCredits0504	the credits text of the LevelEntry for level 0x0504 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
 D_0024E0F8	g_levelCredits0505	the credits text of the LevelEntry for level 0x0505 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
 D_0024E118	g_levelCredits0506	the credits text of the LevelEntry for level 0x0506 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E600	g_platformSearchStartDistance	(F32_MAX, 0, 0, 0): FindNearestRaleighPlatform (func_001E89F0) starts the nearest distance of the six platforms from its first word
+D_0024E600	g_platformSearchStartDistance	(F32_MAX, 0, 0, 0): FindNearestRaleighPlatform starts the nearest distance of the six platforms from its first word
 D_0024E808	g_warpMenuHint	text InitWarpMenu gives the screen element: the button hints (Back, Move, Warp)
 D_0024E878	g_charClassTable	257-byte character class table (char_class_table.c)
 D_0024E879	g_charClassFlags	per-character class bits; UppercaseString shifts letters with bit 2, number parsing tests bit 1 and the text formatter tests bit 4
@@ -652,15 +652,15 @@ D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnk
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (patrol_stop.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
-D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls D_00259938[index]
+D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls g_scriptMathFunctions[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the count word of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
 D_00259F38	g_markStacks	the collector's roots and mark stacks (0x2318 bytes): ResetMarkRoots, AddMarkRootList and the Push/PopMark functions use it, DrainMarkStacks walks it and CollectScriptPools runs it
-D_0025C250	g_valueNodePool	EntryPool of 0xC-byte chain value nodes: func_0011AF28 takes from it, func_0011AF78 is its removeCallback
+D_0025C250	g_valueNodePool	EntryPool of 0xC-byte chain value nodes: NewScriptValueNode takes from it, DestroyScriptValueNode is its removeCallback
 D_0025C268	g_valueNodePoolRemoveCallback	a label at g_valueNodePool's removeCallback (+0x18, EntryPool::removeCallback); ConstructValuePools clears it through this label
-D_0025C270	g_scopePool	EntryPool of 0x1C-byte scope records: func_0011A630 takes from it, func_0011A670 is its removeCallback
+D_0025C270	g_scopePool	EntryPool of 0x1C-byte scope records: NewScriptScope takes from it, ReleaseScriptScope is its removeCallback
 D_0025C288	g_scopePoolRemoveCallback	a label at g_scopePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C290	g_keyedValuePool	EntryPool of 0x10-byte keyed values: func_0011C498 takes from it, func_0011C4E8 is its removeCallback
+D_0025C290	g_keyedValuePool	EntryPool of 0x10-byte keyed values: NewKeyedValue takes from it, DestroyKeyedValue is its removeCallback
 D_0025C2A8	g_keyedValuePoolRemoveCallback	a label at g_keyedValuePool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C2B0	g_functionRecordPool	EntryPool of 0x800 0x14-byte function records (ScriptFunctionRecord, the payload of tag 0x1F function values EvalScriptLambda makes): NewScriptFunctionRecord takes from it, InitScriptValuePools sets it up with no release callback
 D_0025C2C8	g_functionRecordPoolRemoveCallback	a label at g_functionRecordPool's removeCallback (+0x18); ConstructValuePools clears it through this label
@@ -679,10 +679,10 @@ D_0025C350	g_discReadDoneCallback	the function PollIopCommands calls with 1 once
 D_0025C354	g_discReadPending	set to 1 by StartDiscRead; PollIopCommands syncs the read while it is set and clears it when g_discReadDone is set
 D_0025C358	g_discReadDone	SyncDiscRead's result: whether the shared packet's word has dropped below 1, i.e. the read is done
 D_0025C35C	g_iopReplyCallbackPending	when set, PollIopCommands calls g_iopReplyCallback with the reply's result instead of the per-command callbacks, then clears both
-D_0025C360	g_iopCommandBuffers	the two command buffers (D_0025C540, D_0025D540) InitIopCommandChannels points at their storage; word 0 is the command count CommitQueuedIopCommand raises and PollIopCommands walks
+D_0025C360	g_iopCommandBuffers	the two command buffers (g_iopCommandBuffer0, g_iopCommandBuffer1) InitIopCommandChannels points at their storage; word 0 is the command count CommitQueuedIopCommand raises and PollIopCommands walks
 D_0025C368	g_iopCommandSpace	the bytes left in each of the two command buffers, 0xFFC when emptied (InitIopCommandChannels, FlushIopCommandBuffer)
 D_0025C370	g_iopCallbackTables	the two callback tables, one 16-byte entry (function, argument) per queued command, which PollIopCommands calls with the matching reply word
-D_0025C378	g_iopReplyTables	the two reply word tables (D_00260540, D_00260980) PollIopCommands hands to each queued command's callback
+D_0025C378	g_iopReplyTables	the two reply word tables (g_iopReplyTable0, g_iopReplyTable1) PollIopCommands hands to each queued command's callback
 D_0025C380	g_iopBufferIndex	0 or 1: the command buffer QueueIopCommand fills, switched by FlushIopCommandBuffer
 D_0025C384	g_iopFlushDeferred	while set, PollIopCommands does not flush the command buffer; QueueIopCommand clears it when it has to wait for buffer space
 D_0025C388	g_soundBankLoadBusy	nonzero while a sound bank load runs on the second RPC client; the loads refuse to start while it is set and PollIopCommands clears it with the result
@@ -690,8 +690,8 @@ D_0025C390	g_soundBankLoadCallback	a function and its argument PollIopCommands c
 D_0025C3A0	g_iopReplyCallback	the function PollIopCommands calls with the reply's result and g_iopReplyCallbackArg when g_iopReplyCallbackPending is set
 D_0025C3A8	g_iopReplyCallbackArg	the argument passed to g_iopReplyCallback
 D_0025C3C0	g_iopCommandReply	the 12-byte reply buffer of the command RPC client: SendIopCommandAndWait and QueueIopCommand arm it and read its result word
-D_0025C3C4	g_iopBankLoadResult	reply word of the single pending request: PollIopCommands passes it as first argument to the callback in D_0025C3A0
-D_0025C400	g_iopCommandArgs	320-byte buffer func_0011D968 copies a command's argument bytes into before sending it over the RPC channel
+D_0025C3C4	g_iopBankLoadResult	reply word of the single pending request: PollIopCommands passes it as first argument to the callback in g_iopReplyCallback
+D_0025C400	g_iopCommandArgs	320-byte buffer SendIopCommandAndWait copies a command's argument bytes into before sending it over the RPC channel
 D_0025C540	g_iopCommandBuffer0	the first 0x1000-byte IOP command buffer, g_iopCommandBuffers[0] (InitIopCommandChannels)
 D_0025D540	g_iopCommandBuffer1	the second 0x1000-byte IOP command buffer, g_iopCommandBuffers[1]
 D_0025E540	g_iopCallbackTable0	the callback entries of the first command buffer, g_iopCallbackTables[0]; PollIopCommands calls them with the replies
@@ -768,19 +768,19 @@ D_002613B0	g_planeTreeAboveBounds	the same face with a plane distance of +1e8, t
 D_002613D0	g_planeTreeEmptyBelow	the stand-in node the plane tree's below link is set to (886)
 D_002613E0	g_planeTreeEmptyAbove	the stand-in node the plane tree's above link is set to (894)
 D_002613EC	g_discSectorCheckState	state of StepDiscSectorCheck: ResetDiscSectorCheck stores 3, the steps move it to 1 and 2, movie_player tests it for 3
-D_002613F0	g_discStatus	-1 at start; func_00140968 stores GetDiscStatus's result in it when it changes and tests it against 0x14, as func_001409A8 does
-D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin func_00140CC8
+D_002613F0	g_discStatus	-1 at start; RefreshDiscStatus stores GetDiscStatus's result in it when it changes and tests it against 0x14, as SendDiscCommand22WhenReady does
+D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin StartLowLevelDiscReadUntilAccepted
 D_002613F8	g_discReadErrors	array whose word 0 receives GetDiscReadError after each refused disc read in StartDiscReadUntilAccepted
-D_00261410	g_signalRepeaterLinks	one-entry link table func_00141210 (SignalRepeater, class 0x38) installs through func_00124DF8
-D_00261420	g_flagTable	the table TakeFlagTableIndex hands bit indices out of (counter at +4) and TestFlagTableBit / func_00141040 read and set (bitmap at +0xC); class set-up code takes its indices from it
+D_00261410	g_signalRepeaterLinks	one-entry link table LoadSignalRepeater (SignalRepeater, class 0x38) installs through ResolveObjectLinks
+D_00261420	g_flagTable	the table TakeFlagTableIndex hands bit indices out of (counter at +4) and TestFlagTableBit / SetFlagTableBit read and set (bitmap at +0xC); class set-up code takes its indices from it
 D_00261630	g_flagTableSaved	the second label of the flag table g_flagTable, from its +0x210: the snapshot SaveFlagTableSnapshot keeps (+0x220) and its saved fade words
-D_00261850	g_timeScale	set by func_00142ED0 (which also turns the clock's running flag on when it is positive) and multiplied into the step in func_00142F10
-D_00261854	g_stepScale	second factor of the game step in AdvanceGameClock (func_00142F10): the power-ups' game speed (UpdatePowerUps: g_slowTimeScale, g_fastTimeScale; SelectPowerUp resets it to 1.0), reset to 1.0 on level reset and set from a clamped quadratic of a ratio in hacking_avatar.cpp
-D_00261858	g_gameClock	the GameClock struct func_00142F10 advances each frame and the readers take time, dt and elapsed from
-D_0026185C	g_gameTime	the game clock's time field (D_00261858+4): func_00142F10 adds the step to it; readers compare it with stored times
-D_00261860	g_frameDt	the game clock's dt field (D_00261858+8): the per-frame step that timers subtract and ramps use
-D_00261868	g_elapsedTime	the game clock's elapsed field (D_00261858+0x10): sum of every step; readers store it as a start time and subtract it later
-D_0026186C	g_frameStep	the game clock's step field (D_00261858+0x14); pose_source.cpp uses it instead of dt for one owner kind
+D_00261850	g_timeScale	set by SetGameClockScale (which also turns the clock's running flag on when it is positive) and multiplied into the step in AdvanceGameClock
+D_00261854	g_stepScale	second factor of the game step in AdvanceGameClock: the power-ups' game speed (UpdatePowerUps: g_slowTimeScale, g_fastTimeScale; SelectPowerUp resets it to 1.0), reset to 1.0 on level reset and set from a clamped quadratic of a ratio in hacking_avatar.cpp
+D_00261858	g_gameClock	the GameClock struct AdvanceGameClock advances each frame and the readers take time, dt and elapsed from
+D_0026185C	g_gameTime	the game clock's time field (g_gameClock+4): AdvanceGameClock adds the step to it; readers compare it with stored times
+D_00261860	g_frameDt	the game clock's dt field (g_gameClock+8): the per-frame step that timers subtract and ramps use
+D_00261868	g_elapsedTime	the game clock's elapsed field (g_gameClock+0x10): sum of every step; readers store it as a start time and subtract it later
+D_0026186C	g_frameStep	the game clock's step field (g_gameClock+0x14); pose_source.cpp uses it instead of dt for one owner kind
 D_00261878	g_lastCycleCount	the CPU count register's last value: ResetGameClockTick sets it and ReadCycleCounter compares the new count against it to count wraps, then stores the new count
 D_00261880	g_cameraResetPosition	vector (0, -2000, 500, 0): ResetCamera places the camera here (PlaceCameraLookingAt's position)
 D_00261890	g_cameraResetTarget	vector (0, 0, 0, 0): the point ResetCamera makes the camera look at
@@ -804,8 +804,8 @@ D_00261950	g_cameraProbeLimitMargin	first element 1500.0 is added to the step le
 D_00261958	g_cameraClearanceRamp	ramp profile (2500, 0, 0.25, 0) ComputeCameraHitClearance passes to ApproachValueWithRamp
 D_00261970	g_cameraProbeBoxMin	vector (-250, -250, -250, 0) PushCameraOutOfGeometry adds to the origin for the low corner of the box it gathers colliders in
 D_00261980	g_cameraProbeBoxMax	vector (250, 250, 250, 0) PushCameraOutOfGeometry adds to the origin for the high corner of the box it gathers colliders in
-D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0): zoom and projection settings, and the lists of objects func_00143AF8 / func_00143B20 add to and remove from
-D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through func_00124DF8
+D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0): zoom and projection settings, and the lists of objects AddCameraObject / RemoveCameraObject add to and remove from
+D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through ResolveObjectLinks
 D_002619DC	g_pickupDragRate	-5.0: MovePickup multiplies the velocity by (this * dt + 1) in states 0 and 6
 D_002619E0	g_pickupAimZScale	0.25: MovePickup (state 4) and SetPickupState scale the z of the direction to the lead by it before building the basis
 D_002619E4	g_pickupGrowTime	1.0: ApplyPickupScale divides the time since stateSince by it for the scale curve of state 4
@@ -849,11 +849,11 @@ D_00261C8C	g_cameraAimPushSpeed	24.0: times dt it scales the stick push added to
 D_00261C90	g_chickenGoalPeriod	4: UpdateChickenFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
 D_00261C94	g_chickenNearRadius	900.0: CanChickenSeeTarget sets the agent's active flag fC20 when its target is closer than this
 D_00261C98	g_chickenFarRadius	1200.0: CanChickenSeeTarget clears the active flag fC20 when the target is farther than this
-D_00261CA0	g_chickenHuntManagerLinks	three-entry link table the ChickenHuntManager function func_0014C138 installs through func_00124DF8
-D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through func_00124DF8
+D_00261CA0	g_chickenHuntManagerLinks	three-entry link table the ChickenHuntManager function StartChickenHuntManager installs through ResolveObjectLinks
+D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through ResolveObjectLinks
 D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplies the unit horizontal direction of the pooled object's velocity by it for the launch velocity it gives the other object
 D_00261CD8	g_launchLiftSpeed	800.0: LaunchObjectFromPooledObject adds this much along z to that launch velocity
-D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves through func_00124DF8
+D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves through ResolveObjectLinks
 D_00261D08	g_stepWaitButtonMasks	16 pad flag masks TestStepWaitConditions ANDs with the pad record's flags (default case, indexed by the wait kind k): 0x40, 0x40, 0x80, 0x20, 0x10, 4, 1, 8, 2 and zeros
 D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores as the Binocucom screen's buttonGlyph while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
 D_00261D38	g_waitingSequenceCount	the number of step sequences in SEQUENCE_STATE_WAITING other than framed captions: SetStepSequenceState raises it on entering that state and lowers it on leaving, the world's reset clears it; while above 0 ControlPlayer gives Sly a blank pad (he stops while a triggered conversation or cutscene waits to show)
@@ -862,11 +862,11 @@ D_00261D70	g_assistTuningNormal	two AssistTunings; ResetAssistForLevel takes the
 D_00261E30	g_assistTuningKeyFound	the tuning ResetAssistForLevel takes for a level whose treasure key is found (LEVEL_FLAG_KEY): the assist level held at 0 (levelRange 0..0, no failure step, no mercy charms); the extra-life meter's steps as the normal tuning's
 D_00261E90	g_assistTuningNoCarryOver	the tuning of the prologue (EPISODE_PROLOGUE), the last episode (EPISODE_LAST) and the hubs (LEVEL_INDEX_HUB), which ResetAssistForLevel takes: the first normal tuning's values but for entryLevelRange 0..0, so no assist is carried into an entry (ApplyLevelEntryAssist)
 D_00261EF0	g_assistController	the assist controller (AssistController): the level's assist tuning and its coin and extra-life countdowns; the 0x24-byte record ResetAssistForLevel sets up and DropRewardPickups counts down: the coin ranges, the two countdowns and the tuning
-D_00261F14	g_vif0Channel	handle func_00152810 gets from func_002027A0(0) (DMA channel 0, VIF0); main_loop.cpp sets bit 0x40 in its first word
-D_00261F18	g_vif1Channel	handle from func_002027A0(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (RenderFrame::vifPacket)
-D_00261F1C	g_gifChannel	handle from func_002027A0(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (RenderFrame::gsPacket)
-D_00261F20	g_fromSprChannel	handle from func_002027A0(8) (DMA channel 8, fromSPR), stored once by func_00152810
-D_00261F24	g_toSprChannel	handle from func_002027A0(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
+D_00261F14	g_vif0Channel	handle InitDmaChannels gets from GetDmaChannel(0) (DMA channel 0, VIF0); main_loop.cpp sets bit 0x40 in its first word
+D_00261F18	g_vif1Channel	handle from GetDmaChannel(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (RenderFrame::vifPacket)
+D_00261F1C	g_gifChannel	handle from GetDmaChannel(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (RenderFrame::gsPacket)
+D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR), stored once by InitDmaChannels
+D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawPlacedObjectParts multiplies by to map 0..1 coordinates to -1..1
 D_00261F80	g_spawnRecordDefaults	the SpawnTable InitSpawnRecord copies whole into each new spawn record
 D_00262050	g_surfaceContactSounds	the first four words (82..85) are the sound ids SpawnSurfaceContactEffects picks from at random with RandomIntInRange(0, 3) for StartSoundEffect; the rest of the label is more spawn data
@@ -880,45 +880,45 @@ D_002621A8	g_cyclerHoldExtraRange	range (30, 120) a random time added to stateEn
 D_002621B0	g_cyclerAdvanceDelayRange	range (0.05, 0.2) the delay to the next index advance in state 6 for every index but 0 (advanceDelayRange)
 D_002621B8	g_cyclerWrapDelayRange	range (0.1, 0.8) the delay to the next index advance in state 6 when the index wrapped to 0 (wrapDelayRange)
 D_002621C0	g_cyclerMessageIntervalRange	range (5, 15) the interval to the next message SendObjectCyclerMessage may send (messageIntervalRange, nextMessageTime)
-D_002621C8	g_objectCyclerLoadLinks	two-entry link table LoadObjectCycler installs through func_00124DF8
-D_002621E0	g_objectCyclerStartLinks	two-entry link table StartObjectCycler installs through func_00124DF8
+D_002621C8	g_objectCyclerLoadLinks	two-entry link table LoadObjectCycler installs through ResolveObjectLinks
+D_002621E0	g_objectCyclerStartLinks	two-entry link table StartObjectCycler installs through ResolveObjectLinks
 D_002621F8	g_cyclerRotationRamp	ramp profile (7, 1, 0.25, 0, 0, 0) StepObjectCycler passes to ApproachRotationWithRamp when turning toward the Hermite move's basis
 D_00262210	g_cyclerFallPositionSteer	vector (0, 0.25, 0.00025, 0) StepObjectCycler passes as the turn of SteerColliderTowardPosition in the falling state (state 1)
 D_00262220	g_cyclerFallRotationSteer	vector (0, 0.25, 0.025, 0) StepObjectCycler passes as the turn of SteerColliderTowardRotation in the falling state (state 1)
 D_00262230	g_cyclerShrinkCurve	quadratic curve (1, 1.5, -2.5) DrawObjectCycler evaluates at the state's time fraction in state 1, clamps to g_unitRange and multiplies the drawn scale (it falls from 1 to 0)
 D_00262240	g_cyclerGrowCurve	quadratic curve (0, 2, 0) DrawObjectCycler evaluates at the state's time fraction in state 3, clamps to g_unitRange and multiplies the drawn scale (it rises from 0 to 1)
-D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': func_0015C200 maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
+D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': FindFontByKeyChar maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
-D_00262260	g_fontCount	number of font records: set by func_001B2DF8 (anim_record.cpp) from ReadBufferedU16, which then allocates g_fontRecords with it; looped over in func_0015E5F0 (effect_spawner.cpp)
-D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; func_0015D8A8 initializes each and registers it by id in g_fonts
-D_00262268	g_fonts	five font pointers by id, filled by func_0015D8A8 and read by GetFontById
-D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from func_0015C1C0(0) and read by screen_element.cpp as the default font
+D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadBufferedU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages (effect_spawner.cpp)
+D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts
+D_00262268	g_fonts	five font pointers by id, filled by LoadFont and read by GetFontById
+D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from GetFontById(0) and read by screen_element.cpp as the default font
 D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawColoredTriangles emit GS packets into; BeginRenderFrame points it at the build frame's gsPacket (0x8000 quadwords)
 D_002622A8	g_vifPacketWriter	writer the VIF-code helpers (WriteVifMscal, WriteVifBaseOffset, ReserveWriterSpace) append to; BeginRenderFrame points it at the build frame's vifPacket (0x10000 quadwords)
 D_002622CC	g_frameCount	starts at 1 and RunMainLoop adds one after every frame; g_lightingChangeFrame records it
 D_002622D0	g_buildLightCaptures	where the frame being built writes its next light capture record: BeginRenderFrame points it at the frame's records, DrawModelPart adds one (VU1 addresses of a strip's lit colors and the strip's cache) when it recollects the strip's lights, SubmitRenderFrame clears it
 D_002622D4	g_drawLightCaptures	the light capture record CaptureStaticLighting reads at the next VIF1 interrupt: ActivateRenderFrame sets it to the drawn frame's records, each interrupt moves it on by a record
-D_002622D8	g_buildFrame	points at the RenderFrame func_0015E9F0 took for the frame being built; func_0015CAB8 tests and sets bits of its flags, func_0015EC68 hands it over and clears the pointer
+D_002622D8	g_buildFrame	points at the RenderFrame BeginRenderFrame took for the frame being built; AddFontImagesToFrame tests and sets bits of its flags, SubmitRenderFrame hands it over and clears the pointer
 D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a released particle system is appended to (particle_system.cpp, UnregisterParticleSystem); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
 D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachParticleChunk appends detached particle chunks to; SubmitRenderFrame hands it to the frame's l2C and clears it
 D_00262300	g_deferredReleaseListC	global list (link offset 0xB8) copied into the frame's l38 on submit; func_00128000 appends the object it unlinks from the world here
 D_0026230C	g_lastDmaRefStart	the start address AddDmaRefTagIfChanged last referenced: it adds a new DMA ref tag only when the start differs
-D_00262310	g_codeChecksumFailed	set to 1 by func_0015EDB8 when its CRC-32 over the code image from 0x100000 is nonzero
+D_00262310	g_codeChecksumFailed	set to 1 by VerifyCodeChecksum when its CRC-32 over the code image from 0x100000 is nonzero
 D_00262314	g_renderFrameIndex	which of the two g_renderFrames RunRenderThread draws next: used as the index, incremented and wrapped at 2
 D_00262318	g_nextBuildFrameIndex	index of the next of the two RenderFrame records BeginRenderFrame takes, wrapped at 2
-D_0026231C	g_drawingFrame	the RenderFrame the render thread is drawing (set to g_renderFrames[D_00262314] each loop, cleared on exit)
-D_00262320	g_renderFrames	the two RenderFrame records: func_0015E810 gives each its buffers and lists, func_0015E9F0 takes them in turn, func_0015EE80 (the thread) draws them in turn
-D_002623B0	g_frameReadySemaphore	semaphore func_0015EC68 signals when a frame is submitted and the render thread waits on
+D_0026231C	g_drawingFrame	the RenderFrame the render thread is drawing (set to g_renderFrames[g_renderFrameIndex] each loop, cleared on exit)
+D_00262320	g_renderFrames	the two RenderFrame records: InitRenderFrames gives each its buffers and lists, BeginRenderFrame takes them in turn, RunRenderThread (the thread) draws them in turn
+D_002623B0	g_frameReadySemaphore	semaphore SubmitRenderFrame signals when a frame is submitted and the render thread waits on
 D_002623B4	g_frameDoneSemaphore	semaphore the render thread signals after drawing a frame and BeginRenderFrame waits on
 D_002623B8	g_renderThreadWaiting	volatile flag the render thread sets to 1 before waiting for a frame and clears after; func_0015C000.cpp:707 spins on it
-D_002623C0	g_saveData	pointer to the 0x1A00-byte block at D_0027C220 that is checksummed and written to the card (G27C220)
+D_002623C0	g_saveData	pointer to the 0x1A00-byte block at g_saveDataBlock that is checksummed and written to the card (G27C220)
 D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData->episodes[episode], which EnterLevel selects from a level id
 D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623D8	g_sprintSpeedUpCounter	a counter record whose count (+4) is g_timerRateExponent: SetAlarmState adds one (IncrementCounter) when an alarm starts sounding and takes one off (ReleaseCounterRef) when a sounding alarm is disabled, and the Master Thief Sprint countdown runs at -2 to that power, so each alarm that sounds doubles its speed until its alarm box is broken; ResetGameSession clears both words and RunPendingWorldLoad resets the count; the record's own first word has no reader
-D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateSprintCaption and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
+D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, g_timerRateExponent)) in UpdateSprintCaption and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
 D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildAttachmentDmaChain upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
 D_002623E8	g_outlineStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
 D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (CopyWordsToWriter's format argument)
@@ -927,7 +927,7 @@ D_00262430	g_stripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3
 D_00262448	g_litStripStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
 D_00262460	g_litStripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32) BuildLitStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's packet builders send as a VIF BASE command (0x03000000 | value), swapping it between 0x28 (its initial value) and 0x214 (0x23C minus it); SubmitDeferredRequests resets it to 0x214 each frame
-D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown D_00262484 with in display mode 1
+D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown g_displayFieldCountdown with in display mode 1
 D_00262484	g_displayFieldCountdown	count of fields: reloaded from g_displayFieldReload by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
 D_00262490	g_displayRegisters	two 0x28-byte display register records (double buffered): InitDisplay sets them up, HandleVblankStart writes the one chosen by the frame counter's low bit (WriteDisplayRegisters), ApplyFieldDisplayOffset reads their pmode, display and dispfb, and the pause menu's screen-position page edits them
 D_002624E0	g_drawEnvTag0	the GIF tag of drawing environment 0 in the double buffer SetUpDoubleBuffer fills from g_displayRegisters (GsDBuff's drawTag0, +0x50): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
@@ -936,12 +936,12 @@ D_00262500	g_drawEnv0Zbuf	drawing environment 0 from its ZBUF_1 write on (and th
 D_002625D0	g_drawEnvTag1	the GIF tag of drawing environment 1 (GsDBuff's drawTag1, +0x140): SendPacketToBothBuffers and ApplyPendingDisplayFlip pass it to SendDrawEnvironment
 D_002625E0	g_drawEnv1	drawing environment 1's start, its FRAME_1 A+D write (GsDBuff's draw1, +0x150), passed to SetFieldDrawOffset; BlendPreviousFrame reads its FRAME word as the texture when environment 0 draws
 D_002625F0	g_drawEnv1Zbuf	drawing environment 1 from its ZBUF_1 write on (GsDBuff's +0x160): BlendPreviousFrame reads its ZBUF word while g_displayFrameCounter is odd
-D_002626C0	g_displayFrameCounter	incremented in func_001685B8 and FlipDisplayFrame; its parity selects the display record
+D_002626C0	g_displayFrameCounter	incremented in ResetDisplayBuffers and FlipDisplayFrame; its parity selects the display record
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
 D_002626CC	g_fieldOffsetMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
-D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueNodeLink append to D_0027DC20; zeroed by InitMeshQueue
-D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by func_00168D00, reset by func_00168D78 and read by func_001B3040
+D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueNodeLink append to g_meshQueueEntries; zeroed by InitMeshQueue
+D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadScreenResources
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
 D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList removes from
@@ -999,7 +999,7 @@ D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it 
 D_00262E34	g_rollContactFriction	0.8: ComputePlayerSlideRates gives it as a contact's friction while the player is in PLAYER_STATE_ROLL (the Roll power-up)
 D_00262E38	g_rollContactBounce	0.5: ComputePlayerSlideRates gives it as a contact's bounce while the player is in PLAYER_STATE_ROLL
 D_00262E3C	g_rollMinDuration	0.25: ControlPlayer ends PLAYER_STATE_ROLL (PLAYER_SUBSTATE_ROLL_END) on Triangle's release only once g_gameClock.time - stateStartTime exceeds it
-D_00262E40	g_playerCharacterLinks	0x97-entry link table LoadPlayerCharacter (class 0x07 slot 10) installs through func_00124DF8
+D_00262E40	g_playerCharacterLinks	0x97-entry link table LoadPlayerCharacter (class 0x07 slot 10) installs through ResolveObjectLinks
 D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table InitPlayer-time LoadPlayer-side code passes to ResolveObjectLinks(self, 27, ...) (player.cpp:444)
 D_002636A0	g_footstepCueDefaults0	(0, 0.5, 0.5, 0.5): the footstep cues InitPlayer copies whole into Player::footstepCues[0], those of the run and the context move: the two step points of the clip's phase and their volumes (PlayFootstepSound)
 D_002636B0	g_footstepCueDefaults1	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[1], the cues of the eight-way walk and of sneaking while invisible (PlayFootstepSound)
@@ -1012,7 +1012,7 @@ D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
 D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into the cane trail ring at 0x1520 (TrailRing::speedAlpha at +0x40, a new point's alpha over the trail's speed)
 D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into the cane trail ring (TrailRing::ageAlpha at +0x50, the alpha curve over a point's age)
 D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
-D_00263740	g_steeringRampProfileSlow	RampProfile blended toward D_00263750 by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
+D_00263740	g_steeringRampProfileSlow	RampProfile blended toward g_steeringRampProfileFast by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
 D_00263750	g_steeringRampProfileFast	the other end of the BlendRamp in ApplyPlayerDefaultSteering (t grows with speed)
 D_00263760	g_steeringBlendBySpeedCurve	EvalCurve3 curve turning the ground speed into the blend fraction t of the two steering ramp profiles
 D_00263770	g_steeringBlendByLeanCurve	(0.2, 0, 0.8): ApplyPlayerDefaultSteering in PLAYER_STATE_RUN evaluates it (EvalCurve3) at stickLevel, clamps it to 0..1 and scales the steering ramp's maxSpeed and endSpeed by it
@@ -1141,7 +1141,7 @@ D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainst
 D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
 D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_coinSearchRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
-D_0026402C	g_coinSearchRadius	the larger range used in place of D_00264028 when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_state2.cpp)
+D_0026402C	g_coinSearchRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_state2.cpp)
 D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
 D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
 D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]
@@ -1155,7 +1155,7 @@ D_00264080	g_doubleJumpRiseRange	{-FLT_MAX, 682}: the clamp of g_doubleJumpRiseC
 D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
 D_00264098	g_triangleGroupGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
 D_002640A0	g_triangleGroupBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
-D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; func_001EFEE0 passes it to func_00180398 with its opacity and the teardown code clears it
+D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; DrawScreenFade passes it to DrawColoredTriangles with its opacity and the teardown code clears it
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
 D_00264128	g_turretVanRecoverPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
 D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
@@ -1178,7 +1178,7 @@ D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCol
 D_00264248	g_pathSpeedColliderNearEndTime	UpdatePathSpeedCollider sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
 D_0026424C	g_pathSpeedColliderHitRange	UpdatePathSpeedCollider hits the player within this distance while the walker is at its near-end key (300)
 D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MovePathSpeedCollider approaches the object's rotation with
-D_00264260	g_lightingChangeFrame	set to the frame count D_002622CC whenever a lighting setting changes (NoteConeVolumeLightingChange, func_001DD5F8 and func_001DD610 for the world's +0x1D6C and +0x1D68); func_00166690 reads it
+D_00264260	g_lightingChangeFrame	set to the frame count g_frameCount whenever a lighting setting changes (NoteConeVolumeLightingChange, SetWorldLightingParamA and SetWorldLightingParamB for the world's +0x1D6C and +0x1D68); DrawModelPart reads it
 D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted into g_sortedLights this frame
 D_00264268	g_sortedLights	256 cone volume pointers: the world's lights in the order of CompareObjectsForSort (UploadLightVolumes fills it)
 D_00264668	g_lightGroupCount	the index of the last run in g_lightGroups (UploadLightVolumes keeps it below 16, CollectLightsForSphere walks to it)
@@ -1210,9 +1210,9 @@ D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
 D_00269988	g_memoryCardNewestSlot	g_memoryCard.newestSlot (0x264A40 + 0x4F48) by its own address: InitPromptElement and UpdatePromptElement read it there and offer Resume Game rather than New Game while its image's total time (+0xC) is nonzero; SetMemoryCardState sets the field on loading the slots
-D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it up, func_0018B670 starts a job on it and func_0018B770 asks whether its thread still runs; the memory-card code is its only user
-D_002699A4	g_heapStart	InitHeap (func_0018D430) sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
-D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
+D_00269990	g_backgroundJob	the one BackgroundJob record: InitBackgroundJob sets it up, StartBackgroundJob starts a job on it and IsBackgroundJobRunning asks whether its thread still runs; the memory-card code is its only user
+D_002699A4	g_heapStart	InitHeap sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
+D_002699A8	g_heapEnd	InitHeap sets it to 0x2000000 and copies it into the heap's back pointer g_backCursor and g_heapTop
 D_002699B0	g_contactListObjectLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadContactListObject resolves with ResolveObjectLinks
 D_002699BC	g_glideAnchorLookahead	0.5: how far ahead LaunchTimedContactListObject and MoveTimedContactListObject evaluate the anchor object's frame (ComputeObjectFrameAtTime), the latter at most the time left to arrival (<? remain); nothing of the movie player reads it
 D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns by Movie index
@@ -1237,7 +1237,7 @@ D_00269D08	g_cardSlotItems	item list {10, 11, 12, 17}: the three card slot label
 D_00269D18	g_optionsMenuCandidates	the 9 item ids BuildPauseMenuPage walks for page 0x17 (the options page), keeping those whose condition holds
 D_00269D40	g_controlsMenuItems	item list {24, 25, 26, 17}: the three look/aim/fly controls choices and Back, the items of the Controls page
 D_00269D50	g_pauseMenuPages	33-entry table of title, scales, item count and item list that DrawPauseMenu, UpdatePauseMenu and ActivatePauseMenuSelection index by page
-D_0026A068	g_menuChoiceLabels	28 label strings (Yes, No, Continue, Return to Game, ...) that func_00193598 returns by index for the pause menu's items
+D_0026A068	g_menuChoiceLabels	28 label strings (Yes, No, Continue, Return to Game, ...) that GetMenuChoiceLabel returns by index for the pause menu's items
 D_0026A0D8	g_newGameSlotText	"New Game" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the pages 0x10 and 0x11
 D_0026A0DC	g_emptySlotText	"Empty" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the other card pages
 D_0026A0E0	g_quitChoiceTexts	the two texts (Quit Game, Save and Quit) of choice 9; the second is the label while a memory card save slot is set (g_memoryCard.saveSlot), as quitting then saves first
@@ -1321,11 +1321,11 @@ D_0026ABC0	g_critterApproachCurve	quadratic curve (500, 1, 0) UpdateFleeingCritt
 D_0026ABD0	g_aimBlendGridMarkers	the two marker ids (0x130, 0x132) StartAimBlendGrid passes FillBlendItemKeyRanges to line up the aim blend grid's slot clips
 D_0026ABD8	g_aimBlendGridRangeCounts	the key-range count per key sequence StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeCounts)
 D_0026ABE0	g_aimBlendGridRangeOffsets	the offset of the key ranges in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeOffsets)
-D_0026ABF0	g_projectionScale	DrawProjectedLine multiplies the projected x by it; func_0019D860 also passes it as the scale quad of a request
-D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_projectionScale; func_0019D860 passes it with it
-D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of D_005E4700; QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
+D_0026ABF0	g_projectionScale	DrawProjectedLine multiplies the projected x by it; UploadProjectionConstants also passes it as the scale quad of a request
+D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_projectionScale; UploadProjectionConstants passes it with it
+D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of g_deferredRequests; QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
 D_0026AC20	g_projectionExtraConstants	the 12 words UploadProjectionConstants copies to the packet after the projection scale and offset (217)
-D_0026AC30	g_groupMarkers	18 rows of 0x80 bytes, one per group of the deferred requests: func_0019DF48 fills a handler into each and -1 into word 2, func_0019D4B0 puts a row with a handler in front of its group's requests in the sorted list
+D_0026AC30	g_groupMarkers	18 rows of 0x80 bytes, one per group of the deferred requests: InitGroupMarkers fills a handler into each and -1 into word 2, BucketDeferredRequests puts a row with a handler in front of its group's requests in the sorted list
 D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawPhasedEffect evaluates over the life fraction until a kind replaces it
 D_0026B540	g_liquidHitDuration	0.5: HandleEffectContact, on an effect touching a liquid volume (CLASS_FLAG_LIQUID_VOLUME), sets the acceleration (flow - velocity) / this and shortens the effect's life to it
 D_0026B544	g_liquidHitBlend	0.5: HandleEffectContact moves the effect's velocity this fraction of the way toward the liquid's flow at the contact (GetLiquidFlowAtPoint)
@@ -1379,9 +1379,9 @@ D_0026B860	g_treasureChestStateIds	ten ids (0x2A4 ...) SetTreasureChestState ind
 D_0026B888	g_soundStateObjectLinks	the one-entry ObjectLink table LoadSoundStateObject resolves
 D_0026B898	g_soundStateSoundIds	two sound ids (688, 689) SetSoundStateObjectState indexes by state and passes with the object's sound handle
 D_0026B8A0	g_objectCreatorLinks	the one-entry ObjectLink table LoadObjectCreator resolves
-D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by func_001A7CE8 only
-D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F50, read by func_001A7E90 and func_001A7EE8; no other reader in src
-D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (ElementPlace) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
+D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by StartPadPatternFromTable only
+D_0026C3DC	g_padPatternSetting	0 to 3: written by InitPadPatternSetting and TogglePadPatternSetting, read by ApplyPadPatternSetting and IsPadPatternEnabled; no other reader in src
+D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (ElementPlace) PlaceScreenElement and InstallScreenElements read, one per screen element in the order of g_screenElements
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_clueBottleCaption	screen element 4, the counter caption InitCounterCaption points at the level's clueBottlesFound out of World::clueBottleCount
 D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up
@@ -1402,7 +1402,7 @@ D_0026E760	g_timerElement	the on-screen timer (TimerElement, screen_element.h: c
 D_0026E9F8	g_sprintCaption	the screen element above the timer (SprintCaption, screen_element.h): the bonus commentary's prompt and credits, and the Master Thief Sprint's start message and best time (SetSprintCaptionState)
 D_0026EC58	g_sprintCaptionState	g_sprintCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetSprintCaptionState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateSignalRepeater) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
 D_0026EC60	g_sprintCaptionActive	g_sprintCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
-D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; func_00149398's file reads it
+D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; SetCameraControllerOwner's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (screen_element_set.cpp)
 D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
@@ -1422,10 +1422,10 @@ D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, Sc
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdateArc reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); OpenVault tests it
-D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of D_002701F8, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetArcMode, WriteArcOutlineVertices, ApplyArcTarget), AreMenusAndFadeClear refuses states 1, 2 and 4, IsArcDrawAllowed states 1 and 4, UpdateColorFade pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
+D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of g_binocucomScreen, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetArcMode, WriteArcOutlineVertices, ApplyArcTarget), AreMenusAndFadeClear refuses states 1, 2 and 4, IsArcDrawAllowed states 1 and 4, UpdateColorFade pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the arc's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
-D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of D_002701F8, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
+D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of g_binocucomScreen, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ReceivePlayerNode sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, object_gatherer before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
 D_002708C0	g_turretVanScreenPoint	the screen point the turret van unprojects to place its look target
@@ -1474,20 +1474,20 @@ D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveOb
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only timed_object.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
 D_002744F0	g_rangeRecordClipMargin	50.0: BuildRangeRecordPacket subtracts it from the record's near distance for the clip z (clipZ)
-D_002744F8	g_animRecordCount	func_001B3040 sets it from func_00137BE0 and sizes the record array by it; FindAnimRecord bounds its index by it
-D_002744FC	g_animRecords	the array of 0x28-byte AnimRecords func_001B3040 allocates; FindAnimRecord indexes it
-D_00274500	g_imageRecordCountA	func_001B2CF8 sets it to the count of the 0x20-byte image records of g_imageRecordsA; PlaceMaskedImages loops to it
-D_00274504	g_imageRecordsA	the array of ImageRecord records (0x20 bytes each) func_001B2CF8 allocates; PlaceMaskedImages and LoadFont index it
-D_00274508	g_imageRecordCountB	func_001B2BA8 sets it to the count of the 0x18-byte image records of g_imageRecordsB; PlaceMaskedImages loops to it
-D_0027450C	g_imageRecordsB	the array of PaletteRecord records (0x18 bytes each) func_001B2BA8 allocates; PlaceMaskedImages and LoadFont index it
-D_00274510	g_imageSlotsA	the larger of the counts of first image records with and without bit 0x10000000 (LoadImageRecordsA); the image senders func_001692B0, func_001693A8 and func_00169780 read it
-D_00274514	g_imageSlotsB	the larger of the counts of second image records with and without bit 0x10000000 (LoadImageRecordsB); the image senders func_001692B0, func_001693A8 and func_00169780 read it
+D_002744F8	g_animRecordCount	LoadScreenResources sets it from ReadBufferedU16 and sizes the record array by it; FindAnimRecord bounds its index by it
+D_002744FC	g_animRecords	the array of 0x28-byte AnimRecords LoadScreenResources allocates; FindAnimRecord indexes it
+D_00274500	g_imageRecordCountA	LoadImageRecordsA sets it to the count of the 0x20-byte image records of g_imageRecordsA; PlaceMaskedImages loops to it
+D_00274504	g_imageRecordsA	the array of ImageRecord records (0x20 bytes each) LoadImageRecordsA allocates; PlaceMaskedImages and LoadFont index it
+D_00274508	g_imageRecordCountB	LoadImageRecordsB sets it to the count of the 0x18-byte image records of g_imageRecordsB; PlaceMaskedImages loops to it
+D_0027450C	g_imageRecordsB	the array of PaletteRecord records (0x18 bytes each) LoadImageRecordsB allocates; PlaceMaskedImages and LoadFont index it
+D_00274510	g_imageSlotsA	the larger of the counts of first image records with and without bit 0x10000000 (LoadImageRecordsA); the image senders SendMaskedImagesToGif, BuildMaskedImagesPacket and UploadImagesByMask read it
+D_00274514	g_imageSlotsB	the larger of the counts of second image records with and without bit 0x10000000 (LoadImageRecordsB); the image senders SendMaskedImagesToGif, BuildMaskedImagesPacket and UploadImagesByMask read it
 D_00274518	g_activeImageMask	the image mask SwitchActiveImageMask last sent; it sends again only for another mask, and SendResidentImages clears it
 D_0027451C	g_pendingCursors	head of the list of cursors SetCursorFrame and SetCursorCoords chain on; FlushCursors walks it, applies each frame and clears the head
 D_00274520	g_maskImageUploads	six results of UploadImagesByMask, one per mask bit 0 to 5 with 0x40000000, kept by LoadScreenResources
 D_00274538	g_maskedImagesPacket	what BuildMaskedImagesPacket returns for mask 0x20000000 at the end of LoadScreenResources
-D_0027453C	g_cursorAnimatorCount	func_001B3040 sets it from func_00137BE0 and StepAnimators loops to it
-D_00274540	g_cursorAnimators	the array of CursorAnimator pointers func_001B3040 allocates (count * 4); StepAnimators steps each
+D_0027453C	g_cursorAnimatorCount	LoadScreenResources sets it from ReadBufferedU16 and StepAnimators loops to it
+D_00274540	g_cursorAnimators	the array of CursorAnimator pointers LoadScreenResources allocates (count * 4); StepAnimators steps each
 D_00274544	g_lastPendingCursor	the first cursor SetCursorFrame or SetCursorCoords put in the pending list, so the list's last; a cursor is pushed only when its next link is empty and it is not this one
 D_00274548	g_stripOrderEven	vertex order table UpdateTriangleAnimatorCursor takes for an even strip point
 D_00274558	g_stripNextEven	next-vertex table UpdateTriangleAnimatorCursor pairs with g_stripOrderEven
@@ -1509,10 +1509,10 @@ D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a str
 D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundEmitters
 D_00274738	g_previousSoundLevel	PushSoundLevel and RemoveSoundLevelAndRecompute keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
 D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)
-D_00274740	g_loadedSoundBank	index of the bank func_001BE268 has loaded, -1 initially
+D_00274740	g_loadedSoundBank	index of the bank EnsureSoundBankLoaded has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
 D_00274748	g_soundEmitterUpdateDisabled	word IsSoundEmitterUpdateDisabled returns; InitSoundSystem sets it
-D_0027474C	g_nextSoundRecordId	counter func_001BF920 post-increments to give each sound record a unique id
+D_0027474C	g_nextSoundRecordId	counter InitSoundRecord post-increments to give each sound record a unique id
 D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSoundEmitters scheduled; another one waits until it is more than 1 s old
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
 D_00274758	g_defaultVolumeChannelFactors	the 0xB0-byte initial values ResetVolumeChannelFactors copies into g_volumeChannelFactors
@@ -1523,7 +1523,7 @@ D_00274830	g_randomWalkPosition	the position StepBiasedRandomWalk adds each step
 D_00274838	g_volumeChannelFactors	the 11 x 4 float table SetVolumeChannelFactor writes and ApplyVolumeChannelFactors reads; ResetVolumeChannelFactors fills it from the defaults
 D_002748E8	g_worldSoundHandle	the PlayingSound slot StartWorldSoundEntries passes to StartSoundEffect for every entry
 D_002748EC	g_soundLevelBelowZero	1 while the sound level being stepped toward the wanted one is negative: UpdateSoundEmitters stores the sign bit of the stepped level, ClearSoundLevels, ReleaseSoundLevel and a rising positive level clear it, and PlaySoundWithWanderingPitch plays sound 0x77 only while it is set
-D_002748F0	g_sprTransfers	two SprTransfer records (the scratchpad transfer buffers); D_00274990 picks the current one: StartToSprChain uses the other for the send, StartFromSprChain the current one
+D_002748F0	g_sprTransfers	two SprTransfer records (the scratchpad transfer buffers); g_sprTransferIndex picks the current one: StartToSprChain uses the other for the send, StartFromSprChain the current one
 D_00274990	g_sprTransferIndex	0 or 1: which g_sprTransfers record is the current one (StartToSprChain and StartFromSprChain index with it and 1 - it)
 D_00274998	g_trailEdgeTexCoord	the texture coordinate (0, 1.0) DrawTrailRibbon gives each point's first edge
 D_002749A0	g_trailZeroTexCoord	the zero texture coordinate DrawTrailRibbon gives each point's second edge
@@ -1549,7 +1549,7 @@ D_00274B30	g_turningColliderHeadingWeightCurve	InitTurningCollider copies it int
 D_00274B40	g_turningColliderRestRamp	InitTurningCollider copies the three words into restRamp
 D_00274B50	g_turningColliderSinkRamp	InitTurningCollider copies the three words into sinkRamp
 D_00274B5C	g_previousStickLevel	ReadTurningColliderStickHeading decays it by 0.25 (not below 0), compares it with the pad's stick level f48 to decide camera-relative heading, then stores the level
-D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than D_00274B60[0] (0.1 s) passed since TurningCollider::stepSoundHoldTime
+D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than g_footstepSoundMinInterval[0] (0.1 s) passed since TurningCollider::stepSoundHoldTime
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
 D_00274B68	g_turningColliderHookRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
 D_00274B74	g_turningColliderContactFriction	ComputeTurningColliderContactValue sets friction to it (bounce 0) when slot 0x168 says so
@@ -1787,7 +1787,7 @@ D_00275750	g_hoverBlasterLinks	the ColliderLinkTable (9 links) the start resolve
 D_002757C0	g_hoverBlasterSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs
 D_002757D0	g_hoverBlasterPositionSpringScale	multiplies the spring curve value in SetScaledPositionSpring
 D_002757D4	g_hoverBlasterRotationSpringScale	multiplies the spring curve value in SetScaledRotationSpring
-D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by D_002757F0 to give the reach (tint_blend_collider.cpp 573)
+D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by g_hoverBlasterReachRange to give the reach (tint_blend_collider.cpp 573)
 D_002757F0	g_hoverBlasterReachRange	the ValueRange (0, 800) that clamps the reach curve's result (573)
 D_00275800	g_hoverBlasterLeanCurve	Quadratic coefficients of pad->f48 whose limited result is the lean (577, 595)
 D_00275810	g_hoverBlasterLeanTiltFactor	its first float multiplies the lean to give the angle BuildAxisAngleMatrix tilts by (578)
@@ -1810,10 +1810,10 @@ D_002758AC	g_hoverBlasterBodySpinSpeed	speed along the perpendicular given to th
 D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
 D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactValue)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
-D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer func_001E0848 builds, which InitSprintCaption installs as its element's frame
+D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer ConstructSprintCaptionStyle builds, which InitSprintCaption installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetSprintCaptionState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write
-D_00275958	g_mainAndRenderThreads	func_001E2398 stores the current thread id in word 0 and the id of the thread it creates (entry func_0015EE80, stack D_006056D0) in word 1; InitRenderFrames starts word 1.
+D_00275958	g_mainAndRenderThreads	CreateRenderThread stores the current thread id in word 0 and the id of the thread it creates (entry RunRenderThread, stack g_renderThreadStack) in word 1; InitRenderFrames starts word 1.
 D_00275960	g_backgroundJobThread	word set to -1 when the background job finishes and to the new thread's id in StartBackgroundJob
 D_00275964	g_movieDecodeThread	CreateMovieDecodeThread stores the id returned by the thread-create call (entry RunMovieDecodeThread) there and then starts it.
 D_00275970	g_followCameraMoveCooldown	the re-aim of the follow camera does nothing while less than this has passed since lastMoveTime
@@ -1833,14 +1833,14 @@ D_00275A70	g_followCameraTurnBlendCoefficients	quadratic of t, limited to 0..1, 
 D_00275A80	g_followCameraFadeRamp	RampProfile view->f44 approaches its target with
 D_00275A90	g_followCameraAngleRamp	RampProfile ApproachAngleClampingVelocity uses for the view angle
 D_00275AA0	g_followCameraProbeOffsets	five offsets (center, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points CheckFollowCameraTargetInSight tests
-D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (func_001E4E38) that QueueWorldLoad fills and RunPendingWorldLoad consumes
+D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (ConstructWorldLoadRequest) that QueueWorldLoad fills and RunPendingWorldLoad consumes
 D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, given its own label by the split): the WorldLoadFlag bits of the load under way; ApplyLevelEntryAssist and the level caption test WORLD_LOAD_FLAG_SAME_LEVEL in it
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again
 D_00275B28	g_turretLinks	the three ObjectLink records StartTurret resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
 D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in each channel) in some case; WriteArcPointVertices blends each point's color toward it by the point's level
 D_00275B58	g_arcLightRange	pair (500, 2500) CreateArcLight gives the portrait arc's cone volume, the light of the speaker's model, with SetConeVolumeRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (raleigh_boss.cpp)
-D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
+D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, HandleHideoutCaptionInput, HandleMovieSelectorInput, SetPauseMenuOpen and ResetWorldSubsystems pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateColorFade and GetPlayerInteractFlags read it through this label
 D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label
 D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the prompt element, the screen fade and the warp page read it through this label
@@ -1849,7 +1849,7 @@ D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target 
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initializers copy it into their q40 and q3D0 fields
-D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (assist_controller.cpp) and func_001EB460 clamps its blend factor to.
+D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that ClampToRange clamps the level record's word 0x10 to (assist_controller.cpp) and InitMzRubyDodgeCollider clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in math_helpers.cpp; nothing reads it
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
 D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
@@ -1862,11 +1862,11 @@ D_00275CE8	g_mzRubyDodgeSounds	four sound ids JudgeMzRubyDodgeInput indexes by f
 D_00275CF8	g_mzRubyBossNoteClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
 D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss resolves (2122)
 D_00275D48	g_mzRubyBossRingAnchors	the burn ring's nine RingAnchor records (id, scale, object) StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...)) into ringAnchors; DrawMzRubyBossBurnRing draws around them
-D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the level music's parameter 1 (ReadBackMusicParam) to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
+D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the level music's parameter 1 (ReadBackMusicParam) to equal g_mzRubyPendingMusicSection, 2 once taken (UpdateMzRubyBoss)
 D_00275DBC	g_mzRubyPendingMusicSection	the music section the boss set into the level music's parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
-D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
+D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
 D_00275FC0	g_warpMenuUnavailableScale	0.5, the scale HandleWarpMenuInput eases the warp menu to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise)
 D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeRecord::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
@@ -2043,7 +2043,7 @@ D_002C2A18	g_frontResetMark	ReservePermanentMemory sets it, and ResetFrontMemory
 D_002C2A1C	g_frontCursor	AllocateFrontMemory returns it and advances it by the rounded size; ResetFrontMemory restores it from the mark.
 D_002C2A20	g_backCursor	AllocateBackMemory lowers it by the rounded size and returns it; PushBackMemoryMark saves it and PopBackMemoryMark restores it.
 D_002C2A24	g_heapTop	InitHeap stores the heap's end in it with the back cursor; nothing reads it
-D_002C2A28	g_heapLock	InitRecursiveLock is called on it from the heap init (func_0018D430) and PushBackMemoryMark / PopBackMemoryMark take and release it.
+D_002C2A28	g_heapLock	InitRecursiveLock is called on it from the heap init (InitHeap) and PushBackMemoryMark / PopBackMemoryMark take and release it.
 D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopBackMemoryMark decrements it, and the heap init sets it to -1.
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
@@ -2057,23 +2057,23 @@ D_00586AC0	g_movieUploadPacket	InitMoviePlayback assigns it to the player's uplo
 D_005A2D40	g_movieDrawPacket	InitMoviePlayback assigns it to the player's drawPacket, the GS packet DrawMovieFrame builds and the decode thread sends
 D_005A2E60	g_movieCrcTable	the 256-word CRC-32 table InitMoviePlayback builds (polynomial 0xEDB88320) and AdvanceCodeChecksum reads one word per byte from
 D_005C3B00	g_lightCaptureMemory	memory InitRenderFrames splits into the two render frames' 0x10600-byte blocks of light capture records (RenderFrame::lightCaptures)
-D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and func_0019D4B0 sorts into buckets by group
+D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and BucketDeferredRequests sorts into buckets by group
 D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
 D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
 D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 0 after g_colorCleared was set by the background group, ClearFrameOnce sends g_depthClearPacket after a flush; SubmitDeferredRequests clears it each frame
-D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs func_00144848 on the camera and cleared by func_0019DAD8, so the camera goes up once between clears
+D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs WriteCameraMatricesPacket on the camera and cleared by PreparePortraitGroup, so the camera goes up once between clears
 D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the projection packet only while it is 0 and sets it to 1 (group_marker.cpp 210)
-D_00604790	g_soundBankHandles	bank handle per bank index, set by func_001BE268; cleared by func_001BF130
-D_006047B0	g_soundBankLoaded	per-bank flag func_001BE268 sets after loading, tested by func_001BE568
-D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) func_001BE268 fills for every entry of a loaded bank; func_001BE568 returns it
+D_00604790	g_soundBankHandles	bank handle per bank index, set by EnsureSoundBankLoaded; cleared by InitSoundSystem
+D_006047B0	g_soundBankLoaded	per-bank flag EnsureSoundBankLoaded sets after loading, tested by IsSoundEntryLooping
+D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) EnsureSoundBankLoaded fills for every entry of a loaded bank; IsSoundEntryLooping returns it
 D_006053E0	g_musicParams	the parameters of the level music's voice as last set or read (ClearMusicParams resets the first eight; scripts may pass any index): SetMusicParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, ReadBackMusicParam reads one back (GetVoiceParam) and GetMusicParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached
 D_006054C0	g_sprChainTagsB	the 8 DMA tags of the second scratchpad transfer's chain (MakeSprTransfer(1)), read uncached
 D_00605548	g_lastFootstepSoundId	the sound id (0x47-0x4A) PlayFootstepSound last played; a repeat is replaced by the next id
-D_006056D0	g_renderThreadStack	func_001E2398 passes it as the stack (size 0x20000) in the record that creates the render thread stored in g_mainAndRenderThreads.
+D_006056D0	g_renderThreadStack	CreateRenderThread passes it as the stack (size 0x20000) in the record that creates the render thread stored in g_mainAndRenderThreads.
 D_006256D0	g_memoryChecksumCursor	StepMemoryChecksum starts it at 0x100004 and advances it a word at a time as the next address to sum.
 D_006256D4	g_memoryChecksumRemaining	StepMemoryChecksum loads it with the byte count, subtracts 4 per word summed and finishes when it reaches 0.
-D_006256D8	g_memoryChecksumValue	StepMemoryChecksum starts it at 0xFFFFFFFF and keeps the running CRC in it; a nonzero value at the end sets D_00275C34.
+D_006256D8	g_memoryChecksumValue	StepMemoryChecksum starts it at 0xFFFFFFFF and keeps the running CRC in it; a nonzero value at the end sets g_memoryChecksumFailed.
 D_00625760	g_mzRubySpareTimelineEntry	the 16-byte entry AppendMzRubyTimelineEntry returns instead of a new one when the timeline already holds 0xC0 entries, so its callers write into it like into any entry
 D_00625770	g_requestThreadStack	0x400-byte stack StartRequestThread gives the request thread (ctx.f8)
 D_00625B70	g_requestSemaphore	the semaphore StartRequestThread creates, RunRequestThread waits on and WakeThreadOrQueueWake signals
@@ -2151,9 +2151,9 @@ D_0062C58C	g_pairPayloadBase	the base pointer (+4 of g_pairPayloadPool) AddRefPa
 D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTriplePayload)
 D_0062C59C	g_triplePayloadBase	the base pointer (+4 of g_triplePayloadPool) AddRefTriplePayload subtracts and divides by the slot size for the slot index
 D_0064C700	g_heapBase	where the kernel heap starts: EnterProgram clears memory up to it, gives KernelSetUpMainThread (system call 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to KernelSetUpHeap (system call 0x3D); g_heapBaseRecord stores it
-D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap (func_0018D430) ANDs its address with -16, rounding the heap base up to 16, to get the heap start
+D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap ANDs its address with -16, rounding the heap base up to 16, to get the heap start
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
-D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, func_0011D078, func_0011D140, func_0011D2A8, func_0011D968, func_0011DE18) print their debug messages only while it is 0
+D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, IsIopReplyReady, LoadSoundBankAtLocation, StartSoundBankLoad, SendIopCommandAndWait, FlushIopCommandBuffer) print their debug messages only while it is 0
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex
 D_eu_002636EC	g_languageCount	PAL only: how many languages are offered (5): the language page lists that many of g_languageIds, the prompt and the warp menu offer the language choice (Triangle) only when it is 2 or more, and InitMoviePlayback sets up the audio stream of each language's channel (1 to it) besides the common one (0)
