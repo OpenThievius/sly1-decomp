@@ -92,17 +92,17 @@ struct CardWriteRequest {
 // blocks, whether it is formatted; PollMemoryCard's names) the caller wants, and where the server
 // writes them.
 struct CardInfoRequest {
-    s32 f00;
+    s32 f00;          // 0x00: not set here; sent as an earlier request left it
     s32 port;         // 0x04
     s32 slot;         // 0x08
     s32 wantFormatted;  // 0x0C: 1 when the caller gave a destination for the formatted flag
     s32 wantFreeBlocks; // 0x10: the same for the free block count
     s32 wantType;       // 0x14: the same for the card's type
-    s32 f18;
+    s32 f18;          // 0x18: the same
     s32 table;        // 0x1C: the address of the transfer buffer
 };
 struct CardFormatRequest {
-    s32 f0;
+    s32 f0;           // 0x00: not set here; sent as an earlier request left it
     s32 port;         // 0x04
     s32 slot;         // 0x08
 };

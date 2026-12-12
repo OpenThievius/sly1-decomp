@@ -20,7 +20,7 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 f14; /* cleared by ResetPadModule; no function of the game reads them */
+    s32 f14; /* 0x14, 0x18: cleared by ResetPadModule; nothing reads them */
     s32 f18;
 } PadSlot;
 
@@ -38,7 +38,7 @@ typedef struct PadFrame {
     u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
     u8 maskLevel;             /* 2 and more: the button mask is known */
-    u8 f67;
+    u8 f67;                   /* cleared by OpenPadPort before the module writes the frame; never read */
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
     u8 actuatorCount;         /* the entries of actuators */

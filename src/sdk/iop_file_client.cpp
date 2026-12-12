@@ -93,8 +93,8 @@ struct FileControlRequest {
     s32 id;
     s32 mode;
     FileControlBlock blk;
-    s32 f414;
-    s32 f418;
+    s32 f414;           // 0x414: cleared by ControlFile before each request, never read
+    s32 f418;           // 0x418: the same
     s32 size;
 };
 
@@ -106,7 +106,7 @@ struct FileReadRequest {
     s32 id;
     void* buf;
     s32 size;
-    s32 f18;
+    s32 f18;            // 0x18: not set by ReadFile; sent as an earlier request left it
     s32 index;
 };
 

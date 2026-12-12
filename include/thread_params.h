@@ -9,7 +9,7 @@
 #include "common.h"
 
 struct ThreadParams {
-    s32 f00;                // 0x00
+    s32 f00;                // 0x00: left 0 by the clear; only the kernel reads the record
     void (*entry)();        // 0x04: the thread's function
     u8* stack;              // 0x08: its stack
     s32 stackSize;          // 0x0C
