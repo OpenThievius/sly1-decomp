@@ -16,6 +16,7 @@
 // cut, and it stays whole: all of it is the screen elements. Named after the screen elements
 // (screen_element.h) whose methods it holds.
 #include "common.h"
+#include "rounded_lerp.h"
 #include "frame_style_box.h"
 #include "background_job.h"
 #include "switched_collider.h"
@@ -114,23 +115,14 @@ struct ClampFloatSelect {
     }
 };
 
-struct ChannelLerp {
-    static u8 Of(s32 a, s32 b, f32 t)
-    {
-        if (a == b) return b;
-        if (a < b) return a + (s32)(t * ((f32)b + 0.999f - (f32)a));
-        return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
-    }
-};
-
 struct LerpRgba4 {
     static void Do(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
     {
         Rgba4 r;
-        r.r = ChannelLerp::Of(a->r, b->r, t);
-        r.g = ChannelLerp::Of(a->g, b->g, t);
-        r.b = ChannelLerp::Of(a->b, b->b, t);
-        r.a = ChannelLerp::Of(a->a, b->a, t);
+        r.r = RoundedLerp::Of(a->r, b->r, t);
+        r.g = RoundedLerp::Of(a->g, b->g, t);
+        r.b = RoundedLerp::Of(a->b, b->b, t);
+        r.a = RoundedLerp::Of(a->a, b->a, t);
         *out = r;
     }
 };

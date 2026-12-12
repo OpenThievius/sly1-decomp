@@ -36,6 +36,7 @@
 #include "functions/math_helpers.h"
 #include "functions/collider.h"
 #include "functions/world.h"
+#include "attachment.h"
 #ifdef VERSION_EU
 #include "pal_text.h"
 #endif
@@ -459,10 +460,6 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
     return handled;
 }
 
-struct FrameDescHolder;
-struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
-struct FrameDescHolder { FrameSourceDesc* desc; };
-
 // Slot 19 of the decoy: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.
 void ComputeDecoyWorldFrame(Decoy* self)
@@ -473,8 +470,8 @@ void ComputeDecoyWorldFrame(Decoy* self)
         Mat3 copyA;
         Mat3 copyB;
         ComputePlacedObjectWorldFrame(self);
-        FrameDescHolder* src = (FrameDescHolder*)self->matrixAttachment;
-        src->desc->getFrame(src, &frame);
+        Attachment* src = self->matrixAttachment;
+        src->vt->getMatrix(src, &frame);
         u128 row0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
         u128 row1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
         u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));

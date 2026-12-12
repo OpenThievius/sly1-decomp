@@ -8,6 +8,7 @@
 // ends before g_gsPacketWriter and its functions read this file's packet writers only as globals,
 // so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
 #include "common.h"
+#include "particle_chunk.h"
 #include "crc32.h"
 #include "asm_functions.h"
 #include "effect_spawner.h"
@@ -114,13 +115,6 @@ typedef char check_VifWriterState[sizeof(VifWriterState) == 0x24 ? 1 : -1];
 
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
-
-struct FrameNode {
-    u8 pad0[0x14];
-    World* owner;
-    u8 pad18[0x1088 - 0x18];
-    void* pooledSlot;
-};
 
 extern GsWriterState g_gsPacketWriter;
 extern VifWriterState g_vifPacketWriter;
@@ -415,13 +409,13 @@ void SendRenderFrameToDma(RenderFrame* self, s32 flag)
 void ReleaseFrameNodes(RenderFrame* self)
 {
     ListFrame it;
-    FrameNode* node;
+    BaseObject* node;
     // Released objects go back to their owner's unregistered list.
     if (IsListEmpty(&self->releasedObjects) == 0) {
         BeginListWalk::Of(&it, &self->releasedObjects);
-        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
+        while ((node = NextInList<BaseObject>::Of(&it)) != 0) {
             RemoveFromList(&self->releasedObjects, node);
-            AppendToList(&node->owner->freeParticleSystems, node);
+            AppendToList(&node->world->freeParticleSystems, node);
         }
         ClearList(&self->releasedObjects);
         g_activeListFrames = it.prev;
@@ -429,12 +423,13 @@ void ReleaseFrameNodes(RenderFrame* self)
     // Detached records and their render slots go back to the world's pools.
     if (IsListEmpty(&self->detachedRecords) == 0) {
         BeginListWalk::Of(&it, &self->detachedRecords);
-        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
-            if (node->pooledSlot != 0) {
-                PushFreeSlot(&g_currentWorld->particleSecondEndPool, node->pooledSlot);
+        ParticleChunk* chunk;
+        while ((chunk = NextInList<ParticleChunk>::Of(&it)) != 0) {
+            if (chunk->secondEnds != 0) {
+                PushFreeSlot(&g_currentWorld->particleSecondEndPool, chunk->secondEnds);
             }
-            RemoveFromList(&self->detachedRecords, node);
-            PushFreeSlot(&g_currentWorld->particleChunkPool, node);
+            RemoveFromList(&self->detachedRecords, chunk);
+            PushFreeSlot(&g_currentWorld->particleChunkPool, chunk);
         }
         ClearList(&self->detachedRecords);
         g_activeListFrames = it.prev;
@@ -442,9 +437,10 @@ void ReleaseFrameNodes(RenderFrame* self)
     // Deferred range records go back to their pool.
     if (IsListEmpty(&self->deferredReleases) == 0) {
         BeginListWalk::Of(&it, &self->deferredReleases);
-        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
-            RemoveFromList(&self->deferredReleases, node);
-            PushFreeSlot(&g_currentWorld->rangeRecordPool, node);
+        RangeRecord* record;
+        while ((record = NextInList<RangeRecord>::Of(&it)) != 0) {
+            RemoveFromList(&self->deferredReleases, record);
+            PushFreeSlot(&g_currentWorld->rangeRecordPool, record);
         }
         g_activeListFrames = it.prev;
     }

@@ -47,34 +47,6 @@ struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; 
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern s32 g_previousEpisodeIndex;
 
-struct SameAsFixedKey {
-    static s32 Of(IdentityKey* t)
-    {
-        IdentityKey* p;
-        p = &g_loadedLevelKey;
-        if (t == p) {
-            return 1;
-        }
-        if (p == 0) {
-            return 0;
-        }
-        return ((p->signedWords[2] ^ p->signedWords[6]) ^ (t->signedWords[2] ^ t->signedWords[6])) == 0;
-    }
-};
-
-struct SameKeys {
-    static s32 Of(IdentityKey* t, IdentityKey* o)
-    {
-        if (t == o) {
-            return 1;
-        }
-        if (o == 0) {
-            return 0;
-        }
-        return ((o->signedWords[2] ^ o->signedWords[6]) ^ (t->signedWords[2] ^ t->signedWords[6])) == 0;
-    }
-};
-
 // v clamped to [lo, hi].
 static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 {
@@ -196,7 +168,7 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
-        if (request->key == 0 || SameAsFixedKey::Of(request->key)) {
+        if (request->key == 0 || SameIdentityKey::Of(&g_loadedLevelKey, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -232,7 +204,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
         IdentityKey* levelKey = request->key;
-        if (levelKey == 0 || SameKeys::Of(levelKey, &g_loadedLevelKey)) {
+        if (levelKey == 0 || SameIdentityKey::Of(&g_loadedLevelKey, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
