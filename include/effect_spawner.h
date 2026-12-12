@@ -61,6 +61,43 @@ struct SpawnLink {
     f32 weight;             // 0x24: the average width times the distance (the strip's area)
 };
 
+// The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
+enum SpawnShapeKind {
+    SPAWN_SHAPE_POINT,      // one point (sourcePoint)
+    SPAWN_SHAPE_BOX,        // a random point in a box (box)
+    SPAWN_SHAPE_CURVE,      // a stretch of a curve (keyCurve)
+    SPAWN_SHAPE_SEGMENTS,   // cones along links between objects (links)
+    SPAWN_SHAPE_MESH        // a mesh's surface (mesh)
+};
+
+// How a shape gives each spawn's direction (EffectSpawnerRecord::directionMode).
+enum SpawnDirectionMode {
+    SPAWN_DIRECTION_FIXED,              // the shape's direction
+    SPAWN_DIRECTION_AWAY_FROM_POINT,    // from the shape's direction taken as a point to the spawn point
+    SPAWN_DIRECTION_ALONG_SHAPE,        // along the curve or segment
+    SPAWN_DIRECTION_ACROSS_SHAPE,       // across it: its tangent crossed with the shape's direction
+    SPAWN_DIRECTION_FROM_CAMERA,        // the shape's direction turned with the camera
+    SPAWN_DIRECTION_MESH_NORMAL         // the mesh's normal at the point
+};
+
+// How much of the anchor's (the record's target's) motion a spawn takes
+// (EffectSpawnerRecord::anchorMotionMode, ConvertSpawnToAnchorSpace, GenerateSpawnSetupPair).
+enum AnchorMotionMode {
+    ANCHOR_MOTION_AT_ANCHOR = 0,    // turned, plus the anchor's velocity and spin at its own position
+    ANCHOR_MOTION_AT_POINT = 1,     // turned, plus the anchor's velocity and spin at the spawn point
+    ANCHOR_MOTION_TURN_ONLY = 2,    // turned with the anchor only
+    ANCHOR_MOTION_NONE = 3          // the velocity left as generated (only the position is carried)
+};
+
+// How an effect spawner paces its spawns (EffectSpawner::mode; -1 until StartEffectSpawner picks).
+enum SpawnerMode {
+    SPAWNER_UNSET = -1,
+    SPAWNER_STEADY,         // rate spawns a second
+    SPAWNER_KEEP_COUNT,     // tops the live particles or effects up to targetCount
+    SPAWNER_BURST,          // rate spawns at once, then a new rate (the next burst's count)
+    SPAWNER_BURST_RATE      // rate (60 times a value of rateRange) * dt a frame: that value a frame at 60 frames a second, until a hold or a stop
+};
+
 // The flags of a spawn message (the first word of the message a member object's slot 27 takes,
 // HandleSpawnMessage): which of its fields replace the spawner's record. Senders outside
 // effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp, object_cycler.cpp,
@@ -86,7 +123,7 @@ enum SpawnMessageFlag {
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // 0x00: objects sharing it
     u8 pad04[0x10 - 0x04];
-    s32 kind;               // 0x10: the shape the points are chosen on (SpawnShapeKind: point, box, curve, segments, mesh)
+    s32 kind;               // 0x10: the shape the points are chosen on (SpawnShapeKind)
     u8 pad14[0x20 - 0x14];
     union {
         struct {
@@ -105,7 +142,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     };
     s32 directionMode;      // 0x50: how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)
     u8 pad54[0x60 - 0x54];
-    Vec4 direction;         // 0x60: the shape's direction (a point for DIR_AWAY_FROM_POINT)
+    Vec4 direction;         // 0x60: the shape's direction (a point for SPAWN_DIRECTION_AWAY_FROM_POINT)
     ParticleRange jitter;   // 0x70: how far each point is pushed along its direction (ChooseSpawnPosition)
     SpawnFrame* frame;      // 0x78: a frame the record's points are placed in (GenerateSpawnSetupPair)
     BaseObject* target;     // 0x7C: the object whose frame the points are given in (the spawner itself unless an id names another)
@@ -176,7 +213,7 @@ typedef char check_Rec50[sizeof(EffectSpawnerRecord) == 0x200 ? 1 : -1];
 
 struct EffectSpawner : PlacedObject {
     EffectSpawnerRecord* rec; // 0x2D0
-    s32 mode;               // 0x2D4: -1 at setup; the mode, 0 to 3, chosen when it starts (StartEffectSpawner)
+    s32 mode;               // 0x2D4: SpawnerMode: SPAWNER_UNSET at setup, chosen when it starts (StartEffectSpawner)
     s32 remaining;          // 0x2D8: -1 at setup
     union {
         struct {

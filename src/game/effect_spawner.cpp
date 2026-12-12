@@ -212,34 +212,6 @@ typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1
 // The list link of the spawners that feed a shared spawner (EffectSpawner::feeders).
 #define FEEDER_LINK_OFFSET offsetof(EffectSpawner, feederLink)
 
-// The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
-enum SpawnShapeKind { SHAPE_POINT, SHAPE_BOX, SHAPE_CURVE, SHAPE_SEGMENTS, SHAPE_MESH };
-// How a shape gives each spawn's direction (SpawnShape::mode).
-enum SpawnDirectionMode {
-    DIR_FIXED,              // the shape's direction
-    DIR_AWAY_FROM_POINT,    // from the shape's direction taken as a point to the spawn point
-    DIR_ALONG_SHAPE,        // along the curve or segment
-    DIR_ACROSS_SHAPE,       // across it: its tangent crossed with the shape's direction
-    DIR_FROM_CAMERA,        // the shape's direction turned with the camera
-    DIR_MESH_NORMAL         // the mesh's normal at the point
-};
-// How an effect spawner paces its spawns (EffectSpawner::mode; -1 until StartEffectSpawner picks).
-enum SpawnerMode {
-    SPAWNER_UNSET = -1,
-    SPAWNER_STEADY,         // rate spawns a second
-    SPAWNER_KEEP_COUNT,     // tops the live particles or effects up to targetCount
-    SPAWNER_BURST,          // rate spawns at once, then a new rate (the next burst's count)
-    SPAWNER_BURST_RATE      // rate (60 times a value of rateRange) * dt a frame: that value a frame at 60 frames a second, until a hold or a stop
-};
-// How much of the anchor's (the record's target's) motion a spawn takes
-// (EffectSpawnerRecord::anchorMotionMode, ConvertSpawnToAnchorSpace, GenerateSpawnSetupPair).
-enum AnchorMotionMode {
-    ANCHOR_MOTION_AT_ANCHOR = 0,    // turned, plus the anchor's velocity and spin at its own position
-    ANCHOR_MOTION_AT_POINT = 1,     // turned, plus the anchor's velocity and spin at the spawn point
-    ANCHOR_MOTION_TURN_ONLY = 2,    // turned with the anchor only
-    ANCHOR_MOTION_NONE = 3          // the velocity left as generated (only the position is carried)
-};
-
 extern s32 g_binocucomScreenState;
 extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
@@ -388,7 +360,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
         }
     }
     // A mesh shape's mesh takes the curve's place in the record.
-    if (self->rec->kind == SHAPE_MESH) {
+    if (self->rec->kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->rec->mesh, stream);
     }
     s32 idCount = ReadBufferedU16(stream);
@@ -421,7 +393,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     // The spawner needs its own copy of the record when it names any object by id, when the
     // record is a ring of segments, or when it is a particle record with a member id.
     if (self->firstIds != -1 || self->hitMarkId != -1 || self->linkSourceId != -1 || self->colliderId != -1
-        || self->rec->kind == SHAPE_SEGMENTS || (self->rec->effectMode == 0 && self->rec->memberId != -1)) {
+        || self->rec->kind == SPAWN_SHAPE_SEGMENTS || (self->rec->effectMode == 0 && self->rec->memberId != -1)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->targetId != -1) {
             BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
@@ -493,7 +465,7 @@ void StartEffectSpawner(EffectSpawner* self)
     // A box spawner (kind 1): the wrap margin from its largest side, and a rate scaled by its
     // volume (by its cross-section when it has no target count).
     EffectSpawnerRecord* rec = self->rec;
-    if (rec->kind == SHAPE_BOX) {
+    if (rec->kind == SPAWN_SHAPE_BOX) {
         f32* box = rec->box;
         if (self->targetId != -1) {
             f32 dx = __builtin_fabsf(box[4] - box[0]);
@@ -558,7 +530,7 @@ EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self)
     EffectSpawnerRecord* copy;
     if (self->uses < 2) return self;
     copy = (EffectSpawnerRecord*)CopyToFrontMemory(sizeof(EffectSpawnerRecord), self);
-    if (self->kind == SHAPE_SEGMENTS && self->links != 0) {
+    if (self->kind == SPAWN_SHAPE_SEGMENTS && self->links != 0) {
         copy->links = (SpawnLink*)CopyToFrontMemory(sizeof(SpawnLink) * self->linkCount, self->links);
     }
     copy->uses = 1;
@@ -1101,17 +1073,17 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     // The point, by the shape's kind; some shapes give the direction too and skip to the end.
     switch (shape->kind) {
     // A fixed point.
-    case SHAPE_POINT:
+    case SPAWN_SHAPE_POINT:
         *pos = shape->point;
         break;
     // A random point in a box.
-    case SHAPE_BOX:
+    case SPAWN_SHAPE_BOX:
         pos->x = RandomFloatInRange(shape->box.lo[0], shape->box.hi[0]);
         pos->y = RandomFloatInRange(shape->box.lo[1], shape->box.hi[1]);
         pos->z = RandomFloatInRange(shape->box.lo[2], shape->box.hi[2]);
         break;
     // The index-th equal stretch of a curve, at a random place in it.
-    case SHAPE_CURVE: {
+    case SPAWN_SHAPE_CURVE: {
         PathCurve* curve = shape->curve;
         f32 step = curve->lengths[curve->count - 1] / (f32)count;
         f32 lo = (f32)index * step;
@@ -1122,12 +1094,12 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
                 curve->vt->sampleAtLength(curve, t, pos, 0);
             }
             break;
-        case DIR_ALONG_SHAPE:
+        case SPAWN_DIRECTION_ALONG_SHAPE:
             if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, t, pos, axis);
             }
             goto normalize;
-        case DIR_ACROSS_SHAPE: {
+        case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vec4 tangent;
             if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, t, pos, &tangent);
@@ -1140,7 +1112,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     }
     // A random distance along a ring of segments between objects, on a cone around the segment
     // whose radius and density change along it.
-    case SHAPE_SEGMENTS: {
+    case SPAWN_SHAPE_SEGMENTS: {
         f32 step = shape->ring.weight / (f32)count;
         f32 along = RandomFloatInRange((f32)index * step, (f32)(index + 1) * step);
         SpawnLink* seg;
@@ -1174,10 +1146,10 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->objs[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
         switch (shape->mode) {
-        case DIR_ALONG_SHAPE:
+        case SPAWN_DIRECTION_ALONG_SHAPE:
             TransformDirectionBetweenFrames(0, (PlacedObject*)shape->anchor, &frame.r[2], axis);
             goto normalize;
-        case DIR_ACROSS_SHAPE: {
+        case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vu0::Set(side, NormalizedOr(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->dir)),
                                             Vu0::Vec::Of(g_unitXVector)).q);
             TransformDirectionBetweenFrames(0, (PlacedObject*)shape->anchor, &side, axis);
@@ -1187,7 +1159,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         break;
     }
     // A random point on a mesh, its triangle picked by area.
-    case SHAPE_MESH: {
+    case SPAWN_SHAPE_MESH: {
         SpawnMesh* mesh = &shape->mesh;
         f32 areaLeft = RandomFloatInRange(0.0f, 1.0f) * mesh->totalArea;
         SpawnTriangle* tri;
@@ -1209,7 +1181,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         f32 w2 = 1.0f - w0 - w1;
         Vu0::Set(*pos, Vu0::MulXSum3(Vu0::Vec::Of(corner[0]), Vu0::Vec::Scalar(w0), Vu0::Vec::Of(corner[1]),
                                      Vu0::Vec::Scalar(w1), Vu0::Vec::Of(corner[2]), Vu0::Vec::Scalar(w2)).q);
-        if (shape->mode == DIR_MESH_NORMAL) {
+        if (shape->mode == SPAWN_DIRECTION_MESH_NORMAL) {
             Vec4 normal[3];
             Vu0::Set(normal[0], Vu0::Vec::Of(mesh->normals[tri->corner[0]]).q);
             Vu0::Set(normal[1], Vu0::Vec::Of(mesh->normals[tri->corner[1]]).q);
@@ -1223,13 +1195,13 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     }
     // The direction by the shape's mode: fixed, away from a point, or turned with the camera.
     switch (shape->mode) {
-    case DIR_FIXED:
+    case SPAWN_DIRECTION_FIXED:
         *axis = shape->dir;
         break;
-    case DIR_AWAY_FROM_POINT:
+    case SPAWN_DIRECTION_AWAY_FROM_POINT:
         Vu0::Set(*axis, Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(shape->dir)).q);
         break;
-    case DIR_FROM_CAMERA:
+    case SPAWN_DIRECTION_FROM_CAMERA:
         if (shape->anchor != 0) {
             Vu0::Set(*axis, Vu0::RotateTransposed(((PlacedObject*)shape->anchor)->worldRot,
                                                   Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->dir))).q);
@@ -1338,7 +1310,9 @@ void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 
     }
 }
 
-// The part of the spawn record that SpawnRecordEffects reads, from 0x120 on (EffectSpawnerRecord, effect_spawner.h).
+// The part of the spawn record that SpawnRecordEffects reads, from 0x120 on (EffectSpawnerRecord,
+// effect_spawner.h). Kept for matching: retail holds a pointer to 0x120 in its own register, which
+// reading the fields through the record does not give (tried: DIFFER).
 struct SpawnEffectParams {
     u8 pad00[0x90];
     s32 effectKind;         // 0x1B0: the kind of effect made for each point
@@ -1713,7 +1687,7 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 // start's value.
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner)
 {
-    self->kind = SHAPE_SEGMENTS;
+    self->kind = SPAWN_SHAPE_SEGMENTS;
     if (self->ring.links == 0) {
         self->ring.links = (SpawnLink*)AllocateZeroedFrontMemory(RANGE_EMITTER_CAPACITY * sizeof(SpawnLink));
     }
@@ -1746,7 +1720,7 @@ void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
     if (rec->effectMode == 0 && rec->memberId != -1) {
         rec->member = (RecordMember*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->memberId, owner);
     }
-    if (rec->kind == SHAPE_SEGMENTS) {
+    if (rec->kind == SPAWN_SHAPE_SEGMENTS) {
         f32 total = 0.0f;
         for (s32 i = 0; i < rec->linkCount; i++) {
             SpawnLink* link = &rec->links[i];
@@ -1970,7 +1944,7 @@ void LoadRecordMember(RecordMember* self, void* stream)
         }
     }
     EffectSpawnerRecord* rec = self->rec;
-    if (rec->kind == SHAPE_MESH) {
+    if (rec->kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&rec->mesh, (BufferedStream*)stream);
     }
     s32 idCount = ReadBufferedU16((BufferedStream*)stream);
@@ -2000,7 +1974,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
     // record with a member id.
     if (self->targetId == -1 && self->memberTargetId == -1) {
         rec = self->rec;
-        if (rec->kind != SHAPE_SEGMENTS) {
+        if (rec->kind != SPAWN_SHAPE_SEGMENTS) {
             if (rec->effectMode != 0) goto resolve;
             if (rec->memberId == -1) goto reload;
         }
@@ -2173,7 +2147,7 @@ void HandleSpawnMessage(void* self, void* body)
     // The points: the message's single point, its frame in the member's parent, or the member's
     // own world frame.
     if (message->flags & SPAWN_MESSAGE_POINT) {
-        rec.kind = SHAPE_POINT;
+        rec.kind = SPAWN_SHAPE_POINT;
         rec.sourcePoint = message->vb;
     } else if (message->flags & SPAWN_MESSAGE_FRAME) {
         rec.frame = message->frame;
@@ -2229,20 +2203,20 @@ void HandleSpawnMessage(void* self, void* body)
     // The sound plays at the spawn's center for its shape kind, carried to the world.
     if (member->soundParams != 0) {
         switch (rec.kind) {
-        case SHAPE_POINT:
+        case SPAWN_SHAPE_POINT:
             soundPos = rec.sourcePoint;
             break;
-        case SHAPE_BOX:
+        case SPAWN_SHAPE_BOX:
             Vu0::Q(half) = Vu0::FromFloat(0.5f);
             Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(*(Vec4*)&rec.box[0]), Vu0::Q(half), Vu0::Q(*(Vec4*)&rec.box[4]), Vu0::Q(half));
             break;
-        case SHAPE_CURVE:
+        case SPAWN_SHAPE_CURVE:
             soundPos = rec.keyCurve->points[0];
             break;
-        case SHAPE_SEGMENTS:
+        case SPAWN_SHAPE_SEGMENTS:
             soundPos = g_zeroVector;
             break;
-        case SHAPE_MESH:
+        case SPAWN_SHAPE_MESH:
             soundPos = rec.mesh.extent;
             break;
         }
@@ -2320,14 +2294,6 @@ void DispatchDelayedMessages(World* self)
 }
 
 LINKER_REMNANT(func_00159668);
-
-// The modes of a crossfade animator (CrossfadeAnimator::mode).
-enum CrossfadeMode {
-    CROSSFADE_WAITING = 0,  // waits a random delay at the ratio's share of the frames
-    CROSSFADE_FORWARD = 1,  // plays forward to the last frame
-    CROSSFADE_HELD = 2,     // holds on the last frame
-    CROSSFADE_BACK = 3      // plays back to the ratio's share of the frames
-};
 
 // Loads the base animator, then the second record key, scale, low and high limits and the limit.
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src)

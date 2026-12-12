@@ -300,6 +300,14 @@ struct TriangleAnimator : CursorAnimator {
     StripPoint* points;     // 0x4C
 };
 
+// The modes of a crossfade animator (CrossfadeAnimator::mode).
+enum CrossfadeMode {
+    CROSSFADE_WAITING = 0,  // waits a random delay at the ratio's share of the frames
+    CROSSFADE_FORWARD = 1,  // plays forward to the last frame
+    CROSSFADE_HELD = 2,     // holds on the last frame
+    CROSSFADE_BACK = 3      // plays back to the ratio's share of the frames
+};
+
 // Type 5 (g_crossfadeAnimatorMethods, 0x78): fades between two records (frames in, frames out) with a mode.
 struct CrossfadeAnimator : CursorAnimator {
     f32 scale;              // 0x2C
@@ -309,7 +317,7 @@ struct CrossfadeAnimator : CursorAnimator {
     s32 recordKey2;         // 0x3C: the key of the second record
     AnimCursor cursor2;     // 0x40
     s32 count;              // 0x5C: the larger of the two records' frames
-    s32 mode;               // 0x60: -1 at binding, 0 to 3 (SetCrossfadeMode)
+    s32 mode;               // 0x60: -1 at binding, then a CrossfadeMode (SetCrossfadeMode)
     f32 modeChangeTime;     // 0x64: g_gameTime when the mode last changed
     f32 level;              // 0x68
     f32 step;               // 0x6C
