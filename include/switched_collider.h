@@ -1285,12 +1285,10 @@ struct PathFollower : SwitchedCollider {
         u8 blendEnds[0x40]; // 0x630: InitPathFollower copies them from g_pathFollowerDefaultBlendEnds
         struct {
             u8 firstEnd[0x10]; // 0x630: the blend's first end (ResetPathFollower)
-            f32 firstRangeLo; // 0x640: its range
-            f32 firstRangeHi; // 0x644
+            ValueRange firstRange; // 0x640: its range
             u8 pad648[0x650 - 0x648];
             u8 secondEnd[0x10]; // 0x650: the second end
-            f32 secondRangeLo; // 0x660: its range
-            f32 secondRangeHi; // 0x664
+            ValueRange secondRange; // 0x660: its range
             u8 pad668[0x670 - 0x668];
         };
     };
@@ -1303,8 +1301,7 @@ struct PathFollower : SwitchedCollider {
         };
         u8 blendedEnd[0x10]; // 0x670: the blend of the two ends
     };
-    f32 paceMin;            // 0x680: the blend of the two ranges
-    f32 paceMax;            // 0x684
+    ValueRange paceRange;   // 0x680: the blend of the two ranges
     u8 pad688[0x690 - 0x688];
     PlacedObject* bodyObject; // 0x690: drawn with this one's scale (DrawPathFollower)
     f32 targetHeading;      // 0x694: the heading it steers to

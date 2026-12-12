@@ -482,7 +482,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, MessageBody* message
             }
         }
     }
-    HandlePathFollowerNotification(self, kind, (CountedNotice*)message);
+    HandlePathFollowerNotification(self, kind, message);
 }
 
 // Gathers the contacts with parts of a set part mode into contactChainHead (UpdateTurretVan

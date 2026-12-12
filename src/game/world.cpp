@@ -103,45 +103,13 @@
 #include "particle_system.h"
 #include "state_walker.h"
 #include "key_record.h"
+#include "scaled_transform.h"
+#include "list_walk.h"
 
 struct ColoredTriangleSet;
 
-typedef void (*FollowerEffectFn)(void* self, s32 mode, PlacedObject* other);
 typedef int Quadword __attribute__((mode(TI)));
 typedef u64 UQuadword __attribute__((mode(TI)));
-
-struct FollowerEffectTarget { FollowerEffectFn* vtbl; };
-
-struct NoticeLink { u8 pad[0x50]; void* owner; };
-struct CountedNotice { u8 pad0[8]; s32 kind; u8 pad1[0x6CC - 0xC]; NoticeLink* link; };
-
-struct __attribute__((packed)) PackedWord { s32 v; };
-
-struct BlendRange {
-    f32 lo;
-    f32 hi;
-    void Blend(f32 firstWeight, const BlendRange& first, f32 secondWeight, const BlendRange& second)
-    {
-        lo = firstWeight * first.lo + secondWeight * second.lo;
-        hi = firstWeight * first.hi + secondWeight * second.hi;
-    }
-};
-struct RangeClamp {
-    f32 lo;
-    f32 hi;
-    f32 Clamp(f32 value)
-    {
-        if (value < lo)
-            return lo;
-        if (hi < value)
-            return hi;
-        return value;
-    }
-};
-
-// The four key/value slots after offset 0x44 of a level entry (SetEntrySlotValue, GetEntrySlotValue).
-struct EntrySlot { s32 key; s32 value; };
-struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
 // DrawProjectedCurve's frame: the ten samples and the color copied beside them.
 struct CurveFrame { Quad16 pts[10]; U32P c; };
@@ -159,9 +127,9 @@ struct ClassCopyCount { s32 classId; s32 count; };
 // What Square sends the walker of a tally-kind follower to [inference: its attack].
 #define PATH_FOLLOWER_WALKER_KEY_SQUARE 0x485
 
-// The masked collider (its id) whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one for a
-// tally-kind follower's side.
-#define TALLY_NOTICE_KIND 0x426
+// The id of the mass-scaling colliders whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one
+// for a tally-kind follower's side (path_follower.cpp's StartPathFollower listens to them).
+#define PATH_FOLLOWER_TALLY_COLLIDER_ID 0x426
 
 // The most markers a path follower keeps (PathFollower::markers).
 #define PATH_FOLLOWER_MAX_MARKERS 16
@@ -653,15 +621,9 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
     }
 }
 
-// The draw argument as DrawPathFollower reads it: a ScaledTransform (scaled_transform.h).
-struct DrawScale {
-    u8 pad00[0x40];
-    f32 outerFade;          // 0x40: ScaledTransform::outerFade, which the beams are drawn with
-};
-
 // Draws the follower as a collider, then its body object (turned upright, scaled by the largest
 // axis lengths, placed at its own offset) and, if they exist, the front and rear beams.
-void DrawPathFollower(PathFollower* self, void* viewer, DrawScale* scale)
+void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
 {
     DrawCollider(self, viewer, scale);
     // The body: upright, stretched by the largest axis lengths
@@ -719,8 +681,7 @@ void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != 0) {
         SetAgentPatrolClip(self->partner, 0);
-        FollowerEffectTarget* partner = (FollowerEffectTarget*)self->partner;
-        partner->vtbl[82](partner, mode, other);
+        self->partner->desc05()->startEffect(self->partner, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }
@@ -778,15 +739,16 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
     }
 }
 
-// Class 0x19's notifications, after the switched collider's: a tally notice scores one for the
-// first tally when it is this follower's own, else for the second, while neither has reached
-// the goal.
-void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice* rec)
+// Class 0x19's notifications, after the switched collider's: a tally collider that broke (the
+// message is the MassScalingCollider itself) scores one for the first tally when the body that
+// set it off (cur) is part of this follower, else for the second, while neither has reached the
+// goal.
+void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg)
 {
-    HandleSwitchedColliderNotification(self, code, rec);
-    if (code == OBJECT_NOTIFY_MASKED_BROKEN && rec->kind == TALLY_NOTICE_KIND) {
+    HandleSwitchedColliderNotification(self, code, msg);
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((MassScalingCollider*)msg)->id == PATH_FOLLOWER_TALLY_COLLIDER_ID) {
         if (g_firstTallyCaption.own < g_pathFollowerTallyGoal && g_secondTallyCaption.own < g_pathFollowerTallyGoal) {
-            if (rec->link->owner == self) {
+            if (((PlacedObject*)((MassScalingCollider*)msg)->cur)->root == self) {
                 g_firstTallyCaption.own++;
             } else {
                 g_secondTallyCaption.own++;
@@ -934,8 +896,8 @@ void ResetPathFollower(PathFollower* self)
     CopyQuadword((u128*)&secondEndQuad, secondEnd);
     secondEndArg = secondEndQuad;
     StoreQuadword((u128*)blendedEnd, AddWeightedVectors(firstWeightArg, firstEndArg, secondWeightArg, secondEndArg));
-    ((BlendRange*)&self->paceMin)->Blend(firstWeight, *(BlendRange*)&self->firstRangeLo, weight, *(BlendRange*)&self->secondRangeLo);
-    f32 pace = ((RangeClamp*)&self->paceMin)->Clamp(*(f32*)blendedEnd);
+    self->paceRange.Blend(firstWeight, self->firstRange, weight, self->secondRange);
+    f32 pace = self->paceRange.Bound(*(f32*)blendedEnd);
     self->paceTarget = pace;
     self->pace = pace;
 }
@@ -1063,8 +1025,8 @@ void ResetWorldSubsystems(World* world)
         g_camera = 0;
         g_coloredTriangleSet = 0;
         g_stepScale = 1.0f;
-        ((PackedWord*)&coinCaption->onDone)->v = 0;
-        ((PackedWord*)&timer->onWarn)->v = 0;
+        ((S32P*)&coinCaption->onDone)->v = 0;
+        ((S32P*)&timer->onWarn)->v = 0;
         g_waitingSequenceCount = 0;
         coinCaption->doneArg = 0;
         timer->onEnd = 0;
@@ -1389,37 +1351,13 @@ PlacedObject* PopSpawnedClone(World* self, s32 index)
     return batch->values[batch->count];
 }
 
-// A list walk's frame (as ListFrame) that pushes itself and pops itself when it goes.
-struct ColliderListWalker {
-    ObjectList* list;
-    s32* cur;
-    s32 step;
-    ColliderListWalker* prev;
-    ColliderListWalker(ObjectList* walked)
-    {
-        list = walked;
-        cur = (s32*)&walked->head;
-        step = walked->offset;
-        prev = (ColliderListWalker*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~ColliderListWalker() { g_activeListFrames = (ListFrame*)prev; }
-    // The next object of the list (0 at the end); its link field is step bytes in
-    s32 Next()
-    {
-        s32 object = *cur;
-        cur = (s32*)(object + step);
-        return object;
-    }
-};
-
 // Collects the world's colliders whose bounding boxes touch the box between corner and
 // otherCorner, apart from skip and those the filter callback refuses, into a back-memory array
 // (*out), and gives their count. Gives none when skip is marked untouchable.
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ColliderListWalker walk((ObjectList*)&world->updatedObjects);
+    ScopedListFrame walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == 0 || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
@@ -1470,7 +1408,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
 void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ColliderListWalker walk((ObjectList*)&world->updatedObjects);
+    ScopedListFrame walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == 0 || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
@@ -2061,11 +1999,11 @@ s32 IsSprintUnlocked(void* unused, s32 id)
 // nothing when all four hold other keys.
 void SetEntrySlotValue(void* self, s32 levelId, s32 key, s32 value)
 {
-    EntrySlotTable* table = (EntrySlotTable*)GetLevelRecord(levelId);
+    LevelRecord* table = GetLevelRecord(levelId);
     if (table) {
         EntrySlot* found = 0;
         for (u32 i = 0; i < 4; i++) {
-            EntrySlot* slot = &table->slots[i];
+            EntrySlot* slot = &table->entrySlots[i];
             if (found == 0 && slot->key == 0) {
                 found = slot;
                 continue;
@@ -2086,9 +2024,9 @@ void SetEntrySlotValue(void* self, s32 levelId, s32 key, s32 value)
 // (SetEntrySlotValue), or 0.
 s32 GetEntrySlotValue(void* self, s32 levelId, s32 key)
 {
-    EntrySlotTable* table = (EntrySlotTable*)GetLevelRecord(levelId);
+    LevelRecord* table = GetLevelRecord(levelId);
     if (table != 0) {
-        EntrySlot* slot = table->slots;
+        EntrySlot* slot = table->entrySlots;
         for (u32 i = 0; i < 4; i++) {
             if (slot->key == key) {
                 return slot->value;
@@ -2204,7 +2142,7 @@ void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
 {
     // the page word is written unaligned
     PauseMenu* menu = &g_pauseMenuElement;
-    ((PackedWord*)&menu->walker)->v = pageWord;
+    ((S32P*)&menu->walker)->v = pageWord;
     SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
 }
 

@@ -3,8 +3,8 @@
 // (HandleJetpackNotification, HandleTurretVanNotification, HandleHoverBlasterNotification, HandleTurretNotification,
 // HandlePlayerNotification): three words, built on the
 // senders' stacks. Written for this project from what retail's code does (g2027).
-// HandlePathFollowerNotification also receives an object there (a kind at 0x08 and a link at
-// 0x6CC), which is a class's object, not this record.
+// HandlePathFollowerNotification also receives an object there (a MassScalingCollider that broke,
+// OBJECT_NOTIFY_MASKED_BROKEN), not this record.
 #ifndef MESSAGE_BODY_H
 #define MESSAGE_BODY_H
 

@@ -44,6 +44,23 @@ struct ValueRange {
         return r;
     }
 
+    // The same clamp again, returning an end as soon as the value passes it (ResetPathFollower).
+    f32 Bound(f32 v)
+    {
+        if (v < lo)
+            return lo;
+        if (hi < v)
+            return hi;
+        return v;
+    }
+
+    // Sets the range to the weighted sum of two ranges, end by end (ResetPathFollower).
+    void Blend(f32 firstWeight, const ValueRange& first, f32 secondWeight, const ValueRange& second)
+    {
+        lo = firstWeight * first.lo + secondWeight * second.lo;
+        hi = firstWeight * first.hi + secondWeight * second.hi;
+    }
+
     // A random value in the range (RandomFloatInRange). Inlined, it reads hi through its own
     // this pointer, an address CSE and GCSE do not see as the caller's: a test of hi just before
     // keeps its value to its block (local-alloc's lowest free register), and reload's cse makes

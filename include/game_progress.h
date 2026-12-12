@@ -94,6 +94,13 @@ enum EpisodeFlag {
     EPISODE_FLAG_BOSS_BEATEN = 0x20,    // MarkBossBeaten: the episode's boss is beaten
 };
 
+// A key and the value a script stored under it in a level's record (LevelRecord::entrySlots); key 0
+// is a free slot.
+struct EntrySlot {
+    s32 key;                // 0x00
+    s32 value;              // 0x04
+};
+
 // One level's record in the saved game.
 struct LevelRecord {
     union {
@@ -106,7 +113,8 @@ struct LevelRecord {
     f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
     s32 chestHuntIntroPlayed;  // 0x14: the played flag of step sequence 0x33B, the chest hunt manager's intro (GetSequencePlayedSlot, which step sequences read and set as an s32);
                             // nonzero: SetChestHuntState does not look the intro up again
-    u8 pad18[0x64 - 0x18];  // 0x18: from 0x14 to 0x44, the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot)
+    u8 pad18[0x44 - 0x18];  // 0x18: from 0x14 to 0x44, the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot)
+    EntrySlot entrySlots[4]; // 0x44: the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
     s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
     s32 progressMarkCount;  // 0x70: the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress)

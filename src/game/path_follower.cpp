@@ -463,7 +463,7 @@ void UpdatePathFollowerPace(PathFollower* self)
             // Progress: a tenth per marker passed, three markers a lap, 0 to 1
             s32 markersPassed = 3 * (self->lap - 1) + self->currentMarker->index;
             f32 progress = ClampFloat((f32)markersPassed * 0.1f, 0.0f, 1.0f);
-            self->paceTarget = ClampFloat(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceMin, self->paceMax);
+            self->paceTarget = ClampFloat(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceRange.lo, self->paceRange.hi);
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
         }

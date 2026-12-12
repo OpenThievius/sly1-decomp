@@ -146,7 +146,7 @@ struct MassScalingCollider : MaskedCollider {
     f32 scale;              // 0x6C0
     s32 linearAnchorPreset;   // 0x6C4: -1 at set-up
     s32 angularAnchorPreset;   // 0x6C8: -1 at set-up
-    BaseObject* cur;        // 0x6CC
+    BaseObject* cur;        // 0x6CC: the body LatchContactObject latched: the other end of the first accepted contact
 };
 
 typedef char check_MassScalingCollider[sizeof(MassScalingCollider) == 0x6D0 ? 1 : -1];
