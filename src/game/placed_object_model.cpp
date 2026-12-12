@@ -5,6 +5,7 @@
 // part's batches each frame. The file ends with the static initializer that builds the outlines'
 // default color g_defaultOutlineColor.
 #include "common.h"
+#include "oscillator.h"
 #include "cursor_animator.h"
 #include "render_frame.h"
 #include "game_clock.h"
@@ -300,7 +301,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
             link->part = part;
             link->id = ReadBufferedS16(stream);
             link->weightMode = ReadBufferedS8(stream);
-            if (link->weightMode != -1) {
+            if (link->weightMode != OSC_PART_MODE_NONE) {
                 link->endDistance = ReadBufferedFloat(stream);
                 link->endWeight = ReadBufferedFloat(stream);
                 link->startDistance = ReadBufferedFloat(stream);
@@ -1157,7 +1158,7 @@ void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
     for (ModelLink* link = self->links; link != 0; link = link->next) {
         void* oscillator = FindFirstObjectById(ctx->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->id, ctx);
         if (oscillator != 0) {
-            AttachPartToOscillator((Oscillator*)oscillator, ctx, (NodeAttachment*)link->part);
+            AttachPartToOscillator((Oscillator*)oscillator, ctx, link->part);
         }
     }
 }
