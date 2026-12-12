@@ -9,7 +9,7 @@
 
 #include "shapes.h"
 
-struct LightObject;
+struct ConeVolume;
 
 // The camera's four fog terms (Camera::fogTerms, ComputeCameraFogTerms' result for strength 1) as
 // InitVertexBatch copies them in: sixteen bytes, moved as bytes.
@@ -30,7 +30,7 @@ struct VertexBatch {
                             // (World::value, PartHeaderBatch::w.worldValue)
     s32 flaggedLightCount;  // 0xB0
     s32 lightCount;         // 0xB4
-    LightObject* lights[16]; // 0xB8: the lights CollectLightsForSphere gives
+    ConeVolume* lights[16]; // 0xB8: the lights CollectLightsForSphere gives
     u8* mode;               // 0xF8: the batch's mode (SetVertexBatchMode); 0 for none
     f32 x;                  // 0xFC: SetVertexPosition
     f32 y;                  // 0x100

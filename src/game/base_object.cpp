@@ -67,14 +67,7 @@ extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
 
-// The cone volume's shapes and modes (RefreshConeVolumeShape).
-#define CONE_SHAPE_THIRD_ONLY 0         // only the third falloff line has a level
-#define CONE_SHAPE_SECOND 1             // the second angle and level are non-zero
-#define CONE_SHAPE_FIRST 2              // the first angle and level (the color's value) are non-zero
-#define CONE_MODE_DIRECTIONAL 0         // [inference] a directional light
-#define CONE_MODE_POINT 1               // [inference] a point light
-#define CONE_MODE_SPOT_SQUARE 2         // [inference] a spot light, square falloff across it
-#define CONE_MODE_SPOT_ROUND 3          // [inference] a spot light, round falloff across it
+// The cone volume's constants (RefreshConeVolumeShape; its modes and shapes: cone_volume.h).
 #define CONE_EPSILON 0.0001f            // below this an angle, level or length counts as zero
 #define CONE_NEAR_DISTANCE 50.0f        // the spot cone's near plane
 #define CONE_ALL_LEAVES_MASK 0x0FFFFFFF // every value leaf (mode 0 reaches all of them)

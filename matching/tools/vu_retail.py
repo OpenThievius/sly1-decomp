@@ -2253,7 +2253,7 @@ def scenario_vu0(prog):
     vu.set_vi(3, 0)
     vu.set_vi(4, 3)
     runs.append(run_tracked(vu, 0x60))
-    # Volume lights: six quadwords each (LightVolume).
+    # Volume lights: six quadwords each (ConeVolume::planes).
     for k in range(2):
         vu.write_mem(3 + 6 * k, struct.pack("<24f", *([1.0, 0.0, 0.0, -20.0, -1.0, 0.0, 0.0, 0.0,
                                                          0.0, 1.0, 0.0, -20.0, 0.0, -1.0, 0.0, -20.0,

@@ -7,16 +7,15 @@
 #include "common.h"
 
 struct AimAttachment;
-struct LightObject;
+struct ConeVolume;
 struct Mat3;
 struct PlacedObject;
-struct SortKeyedObject;
 struct Vec4;
 struct World;
 
-s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b);
+s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b);
 void UploadLightVolumes(World* world);
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, LightObject** out);
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, ConeVolume** out);
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
 void* ResolveAimTarget(AimAttachment* self);

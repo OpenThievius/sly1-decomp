@@ -138,7 +138,7 @@ void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* pac
 // The lights a batch is lit by (main_loop.cpp): the world, the sphere's center and radius, a mask
 // of the kinds to skip, a maximum, then the static count, the total count and the lights.
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  LightObject** out);
+                  ConeVolume** out);
 
 s32 ReadBufferedU8(BufferedStream* self);
 // The stream readers; this file takes the unsigned 16-bit values as plain ints.
@@ -1656,15 +1656,15 @@ void DrawModelPart(ModelPartRequest* self)
             header.mode = 4;
             header.lightCount = 2;
         } else if (part->skinned != 0) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 1, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 1, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
             header.center = self->center;
             header.mode = 4;
         } else if (cache == 0) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 3, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 3, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
             header.mode = 2;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 2, 0x80, 0, &lightCount, (LightObject**)lights);
+                header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 2, 0x80, 0, &lightCount, (ConeVolume**)lights);
             }
             if (lightCount != 0) {
                 header.mode = 1;
@@ -1676,7 +1676,7 @@ void DrawModelPart(ModelPartRequest* self)
                 header.lightCount = cache->lightCount;
             }
         } else {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 7, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 7, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = 2;
             } else {
