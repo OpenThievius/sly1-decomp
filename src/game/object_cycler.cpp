@@ -5,6 +5,7 @@
 // fonts (font.cpp). Its .rodata (four jump tables, a double and FLT_MAX) and .data (its ranges,
 // link tables and vectors) are read by its functions only. The name is ours, after its role.
 #include "common.h"
+#include "path_curve_object.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -95,20 +96,6 @@
 #define CYCLER_SUPPORT_LOOK_INTERVAL 0.05f
 // The active collider's velocity is looked ahead by this many seconds.
 #define CYCLER_APPROACH_LOOKAHEAD 0.5f
-// The collider flag (bit 43) that keeps a collider from being ground to perch on.
-#define CYCLER_NOT_GROUND_FLAG 0x80000000000ULL
-
-struct GroundProbe {
-    Vec4 below;
-    s32 count;
-    Collider** list;
-};
-
-struct GroundFilterContext { u8 pad[0x50]; s32 root; };
-struct GroundCandidate { u8 pad0[0x50]; s32 root; u8 pad1[0x278]; u32 flagsHigh; u8 pad2[0x268]; u64 flags; };
-
-typedef s32 (*ObjectFilterFn)(void* context, void* candidate);
-typedef void (*ItemPointFn)(BaseObject* self, Vec4* in, s32 a, Vec4* out, s32 b, s32 c, s32 d);
 
 // The file's .data, defined at its end.
 extern PackedFloatPair g_cyclerTargetRadiusRange;
@@ -586,14 +573,6 @@ void SendObjectCyclerMessage(ObjectCycler* self)
     }
 }
 
-struct ListedFrameItem {
-    u8 pad00[0x18];
-    void* frame;            // 0x18
-    u8 pad1C[0x34 - 0x1C];
-    BaseObject* item;       // 0x34
-    ListedFrameItem* next;  // 0x38
-};
-
 // Finds a landing place: the nearest point on the world's perch curves (each asked
 // through its class's slot 10, in its own frame), then the ground within 500 below it; gives 1
 // and the point, or 0.
@@ -602,18 +581,18 @@ s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
     ListFrame frame;
     Vec4 hit;
     f32 best = g_cyclerNoLandingDistance[0];
-    for (ListedFrameItem* entry = (ListedFrameItem*)self->world->perchCurves.head; entry != 0; entry = entry->next) {
+    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != 0; entry = *(PerchCurve**)&entry->link) {
         Vec4 from;
         Vec4 nearest;
-        TransformPointBetweenFrames(0, (PlacedObject*)entry->frame, &self->worldPos, &from);
-        ItemPointFn nearestPoint = (ItemPointFn)((void**)entry->item->desc)[10];
-        if (nearestPoint != 0) {
-            nearestPoint(entry->item, &from, 0, &nearest, 0, 0, 0);
+        TransformPointBetweenFrames(0, (PlacedObject*)entry->parent, &self->worldPos, &from);
+        PathCurve* curve = entry->curve;
+        if (curve->vt->findNearestPoint != 0) {
+            curve->vt->findNearestPoint(curve, &from, 0, &nearest, 0, 0, 0);
         }
         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(from), *(u128*)&nearest)));
         if (distance < best) {
             best = distance;
-            TransformPointBetweenFrames((PlacedObject*)entry->frame, 0, &nearest, &hit);
+            TransformPointBetweenFrames((PlacedObject*)entry->parent, 0, &nearest, &hit);
         }
     }
     if (best < g_cyclerNoLandingDistance[0]) {
@@ -685,12 +664,13 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
     return 0;
 }
 
-// Filter for GatherCollidersInSphere: rejects a collider marked not ground or with the same root
-// as the cycler's, and otherwise accepts it when the low bit of its high flags is clear.
-s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate)
+// Filter for GatherCollidersInSphere: rejects a collider that takes no contacts of its own
+// (COLLIDER_FLAG_PART_UNTOUCHABLE) or with the same root as the cycler's, and otherwise accepts it
+// when the low bit of its high flags is clear.
+s32 IsCyclerGroundCandidate(ObjectCycler* context, Collider* candidate)
 {
-    if ((candidate->flags & CYCLER_NOT_GROUND_FLAG) || candidate->root == context->root) return 0;
-    u64 highFlags = candidate->flagsHigh;
+    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == context->root) return 0;
+    u64 highFlags = candidate->flagsHi;
     return ((s32)highFlags ^ 1) & 1;
 }
 
@@ -703,11 +683,13 @@ s32 IsObjectCyclerUnsupported(ObjectCycler* self)
         return 0;
     }
     PushBackMemoryMark();
-    GroundProbe probe;
-    GatherCollidersInSphere(self->world, 0, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))(s32 (*)(GroundFilterContext*, GroundCandidate*))IsCyclerGroundCandidate, self, &probe.count, &probe.list);
-    probe.below = self->worldPos;
-    probe.below.z = probe.below.z - self->searchRadius;
-    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &probe.below, probe.count, probe.list, 0);
+    Vec4 below;
+    s32 count;
+    Collider** list;
+    GatherCollidersInSphere(self->world, 0, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))IsCyclerGroundCandidate, self, &count, &list);
+    below = self->worldPos;
+    below.z = below.z - self->searchRadius;
+    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, 0);
     PopBackMemoryMark();
     self->lastLookTime = g_gameClock.time;
     return ground == 0;

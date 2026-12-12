@@ -7,8 +7,7 @@
 #include "common.h"
 #include <vu0.h>
 
-struct GroundCandidate;
-struct GroundFilterContext;
+struct Collider;
 struct ObjectCycler;
 struct ObjectEvent;
 
@@ -26,7 +25,7 @@ void SendObjectCyclerMessage(ObjectCycler* self);
 s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint);
 s32 ChooseObjectCyclerNextState(ObjectCycler* self);
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self);
-s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate);
+s32 IsCyclerGroundCandidate(ObjectCycler* context, Collider* candidate);
 s32 IsObjectCyclerUnsupported(ObjectCycler* self);
 
 #endif
