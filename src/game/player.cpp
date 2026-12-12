@@ -3733,8 +3733,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             f32 heading;
             ComputeHookArmPose(self, &pos, &rotA, &rotB);
             Vu0::Q(self->linkPoseOffset) = Vu0::Sub(Vu0::Q(self->armPartB->pos), Vu0::Q(pos));
-            MultiplyMatrices3x3(&rotA, &self->armPartB->rot, &self->linkArmRotation);
-            MultiplyMatrices3x3(&rotB, &self->cane->rot, &self->linkCaneRotation);
+            MultiplyTransposedByMatrix3x3(&rotA, &self->armPartB->rot, &self->linkArmRotation);
+            MultiplyTransposedByMatrix3x3(&rotB, &self->cane->rot, &self->linkCaneRotation);
             ListenToGrabbedObject(self, self->swingHook);
             GetHookHeading(self, &heading);
             f32 back = WrapAngle(heading + PI);

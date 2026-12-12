@@ -161,8 +161,8 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
         }
         wanted[axisIndex] = target->v[axisIndex];
     }
-    FactorSymmetricMatrix(3, &system[0][0], &factored[0][0]);
-    SolveFactoredSystem(3, &factored[0][0], wanted, impulse);
+    FactorMatrixLU(3, &system[0][0], &factored[0][0]);
+    SolveTransposedLU(3, &factored[0][0], wanted, impulse);
     for (bodyIndex = 0; bodyIndex < 2; bodyIndex++) {
         Vu0::Vec linearWeight0 = Vu0::Vec::ScalarAtValue(impulse[0]);
         Vu0::Vec linear0 = Vu0::Vec::Of(responses[bodyIndex][0].linear);

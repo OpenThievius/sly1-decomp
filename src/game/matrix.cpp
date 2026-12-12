@@ -407,7 +407,7 @@ void OrthonormalizeMatrix(Mat3* m)
 // out = a's transpose times b (a^T b), for 3x3 matrices: column c of a weights b's rows into row c
 // of out. For rotations it is the turn that, applied after a, gives b (a (a^T b) = b): the
 // rotation from a to b in the parent's axes, as ApproachRotationWithRamp and the blends use it.
-void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
+void MultiplyTransposedByMatrix3x3(Mat3* a, Mat3* b, Mat3* out)
 {
     Mat3 t;
     Vu0::MulTransposed(t, *a, *b);
@@ -418,7 +418,7 @@ void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
 // translation row 3) times matrix: frame^-1 matrix, so a row vector goes into frame's local
 // coordinates first, then through matrix. For two frames, it carries a point fixed in frame to the
 // same local place in matrix's frame.
-void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out)
+void MultiplyInverseFrameByMatrix(Mat4A* frame, Mat4A* matrix, Quad16* out)
 {
     Quad16 inverse[4];
 

@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor);
-void SolveFactoredSystem(s32 n, f32* factor, f32* rhs, f32* x);
+void FactorMatrixLU(s32 n, f32* matrix, f32* factor);
+void SolveTransposedLU(s32 n, f32* factor, f32* rhs, f32* x);
 
 #endif

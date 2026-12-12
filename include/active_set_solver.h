@@ -65,9 +65,9 @@ struct ActiveSetSolver {
     ObjectList pending;     // 0x30: RunActiveSetSolver walks it
     s32 activeCount;        // 0x3C: the active list's length (PivotActiveSet, RunActiveSetSolver)
     f32* matrix;            // 0x40: the active items' square matrix (PivotActiveSet)
-    f32* factor;            // 0x44: what FactorSymmetricMatrix makes of the matrix
+    f32* factor;            // 0x44: what FactorMatrixLU makes of the matrix
     f32* rhs;               // 0x48: the negated values of the active items
-    f32* solution;          // 0x4C: SolveFactoredSystem's result
+    f32* solution;          // 0x4C: SolveTransposedLU's result
 };
 
 typedef char check_ActiveSetSolver[sizeof(ActiveSetSolver) == 0x50 ? 1 : -1];

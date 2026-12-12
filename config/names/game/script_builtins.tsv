@@ -79,8 +79,8 @@ func_00116520	GetScriptBallisticVelocity	a script built-in: ComputeBallisticLaun
 func_00116600	GetScriptAngleAndAxis	a script built-in: returns a two-item list of the angle between its two vector arguments and their unit axis, from ComputeAngleBetweenVectors
 func_001166C0	TransposeScriptMatrix	builtin: allocates a matrix payload, fills it with CopyTransposedMatrix of the argument and returns it
 func_00116740	InvertScriptMatrix	builtin: allocates a matrix payload, fills it with InvertMatrix4x4 of the argument and returns it
-func_001167C0	TransformScriptMatrixByObject	built-in: TransformMatrixByObject with the two arguments into a new matrix payload, returned as a script matrix
-func_00116840	InterpolateScriptRotation	built-in (original assembly): MultiplyMatrices3x3 of its two matrix arguments, MatrixToAxisAngle of the product, BuildAxisAngleMatrix with the angle scaled by the float argument, applied to the first matrix's rows into a new matrix payload
+func_001167C0	TransformScriptMatrixByObject	built-in: MultiplyInverseFrameByMatrix with the two arguments into a new matrix payload, returned as a script matrix
+func_00116840	InterpolateScriptRotation	built-in (original assembly): MultiplyTransposedByMatrix3x3 of its two matrix arguments, MatrixToAxisAngle of the product, BuildAxisAngleMatrix with the angle scaled by the float argument, applied to the first matrix's rows into a new matrix payload
 func_00116978	GetScriptMatrixTranslation	builtin: copies the quadword at +0x30 of the matrix argument (its fourth row) into a new vector payload and returns it
 func_001169E8	GetScriptMatrixRotation	builtin: copies the matrix argument into a new matrix payload and clears its translation with func_001884C0 (zero w column, fourth row 0 0 0 1)
 func_00116A88	GetScriptMatrixEuler	builtin: returns MatrixToEulerAngles of its matrix argument as a vector

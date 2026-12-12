@@ -283,13 +283,13 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
 }
 
 // Transforms count points in place as positions (w = 1) by the matrix that takes the frame from
-// into that of the object to (TransformMatrixByObject); TransformPathCurvePoints calls it.
+// into that of the object to (MultiplyInverseFrameByMatrix); TransformPathCurvePoints calls it.
 void TransformPointArray(s32 count, Quad16* points, Mat4A* from, Mat4A* to)
 {
     Quad16 matrix[4];
     Quad16 transformed;
 
-    TransformMatrixByObject(to, from, matrix);
+    MultiplyInverseFrameByMatrix(to, from, matrix);
     for (s32 i = 0; i < count; i++) {
         TransformByMatrixWithW(matrix, (Vec4*)points, 1.0f, (Vec4*)&transformed);
         *points = transformed;
@@ -642,7 +642,7 @@ void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
     Vec4 matrix[4];
     s32 i;
-    TransformMatrixByObject(to, from, (Quad16*)matrix);
+    MultiplyInverseFrameByMatrix(to, from, (Quad16*)matrix);
     Mat3* rotation = (Mat3*)matrix;
     for (i = 0; i < self->count; i++) {
         Vec4* point = &self->points[i];

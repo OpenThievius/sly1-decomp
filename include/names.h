@@ -3514,8 +3514,8 @@
 #define ResizeItemColumn                                  func_0014AEA0
 #define ResetItemColumn                                   func_0014AF10
 #define PostItemColumnEntry                               func_0014AF38
-#define FactorSymmetricMatrix                             func_0014B0C0
-#define SolveFactoredSystem                               func_0014B3E0
+#define FactorMatrixLU                                    func_0014B0C0
+#define SolveTransposedLU                                 func_0014B3E0
 #define RegisterWorldListedAgent                          func_0014B550
 #define UnregisterWorldListedAgent                        func_0014B588
 #define CopyWorldListedAgent                              func_0014B5C0
@@ -4400,8 +4400,8 @@
 #define MatrixToAxisAngle                                 func_00188D28
 #define MatrixToEulerAngles                               func_00188FD8
 #define OrthonormalizeMatrix                              func_001890A0
-#define MultiplyMatrices3x3                               func_00189150
-#define TransformMatrixByObject                           func_001891C0
+#define MultiplyTransposedByMatrix3x3                     func_00189150
+#define MultiplyInverseFrameByMatrix                      func_001891C0
 #define VectorToAngles                                    func_00189230
 #define BuildYawPitchMatrix                               func_001892A0
 #define BuildBasisFromX                                   func_00189350
@@ -6086,10 +6086,10 @@
 #define BuildPerpendicularPair                            func_001ED780
 #define ComputeUnitPerpendicular                          func_001ED840
 #define ComputeAngleBetweenVectors                        func_001ED908
-#define FindSegmentClosestParams                          func_001EDA80
+#define FindClosestLineParams                             func_001EDA80
 #define FindClosestPointsOnSegments                       func_001EDC08
 #define GetVectorAngles                                   func_001EDDB0
-#define RotateVectorByTwoAngles                           func_001EDE38
+#define ConvertEulerRatesToSpin                           func_001EDE38
 #define ComputeBallisticLaunchVelocity                    func_001EDEF0
 #define ComputeLaunchVelocityToPoint                      func_001EE090
 #define ForwardBallisticLaunchVelocity                    func_001EE290

@@ -1597,7 +1597,7 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
     }
     for (i = self->leverRotationCount - 1; i >= 0; i--) {
         ZoneRotationEntry* entry = &self->leverRotations[i];
-        MultiplyMatrices3x3(&self->rot, &entry->rot, (Mat3*)&product);
+        MultiplyTransposedByMatrix3x3(&self->rot, &entry->rot, (Mat3*)&product);
         f32 cosine = GetMatrixRotationCosine((f32*)&product);
         if (bestCosine < cosine) {
             bestCosine = cosine;

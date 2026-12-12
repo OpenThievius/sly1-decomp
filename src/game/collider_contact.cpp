@@ -655,7 +655,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                 seg[1] = &va[hit->edge->v[1]];
                 seg[2] = &vb[h->edge->v[0]];
                 seg[3] = &vb[h->edge->v[1]];
-                FindSegmentClosestParams(seg[0], seg[1], seg[2], seg[3], params, &depth, &normal);
+                FindClosestLineParams(seg[0], seg[1], seg[2], seg[3], params, &depth, &normal);
                 Vu0::Vec s0 = Vu0::Vec::Scalar(1.0f - params[0]);
                 Vu0::Vec a0 = Vu0::Vec::Of(*seg[0]);
                 Vu0::Vec t0 = Vu0::Vec::Scalar(params[0]);

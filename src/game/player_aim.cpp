@@ -156,7 +156,7 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpi
                 if (source->vt != &g_ownerPoseSourceMethods) {
                     // The source's rotation, taken relative to the owner's, turns the result.
                     source->vt->getRot(source, t, &sourceRot, &sourceSpin);
-                    MultiplyMatrices3x3(&ownerRot, &sourceRot, &turn);
+                    MultiplyTransposedByMatrix3x3(&ownerRot, &sourceRot, &turn);
                     *outRot = RotateRowsBy(turn, *outRot);
                     Vu0::Q(*outSpin) = Vu0::Rotate(turn, Vu0::Q(*outSpin));
                     Vu0::Q(*outSpin) = Vu0::Add(Vu0::Q(*outSpin), Vu0::Q(sourceSpin));

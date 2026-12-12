@@ -14636,7 +14636,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1356656",
-      "demangled_name": "FactorSymmetricMatrix"
+      "demangled_name": "FactorMatrixLU"
      }
     },
     {
@@ -14646,7 +14646,7 @@
      "address": "800",
      "metadata": {
       "virtual_address": "1357456",
-      "demangled_name": "SolveFactoredSystem"
+      "demangled_name": "SolveTransposedLU"
      }
     }
    ],
@@ -24846,7 +24846,7 @@
      "address": "3216",
      "metadata": {
       "virtual_address": "1611704",
-      "demangled_name": "MultiplyMatrices3x3"
+      "demangled_name": "MultiplyTransposedByMatrix3x3"
      }
     },
     {
@@ -24856,7 +24856,7 @@
      "address": "3328",
      "metadata": {
       "virtual_address": "1611816",
-      "demangled_name": "TransformMatrixByObject"
+      "demangled_name": "MultiplyInverseFrameByMatrix"
      }
     },
     {
@@ -43875,7 +43875,7 @@
      "address": "1072",
      "metadata": {
       "virtual_address": "2026232",
-      "demangled_name": "FindSegmentClosestParams"
+      "demangled_name": "FindClosestLineParams"
      }
     },
     {
@@ -43905,7 +43905,7 @@
      "address": "2024",
      "metadata": {
       "virtual_address": "2027184",
-      "demangled_name": "RotateVectorByTwoAngles"
+      "demangled_name": "ConvertEulerRatesToSpin"
      }
     },
     {

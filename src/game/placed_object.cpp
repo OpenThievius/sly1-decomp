@@ -5971,7 +5971,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             Mat3 rel;
             f32 scale;
             follower->vt->getRot(follower, 0.0f, &rot, 0);
-            MultiplyMatrices3x3(&follower->owner->rot, &rot, &rel);
+            MultiplyTransposedByMatrix3x3(&follower->owner->rot, &rot, &rel);
             scale = GetRangeFalloffScale(turn, Arccosine(GetMatrixRotationCosine((f32*)&rel)));
             if (scale < weight) {
                 weight = scale;

@@ -187,7 +187,7 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* 
 }
 
 // Turns the rotation from toward to under a ramp profile for dt seconds: the remaining turn
-// (MultiplyMatrices3x3, from^T to, the rotation that applied after from gives to) is taken as an
+// (MultiplyTransposedByMatrix3x3, from^T to, the rotation that applied after from gives to) is taken as an
 // axis and angle, ApproachValueWithRamp gives how far it turns this step, and the new rotation
 // (from turned by that much about the axis, from R; or the target itself when it arrives) goes to
 // outRot and the spin (the axis times the angular speed, in the parent's axes) to outSpin; either
@@ -200,7 +200,7 @@ void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, M
     f32 angle;
     f32 step;
     // The rotation still to make, as an axis and an angle about it.
-    MultiplyMatrices3x3(from, to, &relative);
+    MultiplyTransposedByMatrix3x3(from, to, &relative);
     MatrixToAxisAngle(&relative, &angle, &axis);
     f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &step);
     if (outRot != 0) {

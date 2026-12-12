@@ -1451,7 +1451,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     Mat3* rotation = (Mat3*)self->rotation;
 
     UnprojectCameraPoint(cam, &self->cameraPoint, &point);
-    MultiplyMatrices3x3(rotation, &cam->rotationMatrix, &toCamera);
+    MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
     MatrixToAxisAngle(&toCamera, &angle, &axis);
     age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
@@ -2402,7 +2402,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     // v = (end - start) / life - acceleration * life / 2
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
-    MultiplyMatrices3x3(&endRot, (Mat3*)self->rotation, &turn);
+    MultiplyTransposedByMatrix3x3(&endRot, (Mat3*)self->rotation, &turn);
     MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
     if (0.0f < self->turnAngle) {
         self->turnAngle = self->turnAngle + TWO_PI;

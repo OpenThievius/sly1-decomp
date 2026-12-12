@@ -723,7 +723,7 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
         Vec4 axis;
         Vec4 gain;
         f32 angle;
-        MultiplyMatrices3x3(&self->rot, target, &difference);
+        MultiplyTransposedByMatrix3x3(&self->rot, target, &difference);
         MatrixToAxisAngle(&difference, &angle, &axis);
         if (0.0001f < angle) {
             Vu0::Q(gain) = Vu0::FromFloat(rotationGains[2] * angle * angle + rotationGains[1] * angle + rotationGains[0]);
@@ -1084,7 +1084,7 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
         AddColliderTorque(self, &torque);
     }
     // The spin wanted about the axis toward the target, ramping down inside the braking zone.
-    MultiplyMatrices3x3(&self->rot, target, &m);
+    MultiplyTransposedByMatrix3x3(&self->rot, target, &m);
     MatrixToAxisAngle(&m, &angle, &axis);
     f32 step = ClampToMagnitude(angle / zone * limit, limit);
     speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->angularVelocity), Vu0::Q(axis)));

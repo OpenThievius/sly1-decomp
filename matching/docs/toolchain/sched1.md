@@ -1490,7 +1490,7 @@ Read from haifa-sched.c's sched_analyze and rank_for_schedule and the `-dS -dR
   alias). `return r;` copies only after the last row (the copy is a block move at the return).
   g++'s named return value, `Mat4A MultiplyMatrices(Quad16* m, Quad16* in) return out`, makes
   `out` the return slot itself, so each row's store sits where it is written: func_00188668,
-  TransformMatrixByObject (`*(Mat4A*)out = MultiplyMatrices(arg, tmp)`) and func_0018A040
+  MultiplyInverseFrameByMatrix (`*(Mat4A*)out = MultiplyMatrices(arg, tmp)`) and func_0018A040
   all match with it. This is the second function of the matrix file whose retail writes each
   row to a local and to its result in turn (InvertRigidTransform's Transpose above is the
   first); taken together they say the original's matrix code returned matrices by value with

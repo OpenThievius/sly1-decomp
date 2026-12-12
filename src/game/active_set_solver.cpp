@@ -292,7 +292,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
                 }
             }
         }
-        FactorSymmetricMatrix(self->activeCount, self->matrix, self->factor);
+        FactorMatrixLU(self->activeCount, self->matrix, self->factor);
         // Solve for the change of each active item's value that brings its residual to 0
         {
             f32* out = self->rhs;
@@ -301,7 +301,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
                 out++;
             }
         }
-        SolveFactoredSystem(self->activeCount, self->factor, self->rhs, self->solution);
+        SolveTransposedLU(self->activeCount, self->factor, self->rhs, self->solution);
         // Each item's residual rate along that change
         for (i = 0; i < self->count; i++) {
             f32 sum = 0.0f;

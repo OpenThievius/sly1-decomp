@@ -153,7 +153,7 @@ f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)
 // 0.0001 of a). When |n|^2 is under 0.0001 the lines count as parallel: s and t are 0 and the
 // normal is the direction from a to c, so dist is |c - a|. A normal shorter than 0.0001 becomes the
 // z axis (dist is then (c - a).z).
-void FindSegmentClosestParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* dist, Vec4* normal)
+void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* dist, Vec4* normal)
 {
     u128 v = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     u128 w = Vu0::Sub(Vu0::Q(*d), Vu0::Q(*c));
@@ -196,13 +196,13 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
     return c;
 }
 
-// The closest points of the segments p0-p1 and q0-q1: FindSegmentClosestParams's line parameters,
+// The closest points of the segments p0-p1 and q0-q1: FindClosestLineParams's line parameters,
 // each clamped to 0..1 on its own (exact when neither needed clamping), give the points; the unit
 // direction from the first point to the second goes into dir (the x axis when they meet) and their
 // distance into dist.
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* st, f32* dist, Vec4* dir)
 {
-    FindSegmentClosestParams((Vec4*)p0, (Vec4*)p1, (Vec4*)q0, (Vec4*)q1, st, dist, dir);
+    FindClosestLineParams((Vec4*)p0, (Vec4*)p1, (Vec4*)q0, (Vec4*)q1, st, dist, dir);
     st[0] = ClampFloat(st[0], 0.0f, 1.0f);
     st[1] = ClampFloat(st[1], 0.0f, 1.0f);
     Vu0::Vec w0 = Vu0::Vec::Scalar(st[0] - 1.0f);
@@ -241,7 +241,7 @@ void GetVectorAngles(Vec3* v, f32* heading, f32* elevation)
 // BuildEulerRotationMatrix builds from angles while the angles change at rates: rates.x about the x
 // axis as the y and z turns carry it, (cos y cos z, cos y sin z, -sin y), plus rates.y about the y
 // axis as the z turn carries it, (-sin z, cos z, 0), plus rates.z about z. angles.x does not enter.
-void RotateVectorByTwoAngles(Vec3* angles, Vec3* rates, Vec3* out)
+void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out)
 {
     struct { SinCos aboutY; SinCos aboutZ; } turns;
     ComputeSinCos(angles->y, &turns.aboutY.sine, &turns.aboutY.cosine);

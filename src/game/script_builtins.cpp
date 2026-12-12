@@ -2064,7 +2064,7 @@ ScriptValue TransformScriptMatrixByObject(s32 count, ScriptValue* args, ScriptSc
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    TransformMatrixByObject((Mat4A*)args[0].p, (Mat4A*)args[1].p, (Quad16*)matrix);
+    MultiplyInverseFrameByMatrix((Mat4A*)args[0].p, (Mat4A*)args[1].p, (Quad16*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2081,7 +2081,7 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     Mat3 rotatedCopy; // a second copy of the rotated rows, never read
     f32 angle;
     f32* matrix = AcquireMatrixPayload();
-    MultiplyMatrices3x3((Mat3*)args[0].p, (Mat3*)args[1].p, &delta);
+    MultiplyTransposedByMatrix3x3((Mat3*)args[0].p, (Mat3*)args[1].p, &delta);
     MatrixToAxisAngle(&delta, &angle, &axis);
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
     const Mat3* from = (const Mat3*)args[0].p;

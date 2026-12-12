@@ -318,7 +318,7 @@ struct Vu0 {
     // the local allocator gives the first free one (v0). The store is the helper's: the low
     // word of a 128-bit GPR as a u32 is a truncation, which the compiler sign-extends first.
     // The operand is "*r" as in ToFloatMoved: a dot product stored only here stays a VU0 pseudo
-    // (FindSegmentClosestParams's last Dot in vf1, its 1.0 in vf2).
+    // (FindClosestLineParams's last Dot in vf1, its 1.0 in vf2).
     // Computes: dst = the 32 bits of a.x (a word store; dst is a float or a 32-bit integer).
     template <class T> static void StoreX(T& dst, u128 a)
     {

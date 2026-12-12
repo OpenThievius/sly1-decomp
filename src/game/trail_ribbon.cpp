@@ -134,7 +134,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
         Mat3 turn;
         Vec4 axis;
         f32 angle;
-        MultiplyMatrices3x3(&self->lastRot, mat, &turn);
+        MultiplyTransposedByMatrix3x3(&self->lastRot, mat, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
         if (TRAIL_TURN_STEP < __builtin_fabsf(angle) && self->oldest != self->next) {
             s32 steps = (s32)(__builtin_fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;

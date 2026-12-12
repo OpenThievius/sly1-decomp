@@ -267,7 +267,7 @@ void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt)
             Mat3 turn;
             Vec4 axis;
             TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &offset, &self->followAttachment->pos);
-            MultiplyMatrices3x3(&self->aimPart->initialRot, &rot, &turn);
+            MultiplyTransposedByMatrix3x3(&self->aimPart->initialRot, &rot, &turn);
             TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &turn, &turn);
             MatrixToAxisAngle(&turn, &angle, &axis);
             BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->followAttachment->rot);
@@ -336,7 +336,7 @@ void RecomputeTurretVan(TurretVan* self)
         if (sampleAtTime) {
             sampleAtTime(curve, self->pathTime, &pos, &dir);
         }
-        MultiplyMatrices3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
+        MultiplyTransposedByMatrix3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
         // frameRot's rows each turned by restRot
         u128 r0 = Vu0::Q(restRot.r[0]);

@@ -447,7 +447,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         SwitchedColliderData* lead = GetActiveSwitchedColliderData();
         f32 timeLeft = self->stateSince + g_pickupArriveTime - g_gameTime;
         ComputeObjectFrameAtTime(lead->charmDisplays[1], 0, timeLeft, &targetPos, &targetRot, 0, 0);
-        MultiplyMatrices3x3(&self->rot, &targetRot, &turn);
+        MultiplyTransposedByMatrix3x3(&self->rot, &targetRot, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, (Vec4*)&axis.x);
         f32 fraction = dt / (timeLeft >? dt);
@@ -910,7 +910,7 @@ void SetPickupState(Pickup* self, s32 state)
         BuildBasisFromX(&dir, &basis);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, (Mat3*)&turned);
         MulRotationRowsX(&basis, basis, turned);
-        MultiplyMatrices3x3(&basis, &self->worldRot, &turned);
+        MultiplyTransposedByMatrix3x3(&basis, &self->worldRot, &turned);
         MatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
         self->orbitSettled = 0;
         break;

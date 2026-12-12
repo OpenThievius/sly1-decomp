@@ -225,7 +225,7 @@ void StepPlayerClimbing(Player* self)
     } else {
         goal = placed;
     }
-    MultiplyMatrices3x3(&self->rot, &goal, &delta);
+    MultiplyTransposedByMatrix3x3(&self->rot, &goal, &delta);
     MatrixToAxisAngle(&delta, (f32*)&angle, &axis);
     // The turn's angle over one frame, about its axis.
     Vu0::Q(angularSpeed) = Vu0::FromFloat(angle.x / g_gameClock.dt);

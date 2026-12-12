@@ -949,7 +949,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32
     if (outRotation)
         BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
     if (outRate)
-        RotateVectorByTwoAngles((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
+        ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     if (owner)
         ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
 }
@@ -975,7 +975,7 @@ void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
     if (ends.count > 0) {
         self->vt->eval(self, 0, 0, &ends.firstRotation, 0, ends.times[0], 1.0f);
         self->vt->eval(self, 0, 0, &ends.lastRotation, 0, ends.times[ends.count - 1], 1.0f);
-        MultiplyMatrices3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
+        MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
         result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
     } else {
@@ -1005,7 +1005,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s
         BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
     }
     if (outRate) {
-        RotateVectorByTwoAngles((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
+        ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     }
     if (owner) {
         ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
@@ -1032,7 +1032,7 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
     } else {
         BuildEulerRotationMatrix((f32*)&self->keys[0].value, (f32*)&ends.firstRotation);
         BuildEulerRotationMatrix((f32*)&self->keys[self->count - 1].value, (f32*)&ends.lastRotation);
-        MultiplyMatrices3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
+        MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
         result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
     }
@@ -1282,7 +1282,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 BuildEulerRotationMatrix((f32*)&angles, (f32*)&entryRotation);
                 // Turn from this curve's rotation toward the blend so far by the weight so far's
                 // share of the new total.
-                MultiplyMatrices3x3(&entryRotation, outRotation, &turn);
+                MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
                 MatrixToAxisAngle(&turn, &angle, &axis);
                 BuildAxisAngleMatrix(&axis, angle * totalWeight / (totalWeight + entry->weight), &turn);
                 MulRotationRowsOnce(outRotation, turn, entryRotation);
@@ -1295,7 +1295,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     if (outRotation && !self->multiplyRotations)
         BuildEulerRotationMatrix((f32*)&angleSum, (f32*)outRotation);
     if (outSpin)
-        RotateVectorByTwoAngles((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
+        ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
     if (owner)
         ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
 }
@@ -1898,7 +1898,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         Mat3 turn;
         Vec4 axis;
         f32 angle;
-        MultiplyMatrices3x3(&self->rot, targetRot, &turn);
+        MultiplyTransposedByMatrix3x3(&self->rot, targetRot, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
         if (POSE_EPSILON < angle) {
             f32* spring = self->rotationSpring->gains;
@@ -1999,7 +1999,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         f32 angle;
         f32 rate;
         s32 settle = 0;
-        MultiplyMatrices3x3(&owner->rot, &sourceRot, &turn);
+        MultiplyTransposedByMatrix3x3(&owner->rot, &sourceRot, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
         f32 alongRate = SplitVectorAlongAxis(&sourceSpin, &axis, 0, &sideSpin);
         // The owner's rotation ramp, raised by the source's own turning rate about the axis.

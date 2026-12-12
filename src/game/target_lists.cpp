@@ -432,7 +432,7 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
         RotateMatrixUpright(&g_player->worldRot, 0, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
-        MultiplyMatrices3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
+        MultiplyTransposedByMatrix3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     self->heldByPlayer = held;

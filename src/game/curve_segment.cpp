@@ -225,7 +225,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
         MulRotationRowsX(&toTurned, turn, *to);
-        MultiplyMatrices3x3(&fromTurned, &toTurned, &turn);
+        MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, &axis);
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
@@ -236,7 +236,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         Mat3 between;
         Vec4 axis;
         f32 angle;
-        MultiplyMatrices3x3(from, to, &between);
+        MultiplyTransposedByMatrix3x3(from, to, &between);
         MatrixToAxisAngle(&between, &angle, &axis);
         f32 betweenWeight = angle * u * (6.0f - u * 6.0f) / duration;
         f32 fromSpinWeight = 1.0f - u * (4.0f - u * 3.0f);

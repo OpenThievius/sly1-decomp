@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The symmetric solve, 0x14B0C0 to 0x14B550 (no .rodata, .data or .bss of its own):
-// FactorSymmetricMatrix and SolveFactoredSystem, the factor and the forward and back
+// FactorMatrixLU and SolveTransposedLU, the factor and the forward and back
 // substitution the active-set solver (active_set_solver.cpp) runs each round. Its edges follow
 // only from the change of role from the item column (item_column.cpp) and to the class 0x10 and
 // 0x11 methods (agent_registration.cpp): none of these functions reads .rodata or .data, so the
@@ -40,8 +40,8 @@
 // lower triangular, below it (its diagonal of ones not stored). For a symmetric M, U is D L^T and
 // the factor is LDL^T, but nothing here assumes symmetry: both halves of M are read. A pivot below
 // FACTOR_PIVOT_EPSILON in magnitude is set to 0 with the column of L below it, which drops that
-// unknown in SolveFactoredSystem. The active-set solver and SolveHookSwingImpulse run it.
-void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
+// unknown in SolveTransposedLU. The active-set solver and SolveHookSwingImpulse run it.
+void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
 {
     s32 i;
     s32 j;
@@ -116,12 +116,12 @@ void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
     }
 }
 
-// Solves M^T x = rhs with the factor M = L U FactorSymmetricMatrix made (M x = rhs for a symmetric
+// Solves M^T x = rhs with the factor M = L U FactorMatrixLU made (M x = rhs for a symmetric
 // M): forward substitution through U^T (dividing by the pivots), then back substitution through
 // L^T. An unknown whose pivot is 0 is set to 0 and left out. Both callers fill M with one row per
 // unknown (row r the effect of a unit of unknown r on each condition), so M^T x is the summed
 // effect of the x they solve for.
-void SolveFactoredSystem(s32 n, f32* factor, f32* rhs, f32* x)
+void SolveTransposedLU(s32 n, f32* factor, f32* rhs, f32* x)
 {
     s32 i;
     s32 k;
