@@ -83,13 +83,13 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
         draw.arg = self;
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL:
-            draw.callback = (void*)DrawPlayerElectricRollRing;
+            draw.callback = DrawPlayerElectricRollRing;
             break;
         case PLAYER_SUBSTATE_HURT_SHOCKED:
-            draw.callback = (void*)DrawPlayerShockRing;
+            draw.callback = DrawPlayerShockRing;
             break;
         case PLAYER_SUBSTATE_HURT_BURNED:
-            draw.callback = (void*)DrawPlayerBurnRing;
+            draw.callback = DrawPlayerBurnRing;
             break;
         }
         QueueDeferredRequest(&draw);

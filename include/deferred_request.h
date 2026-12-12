@@ -8,7 +8,9 @@
 #include "scaled_transform.h"
 
 struct __attribute__((aligned(16))) DeferredRequest {
-    void* callback;         // 0x00: the request's draw callback (UpdateColorFade)
+    void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
+                            // DrawPlacedObjectParts, DrawScreenFill (UpdateColorFade), DrawTrailRibbon, the bosses' and
+                            // Sly's ring draws; DrawModelPart takes it through a view of its own (PartDrawRequest)
     f32 depth;              // 0x04: the object's distance along the camera's view direction, set by
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)
@@ -17,7 +19,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
     ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts
     union {
         Rgba4 col;          // 0x60: UpdateColorFade
-        void* arg;          // 0x60: the object QueuePlacedObjectDraw queues DrawPlacedObjectParts for
+        void* arg;          // 0x60: the object the callback draws, of the kind it takes: a TextureRenderObject (DrawPlacedObjectParts), a boss or the player (the ring draws), a trail (DrawTrailRibbon)
     };
     u8 pad64[0x80 - 0x64];
 };

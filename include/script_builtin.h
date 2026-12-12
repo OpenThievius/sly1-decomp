@@ -34,7 +34,7 @@ typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 // and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_hostCallPool, NewScriptHostCall)
 // when a script reads a PROP_CALLABLE property: the object, the descriptor's method and argCount.
 struct ScriptHostCall {
-    void* self;             // 0x00: the object (EvalScriptCall, CompareScriptValues)
+    void* self;             // 0x00: the object the property was read from, of whatever kind its method takes (EvalScriptCall passes it to fn, CompareScriptValues compares it)
     ScriptValue (*fn)(void* self, s32 count, ScriptValue* args); // 0x04: PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
     s32 count;              // 0x08: PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };

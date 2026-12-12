@@ -353,7 +353,7 @@ void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg)
     ThreadParams param;
     WaitForBackgroundJob(job);
     job->job = (s32 (*)(void*))fn;
-    job->arg = arg;
+    job->arg = (MemoryCard*)arg;
     job->result = MEMORY_CARD_SYNC_RUNNING;
     FillMemory(&param, 0, sizeof(param));
     param.entry = RunBackgroundJob;

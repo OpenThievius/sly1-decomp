@@ -26,14 +26,6 @@
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The object that draws a trail: an alpha scale at +0x50 and its ring at +0x60.
-struct TrailOwner {
-    u8 pad0[0x50];
-    f32 alphaScale;
-    u8 pad54[0xC];
-    TrailRing* ring;
-};
-
 // The texture coordinates of a point's two vertices: (0, 1.0f) for the first edge, (0, 0) for
 // the second (the second array is 16 zero bytes).
 u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
@@ -192,12 +184,12 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
     }
     if (count >= 2) {
         FillMemory(&request, 0, sizeof(DeferredRequest));
-        request.callback = (void*)DrawTrailRibbon;
+        request.callback = DrawTrailRibbon;
         // The translucent group, drawn farthest first (BucketDeferredRequests).
         request.group = DRAW_GROUP_TRANSLUCENT;
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
         request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
-        // The transform block's outer fade (its word at 0x50 of the request) is 1 (DrawTrailRibbon itself does not read it).
+        // The transform block's outer fade (its word at 0x50 of the request) is 1: DrawTrailRibbon scales each point's alpha by it.
         request.block.outerFade = 1.0f;
         request.arg = self;
         QueueDeferredRequest(&request);
@@ -208,12 +200,12 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
 // batch with the ring's batch mode and the target's lights, then goes through the ring's points
 // from the oldest, giving each vertex a color whose alpha falls with its age (seconds since it
 // was added), and flushes the batch.
-void DrawTrailRibbon(TrailOwner* self)
+void DrawTrailRibbon(DeferredRequest* self)
 {
     VertexBatch batch;
     Rgba4 color;
     Rgba4 vertexColor;
-    TrailRing* ring = self->ring;
+    TrailRing* ring = (TrailRing*)self->arg;
     s32 firstVisible = -1;
     u32 stride = sizeof(TrailPoint);
     u32 index;
@@ -233,7 +225,7 @@ void DrawTrailRibbon(TrailOwner* self)
             TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);
             f32 age = g_gameClock.time - point->time;
             f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
-            f32 alpha = self->alphaScale * point->alpha * ageFade;
+            f32 alpha = self->block.outerFade * point->alpha * ageFade;
             if (invisible < alpha) {
                 f32 alphaMax = 255.0f;
                 alpha = alpha * alphaMax;

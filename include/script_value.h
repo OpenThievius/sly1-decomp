@@ -84,7 +84,7 @@ struct ScriptValue {
         s32 i;                  // 0x04: 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueBuiltin, SetScriptValueHostFunction)
         f32 f;                  // 0x04: 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
         f32* v;                 // 0x04: 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
-        void* p;                // 0x04: 0x1C 0x20 (SetScriptValueSymbol, SetScriptValueObject); a payload (CloneScriptValue, ReleaseScriptValuePayload)
+        void* p;                // 0x04: 0x1C 0x20 (SetScriptValueSymbol, SetScriptValueObject): a symbol, or an object of any kind (a class object, an animation player, a state walker, the camera); the payload untyped (CloneScriptValue, ReleaseScriptValuePayload)
         ScriptValueNode* node;  // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
         ScriptFunctionRecord* rec; // 0x04: 0x1F (SetScriptValueFunction, CloneScriptValue)
     };

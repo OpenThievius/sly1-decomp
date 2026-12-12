@@ -381,7 +381,7 @@ void SubmitDeferredRequests(World* world, void* camera)
     g_vifPacketWriter.registerCount = 1;
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 i = 0; i < count; i++) {
-        ((void (*)(DeferredRequest*))list[i]->callback)(list[i]);
+        list[i]->callback(list[i]);
     }
     BeginDmaTag(&g_vifPacketWriter);
     if (count == 0) {

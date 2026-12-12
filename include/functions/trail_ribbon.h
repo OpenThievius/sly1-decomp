@@ -6,14 +6,14 @@
 
 #include "common.h"
 
+struct DeferredRequest;
 struct Mat3;
-struct TrailOwner;
 struct TrailRing;
 struct Vec4;
 
 void ResetTrailRing(TrailRing* self);
 void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale, f32 dt);
 void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject);
-void DrawTrailRibbon(TrailOwner* self);
+void DrawTrailRibbon(DeferredRequest* self);
 
 #endif

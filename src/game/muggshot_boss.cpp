@@ -177,7 +177,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform
         request.group = MUGGSHOT_RING_REQUEST_GROUP;
         request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->firstRotationRow)));
         request.arg = self;
-        request.callback = (void*)DrawMuggshotBossBurnRing;
+        request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
     }
 }

@@ -562,7 +562,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* matrix)
         request.group = 0xD;
         request.depth = depth;
         request.arg = self;
-        request.callback = (void*)DrawMzRubyBossBurnRing;
+        request.callback = DrawMzRubyBossBurnRing;
         QueueDeferredRequest(&request);
     }
 }

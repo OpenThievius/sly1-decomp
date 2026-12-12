@@ -151,7 +151,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix
         self->desc02()->updateAttachmentFrames(self, matrix);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
-        request.callback = (void*)DrawPlacedObjectParts;
+        request.callback = DrawPlacedObjectParts;
         request.group = DRAW_GROUP_TEXTURE_TARGETS;
         BuildPlacedObjectTransform(self, (Quad16*)matrix, (ScaledTransform*)&request.block);
         request.arg = self;
