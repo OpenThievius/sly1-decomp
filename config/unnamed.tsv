@@ -40,6 +40,7 @@ type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in 
 type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/sdk/unwind.c)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	the float LoadAimBlendGrid reads last from the stream; no code of US or PAL reads a grid's 0xE0, and no property of the grid's class names it
 include/assist_controller.h:AssistTuning.f5C	no reader	0 in all four tunings (g_assistTuningNormal[2], g_assistTuningKeyFound, g_assistTuningNoCarryOver); no code of US or PAL reads a tuning's 0x5C
+include/attachment.h:AttachmentMethods.m9	no reader	slot 9: 0 in all eight attachment tables (class_descriptors.cpp: g_ownerPoseSourceMethods, g_aimPoseSourceBases and the six others) and never called
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/camera_controller.h:CameraControllerVt.m05	no reader	slot 5: 0 in all five tables (g_cameraControllerMethods to g_followCameraControllerMethods), never called

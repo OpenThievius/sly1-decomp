@@ -36,7 +36,7 @@ struct AttachmentMethods {
     void (*getValue)(Attachment* self, f32* value, f32* slope);              // 0x18
     void (*getMatrix)(Attachment* self, Mat3* out);                          // 0x1C
     f32 (*getIndexed)(Attachment* self, s32 index);                          // 0x20
-    void* m9;                                                                // 0x24
+    void* m9;                                                                // 0x24: slot 9, 0 in every table (class_descriptors.cpp) and never called
 };
 
 // The types of the table's slots, to define a table with.

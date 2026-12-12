@@ -32,7 +32,7 @@ struct MaskedQueueEntry {
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
 struct MaskedColliderDescriptor : ColliderDescriptor {
     void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleasePooledHolder)
-    void* m49;                                       // 0x134: slot 73, 0 in this class and every class under it
+    void* m49;                                       // 0x134: slot 73, 0 in this class and every class under it, never called through this type
 };
 
 struct MaskedCollider : Collider {

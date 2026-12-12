@@ -27,9 +27,6 @@
 // floating in the volume: the volume and the floater.
 struct LiquidFloaterNotice { LiquidVolume* liquid; Collider* floater; };
 
-// The type ApplyLiquidToFloater calls a floater's slot 70 (applyLiquidContact) as.
-typedef void (*AttachNotifyFn)(void* self, void* arg);
-
 void UpdateColliderBounds(Collider* self);
 
 // The ListFrame of StartLiquidVolume's walk of its children, opened and closed by its lifetime.
@@ -247,12 +244,12 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     }
 }
 
-// Slot 0xDC of the liquid volume, run for each floater: the floater reacts to the liquid through
-// its slot 70 (ApplyColliderLiquidContact, or the player's and the skiff's own).
-void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link)
+// Slot 0xDC of the liquid volume, run for each floater with the step's time: the floater reacts to
+// the liquid through its slot 70 (ApplyColliderLiquidContact, or the player's and the skiff's own).
+void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 {
     Collider* target = link->target;
-    ((AttachNotifyFn)target->desc03()->applyLiquidContact)(target, self);
+    target->desc03()->applyLiquidContact(target, self, dt);
 }
 
 // Handles the destruction message (kind 2) of a liquid volume: when it is the volume itself, it

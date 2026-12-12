@@ -87,8 +87,6 @@ struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
 // What a state change tells the script (event 15): the old state and where the new one is.
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
-typedef void (*AgentSlotFn)(Agent* self);
-
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 extern f32 g_contactSideSigns[];
 
@@ -540,7 +538,7 @@ void UpdateAgent(Agent* self, f32 dt)
     }
     // On landing while the loop-back is armed, restart the clip (slot 96, LandAgentLeap).
     if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, 0) != 0) {
-        ((AgentSlotFn)self->desc08()->landLeap)(self);
+        self->desc08()->landLeap(self);
     }
     ApplyPendingAgentChanges(self);
     SettleAgentState(self);
@@ -561,7 +559,7 @@ void UpdateAgent(Agent* self, f32 dt)
     }
     // Goal and state methods, the squad's turn and the attack hits.
     self->desc08()->updateGoal(self, 0);
-    ((AgentSlotFn)self->desc08()->updateState)(self);
+    self->desc08()->updateState(self);
     if (self->squad != 0) {
         QueueGuardSquadUpdate(self->squad);
     }
@@ -979,7 +977,7 @@ static inline f32 ClampTo(f32 value, const f32* range)
 // pitch out from the horizontal and vertical distance to the goal through two clamped curves.
 void FaceAgentAlongPath(Agent* self)
 {
-    ((AgentSlotFn)self->desc08()->buildPath)(self);
+    self->desc08()->buildPath(self);
 
     // Skip the path points already within reach (g_agentPathPointReachDistance, 50 in the ground plane).
     for (;;) {
@@ -1835,7 +1833,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // A contact began while the loop back is armed: the leap has landed, restart the clip.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->obj == self && self->loopBackArmed != 0) {
-            ((AgentSlotFn)self->desc08()->landLeap)(self);
+            self->desc08()->landLeap(self);
         }
         break;
     // The target was hit on the guards' side: the guards nearer to it taunt sooner, the nearest

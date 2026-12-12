@@ -80,9 +80,6 @@ struct PartDrawFrame {
     Quad16 product[4];    // 0xC0: the clip matrix times the draw range's view projection
 };
 
-typedef void (*EndRowsFn)(Collider* body, s32 flags, void* contact, s32 end, ActiveSetItem* item, f32* rows);
-typedef void (*EndFillFn)(Collider* body, s32 flags, s32 size, void* extra, f32* rows);
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
@@ -109,13 +106,6 @@ enum ActiveSetStepStop {
 #define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
 #define FRICTION_HANDLER_SLOT 0x108         // ColliderDescriptor::clampContactLimit (slot 62), whose handler can clamp a friction item
 #define FRICTION_HANDLER_FLAG 0x10          // added to the flags the handler gets for a friction item
-// The words of a body's descriptor BuildContactItemRows calls (word n at 4n): 58 is slot 54,
-// ColliderDescriptor::computeImpulseResponse (ComputeColliderImpulseResponse: the rows of each
-// part's change of velocity and spin for a unit x of the item at the body's end of its contact),
-// 59 is slot 55, addParentVelocityToChildRows (AddParentVelocityToChildRows: each part's rows
-// gain what its parent's motion carries along).
-#define BODY_SLOT_CONTACT_ROWS 58
-#define BODY_SLOT_PART_ROWS 59
 
 // The solver's item number index.
 static inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
@@ -215,7 +205,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 
 // Fills in what the solver needs of a constraint item the first time it is used (RunActiveSetSolver):
 // for each body of its contact the rows of that body's parts' response to a unit x of the item
-// (the descriptor words BODY_SLOT_CONTACT_ROWS and BODY_SLOT_PART_ROWS), then its responses: for
+// (its descriptor's slots 54 and 55), then its responses: for
 // each contact of the group, the change of that contact's relative velocity (end 0's less end
 // 1's) a unit x gives; and its row: each item j's axis dotted with the response at j's contact.
 // So row_i[j] = A[j][i], the change of item j's residual per unit x_i, the matrix of the linear
@@ -230,8 +220,8 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
             s32 group = body->solverIndex;
             f32* rows = (f32*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
-            ((EndRowsFn*)body->desc)[BODY_SLOT_CONTACT_ROWS](body, flags, contact, i, item, rows);
-            ((EndFillFn*)body->desc)[BODY_SLOT_PART_ROWS](body, flags, sizes[group], lists[group], rows);
+            body->desc03()->computeImpulseResponse(body, flags, contact, i, item, (ImpulseRow*)rows);
+            body->desc03()->addParentVelocityToChildRows(body, flags, sizes[group], (Collider**)lists[group], (ImpulseRow*)rows);
         }
     }
     Vec4* responses = (Vec4*)AllocateBackMemory(contactCount << 4);

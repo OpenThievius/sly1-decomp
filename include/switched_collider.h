@@ -279,16 +279,16 @@ struct TurningColliderDescriptor : SwitchedColliderDescriptor {
 struct AgentDescriptor : TurningColliderDescriptor {
     s32 (*answerSearchPoll)(Agent* self);   // 0x170: slot 88, whether the guard is done searching (AnswerAgentSearchPoll)
     s32 (*chooseState)(Agent* self);        // 0x174: slot 89, the next state (ChooseAgentState)
-    void* updateState;                      // 0x178: slot 90, run the state each frame (UpdateAgentState)
+    void (*updateState)(Agent* self);       // 0x178: slot 90, run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...)
     void (*leaveState)(Agent* self, s32 state, void* context); // 0x17C: slot 91 (LeaveAgentState)
     void (*enterState)(Agent* self, s32 old, void* context); // 0x180: slot 92 (EnterAgentState)
     s32 (*canAttackTarget)(Agent* self);    // 0x184: slot 93 (CanAgentAttackTarget)
     void (*updateGoal)(Agent* self, s32 on); // 0x188: slot 94, the goal from the target, the patrol clip or the search spot (UpdateAgentGoal)
-    void* buildPath;                        // 0x18C: slot 95, the path from the position to the snapped goal (BuildAgentPath)
-    void* landLeap;                         // 0x190: slot 96, a leap has landed (LandAgentLeap)
+    void (*buildPath)(Agent* self);         // 0x18C: slot 95, the path from the position to the snapped goal (BuildAgentPath)
+    void (*landLeap)(Agent* self);          // 0x190: slot 96, a leap has landed (LandAgentLeap, LandRaleighBossLeap)
     void (*leapToPathPoint)(Agent* self);   // 0x194: slot 97, launch a leap at the next path point (LeapAgentToPathPoint)
     void* (*selectTarget)(Agent* self);     // 0x198: slot 98, choose the target (SelectAgentTarget)
-    void* m63;                              // 0x19C: slot 99, 0 in every class
+    void* m63;                              // 0x19C: slot 99, 0 in every class and never called
 };
 
 struct SwitchedCollider : Collider {

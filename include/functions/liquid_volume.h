@@ -18,7 +18,7 @@ void StartLiquidVolume(LiquidVolume* self);
 void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Vec4* spinOut);
 void ReconcileColliderAttachments(World* world, ColliderAttachment** head);
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
-void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link);
+void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt);
 void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg);
 void RegisterLiquidVolumeGroup(LiquidVolume* self);
 f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
