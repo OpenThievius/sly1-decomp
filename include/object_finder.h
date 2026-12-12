@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Finding a world's objects by id (effect_spawner.cpp defines them): GatherObjectsByMode and
-// GatherObjectsById collect up to max objects of an id into found, the caller's array of object
-// pointers, the low byte of flags saying where to look (relative to scope, the object asking) and
-// 0x200 asking for one; the FindFirst* forms return the first. One declaration for every file,
-// where each had its own. Written for this project from what retail's code does.
+// Finding a world's objects (effect_spawner.cpp defines them). GatherObjectsByMode and the
+// FindFirst*ById forms find the objects of an object id, through the world's id hash lists
+// (GetHashedSlot); GatherObjectsById and FindFirstObjectByIdGathered find the objects of a class
+// id and its subclasses (IsObjectOfKind), through the world's per-class chains. Each collects up to
+// max objects into found, the caller's array of object pointers, the low byte of flags naming the
+// scope relative to scope (the object asking) and 0x200 asking for the true count. One
+// declaration for every file, where each had its own. Written for this project from what retail's
+// code does.
 #ifndef OBJECT_FINDER_H
 #define OBJECT_FINDER_H
 
@@ -13,15 +16,22 @@ struct World;
 struct BaseObject;
 struct PlacedObject;
 
-// The flags of GatherObjectsByMode and the FindFirst* forms: a scope in the low byte, plus option bits.
+// The flags of the finders: a scope in the low byte, plus option bits. While a finder runs it
+// numbers the asker's chain of ancestors in their PlacedObject::mark (1 for the asker, or for its
+// parent when the asker is not a placed object); the scopes are tests against those marks. An
+// object with an alias (a member of an object group) bounds the scopes: a walk up from a candidate
+// stops at one unless the member was found through its group's id.
 enum ObjectSearchFlags {
-    OBJECT_SEARCH_GROUP = 0x01,         // in the asker's own group (no alias on the way)
+    OBJECT_SEARCH_GROUP = 0x01,         // the asker's descendants, reached without passing an alias
     OBJECT_SEARCH_CHILDREN = 0x02,      // the asker's direct children
-    OBJECT_SEARCH_FLAGGED = 0x03,       // objects flagged as group levels
-    OBJECT_SEARCH_NEAREST = 0x04,       // the group level nearest the asker
+    OBJECT_SEARCH_FLAGGED = 0x03,       // the asker and its ancestors
+    OBJECT_SEARCH_NEAREST = 0x04,       // the nearest in the tree: the candidates whose common ancestor with the
+                                        // asker is lowest (its own subtree, then its parent's, and on up; one in
+                                        // another tree only while none in the asker's is found), crossing no
+                                        // alias but the asker's own group's
     OBJECT_SEARCH_WORLD = 0x05,         // the whole world
     OBJECT_SEARCH_SCOPE_MASK = 0xFF,    // the scope's byte
-    OBJECT_SEARCH_UNATTACHED = 0x100,   // take unattached objects too
+    OBJECT_SEARCH_UNATTACHED = 0x100,   // take objects out of the live tree too (IsObjectAttached)
     OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
 };
 

@@ -197,7 +197,9 @@ struct RangeEmitter {
     RangeEntry* entries;
 };
 
-struct ClassKindNode { ClassKindNode* next; s32 value; };
+// A class descriptor's first two words (ClassHead, base_object.h): its parent's descriptor and its
+// class id, which IsClassOfKind walks up.
+struct ClassKindNode { ClassKindNode* parent; s32 id; };
 
 // The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
@@ -2529,11 +2531,12 @@ void HandleSpawnMessage(void* self, void* body)
     }
 }
 
-// No level met yet in a nearest-level search.
-#define FIND_NO_LEVEL 0x7FFFFFFF
-// The 4-bit level an object carries in bits 42 to 45 of its flags (0: none).
-#define OBJECT_LEVEL_SHIFT 42
-#define OBJECT_LEVEL_BITS ((u64)0xF << OBJECT_LEVEL_SHIFT)
+// No common ancestor met yet in a nearest search (OBJECT_SEARCH_NEAREST).
+#define SEARCH_NO_LEVEL 0x7FFFFFFF
+// The finders' mark in bits 42 to 45 of PlacedObject::flags (PlacedObject::mark): on the asker's
+// ancestors while a search runs, 1 + the ancestor's distance above the asker; 0 elsewhere.
+#define SEARCH_MARK_SHIFT 42
+#define SEARCH_MARK_BITS ((u64)0xF << SEARCH_MARK_SHIFT)
 
 // Finds the member objects (class 0x77) among self's children: none gives *out = 0, one gives that
 // one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object (class
@@ -2898,9 +2901,11 @@ ObjectList* GetHashedSlot(World* world, s32 n)
     return &world->hashLists[(n * 0x95675) & (sizeof(world->hashLists) / sizeof(world->hashLists[0]) - 1)];
 }
 
-// Tests one object found by id against the search scope (see GatherObjectsByMode) and, if it
-// passes, appends it to found (up to cap) and counts it. The marks GatherObjectsByMode puts on
-// root's ancestor chain (1 at root's own level) tell the walks where they meet it.
+// Tests one candidate against the search scope (see GatherObjectsByMode) and, if it passes,
+// appends it to found (up to cap) and counts it. The marks the gather puts on root's ancestor chain
+// (1 at root's own level) tell the walks up from the candidate where they meet that chain: the mark
+// met first is the level of the candidate's nearest common ancestor with root. fromGroup is set
+// for a member found through its group's id, which may then pass its own alias.
 void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 fromGroup, PlacedObject* root, s32 cap,
                    s32* count, PlacedObject** found, s32* nearestLevel)
 {
@@ -2927,22 +2932,23 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
             up = (PlacedObject*)up->parent;
         } while (up != 0);
         return;
-    // An object with a level.
+    // root or one of its ancestors: the candidate carries a mark itself.
     case OBJECT_SEARCH_FLAGGED:
         if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            if (self->flags & OBJECT_LEVEL_BITS) goto add;
+            if (self->flags & SEARCH_MARK_BITS) goto add;
         }
         return;
-    // The leveled ancestor with the lowest level wins; finding a lower one restarts the list.
-    // Aliases on the way must be root's own.
+    // The candidates whose nearest common ancestor with root is lowest (the lowest mark met going
+    // up) win; a lower one restarts the list. Aliases on the way must be root's own group's, and a
+    // candidate in no tree of root's counts only while nothing nearer has been found.
     case OBJECT_SEARCH_NEAREST:
         stop = 0;
         up = self;
         if ((self->desc->flags & CLASS_FLAG_PLACED_OBJECT) == 0) up = (PlacedObject*)self->parent;
         while (up != 0) {
             u64 upFlags = up->flags;
-            if (upFlags & OBJECT_LEVEL_BITS) {
-                s32 level = (s32)(up->flags >> OBJECT_LEVEL_SHIFT) & 0xF;
+            if (upFlags & SEARCH_MARK_BITS) {
+                s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & 0xF;
                 u32 best = *nearestLevel;
                 if (!(best < level)) {
                     if (!(level < best)) goto add;
@@ -2966,7 +2972,7 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
             }
             up = (PlacedObject*)up->parent;
         }
-        if (*nearestLevel != FIND_NO_LEVEL) return;
+        if (*nearestLevel != SEARCH_NO_LEVEL) return;
         goto add;
     // Any object (and where the tests above pass): attached unless unattached ones are wanted.
     case OBJECT_SEARCH_WORLD:
@@ -2987,8 +2993,9 @@ struct GroupMemberLink {
     GroupMemberLink* next;  // 0x08
 };
 
-// An object of a hashed id list (GetHashedSlot): its id, the next with the same hash, and for a
-// group (its class flag 0x100) the list of its members.
+// An object of a hashed id list (GetHashedSlot), read through the bucket's links (BaseObject's
+// nextHashed): its id, the next in the bucket, and for a group (its class flag 0x100,
+// ObjectGroup) the list of its members.
 struct HashedObject {
     const BaseObjectDescriptor* desc;     // 0x00
     u8 pad04[4];
@@ -3034,7 +3041,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
             chain->mark = depth;
             chain = (PlacedObject*)chain->parent;
         }
-        nearestLevel = FIND_NO_LEVEL;
+        nearestLevel = SEARCH_NO_LEVEL;
         if (root == 0) {
             if (scope == OBJECT_SEARCH_FLAGGED) {
                 return 0;
@@ -3096,14 +3103,14 @@ BaseObject* FindFirstObjectByIdMode1(World* self, s32 id, void* root)
     return out;
 }
 
-// True when the class with this index in the class descriptor table has value in its chain of
-// ancestors.
+// True when the class at this index of the class descriptor table is the class id value or
+// descends from it (as IsObjectOfKind, by index).
 s32 IsClassOfKind(s32 index, s32 value)
 {
     ClassKindNode* node = ((ClassKindNode**)g_classDescriptorTable)[index];
     while (node != 0) {
-        if (node->value != value) {
-            node = node->next;
+        if (node->id != value) {
+            node = node->parent;
         } else {
             return 1;
         }
@@ -3111,10 +3118,12 @@ s32 IsClassOfKind(s32 index, s32 value)
     return 0;
 }
 
-// Collects the objects of the class id (IsObjectOfKind) that the search scope allows, up to max,
-// into found, and returns how many there are (more than max with OBJECT_SEARCH_TRUE_COUNT). The leveled
-// scope here walks the scope's ancestors, the children scope (attached only) takes its children,
-// and the others scan the world's per-class lists, tested as GatherObjectsByMode does.
+// Collects the objects of the class id and its subclasses (IsObjectOfKind) that the search scope
+// allows, up to max, into found, and returns how many there are (more than max with
+// OBJECT_SEARCH_TRUE_COUNT). The ancestors' scope here walks up from an uninitialized local, the
+// attached-children scope takes root's children, and the others scan the world's per-class chains
+// (World::objectsById, from the class's index on while IsClassOfKind holds: a class's subclasses
+// follow it in the table), tested as GatherObjectsByMode does.
 s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
 {
     PlacedObject* root = (PlacedObject*)scope;
@@ -3183,7 +3192,7 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
                 chain->mark = depth;
                 chain = (PlacedObject*)chain->parent;
             }
-            nearestLevel = FIND_NO_LEVEL;
+            nearestLevel = SEARCH_NO_LEVEL;
             break;
         default:
             chainStart = 0;
