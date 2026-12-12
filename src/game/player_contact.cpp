@@ -33,6 +33,7 @@
 #include "functions/zone_collider.h"
 #include "liquid_volume.h"
 #include "effect_spawner.h"
+#include "camera.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Cosine(f32 x);
@@ -45,15 +46,6 @@ float g_waterProbeBottom = -100.0f;
 float g_waterFeetLift = 50.0f;
 float g_swimDrag[2] = {-10.0f, 0.0f};
 float g_swimSurfaceRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
-
-// What QueuePlayerEffectRingDraw measures the ring's depth by [inference: the camera, whose
-// position is at 0x40 and first rotation row at 0x80 (camera.h)].
-struct RingSource {
-    u8 pad00[0x40];
-    Vec4 viewPos;          // 0x40: the depth is measured from it
-    u8 pad50[0x30];
-    Vec4 viewAxis;         // 0x80: along it
-};
 
 // x limited to lo..hi.
 static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
@@ -71,14 +63,14 @@ static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
 // draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
 // and tints the player's object tree record with a color pulsing with time while he is
 // invulnerable after a charm.
-void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
+void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
 {
     // The ring of the hurt or rolling state, drawn after the world in depth order.
     s32 state = self->subState;
     if (state >= PLAYER_SUBSTATE_HURT_SHOCKED && (state <= PLAYER_SUBSTATE_HURT_BURNED || (state == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
-        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->viewPos)), Vu0::Q(view->viewAxis)));
+        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->rotation)));
         draw.group = 0xD;
         draw.arg = self;
         switch (self->subState) {

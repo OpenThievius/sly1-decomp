@@ -7,15 +7,15 @@
 #include "common.h"
 
 struct AimSpot;
-struct ChildPoseSource;
+struct ChildSumPoseSource;
 struct Mat3;
 struct PadRecord;
 struct Player;
 struct TwoBlendWeights;
 struct Vec4;
 
-void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
-void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t);
+void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
+void CombineChildPoseRotations(ChildSumPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t);
 void SetPlayerCaneMode(Player* self, s32 mode);
 void UpdatePlayerAimTarget(Player* self);
 void HandlePlayerSquareButton(Player* self, PadRecord* pad);

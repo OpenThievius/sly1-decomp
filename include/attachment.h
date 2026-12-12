@@ -224,6 +224,14 @@ struct TiltValueAttachment : Attachment {
     f32 sampleTime;         // 0x20: 0.25
 };
 
+// g_childSumPoseSourceMethods: sums the poses of the attachments after it (SumChildPoseOffsets adds
+// their offsets, CombineChildPoseRotations composes their rotations).
+struct ChildSumPoseSource : Attachment {
+    u8 pad18[0x1C - 0x18];  // 0x18
+    s32 count;              // 0x1C: how many of the attachments after it that give a pose it takes; the
+                            // player sets 2 (StartTurningCollider)
+};
+
 // g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it (slots 4 to 8
 // ask the track's curves).
 struct TrackFollowAttachment : Attachment {

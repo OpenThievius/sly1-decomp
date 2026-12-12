@@ -2,6 +2,7 @@
 #include "common.h"
 #include "attachment.h"
 #include "animation.h"
+#include "pad_record.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -55,8 +56,6 @@ enum PathStickSide {
 // both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_link.cpp's LINK_CONTACT_TWO_SIDED).
 #define CONTACT_KIND_TWO_SIDED 11
 
-// The pad's stick (+0x40, +0x44) as ControlPlayerClimbing reads it.
-struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
 
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
                             s32 unused6);
@@ -258,7 +257,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 // takes the way padSelectMode forces), picks the sub-state (forward, backward or idle), and sets
 // the speed and the place along the path, slowing before an open path's ends, and the blend of
 // the slow and fast clips.
-void ControlPlayerClimbing(Player* self, PathPad* pad)
+void ControlPlayerClimbing(Player* self, PadRecord* pad)
 {
     Climbable* path = self->climbable;
     PathCurve* curve = path->curve;
@@ -359,7 +358,7 @@ void ControlPlayerClimbing(Player* self, PathPad* pad)
         break;
     default: {
         Vec4 stick;
-        Vu0::Set(stick, Vu0::FromFloats(pad->x, pad->y, 0.0f));
+        Vu0::Set(stick, Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f));
         f32 stickLength = NormalizeVector(stick, g_zeroVector);
         amount = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(stick)));
         switch (self->pathStickSide) {

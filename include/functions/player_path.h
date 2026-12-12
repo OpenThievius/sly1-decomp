@@ -8,13 +8,13 @@
 
 struct Climbable;
 struct Mat3;
-struct PathPad;
+struct PadRecord;
 struct Player;
 
 void CreatePlayerClimbBlend(Player* self);
 void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length);
 void StepPlayerClimbing(Player* self);
-void ControlPlayerClimbing(Player* self, PathPad* pad);
+void ControlPlayerClimbing(Player* self, PadRecord* pad);
 void PinPlayerToClimbable(Player* self);
 void SetPlayerPadSelectMode(Player* self, s32 mode);
 void GrabClimbable(Player* self, Climbable* path);

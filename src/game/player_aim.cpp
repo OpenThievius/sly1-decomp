@@ -33,13 +33,6 @@
 #include "functions/math_helpers.h"
 #include "functions/sound_system.h"
 
-// The pose source that adds up the offsets of the attachments after it (g_childSumPoseSourceMethods): the number
-// of them to take.
-struct ChildPoseSource : Attachment {
-    u8 pad18[0x1C - 0x18];  // 0x18
-    s32 count;              // 0x1C
-};
-
 // Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
 // nothing reads.
 struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
@@ -84,7 +77,7 @@ s32 g_forceAttackB = 0;
 // Gives the owner's initialPos plus the offsets of the count pose sources attached after this one
 // that give a position (each source's position minus the owner's) in *pos, and the sum of their
 // velocities in *vel, at time t.
-void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
+void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
 {
     ListFrame frame;
     Vec4 sourcePos;
@@ -135,7 +128,7 @@ static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return o
 // Gives the owner's rotation combined with the rotations of the count pose sources attached after
 // this one that give a rotation (each applied in turn, relative to the owner's own) in *outRot,
 // and the matching angular velocity in *outSpin, at time t.
-void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t)
+void CombineChildPoseRotations(ChildSumPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t)
 {
     ListFrame frame;
     Mat3 ownerRot;

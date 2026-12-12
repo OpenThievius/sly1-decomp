@@ -6,12 +6,12 @@
 
 #include "common.h"
 
+struct Camera;
 struct Collider;
 struct Player;
-struct RingSource;
 struct Vec4;
 
-void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused);
+void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused);
 s32 GetPlayerHurtPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);

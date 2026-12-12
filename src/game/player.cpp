@@ -143,14 +143,6 @@ enum KeyWalkerTarget {
 #define KEY_EFFECT_OUT_SPEED 1800.0f   // units a second, flying out (life = distance / speed)
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
 
-// The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and the
-// number of attachments after it whose poses it sums (ChildPoseSource, player_aim.cpp).
-struct ChildSumPoseSource : Attachment {
-    u8 pad18[0x1C - 0x18];
-    s32 count;              // 0x1C: 2 at set-up; SumChildPoseOffsets and CombineChildPoseRotations
-                            // take that many sources that give a pose
-};
-
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
 // (UpdatePlayerSpin); the two ids are those of the spin's links (0x16F, 0x170).
 struct SpinRampParams { f32 maxSpeed; f32 endSpeed; f32 rampTime; f32 maxAccel; s32 f10; s32 f14; };
@@ -1822,7 +1814,7 @@ void DrawPlayer(Player* self, void* camera, void* transform)
     {
         QueueTrailRibbonDraw(&self->trail, (u8*)camera);
     }
-    QueuePlayerEffectRingDraw(self, (RingSource*)camera, transform);
+    QueuePlayerEffectRingDraw(self, (Camera*)camera, transform);
 }
 
 // Advances the cane's spin angle (radians): at the target rate while one is set, wrapped at 2 pi;
@@ -2881,7 +2873,7 @@ held:
         ControlPlayerOnHook(self, pad);
         break;
     case PLAYER_STATE_CLIMB:
-        ControlPlayerClimbing(self, (PathPad*)pad);
+        ControlPlayerClimbing(self, pad);
         break;
     case PLAYER_STATE_AIR:
         ControlPlayerInAir(self, pad);
