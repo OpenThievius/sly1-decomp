@@ -35,6 +35,22 @@ struct ZoneSideRecord {
     ZoneObjectQueue queued; // 0x44: AppendToQueuedObjects appends
 };
 
+// TriggerZoneRecord::pairs: the clips each side runs (RunZoneRecordEntries's mode).
+enum ZoneSide {
+    ZONE_SIDE_ACTIVATE = 0,
+    ZONE_SIDE_DEACTIVATE = 1,
+};
+
+// TriggerZoneRecord::mode (SetZoneMode).
+enum ZoneMode {
+    ZONE_MODE_UNSET = -1,                   // before the first SetZoneMode
+    ZONE_MODE_OFF = 0,
+    ZONE_MODE_ON = 1,                       // going from off to on activates the record
+    ZONE_MODE_DONE = 2,                     // activated; times out after duration
+    ZONE_MODE_FROZEN = 3,                   // nothing changes it [inference: set by a script]
+    ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
+};
+
 // The zone record (0x1CC bytes) the switch and the trigger volume embed, at +0x554 in 0x28 (and
 // +0x5C0 in 0x29): what turning on (side 0) and off (side 1) does. Its helpers take the record's
 // address.
@@ -47,7 +63,7 @@ struct TriggerZoneRecord {
     s32 flagIndex;          // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
     f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)
     f32 duration;           // 0x128: how long it stays done (ZONE_MODE_DONE) before it resets; negative, for good
-    s32 mode;               // 0x12C: SetZoneMode changes it
+    s32 mode;               // 0x12C: a ZoneMode; SetZoneMode changes it
     u8 pad130[4];
     s32 silent;             // 0x134: set, activating plays no sound
     s32 reversed;           // 0x138: non-zero reverses the direction (RunZoneRecordEntries)
@@ -68,6 +84,15 @@ struct ZoneRotationEntry {
     Mat3 rot;
 };
 typedef char check_ZoneRotationEntry[sizeof(ZoneRotationEntry) == 0x30 ? 1 : -1];
+
+// Switch::kind: what turns a switch on and off (UpdateSwitch).
+enum SwitchKind {
+    SWITCH_KIND_SLIDER = 0,                 // slides between point markers; on at the second one
+    SWITCH_KIND_LEVER = 1,                  // turns on a hinge between rotation markers; on at the second one
+    SWITCH_KIND_PRESSURE_PLATE = 2,         // on while an object that passes the filters touches it [inference: a pressure plate]
+    SWITCH_KIND_STRUCK = 3,                 // on when an event (an attack) reaches it (HandleSwitchEvent); off again after its done time
+    SWITCH_KIND_HOOK = 4,                   // on while Sly swings on its hook
+};
 
 struct Switch : Collider {
     s32 kind;               // 0x550: a SwitchKind, what turns it on and off (UpdateSwitch)

@@ -21,6 +21,7 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "animation.h"
 #include "pad_record.h"
 #include "mesh_collision.h"
 #include "globals.h"
@@ -54,24 +55,6 @@
 #include "player_state.h"
 #include "math_constants.h"
 
-// MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).
-enum MaskedAcceptBit {
-    MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
-    MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
-    MASKED_ACCEPT_EXPLOSIVE = 0x4,          // any object of CLASS_FLAG_EXPLOSIVE
-    MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
-};
-
-// MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
-// and of it when the collider breaks open (HandleMaskedColliderActivation).
-enum MaskedSlotKind {
-    MASKED_SLOT_IGNORED = 0,                // stays where it is and is left alone
-    MASKED_SLOT_FLUNG = 1,                  // stays in the world; flung out on release
-    MASKED_SLOT_HIDDEN_AT_REST = 2,         // out of the world until release, then put back at rest
-    MASKED_SLOT_AT_REST = 3,                // stays in the world; stopped at rest on release
-    MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
-};
-
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
 #define MASKED_EVENT_KIND_CAPACITY 3
@@ -84,25 +67,6 @@ enum MaskedSlotKind {
 #define ZONE_ACTIVATE_SOUND 2               // the sound a zone record plays when it activates
 #define ZONE_SOUND_FAR 3000.0f              // StartSoundEffect's default ranges
 #define ZONE_SOUND_NEAR 300.0f
-
-// TriggerZoneRecord::mode (SetZoneMode).
-enum ZoneMode {
-    ZONE_MODE_UNSET = -1,                   // before the first SetZoneMode
-    ZONE_MODE_OFF = 0,
-    ZONE_MODE_ON = 1,                       // going from off to on activates the record
-    ZONE_MODE_DONE = 2,                     // activated; times out after duration
-    ZONE_MODE_FROZEN = 3,                   // nothing changes it [inference: set by a script]
-    ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
-};
-
-// Switch::kind: what turns a switch on and off (UpdateSwitch).
-enum SwitchKind {
-    SWITCH_KIND_SLIDER = 0,                 // slides between point markers; on at the second one
-    SWITCH_KIND_LEVER = 1,                  // turns on a hinge between rotation markers; on at the second one
-    SWITCH_KIND_PRESSURE_PLATE = 2,         // on while an object that passes the filters touches it [inference: a pressure plate]
-    SWITCH_KIND_STRUCK = 3,                 // on when an event (an attack) reaches it (HandleSwitchEvent); off again after its done time
-    SWITCH_KIND_HOOK = 4,                   // on while Sly swings on its hook
-};
 
 #define SWITCH_OFF_MARKER_ID 0x200          // a marker matching this id goes first in its list: the off end
 #define SWITCH_POINT_NEAR 2.0f              // how near a point counts as reached
@@ -170,7 +134,7 @@ void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
     CopyCollider(self, other);
     self->flagIndex = ownFlagIndex;
     if (other->soundParams)
-        self->soundParams = (ZoneSound*)CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
+        self->soundParams = (SoundRecord*)CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
 }
 
 // Slot 16: starts the placed object and queues AttachMaskedColliderChildren, so the children are
@@ -331,14 +295,6 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 // The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
-// The sound a released zone plays (the block at 0x6B4, GetMaskedColliderSoundParams).
-struct ZoneSound {
-    s32 sound;              // 0x00
-    f32 farRange;           // 0x04
-    f32 nearRange;          // 0x08
-    f32 volume;             // 0x0C
-};
-
 // Whether a slot's object is released at rest rather than flung (kinds 2 and 3).
 static inline bool IsReleasedAtRest(s32 kind)
 {
@@ -455,9 +411,9 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             }
             TransformPointBetweenFrames(self, 0, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
-            ZoneSound* sound = self->soundParams;
+            SoundRecord* sound = self->soundParams;
             if (sound != 0) {
-                StartSoundEffect(sound->sound, 0, 0, &self->worldPos, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(sound->soundId, 0, 0, &self->worldPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, 0, 0);
             } else {
                 StartSoundEffect(MASKED_BREAK_SOUND, 0, 0, &self->worldPos, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, 0, 0);
             }
@@ -588,7 +544,7 @@ void AddMaskedColliderListEntry(MaskedCollider* self, s32 value)
 // Script getter: the collider's break sound parameters, created on first use.
 void* GetMaskedColliderSoundParams(MaskedCollider* self)
 {
-    if (!self->soundParams) InitSoundParams((SoundRecord**)&self->soundParams);
+    if (!self->soundParams) InitSoundParams(&self->soundParams);
     return self->soundParams;
 }
 
@@ -997,12 +953,6 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
 #define ZONE_TARGET_CAPACITY 8      // TriggerZoneRecord::walkerTargets
 #define ZONE_DEFERRED_PASS 0xC      // the queue pass DeferZoneRecordActivation activates in
 
-// TriggerZoneRecord::pairs: the clips each side runs (RunZoneRecordEntries's mode).
-enum ZoneSide {
-    ZONE_SIDE_ACTIVATE = 0,
-    ZONE_SIDE_DEACTIVATE = 1,
-};
-
 // Finds the object of each id a zone side has listed (looked up from context) and queues and
 // starts it.
 void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
@@ -1199,10 +1149,6 @@ void SetGatheredWalkerTargets(void* self, s32 count, WalkerTargetEntry* entries,
     }
 }
 
-// A clip queued on a zone side (RunZoneRecordEntries): the id of the object it plays on and
-// whether it skips the jump to its end on a restore.
-struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 keepsPlaceOnRestore; };
-
 // FindOrCreateSeekedAnimationPlayer's seek modes as a zone uses them (always with time 0).
 enum ZoneClipSeek {
     ZONE_CLIP_FROM_START = 0,   // ANIM_SEEK_ABSOLUTE: the start
@@ -1222,17 +1168,19 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
         BaseObject** list = self->pairs[side].queued.values;
         s32 i;
         for (i = 0; i < count; i++) {
-            ZoneQueuedObject* clip = (ZoneQueuedObject*)list[i];
+            Animation* clip = (Animation*)list[i];
             void* target;
             s32 seek;
-            if (MatchesObjectId(self->owner, clip->targetId)) {
+            if (MatchesObjectId(self->owner, clip->subjectId)) {
                 target = self->owner;
-            } else if (clip->targetId != -1) {
-                target = FindNearestObjectById(self->owner->world, clip->targetId, self->owner);
+            } else if (clip->subjectId != -1) {
+                target = FindNearestObjectById(self->owner->world, clip->subjectId, self->owner);
             } else {
                 target = 0;
             }
-            if (restoreSeek != 0 && clip->keepsPlaceOnRestore == 0) {
+            // On a restore a clip that holds at its end (endMode 0, ANIM_END_HOLD) jumps to it;
+            // a looping one keeps its place
+            if (restoreSeek != 0 && clip->endMode == 0) {
                 f32 speed = self->clipSpeed;
                 seek = ZONE_CLIP_FROM_START;
                 if (speed >= 0.0f) {
@@ -1354,31 +1302,6 @@ void AddSwitchLeverRotation(Switch* self, BaseObject* object, Mat3* rotation)
     self->leverRotationCount++;
 }
 
-// A walk over a list, pushed on the active walks while it lives (its words are ListFrame's).
-struct ZoneListFrame {
-    void* list;
-    void* cursor;
-    s32 linkOffset;
-    ZoneListFrame* prev;
-    ZoneListFrame(ObjectList* source)
-    {
-        list = source;
-        cursor = source;
-        ZoneListFrame* previous = (ZoneListFrame*)g_activeListFrames;
-        linkOffset = source->offset;
-        g_activeListFrames = (ListFrame*)this;
-        prev = previous;
-    }
-    ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
-    // The next element, the cursor moved past it.
-    void* Next()
-    {
-        void* element = *(void**)cursor;
-        cursor = (void*)((s32)element + linkOffset);
-        return element;
-    }
-};
-
 // The address of a matrix's row i.
 static inline Vec4* RowOf(Mat3* matrix, s32 i)
 {
@@ -1392,7 +1315,7 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
 // the rows of the first and last rotations across its hinge axis, facing away from each other.
 void StartSwitch(Switch* self)
 {
-    ZoneListFrame frame(&self->children);
+    ScopedListFrame frame(&self->children);
     Vec4 work;
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);

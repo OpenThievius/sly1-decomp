@@ -9,7 +9,7 @@
 
 #include "collider.h"
 #include "ramp_profile.h"
-struct ZoneSound;       // zone_collider.cpp
+#include "sound_record.h"
 
 struct StateGraph;      // state_graph.h
 struct MemberObject;    // transform_object.h
@@ -22,12 +22,30 @@ struct SwitchedCollider;
 struct PooledObject;
 struct FleeingCritter;  // fleeing_critter.h
 
+// MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
+// and of it when the collider breaks open (HandleMaskedColliderActivation).
+enum MaskedSlotKind {
+    MASKED_SLOT_IGNORED = 0,                // stays where it is and is left alone
+    MASKED_SLOT_FLUNG = 1,                  // stays in the world; flung out on release
+    MASKED_SLOT_HIDDEN_AT_REST = 2,         // out of the world until release, then put back at rest
+    MASKED_SLOT_AT_REST = 3,                // stays in the world; stopped at rest on release
+    MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
+};
+
 // An entry of the queue at 0x554 (AddMaskedColliderKeyKind0 and its siblings append {kind, value}; the
 // callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
 struct MaskedQueueEntry {
-    s32 kind;               // 0x00: 0 to 4
+    s32 kind;               // 0x00: a MaskedSlotKind
     s32 key;                // 0x04
     s32 node;               // 0x08
+};
+
+// MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).
+enum MaskedAcceptBit {
+    MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
+    MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
+    MASKED_ACCEPT_EXPLOSIVE = 0x4,          // any object of CLASS_FLAG_EXPLOSIVE
+    MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
 };
 
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
@@ -49,7 +67,7 @@ struct MaskedCollider : Collider {
     f32 spread;             // 0x630: the random speed slot 72 gives each released object
     f32 spin;               // 0x634: the random spin it gives them
     s32 matchKey;           // 0x638: the id key slot 72 checks each with (MatchesObjectId)
-    s32 mask;               // 0x63C: which objects IsObjectAccepted accepts: 0 any, bit 0 the player, bit 1 those in the lists, bit 2 those flagged 0x20
+    s32 mask;               // 0x63C: MaskedAcceptBit bits, which objects IsObjectAccepted accepts (0: any)
     s32 acceptedIdCount;    // 0x640
     s32 acceptedIds[4];     // 0x644: object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
     s32 acceptedKindCount;  // 0x654
@@ -68,7 +86,7 @@ struct MaskedCollider : Collider {
     u8 pad69C[0x6A0 - 0x69C];
     Vec4 scatterPoint;      // 0x6A0: where slot 72 scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
-    ZoneSound* soundParams; // 0x6B4: a block of 0x24 bytes (slot 9 copies it; GetMaskedColliderSoundParams makes it)
+    SoundRecord* soundParams; // 0x6B4: the sound it plays when it breaks (slot 9 copies it; GetMaskedColliderSoundParams makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
 
     const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
