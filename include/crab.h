@@ -12,6 +12,7 @@
 #include "sound_state_object.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
+struct MemberObject;      // class 0x77 (transform_object.h)
 
 struct Crab : Collider {
     s32 state;      // 0x550: -1 at set-up (InitCrab); SetCrabState sets it
@@ -37,8 +38,8 @@ struct Crab : Collider {
     };
     StateGraph* graphState8; // 0x5A4: the one it runs in state 8
     StateWalker* graphWalker; // 0x5A8: the walker running graphState7 or graphState8 (CreateStateWalker)
-    void* notifyRecord; // 0x5AC: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
-                            //        is the object HandleCrabHit sends a message to
+    MemberObject* notifyRecord; // 0x5AC: the member object (class 0x77) or member group (class 0x78) under it, or 0
+                            //        (FindOrBuildMemberGroup, slot 10); HandleCrabHit sends it a message
     union {
         Crab* nextActive;  // 0x5B0: the link of the controller's active list
         PackedWord8 keptBytes;     // 0x5B0: kept across slot 9 (CopyCrab)

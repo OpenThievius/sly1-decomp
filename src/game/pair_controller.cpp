@@ -1603,7 +1603,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 6, g_crabLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
 // Slot 9 of the crab: copies as a collider but keeps its own 8 bytes at +0x5B0.
@@ -1905,7 +1905,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         }
         if (self->state == CRAB_HIT) {
-            TreasureChest* listener = (TreasureChest*)self->notifyRecord;
+            MemberObject* listener = self->notifyRecord;
             if (listener) {
                 SlotMessage message;
                 message.kind = MESSAGE_KIND_HIT;
@@ -1956,7 +1956,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_treasureChestLoadLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
 // Slot 9 of the treasure chest: copies as a collider but keeps its own 8 bytes at +0x5A0.
@@ -2051,14 +2051,14 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             hits += 1;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
-                void* listener = self->notifyRecord;
+                MemberObject* listener = self->notifyRecord;
                 if (listener != 0) {
                     SlotMessage message;
                     message.kind = MESSAGE_KIND_HIT;
                     message.va = ev->velocity;
                     message.vb = ev->pos;
                     message.va.z += 1000.0f;
-                    ((BaseObject*)listener)->desc->receiveMessage((BaseObject*)listener, &message);
+                    listener->desc->receiveMessage(listener, &message);
                 }
                 PlayChestHuntSound(SOUND_TREASURE_CHEST_BROKEN, &ev->pos, 12000.0f, 8000.0f);
             } else {

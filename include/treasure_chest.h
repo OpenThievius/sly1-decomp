@@ -15,6 +15,7 @@
 #include "time_polynomial.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
+struct MemberObject;      // class 0x77 (transform_object.h)
 
 struct TreasureChest : Collider {
     s32 state;      // 0x550: -1 at set-up (InitTreasureChest); SetTreasureChestState sets it
@@ -26,8 +27,8 @@ struct TreasureChest : Collider {
     s32 hitLimit;   // 0x568: 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
     f32 recoverDelay; // 0x56C: 1.0 at set-up (ChooseTreasureChestState)
     f32 hitInterval; // 0x570: 0.2 at set-up (the time between two hits)
-    void* notifyRecord; // 0x574: a record set up by slot 10 (FindOrBuildMemberGroup); its first word
-                            //        is the object ApplyTreasureChestHit sends a message to
+    MemberObject* notifyRecord; // 0x574: the member object (class 0x77) or member group (class 0x78) under it, or 0
+                            //        (FindOrBuildMemberGroup, slot 10); ApplyTreasureChestHit sends it a message
     EffectSpawner* scaledObject; // 0x578: the object UpdateTreasureChest scales (its 0x2DC and 0x2E0)
     union {
         struct {

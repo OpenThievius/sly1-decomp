@@ -562,7 +562,7 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, sizeof(g_playerCharacterLinks) / sizeof(g_playerCharacterLinks[0]), g_playerCharacterLinks);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
     self->jumpPressTime = -1.0f;
     self->squarePressTime = -1.0f;
     g_player = self;

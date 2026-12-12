@@ -12,6 +12,7 @@
 #include "value_range.h"
 
 struct AnimationPlayer; // attachment.h
+struct MemberObject;    // class 0x77 (transform_object.h)
 struct ContactPair;
 struct BufferedStream;
 
@@ -47,7 +48,7 @@ struct Explosive : Collider {
     f32 maxMass;            // 0x574: 5000.0
     s32 debrisCount;        // 0x578: the objects of debris (at most 16)
     Collider* debris[16];   // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
-    void* memberGroup;      // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
+    MemberObject* memberGroup; // 0x5BC: the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, slot 10); DetonateExplosive sends it the blast
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
     ExplosiveCurve speedCurve; // 0x5D0

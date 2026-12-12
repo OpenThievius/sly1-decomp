@@ -125,7 +125,7 @@ void InitExplosive(Explosive* self)
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
 }
 
 // Slot 9: copies the collider and gives this object its own copy (in front memory) of the
@@ -578,7 +578,7 @@ void DetonateExplosive(Explosive* self)
             msg.strength = self->blastStrength;
             msg.radius = self->blastRadius;
             msg.from = self;
-            ((BaseObject*)self->memberGroup)->desc->receiveMessage((BaseObject*)self->memberGroup, &msg);
+            self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         } else {
             SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
         }

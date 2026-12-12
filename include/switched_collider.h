@@ -551,7 +551,7 @@ struct Player : TurningCollider {
     s32 pathStickSide;      // 0x241C: -1, 0 or 1: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
     f32 boundsRadius;       // 0x2420: the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // 0x2424: the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
-    void* memberGroup;      // 0x2428: the member group LoadPlayer finds or builds here (FindOrBuildMemberGroup); no code reads it back
+    MemberObject* memberGroup; // 0x2428: the member object (class 0x77) or member group (class 0x78) LoadPlayer finds or builds here (FindOrBuildMemberGroup), or 0; no code reads it back
     f32 spinTargetRate;     // 0x242C: the angular rate the spin approaches
     f32 spinRate;           // 0x2430: the angular rate
     f32 spinAngle;          // 0x2434: the spin angle

@@ -1410,7 +1410,7 @@ void LoadFleeingCritter(FleeingCritter* self, BufferedStream* stream)
 {
     s32 id = CRITTER_FRAME_FIRST_ID;
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->group, self);
+    FindOrBuildMemberGroup((void**)&self->group, self);
     ResolveObjectLinks(self, 1, g_fleeingCritterLoadLinks);
     for (; id <= CRITTER_FRAME_LAST_ID; id++) {
         void* frameObject = FindDescendantById(self->world, id, self);
@@ -1781,7 +1781,7 @@ s32 HandleFleeingCritterObjectEvent(FleeingCritter* self, ObjectEvent* event)
     SlotMessage message;
     if (self->state != CRITTER_STATE_CAUGHT) {
         SetFleeingCritterState(self, CRITTER_STATE_CAUGHT);
-        BaseObject* groupObject = (BaseObject*)self->group;
+        BaseObject* groupObject = self->group;
         if (groupObject != 0) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.vb = event->pos;

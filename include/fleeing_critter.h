@@ -16,6 +16,8 @@
 
 #include "collider.h"
 
+struct MemberObject;    // class 0x77 (transform_object.h)
+
 // A list link (next and previous) as CopyFleeingCritter (slot 9) keeps it across the copy, read as
 // one unaligned doubleword.
 struct __attribute__((packed)) PackedS64 {
@@ -45,8 +47,8 @@ struct FleeingCritter : Collider {
     PlacedObject* idleObject; // 0x5EC: what it shows idle, the object of id 0x268 (g_fleeingCritterLoadLinks)
     f32 wanderFrameStep;    // 0x5F0: how far it moves wandering before the next frame
     f32 fleeFrameStep;      // 0x5F4: the same fleeing
-    void* group;            // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
-                            //        object HandleFleeingCritterObjectEvent sends a message to
+    MemberObject* group;    // 0x5F8: the member object (class 0x77) or member group (class 0x78) under it, or 0
+                            //        (FindOrBuildMemberGroup, slot 10); HandleFleeingCritterObjectEvent sends it a message
     PlacedObject* companionObject; // 0x5FC: the object turned on and off with the critter
     PackedS64 critterLink; // 0x600: its link in the world's list of critters (World::fleeingCritters' link offset)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
