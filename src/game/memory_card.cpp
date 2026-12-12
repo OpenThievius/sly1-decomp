@@ -258,9 +258,6 @@ struct CardFileName {
     char path[0x50];
 };
 
-// The first words of a save image (a GameProgress) as WriteMemoryCardSlotFile stamps it.
-struct ProgressHeader { s32 type; s32 size; s32 sum; };
-
 // The running job's thread id (NO_THREAD when none).
 extern s32 g_backgroundJobThread[];
 extern u8 g_backgroundJobStack[];
@@ -1146,10 +1143,10 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
 // card file name.
 s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress)
 {
-    ProgressHeader* header = (ProgressHeader*)progress;
+    GameProgress* header = (GameProgress*)progress;
     header->type = GAME_PROGRESS_FORMAT;
     header->size = SAVE_SLOT_FILE_SIZE;
-    header->sum = ChecksumGameProgress((GameProgress*)header);
+    header->sum = ChecksumGameProgress(header);
     return CreateMemoryCardFile(owner, name, header, SAVE_SLOT_FILE_SIZE);
 }
 
@@ -1161,7 +1158,7 @@ s32 WriteMemoryCardSlot(void* owner, void* path, void* progress, void* infoOut)
     u8 scratchInfo[0x60];
     ResetGameProgress((GameProgress*)progress);
     if (infoOut == 0) infoOut = scratchInfo;
-    s32 result = WriteMemoryCardSlotFile(owner, path, (ProgressHeader*)progress);
+    s32 result = WriteMemoryCardSlotFile(owner, path, progress);
     if (result != MEMORY_CARD_OK) return result;
     return CheckMemoryCardFileExists(owner, path, infoOut);
 }
