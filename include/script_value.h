@@ -141,7 +141,8 @@ typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : 
 // EvalScriptCall and RunScriptEventHandler run it; CompareScriptValues compares paramCount, takesRest, scope and body.
 struct ScriptFunctionRecord {
     s32 scope;                     // 0x00: the scope it was defined in (EvalScriptLambda)
-    s32 params;                    // 0x04: the chain of its parameter nodes
+    s32 params;                    // 0x04: the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
+                                   //       parameter's key; RunScriptEventHandler binds the first to the object
     s32 paramCount;                // 0x08: how many parameters
     s32 takesRest;                 // 0x0C: 1 when a tag-0x13 marker makes it take the rest of the arguments
     s32 body;                      // 0x10: its body (EvalScriptBody)

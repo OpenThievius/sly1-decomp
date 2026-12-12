@@ -49,16 +49,8 @@
 
 struct __attribute__((packed)) PairValuePayload { u64 bits; };
 
-// The script function RunScriptEventHandler calls (the value of a script variable), read as the
-// ScriptFunctionRecord (tag 0x1F) EvalScriptLambda makes: the scope it was made in, its parameter
-// chain, its counts, its body. The parameter chain's nodes are ScriptValueNodes of symbol tag
-// (0x1C) whose word is the parameter's key; the first parameter is bound to the object.
-struct ScriptParam { s32 tag; s32 name; ScriptParam* next; };
-
-struct ScriptParams { s32 tag; s32 selfName; ScriptParam* head; };
-
-struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 paramCount; s32 takesRest; void* body; };
-
+// Two consecutive floats of a cone volume FitUnitRampBetweenPair reads as the points where a ramp
+// is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
 extern const s32 g_scriptEventArgKindOffsets[];
@@ -434,26 +426,22 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     }
     // A fresh scope under the one the handler was made in, with the handler's self name bound to
     // this object and each parameter to the next value of the list.
-    ScriptMethod* method = (ScriptMethod*)handler.p;
+    ScriptFunctionRecord* method = handler.rec;
     ScriptScope* scope = NewScriptScope();
-    SetScriptScopeParent(scope, method->scope);
+    SetScriptScopeParent(scope, (ScriptScope*)method->scope);
     SetScriptValueObject(&selfValue, self);
-    result = DefineScriptVariable(scope, method->params->selfName, &selfValue);
+    result = DefineScriptVariable(scope, ((ScriptValueNode*)method->params)->value.i, &selfValue);
     if (list != 0) {
         ScriptValueNode* arg = list;
-        ScriptParam* param = method->params->head;
+        ScriptValueNode* param = ((ScriptValueNode*)method->params)->next;
         do {
-            result = DefineScriptVariable(scope, param->name, &arg->value);
+            result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
             param = param->next;
         } while (arg != 0);
     }
     result = EvalScriptBody((ScriptValueNode*)method->body, scope);
 }
-
-// The first node of a queued handler's argument list (QueuedCall::eventArg): its value's tag and
-// word (for 6 and 7, the other object).
-struct ScriptEventArg { s32 tag; s32 value; };
 
 // Whether TriggerScriptEvent should drop an event. Only 1 and 4 to 7 can be dropped: the update
 // while eventTimer still runs; 4 to 7 when the object already has a handler of the same event
@@ -495,7 +483,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
             if (call->secondArg == key) {
                 // Only 4 to 7 get here, so the first test never holds
                 if (key >= SCRIPT_EVENT_AFTER_TOUCH) return 1;
-                else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return ((ScriptEventArg*)call->eventArg)->value == *value; }
+                else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return call->eventArg->value.i == *value; }
                 else return 1;
                 // Not reached. Retail's code keeps the loop notes of the compiled-out macro
                 // (matching/docs/toolchain/cse.md, "A reload after an if whose body returns").
