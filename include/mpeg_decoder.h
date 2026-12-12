@@ -8,6 +8,7 @@
 #define MPEG_DECODER_H
 
 #include "common.h"
+#include "mpeg_block_part.h"
 
 struct MpegHandle;
 struct MpegDecoder;
@@ -191,17 +192,22 @@ struct MpegMotionVector {
     s32 y;                  // 0x04
 };
 
-// A block of the macroblock being decoded, which the prediction and the residual's addition work
-// on: where it goes, its sub-position, the rows before and after the source block's edge, the
-// source's row stride and its two source rows.
-struct MpegBlockPart {
-    u8* dst;                // 0x00
-    s32 offset;             // 0x04
-    s32 rows;               // 0x08
-    s32 rest;               // 0x0C
-    s32 stride;             // 0x10
-    u8* src0;               // 0x14
-    u8* src1;               // 0x18
+// The bits of a macroblock's type (MPEG-2 macroblock_type, as the IPU's table decodes it), which
+// the decoder reads and the prediction is chosen by (mpeg_ipu_decode.cpp, mpeg_macroblock.cpp).
+enum MpegMacroblockType {
+    MPEG_MB_INTRA = 0x1,                // intra coded: no prediction
+    MPEG_MB_PATTERN = 0x2,              // has a coded block pattern
+    MPEG_MB_BACKWARD = 0x4,             // has backward motion vectors: predicted from the newer reference
+    MPEG_MB_FORWARD = 0x8,              // has forward motion vectors: predicted from the older reference
+    MPEG_MB_QUANT = 0x10,               // carries a new quantizer scale
+    MPEG_MB_CODED = MPEG_MB_INTRA | MPEG_MB_PATTERN,    // has blocks to decode
+};
+
+// A macroblock's motion type (MPEG-2 frame_motion_type or field_motion_type).
+enum MpegMotionType {
+    MPEG_MOTION_FIELD = 1,              // field prediction
+    MPEG_MOTION_FRAME = 2,              // frame prediction (frame pictures), 16x8 (field pictures)
+    MPEG_MOTION_DUAL_PRIME = 3,
 };
 
 typedef void (*MpegBlockFn)(MpegBlockPart*);

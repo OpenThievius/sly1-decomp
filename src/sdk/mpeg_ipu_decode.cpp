@@ -36,23 +36,6 @@ enum MpegStartCode {
     MPEG_START_GROUP = 0x1B8,
 };
 
-// The bits of a macroblock's type (macroblock_type, as the IPU's table decodes it).
-enum MpegMacroblockType {
-    MPEG_MB_INTRA = 0x1,                // intra coded
-    MPEG_MB_PATTERN = 0x2,              // has a coded block pattern
-    MPEG_MB_BACKWARD = 0x4,             // has backward motion vectors
-    MPEG_MB_FORWARD = 0x8,              // has forward motion vectors
-    MPEG_MB_QUANT = 0x10,               // carries a new quantizer scale
-    MPEG_MB_CODED = MPEG_MB_INTRA | MPEG_MB_PATTERN,    // has blocks to decode
-};
-
-// A macroblock's motion type (frame_motion_type or field_motion_type).
-enum MpegMotionType {
-    MPEG_MOTION_FIELD = 1,              // field prediction
-    MPEG_MOTION_FRAME = 2,              // frame prediction (16x8 in a field picture)
-    MPEG_MOTION_DUAL_PRIME = 3,
-};
-
 // The special codes of the macroblock address increment's table.
 #define MPEG_ADDRESS_STUFFING 0x22      // macroblock stuffing, skipped
 #define MPEG_ADDRESS_ESCAPE 0x23        // macroblock escape: 33 more

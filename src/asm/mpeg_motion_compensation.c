@@ -48,21 +48,10 @@
 // - BlendLumaBlockHalfBoth rounds its first row's mean of four pixels with + 2, then every later
 //   row with + 1: retail sets its rounding register to 1 for the blend inside the loop.
 #include "common.h"
+#include "mpeg_block_part.h"
 
 // A 128-bit value in one of the EE's general-purpose registers.
 typedef unsigned int u128 __attribute__((mode(TI)));
-
-// A block of the macroblock being predicted, as PredictMacroblock fills it in. This is
-// MpegBlockPart of include/mpeg_decoder.h, which is C++ and so cannot be included here.
-typedef struct MpegBlockPart {
-    u8* dst;                // the prediction's first row: halfword pixels
-    s32 offset;             // the horizontal offset of the block in src0's row, in pixels
-    s32 rows;               // the rows from the macroblock the block starts in
-    s32 rest;               // and those from the macroblock below it
-    s32 stride;             // the source's row step in bytes
-    const u8* src0;         // the source's first row in the reference column
-    const u8* src1;         // and the same row in the column to its right
-} MpegBlockPart;
 
 // The reference macroblocks' layout in the work area.
 #define MACROBLOCK_BYTES 0x180

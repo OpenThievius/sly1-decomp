@@ -43,19 +43,6 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
 MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
 
-// A macroblock's type bits (the MPEG-2 macroblock_type, as the IPU decodes it).
-#define MPEG_MB_INTRA 0x1               // no prediction
-#define MPEG_MB_PATTERN 0x2             // a coded block pattern follows
-#define MPEG_MB_MOTION_BACKWARD 0x4     // predicted from the newer reference
-#define MPEG_MB_MOTION_FORWARD 0x8      // predicted from the older reference
-
-// A macroblock's motion type (MPEG-2 frame_motion_type / field_motion_type).
-enum MpegMotionType {
-    MPEG_MOTION_FIELD = 1,              // field prediction
-    MPEG_MOTION_FRAME_OR_16X8 = 2,      // frame prediction (frame pictures), 16x8 (field pictures)
-    MPEG_MOTION_DUAL_PRIME = 3
-};
-
 // A macroblock's size in the picture buffers: 16x16 luma and two 8x8 chroma bytes.
 #define MPEG_MACROBLOCK_BYTES 0x180
 // A prediction's room in the macroblock's work buffer: the reference macroblock and the one below
@@ -132,7 +119,7 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
     // pictures 1 takes the newer slot, which holds the frame's own first field.
     s32 fieldSelect = 1;
     s32 average = 0;
-    s32 forward = flags & MPEG_MB_MOTION_FORWARD;
+    s32 forward = flags & MPEG_MB_FORWARD;
 
     self->macroblock[self->currentMacroblock].count = 0;
     // Forward prediction; a P picture's macroblock without a forward vector predicts from the
@@ -141,7 +128,7 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
             // Frame picture: frame motion, field motion (each field from the reference field it
             // selects) or dual prime (each field averaged with its opposite-parity prediction).
-            if (type == MPEG_MOTION_FRAME_OR_16X8 || !forward) {
+            if (type == MPEG_MOTION_FRAME || !forward) {
                 PredictMacroblock(self, self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE], 0, 0, 0, 16, x, y, vec[0].x, vec[0].y, 0, 0);
             } else if (type == MPEG_MOTION_FIELD) {
                 PredictMacroblock(self, self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE], sel[0], 0, 0, 8, x, y, vec[0].x, vec[0].y >> 1,
@@ -172,7 +159,7 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
             if (type == MPEG_MOTION_FIELD || !forward) {
                 PredictMacroblock(self, refs[fieldSelect][sel[0]], 0, 0, 0, 16, x, y, vec[0].x, vec[0].y, 0,
                               0);
-            } else if (type == MPEG_MOTION_FRAME_OR_16X8) {
+            } else if (type == MPEG_MOTION_FRAME) {
                 PredictMacroblock(self, refs[fieldSelect][sel[0]], 0, 0, 0, 8, x, y, vec[0].x, vec[0].y, 0,
                               0);
                 fieldSelect = 0;
@@ -196,10 +183,10 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
     }
 
     // Backward prediction, averaged with the forward one when both are present.
-    if (flags & MPEG_MB_MOTION_BACKWARD) {
+    if (flags & MPEG_MB_BACKWARD) {
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
             fieldSelect = 1;
-            if (type == MPEG_MOTION_FRAME_OR_16X8) {
+            if (type == MPEG_MOTION_FRAME) {
                 PredictMacroblock(self, self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_NEWER_REFERENCE], 0, 0, 0, 16, x, y, vec[1].x, vec[1].y, 0, average);
             } else {
                 PredictMacroblock(self, self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_NEWER_REFERENCE], sel[1], 0, 0, 8, x, y, vec[1].x, vec[1].y >> 1,
@@ -210,7 +197,7 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
         } else if (type == MPEG_MOTION_FIELD) {
             PredictMacroblock(self, (sel[1] ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_NEWER_REFERENCE] : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_NEWER_REFERENCE]), 0, 0, 0, 16, x, y,
                           vec[1].x, vec[1].y, 0, average);
-        } else if (type == MPEG_MOTION_FRAME_OR_16X8) {
+        } else if (type == MPEG_MOTION_FRAME) {
             PredictMacroblock(self, (sel[1] ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_NEWER_REFERENCE] : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_NEWER_REFERENCE]), 0, 0, 0, 8, x, y,
                           vec[1].x, vec[1].y, 0, average);
             PredictMacroblock(self, (sel[3] ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_NEWER_REFERENCE] : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_NEWER_REFERENCE]), 0, 0, 8, 8, x, y,
