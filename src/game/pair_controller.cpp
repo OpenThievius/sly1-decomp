@@ -91,6 +91,8 @@
 #include "pad_pattern.h"
 
 // The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
+// The first three fields of RampProfile, kept for matching: ControlSubmarine copies only these 12
+// bytes (a RampProfile copy makes it 8 bytes longer).
 struct RampParams {
     f32 maxSpeed;   // 0x00
     f32 endSpeed;   // 0x04: the speed at the target
@@ -192,33 +194,10 @@ enum ObjectCreatorState {
     CREATOR_DONE = 3,           // the level's key is already taken
 };
 
-// What ControlSubmarine turns its object with: the yaw matrix it builds and the ramp it approaches the
-// heading by.
-struct HeadingFrame {
-    Mat3 rot;          // 0x00
-    RampParams ramp;   // 0x30
-};
-
 // A chest hunt manager's pose (0xC0 bytes, twelve quadwords): the table InitChestHuntManager copies into
 // ChestHuntManager::poseA and poseB (g_chestHuntPoseTable).
 struct __attribute__((aligned(16))) ChestHuntPose {
     AlignedQuad q[12];
-};
-
-// What ResolveSubmarineContact moves: a contact record's normal (+0x80) with its entries of
-// 0x40 bytes, each with a point at +0x30.
-
-struct ContactPointEntry {
-    u8 pad0[0x30];
-    Vec4 point;            // 0x30
-};
-
-union ContactPoints {
-    ContactPointEntry entries[1];   // 0x00
-    struct {
-        u8 pad0[0x80];
-        Vec4 normal;       // 0x80
-    };
 };
 
 extern AlignedQuad g_unitXQuad;
@@ -365,7 +344,8 @@ extern const PaddedRampParams g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 
 // heading by an angle ramp, the new yaw built in the walker's frame.
 void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
 {
-    HeadingFrame frame;
+    Mat3 rot;
+    RampParams ramp;
     if (self->stateAnimDone != 0) {
         StopAnimationPlayer(self->stateAnimPlayer);
         self->stateAnimPlayer = 0;
@@ -374,12 +354,12 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
     ReadSubmarineInput(self, src);
     ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
-    frame.ramp = g_submarineControlRamp.ramp;
+    ramp = g_submarineControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
-    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &frame.ramp, 0);
-    BuildYawPitchMatrix(yaw, 0.0f, &frame.rot);
-    TransformRotationBetweenFrames(0, self, &frame.rot, &frame.rot);
-    self->aimedPart->desc02()->setRotation(self->aimedPart, &frame.rot);
+    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &ramp, 0);
+    BuildYawPitchMatrix(yaw, 0.0f, &rot);
+    TransformRotationBetweenFrames(0, self, &rot, &rot);
+    self->aimedPart->desc02()->setRotation(self->aimedPart, &rot);
 }
 
 // Vu0::NormalizeOr that also gives the length it found.
@@ -641,18 +621,18 @@ void StepSubmarine(Submarine* self, f32 dt)
     TurnColliderTowardRotation(self, g_frameDt, &headingRot, g_submarineTurnRamp);
 }
 
-// Slot 0x104 of the submarine: unless an animation drives it, moves the contact's point
-// back by its drive (the move offset) without the part along the contact normal:
-// point -= moveOffset - (moveOffset . normal) normal.
-void ResolveSubmarineContact(Submarine* self, ContactPoints* contact, s32 index)
+// Slot 0x104 of the submarine (resolveContact): unless an animation drives it, takes from its end's
+// touching-point velocity the drive (the move offset) without the part along the contact normal:
+// velocity -= moveOffset - (moveOffset . normal) normal.
+void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
     if (HasAnimationDrivenAttachment(self) == 0) {
-        Vec4* point = &contact->entries[index].point;
+        Vec4* velocity = &contact->end[index].velocity;
         Vec4 drive;
-        Vu0::Vec oldPoint = Vu0::Vec::Of(*point);
+        Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
         Vu0::Q(drive) = Vu0::Sub(Vu0::Q(self->moveOffset),
                                  Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(self->moveOffset), Vu0::Q(contact->normal))));
-        Vu0::Q(*point) = Vu0::Sub(oldPoint.q, Vu0::Q(drive));
+        Vu0::Q(*velocity) = Vu0::Sub(oldVelocity.q, Vu0::Q(drive));
     }
 }
 
