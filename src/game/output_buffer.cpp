@@ -16,8 +16,8 @@
 #include "functions/iop_file_client.h"
 #include "functions/output_buffer.h"
 
-// The output buffer's staging area (AppendToOutputBuffer flushes when it holds this many bytes;
-// the struct declares only the first 0x80) and the most FlushOutputBuffer prints at once.
+// The size of the output buffer's staging area (AppendToOutputBuffer flushes when it holds this
+// many bytes) and the most FlushOutputBuffer prints at once.
 #define OUTPUT_BUFFER_STAGING_SIZE 0x400
 #define OUTPUT_BUFFER_PRINT_PIECE 0x80
 

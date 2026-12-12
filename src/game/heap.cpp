@@ -19,10 +19,10 @@
 #include "asm_func.h"
 #include "key_id.h"
 #include "library_state.h"
+#include "recursive_lock.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"
 
-struct RecursiveLock;
 // A 16-byte value moved with one load and one store (lq/sq).
 typedef u64 Quadword __attribute__((mode(TI)));
 

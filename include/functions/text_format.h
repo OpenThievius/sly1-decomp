@@ -8,10 +8,9 @@
 
 struct FormatSpec;
 struct OutputBuffer;
-struct PaddedOutput;
 struct RecursiveLock;
 
-void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str);
+void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str);
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);

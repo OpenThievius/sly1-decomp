@@ -38,23 +38,12 @@
 #include "functions/math_helpers.h"
 #include "double_bits.h"
 #include "char_class.h"
-
-// The stack room of an output buffer as the format functions declare one: its header and the
-// 0x400 bytes AppendToOutputBuffer fills before it flushes.
-struct OutputBufferStorage { u8 bytes[0x420]; };
+#include "recursive_lock.h"
 
 // InitOutputBuffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
 #define OUTPUT_BUFFER_NO_FILE -1
 // DestroyOutputBuffer's flags for a buffer on the stack: flush it, and leave bit 0 (free) clear.
 #define OUTPUT_BUFFER_DESTROY_KEEP 2
-
-// A lock one thread may take again (InitRecursiveLock, EnterRecursiveLock, LeaveRecursiveLock):
-// how many times its holder took it, the holder's thread id and the semaphore.
-struct RecursiveLock { s32 count; s32 holder; s32 sema; };
-typedef char check_RecursiveLock[sizeof(RecursiveLock) == 0xC ? 1 : -1];
-
-// RecursiveLock::holder when no thread holds the lock.
-#define RECURSIVE_LOCK_NO_HOLDER -1
 
 extern u8 g_charClassFlags[];
 
@@ -102,17 +91,17 @@ struct FormatSpec {
     s32 upper;      // 0x30: the letter was upper case
 };
 
-struct PaddedOutput : OutputBuffer {
-    void Pad(u8 ch, s32 count)
-    {
-        u8 buf = ch;
-        while (count-- > 0) {
-            if (AppendToOutputBuffer(this, (void*)&buf, 1) != 1) {
-                break;
-            }
+// Writes count copies of ch to the buffer, stopping early when one is not taken (FormatStringArg's
+// padding).
+static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
+{
+    u8 buf = ch;
+    while (count-- > 0) {
+        if (AppendToOutputBuffer(sink, (void*)&buf, 1) != 1) {
+            break;
         }
     }
-};
+}
 
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
@@ -135,7 +124,7 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out);
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
 s32 GetConversionRadix(FormatChar conv);
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
-void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str);
+void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str);
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value);
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value);
@@ -417,7 +406,7 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
 
 // Writes a %s argument: "(null)" for a null pointer, truncated to the precision, padded to the
 // width on the left (zeros if the zero flag is set) or on the right.
-void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str)
+void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
 {
     s32 length;
     s32 trailing;
@@ -444,9 +433,9 @@ void FormatStringArg(FormatSpec* spec, PaddedOutput* sink, const char* str)
             leading = padding;
         }
     }
-    sink->Pad(padChar, leading);
+    PadOutputBuffer(sink, padChar, leading);
     AppendToOutputBuffer(sink, (void*)str, length);
-    sink->Pad(' ', trailing);
+    PadOutputBuffer(sink, ' ', trailing);
 }
 
 // Prepares an integer argument for printing as an unsigned number: for the short length it
@@ -816,7 +805,7 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
         return;
     }
     case 's':
-        FormatStringArg(spec, (PaddedOutput*)sink, *(const char**)TakeArgSlot(va));
+        FormatStringArg(spec, sink, *(const char**)TakeArgSlot(va));
         return;
     // A pointer prints as 8 hex digits
     case 'p':
@@ -932,10 +921,10 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
 // Formats to the debug print (an output buffer with no file) and gives the character count.
 s32 PrintFormattedVa(const char* fmt, void* ap)
 {
-    OutputBufferStorage storage;
-    InitOutputBuffer((OutputBuffer*)&storage, OUTPUT_BUFFER_NO_FILE);
-    s32 count = FormatToOutputBuffer((OutputBuffer*)&storage, fmt, ap);
-    DestroyOutputBuffer((OutputBuffer*)&storage, OUTPUT_BUFFER_DESTROY_KEEP);
+    OutputBuffer storage;
+    InitOutputBuffer(&storage, OUTPUT_BUFFER_NO_FILE);
+    s32 count = FormatToOutputBuffer(&storage, fmt, ap);
+    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
     return count;
 }
 
@@ -950,12 +939,12 @@ extern "C" s32 PrintFormatted(const char* fmt, ...)
 // Formats into dst (unbounded), terminates it and gives the length.
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap)
 {
-    OutputBufferStorage storage;
-    InitStringOutputBuffer((OutputBuffer*)&storage, (u8*)dst, 0);
-    s32 length = FormatToOutputBuffer((OutputBuffer*)&storage, fmt, ap);
+    OutputBuffer storage;
+    InitStringOutputBuffer(&storage, (u8*)dst, 0);
+    s32 length = FormatToOutputBuffer(&storage, fmt, ap);
     dst += length;
     *dst = 0;
-    DestroyOutputBuffer((OutputBuffer*)&storage, OUTPUT_BUFFER_DESTROY_KEEP);
+    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
     return length;
 }
 
@@ -971,18 +960,18 @@ s32 FormatToString(char* dst, const char* fmt, ...)
 // output did not fit.
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
 {
-    OutputBufferStorage storage;
+    OutputBuffer storage;
     s32 length;
 
-    InitStringOutputBuffer((OutputBuffer*)&storage, (u8*)dst, cap);
-    length = FormatToOutputBuffer((OutputBuffer*)&storage, fmt, ap);
+    InitStringOutputBuffer(&storage, (u8*)dst, cap);
+    length = FormatToOutputBuffer(&storage, fmt, ap);
     if (length >= cap) {
         length = -1;
         dst[cap - 1] = 0;
     } else {
         dst[length] = 0;
     }
-    DestroyOutputBuffer((OutputBuffer*)&storage, OUTPUT_BUFFER_DESTROY_KEEP);
+    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
     return length;
 }
 
