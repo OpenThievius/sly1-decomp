@@ -160,10 +160,10 @@ f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, v
     return WrapAngle(angle + step);
 }
 
-// from moved towards to by the ramp's step over the distance between them (limit the ramp's
-// third value), the velocity stored to vel when it is given; to itself, and a zero velocity,
-// when the two are nearer than 1e-4.
-u128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel)
+// from moved toward to over dt seconds by ApproachValueWithRamp of the distance between them under
+// ramp, along the line between them; the velocity (toward to) is stored to vel when it is given.
+// to itself, and a zero velocity, when the two are nearer than 1e-4.
+u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* vel)
 {
     f32 step;
     Vu0::Vec fromVec;
@@ -174,7 +174,7 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec
     delta = Vu0::Sub(toVec, fromVec);
     f32 len = Vu0::ToFloat(Vu0::Length(delta));
     if (0.0001f < len) {
-        f32 travel = ApproachValueWithRamp(0.0f, len, limit, ramp, &step);
+        f32 travel = ApproachValueWithRamp(0.0f, len, dt, ramp, &step);
         if (vel != 0) {
             Vu0::Q(*vel) = Vu0::MulX(delta, Vu0::Vec::Scalar(step / len)).q;
         }
@@ -186,12 +186,13 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec
     return to;
 }
 
-// Turns the rotation from toward to under a ramp profile for limit seconds: the remaining rotation
-// is taken as an axis and angle, ApproachValueWithRamp gives how far it turns this step, and the
-// new rotation (or the target itself when it arrives) goes to outRot and the angular velocity along
-// the axis to outSpin; either may be null.
-// The floats come between the pointer parameters, where the callers evaluate them.
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin)
+// Turns the rotation from toward to under a ramp profile for dt seconds: the remaining turn
+// (MultiplyMatrices3x3, from^T to, the rotation that applied after from gives to) is taken as an
+// axis and angle, ApproachValueWithRamp gives how far it turns this step, and the new rotation
+// (from turned by that much about the axis, from R; or the target itself when it arrives) goes to
+// outRot and the spin (the axis times the angular speed, in the parent's axes) to outSpin; either
+// may be null. The floats come between the pointer parameters, where the callers evaluate them.
+void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
 {
     Mat3 relative;
     Mat3 built;
@@ -201,7 +202,7 @@ void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit
     // The rotation still to make, as an axis and an angle about it.
     MultiplyMatrices3x3(from, to, &relative);
     MatrixToAxisAngle(&relative, &angle, &axis);
-    f32 travel = ApproachValueWithRamp(0.0f, angle, limit, ramp, &step);
+    f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &step);
     if (outRot != 0) {
         if (travel == angle) {
             *outRot = *to;
@@ -215,7 +216,9 @@ void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit
     }
 }
 
-// A random integer from lo to hi inclusive (lo when they are equal).
+// A random integer from lo to hi inclusive (lo when they are equal): NextRandom reduced modulo
+// 611957 and then modulo the span, so a span over 611957 never reaches its top values, and the
+// low values of any span not dividing 611957 come slightly more often.
 s32 RandomIntInRange(s32 lo, s32 hi)
 {
     if (lo == hi) {
@@ -223,7 +226,7 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     }
     s32 value = (s32)(u32)NextRandom();
     s32 span = hi - lo + 1;
-    value = value % 0x95675; // first reduced modulo 612981
+    value = value % 0x95675; // first reduced modulo 611957
     value = value % span;
     return lo + value;
 }
@@ -231,7 +234,8 @@ s32 RandomIntInRange(s32 lo, s32 hi)
 // NextRandom's 31-bit value scaled to 0..1 (1 / 2^31).
 #define RANDOM_TO_UNIT 4.656613e-10f
 
-// A random float between lo and hi (lo when they are equal).
+// A random float between lo and hi (lo when they are equal): lo + (hi - lo) times NextRandom over
+// 2^31. The float conversion of the 31-bit value can round up to 2^31, so hi itself can come out.
 f32 RandomFloatInRange(f32 lo, f32 hi)
 {
     f32 value;
@@ -245,8 +249,8 @@ f32 RandomFloatInRange(f32 lo, f32 hi)
 }
 
 // A random number with a normal distribution around mean with the given deviation (the polar method
-// of Box and Muller: a random point in the unit circle turned into a Gaussian), clamped to mean
-// plus or minus limit when limit is not 0.
+// of Box and Muller: a random point (x, y) in the unit circle, r^2 = x^2 + y^2, gives the Gaussian
+// y sqrt(-2 ln(r^2) / r^2)), clamped to mean plus or minus limit when limit is not 0.
 f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
 {
     f32 x;
@@ -279,8 +283,9 @@ s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance)
     return __builtin_fabsf(a - b) / scale < tolerance;
 }
 
-// Real roots of a x^2 + b x + c written to roots; returns 0 for a negative discriminant, 1 when it
-// is nearly zero (< 0.0001) and 2 otherwise.
+// Real roots of a x^2 + b x + c written to roots: returns 0 for a negative discriminant, else the
+// roots -b / 2a +- sqrt(discriminant) / 2a, the + one first (the larger for a > 0); 1 root (-b / 2a)
+// when sqrt(discriminant) / 2a is under 0.0001 in magnitude, 2 otherwise. a must not be 0.
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
 {
     f32 discriminant = b * b - a * (4.0f * c);
@@ -345,8 +350,8 @@ void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut)
     *sinOut = sine;
 }
 
-// The double version of TruncateFloat: rounds toward zero by clearing the fraction bits, adding 1.0
-// when they were all ones.
+// The double version of TruncateFloat: clears the fraction bits below the binary point, and adds
+// 1.0 to the result when they were all ones.
 double TruncateDouble(double x)
 {
     DoubleBits bits;
@@ -372,7 +377,8 @@ double TruncateDouble(double x)
 }
 
 // Rounds a float toward zero by clearing the fraction bits below the binary point (0 for |x| < 1);
-// when the discarded bits were all ones it adds 1.0 to the result, as the original's runtime did.
+// when the cleared bits were all ones it adds 1.0 to the result, whatever x's sign: 1.99999988
+// gives 2.0, and -1.99999988 gives 0.0.
 f32 TruncateFloat(f32 x)
 {
     f32 buf[2];
@@ -475,8 +481,9 @@ struct MinimumSample {
 typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
 // Finds a local minimum of fn(ctx, x) near x (outputs the position and the value in outX and outY):
-// it brackets a minimum between lo and hi starting with step by shifting five samples toward the
-// lower side, then narrows the bracket by ten bisection steps.
+// with three samples x - step, x, x + step (clamped to lo..hi) it steps the three a spacing at a
+// time toward the lower end until the middle one is lowest, then halves the bracket ten times
+// (five samples: the two ends, the middle and the midpoints on either side of it).
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY)
 {
     // The bracket's low end, the midpoint below the middle, the middle, the midpoint above it

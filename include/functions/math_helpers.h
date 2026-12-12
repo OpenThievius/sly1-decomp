@@ -19,8 +19,8 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* ramp, f32*
 f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, void* profile, f32* outVelocity);
 f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, void* profile, f32* outVelocity);
 f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, void* self, f32* out);
-u128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel);
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin);
+u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* vel);
+void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, Mat3* outRot, Vec4* outSpin);
 s32 RandomIntInRange(s32 lo, s32 hi);
 f32 RandomFloatInRange(f32 lo, f32 hi);
 f32 RandomGaussian(f32 mean, f32 deviation, f32 limit);
