@@ -47,6 +47,7 @@ include/contact_tracker.h:ContactTrackerRecord.f08	role not shown	150.0 set by I
 include/cursor_animator.h:CursorAnimatorMethods.m07	no reader	slot 7: 0 in every animator's table (class_descriptors.cpp), never called
 include/font.h:FontBase.f00	no reader	byte 4 of a font's header (FontHeader.b4), stored by LoadFont and copied by CopyFontMetrics; no other code of US or PAL (PAL's text readers included) reads a font's 0x00
 include/group_marker.h:GroupMarker.f08	no reader	-1 from InitGroupMarkers, at DeferredRequest::group's place; BucketDeferredRequests reads only the requests' groups, never a marker's
+include/library_state.h:LibraryState.f34	no reader	the pointer to the string "C" in library_state.c's initializer of g_libraryStateStorage; no code of US or PAL reads the record's 0x34
 include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (matching/config/us/classes.tsv), never called through this type
 include/mpeg_decoder.h:MpegDecoder.f814	no reader	DecodeAllMacroblocks clears it with currentMacroblock at each picture's start; no other code writes or reads it (US, PAL)
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (matching/config/us/tables.tsv) and never called

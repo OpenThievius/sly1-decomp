@@ -4,10 +4,7 @@
 // toolchain's libc.a built from a .c source. The seed lives at +0x58 of the record
 // g_libraryState points to. No data of its own.
 #include "common.h"
-
-// The part of the library state the generator uses: its seed, at 0x58.
-struct LibraryState { u8 pad[0x58]; u32 randomSeed; };
-extern LibraryState* g_libraryState;
+#include "library_state.h"
 
 // Sets the pseudo-random generator's seed, the word at +0x58 of the library state record.
 void SeedRandom(u32 value)

@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct KeyId;
-struct LibcState;
+struct LibraryState;
 
 void ClearKeyId(KeyId* keyId);
 void InitHeap(void);
@@ -22,7 +22,7 @@ void* AllocateBackMemory(s32 size);
 void* AllocateZeroedBackMemory(s32 size);
 void PopBackMemoryMark(void);
 extern "C" void* AllocateRuntimeMemory(u32 size);
-extern "C" void* AllocateSignalTable(LibcState* state, s32 size);
+extern "C" void* AllocateSignalTable(LibraryState* state, s32 size);
 extern "C" void FreeRuntimeMemory(void* p);
 void* AllocateObjectMemory(u32 size);
 void FreeObjectMemory(void* self);

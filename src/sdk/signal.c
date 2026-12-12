@@ -7,6 +7,7 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "asm_func.h"
+#include "library_state.h"
 
 typedef void (*SignalHandler)(s32 sig);
 
@@ -19,30 +20,22 @@ typedef void (*SignalHandler)(s32 sig);
 /* The error code for a bad argument (errno's EINVAL). */
 #define ERROR_INVALID_ARGUMENT 0x16
 
-struct LibcState {
-    s32 error;
-    u8 pad4[0x1D0];
-    s32* handlers;
-};
-
-extern struct LibcState* g_libraryState;
-
-void* AllocateSignalTable(struct LibcState* state, s32 size);
-s32 SendSignalFor(struct LibcState* state, s32 pid, s32 sig);
-s32 GetProcessIdFor(struct LibcState* state);
+void* AllocateSignalTable(LibraryState* state, s32 size);
+s32 SendSignalFor(LibraryState* state, s32 pid, s32 sig);
+s32 GetProcessIdFor(LibraryState* state);
 
 /* Allocates the state record's table of 32 signal handlers on first use and fills it with 0 (the
  * default); returns 0, or -1 when the allocation fails. */
-s32 MakeSignalTable(struct LibcState* state)
+s32 MakeSignalTable(LibraryState* state)
 {
     s32 i;
 
-    if (state->handlers == 0) {
-        state->handlers = (s32*)AllocateSignalTable(state, SIGNAL_COUNT * sizeof(s32));
-        if (state->handlers == 0)
+    if (state->signalHandlers == 0) {
+        state->signalHandlers = (s32*)AllocateSignalTable(state, SIGNAL_COUNT * sizeof(s32));
+        if (state->signalHandlers == 0)
             return -1;
         for (i = SIGNAL_COUNT - 1; i >= 0; i--)
-            state->handlers[i] = SIGNAL_HANDLER_DEFAULT;
+            state->signalHandlers[i] = SIGNAL_HANDLER_DEFAULT;
     }
     return 0;
 }
@@ -52,7 +45,7 @@ LINKER_REMNANT(func_00201570);
 /* Raises signal sig (0 to 31, else error 0x16 and -1) for a state record: the default handler (0)
  * sends it to this process, 1 ignores it, -1 is an error (0x16, returns 1), anything else is a
  * handler function, reset to the default before it is called with the signal number. */
-s32 RaiseSignalFor(struct LibcState* state, s32 sig)
+s32 RaiseSignalFor(LibraryState* state, s32 sig)
 {
     s32 result = 0;
     SignalHandler handler;
@@ -61,11 +54,11 @@ s32 RaiseSignalFor(struct LibcState* state, s32 sig)
         state->error = ERROR_INVALID_ARGUMENT;
         return -1;
     }
-    if (state->handlers == 0) {
+    if (state->signalHandlers == 0) {
         if (MakeSignalTable(state) != 0)
             return -1;
     }
-    switch (state->handlers[sig]) {
+    switch (state->signalHandlers[sig]) {
     /* The default action: send the signal to this process */
     case SIGNAL_HANDLER_DEFAULT:
         return SendSignalFor(state, GetProcessIdFor(state), sig);
@@ -79,8 +72,8 @@ s32 RaiseSignalFor(struct LibcState* state, s32 sig)
         break;
     /* A handler function, called once */
     default:
-        handler = (SignalHandler)state->handlers[sig];
-        state->handlers[sig] = SIGNAL_HANDLER_DEFAULT;
+        handler = (SignalHandler)state->signalHandlers[sig];
+        state->signalHandlers[sig] = SIGNAL_HANDLER_DEFAULT;
         handler(sig);
         break;
     }

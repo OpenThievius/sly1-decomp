@@ -18,11 +18,11 @@
 #include "common.h"
 #include "asm_func.h"
 #include "key_id.h"
+#include "library_state.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"
 
 struct RecursiveLock;
-struct LibcState;
 // A 16-byte value moved with one load and one store (lq/sq).
 typedef u64 Quadword __attribute__((mode(TI)));
 
@@ -194,7 +194,7 @@ extern "C" void* AllocateRuntimeMemory(u32 size)
 }
 
 // The runtime's signal table allocation: none is made.
-extern "C" void* AllocateSignalTable(LibcState* state, s32 size) { return 0; }
+extern "C" void* AllocateSignalTable(LibraryState* state, s32 size) { return 0; }
 
 // The C++ runtime's release hook: what AllocateRuntimeMemory gave comes back here, and nothing is
 // done.

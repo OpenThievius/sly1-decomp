@@ -17,21 +17,13 @@
  * other files (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
  * data. */
 #include "common.h"
+#include "library_state.h"
 
-/* One of the three stream records at the record's end (0x58 bytes each, at +0x1E4, +0x23C and
- * +0x294), which its words at +4, +8 and +0xC point at. No code of the game reads their fields
- * and they start as zeros: a byte array of each one's size. */
-typedef struct {
-    u8 b[0x58];
-} LibraryStream;
-
-/* The error number, the three stream pointers after it, the string "C" at +0x34 and the random
- * seed at +0x58; the three streams at the end. */
-typedef struct {
-    void* words[121];
-    LibraryStream streams[3];
-} LibraryState;
-
-LibraryState g_libraryStateStorage = { { 0, &g_libraryStateStorage.streams[0], &g_libraryStateStorage.streams[1], &g_libraryStateStorage.streams[2],
-                              0, 0, 0, 0, 0, 0, 0, 0, 0, (void*)"C", 0, 0, 0, 0, 0, 0, 0, 0, (void*)1 } };
-void* g_libraryState = &g_libraryStateStorage;
+/* The record (include/library_state.h): its words at +4, +8 and +0xC point at the three stream
+ * records at its end (+0x1E4, +0x23C and +0x294), +0x34 at the string "C", and the random seed
+ * starts at 1. */
+LibraryState g_libraryStateStorage = { 0,
+                                       { &g_libraryStateStorage.streamRecords[0], &g_libraryStateStorage.streamRecords[1],
+                                         &g_libraryStateStorage.streamRecords[2] },
+                                       { 0 }, "C", { 0 }, 1 };
+LibraryState* g_libraryState = &g_libraryStateStorage;
