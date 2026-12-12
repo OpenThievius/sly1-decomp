@@ -1177,7 +1177,7 @@ void RecomputePlacedObjectFrame(PlacedObject* self)
     }
 }
 
-// The product a b into the object's world matrix (worldRot), written through the object: b's rows
+// The product b a into the object's world matrix (worldRot), written through the object: b's rows
 // read by index (MulRotationRowsIndexed), each result row stored to its vector local and to the
 // matrix local.
 static inline void MulRotationIntoWorld(PlacedObject* self, const Mat3& a, const Mat3& b)

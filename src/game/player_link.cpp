@@ -319,7 +319,7 @@ void SwingPlayerOnHook(Player* self)
     }
 }
 
-// The product a b of two rotations: b's rows each rotated by a.
+// The product b a of two rotations: b's rows each rotated by a (b turns first, then a).
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
     Mat3 r;

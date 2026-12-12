@@ -1184,7 +1184,7 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
         owner->desc02()->adjustAttachedPosition(owner, outPosition, outVelocity);
 }
 
-// The product a b of two rotations into out: b's rows each rotated by a, the rows of both read
+// The product b a of two rotations into out: b's rows each rotated by a, the rows of both read
 // once (mul_rotation.h has the forms that read b's rows one by one).
 static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
 {

@@ -207,7 +207,7 @@ void StartChainLink(ChainLink* self)
 
 // The clock's dt, read through the clock's address.
 static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
-// The product a b of two rotations, returned by value.
+// The product b a of two rotations (b's rows each rotated by a), returned by value.
 static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;

@@ -2413,7 +2413,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     self->source = 0;
 }
 
-// The product a b with MulRotationRowsX's locals, its rows stored to out as quadwords.
+// The product b a with MulRotationRowsX's locals, its rows stored to out as quadwords.
 static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
 {
     const u128* aRows = (const u128*)&a;

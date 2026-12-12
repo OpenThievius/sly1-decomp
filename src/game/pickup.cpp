@@ -345,7 +345,7 @@ struct PickupListFrame {
     ~PickupListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
 
-// An object's placement set to the product a b of two rotations (MulRotation's rows): the
+// An object's placement set to the product b a of two rotations (MulRotation's rows): the
 // object's own pointer is the one the rows are stored through.
 static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const Mat3& b)
 {
