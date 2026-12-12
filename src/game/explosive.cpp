@@ -44,6 +44,7 @@
 #include "player_state.h"
 #include "sound_record.h"
 #include "math_constants.h"
+#include "mesh_hit_entry.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -498,8 +499,8 @@ void DetonateExplosive(Explosive* self)
             continue;
         }
         if (self->contactBlast == 0 && collider->tree.nodes != 0) {
-            u8 hits[0x30];
-            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
+            MeshHitEntry hit;
+            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, 1, &hit))
                 continue;
         }
         if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {

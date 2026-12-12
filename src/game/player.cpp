@@ -76,7 +76,7 @@
 #include "texture_render_object.h"
 #include "object_finder.h"
 #include "collider_pose.h"
-#include "mesh_hit_sample.h"
+#include "mesh_hit_entry.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/camera.h"
@@ -4689,7 +4689,7 @@ void ApplyPlayerAttackHits(Player* self)
     ListFrame frame;
     Vec4 pos;
     Vec4 motion;
-    MeshHitSample hit;
+    MeshHitEntry hit;
     ObjectEvent* event;
     Collider* volume;
     s32 attackKind;
@@ -4730,7 +4730,7 @@ void ApplyPlayerAttackHits(Player* self)
                 continue;
             }
             GetObjectWorldPosition(spot, &pos);
-            if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, 0, &volume->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+            if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, 0, &volume->meshCopy, 1, &hit) <= 0) {
                 continue;
             }
             if (count >= sizeof(events) / sizeof(events[0])) {

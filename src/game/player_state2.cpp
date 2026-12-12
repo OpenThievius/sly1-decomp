@@ -14,6 +14,7 @@
 #include "collider.h"
 #include "globals.h"
 #include "shapes.h"
+#include "mesh_hit_entry.h"
 #include "placed_object.h"
 #include "asm_func.h"
 #include "fpu.h"
@@ -700,12 +701,6 @@ s32 ChoosePlayerNextState(Player* self)
     return next;
 }
 
-// A hit CollectMeshHits gives (0x30 bytes): its point first.
-struct MeshPointHit {
-    Vec4 point;
-    u8 pad10[0x30 - 0x10];
-};
-
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link (as effect_spawner.cpp's).
 struct BeginListWalkFromFrame {
@@ -822,8 +817,8 @@ void SendDiveLandingEvents(Player* self)
                 continue;
             }
         } else if (collider->tree.nodes != 0) {
-            MeshPointHit hits[DIVE_HIT_MAX];
-            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, (MeshHitEntry*)hits);
+            MeshHitEntry hits[DIVE_HIT_MAX];
+            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, 0, &collider->meshCopy, DIVE_HIT_MAX, hits);
             s32 j;
             for (j = 0; j < hitCount; j++) {
                 if (IsInsideRange((ValueRange*)band, hits[j].point.z)) {

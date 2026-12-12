@@ -29,6 +29,7 @@
 #include "flag_table.h"
 #include "deferred_request.h"
 #include "shapes.h"
+#include "mesh_hit_entry.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "attachment.h"
@@ -518,14 +519,6 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
     return 1;
 }
 
-// A hit CollectMeshHits gives (0x30 bytes): the surface's normal at 0x10, the depth at 0x20.
-struct PickupMeshHit {
-    u8 pad0[0x10];
-    Vec4 normal;            // 0x10
-    f32 depth;              // 0x20
-    u8 pad24[0x30 - 0x24];
-};
-
 // Bounces the pickup off the surfaces around it: gathers the colliders in a box of its collision
 // radius, finds the nearest triangle hit among the eligible ones and reflects its motion off that
 // surface's normal.
@@ -540,7 +533,7 @@ void BouncePickupOffSurfaces(Pickup* self)
     Vu0::Q(boxMax) = Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(g_unitScale), Vec::Scalar(self->collisionRadius)).q;
     Vec4 awayDir;
     Vec4 bestNormal;
-    PickupMeshHit hits[8];
+    MeshHitEntry hits[8];
     s32 count;
     Collider** colliders;
     // The deepest overlap the pickup moves into: a sphere collider by its
@@ -559,9 +552,9 @@ void BouncePickupOffSurfaces(Pickup* self)
                 }
             }
         } else if (collider->tree.nodes != 0) {
-            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, 0, &collider->meshCopy, 8, (MeshHitEntry*)hits);
+            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, 0, &collider->meshCopy, 8, hits);
             for (s32 j = 0; j < hitCount; j++) {
-                PickupMeshHit* hit = &hits[j];
+                MeshHitEntry* hit = &hits[j];
                 f32 depth = hit->depth;
                 if (depth < deepest && Vu0::ToFloat(Vu0::Dot(Vec::Of(self->motionVel), Vec::Of(hit->normal))) < 0.0f) {
                     bestNormal = hit->normal;
@@ -605,7 +598,7 @@ void BouncePickupOffSurfaces(Pickup* self)
 // away from him faster than 50, or when his mesh touches it.
 void CollectPickupNearPlayer(Pickup* self)
 {
-    PickupMeshHit hit;
+    MeshHitEntry hit;
     Vec4 reachVelocity;
     Vec4 ownVelocity;
     if (self->collectible != 0) {
@@ -638,7 +631,7 @@ void CollectPickupNearPlayer(Pickup* self)
                 // Or that object's mesh touches it
                 PlacedObject* reachObject = data->pickupReachObject;
                 if ((reachObject->desc->flags & CLASS_FLAG_COLLIDER) != 0 && ((Collider*)reachObject)->tree.nodes != 0) {
-                    if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, ((Collider*)reachObject)->tree.nodes, 0, &((Collider*)reachObject)->meshCopy, 1, (MeshHitEntry*)&hit) != 0) {
+                    if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, ((Collider*)reachObject)->tree.nodes, 0, &((Collider*)reachObject)->meshCopy, 1, &hit) != 0) {
                         self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
                     }
                 }
@@ -1500,7 +1493,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     typedef Vu0::Vec Vec;
     Vec4 probe;
     PlacedObject* found[6];
-    PickupMeshHit hit;
+    MeshHitEntry hit;
     Vec4 push;
     s32 n;
 
@@ -1514,7 +1507,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         if (250000.0f < Vu0::ToFloat(Vu0::Dot(offset, offset))) {
             continue;
         }
-        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, 0, &vehicle->meshCopy, 1, &hit) <= 0) {
             continue;
         }
         // The player's vehicle counts one more

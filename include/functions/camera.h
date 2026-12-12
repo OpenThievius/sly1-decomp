@@ -5,6 +5,7 @@
 #define FUNCTIONS_CAMERA_H
 
 #include "common.h"
+#include <mesh_hit_entry.h>
 #include <vu0.h>
 
 struct Camera;
@@ -12,7 +13,7 @@ struct CameraController;
 struct CameraPlacement;
 struct Collider;
 struct Mat3;
-struct MeshHitSample;
+struct MeshHitEntry;
 struct PadRecord;
 struct Quad16;
 struct Vec4;
@@ -78,8 +79,9 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
 void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* focus, f32 turnYaw, f32 turnPitch);
 s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32 minLength, f32* gapStart, f32* gapEnd);
 void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, Vec4* out, f32 radius);
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
 s32 HasColliderSecondTree(void* context, Collider* collider);
-f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitSample* hit);
+f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit);
 void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* out);
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);

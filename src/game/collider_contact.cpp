@@ -21,6 +21,7 @@
 #include "functions/zone_collider.h"
 #include "functions/heap.h"
 #include "math_constants.h"
+#include "mesh_hit_entry.h"
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
 // contact chains, the searches over a collider's edges, and class 0x03's contact method
@@ -708,17 +709,6 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
     next:;
     }
 }
-
-// A 0x30-byte hit CollectMeshHits gives: the contact point, the normal, the depth, a kind (6 a
-// face, 5 an edge, 4 a vertex) and the part hit.
-struct MeshHitEntry {
-    Vec4 point;             // 0x00
-    Vec4 normal;            // 0x10
-    f32 depth;              // 0x20
-    s32 kind;               // 0x24
-    void* part;             // 0x28
-    u8 pad2C[4];
-};
 
 // A vertex contact kept until the edges are done.
 struct VertexHit {

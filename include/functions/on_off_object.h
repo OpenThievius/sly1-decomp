@@ -13,8 +13,8 @@ struct CameraZone;
 struct FacePoint;
 struct FaceTreeNode;
 struct FollowCameraController;
+struct MeshHitEntry;
 struct PadRecord;
-struct SpanCandidate;
 struct Vec4;
 struct WorldKeyBlock;
 struct WorldLoadRequest;
@@ -41,7 +41,7 @@ void NoteFollowCameraControllerRemoved(FollowCameraController* self, s32 ignored
 void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement* placement);
 void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center);
-f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
+f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, MeshHitEntry* candidate);
 void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut);
 s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);

@@ -16,7 +16,7 @@
 #include "game_clock.h"
 #include "mul_rotation.h"
 #include "value_range.h"
-#include "mesh_hit_sample.h"
+#include "mesh_hit_entry.h"
 #include "globals.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
@@ -41,8 +41,6 @@ typedef void (*Fn_Table)();
 // Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
 // placement's pose for the frame's time step.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
-
-typedef f32 (*MeshHitWeigh)(void* ctx, void* center, void* point, MeshHitSample* hit);
 
 extern const Fn_Table g_cameraControllerMethods[];
 extern const Fn_Table g_targetCameraControllerMethods[];
@@ -1310,7 +1308,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
 // origin; origin itself if nothing is hit.
 void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out)
 {
-    MeshHitSample hits[64];
+    MeshHitEntry hits[64];
     Vec4 sum;
     s32 total = 0;
     s32 i;
@@ -1320,7 +1318,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->tree2.nodes != 0) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, (MeshHitEntry*)&hits[total]);
+            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, &hits[total]);
         }
     }
     if (total == 0) {
@@ -1364,7 +1362,7 @@ s32 HasColliderSecondTree(void* context, Collider* collider)
 // How far the camera's probe step is clear of the hit: the dot of step with the hit's normal minus
 // the clearance, which follows a ramp from the hit's depth toward the camera's near clearance less
 // the probe radius.
-f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitSample* hit)
+f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit)
 {
     f32 clearance;
     ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_frameStep, &g_cameraClearanceRamp, &clearance);

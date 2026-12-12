@@ -9,6 +9,7 @@
 // cut is at 0x1E2420, the first camera zone function. It holds several families; its name is
 // ours, after the largest, the camera zone and its camera controller.
 #include "common.h"
+#include "mesh_hit_entry.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "assist_controller.h"
@@ -102,11 +103,6 @@ struct FacePoint {
     s32 v[4];
 };
 
-// A push-out candidate as ComputeConstrainedPushOut hands it to GetSpanCandidateValue.
-struct SpanCandidate { u8 pad[0x20]; f32 value; };
-
-typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
-
 // A point of a mesh's tables: a float and a vector (32 bytes).
 struct MeshPoint {
     f32 f;
@@ -145,7 +141,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
 void BeginLoadProgress(LoadProgress* p);
 void EndLoadProgress(LoadProgress* p);
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
@@ -1082,9 +1077,9 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
 }
 
 // The weight of a push-out candidate: its own value (FindFreeFollowCameraPlace's measure).
-f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate)
+f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, MeshHitEntry* candidate)
 {
-    return candidate->value;
+    return candidate->depth;
 }
 
 // Looks for a camera position that sees the target through free space (run on a camera snap that
@@ -1150,7 +1145,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
         Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(*wanted), Vu0::Scalar(spanHi));
     }
     // Push the result out of the geometry, and back halfway along any blocked part.
-    ComputeConstrainedPushOut(cam, count, list, (MeshHitWeigh)GetSpanCandidateValue, cam->nearClearance, cam->nearClearance, &best, &best, out);
+    ComputeConstrainedPushOut(cam, count, list, GetSpanCandidateValue, cam->nearClearance, cam->nearClearance, &best, &best, out);
     FindFirstFreeSpan(count, list, &best, out, 0.0f, &spanLo, &spanHi);
     if (spanHi != 1.0f) {
         f32 blend = (spanLo + spanHi) * 0.5f;
