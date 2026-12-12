@@ -857,13 +857,10 @@ void SaveColliderPreviousPosition(Collider* self)
     self->previousPos = self->worldPos;
 }
 
-// The record a collider's position change hands to its event method (event 3): the collider and
-// its position before the move, then a quadword SetColliderPosition leaves unset and no listener
-// reads (they read MoveNotice's two fields).
-struct ColliderMoveNote {
-    Collider* who;
-    u8 pad04[0xC];
-    Vec4 before;           // 0x10
+// The record a collider's position change sends (OBJECT_NOTIFY_MOVED): a MoveNotice (the collider and
+// its position before the move), then a quadword SetColliderPosition leaves unset and no listener
+// reads.
+struct ColliderMoveNote : MoveNotice {
     u8 pad20[0x30 - 0x20];
 };
 
@@ -873,7 +870,7 @@ struct ColliderMoveNote {
 void SetColliderPosition(Collider* self, const Vec4* pos)
 {
     ColliderMoveNote note;
-    note.who = self;
+    note.object = self;
     note.before = self->worldPos;
     // A camera-followed collider (flag 45) that jumps more than 10 units makes the camera cut.
     if ((self->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) != 0) {
