@@ -8,14 +8,7 @@
 #include "common.h"
 #include "asm_func.h"
 #include "unaligned_word.h"
-
-/* A frame description record: its length, the distance back to its common record, its range. */
-typedef struct FrameDesc {
-    u32 length;
-    s32 commonDelta;
-    void* start;
-    u32 range;
-} FrameDesc;
+#include "frame_table.h"
 
 /* What the common record says: its augmentation string, the handler data, the return column
  * (read as a halfword by the caller, written as a word where the record is parsed). */
@@ -48,17 +41,6 @@ typedef struct UnwindWork {
     struct UnwindWork* saved;
     s32 pad2F4;
 } UnwindWork;
-
-/* A registered block of frame descriptions: the code it covers, its records, its sorted table
- * of them, and the next block. */
-typedef struct FrameTable {
-    u32 start;
-    u32 end;
-    FrameDesc* records;
-    FrameDesc** sorted;
-    u32 count;
-    struct FrameTable* next;
-} FrameTable;
 
 /* The records of a table being listed: the list, the room for a second one, and the range. */
 typedef struct FrameList {
