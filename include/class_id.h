@@ -35,7 +35,7 @@ enum ClassId {
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,            // g_mzRubyDodgeColliderClass
     CLASS_HACKING_AVATAR = 0x1D,                    // g_hackingAvatarClass: Bentley's hacking avatar [inference] (HackingAvatar, switched_collider.h)
     CLASS_EFFECT_OWNER = 0x1E,                      // g_effectOwnerClass
-    CLASS_LIQUID_VOLUME = 0x1F,                      // g_liquidVolumeClass
+    CLASS_LIQUID_VOLUME = 0x1F,                     // g_liquidVolumeClass
     CLASS_MASKED_COLLIDER = 0x20,                   // g_maskedColliderClass
     CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the pooled holders (0x23)
     CLASS_ALARM_BOX = 0x22,                         // g_alarmBoxClass: a breakable that disables its alarm once it and the alarm's other boxes are broken (masked_collider.h)
@@ -60,7 +60,7 @@ enum ClassId {
     CLASS_DRAW_FORWARDING_COLLIDER = 0x35,          // g_drawForwardingColliderClass: draw_forwarding_collider.h
     CLASS_CONTACT_TRACKER = 0x36,                   // g_contactTrackerClass
     CLASS_OVERLAP_TRACKER = 0x37,                   // g_overlapTrackerClass
-    CLASS_SIGNAL_REPEATER = 0x38,                    // g_signalRepeaterClass
+    CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
     CLASS_SCALED_OFFSET_OBJECT = 0x39,              // g_scaledOffsetObjectClass
     CLASS_LISTED_COLLISION_PART = 0x3A,             // g_listedCollisionPartClass: a part that catches thrown pooled objects and holds up to heldLimit of them
     CLASS_CHILD_GROUP_OBJECT = 0x3B,                // g_childGroupObjectClass
@@ -118,7 +118,7 @@ enum ClassId {
     CLASS_TARGET_CURVE = 0x6F,                      // g_targetCurveClass: path_curve_object.h
     CLASS_CLIMBABLE = 0x70,                         // g_climbableClass: a climbable taken with the cane (path_curve_object.h)
     CLASS_RAIL = 0x71,                              // g_railClass: path_curve_object.h
-    CLASS_PERCH_CURVE = 0x72,                // g_perchCurveClass
+    CLASS_PERCH_CURVE = 0x72,                       // g_perchCurveClass
     CLASS_TRANSFORM_OBJECT = 0x73,                  // g_transformObjectClass: a frame (transform_object.h)
     CLASS_ARRIVAL_POINT = 0x74,                     // g_arrivalPointClass: TransformSet (transform_object.h)
     CLASS_AIM_SPOT = 0x75,                          // g_aimSpotClass
@@ -128,7 +128,7 @@ enum ClassId {
     CLASS_RECORD_MEMBER = 0x79,                     // g_recordMemberClass
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
     CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a signal repeater's trigger shape (signal_repeater.h)
-    CLASS_HIDING_PLACE = 0x7C,                     // g_hidingPlaceClass
+    CLASS_HIDING_PLACE = 0x7C,                      // g_hidingPlaceClass
     CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h
