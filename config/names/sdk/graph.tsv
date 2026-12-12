@@ -12,5 +12,5 @@ func_00202098	SetFieldDrawOffset	sets a drawing environment's offset from its ce
 func_00202120	GetGsInterruptMask	returns the GS interrupt mask (ReadGsInterruptMask)
 func_00202140	DefineDisplayEnvironment	fills a display environment for a pixel format and size, printing its message for an unsupported display mode (SetUpDoubleBuffer calls it)
 func_002023B0	CountFrameBufferPages	returns the GS pages a frame buffer of a pixel format and size takes, doubled when g_gsParams says interlaced frame mode
-func_00202478	DefineDrawEnvironment	original assembly: fills a drawing environment for a pixel format, size and offset (SetUpDoubleBuffer calls it)
+func_00202478	DefineDrawEnvironment	fills a drawing environment for a pixel format, size and offset (SetUpDoubleBuffer calls it)
 func_00202660	DefineClearPacket	original assembly: fills the packet that clears a rectangle (SetUpDoubleBuffer calls it when asked to clear)

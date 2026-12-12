@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001FFFD0	ReplaceNewHandler	stores a new out-of-memory handler in D_002789D8 and returns the old one (new_handler.cpp)
+func_001FFFD0	ReplaceNewHandler	stores a new out-of-memory handler in g_newHandler and returns the old one (new_handler.cpp)
 func_001FFFE0	ReturnPlacement	returns its second argument, the address it is given (new_handler.cpp; one of the two placement allocations)
 func_001FFFE8	ReturnArrayPlacement	returns its second argument, the address it is given (new_handler.cpp; the array twin of ReturnPlacement)
 func_001FFFF0	GetAllocFailureText	returns the text of the allocation failure class (new_handler.cpp; its vtable's what slot)

@@ -1187,7 +1187,7 @@ D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into yawCurve, the 
 D_00264780	g_defaultAimYawLimits	{-FLT_MAX, FLT_MAX}: InitAim copies it into yawLimits, the low and high the yaw is clamped to
 D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into pitchCurve, the quadratic applied to the pitch (the identity)
 D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitAim copies it into pitchLimits, the low and high the pitch is clamped to
-D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) that LoadIopModules passes in turn to func_00140B60
+D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) that LoadIopModules passes in turn to FormatDiscPath
 D_002647C0	g_startupInitializers	29 function pointers that RunStartupInitializers walks at start-up (tables.tsv: data table of 29 methods)
 D_00264834	g_mainArgumentCount	RunMainLoop stores its first argument here (the argument count it is started with); no code reads it
 D_00264838	g_mainArguments	RunMainLoop stores its second argument here (the argument words it is started with); no code reads it
@@ -1900,9 +1900,9 @@ D_00277134	g_remoteCallsReady	set once InitRemoteCalls has run, cleared by ShutD
 D_00277138	g_semaphoreSlots	a table of 32 semaphore ids, -1 when free: the reply handler clears the slot holding the finished id and the status query scans for a non-free slot.
 D_002771B8	g_fileClientOpen	set by OpenFileClient, cleared by ForgetFileClient; the file requests open the client when it is 0
 D_002771BC	g_fileRequestSemaphore	created by the lock function (iop_file_client.cpp 219-224), awaited to take the file requests and posted by UnlockFileRequests (235)
-D_002771C0	g_fileHandleTableSemaphore	created with D_002771C4 by the init, awaited and posted around every access of the handle table (103-124, 265-267)
+D_002771C0	g_fileHandleTableSemaphore	created with g_fileReplySemaphore by the init, awaited and posted around every access of the handle table (103-124, 265-267)
 D_002771C4	g_fileReplySemaphore	the second semaphore created with the handle-table one, awaited by the read at 382 while a request is in flight; inferred from its single use
-D_002771C8	g_fileClientAnyVersion	points to the version string "...." that PAL's IsFileServiceVersionUnknown (func_eu_001F9C78) accepts besides the kernel library's own version digits, as IsModuleLoaderMismatched does with g_moduleLoaderAnyVersion; no US code reads it
+D_002771C8	g_fileClientAnyVersion	points to the version string "...." that PAL's IsFileServiceVersionUnknown accepts besides the kernel library's own version digits, as IsModuleLoaderMismatched does with g_moduleLoaderAnyVersion; no US code reads it
 D_002771CC	g_moduleLoaderBound	-1 until BindModuleLoader has bound the module loader's client, 0 after
 D_002771D0	g_moduleLoaderAnyVersion	points to the version string "...." IsModuleLoaderMismatched accepts besides the kernel library's own version digits
 D_002771D8	g_kernelWordSearchCall	system call record {0x83, FindKernelWord, 0} FindSystemCallTable passes to SetSystemCallHandlerForWordSearch
@@ -2012,7 +2012,7 @@ D_0027B30C	g_pairPayloadRefCounts	the fourth of the five pools' count pointers: 
 D_0027B310	g_triplePayloadRefCounts	the triple pool's reference count bytes (InitPayloadPools allocates one per slot); AddRefTriplePayload and ReleaseTriplePayload index it by (address - pool origin) / 12
 D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item to the next one; list_iter.h declares it as the ListFrame chain head.
 D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendSignalFor clears it before the call and copies it into the state record after
-D_0027B380	g_programArguments	the program's argument block: EnterProgram (func_00100008) passes its address to system call 0x3C, which makes the main thread, then reads its first word as RunMainLoop's argument count and passes the address of the word after it as the arguments
+D_0027B380	g_programArguments	the program's argument block: EnterProgram passes its address to system call 0x3C, which makes the main thread, then reads its first word as RunMainLoop's argument count and passes the address of the word after it as the arguments
 D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (id 0x123456); SendIopCommandAndWait and FlushIopCommandBuffer call over it
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
 D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initializes and returns for objects without their own f284 (placed_object.cpp 3484)
@@ -2083,7 +2083,7 @@ D_00626000	g_remoteRequestPackets	the 0x800-byte .bss pool of 0x40-byte request 
 D_00626800	g_remoteReplyPackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as replies (the reply ring NextReplyPacket walks)
 D_00627000	g_remoteThirdPackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as thirdPool
 D_00627800	g_remoteCallState	the remote call state: the next packet id, the request pool, the reply ring and the list of services (InitRemoteCalls sets it up)
-D_00627840	g_fileReplyBufferAddress	holds the address of the reply buffer D_00628500, sent to the IOP in the 0xFF bind call (iop_file_client.cpp 268-269)
+D_00627840	g_fileReplyBufferAddress	holds the address of the reply buffer g_fileReplyBuffer, sent to the IOP in the 0xFF bind call (iop_file_client.cpp 268-269)
 D_00627844	g_fileControlOutput	ControlFile stores its out pointer here and writes the reply result (0 or 1) through it
 D_00627880	g_fileRequestBuffer	the 0xC40-byte area the close and read requests are built in (Close_1F84D8 / Read_1F8DB8 casts, 291, 351)
 D_006284C0	g_fileCallResult	the 4-byte area the IOP's answers to the bind and close calls are received into (269, 317)
@@ -2105,12 +2105,12 @@ D_00629398	g_commandChannel	the control record of the command channel to the IOP
 D_006293C0	g_commandSystemSlots	32 handler slots (handler, arg) of the channel's system commands; slots 0 and 1 are StoreIopChannelAddress and StoreChannelWord
 D_006294C0	g_commandChannelWords	32 words the channel stores values the IOP sends in; GetChannelWord returns one by index
 D_0062A540	g_constructorSavedRegisters	the 0x200-byte area of the constructor-runner's saved registers (global_constructors.cpp comment at lines 6-8: .bss is the saved registers and the flag); inferred from that comment, not from a reader
-D_0062A740	g_constructorSavedHi	func_001FAC00 loads it into HI (mthi) when it returns from the exception, after the saved status and EPC
-D_0062A748	g_constructorSavedHi1	func_001FAC00 loads it into the second HI register (mthi1) when it returns from the exception
-D_0062A750	g_constructorSavedLo	func_001FAC00 loads it into LO (mtlo) when it returns from the exception
-D_0062A758	g_constructorSavedLo1	func_001FAC00 loads it into the second LO register (mtlo1) when it returns from the exception
-D_0062A760	g_constructorSavedShiftAmount	func_001FAC00 loads it into the shift amount register (mtsa) when it returns from the exception
-D_0062A768	g_constructorSavedEpc	func_001FAC00 writes it to coprocessor 0 register 14 (EPC, the exception's return address) before it returns from the exception
+D_0062A740	g_constructorSavedHi	ResumeFromSavedContext loads it into HI (mthi) when it returns from the exception, after the saved status and EPC
+D_0062A748	g_constructorSavedHi1	ResumeFromSavedContext loads it into the second HI register (mthi1) when it returns from the exception
+D_0062A750	g_constructorSavedLo	ResumeFromSavedContext loads it into LO (mtlo) when it returns from the exception
+D_0062A758	g_constructorSavedLo1	ResumeFromSavedContext loads it into the second LO register (mtlo1) when it returns from the exception
+D_0062A760	g_constructorSavedShiftAmount	ResumeFromSavedContext loads it into the shift amount register (mtsa) when it returns from the exception
+D_0062A768	g_constructorSavedEpc	ResumeFromSavedContext writes it to coprocessor 0 register 14 (EPC, the exception's return address) before it returns from the exception
 D_0062A76C	g_constructorsRun	RunConstructorsOnce sets it before calling func_001FAD68 once (global_constructors.cpp 28)
 D_0062A770	g_invalidOperationNan	soft float: the NaN record returned for infinity minus infinity and infinity times zero
 D_0062A798	g_staticExceptionContext	the single EhContext GetStaticExceptionContext builds on first use (throw.c 129-140)
@@ -2118,7 +2118,7 @@ D_0062A7A8	g_staticExceptionContextReady	set to 1 once g_staticExceptionContext 
 D_0062A7B0	g_staticHandlerChain	the handler chain storage g_staticExceptionContext's member b points to (138)
 D_0062A7B8	g_frameTableList	unwind: the head of the list of registered frame description tables, walked by the lookup
 D_0062A7BC	g_frameTableLock	unwind: the lock word passed to LockFrameTables/UnlockFrameTables
-D_0062A7C4	g_discCallback	the user callback RunDiscCallback calls with D_0062A7C8[0]
+D_0062A7C4	g_discCallback	the user callback RunDiscCallback calls with g_discCallbackArguments[0]
 D_0062A7C8	g_discCallbackArguments	array whose first word RunDiscCallback passes to the callback
 D_0062A7D0	g_discThreadId	GetCurrentThreadId result saved at the init and given to QueryThreadStatus in the command starts
 D_0062A7D8	g_discThreadStatus	the 0x210-byte buffer QueryThreadStatus fills in the command starts
@@ -2150,7 +2150,7 @@ D_0062C588	g_pairPayloadPool	the pool of 8-byte tag 0x19 blocks (AcquirePairPayl
 D_0062C58C	g_pairPayloadBase	the base pointer (+4 of g_pairPayloadPool) AddRefPairPayload subtracts, shifted right by 3, for the slot index
 D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTriplePayload)
 D_0062C59C	g_triplePayloadBase	the base pointer (+4 of g_triplePayloadPool) AddRefTriplePayload subtracts and divides by the slot size for the slot index
-D_0064C700	g_heapBase	where the kernel heap starts: the entry (func_00100008) clears memory up to it, gives SetupThread (syscall 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to SetupHeap (syscall 0x3D); g_heapBaseRecord stores it
+D_0064C700	g_heapBase	where the kernel heap starts: EnterProgram clears memory up to it, gives KernelSetUpMainThread (system call 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to KernelSetUpHeap (system call 0x3D); g_heapBaseRecord stores it
 D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap (func_0018D430) ANDs its address with -16, rounding the heap base up to 16, to get the heap start
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, func_0011D078, func_0011D140, func_0011D2A8, func_0011D968, func_0011DE18) print their debug messages only while it is 0

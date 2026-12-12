@@ -12,7 +12,7 @@ func_0020E8A0	DecodeMacroblock	reads a macroblock's type, motion type, quantizer
 func_0020ED48	ApplyMotionVectorDelta	adds a decoded motion code and residual to a motion vector component, wrapping it into the range of the vector size and halving it first and doubling it after for half-resolution
 func_0020EDD0	ReadFieldMotionVector	reads a motion vector of a macroblock in the MPEG-2 layout: a field select bit before each of the vector's two halves for field motion, copying the vector for the other half for frame motion
 func_0020EF70	ReadMotionVector	reads a motion vector's two components with the IPU's table 2 (with the residual bits when the size is non-zero), applies each with ApplyMotionVectorDelta and optionally a dmvector code
-func_0020F0C0	SendIpuCommand	writes a command to the IPU's command register 0x10002000 and records what its kind leaves in the bit window (D_0027B040)
+func_0020F0C0	SendIpuCommand	writes a command to the IPU's command register 0x10002000 and records what its kind leaves in the bit window (g_ipuCommandWindowInvalid)
 func_0020F0F0	WaitIpuCommandDone	waits while the IPU is busy, running the stall callback every 5000 polls
 func_0020F198	WaitIpuCommandResult	waits while the IPU's command register 0x10002000 reads negative and no error is set, running the stall callback every 5001 polls, and returns the register
 func_0020F248	DecodeIpuVariableLength	waits for the IPU, then sends it a variable-length decode command of a table and reads the decoded value
@@ -23,7 +23,7 @@ func_0020F708	FindNextStartCode	aligns the IPU's bit stream to a byte and skips 
 func_0020F788	ReadSliceQuantizer	reads a slice's 5-bit quantizer scale and skips the extra slice information bytes
 func_0020F7F0	ParseMpegHeaders	reads start codes and their headers: a sequence header (0x1B3), a group of pictures (0x1B8), a picture (0x100), until the sequence's end (0x1B7)
 func_0020F900	ReadPictureHeader	reads a picture header: its temporal reference, coding type, delay and the forward and backward codes of P and B pictures
-func_0020F9C8	ReadExtensionsAndUserData	reads the extensions and user data after a header, dispatching each extension through the table D_00250430
+func_0020F9C8	ReadExtensionsAndUserData	reads the extensions and user data after a header, dispatching each extension through the table g_mpegExtensionHandlers
 func_0020FAF0	ReadPictureCodingExtension	reads the picture coding extension's four 4-bit vector sizes, the intra DC precision, the picture structure and the flags of the picture's coding, setting the IPU's control register bits
 func_0020FCE0	SkipExtraInformation	skips bytes of extra information while the bit before each is set
 func_0020FD28	UpdatePictureOrder	adds the picture header's temporal reference to the group of pictures' base to get the picture's order number, raised to the highest seen
