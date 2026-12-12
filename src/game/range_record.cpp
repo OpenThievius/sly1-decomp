@@ -138,10 +138,16 @@ void InvalidateRangeRecordPacket(RangeRecord* self)
     self->packetQuads = 0;
 }
 
-// Recomputes halfLength and the center point v50 of the record's bounding sphere from its inner and
-// outer distances along its direction and its near and far ranges (the slab is a box when the
-// ranges are equal, otherwise a frustum slice); v50 is placed along the direction from the
-// position.
+// Recomputes the sphere around the record's slab (the part of its direction from innerDistance to
+// outerDistance, nearRange and farRange wide on each side there): boundsCenter on the axis and
+// boundsRadius. For equal ranges the center is halfway along and the radius half the length, which
+// leaves the slab's corners outside. Otherwise the slab is a frustum slice, and the code follows
+// the sphere through both rims, centered where the perpendicular bisector of the side meets the
+// axis, but it takes the side's slope as farRange / (outer - inner) where the side's is
+// (farRange - nearRange) / (outer - inner): the radius reaches the outer rim, and the inner rim lies
+// outside by more the larger nearRange is (computed from the code: inner 100, outer 400, ranges 20
+// and 80 give radius 154.5 with the inner rim 169.0 from the center; ranges 1 and 80, 160.4 and
+// 160.9).
 void UpdateRangeRecordBounds(RangeRecord* self)
 {
     Vec4 scaled;
@@ -151,25 +157,25 @@ void UpdateRangeRecordBounds(RangeRecord* self)
     if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON)) {
         half = (__builtin_fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
         centerDistance = self->innerDistance + half;
-        self->halfLength = half;
+        self->boundsRadius = half;
     } else {
-        // A frustum slice: the apex where the sides meet, then the sphere through the inner
-        // rim and the outer rim
+        // A frustum slice: the apex where the sides meet, then the sphere through the side's points
+        // at the inner and outer distances, taking the side's slope as farRange / span (see above)
         f32 inner = self->innerDistance;
         f32 farRange = self->farRange;
         f32 outer = self->outerDistance;
         f32 nearRange = self->nearRange;
-        f32 apexOffset = (inner * farRange - outer * nearRange) / (nearRange - farRange);
+        f32 originFromApex = (inner * farRange - outer * nearRange) / (nearRange - farRange);
         f32 span = outer - inner;
-        f32 innerFromApex = inner + apexOffset;
-        f32 outerFromApex = outer + apexOffset;
+        f32 innerFromApex = inner + originFromApex;
+        f32 outerFromApex = outer + originFromApex;
         f32 slant = Fpu::Sqrt(span * span + farRange * farRange);
         f32 innerSlant = innerFromApex * slant / span;
         f32 midSlant = innerSlant + slant * 0.5f;
         f32 centerFromApex = innerSlant * midSlant / innerFromApex;
         half = Fpu::Sqrt((outerFromApex - centerFromApex) * (outerFromApex - centerFromApex) + farRange * farRange);
-        centerDistance = centerFromApex - apexOffset;
-        self->halfLength = half;
+        centerDistance = centerFromApex - originFromApex;
+        self->boundsRadius = half;
     }
     Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(self->direction), Vu0::Scalar(centerDistance));
     Vu0::Q(self->boundsCenter) = Vu0::Add(Vu0::Q(self->origin), Vu0::Q(scaled));
@@ -312,7 +318,7 @@ s32 IsRangeRecordBodyCandidate(void* context, Collider* collider)
     return accepted;
 }
 
-// Each frame gathers the colliders within halfLength of the record's center and, for each one hit
+// Each frame gathers the colliders within boundsRadius of the record's center and, for each one hit
 // by the segment from the inner to the outer distance along the record's direction, registers the
 // record as an owner (up to four per slot) in the slots of that face's draw parts whose kinds
 // match. Slots are reset when their stamp differs from the clock time.
@@ -323,7 +329,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     s32 count;
     Collider** list;
     PushBackMemoryMark();
-    GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
+    GatherCollidersInSphere(g_currentWorld, 0, self->boundsRadius, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
     // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
         Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance)).q;
@@ -412,11 +418,12 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 uniforms->farZ = F32_MAX;
                 uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
             } else {
-                // The perspective from the apex, apexOffset behind the origin
-                f32 apexOffset = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
-                f32 innerDepth = self->innerDistance - apexOffset;
-                Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexOffset)));
-                f32 outerDepth = self->outerDistance - apexOffset;
+                // The perspective from the apex, apexDistance along the direction from the origin
+                // (behind it when negative), its sides mapped to 0 and 1 across
+                f32 apexDistance = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
+                f32 innerDepth = self->innerDistance - apexDistance;
+                Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
+                f32 outerDepth = self->outerDistance - apexDistance;
                 BuildProjectionMatrix((Mat4*)&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
                 if (innerDepth < outerDepth) {
                     uniforms->nearZ = innerDepth;
@@ -464,14 +471,14 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 }
 
 // Whether a range record drawn in the camera's area reaches the sphere at center: the sphere's
-// center lies within radius plus the record's half length of the middle of its range.
+// center lies within radius plus the record's boundsRadius of its boundsCenter.
 s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius)
 {
     if (node->link == 0 || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;
-    if (IsPointBeyondSphere(center, &node->boundsCenter, radius + node->halfLength)) {
+    if (IsPointBeyondSphere(center, &node->boundsCenter, radius + node->boundsRadius)) {
         reaches = 0;
     }
     return reaches;
@@ -513,8 +520,11 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 }
 
 // Gives the object a new parent. The path curve is told (its method at +4) the transforms of the
-// old and the new parent, with the identity standing for none, so it can convert its points between
-// the two frames; then the object is reparented.
+// old and the new parent, with the identity standing for none; then the object is reparented. The
+// curves' methods (TransformPathCurvePoints, TransformSplinePathPoints) move each point p to
+// p new^-1 old (row vectors). For points kept in the parent's frame, keeping their world place
+// would take p old new^-1; the two agree when the two transforms commute (as when neither parent
+// is rotated).
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
 {
     Mat4A oldFrame;
