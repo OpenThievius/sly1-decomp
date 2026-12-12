@@ -2076,7 +2076,7 @@ D_006256D4	g_memoryChecksumRemaining	StepMemoryChecksum loads it with the byte c
 D_006256D8	g_memoryChecksumValue	StepMemoryChecksum starts it at 0xFFFFFFFF and keeps the running CRC in it; a nonzero value at the end sets D_00275C34.
 D_00625760	g_mzRubySpareTimelineEntry	the 16-byte entry AppendMzRubyTimelineEntry returns instead of a new one when the timeline already holds 0xC0 entries, so its callers write into it like into any entry
 D_00625770	g_requestThreadStack	0x400-byte stack StartRequestThread gives the request thread (ctx.f8)
-D_00625B70	g_requestSemaphore	the semaphore StartRequestThread creates, RunRequestThread waits on and QueueThreadRequest signals
+D_00625B70	g_requestSemaphore	the semaphore StartRequestThread creates, RunRequestThread waits on and WakeThreadOrQueueWake signals
 D_00625B78	g_requestRing	the ring of 0x200 two-byte requests (kind, argument) with its head and tail that RunRequestThread consumes
 D_00625F80	g_outputLine	the 0x80-byte line BufferOutputChar gathers characters in before it hands it to PrintToDebugConsole
 D_00626000	g_remoteRequestPackets	the 0x800-byte .bss pool of 0x40-byte request packets InitRemoteCalls gives g_remoteCallState as packets (TakeRequestPacket takes from it); its second packet carries the EE-ready announcement

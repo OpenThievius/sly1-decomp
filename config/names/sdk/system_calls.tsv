@@ -28,7 +28,7 @@ func_001F6A90	GetCurrentThreadId	system call stub 0x2F; EnterRecursiveLock compa
 func_001F6AA0	QueryThreadStatus	system call stub 0x30; the CD/DVD library's BeginDiscNCommand and BeginDiscSCommand read their thread's status into a record with it
 func_001F6AB0	SleepCurrentThread	system call stub 0x32; the memory card library's WaitCardTicks sleeps on it until its alarm wakes it
 func_001F6AC0	WakeThread	system call stub 0x33; RunRequestThread carries out a request of kind 0 with it
-func_001F6AD0	WakeThreadFromInterrupt	system call stub -0x34, the interrupt-time form of 0x33; QueueThreadRequest calls it
+func_001F6AD0	WakeThreadFromInterrupt	system call stub -0x34, the interrupt-time form of 0x33; WakeThreadOrQueueWake calls it
 func_001F6AE0	SyscallFromInterrupt36	system call stub -0x36, the interrupt-time form of call 0x36; nothing in retail calls it
 func_001F6AF0	PauseThread	system call stub 0x37; RunRequestThread carries out a request of kind 2 with it
 func_001F6B00	SyscallFromInterrupt3A	system call stub -0x3A, the interrupt-time form of call 0x3A; nothing in retail calls it

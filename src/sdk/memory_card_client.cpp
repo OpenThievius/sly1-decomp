@@ -406,7 +406,7 @@ s32 WriteCardFile(s32 fd, const void* src, s32 size)
 // The alarm handler of WaitCardTicks: wakes the waiting thread and ends the handler.
 void WakeCardWaiter(s32 id, u16 time, s32 thread)
 {
-    QueueThreadRequest(thread);
+    WakeThreadOrQueueWake(thread);
     SyncAndEnableInterrupts();
 }
 

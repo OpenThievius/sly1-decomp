@@ -417,7 +417,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 }
 
 // Appends an incoming request to its server's list and, when the server's thread is idle, wakes it
-// with QueueThreadRequest.
+// with WakeThreadOrQueueWake.
 void QueueServerRequest(ServerRequestPacket* self)
 {
     ServerRequestEntry* entry = self->serverEntry;
@@ -444,7 +444,7 @@ void QueueServerRequest(ServerRequestPacket* self)
     if (list->threadBusy != 0) {
         return;
     }
-    QueueThreadRequest(list->threadId);
+    WakeThreadOrQueueWake(list->threadId);
 }
 
 // Calls the client's service with the command cmd: sendSize bytes of send go out, recvSize bytes

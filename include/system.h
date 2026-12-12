@@ -62,7 +62,7 @@ static __inline__ void SetTlbWired(u32 n)
 
 // li $3, -0x2F; syscall: the kernel's call for the current thread's id from an interrupt
 // handler (the negative number is the interrupt-context form). Its result is in $v0, which the
-// caller keeps from there (QueueThreadRequest copies it with daddu), so the value is bound to $2.
+// caller keeps from there (WakeThreadOrQueueWake copies it with daddu), so the value is bound to $2.
 // The other of the two one-function system sequences (see SetTlbWired).
 static __inline__ s32 CurrentThreadIdFromInterrupt(void)
 {

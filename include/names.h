@@ -6326,7 +6326,7 @@
 #define InstallFirstKernelPatch                           func_001F6F48
 #define RunRequestThread                                  func_001F7020
 #define StartRequestThread                                func_001F70F8
-#define QueueThreadRequest                                func_001F71D0
+#define WakeThreadOrQueueWake                             func_001F71D0
 #define WriteSerialChar                                   func_001F7270
 #define BufferOutputChar                                  func_001F72A8
 #define WriteConsoleChar                                  func_001F7358

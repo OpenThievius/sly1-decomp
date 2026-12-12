@@ -3,9 +3,10 @@
 // (layout/us/files.tsv): the thread RunRequestThread, which waits on the semaphore g_requestSemaphore and
 // carries out the requests of the ring g_requestRing (the system calls 0x33, 0x2B and 0x37 on
 // their argument, a message for any other kind); the set-up StartRequestThread, which creates the
-// semaphore and the thread on the stack g_requestThreadStack and starts it once; and QueueThreadRequest
+// semaphore and the thread on the stack g_requestThreadStack and starts it once; and WakeThreadOrQueueWake
 // (C with the kernel's interrupt-time thread-id call: matching/docs/ASM_CLASSIFICATION.md), which
-// queues a request and signals the semaphore, with the word the linker left after it. Its
+// wakes a thread from an interrupt handler, or, when that thread is the one running, queues the
+// wake on the ring and signals the semaphore, with the word the linker left after it. Its
 // .rodata is the message, its .data the thread id g_requestThreadId and its .bss the stack, the
 // semaphore id and the ring, 0x625770 to 0x625F80.
 #include "common.h"
@@ -118,7 +119,7 @@ s32 StartRequestThread(void)
 // From an interrupt handler: wakes thread tid unless it is the current one; for the current
 // one (which cannot be woken from here), queues a wake request for it and signals the request
 // semaphore. Returns the wake's result, -1 when there is no request thread, or the id.
-s32 QueueThreadRequest(s32 tid)
+s32 WakeThreadOrQueueWake(s32 tid)
 {
     s32 current = CurrentThreadIdFromInterrupt();
     if (current != tid) {

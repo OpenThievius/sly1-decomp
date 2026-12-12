@@ -46811,7 +46811,7 @@
      "address": "432",
      "metadata": {
       "virtual_address": "2064848",
-      "demangled_name": "QueueThreadRequest"
+      "demangled_name": "WakeThreadOrQueueWake"
      }
     },
     {

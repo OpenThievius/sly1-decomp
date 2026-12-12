@@ -10,6 +10,6 @@ struct RequestRing;
 
 void RunRequestThread(RequestRing* ring);
 s32 StartRequestThread(void);
-s32 QueueThreadRequest(s32 tid);
+s32 WakeThreadOrQueueWake(s32 tid);
 
 #endif

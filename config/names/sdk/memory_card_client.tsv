@@ -6,7 +6,7 @@ func_00209720	CloseCardFile	sends the card server the close request (operation 3
 func_002097E0	CopyCardReadReply	ReadCardFile's completion handler (the callback it passes to CallRemoteService): copies the destination's unaligned head and tail bytes, which the server leaves in the transfer buffer with their lengths and addresses, through uncached memory into the caller's buffer
 func_00209870	ReadCardFile	sends the card server a read request (operation 5) of a size into a buffer for a handle (ReadMemoryCardFile calls it)
 func_00209990	WriteCardFile	sends the card server a write request (operation 6) of data for a handle (WriteMemoryCardFile calls it)
-func_00209B10	WakeCardWaiter	the alarm handler of WaitCardTicks, which wakes the waiting thread through QueueThreadRequest
+func_00209B10	WakeCardWaiter	the alarm handler of WaitCardTicks, which wakes the waiting thread through WakeThreadOrQueueWake
 func_00209B38	WaitCardTicks	arms an alarm of a number of ticks that wakes the current thread and sleeps until it does
 func_00209B80	SyncCardRequest	waits for the request in flight to end (or tests it), returns its operation and result and releases the request semaphore (SyncMemoryCardResult calls it)
 func_00209C60	CopyCardInfoReply	the completion handler that copies the card information's words out of uncached memory to where GetCardInfo was asked to put them
