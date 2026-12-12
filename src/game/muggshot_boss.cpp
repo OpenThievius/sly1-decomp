@@ -49,15 +49,6 @@
 #include "agent_state.h"
 #include "math_constants.h"
 
-// The camera as an agent's draw method reads it (include/camera.h): its position and the first row
-// of its rotation, along which the depth of a deferred request is measured.
-struct AgentDrawArgs {
-    u8 pad00[0x40];
-    Vec4 position;         // 0x40
-    u8 pad50[0x80 - 0x50];
-    Vec4 firstRotationRow; // 0x80
-};
-
 extern f32 g_ringSevenPoints[14];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -168,14 +159,14 @@ f32 g_muggshotBossShotRaise = 20.0f;
 
 // Slot 37 of Muggshot: draws him as an agent and, while he burns, queues his burn ring as a
 // deferred request sorted by his depth along the camera's view direction (its first rotation row).
-void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform)
+void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, void* transform)
 {
     DrawAgent(self, camera, transform);
     if (self->burning) {
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = MUGGSHOT_RING_REQUEST_GROUP;
-        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->firstRotationRow)));
+        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
         request.arg = self;
         request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
