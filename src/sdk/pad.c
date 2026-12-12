@@ -599,4 +599,3 @@ LINKER_REMNANT(func_00204F48);
  * reads. */
 const char* g_padSlotStateNames[8] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
 const char* g_padResultNames[3] = { "COMPLETE", "FAILED", "BUSY" };
-s32 D_0027AEB4 = 0;

@@ -43,13 +43,11 @@ extern s32 g_binocucomScreenState;
 extern s32 g_pauseMenuMode;
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-// The whole element stack (0x34 bytes, to D_00275BF4): its first word is padding, the rest are the
+// The whole element stack (0x34 bytes, to 0x275BF4): its first word is padding, the rest are the
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
-// Unread and unexplained: a zero word and a table, which end the file's .data. The table is its
-// own array: GCC puts an array of 8 bytes or more at a multiple of 8, and the word starts 4 bytes
-// after one.
-s32 D_00275BF4 = 0;
+// Unread and unexplained: a table that ends the file's .data. GCC puts an array of 8 bytes or
+// more at a multiple of 8, so a word of padding comes between the stack and it.
 s32 D_00275BF8[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 
 // Initializes the global element stack that the pause and map screens push to and pop from.

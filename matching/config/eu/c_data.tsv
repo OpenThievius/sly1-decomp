@@ -181,7 +181,7 @@ D_00263A18	00263A18	44	.data	src/game/target_lists.cpp
 D_00263A48	00263A48	484	.data	src/game/selection_menus.cpp
 D_00263C30	00263C30	104	.data	src/game/target_follower.cpp
 D_00263C98	00263C98	980	.data	src/game/pad_input.cpp
-D_00264070	00264070	2992	.data	src/game/player.cpp
+D_00264070	00264070	2988	.data	src/game/player.cpp
 D_00264C20	00264C20	256	.data	src/game/target_arc.cpp
 D_00264D20	00264D20	884	.data	src/game/clockwerk_boss.cpp
 D_00265094	00265094	20	.data	src/game/entry_queue.cpp
@@ -269,15 +269,15 @@ D_00282138	00282138	164	.data	src/sdk/new_handler.cpp
 D_002821DC	002821DC	900	.data	src/sdk/type_info.cpp
 D_00282560	00282560	1280	.data	src/sdk/type_info_kinds.cpp
 D_00282A60	00282A60	64	.data	src/sdk/graph.c
-D_00282AA0	00282AA0	192	.data	src/sdk/dma.c
+D_00282AA0	00282AA0	172	.data	src/sdk/dma.c
 D_00282B80	00282B80	6768	.data	src/sdk/cdvd.c
-D_002845F0	002845F0	72	.data	src/sdk/pad.c
+D_002845F0	002845F0	68	.data	src/sdk/pad.c
 D_00284638	00284638	40	.data	src/eu/only/sdk/system_configuration.c
 D_00284660	00284660	24	.data	src/sdk/memory_card_client.cpp
 D_00284678	00284678	176	.data	src/sdk/mpeg_demultiplexer.cpp
 D_00284740	00284740	128	.data	src/sdk/mpeg_decoder.cpp
 D_002847C0	002847C0	64	.data	src/sdk/mpeg_macroblock.cpp
-D_00284800	00284800	112	.data	src/sdk/mpeg_ipu_decode.cpp
+D_00284800	00284800	104	.data	src/sdk/mpeg_ipu_decode.cpp
 D_00284870	00284870	128	.data	src/sdk/ipu_reset.cpp
 D_002848F0	002848F0	104	.data.D_002848F0	src/sdk/constructor_list.cpp
 D_00284958	00284958	28	.data.D_00284958	src/sdk/constructor_list.cpp

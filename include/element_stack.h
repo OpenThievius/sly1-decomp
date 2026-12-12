@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The element stack, one object at g_elementStack to D_00275BF4 (g_elementStack): the menus push and pop
+// The element stack, one object at g_elementStack (0x34 bytes, to 0x275BF4): the menus push and pop
 // screen elements on it, and the world load reads its resume state. Split out of screen_element.h so
 // that the files that only set or test its state need not take the whole element header.
 #ifndef ELEMENT_STACK_H
@@ -35,7 +35,7 @@ struct ElementStack {
     s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
 };
 
-// The one stack, g_elementStack to D_00275BF4, defined whole in element_stack.cpp.
+// The one stack, g_elementStack (0x34 bytes, to 0x275BF4), defined whole in element_stack.cpp.
 extern ElementStack g_elementStack;
 
 #endif

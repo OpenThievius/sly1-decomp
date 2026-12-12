@@ -86,6 +86,7 @@ address	size	align	before
 00262714	4	8	src/game/selection_menus.cpp .data
 002629C4	4	8	src/game/target_follower.cpp .data
 00262E04	12	16	src/game/player.cpp .data
+002639BC	4	16	src/game/target_arc.cpp .data
 00263E48	8	16	src/game/player_state2.cpp .data
 00264094	4	8	src/game/colored_triangle_set.cpp .data
 002640A8	8	16	src/game/mode_walker.cpp .data
@@ -112,3 +113,6 @@ address	size	align	before
 0027667C	4	8	src/sdk/library_state.c .data
 002771D4	4	8	src/sdk/iop_reset.cpp .data
 002771EC	4	8	src/sdk/patch_installer_2.cpp .data
+002793EC	20	64	src/sdk/cdvd.c .data
+0027AEB4	4	8	src/sdk/memory_card_client.cpp .data
+0027B0A8	8	16	src/sdk/ipu_reset.cpp .data

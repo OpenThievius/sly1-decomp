@@ -1360,7 +1360,6 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
 // A picture's display length in fields by its output flags' bits 5 to 8 (repeat first field, top
 // field first, progressive frame, progressive sequence), which OutputFramePicture reads.
 u32 g_displayFieldCounts[16] = { 0x2, 0x0, 0x2, 0x0, 0x2, 0x3, 0x2, 0x3, 0x0, 0x0, 0x0, 0x0, 0x2, 0x4, 0x0, 0x6 };
-u32 D_0027B0A8[2] = { 0 };
 
 // Outputs a frame picture: fills its time stamps and flags, keeps its display length and display
 // extension for the caller, checks the buffer size and, when the picture is decoded, converts or

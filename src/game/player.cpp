@@ -458,8 +458,6 @@ Vec4U g_footstepCueDefaults4 = { 0.0f, 0.5f, 0.5f, 0.5f };
 Vec4 g_ledgeHandOffsetInitial = { 37.0f, 0.0f, 25.0f, 0.0f };
 f32 g_playerGravityScale = 1.29999995f;
 f32 g_playerMass = 238689.0f;
-f32 D_00263708 = 0.0f;
-f32 D_0026370C = 0.0f;
 Vec4 g_caneTrailSpeedAlphaCurve = { -1.5f, 0.00100000005f, 0.0f, 0.0f };
 Vec4 g_caneTrailAgeAlphaCurve = { 1.0f, -4.0f, 0.0f, 0.0f };
 RampProfile g_playerTiltRampProfile = { 10.0f, 0.0f, 0.5f, 50.0f };
@@ -524,9 +522,8 @@ f32 g_leapSoundPitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
 f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
-// read as a scalar (SetPlayerState), so a word, and the word after it
+// read as a scalar (SetPlayerState), so a word
 s32 g_freezeShockedAnimation = 0;
-s32 D_002639BC = 0;
 
 // The player's init method (class 0x07), run when the object is created, after the turning
 // collider's set-up: no state, cane mode, sub-state or jump kind yet (-1), the five phase-sound
