@@ -250,7 +250,7 @@ D_0021F058	g_followableObjectClass	class descriptor of FollowableObject (class_d
 D_0021F188	g_targetFollowerClass	class descriptor of TargetFollower (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetFollower methods and its parent chain is read from the descriptor)
 D_0021F2B8	g_spirePointClass	class descriptor of SpirePoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SpirePoint methods and its parent chain is read from the descriptor)
 D_0021F338	g_railClass	class descriptor of Rail, class 0x71 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Rail methods and its parent chain is read from the descriptor)
-D_0021F3B8	g_listedKeepObjectClass	class descriptor of ListedKeepObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ListedKeepObject methods and its parent chain is read from the descriptor)
+D_0021F3B8	g_perchCurveClass	class descriptor of PerchCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PerchCurve methods and its parent chain is read from the descriptor)
 D_0021F438	g_oscillatorClass	class descriptor of Oscillator (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Oscillator methods and its parent chain is read from the descriptor)
 D_0021F4B8	g_hoverBlasterClass	class descriptor of HoverBlaster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoverBlaster methods and its parent chain is read from the descriptor)
 D_0021F628	g_turretClass	class descriptor of Turret (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Turret methods and its parent chain is read from the descriptor)
@@ -396,7 +396,7 @@ D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of
 D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_classPropertyLists[111]; ObjectProperties indexes that registry by the object's class id
 D_002427E0	g_climbableProperties	the 30 (property id, descriptor) pairs of class g_climbableClass in g_classPropertyLists[112]; ObjectProperties indexes that registry by the object's class id
 D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_classPropertyLists[0x71]; ObjectProperties indexes that registry by the object's class id
-D_002429B0	g_listedKeepObjectProperties	the 21 (property id, descriptor) pairs of class g_listedKeepObjectClass in g_classPropertyLists[114]; ObjectProperties indexes that registry by the object's class id
+D_002429B0	g_perchCurveProperties	the 21 (property id, descriptor) pairs of class g_perchCurveClass in g_classPropertyLists[114]; ObjectProperties indexes that registry by the object's class id
 D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of class g_transformObjectClass in g_classPropertyLists[115]; ObjectProperties indexes that registry by the object's class id
 D_00242B20	g_arrivalPointProperties	the 35 (property id, descriptor) pairs of class g_arrivalPointClass in g_classPropertyLists[116]; ObjectProperties indexes that registry by the object's class id
 D_00242C38	g_aimSpotProperties	the 28 (property id, descriptor) pairs of class g_aimSpotClass in g_classPropertyLists[0x75]; ObjectProperties indexes that registry by the object's class id
@@ -530,7 +530,7 @@ D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
 D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
 D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); packet_writer.cpp defines it
-D_0024A218	g_cyclerNoLandingDistance	{F32_MAX, 0}: FindObjectCyclerGroundPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
+D_0024A218	g_cyclerNoLandingDistance	{F32_MAX, 0}: FindObjectCyclerLandingPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
 D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelInfos
 D_0024A2D8	g_levelNameParisFrance	the name of one of the 46 levels in g_levelInfos

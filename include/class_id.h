@@ -118,7 +118,7 @@ enum ClassId {
     CLASS_TARGET_CURVE = 0x6F,                      // g_targetCurveClass: path_curve_object.h
     CLASS_CLIMBABLE = 0x70,                         // g_climbableClass: a climbable taken with the cane (path_curve_object.h)
     CLASS_RAIL = 0x71,                              // g_railClass: path_curve_object.h
-    CLASS_LISTED_KEEP_OBJECT = 0x72,                // g_listedKeepObjectClass
+    CLASS_PERCH_CURVE = 0x72,                // g_perchCurveClass
     CLASS_TRANSFORM_OBJECT = 0x73,                  // g_transformObjectClass: a frame (transform_object.h)
     CLASS_ARRIVAL_POINT = 0x74,                     // g_arrivalPointClass: TransformSet (transform_object.h)
     CLASS_AIM_SPOT = 0x75,                          // g_aimSpotClass

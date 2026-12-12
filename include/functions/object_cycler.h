@@ -23,7 +23,7 @@ void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads);
 s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* event);
 void SetObjectCyclerState(ObjectCycler* self, s32 state);
 void SendObjectCyclerMessage(ObjectCycler* self);
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint);
+s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint);
 s32 ChooseObjectCyclerNextState(ObjectCycler* self);
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self);
 s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate);

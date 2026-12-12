@@ -259,7 +259,7 @@
 #define g_targetFollowerClass                             D_0021F188
 #define g_spirePointClass                                 D_0021F2B8
 #define g_railClass                                       D_0021F338
-#define g_listedKeepObjectClass                           D_0021F3B8
+#define g_perchCurveClass                                 D_0021F3B8
 #define g_oscillatorClass                                 D_0021F438
 #define g_hoverBlasterClass                               D_0021F4B8
 #define g_turretClass                                     D_0021F628
@@ -405,7 +405,7 @@
 #define g_targetCurveProperties                           D_00242700
 #define g_climbableProperties                             D_002427E0
 #define g_railProperties                                  D_002428D0
-#define g_listedKeepObjectProperties                      D_002429B0
+#define g_perchCurveProperties                            D_002429B0
 #define g_transformObjectProperties                       D_00242A58
 #define g_arrivalPointProperties                          D_00242B20
 #define g_aimSpotProperties                               D_00242C38
@@ -3798,7 +3798,7 @@
 #define HandleObjectCyclerObjectEvent                     func_0015B720
 #define SetObjectCyclerState                              func_0015B7B8
 #define SendObjectCyclerMessage                           func_0015BC78
-#define FindObjectCyclerGroundPoint                       func_0015BD48
+#define FindObjectCyclerLandingPoint                      func_0015BD48
 #define ChooseObjectCyclerNextState                       func_0015BEF0
 #define IsActiveColliderNearObjectCycler                  func_0015BFC0
 #define IsCyclerGroundCandidate                           func_0015C058
@@ -4247,9 +4247,9 @@
 #define DrawColoredTriangles                              func_00180398
 #define ConstructTriangleGroupColors                      func_00180E38
 #define ConstructTriangleGroupColorsAtStartup             func_00180E90
-#define RegisterListedKeepObject                          func_00180EB0
-#define UnregisterListedKeepObject                        func_00180EE8
-#define CopyListedKeepObject                              func_00180F20
+#define RegisterPerchCurve                                func_00180EB0
+#define UnregisterPerchCurve                              func_00180EE8
+#define CopyPerchCurve                                    func_00180F20
 #define InitTurretVan                                     func_00180F68
 #define StartTurretVan                                    func_00180F98
 #define ControlTurretVan                                  func_00181078

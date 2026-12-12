@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x180EB0 to 0x182470 (its .rodata from 0x24B164, its .data from 0x2640B0): class
-// 0x72's three list methods, the turret van (class 0x1A: the Cooper Van with its roof turret in
+// 0x72's three list methods (the perch curve), the turret van (class 0x1A: the Cooper Van with its roof turret in
 // A Hazardous Path [inference]; TurretVan in switched_collider.h gives the evidence) and its
 // spinning sprite element, the reticle. It
 // ends where the path-speed collider begins (path_speed_collider.cpp), a cut by role only, which
 // that file's head explains. One file between an exact edge and a chosen one; it could be
-// several (class 0x72's methods have no role in common with the van). Its name is ours, after
+// several (the perch curve's methods have no role in common with the van). Its name is ours, after
 // the class's former name, TurretVan, which holds most of its code.
 #include "common.h"
 #include "pad_record.h"
@@ -149,22 +149,22 @@ f32 g_turretVanReticleSpinRate = 3.0f;
 f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
 
-// Registers the object and appends it to the world's list at 0x1C9C.
-void RegisterListedKeepObject(ListedKeepObject* self)
+// Registers the perch curve and appends it to the world's perch curves (+0x1C9C).
+void RegisterPerchCurve(PerchCurve* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->listedKeepObjects, self);
+    AppendToList(&self->world->perchCurves, self);
 }
 
-// Unregisters the object and removes it from the world's list at 0x1C9C.
-void UnregisterListedKeepObject(ListedKeepObject* self)
+// Unregisters the perch curve and removes it from the world's perch curves.
+void UnregisterPerchCurve(PerchCurve* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->listedKeepObjects, self);
+    RemoveFromList(&self->world->perchCurves, self);
 }
 
-// Copies the object's data from src but keeps its own list link.
-void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src)
+// Copies the perch curve's data from src but keeps its own list link.
+void CopyPerchCurve(PerchCurve* self, PerchCurve* src)
 {
     PathCurveObjectLink saved = self->link;
     CopyObjectData(self, src);

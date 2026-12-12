@@ -162,7 +162,7 @@ extern const ClassDescriptor<72> g_followableObjectClass;
 extern const ClassDescriptor<72> g_targetFollowerClass;
 extern const ClassDescriptor<28> g_spirePointClass;
 extern const ClassDescriptor<28> g_railClass;
-extern const ClassDescriptor<28> g_listedKeepObjectClass;
+extern const ClassDescriptor<28> g_perchCurveClass;
 extern const ClassDescriptor<28> g_oscillatorClass;
 extern const ClassDescriptor<88> g_hoverBlasterClass;
 extern const ClassDescriptor<84> g_turretClass;
@@ -510,7 +510,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_targetCurveClass,
     &g_climbableClass,
     &g_railClass,
-    &g_listedKeepObjectClass,
+    &g_perchCurveClass,
     &g_transformObjectClass,
     &g_arrivalPointClass,
     &g_aimSpotClass,

@@ -17908,7 +17908,7 @@
      "address": "4712",
      "metadata": {
       "virtual_address": "1425408",
-      "demangled_name": "FindObjectCyclerGroundPoint"
+      "demangled_name": "FindObjectCyclerLandingPoint"
      }
     },
     {
@@ -23121,7 +23121,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1578256",
-      "demangled_name": "RegisterListedKeepObject"
+      "demangled_name": "RegisterPerchCurve"
      }
     },
     {
@@ -23131,7 +23131,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1578312",
-      "demangled_name": "UnregisterListedKeepObject"
+      "demangled_name": "UnregisterPerchCurve"
      }
     },
     {
@@ -23141,7 +23141,7 @@
      "address": "112",
      "metadata": {
       "virtual_address": "1578368",
-      "demangled_name": "CopyListedKeepObject"
+      "demangled_name": "CopyPerchCurve"
      }
     },
     {

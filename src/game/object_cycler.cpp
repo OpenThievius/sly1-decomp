@@ -325,7 +325,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
             if (state == OBJECT_CYCLER_STATE_FLY) {
                 if (self->nextCheckTime <= g_gameClock.time) {
                     s128 groundPoint;
-                    if (FindObjectCyclerGroundPoint(self, &groundPoint)) {
+                    if (FindObjectCyclerLandingPoint(self, &groundPoint)) {
                         *(s128*)&self->targetPos = groundPoint;
                         SetObjectCyclerState(self, OBJECT_CYCLER_STATE_LAND);
                     } else {
@@ -594,15 +594,15 @@ struct ListedFrameItem {
     ListedFrameItem* next;  // 0x38
 };
 
-// Finds a landing place: the nearest point on the world's listed perch objects (each asked
+// Finds a landing place: the nearest point on the world's perch curves (each asked
 // through its class's slot 10, in its own frame), then the ground within 500 below it; gives 1
 // and the point, or 0.
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
+s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
 {
     ListFrame frame;
     Vec4 hit;
     f32 best = g_cyclerNoLandingDistance[0];
-    for (ListedFrameItem* entry = (ListedFrameItem*)self->world->listedKeepObjects.head; entry != 0; entry = entry->next) {
+    for (ListedFrameItem* entry = (ListedFrameItem*)self->world->perchCurves.head; entry != 0; entry = entry->next) {
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(0, (PlacedObject*)entry->frame, &self->worldPos, &from);

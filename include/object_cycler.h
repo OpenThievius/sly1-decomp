@@ -39,7 +39,7 @@ enum ObjectCyclerState {
     OBJECT_CYCLER_STATE_STRUCK = 1,  // hit: falls, shrinks and drops its coins for 2 s
     OBJECT_CYCLER_STATE_GONE = 2,    // taken out of its parent after being struck
     OBJECT_CYCLER_STATE_APPEAR = 3,  // flies as in FLY while it grows to full size
-    OBJECT_CYCLER_STATE_LAND = 5,    // flies to the landing point FindObjectCyclerGroundPoint found
+    OBJECT_CYCLER_STATE_LAND = 5,    // flies to the landing point FindObjectCyclerLandingPoint found
     OBJECT_CYCLER_STATE_PERCH = 6,   // sits upright and still, showing its perched objects
 };
 
@@ -85,7 +85,7 @@ struct ObjectCycler : Collider {
     BaseObject* messageSource; // 0x67C: whose point the message gives, when set
     f32 nextMessageTime;    // 0x680: the clock when messageReceiver is told next
     f32 triggerDistance;    // 0x684: a distance (IsActiveColliderNearObjectCycler compares the active collider's point with it)
-    f32 nextCheckTime;      // 0x688: mode 1: the clock value of the next FindObjectCyclerGroundPoint check
+    f32 nextCheckTime;      // 0x688: mode 1: the clock value of the next FindObjectCyclerLandingPoint check
     s32 indexStep;          // 0x68C: 1 at set-up, then 1 or -1: how far each step moves the index
     s32 coinDropCount;      // 0x690: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x694: set, its drop does not advance the assist controller's countdowns

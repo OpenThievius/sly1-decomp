@@ -1013,7 +1013,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->pooledObjects, 0x56C);
     SetListLinkOffset(&self->spirePoints, 0x50);
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
-    SetListLinkOffset(&self->listedKeepObjects, offsetof(ListedKeepObject, link));
+    SetListLinkOffset(&self->perchCurves, offsetof(PerchCurve, link));
     SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));
     SetListLinkOffset(&self->activeParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&self->freeParticleSystems, offsetof(ParticleSystem, next));

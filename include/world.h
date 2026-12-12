@@ -141,7 +141,7 @@ struct World : BaseObject {
     ObjectList pooledObjects; // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
-    ObjectList listedKeepObjects; // 0x1C9C: class 0x72's objects
+    ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves object cyclers land on (FindObjectCyclerLandingPoint)
     ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their slot 6 (RegisterParticleSystem)
     ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their slot 0 until slot 6 and again once released (ReleaseFrameNodes)

@@ -83,7 +83,7 @@ struct Vu0 {
     // Set takes v by reference too: after inlining, the address can sit in a pseudo CSE reuses for
     // a later &v passed to a call (a saved register, 16 more bytes of frame). Writing
     // `*(u128*)&v = x` at the use addresses the frame directly and gives retail's fresh addiu
-    // (BuildCameraFacingMatrix, FindObjectCyclerGroundPoint, StepObjectCycler, BuildShortestArcRotation).
+    // (BuildCameraFacingMatrix, FindObjectCyclerLandingPoint, StepObjectCycler, BuildShortestArcRotation).
     // Computes: v = x, storing all four lanes (a quadword store).
     template <class T> static void Set(T& v, u128 x) { *(u128*)&v = x; }
 

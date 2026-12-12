@@ -2193,10 +2193,10 @@ extern const ClassDescriptor<28> g_railClass = { &g_pathCurveObjectClass, CLASS_
     0, (Fn_Table)ReparentPathCurveObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
-extern const ClassDescriptor<28> g_listedKeepObjectClass = { &g_pathCurveObjectClass, CLASS_LISTED_KEEP_OBJECT, 0, 0x40, {
+extern const ClassDescriptor<28> g_perchCurveClass = { &g_pathCurveObjectClass, CLASS_PERCH_CURVE, 0, 0x40, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterListedKeepObject, (Fn_Table)UnregisterListedKeepObject,
-    (Fn_Table)CloneObject, (Fn_Table)CopyListedKeepObject, (Fn_Table)LoadPathCurveObject, 0,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterPerchCurve, (Fn_Table)UnregisterPerchCurve,
+    (Fn_Table)CloneObject, (Fn_Table)CopyPerchCurve, (Fn_Table)LoadPathCurveObject, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
     0, (Fn_Table)ReparentPathCurveObject, 0, (Fn_Table)AddObjectListener,

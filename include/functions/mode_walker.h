@@ -8,14 +8,14 @@
 
 struct AimReticle;
 struct HitRequest;
-struct ListedKeepObject;
 struct MessageBody;
 struct PadStick;
+struct PerchCurve;
 struct TurretVan;
 
-void RegisterListedKeepObject(ListedKeepObject* self);
-void UnregisterListedKeepObject(ListedKeepObject* self);
-void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src);
+void RegisterPerchCurve(PerchCurve* self);
+void UnregisterPerchCurve(PerchCurve* self);
+void CopyPerchCurve(PerchCurve* self, PerchCurve* src);
 void InitTurretVan(TurretVan* self);
 void StartTurretVan(TurretVan* self);
 void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt);

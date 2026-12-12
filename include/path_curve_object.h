@@ -16,7 +16,7 @@
 struct CameraZone;    // class 0x63 (on_off_object.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_climbables, World::rails, World::listedKeepObjects), which a copy keeps (slot 9: saved, the
+// g_climbables, World::rails, World::perchCurves), which a copy keeps (slot 9: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
@@ -79,10 +79,11 @@ struct Rail : PathCurveObject {
     PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerInContext)
 };
 
-// 0x72: registers itself in the world's list at +0x1C9C (slots 6 and 7, RegisterListedKeepObject)
-// and has only its link.
-struct ListedKeepObject : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in World::listedKeepObjects
+// 0x72: a perch curve, a curve an object cycler in perch mode lands on: it registers itself in
+// World::perchCurves (slots 6 and 7, RegisterPerchCurve), which FindObjectCyclerLandingPoint walks
+// for the nearest point, and has only its link.
+struct PerchCurve : PathCurveObject {
+    PathCurveObjectLink link; // 0x38: the link in World::perchCurves
 };
 
 // Each class ends at its descriptor's size.
@@ -90,7 +91,7 @@ typedef char check_PathCurveObject[sizeof(PathCurveObject) == 0x38 ? 1 : -1];
 typedef char check_TargetCurve[sizeof(TargetCurve) == 0x60 ? 1 : -1];
 typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
-typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
+typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // 0x6E slot 10
@@ -110,8 +111,8 @@ void RegisterRail(Rail* self);                                    // 0x71 slot 6
 void UnregisterRail(Rail* self);                                  // 0x71 slot 7
 void CopyRail(Rail* self, Rail* src);                             // 0x71 slot 9
 void StartRail(Rail* self);                                       // 0x71 slot 16
-void RegisterListedKeepObject(ListedKeepObject* self);            // 0x72 slot 6
-void UnregisterListedKeepObject(ListedKeepObject* self);          // 0x72 slot 7
-void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src); // 0x72 slot 9
+void RegisterPerchCurve(PerchCurve* self);            // 0x72 slot 6
+void UnregisterPerchCurve(PerchCurve* self);          // 0x72 slot 7
+void CopyPerchCurve(PerchCurve* self, PerchCurve* src); // 0x72 slot 9
 
 #endif
