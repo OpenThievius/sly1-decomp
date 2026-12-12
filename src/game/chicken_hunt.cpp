@@ -11,6 +11,7 @@
 // largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
+#include "clamp_helper.h"
 #include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"
@@ -68,15 +69,10 @@ struct HitRequestBuffer {
     s32 words[8];
 };
 
-// The helpers ComputeChickenHuntRates maps the count's fraction with: a quadratic, a clamp, a blend.
+// The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a
+// quadratic and a blend.
 struct ChickenHuntCurve {
     static f32 Eval(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
-    static f32 Limit(f32 g, f32 lo, f32 hi)
-    {
-        if (g < lo) return lo;
-        if (hi < g) return hi;
-        return g;
-    }
     static f32 Lerp(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
 };
 
@@ -439,7 +435,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
     f32* curve = self->assistCurve.c;
     f32 assist = g_currentLevel->assistLevel;
     f32 curveValue = curve[0] + assist * (curve[1] + assist * curve[2]);
-    f32 secondWeight = ChickenHuntCurve::Limit(curveValue, g_unitRange.lo, g_unitRange.hi);
+    f32 secondWeight = ClampHelper::Of(curveValue, g_unitRange.lo, g_unitRange.hi);
     f32 firstWeight = 1.0f - secondWeight;
     f32* first = (f32*)&self->baseParams;
     f32* second = (f32*)&self->assistedParams;
@@ -460,23 +456,23 @@ void StartChickenHuntManager(ChickenHuntManager* self)
 // on, a pair every 3.5 to 5 s falling to 2 to 2.5 s (with full assist 12 s throughout).
 void ComputeChickenHuntRates(ChickenHuntManager* self)
 {
-    f32 progress = ChickenHuntCurve::Limit((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
+    f32 progress = ClampHelper::Of((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
     ChickenHuntParams* params = &self->blend;
     f32 weight;
 
-    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
+    weight = ClampHelper::Of(ChickenHuntCurve::Eval(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
     self->chickenDelayMin = ChickenHuntCurve::Lerp(weight, params->delayFrom.min, params->delayTo.min);
     self->chickenDelayMax = ChickenHuntCurve::Lerp(weight, params->delayFrom.max, params->delayTo.max);
 
-    weight = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
+    weight = ClampHelper::Of(ChickenHuntCurve::Eval(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
     self->roosterWaitMin = ChickenHuntCurve::Lerp(weight, params->waitFrom.min, params->waitTo.min);
     self->roosterWaitMax = ChickenHuntCurve::Lerp(weight, params->waitFrom.max, params->waitTo.max);
 
-    self->roosterRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
+    self->roosterRunSpeed = ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
 
-    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
+    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
 
-    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
+    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
 
     // Past the trigger fraction, the first roosters come at once
     if (params->roosterTrigger < progress && self->roostersStarted == 0) {
@@ -489,7 +485,7 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
 // much was missed, 1 - 0.8 * (count / goal), the ratio clamped to 0..1.
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self)
 {
-    f32 done = ChickenHuntCurve::Limit((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
+    f32 done = ClampHelper::Of((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
     RaiseAssistForFailure(&g_assistController, 1.0f - done * 0.8f);
 }
 

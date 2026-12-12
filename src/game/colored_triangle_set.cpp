@@ -24,6 +24,7 @@
 #include "functions/pose_source.h"
 #include "functions/anim_record.h"
 #include "functions/switched_collider.h"
+#include "rounded_lerp.h"
 
 typedef int Quad128 __attribute__((mode(TI)));
 
@@ -181,21 +182,14 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
 
 struct BlendColor {
     u8 c[4];
-    // One channel moved from `from` towards `to` by amount, rounding up towards `to`.
-    static s32 Mix(s32 from, s32 to, f32 amount)
-    {
-        if (from == to) return to;
-        if (from < to) return from + (s32)(amount * ((f32)to + 0.999f - (f32)from));
-        return to + (s32)((1.0f - amount) * ((f32)from + 0.999f - (f32)to));
-    }
     // Sets this color to `from` moved towards `to` by amount.
     void Blend(const BlendColor& from, const BlendColor& to, f32 amount)
     {
         BlendColor result;
-        result.c[0] = Mix(from.c[0], to.c[0], amount);
-        result.c[1] = Mix(from.c[1], to.c[1], amount);
-        result.c[2] = Mix(from.c[2], to.c[2], amount);
-        result.c[3] = Mix(from.c[3], to.c[3], amount);
+        result.c[0] = RoundedLerp::Of(from.c[0], to.c[0], amount);
+        result.c[1] = RoundedLerp::Of(from.c[1], to.c[1], amount);
+        result.c[2] = RoundedLerp::Of(from.c[2], to.c[2], amount);
+        result.c[3] = RoundedLerp::Of(from.c[3], to.c[3], amount);
         *this = result;
     }
 };

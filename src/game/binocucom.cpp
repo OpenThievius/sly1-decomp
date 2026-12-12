@@ -59,6 +59,7 @@
 #include "functions/math_helpers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
+#include "rounded_lerp.h"
 #ifdef VERSION_EU
 #include "debug_assert.h"
 #include "pal_text_reader.h"
@@ -155,27 +156,14 @@ struct BinocucomColor
     // The four channels as one word, as the GS takes it.
     u32 Word() const { return *(const u32*)this; }
 
-    // One channel from `from` (t = 0) to `to` (t = 1), the span widened by 0.999 so that the
-    // truncation still reaches the far end.
-    static s32 BlendChannel(s32 from, s32 to, f32 t)
-    {
-        if (from == to) {
-            return to;
-        }
-        if (from < to) {
-            return from + (s32)(t * ((f32)to + 0.999f - (f32)from));
-        }
-        return to + (s32)((1.0f - t) * ((f32)from + 0.999f - (f32)to));
-    }
-
     // A blend of two colors, channel by channel.
     static BinocucomColor Blend(BinocucomColor from, BinocucomColor to, f32 t)
     {
         BinocucomColor blended;
-        blended.r = BlendChannel(from.r, to.r, t);
-        blended.g = BlendChannel(from.g, to.g, t);
-        blended.b = BlendChannel(from.b, to.b, t);
-        blended.a = BlendChannel(from.a, to.a, t);
+        blended.r = RoundedLerp::Of(from.r, to.r, t);
+        blended.g = RoundedLerp::Of(from.g, to.g, t);
+        blended.b = RoundedLerp::Of(from.b, to.b, t);
+        blended.a = RoundedLerp::Of(from.a, to.a, t);
         return blended;
     }
 };
@@ -2113,7 +2101,7 @@ f32 GetBinocucomSlideOutTime(BinocucomScreen* self)
     }
 }
 
-// An alpha faded from a toward b by t, as the text box fades out (BinocucomColor::BlendChannel's
+// An alpha faded from a toward b by t, as the text box fades out (RoundedLerp's
 // rounding, the difference taken as an integer).
 struct ByteLerp {
     static u8 Of(u8 a, u8 b, f32 t)
