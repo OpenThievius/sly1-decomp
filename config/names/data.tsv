@@ -1214,7 +1214,7 @@ D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it u
 D_002699A4	g_heapStart	InitHeap (func_0018D430) sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	func_0018D430 sets it to 0x2000000 and copies it into the heap's back pointer D_002C2A20 and D_002C2A24
 D_002699B0	g_contactListObjectLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadContactListObject resolves with ResolveObjectLinks
-D_002699BC	g_movieFrameLookahead	the time (0.5) ComputeObjectFrameAtTime evaluates the movie object's frame at, also the upper limit via <? remain (480, 526)
+D_002699BC	g_glideAnchorLookahead	0.5: how far ahead LaunchTimedContactListObject and MoveTimedContactListObject evaluate the anchor object's frame (ComputeObjectFrameAtTime), the latter at most the time left to arrival (<? remain); nothing of the movie player reads it
 D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns by Movie index
 D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDecodeThread, CreateMovieDecodeThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32

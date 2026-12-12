@@ -1223,7 +1223,7 @@
 #define g_heapStart                                       D_002699A4
 #define g_heapEnd                                         D_002699A8
 #define g_contactListObjectLinks                          D_002699B0
-#define g_movieFrameLookahead                             D_002699BC
+#define g_glideAnchorLookahead                            D_002699BC
 #define g_movieTitles                                     D_002699C0
 #define g_moviePlayer                                     D_00269A00
 #define g_movieChecksumFailed                             D_00269B48

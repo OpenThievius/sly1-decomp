@@ -279,7 +279,7 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
 }
 
 ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
-f32 g_movieFrameLookahead = 0.5f;
+f32 g_glideAnchorLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
 // the titles in the text table.
 #ifdef VERSION_EU
@@ -502,7 +502,7 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
         self->arrivalTime = g_gameTime + speed;
     } else {
         // Where the anchor point will be a moment from now.
-        ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead, &pos, &rot, 0, 0);
+        ComputeObjectFrameAtTime(self->anchorObject, 0, g_glideAnchorLookahead, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         // The rate of the trip there: when a step of turnRate from minus half the velocity
         // reaches 1.5 times the gap plus that (at least a quarter: four seconds at most).
@@ -532,7 +532,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         Vec4 vel;
         Mat3 rot;
         f32 remain = self->arrivalTime - now + dt;
-        ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead <? remain, &pos, &rot, 0, 0);
+        ComputeObjectFrameAtTime(self->anchorObject, 0, g_glideAnchorLookahead <? remain, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         if (IsNearlyZeroVector(self->goalVelocity)) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
