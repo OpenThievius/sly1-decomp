@@ -10,7 +10,7 @@
 #include "hit_kind.h"
 #include "list_iter.h"
 #include "globals.h"
-#include "attached_set.h"
+#include "liquid_volume.h"
 #include "oscillator.h"
 #include "functions/collider.h"
 #include "functions/effect_spawner.h"
@@ -21,7 +21,7 @@
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
-#include "functions/attached_set.h"
+#include "functions/liquid_volume.h"
 
 // The notification (OBJECT_NOTIFY_CONTACT_BEGAN or _ENDED) a floater gets when it starts or stops
 // floating in the volume: the volume and the floater.

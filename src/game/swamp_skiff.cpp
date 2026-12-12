@@ -46,7 +46,7 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/attached_set.h"
+#include "functions/liquid_volume.h"
 
 #include "list_iter.h"
 #include "object_group.h"
@@ -65,7 +65,7 @@
 #include "pad_record.h"
 #include "mul_rotation.h"
 #include "value_range.h"
-#include "attached_set.h"
+#include "liquid_volume.h"
 #include "functions/buffered_stream.h"
 #include "functions/player.h"
 #include "functions/assist_controller.h"
@@ -80,7 +80,7 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 #define OBJECT_ID_NONE -1
 
 // The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that a liquid volume sends a collider
-// whose riding on it changed (UpdateLiquidVolume's DetachMsg, attached_set.cpp): the set and the
+// whose riding on it changed (UpdateLiquidVolume's DetachMsg, liquid_volume.cpp): the set and the
 // rider.
 struct LiquidChangeNotice {
     LiquidVolume* set;

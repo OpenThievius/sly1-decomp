@@ -66,7 +66,7 @@ struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
 struct IdLinkedObject;   // id_linked_object.h
 struct ObjectGatherer;   // object_gatherer.h
-struct LiquidVolume;      // attached_set.h
+struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)

@@ -16,8 +16,8 @@
 // floater's list at Collider::attached) and itself are registered with the world as one group
 // (RegisterLiquidVolumeGroup). Written for this project from what retail's code does
 // (matching/config/us/classes.tsv).
-#ifndef ATTACHED_SET_H
-#define ATTACHED_SET_H
+#ifndef LIQUID_VOLUME_H
+#define LIQUID_VOLUME_H
 
 #include "collider.h"
 #include "contact_tracker.h"

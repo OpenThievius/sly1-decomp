@@ -14,7 +14,7 @@
 #include "screen_element.h"
 #include "asm_functions.h"
 #include "effect_spawner.h"
-#include "attached_set.h"
+#include "liquid_volume.h"
 #include "switched_collider.h"
 #include "vu0.h"
 #include "mul_rotation.h"
