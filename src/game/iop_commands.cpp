@@ -14,11 +14,14 @@
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
 
+// Set while a sound bank load is under way (g_soundBankLoadBusy), and the rest of its label.
 struct LoadBusyFlag { s32 busy; s32 pad; };
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // A callback and its argument, as the callback tables and the bank load keep them.
 struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
+// The callback of the queued commands' reply (g_iopReplyCallback); its argument has its own label.
 struct ReplyCallback { IopCallbackFn fn; s32 pad; };
+// The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker and the result.
 struct IopCommandReply { s32 head; s32 result; s32 pad[14]; };
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
 struct IopRpcResult { u32 result; s32 pad[15]; };
@@ -27,17 +30,13 @@ struct IopSharedPacket { s32 busy; u8 pad[0xC]; s32 result; u8 pad2[0x2C]; };
 typedef void (*IopNotifyFn)(s32 status);
 
 // The argument words of the commands: two words, three words (a voice or channel and two
-// values), a voice, one value, and the seven words of a streamed voice (PAL's eight).
+// values), one value (a voice or a level), and the seven words of a streamed voice (PAL's eight).
 struct WordPairArgs { s32 first; s32 second; };
 struct WordTripleArgs
 {
     s32 first;
     s32 second;
     s32 third;
-};
-struct VoiceArg
-{
-    s32 voice;
 };
 struct WordArg { s32 value; };
 // The words of command 0x2C (StartStreamedVoice), named for what that function puts in them.
@@ -590,8 +589,8 @@ void PauseIopVoice(s32 voice)
 // Queues IOP command 0x14: resumes a voice paused with PauseIopVoice.
 void ResumeIopVoice(s32 voice)
 {
-    VoiceArg args;
-    args.voice = voice;
+    WordArg args;
+    args.value = voice;
     QueueIopCommand(IOP_CMD_RESUME_VOICE, sizeof(args), &args, 0, 0);
 }
 
