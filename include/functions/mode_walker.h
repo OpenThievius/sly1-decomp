@@ -9,7 +9,7 @@
 struct AimReticle;
 struct HitRequest;
 struct MessageBody;
-struct PadStick;
+struct PadRecord;
 struct PerchCurve;
 struct TurretVan;
 
@@ -18,7 +18,7 @@ void UnregisterPerchCurve(PerchCurve* self);
 void CopyPerchCurve(PerchCurve* self, PerchCurve* src);
 void InitTurretVan(TurretVan* self);
 void StartTurretVan(TurretVan* self);
-void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt);
+void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt);
 void UpdateTurretVan(TurretVan* self, f32 dt);
 void RecomputeTurretVan(TurretVan* self);
 void HandleTurretVanActivation(TurretVan* self, void* active);
@@ -32,7 +32,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
 void HandleTurretVanNotification(TurretVan* self, s32 kind, MessageBody* message);
 void ExtractTurretVanContacts(TurretVan* self);
 void SetTurretVanMode(TurretVan* self, s32 mode);
-void SteerTurretVanReticle(AimReticle* self, PadStick* pad);
+void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);
 void DrawSpinningSpriteElement(AimReticle* self);
 
 #endif

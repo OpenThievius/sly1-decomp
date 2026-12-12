@@ -9,6 +9,7 @@
 // the class's former name, TurretVan, which holds most of its code.
 #include "common.h"
 #include "pad_record.h"
+#include "cursor_animator.h"
 #include "animation_marker.h"
 #include "game_clock.h"
 #include "hit_request.h"
@@ -66,27 +67,6 @@
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
-// A pad record's stick and buttons (PadRecord's 0x40, 0x44, 0xA8 and 0xAA: pad_record.h's ranges
-// clash with this file's view of g_unitRange).
-struct PadStick {
-    u8 pad00[0x40];
-    f32 x;                  // 0x40
-    f32 y;                  // 0x44
-    u8 pad48[0xA8 - 0x48];
-    u16 held;               // 0xA8: ControlTurretVan tests PAD_BUTTON_SQUARE
-    u16 pressed;            // 0xAA: ControlTurretVan tests and clears PAD_BUTTON_CROSS
-};
-
-struct SpritePackets {
-    s32 count;
-    u8* data;               // the quadwords, a GIF tag first
-};
-
-struct SpriteIcon {
-    u8 pad00[0x1C];
-    SpritePackets* packets;     // 0x1C
-};
-
 // [inference: the van's roof turret Sly rides; its reticle's Up follows GAME_OPTION_INVERT_TURRET]
 
 // TurretVan::walkerMode (SetTurretVanMode).
@@ -119,7 +99,7 @@ extern f32 g_frameStep;
 
 void SetTurretVanMode(TurretVan* self, s32 n);
 void ThrowPlayerFromTurretVan(void* walker, void* player);
-void SteerTurretVanReticle(AimReticle* self, PadStick* pad);
+void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
@@ -201,7 +181,7 @@ void StartTurretVan(TurretVan* self)
 // fire key and releasing it back; after a charm hit, Cross pressed while the clip's window is open
 // recovers early. While on the ready or fire key it steers the reticle (with a blank pad while hit)
 // and turns its parts toward it.
-void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt)
+void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
 {
     s32 currentKey;
     s32 targetKey;
@@ -215,7 +195,7 @@ void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt)
     // The pad drives the state walker by mode
     switch (self->walkerMode) {
     case TURRET_VAN_MODE_READY:
-        if ((pad->held & TURRET_VAN_FIRE_BUTTON) != 0) {
+        if ((pad->buttons & TURRET_VAN_FIRE_BUTTON) != 0) {
             SetStateWalkerTarget(self->stateWalker, TURRET_VAN_KEY_FIRE);
         } else {
             SetStateWalkerTarget(self->stateWalker, TURRET_VAN_KEY_READY);
@@ -242,7 +222,7 @@ void ControlTurretVan(TurretVan* self, PadStick* pad, f32 dt)
     if ((u32)(currentKey - TURRET_VAN_KEY_READY) < 2) {
         if (targetKey == -1 || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE) {
             if (self->walkerMode == TURRET_VAN_MODE_HIT) {
-                pad = (PadStick*)&g_blankPadRecord;
+                pad = &g_blankPadRecord;
             }
             SteerTurretVanReticle(&g_spinningSpriteElement, pad);
             // Turn the side part upright, square to the camera's view
@@ -563,7 +543,7 @@ void SetTurretVanMode(TurretVan* self, s32 mode)
 // 100 in front of the camera it picks the one nearest the reticle on screen, less its apparent
 // radius (the current target counting half; a tie goes to the nearer), then moves the reticle by the
 // stick at eased rates and eases its depth toward the chosen spot's, at least 1000.
-void SteerTurretVanReticle(AimReticle* self, PadStick* pad)
+void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
 {
     Vec4 screen;
     Vec4 best;
@@ -593,8 +573,8 @@ void SteerTurretVanReticle(AimReticle* self, PadStick* pad)
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, 0);
-    f32 stickY = pad->y;
+    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, 0);
+    f32 stickY = pad->stickY;
     if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
         stickY = -stickY;
     }
@@ -628,7 +608,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
         return;
     }
     // The icon's packet after its GIF tag quadword
-    AppendPacketQuadwords(&g_gsPacketWriter, ((SpriteIcon*)self->icon)->packets->count - 1, ((SpriteIcon*)self->icon)->packets->data + 0x10);
+    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->ents->type - 1, self->icon->ents->data + 1);
     // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
