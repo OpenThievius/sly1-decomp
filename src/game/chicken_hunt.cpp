@@ -63,10 +63,11 @@
 #include "agent_state.h"
 #include "math_constants.h"
 
-// The 32-byte block ChooseBombRoosterState builds its hit request in (InitHitRequest fills the
-// first 16 bytes).
-struct HitRequestBuffer {
-    s32 words[8];
+// The 32-byte stack slot ChooseBombRoosterState builds its hit request in: a HitRequest, which
+// InitHitRequest fills, and 16 bytes past it. Matching needs the 32 bytes: a HitRequest local
+// gives a frame 16 bytes smaller (tried).
+struct HitRequestBuffer : HitRequest {
+    u8 pad10[0x20 - 0x10];
 };
 
 // The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a
@@ -327,7 +328,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (player != 0 && IsContactBetweenParts(self, player) != 0) {
         HitRequestBuffer hit;
-        InitHitRequest((HitRequest*)&hit, HIT_KIND_KNOCKBACK, self);
+        InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
         player->desc05()->applyHit(player, &hit);
     }
