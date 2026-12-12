@@ -203,7 +203,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ScopedListFrame frame(&self->children);
     void* head = *(void**)&self->children;
-    frame.cursor = (void*)((s32)head + frame.next_off);
+    frame.cursor = (u8*)((s32)head + frame.next_off);
     void* node = head;
     if (node != 0) {
         do {
@@ -218,7 +218,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
             StartAndDetachObject((BaseObject*)node);
 nextChild:
             void* next = *(void**)frame.cursor;
-            frame.cursor = (void*)((s32)next + frame.next_off);
+            frame.cursor = (u8*)((s32)next + frame.next_off);
             node = next;
         } while (node != 0);
     }

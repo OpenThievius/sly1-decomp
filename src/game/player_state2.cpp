@@ -713,7 +713,7 @@ struct BeginListWalkFromFrame {
     {
         it->list = list;
         it->link = (u8*)list;
-        it->offset = ((ObjectList*)it->list)->offset;
+        it->offset = it->list->offset;
         it->prev = g_activeListFrames;
         g_activeListFrames = it;
     }

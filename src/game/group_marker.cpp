@@ -159,7 +159,7 @@ void RunWorldFrameLists(World* self, void* camera)
     // The draw hook of each object waiting to start (the deferred requests start empty)
     s32 startList = (s32)&self->activeRoots;
     startFrame.link = (u8*)startList;
-    startFrame.list = (void*)startList;
+    startFrame.list = (ObjectList*)startList;
     s32 outerFrame = (s32)g_activeListFrames;
     s32 startOffset = ((ObjectList*)startList)->offset;
     g_deferredQueue.next = g_deferredRequests;
@@ -180,7 +180,7 @@ void RunWorldFrameLists(World* self, void* camera)
     s32 stepList = (s32)&self->steppedRootObjects;
     s32 stepOuterFrame = (s32)g_activeListFrames;
     stepFrame.link = (u8*)stepList;
-    stepFrame.list = (void*)stepList;
+    stepFrame.list = (ObjectList*)stepList;
     s32 stepOffset = ((ObjectList*)stepList)->offset;
     g_activeListFrames = &stepFrame;
     stepFrame.prev = (ListFrame*)stepOuterFrame;
@@ -201,7 +201,7 @@ void RunWorldFrameLists(World* self, void* camera)
     s32 fadeOffset = ((ObjectList*)fadeList)->offset;
     fadeFrame.prev = (ListFrame*)fadeOuterFrame;
     g_activeListFrames = &fadeFrame;
-    fadeFrame.list = (void*)fadeList;
+    fadeFrame.list = (ObjectList*)fadeList;
     s32 fadeHead = *(s32*)&self->runningColorFades;
     fadeFrame.offset = fadeOffset;
     fadeFrame.link = (u8*)(fadeHead + fadeOffset);

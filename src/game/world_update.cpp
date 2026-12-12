@@ -118,7 +118,7 @@ struct NextActor {
 struct BeginActorWalk {
     static void Of(ListFrame* it, UpdatedObjectList* list)
     {
-        it->list = list;
+        it->list = (ObjectList*)list;
         it->link = (u8*)list;
         it->offset = list->offset;
         it->prev = g_activeListFrames;

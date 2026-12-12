@@ -183,14 +183,14 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
     // Move the placed children with it, then let the class rebuild the frame.
     ScopedListFrame frame(&self->children);
     void* head = *(void**)&self->children;
-    frame.cursor = (void*)((s32)head + frame.next_off);
+    frame.cursor = (u8*)((s32)head + frame.next_off);
     BaseObject* child = (BaseObject*)head;
     while (child != 0) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->desc->move(child, dt, 1);
         }
         void* next = *(void**)frame.cursor;
-        frame.cursor = (void*)((s32)next + frame.next_off);
+        frame.cursor = (u8*)((s32)next + frame.next_off);
         child = (BaseObject*)next;
     }
     if (skipRecompute == 0) {

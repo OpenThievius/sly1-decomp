@@ -100,14 +100,14 @@ struct ListWalkSteps {
 // The same walk as a frame of its own: the list, the cursor, the link's offset and the walk it
 // interrupts.
 struct ScopedListFrame {
-    void* list;
-    void* cursor;
+    ObjectList* list;
+    u8* cursor;         // the link of the next element (as ListFrame::link)
     s32 next_off;
     ScopedListFrame* prev;
     ScopedListFrame(ObjectList* l)
     {
         list = l;
-        cursor = l;
+        cursor = (u8*)l;
         next_off = l->offset;
         prev = (ScopedListFrame*)g_activeListFrames;
         g_activeListFrames = (ListFrame*)this;

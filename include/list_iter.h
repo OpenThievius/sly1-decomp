@@ -8,8 +8,10 @@
 
 #include "common.h"
 
+struct ObjectList;      // base_object.h
+
 struct ListFrame {
-    void* list;
+    ObjectList* list;
     u8* link;
     s32 offset;
     ListFrame* prev;
