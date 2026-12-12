@@ -9,6 +9,7 @@
 #include "common.h"
 #include "hit_kind.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "globals.h"
 #include "liquid_volume.h"
 #include "oscillator.h"
@@ -28,13 +29,6 @@
 struct LiquidFloaterNotice { LiquidVolume* liquid; Collider* floater; };
 
 void UpdateColliderBounds(Collider* self);
-
-// The ListFrame of StartLiquidVolume's walk of its children, opened and closed by its lifetime.
-struct ChildWalkFrame {
-    s32* a; s32* b; s32 c; ChildWalkFrame* prev;
-    ChildWalkFrame(s32* p) : a(p), b(p), c(p[2]), prev((ChildWalkFrame*)g_activeListFrames) {}
-    ~ChildWalkFrame() { g_activeListFrames = (ListFrame*)prev; }
-};
 
 // Slot 0 of the liquid volume: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
@@ -57,8 +51,7 @@ void InitLiquidVolume(LiquidVolume* self)
 // 0x80-byte item block of its group and, with an oscillator, grows its bounds by the waves' reach.
 void StartLiquidVolume(LiquidVolume* self)
 {
-    ChildWalkFrame fr((s32*)&self->children);
-    g_activeListFrames = (ListFrame*)&fr;
+    ListWalk walk(&self->children);
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
     self->group.items = (Collider**)AllocateFrontMemory(0x80);

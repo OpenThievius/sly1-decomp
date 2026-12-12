@@ -161,17 +161,6 @@ void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void BlendPreviousFrame(void);
 void ReleaseFrameNodes(RenderFrame* self);
 
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* item = *(T**)it->link;
-        it->link = (u8*)item + it->offset;
-        return item;
-    }
-};
-
 // A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
 // CaptureStaticLighting reads it through a LightCaptureRecord.
 struct Vu1LitVertex {

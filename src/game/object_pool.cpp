@@ -58,14 +58,6 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
 
-// The list walk (list_iter.h): push a frame, step through the elements, pop it.
-struct ListWalkEnd {
-    static void Of(ListFrame* it)
-    {
-        g_activeListFrames = it->prev;
-    }
-};
-
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
 // upper clamp on the lead time, the heading record), a 5 s lifetime, and queues
@@ -381,11 +373,11 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
         for (sharerShare = ListWalkNext::Of(&it); sharerShare != 0; sharerShare = ListWalkNext::Of(&it)) {
             ObjectPool* sharer = ((ObjectPoolShare*)sharerShare)->owner;
             if (sharer != skip && sharer->chosenObject == object) {
-                ListWalkEnd::Of(&it);
+                ListWalkSteps::End(&it);
                 return 0;
             }
         }
-        ListWalkEnd::Of(&it);
+        ListWalkSteps::End(&it);
     }
     // Nor is an object in the world, an unselectable explosive or a held masked collider
     if (IsObjectAttached(object) != 0) {

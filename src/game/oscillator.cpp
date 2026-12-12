@@ -159,15 +159,6 @@ struct TargetLaunchFrame {
     f32 distance;       // 0x60: the distance of the best target candidate
 };
 
-struct NextListed {
-    static BaseObject* Of(ListFrame* it)
-    {
-        BaseObject* obj = *(BaseObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // The most contacts a contact tracker holds (ContactTracker::slots).
 #define TRACKER_CONTACT_CAPACITY 10
 
@@ -1588,7 +1579,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     s32 i;
 
     BeginListWalk::Of(&walk, &self->owner->children);
-    while ((node = NextListed::Of(&walk)) != 0) {
+    while ((node = ListWalkNextBase::Of(&walk)) != 0) {
         s32 classId = node->desc->id;
         if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
             if (self->found < TRACKER_CAPACITY) {

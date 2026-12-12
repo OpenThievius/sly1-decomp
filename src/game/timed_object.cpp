@@ -273,17 +273,6 @@ void LoadLaser(Laser* self, BufferedStream* stream)
     ResolveObjectLinks(self, 2, g_laserLinks);
 }
 
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* obj = *(T**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // Slot 15 of class 0x31, after loading: sorts the laser's children. Each path curve of kind 0
 // becomes a beam (up to 16), its length the beam's full length; each effect spawner becomes a
 // cut effect of the first beam (up to four), stopped until a beam is cut. The laser's reach then

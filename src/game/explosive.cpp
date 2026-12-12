@@ -9,6 +9,7 @@
 #include "hit_kind.h"
 #include "asm_func.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "explosive.h"
 #include "switched_collider.h"
 #include "object_message.h"
@@ -137,29 +138,13 @@ void CopyExplosive(Explosive* self, Explosive* other)
     if (other->blastSound) self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
 }
 
-// A walk of an object list (list_iter.h), pushed on g_activeListFrames for its lifetime.
-struct ChildListFrame {
-    void* list; void* link; s32 offset; ChildListFrame* prev;
-    ChildListFrame(ObjectList* objects) {
-        link = objects;
-        list = objects;
-        ChildListFrame* previous = (ChildListFrame*)g_activeListFrames;
-        offset = objects->offset;
-        g_activeListFrames = (ListFrame*)this;
-        prev = previous;
-    }
-    ~ChildListFrame() { g_activeListFrames = (ListFrame*)prev; }
-    // The element the link points to, stepping the link on to the one inside it.
-    void* Next() { void* next = *(void**)link; link = (u8*)next + offset; return next; }
-};
-
 // Slot 16, the start of an explosive: starts the placed object, then keeps its children of class
 // 0x27 (TimedStateObject, at most 16) as its debris, resolving and starting each; an explosive that
 // tracks aim spots gets its table of them.
 void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
-    ChildListFrame frame(&self->children);
+    ListWalk frame(&self->children);
     for (void* child = frame.Next(); child != 0; child = frame.Next()) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_TIMED_STATE)) {
             s32 count = self->debrisCount;

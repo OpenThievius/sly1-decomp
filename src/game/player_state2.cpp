@@ -21,6 +21,7 @@
 #include "vu0.h"
 #include "object_event.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "transform_object.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
@@ -711,15 +712,6 @@ struct BeginListWalkFromFrame {
         it->offset = it->list->offset;
         it->prev = g_activeListFrames;
         g_activeListFrames = it;
-    }
-};
-
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* item = *(T**)it->link;
-        it->link = (u8*)item + it->offset;
-        return item;
     }
 };
 

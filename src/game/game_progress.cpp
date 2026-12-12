@@ -26,6 +26,7 @@
 #include "vu0.h"
 #include "collider.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "packet_writer.h"
 #include "game_progress.h"
 #include "memory_card.h"
@@ -72,13 +73,6 @@ extern char g_emptyText[];
 u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);
 #endif
-
-struct LinkListWalk {
-    ObjectList* list;
-    u8* link;
-    s32 offset;
-    LinkListWalk* prev;
-};
 
 // An entry of a table of functions (g_gifPacketMethods, defined below).
 typedef void (*Fn_Table)();
@@ -247,26 +241,6 @@ void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
 void CollectNonNullRefs(RefOwner* owner);
 
-struct BeginLinkListWalk {
-    static void Of(LinkListWalk* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = (LinkListWalk*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)it;
-    }
-};
-
-struct NextInLinkList {
-    static PlacedObject* Of(LinkListWalk* it)
-    {
-        PlacedObject* obj = *(PlacedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // A level key compared by its words 2 and 6 (the same pointer, or the same pair of words).
 struct SessionKey : IdentityKey {
     // static: a key can be null, which a method on this must not be called with
@@ -282,28 +256,6 @@ struct SessionKey : IdentityKey {
             return 0;
         }
         return ((k->signedWords[2] ^ k->signedWords[6]) ^ (o->signedWords[2] ^ o->signedWords[6])) == 0;
-    }
-};
-
-struct PlayerListWalk {
-    void* list;
-    void* cursor;
-    s32 next_off;
-    PlayerListWalk* prev;
-    PlayerListWalk(ObjectList* l)
-    {
-        list = l;
-        cursor = l;
-        next_off = l->offset;
-        prev = (PlayerListWalk*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~PlayerListWalk() { g_activeListFrames = (ListFrame*)prev; }
-    void* Next()
-    {
-        void* n = *(void**)cursor;
-        cursor = (u8*)n + next_off;
-        return n;
     }
 };
 
@@ -434,10 +386,10 @@ void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other)
 // and every member (the owner included) is queued for regrouping.
 void DissolveObjectLinkList(World* world, PlacedObject* owner)
 {
-    LinkListWalk walk;
+    ListFrame walk;
     PlacedObject* member;
-    BeginLinkListWalk::Of(&walk, &owner->linkList);
-    while ((member = NextInLinkList::Of(&walk)) != 0) {
+    BeginListWalk::Of(&walk, &owner->linkList);
+    while ((member = NextInList<PlacedObject>::Of(&walk)) != 0) {
         if (member != owner) {
             RemoveFromList(&owner->linkList, member);
             member->linkListOwner = member;
@@ -1176,7 +1128,7 @@ void ResumeAtSavedLevel(void)
             ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
             if (animation != 0) {
-                PlayerListWalk walk(&animation->players);
+                ScopedListFrame walk(&animation->players);
                 for (void* player = walk.Next(); player != 0; player = walk.Next()) {
                     StopAnimationPlayer((AnimationPlayer*)player);
                 }

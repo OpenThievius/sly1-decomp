@@ -154,41 +154,6 @@ enum VaultDialMove {
 // point table at 0xA8 and the record table at 0xC4.
 struct GridCell { s32 corner[4]; };
 
-// A list walk's frame (as ListFrame), pushed by its constructor.
-struct ListWalkFrame {
-    s32 list; s32 cursor; s32 link; s32 prev;
-    ListWalkFrame(ObjectList* l) {
-        cursor = (s32)l;
-        list = (s32)l;
-        link = l->offset;
-        prev = *(s32*)&g_activeListFrames;
-        *(s32*)&g_activeListFrames = (s32)this;
-    }
-};
-
-// A list walk's frame (as ListFrame) that pushes itself and pops itself when it goes.
-struct ListWalker {
-    ObjectList *list;
-    s32 *cur;
-    s32 step;
-    ListWalker *prev;
-    ListWalker(ObjectList *l)
-    {
-        list = l;
-        cur = (s32 *)&l->head;
-        step = l->offset;
-        prev = ((ListWalker*)g_activeListFrames);
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~ListWalker() { g_activeListFrames = (ListFrame*)prev; }
-    s32 Next()
-    {
-        s32 n = *cur;
-        cur = (s32 *)(n + step);
-        return n;
-    }
-};
-
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 extern s32 g_binocucomScreenOpen;
 extern s32 g_memoryChecksumFailed;
@@ -246,9 +211,8 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
-    ListWalkFrame frame(&self->children);
-    frame.cursor = (s32)self->children.head + frame.link;
-    BaseObject* child = (BaseObject*)self->children.head;
+    ListWalk frame(&self->children);
+    BaseObject* child = (BaseObject*)frame.First();
     while (child != 0) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             s32 count = self->foundCount;
@@ -256,11 +220,8 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
             self->foundCount = count + 1;
             StartAndDetachObject(child);
         }
-        s32 next = *(s32*)frame.cursor;
-        frame.cursor = next + frame.link;
-        child = (BaseObject*)next;
+        child = (BaseObject*)frame.Next();
     }
-    *(s32*)&g_activeListFrames = frame.prev;
 }
 
 // After loading: adds the object each stored key names (AddObjectSetKey) to the found list.
@@ -1502,17 +1463,6 @@ void StepFleeingCritter(FleeingCritter* self, f32 dt)
     }
 }
 
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* obj = *(T**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // How near the active collider (half a second ahead) scares an idle or wandering critter, and
 // how far it must be before a hidden one comes out.
 #define CRITTER_SCARE_RADIUS 300.0f
@@ -1851,8 +1801,8 @@ void SetFleeingCritterHidden(FleeingCritter* self, s32 suspend)
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
-    ListWalker parts(&self->parts);
-    s32 part = parts.Next();
+    ListWalk parts(&self->parts);
+    void* part = parts.Next();
     while (part != 0) {
         SetColliderPartListed((FleeingCritter*)part, suspend == 0);
         part = parts.Next();

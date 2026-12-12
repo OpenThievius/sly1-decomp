@@ -12,6 +12,7 @@
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "list_iter.h"
+#include "list_walk.h"
 #include "buffered_stream.h"
 #include "key_id.h"
 #include "particle_system.h"
@@ -126,30 +127,6 @@ struct ParticleDrawRequest {
 };
 typedef char check_ParticleDrawRequest[sizeof(ParticleDrawRequest) == 0x80 ? 1 : -1];
 
-// A walk of a list on g_activeListFrames (the frame a removal during the walk fixes up), popped
-// when it ends.
-struct ViewListWalk {
-    void* list;
-    u8* link;
-    s32 offset;
-    ViewListWalk* prev;
-    ViewListWalk(void* l)
-    {
-        list = l;
-        link = (u8*)l;
-        offset = ((ObjectList*)l)->offset;
-        prev = (ViewListWalk*)g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~ViewListWalk() { g_activeListFrames = (ListFrame*)prev; }
-    void* Next()
-    {
-        void* n = *(void**)link;
-        link = (u8*)n + offset;
-        return n;
-    }
-};
-
 extern u8 g_plainParticleProgram[];
 extern u8 g_stretchedParticleProgram[];
 extern u8 g_spinningParticleProgram[];
@@ -222,7 +199,7 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
 // the world's pool once the frame that drew it is done, ReleaseFrameNodes).
 void DetachParticleChunk(ParticleChunk* record)
 {
-    RemoveFromList((ObjectList*)(&record->owner->chunks), record);
+    RemoveFromList(&record->owner->chunks, record);
     AppendToList(&g_deferredReleaseListB, record);
 }
 
@@ -275,7 +252,7 @@ void RegisterParticleSystem(ParticleSystem* self)
 // it is done, ReleaseFrameNodes) and unregisters it.
 void UnregisterParticleSystem(ParticleSystem* self)
 {
-    ViewListWalk walk(&self->chunks);
+    ListWalk walk(&self->chunks);
     ParticleChunk* record;
     while ((record = (ParticleChunk*)walk.Next()) != 0) {
         DetachParticleChunk(record);
@@ -501,7 +478,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     Vec4 stepMatrix[4];
     // Walk the chunks with a registered list walk; the first one's arrays go to the scratchpad
     // ahead of the loop.
-    ViewListWalk walk(&self->chunks);
+    ListWalk walk(&self->chunks);
     BuildVelocityStepMatrix((VelocityStep*)self->velocityStep, dt, (f32*)stepMatrix);
     ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
@@ -565,7 +542,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     }
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
-    ViewListWalk walk(&self->chunks);
+    ListWalk walk(&self->chunks);
     ParticleChunk* node = (ParticleChunk*)walk.Next();
     while (node != 0) {
         Vec4* from = node->points[node->bank];
@@ -679,7 +656,7 @@ void WriteParticlePacket(void* self)
     // view and not faded out; or one identity frame.
     if (owner->spawner != 0 && IsListEmpty(&owner->spawner->feeders) == 0) {
         count = 0;
-        ViewListWalk walk(&owner->spawner->feeders);
+        ListWalk walk(&owner->spawner->feeders);
         frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->spawner->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
         ViewedPart* part;
@@ -725,7 +702,7 @@ void WriteParticlePacket(void* self)
     // words: the projection, the time, the colors, the curves and the texture frames.
     s32 sent = 0;
     BeginDmaTag(&g_vifPacketWriter);
-    ViewListWalk walk(&owner->chunks);
+    ListWalk walk(&owner->chunks);
     ParticleChunk* record;
     while ((record = (ParticleChunk*)walk.Next()) != 0) {
         FlipVifBaseOffset();

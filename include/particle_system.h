@@ -28,14 +28,6 @@ struct __attribute__((aligned(16))) TextureRegWrite {
     s32 pad0C;              // 0x0C
 };
 
-// The list at +0x624: first element, a pad, and the offset of the link inside an element
-// (UnregisterParticleSystem walks it).
-struct OffsetList {
-    sptr head;              // 0x00
-    u8 pad04[4];
-    s32 link;               // 0x08
-};
-
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // 0x2D0: the spawner it was copied from (AddParticleSystemListener); drawn at each of its feeders
     u8 pad2D4[0x2E0 - 0x2D4];
@@ -69,7 +61,7 @@ struct ParticleSystem : PlacedObject {
     s32 spriteKind;         // 0x618: the microprogram its particles are drawn with (ParticleSpriteKind)
     f32 stretchScale;       // 0x61C: a stretched particle spans its velocity times this times the frame step
     s32 particleCount;      // 0x620: the live particles of all its chunks; cleared by AcquireParticleSystem
-    OffsetList chunks;      // 0x624: its particle chunks (ParticleChunk), linked at ParticleChunk::next
+    ObjectList chunks;      // 0x624: its particle chunks (ParticleChunk), linked at ParticleChunk::next
     ParticleSystem* next; // 0x630: in World::activeParticleSystems (RebuildParticleTexturesInAreas)
     u8 pad634[0x640 - 0x634];
 };

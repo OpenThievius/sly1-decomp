@@ -407,17 +407,6 @@ void RemoveObjectNodeFromWorld(WorldObjectNode* self);
 // An EffectOwnerSlot held as words and cleared when made: the caches and argument a spawn hands on.
 struct SpawnOwnerSlot { s32 particleOwnerCache; s32 effectOwnerCache; s32 ownerArgument; SpawnOwnerSlot() { FillMemory(this, 0, sizeof(*this)); } };
 
-// A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
-// (list_iter.h) and each step reads the next item through the link.
-template <class T> struct NextInList {
-    static T* Of(ListFrame* it)
-    {
-        T* obj = *(T**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // Fills a new 0x200-byte spawn record with its defaults: one user, a point shape with the unit x
 // direction, the default spawn block and the default table (LoadEffectSpawner).
 // The vectors and the block are function-local statics with brace initializers, set up on the

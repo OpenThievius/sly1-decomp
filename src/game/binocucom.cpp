@@ -222,16 +222,6 @@ struct TargetZoomStore {
     }
 };
 
-// The next animation player of a list walk.
-struct ListWalkNextPlayer {
-    static AnimationPlayer* Of(ListFrame* it)
-    {
-        AnimationPlayer* obj = *(AnimationPlayer**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
 // a, or b once a reaches b - 1.
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
@@ -1591,7 +1581,7 @@ struct FrozenAnimations {
             ListFrame frame;
             ListWalkBegin::Of(&frame, &group->players);
             AnimationPlayer* player;
-            while ((player = ListWalkNextPlayer::Of(&frame)) != 0) {
+            while ((player = NextInList<AnimationPlayer>::Of(&frame)) != 0) {
                 SetAnimationPlayerSpeed(player, speed);
             }
             g_activeListFrames = (ListFrame*)frame.prev;

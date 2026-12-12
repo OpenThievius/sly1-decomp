@@ -104,33 +104,6 @@ enum TrailAnchor {
 #define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
 #define KEYED_FACING_EFFECT_OBJECT 18
 
-// The next object of a list walk, and the walk moved past it.
-struct NextEffect {
-    static Effect* Of(ListFrame* it)
-    {
-        Effect* obj = *(Effect**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct NextListItem {
-    static u8* Of(ListFrame* it)
-    {
-        u8* obj = *(u8**)it->link;
-        it->link = obj + it->offset;
-        return obj;
-    }
-};
-
-// A list walk's end: the frame is popped from the stack of active walks (g_activeListFrames).
-struct EndListWalk {
-    static void Of(ListFrame* it)
-    {
-        g_activeListFrames = it->prev;
-    }
-};
-
 // The effect kinds' tables.
 extern const Fn_Table g_basicEffectMethods[];
 extern const Fn_Table g_fallingEffectMethods[];
@@ -368,7 +341,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
     ListFrame walk;
     BeginListWalk::Of(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextEffect::Of(&walk)) != 0) {
+    while ((effect = NextInList<Effect>::Of(&walk)) != 0) {
         if (effect->start >= g_gameClock.time) {
             continue;
         }
@@ -397,17 +370,17 @@ void CollideEffects(EffectOwner* self)
         ListFrame partWalk;
         BeginListWalk::Of(&partWalk, &contact->other->parts);
         if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
-            EndListWalk::Of(&partWalk);
+            ListWalkSteps::End(&partWalk);
             continue;
         }
         Collider* part;
-        for (part = (Collider*)NextListItem::Of(&partWalk); part != 0; part = (Collider*)NextListItem::Of(&partWalk)) {
+        for (part = (Collider*)ListWalkNext::Of(&partWalk); part != 0; part = (Collider*)ListWalkNext::Of(&partWalk)) {
             ListFrame effectWalk;
             FaceTreeNode* nearNodes;
             ColliderSpan hits[4];
             BeginListWalk::Of(&effectWalk, &self->effects);
             if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
-                EndListWalk::Of(&effectWalk);
+                ListWalkSteps::End(&effectWalk);
                 continue;
             }
             // Narrow the part's tree to the nodes near the owner's sphere (the root of the cut tree
@@ -423,7 +396,7 @@ void CollideEffects(EffectOwner* self)
             // Sweep each started effect through the part; the first hit it accepts ends its tests.
             {
                 Effect* effect;
-                for (effect = (Effect*)NextListItem::Of(&effectWalk); effect != 0; effect = (Effect*)NextListItem::Of(&effectWalk)) {
+                for (effect = (Effect*)ListWalkNext::Of(&effectWalk); effect != 0; effect = (Effect*)ListWalkNext::Of(&effectWalk)) {
                     if (effect->start >= g_gameClock.time) continue;
                     s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
                     s32 i;
@@ -436,9 +409,9 @@ void CollideEffects(EffectOwner* self)
             }
         done:
             PopBackMemoryMark();
-            EndListWalk::Of(&effectWalk);
+            ListWalkSteps::End(&effectWalk);
         }
-        EndListWalk::Of(&partWalk);
+        ListWalkSteps::End(&partWalk);
     }
     if (IsListEmpty(&self->effects) != 0) {
         self->desc->removeFromParent(self);
@@ -452,7 +425,7 @@ void DrawEffects(EffectOwner* self, void* camera, void* matrix)
     ListFrame walk;
     BeginListWalk::Of(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextEffect::Of(&walk)) != 0) {
+    while ((effect = NextInList<Effect>::Of(&walk)) != 0) {
         if (!(effect->start >= g_gameClock.time)) {
             effect->vt->draw(effect, camera);
         }
