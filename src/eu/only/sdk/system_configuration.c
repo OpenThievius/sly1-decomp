@@ -36,7 +36,8 @@
 #define SYSTEM_CONFIG_LANGUAGE_SHIFT 16
 #define SYSTEM_CONFIG_LANGUAGE_MASK 0x1F
 
-/* What ReadSystemConfig fills: four words, the first holds the fields read here. */
+/* What ReadSystemConfig fills: four words, the first holds the fields read here (US and PAL's
+ * second kernel patch installer reads that word alone: ConfigWord, src/sdk/patch_installer_2.cpp). */
 typedef struct SystemConfig {
     u32 word;
     u32 rest[3];

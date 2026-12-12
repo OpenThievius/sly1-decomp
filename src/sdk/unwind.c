@@ -23,7 +23,8 @@ typedef struct CommonInfo {
 } CommonInfo;
 
 /* A frame's unwind state as the caller gets it, 0x2F0 bytes: how the frame's address is
- * computed, and for each register how it was saved and where. */
+ * computed, and for each register how it was saved and where. throw.c reads the same record as
+ * its UnwindFrame, with its own field types. */
 typedef struct UnwindState {
     s32 cfa;
     void* handlerData;
@@ -105,6 +106,7 @@ typedef struct KeyedElem {
     s32 key;
 } KeyedElem;
 
+/* A list of a table's elements and its length. */
 typedef struct KeyedArray {
     KeyedElem** data;
     u32 count;

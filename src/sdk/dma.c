@@ -15,7 +15,10 @@
 #define DMA_SYNC_TIMEOUT 0x1000000    /* polls before a wait gives up */
 
 /* A channel's register block: CHCR, MADR, QWC, TADR and the address registers after them,
- * every 0x10 bytes; CHCR's bit 8 (STR) is set while the channel transfers. */
+ * every 0x10 bytes; CHCR's bit 8 (STR) is set while the channel transfers. The same block as
+ * include/dma_channel.h's DmaChannel, kept here because the two read CHCR differently: this
+ * library's waits poll it as a volatile word, which their code needs, while the game's code
+ * (SendVif0StartupPacket in main_loop.cpp) needs it plain; neither form gives the other's code. */
 typedef struct DmaChannel {
     volatile s32 chcr;
     u8 pad04[0x0C];

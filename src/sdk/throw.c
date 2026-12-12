@@ -37,7 +37,10 @@ typedef struct UnwindEntry {
  * its code, then the registers it saved: a table of 8-byte values (what each register held)
  * and, from 0x29C, how each is kept (1: in memory at the address above, 2: as another
  * register), read by ResolveSavedRegisterSlot. The 4-byte words from 0x10 are the same bytes
- * (FindHandlerAndRestoreRegisters reads the alias of a register that way). */
+ * (FindHandlerAndRestoreRegisters reads the alias of a register that way). It is the record
+ * unwind.c fills as its UnwindState (FindFrameUnwindState), kept apart because this file reads it
+ * with other types: the save kinds as signed bytes (unsigned ones, as unwind.c has them, change
+ * three of its functions), the offset at 0x08 by its low word, the slots from 0x10 also as words. */
 typedef struct __attribute__((aligned(8))) UnwindFrame {
     s32 cfa;                /* 0x00 */
     UnwindEntry* entry;     /* 0x04 */
@@ -279,6 +282,7 @@ s16 GetExceptionRecordKind(void* object)
     return ((ExceptionRecordHeader*)object)->kind;
 }
 
+/* A range of a range table: the code it covers and its value. */
 typedef struct UnwindRange {
     u32 lo;
     u32 hi;

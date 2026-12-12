@@ -14,6 +14,7 @@ enum SortSwapKind { SORT_SWAP_ONE_WORD = 0, SORT_SWAP_WORDS = 1, SORT_SWAP_BYTES
 // The caller's comparison: negative, zero or positive as first sorts before, with or after second.
 typedef s32 (*CompareFn)(const void* first, const void* second);
 
+// The sort's element moves: inline helpers the one function uses.
 struct SortHelpers {
     // Exchanges count bytes at first and second, by 64-bit words when kind allows it.
     static inline void Exchange(char* first, char* second, s32 count, s32 kind)

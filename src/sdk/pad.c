@@ -93,6 +93,7 @@ typedef struct PadRequest {
     u32* iopBuffer; /* the IOP's address for it, in the open request's reply */
 } PadRequest;
 
+/* The actuator request: the bytes that drive each of the controller's actuators. */
 typedef struct PadActRequest {
     s32 command;
     s32 port;
@@ -102,6 +103,7 @@ typedef struct PadActRequest {
     s32 result;
 } PadActRequest;
 
+/* The mode request: the mode and its lock. */
 typedef struct PadModeRequest {
     s32 command;
     s32 port;
@@ -111,13 +113,14 @@ typedef struct PadModeRequest {
     s32 result;
 } PadModeRequest;
 
-typedef struct PadInfoRequest {
+/* The mask request: the button mask. */
+typedef struct PadMaskRequest {
     s32 command;
     s32 port;
     s32 slot;
     s32 data;
     s32 result;
-} PadInfoRequest;
+} PadMaskRequest;
 
 /* Other files' functions. */
 s32 PrintFormatted(const char* fmt, ...);
@@ -522,7 +525,7 @@ s32 GetPadButtonMask(s32 port, s32 slot)
 /* Asks the module to set a slot's button mask and marks the request running when sent. */
 s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
 {
-    PadInfoRequest* request = (PadInfoRequest*)g_padRequest;
+    PadMaskRequest* request = (PadMaskRequest*)g_padRequest;
     s32 result;
 
     request->data = mask;

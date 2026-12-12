@@ -102,11 +102,13 @@ struct CardInfoRequest {
     s32 f18;          // 0x18: the same
     s32 table;        // 0x1C: the address of the transfer buffer
 };
+// The format request: the port and the slot.
 struct CardFormatRequest {
     s32 f0;           // 0x00: not set here; sent as an earlier request left it
     s32 port;         // 0x04
     s32 slot;         // 0x08
 };
+// The request buffer, as each command fills it.
 union CardRequest {
     CardReadRequest read;
     CardWriteRequest write;

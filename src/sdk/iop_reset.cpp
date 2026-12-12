@@ -41,7 +41,9 @@ enum {
 #define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
 
 // The reset command: the channel's header, the command, the argument's length and the argument
-// (the 0x68 bytes sent), then the rest of the label, which no code reads.
+// (the 0x68 bytes sent), then the rest of the label, which no code reads. Its header is
+// include/command_channel.h's CommandPacketHeader, kept here as one doubleword with its words and
+// its size byte: SendIopReset clears the data length in a read-modify-write of the doubleword.
 struct IopResetCommand {
     union {
         u64 hdr;

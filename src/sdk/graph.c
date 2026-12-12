@@ -21,7 +21,9 @@ typedef struct GsParam {
     s32 handler_id;
 } GsParam;
 
-/* The display environment: what the reset writes to the GS's privileged registers. */
+/* The display environment: what the reset writes to the GS's privileged registers. The game's
+ * display code reads the same 0x28-byte record (in g_displayRegisters) through
+ * include/gs_display.h's DisplayRegs, as bitfields; this file writes it as whole words. */
 typedef struct GsDispEnv {
     u64 pmode;
     u64 smode2;
@@ -80,7 +82,9 @@ typedef struct GsDrawEnv {
 #define GS_DRAW_ENV_REGISTER_COUNT 8
 
 /* The double buffer of display and drawing environments: the two display environments, then
- * each drawing environment behind its GIF tag and followed by its clear packet. */
+ * each drawing environment behind its GIF tag and followed by its clear packet. display.cpp
+ * passes its data (from g_displayRegisters) as one to SetUpDoubleBuffer and reads its parts under
+ * its own labels. */
 typedef struct GsDBuff {
     GsDispEnv display0;                                         /* 0x000 */
     union {

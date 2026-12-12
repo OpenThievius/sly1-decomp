@@ -89,6 +89,9 @@ struct FileControlBlock {
     u8 bytes[FILE_CONTROL_DATA_SIZE];
 };
 
+// The request ControlFile sends for the modes it does not answer itself: the reply slot and the
+// handle, the mode, the control block, and the room for the reply's data (0 when the caller wants
+// none).
 struct FileControlRequest {
     s32 sema;
     s32 result;
