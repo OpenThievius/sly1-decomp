@@ -364,9 +364,9 @@ void ApplySpawnRecordLook(ParticleSystem* self, LookSource* src)
     if (still) {
         self->motionMode = PARTICLE_MOTION_STILL;
     }
-    FillMemory(self->velocityStep, 0, sizeof(self->velocityStep));
+    FillMemory(&self->velocityStep, 0, sizeof(self->velocityStep));
     if (self->motionMode == PARTICLE_MOTION_MOVING) {
-        FillVelocityStep(self->velocityStep, src);
+        FillVelocityStep(&self->velocityStep, src);
     }
 }
 
@@ -461,7 +461,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     // Walk the chunks with a registered list walk; the first one's arrays go to the scratchpad
     // ahead of the loop.
     ListWalk walk(&self->chunks);
-    BuildVelocityStepMatrix((VelocityStep*)self->velocityStep, dt, (f32*)stepMatrix);
+    BuildVelocityStepMatrix(&self->velocityStep, dt, (f32*)stepMatrix);
     ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
     SendPointsToScratchpad(points, record->count);

@@ -83,6 +83,7 @@
 #include "delayed_message_body.h"
 #include "object_message.h"
 #include "math_constants.h"
+#include "velocity_step.h"
 
 struct SpawnSetup {
     sptr out[4];
@@ -248,7 +249,7 @@ extern f32 g_spawnScaleRatioRange[2];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
-void FillVelocityStep(void* out, LookSource* src);
+void FillVelocityStep(VelocityStep* step, LookSource* src);
 
 // This file's functions, declared ahead of their first use.
 s32 IsEffectSpawnerHeld(EffectSpawner* self);
@@ -1399,7 +1400,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             effect->start = starts[i];
             effect->life = ends[i] - starts[i];
             *(Quad16*)&effect->alphaCurve = self->effectAlphaCurve;
-            FillVelocityStep(&effect->drag, (LookSource*)self);
+            FillVelocityStep((VelocityStep*)&effect->drag, (LookSource*)self);
             if (params->shownObject) effect->object = params->shownObject;
             // Turned as the followed object is.
             if (followed) {
@@ -1761,27 +1762,10 @@ void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
     }
 }
 
-// How a velocity changes over a step (BuildVelocityStepMatrix): a drag, an acceleration, and a
-// swirl that turns the velocity about an axis, so that what moves by it curls around the axis.
-// An effect keeps one at +0xB0 (Effect::drag), a particle system one for all its moving particles
-// (its motion); FillVelocityStep fills both from a spawn record.
-struct VelocityStep {
-    f32 drag;           // 0x00: the velocity's change per second, as a share of it (negative slows it)
-    u8 pad4[0xC];
-    f32 ax, ay, az;     // 0x10: the acceleration, added per second
-    u8 pad1C[4];
-    f32 swirlRate;      // 0x20: the turn of the velocity about swirlAxis, in radians a second
-    u8 pad24[0xC];
-    Quad16 swirlAxis;   // 0x30: unit length
-    s32 swirlMode;      // 0x40: 1 takes swirlAxis in swirlFrame's axes
-    void* swirlFrame;   // 0x44: the object the axis is given in (the spawn record's target)
-};
-
 // Fills a velocity step from a spawn record: its drag, acceleration and swirl rate, its swirl axis
 // made unit length (the z axis when it is too short), its swirl mode and the frame of the axis.
-void FillVelocityStep(void* out, LookSource* src)
+void FillVelocityStep(VelocityStep* step, LookSource* src)
 {
-    VelocityStep* step = (VelocityStep*)out;
     step->drag = src->drag;
     *(Quad16*)&step->ax = *(Quad16*)&src->acceleration;
     step->swirlRate = src->swirlRate;

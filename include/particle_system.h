@@ -16,6 +16,7 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+#include "velocity_step.h"
 struct EffectSpawner;   // effect_spawner.h
 
 struct AnimRecord;      // cursor_animator.h
@@ -45,7 +46,7 @@ struct ParticleSystem : PlacedObject {
     s32 motionMode;         // 0x320: how its particles move (ParticleMotionMode): 2 gives each chunk an extra record
                             // (AcquireParticleChunk); 1 when the record's motion is still
     u8 pad324[0x330 - 0x324];
-    u8 velocityStep[0x50];  // 0x330: the VelocityStep its moving particles take each step: zeroed, then filled from
+    VelocityStep velocityStep; // 0x330: the velocity step its moving particles take each step: zeroed, then filled from
                             // the record (FillVelocityStep) for PARTICLE_MOTION_MOVING
     AnimRecord* textureRecord; // 0x380: the record of its particles' textures and blend (SetParticleTextureRecord);
                             // UpdateParticleSystem and RebuildParticleTexturesInAreas test its area mask

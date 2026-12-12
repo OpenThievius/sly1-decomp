@@ -90,7 +90,7 @@ void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value);
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner);
-void FillVelocityStep(void* out, LookSource* src);
+void FillVelocityStep(VelocityStep* step, LookSource* src);
 void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, f32* out);
 void StartMemberObject(MemberObject* self);
 void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
