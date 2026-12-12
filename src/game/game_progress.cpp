@@ -199,6 +199,7 @@ void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
 void CollectNonNullRefs(RefOwner* owner);
 
+// An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampHelper is the float one.
 struct PercentClampS32 {
     static s32 Of(s32 v, s32 lo, s32 hi)
     {

@@ -349,7 +349,8 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
 }
 
-// The first three floats of a ramp profile (RampProfile), copied whole.
+// The first three floats of a ramp profile (RampProfile), copied whole. Matching needs the 12-byte
+// copy: a whole RampProfile, copied or filled through RampProfile::Set, does not match (tried).
 struct RampProfile3 {
     f32 maxSpeed;
     f32 endSpeed;

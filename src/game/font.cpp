@@ -55,6 +55,7 @@
 void RewindTextReader(PalTextReader* self);
 #endif
 
+// The 0x10 bytes at the start of a font in the stream LoadFont reads (the glyph table follows).
 struct FontHeader {
     u16 imageIndex;      // 0x0: the entry of g_imageRecordsA
     u16 paletteIndex;    // 0x2: the entry of g_imageRecordsB, 0xFFFF for none
