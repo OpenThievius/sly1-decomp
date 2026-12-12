@@ -9,6 +9,7 @@
 // the class's former name, TurretVan, which holds most of its code.
 #include "common.h"
 #include "pad_record.h"
+#include "animation_marker.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
@@ -96,15 +97,13 @@ enum TurretVanMode {
     TURRET_VAN_MODE_THROWN = 3,    // hit without a charm: the player is thrown off
 };
 
-// The keys of the walker's state walker, and the events of their clips.
+// The keys of the walker's state walker.
 enum TurretVanKey {
     TURRET_VAN_KEY_OFF = 0x35E,
     TURRET_VAN_KEY_READY = 0x35F,
     TURRET_VAN_KEY_FIRE = 0x360,           // while Square is held
     TURRET_VAN_KEY_HIT = 0x361,
     TURRET_VAN_KEY_THROWN = 0x362,
-    TURRET_VAN_EVENT_PRESS_WINDOW_OPEN = 0x15E,    // pressArmed set: Cross now recovers from a hit
-    TURRET_VAN_EVENT_PRESS_WINDOW_CLOSE = 0x15F,   // pressArmed cleared
 };
 #define TURRET_VAN_FIRE_BUTTON PAD_BUTTON_SQUARE
 #define TURRET_VAN_RECOVER_BUTTON PAD_BUTTON_CROSS
@@ -494,10 +493,10 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, MessageBody* message
         s32 sender = message->sourceId;
         if (walker != 0 && sender == (s32)walker->player) {
             switch (message->code) {
-            case TURRET_VAN_EVENT_PRESS_WINDOW_OPEN:
+            case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
                 break;
-            case TURRET_VAN_EVENT_PRESS_WINDOW_CLOSE:
+            case ANIMATION_MARKER_PRESS_DISARM:
                 self->pressArmed = 0;
                 break;
             }

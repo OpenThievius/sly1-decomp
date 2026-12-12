@@ -12,6 +12,7 @@
 // name is ours, after Mz. Ruby.
 #include "common.h"
 #include "sound_effect_id.h"
+#include "animation_marker.h"
 #include "class_id.h"
 #include "agent_state.h"
 #include "boss_stage.h"
@@ -703,8 +704,6 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&expected);
 }
 
-#define MZ_RUBY_THROW_EVENT 0x1A5 // the event of her cast clip where the note leaves her
-
 // Slot 13 of Mz. Ruby: her notifications. Her cast clip's throw event launches the note from its
 // pool toward the dodge collider's target for it, with a speed that arrives as Sly's answer is
 // judged; an ended player is dropped from her beat-synced list; a stage change picks the music's
@@ -721,7 +720,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
     switch (kind) {
     // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
     case OBJECT_NOTIFY_ANIMATION_MARKER:
-        if (rec->source == self->statePlayer && rec->code == MZ_RUBY_THROW_EVENT) {
+        if (rec->source == self->statePlayer && rec->code == ANIMATION_MARKER_FIRE_PROJECTILE) {
             ObjectPool* pool = self->notePools[self->castNote];
             ChooseObjectPoolItem(pool);
             ObjectPoolLaunch* launch = &pool->launch;

@@ -29,6 +29,7 @@
 #include "patrol_stop.h"
 #include "object_pool.h"
 #include "animation.h"
+#include "animation_marker.h"
 #include "attachment.h"
 #include "aim_blend_grid.h"
 #include "hit_request.h"
@@ -1486,27 +1487,6 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     return handled;
 }
 
-// The animation markers (ANIM_EVENT_MARKER keys) the guards' clips carry; HandleAgentNotification
-// acts on them.
-enum AgentClipMarker {
-    AGENT_MARKER_ROOT_MOTION = 0x138,       // take the clip's root motion as velocity now
-    AGENT_MARKER_FIRE_PROJECTILE = 0x1A5,   // launch the next object of the projectile pool
-    AGENT_MARKER_FOLLOW_MOTION_ON = 0x1A6,  // follow the clip's motion until ..._OFF
-    AGENT_MARKER_FOLLOW_MOTION_OFF = 0x1A7,
-    AGENT_MARKER_FACING_LOCK_ON = 0x1A8,
-    AGENT_MARKER_FACING_LOCK_OFF = 0x1A9,
-    AGENT_MARKER_STATE_LOCK_ON = 0x1AA,
-    AGENT_MARKER_STATE_LOCK_OFF = 0x1AB,
-    AGENT_MARKER_LEAP_BEGIN = 0x1AC,        // measure the leap from the next three markers
-    AGENT_MARKER_LEAP_END = 0x1AD,
-    AGENT_MARKER_TAKE_OFF = 0x1AE,          // launch toward the next path point
-    AGENT_MARKER_ARM_LOOP_BACK = 0x1AF,     // loop the airborne part until landing
-    AGENT_MARKER_AIRBORNE_LOOP = 0x1B0,     // where the airborne loop starts again
-    AGENT_MARKER_LANDING = 0x1B1,           // the end of the airborne part; landing restarts here
-    AGENT_MARKER_HIT_IMMUNE_ON = 0x1B2,
-    AGENT_MARKER_HIT_IMMUNE_OFF = 0x1B3,
-};
-
 // Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds an event from
 // the request (its source, an attack kind from the request's kind, the agent as target at its
 // position) and returns whether an object takes it.
@@ -1610,7 +1590,7 @@ void LandAgentLeap(Agent* self)
 {
     self->loopBackArmed = 0;
     self->pathValid = 0;
-    f32 landingTime = GetAnimationMarkerTime(self->statePlayer->anim, AGENT_MARKER_LANDING);
+    f32 landingTime = GetAnimationMarkerTime(self->statePlayer->anim, ANIMATION_MARKER_LANDING);
     SeekAnimationPlayer(self->statePlayer, 0, landingTime, 1.0f);
     self->arrivalTime = 0;
 }
@@ -1724,7 +1704,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         }
         switch (msg->code) {
         // Take the clip's root motion here as the agent's velocity.
-        case AGENT_MARKER_ROOT_MOTION:
+        case ANIMATION_MARKER_ROOT_MOTION:
             if (anim->movedTrack == 0) {
                 break;
             }
@@ -1744,8 +1724,8 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         }
         // Follow the clip's own motion until its FOLLOW_MOTION_OFF marker (sharing the
         // root-motion case's tail).
-        case AGENT_MARKER_FOLLOW_MOTION_ON:
-            if (FindAnimationMarkerEvent(anim, AGENT_MARKER_FOLLOW_MOTION_OFF) == 0) {
+        case ANIMATION_MARKER_FOLLOW_MOTION_ON:
+            if (FindAnimationMarkerEvent(anim, ANIMATION_MARKER_FOLLOW_MOTION_OFF) == 0) {
                 break;
             }
             if (anim->movedTrack == 0 || anim->movedTrack->pos == 0) {
@@ -1753,18 +1733,18 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             }
             self->followsClipMotion = 1;
             goto rootMotion;
-        case AGENT_MARKER_FOLLOW_MOTION_OFF:
+        case ANIMATION_MARKER_FOLLOW_MOTION_OFF:
             self->followsClipMotion = 0;
             break;
         // A leap begins: its span and duration come from the clip's take-off and landing
         // (the airborne loop's start, else the landing marker) markers.
-        case AGENT_MARKER_LEAP_BEGIN: {
+        case ANIMATION_MARKER_LEAP_BEGIN: {
             self->leapActive = 1;
             self->pathValid = 0;
-            AnimEvent* from = FindAnimationMarkerEvent(anim, AGENT_MARKER_TAKE_OFF);
-            AnimEvent* mid = FindAnimationMarkerEvent(anim, AGENT_MARKER_ARM_LOOP_BACK);
-            AnimEvent* to = FindAnimationMarkerEvent(anim, AGENT_MARKER_LANDING);
-            AnimEvent* alt = FindAnimationMarkerEvent(anim, AGENT_MARKER_AIRBORNE_LOOP);
+            AnimEvent* from = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_TAKE_OFF);
+            AnimEvent* mid = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_ARM_LOOP_BACK);
+            AnimEvent* to = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_LANDING);
+            AnimEvent* alt = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
             if (from == 0 || to == 0 || mid == 0) {
                 break;
             }
@@ -1778,46 +1758,46 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             self->leapDuration = (end->time.f - from->time.f) / anim->speedScale;
             break;
         }
-        case AGENT_MARKER_LEAP_END:
+        case ANIMATION_MARKER_LEAP_END:
             self->leapActive = 0;
             break;
         // Take-off: launch toward the next path point.
-        case AGENT_MARKER_TAKE_OFF:
+        case ANIMATION_MARKER_TAKE_OFF:
             self->desc08()->leapToPathPoint(self);
             break;
         // Arm the loop back: the clip loops (landing back to the airborne loop) until the agent
         // lands.
-        case AGENT_MARKER_ARM_LOOP_BACK:
+        case ANIMATION_MARKER_ARM_LOOP_BACK:
             self->loopBackArmed = 1;
             break;
-        case AGENT_MARKER_LANDING:
+        case ANIMATION_MARKER_LANDING:
             if (self->loopBackArmed != 0) {
-                AnimEvent* loopStart = FindAnimationMarkerEvent(anim, AGENT_MARKER_AIRBORNE_LOOP);
+                AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
                 f32 seekTime = loopStart != 0 ? loopStart->time.f : msg->time;
                 SeekAnimationPlayer(self->statePlayer, 0, seekTime, loopStart != 0 ? 1.0f : 0.0f);
             }
             break;
         // The state lock, the facing lock and the hit immunity, each on and off.
-        case AGENT_MARKER_STATE_LOCK_ON:
+        case ANIMATION_MARKER_STATE_LOCK_ON:
             self->stateLocked = 1;
             break;
-        case AGENT_MARKER_STATE_LOCK_OFF:
+        case ANIMATION_MARKER_STATE_LOCK_OFF:
             self->stateLocked = 0;
             break;
-        case AGENT_MARKER_FACING_LOCK_ON:
+        case ANIMATION_MARKER_FACING_LOCK_ON:
             self->facingLocked = 1;
             break;
-        case AGENT_MARKER_FACING_LOCK_OFF:
+        case ANIMATION_MARKER_FACING_LOCK_OFF:
             self->facingLocked = 0;
             break;
-        case AGENT_MARKER_HIT_IMMUNE_ON:
+        case ANIMATION_MARKER_HIT_IMMUNE_ON:
             self->requestsBlocked = 1;
             break;
-        case AGENT_MARKER_HIT_IMMUNE_OFF:
+        case ANIMATION_MARKER_HIT_IMMUNE_OFF:
             self->requestsBlocked = 0;
             break;
         // Fire the next object of the projectile pool at the target.
-        case AGENT_MARKER_FIRE_PROJECTILE: {
+        case ANIMATION_MARKER_FIRE_PROJECTILE: {
             ObjectPool* pool = self->projectilePool;
             if (pool != 0) {
                 if (pool->targetId == -1) {

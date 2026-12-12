@@ -13,6 +13,7 @@
 // later the screen fades to the hideout with the "Ten Seconds" movie and the credits queued.
 #include "common.h"
 #include "game_clock.h"
+#include "animation_marker.h"
 #include "hit_request.h"
 #include "boss_stage.h"
 #include "hit_kind.h"
@@ -677,10 +678,8 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     return 1;
 }
 
-// The jetpack's clips' events: the window for Cross to end a charm hit opening and closing, and
-// the moment Sly lets go in the fall.
-#define JETPACK_CLIP_EVENT_PRESS_WINDOW_OPEN 0x15E
-#define JETPACK_CLIP_EVENT_PRESS_WINDOW_CLOSE 0x15F
+// The jetpack's clips' event for the moment Sly lets go in the fall (the window for Cross to end a
+// charm hit opens and closes on ANIMATION_MARKER_PRESS_ARM and ANIMATION_MARKER_PRESS_DISARM).
 #define JETPACK_CLIP_EVENT_RELEASE 0x467
 
 // Notification handler (class slot handleNotification): marks the events of its mode clip (ControlJetpack and
@@ -689,10 +688,10 @@ void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* message)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && (AnimationPlayer*)message->sourceId == self->modeAnimPlayer) {
         switch (message->code) {
-        case JETPACK_CLIP_EVENT_PRESS_WINDOW_OPEN:
+        case ANIMATION_MARKER_PRESS_ARM:
             self->pressArmed = 1;
             break;
-        case JETPACK_CLIP_EVENT_PRESS_WINDOW_CLOSE:
+        case ANIMATION_MARKER_PRESS_DISARM:
             self->pressArmed = 0;
             break;
         case JETPACK_CLIP_EVENT_RELEASE:
