@@ -48,9 +48,8 @@
 // The state walker's keys: the start of the run, and the near end.
 #define PATH_SPEED_KEY_START 0x36E
 #define PATH_SPEED_KEY_NEAR_END 0x36F
-// The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), A Temporary
-// Truce, episode 5's fifth job (pause_menu.cpp places Burning Rubber at 2 and Bentley Comes
-// Through at 4, as the jobs' order does).
+// The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
+// retail's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
 #define PATH_SPEED_BURN_LEVEL 0x505
 // The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.

@@ -2303,10 +2303,10 @@ ScriptValue SetScriptPathSpeedColliderPath(PathSpeedCollider* obj, s32 count, Sc
     ScriptValue result;
     Kinds2 kinds;
     PathCurveObject* path;
-    f32 levelLimit;
+    f32 duration;
     kinds = g_setScriptPathSpeedColliderPathArgKinds;
-    result = StoreScriptArgumentsVa(2, args, &kinds, &path, &levelLimit);
-    BuildPathSpeedProfile(obj, path, levelLimit);
+    result = StoreScriptArgumentsVa(2, args, &kinds, &path, &duration);
+    BuildPathSpeedProfile(obj, path, duration);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
