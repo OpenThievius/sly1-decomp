@@ -1235,7 +1235,7 @@ D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable 
 D_00269BC0	g_followZRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeSwitchedCollider	the active index into g_switchedColliders (-1 for none): set by ActivateSwitchedColliderIndex, read by GetActiveSwitchedCollider, no other file uses it
 D_00269BD0	g_switchedEffectParams	EffectSpawnParams passed as the tail of SpawnEffectsAt (462-464)
-D_00269C10	g_switchedEffectBlock	the EffectSpawnData passed as the SpawnBlock of SpawnEffectsAt (464)
+D_00269C10	g_switchedEffectBlock	the EffectSpawnData passed as the block of SpawnEffectsAt (464)
 D_00269C90	g_switchedColliderCount	AddToSwitchedColliderList appends at this index (limit 16) and bumps it, RemoveFromSwitchedColliderList lowers it, FindSwitchedColliderIndex loops to it
 D_00269C98	g_switchedColliders	the 16-entry array of SwitchedColliders: AddToSwitchedColliderList appends, RemoveFromSwitchedColliderList shifts, GetActiveSwitchedCollider indexes it, no other file uses it
 D_00269CD8	g_pauseMenuCandidates	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items

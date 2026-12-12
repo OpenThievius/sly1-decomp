@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct AnchoredSpawn;
 struct AnimCursor;
 struct AnimRecord;
 struct AnimatorParams;
@@ -17,6 +16,7 @@ struct ColorFade;
 struct CrossfadeAnimator;
 struct DeferredRequest;
 struct EffectOwnerSlot;
+struct EffectSpawnData;
 struct EffectSpawner;
 struct EffectSpawnerRecord;
 struct HoldingMember;
@@ -31,7 +31,6 @@ struct PlacedObject;
 struct Quad16;
 struct RecordMember;
 struct ScalingVolume;
-struct SpawnBlock;
 struct SpawnMesh;
 struct SpawnPlacement;
 struct SpawnRing;
@@ -76,7 +75,7 @@ void SetOwnedSpawnRecordKind(void* self, s32 kind);
 void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* flowVelocity, f32 dt, Vec4* contactPoint, f32 fastestPeriod, f32 effectScale);
 void SendPointEventToWorldListener(Quad16* point, f32 value);
 void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis);
-void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir);
+void ConvertSpawnToAnchorSpace(SpawnShape* self, Vec4* pos, Vec4* dir);
 void InitSpawnRing(s32 ringSize, ParticleRange* span, s32 spawnCount, SpawnRing* out);
 void ComputeSpawnRingDirection(SpawnRing* ring, ParticleRange* speed, Vec4* axis, s32 index, Vec4* out, f32 jitter, f32 flatten);
 void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 shape, s32 index, Vec4* pos, Vec4* axis, Vec4* dir, f32* start, f32* end);
@@ -85,7 +84,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
 void GenerateSpawnArrays(s32 count, void* record, sptr* out);
 void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetup* second);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
-void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
+void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
 void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value);
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);

@@ -85,6 +85,9 @@
 #include "math_constants.h"
 #include "velocity_step.h"
 
+// The arrays of one spawn (GenerateSpawnArrays): positions, directions, start and end times, the
+// flag that puts the points in the record's anchor space, and for a curved particle system the
+// second ends' setup (GenerateSpawnSetupPair).
 struct SpawnSetup {
     sptr out[4];
     s32 flag;
@@ -92,8 +95,6 @@ struct SpawnSetup {
     sptr pair[2];
     u8 tail[0x18];
 };
-
-struct EffectOwnerSlot { s32* particleOwnerCache; s32* effectOwnerCache; void* ownerArgument; };
 
 // The angles of a ring spawn (InitSpawnRing): spawns go round a ring of slots, ring after ring
 // across the span.
@@ -105,12 +106,39 @@ struct SpawnRing {
     f32 startAngle;         // 0x10: the random angle of each ring's first slot
 };
 
-struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
-struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
+// The spawn record from its effect kind on (0x1B0..0x1F0) as SpawnEffectsAt copies it in, given
+// brace-initialized by the splash burst (SpawnSurfaceContactEffects) with the spawn block
+// (EffectSpawnData) as the other part.
+struct __attribute__((aligned(16))) SpawnTail {
+    s32 effectKind;         // 0x00 (0x1B0)
+    s32 trailKind;          // 0x04 (0x1B4)
+    s32 f08;                // 0x08
+    s32 f0C;                // 0x0C
+    union {
+        f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
+        u32 curve0Bits;
+    };
+    f32 curve1;             // 0x14 (0x1C4): k1
+    s32 curve2;             // 0x18 (0x1C8): k2
+    s32 f1C;                // 0x1C
+    union {
+        f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
+        u32 scaleMinBits;
+    };
+    f32 scaleMax;           // 0x24 (0x1D4)
+    BaseObject* shownObject; // 0x28 (0x1D8): null, each droplet shows its kind's own object
+    BaseObject* hitMarkObject; // 0x2C (0x1DC)
+    void* collider;         // 0x30 (0x1E0): the liquid volume the droplets fall back into (Effect::target)
+    s32 ownerExclusive;     // 0x34 (0x1E4): 0, the world's shared effect owner (no collisions)
+    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
+    s32 f3C;                // 0x3C
+};
 
 // An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
-// placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0).
-struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; SpawnBlock block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
+// placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0). A view: it
+// copies the block and the tail whole, which EffectSpawnerRecord's fields over those bytes do not
+// give.
+struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; EffectSpawnData block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
 
 // An object a spawner or record member names as its record's link source
 // (EffectSpawner::linkSourceId, RecordMember::memberTargetId): its parent becomes the record's
@@ -124,6 +152,7 @@ struct LinkSourceObject : BaseObject {
 // transform, and their product, which is copied back over the transform and drawn.
 struct ScaledDrawFrame { Quad16 scale[4]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
 
+// The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
 // The color UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
@@ -131,9 +160,9 @@ struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
 
-// The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
-// an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
-// quadwords.
+// The spawn record (EffectSpawnerRecord, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
+// an effect's spawn block (EffectSpawnData) and a table of thirteen quadwords, each copied whole
+// from a function-local static or global default, which the record's own fields do not give.
 struct SpawnVectors {
     Quad16 q[9];
 };
@@ -149,6 +178,9 @@ struct SpawnRecordParts {
 };
 typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
 
+// The shape part of a spawn record (EffectSpawnerRecord from its kind at 0x10 on), as
+// ChooseSpawnPosition, AddRangeEntry and ConvertSpawnToAnchorSpace take it: a pointer to 0x10.
+// Its offsets are the record's less 0x10; the record has no member of this type to point at.
 struct SpawnShape {
     s32 kind;               // 0x00
     u8 pad04[0xC];
@@ -171,18 +203,14 @@ struct SpawnShape {
     Vec4 dir;               // 0x50
     ParticleRange jitter;   // 0x60
     u8 pad68[4];
-    void* anchor;           // 0x6C
-};
-
-struct AnchoredSpawn {
-    u8 pad00[0x6C];
-    PlacedObject* anchor;   // 0x6C: the object whose frame the spawn is given in
-    s32 mode;               // 0x70: 1, 2 and 3 take less of the anchor's motion
+    PlacedObject* anchor;   // 0x6C: the object whose frame the spawn is given in (EffectSpawnerRecord::target)
+    s32 anchorMotionMode;   // 0x70: AnchorMotionMode
 };
 
 // The placement part of a spawn record (its spawn block at 0xA0, EffectSpawnData) as
 // ChooseSpawnDirectionAndLifetime reads it: each spawn's velocity is a direction on the rings
-// about the shape's axis (ComputeSpawnRingDirection) at a random speed.
+// about the shape's axis (ComputeSpawnRingDirection) at a random speed. A view: EffectSpawnData's
+// members are grouped for its brace initializers (Quadratic16, Vec4), not for these readers.
 struct SpawnPlacement {
     ParticleRange speed;    // 0x00: the range of the velocity's length
     f32 flatten;            // 0x08: scales the velocity's z before it is turned to the axis
@@ -202,7 +230,6 @@ struct SpawnArraysRecord {
     u8 pad00[0x10];
     union {
         SpawnShape shape;           // 0x10
-        AnchoredSpawn anchored;     // 0x10
         u8 pad10[0xA0 - 0x10];
     };
     SpawnPlacement placement;       // 0xA0
@@ -233,13 +260,20 @@ EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
-void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
+void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
 void HandleSpawnMessage(void* self, void* body);
 void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
 void RemoveObjectNodeFromWorld(WorldObjectNode* self);
 
-// An EffectOwnerSlot held as words and cleared when made: the caches and argument a spawn hands on.
-struct SpawnOwnerSlot { s32 particleOwnerCache; s32 effectOwnerCache; s32 ownerArgument; SpawnOwnerSlot() { FillMemory(this, 0, sizeof(*this)); } };
+// What a spawn hands on to the owners it spawns into (SpawnEffectsFromRecord's slot): where the
+// particle system and the effect owner it uses are cached, and the listener a new owner is given;
+// cleared when made.
+struct EffectOwnerSlot {
+    s32* particleOwnerCache; // 0x00
+    s32* effectOwnerCache;  // 0x04
+    void* ownerArgument;    // 0x08
+    EffectOwnerSlot() { FillMemory(this, 0, sizeof(*this)); }
+};
 
 // Fills a new 0x200-byte spawn record with its defaults: one user, a point shape with the unit x
 // direction, the default spawn block and the default table (LoadEffectSpawner).
@@ -755,10 +789,10 @@ spawn:
     }
     // Spawn them from the record, at this spawner unless the record follows a linked object.
     if (n != 0) {
-        SpawnOwnerSlot slot;
-        slot.particleOwnerCache = (s32)&self->particleOwner;
-        slot.effectOwnerCache = (s32)&self->effectOwner;
-        slot.ownerArgument = (s32)self;
+        EffectOwnerSlot slot;
+        slot.particleOwnerCache = (s32*)&self->particleOwner;
+        slot.effectOwnerCache = (s32*)&self->effectOwner;
+        slot.ownerArgument = self;
         void* prev = self->rec->target;
         if (self->targetId == -1) {
             self->rec->target = self;
@@ -921,35 +955,6 @@ void SetOwnedSpawnRecordKind(void* self, s32 kind)
     SetSpawnRecordKind((EffectSpawnerRecord*)GetOwnedSpawnRecord((RecordMember*)self, 1), kind);
 }
 
-// The splash of an object on a surface: its sound by distance, the effect, and from 500 on a
-// burst through SpawnEffectsAt. The burst's spawn record is given as two brace-initialized
-// parts: this tail (the record from its effect kind on, 0x1B0, SpawnEffectParams' fields) and
-// the spawn block (EffectSpawnData).
-struct __attribute__((aligned(16))) SplashTail {
-    s32 effectKind;         // 0x00 (0x1B0)
-    s32 trailKind;          // 0x04 (0x1B4)
-    s32 f08;                // 0x08
-    s32 f0C;                // 0x0C
-    union {
-        f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
-        u32 curve0Bits;
-    };
-    f32 curve1;             // 0x14 (0x1C4): k1
-    s32 curve2;             // 0x18 (0x1C8): k2
-    s32 f1C;                // 0x1C
-    union {
-        f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
-        u32 scaleMinBits;
-    };
-    f32 scaleMax;           // 0x24 (0x1D4)
-    BaseObject* shownObject; // 0x28 (0x1D8): null, each droplet shows its kind's own object
-    BaseObject* hitMarkObject; // 0x2C (0x1DC)
-    void* collider;         // 0x30 (0x1E0): the liquid volume the droplets fall back into (Effect::target)
-    s32 ownerExclusive;     // 0x34 (0x1E4): 0, the world's shared effect owner (no collisions)
-    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
-    s32 f3C;                // 0x3C
-};
-
 // Splashes for an object in a liquid volume that splashes (LiquidVolume::splashes), each frame of
 // the contact: the faster it moves against the liquid's flow (flowVelocity), the louder its splash
 // sound (a switched collider's) and the more often a splash effect appears, of the object's size
@@ -1017,7 +1022,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
         if (liquid->splashBurstEnabled != 0 && 500.0f < speed) {
-            SplashTail tail = { EFFECT_KIND_FALLING, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, liquid };
+            SpawnTail tail = { EFFECT_KIND_FALLING, -1, 0, 0, 1.0f, 0.0f, 0, 0, 8.0f, 12.0f, 0, 0, liquid };
             EffectSpawnData block = {
                 { speed * 0.5f, speed * 0.75f, 1.0f }, self->world->gravity, { 0.0f, 0.0f, 0.0f },
                 *(Quad16*)&g_unitZVector, 0, 0.392699093f, 1.04719758f, 0,
@@ -1025,7 +1030,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             };
             Vec4 pos = *contactPoint;
             pos.z += 30.0f;
-            SpawnEffectsAt((Quad16*)&pos, (Quad16*)&g_unitZVector, RandomIntInRange(4, 6), (SpawnTail*)&tail, (SpawnBlock*)&block, 0, 0);
+            SpawnEffectsAt((Quad16*)&pos, (Quad16*)&g_unitZVector, RandomIntInRange(4, 6), &tail, &block, 0, 0);
         }
     } else if (collider != 0) {
         StopSoundRecord(collider->playingSound, 0);
@@ -1144,15 +1149,15 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
                            roots[0]);
         Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->objs[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
-        TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
+        TransformPointBetweenFrames(0, shape->anchor, &at, pos);
         switch (shape->mode) {
         case SPAWN_DIRECTION_ALONG_SHAPE:
-            TransformDirectionBetweenFrames(0, (PlacedObject*)shape->anchor, &frame.r[2], axis);
+            TransformDirectionBetweenFrames(0, shape->anchor, &frame.r[2], axis);
             goto normalize;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vu0::Set(side, NormalizedOr(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->dir)),
                                             Vu0::Vec::Of(g_unitXVector)).q);
-            TransformDirectionBetweenFrames(0, (PlacedObject*)shape->anchor, &side, axis);
+            TransformDirectionBetweenFrames(0, shape->anchor, &side, axis);
             goto normalize;
         }
         }
@@ -1203,7 +1208,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         break;
     case SPAWN_DIRECTION_FROM_CAMERA:
         if (shape->anchor != 0) {
-            Vu0::Set(*axis, Vu0::RotateTransposed(((PlacedObject*)shape->anchor)->worldRot,
+            Vu0::Set(*axis, Vu0::RotateTransposed((shape->anchor)->worldRot,
                                                   Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->dir))).q);
         } else {
             Vu0::Set(*axis, Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->dir)).q);
@@ -1225,16 +1230,16 @@ normalize:
 // ANCHOR_MOTION_NONE the velocity is turned too, and unless ANCHOR_MOTION_TURN_ONLY the anchor's
 // own motion is added to it: at the spawn point (ANCHOR_MOTION_AT_POINT) or at the anchor's
 // position (ANCHOR_MOTION_AT_ANCHOR).
-void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
+void ConvertSpawnToAnchorSpace(SpawnShape* self, Vec4* pos, Vec4* dir)
 {
     Vec4 motion;
     if (self->anchor) {
         TransformPointBetweenFrames(self->anchor, 0, pos, pos);
-        if (self->mode != ANCHOR_MOTION_NONE) {
+        if (self->anchorMotionMode != ANCHOR_MOTION_NONE) {
             TransformDirectionBetweenFrames(self->anchor, 0, dir, dir);
-            if (self->mode != ANCHOR_MOTION_TURN_ONLY) {
+            if (self->anchorMotionMode != ANCHOR_MOTION_TURN_ONLY) {
                 Vec4* ref = pos;
-                if (self->mode != ANCHOR_MOTION_AT_POINT)
+                if (self->anchorMotionMode != ANCHOR_MOTION_AT_POINT)
                     ref = &self->anchor->worldPos;
                 ComputeObjectMotionInFrame(self->anchor, 0, ref, &motion, 0, 0, 0);
                 Vu0::Q(*dir) = Vu0::Add(Vu0::Q(*dir), Vu0::Q(motion));
@@ -1523,7 +1528,7 @@ void GenerateSpawnArrays(s32 count, void* record, sptr* out)
             Vu0::Q(*vel) = Vu0::Add(moved, spun);
         }
         if (out[4] != 0) {
-            ConvertSpawnToAnchorSpace(&rec->anchored, (Vec4*)out[0] + i, (Vec4*)out[1] + i);
+            ConvertSpawnToAnchorSpace(&rec->shape, (Vec4*)out[0] + i, (Vec4*)out[1] + i);
         }
     }
 }
@@ -1617,16 +1622,16 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 
 // Spawns count effects at point without a spawner: builds a temporary spawn record (effect mode 1)
 // from the point, direction, block and tail, and calls SpawnEffectsFromRecord with it.
-void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument)
+void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument)
 {
     SpawnRecord record;
     InitSpawnRecord(&record);
-    SpawnOwnerSlot slot;
+    EffectOwnerSlot slot;
     record.point = *point;
     record.direction = *direction;
     record.block = *block;
-    slot.effectOwnerCache = effectOwnerCache;
-    slot.ownerArgument = ownerArgument;
+    slot.effectOwnerCache = (s32*)effectOwnerCache;
+    slot.ownerArgument = (void*)ownerArgument;
     record.effectMode = 1;
     record.tail = *tail;
     SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&record, &slot);
@@ -2101,6 +2106,8 @@ s32 GetOrCreateSoundParams(void* self)
 }
 
 // The chained world frame ComputeChainedWorldFrame writes: a position and the rotation after it.
+// SpawnFrame's layout without its constructor: HandleSpawnMessage clears it only on the branch
+// that fills it (Clear), and a SpawnFrame, zeroed where it is declared, does not match (tried).
 struct __attribute__((aligned(16))) ChainFrame {
     Vec4 pos;               // 0x00
     Mat3 rot;               // 0x10
@@ -2677,27 +2684,6 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     }
 }
 
-// A member link of a group object's list at +0x2D0: the member and the next link.
-struct GroupMemberLink {
-    PlacedObject* obj;      // 0x00
-    u8 pad04[4];
-    GroupMemberLink* next;  // 0x08
-};
-
-// An object of a hashed id list (GetHashedSlot), read through the bucket's links (BaseObject's
-// nextHashed): its id, the next in the bucket, and for a group (its class flag 0x100,
-// ObjectGroup) the list of its members.
-struct HashedObject {
-    const BaseObjectDescriptor* desc;     // 0x00
-    u8 pad04[4];
-    s32 id;                 // 0x08
-    HashedObject* nextHashed; // 0x0C
-    u8 pad10[0x30 - 0x10];
-    ObjectAlias* alias;         // 0x30
-    u8 pad34[0x2D0 - 0x34];
-    GroupMemberLink* members; // 0x2D0
-};
-
 // Collects the objects that have the given object id (from the world's hash table, a group counting
 // through its members) and lie in the scope that flags' low byte names, up to max, and returns the
 // count. Marks the scope's ancestor chain for the duration so CollectObjectInSearchScope can test it;
@@ -2747,13 +2733,13 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
     }
     // Test every object of the id in its hash chain; a group's members are tested in its place.
     count = 0;
-    for (HashedObject* obj = (HashedObject*)GetHashedSlot(host, id)->head; obj != 0; obj = obj->nextHashed) {
+    for (BaseObject* obj = (BaseObject*)GetHashedSlot(host, id)->head; obj != 0; obj = obj->nextHashed) {
         if (obj->id != id) {
             continue;
         }
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            for (GroupMemberLink* link = obj->members; link != 0; link = link->next) {
-                CollectObjectInSearchScope(link->obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.first; link != 0; link = link->next) {
+                CollectObjectInSearchScope(link->node, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
         } else if (obj->alias == 0 || obj->alias->id != obj->id) {
             CollectObjectInSearchScope((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
