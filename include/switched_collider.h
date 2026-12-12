@@ -337,7 +337,7 @@ struct TurningCollider : SwitchedCollider {
     s32 probeIndex;         // 0x6D0: the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
     Vec4* probeVertex;      // 0x6D4: the probe vertex in the mesh copy
     Vec4* lowestVertex;     // 0x6D8: the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
-    Collider* followedMesh; // 0x6DC: the mesh it follows
+    Collider* targetShape;  // 0x6DC: the collider whose mesh the body's collision mesh moves toward (SetTurningColliderTargetShape, TrackTargetShapeVertexVelocities); while it is 0 the probe vertex makes no contact, no contact counts as ground and the drive turns about the center
     f32 turnGain;           // 0x6E0: the turn ramp (a RampProfile): its top speed, scaled by ScaleTurningColliderRamp
     f32 turnEndSpeed;       // 0x6E4: the turn ramp's speed at the target, scaled with turnGain
     f32 turnRampTime;       // 0x6E8: the turn ramp's time, scaled by 1/sqrt of turnGain's scale
@@ -454,7 +454,7 @@ struct Player : TurningCollider {
     s32 edgeEntered;        // 0x118C: set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
     FootProbe footProbeA;   // 0x1190: footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
     FootProbe footProbeB;   // 0x1290: the same for footB
-    Collider* stateNodes[0x11]; // 0x1390: the mesh of each state, which the player's own mesh follows (SelectPlayerStateAnimation)
+    Collider* stateNodes[0x11]; // 0x1390: the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
     Collider* contextModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
     Collider* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
     Collider* specialNode;  // 0x146C: the mesh of state 6's special cases

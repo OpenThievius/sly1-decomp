@@ -36969,7 +36969,7 @@
      "address": "1992",
      "metadata": {
       "virtual_address": "1854496",
-      "demangled_name": "TrackFollowedMeshVertexVelocities"
+      "demangled_name": "TrackTargetShapeVertexVelocities"
      }
     },
     {
@@ -36979,7 +36979,7 @@
      "address": "2312",
      "metadata": {
       "virtual_address": "1854816",
-      "demangled_name": "SetTurningColliderFollowedMesh"
+      "demangled_name": "SetTurningColliderTargetShape"
      }
     },
     {

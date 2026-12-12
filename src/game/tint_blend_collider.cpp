@@ -102,7 +102,7 @@ extern "C" f32 Cosine(f32 x);
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 ColliderLinkTable g_hoverBlasterLinks = { {
-    { 0x0, 0x34D, offsetof(HoverBlaster, followedMesh) },
+    { 0x0, 0x34D, offsetof(HoverBlaster, targetShape) },
     { 0x0, 0x350, offsetof(HoverBlaster, walkerGraph) },
     { 0x4, 0x60, offsetof(HoverBlaster, primaryPart) },
     { 0x4, 0x50, offsetof(HoverBlaster, secondaryPart) },
@@ -416,7 +416,7 @@ void InitHoverBlaster(HoverBlaster* self)
 }
 
 // Slot 16, the start method: starts the turning collider, resolves its nine links and copies its
-// followed mesh, gives its two parts matrix attachments (the primary one taking both position and
+// target shape, gives its two parts matrix attachments (the primary one taking both position and
 // rotation from it, the secondary one the rotation) and lets them choose their attachments again,
 // makes its state walker, parks it when it is parkable and Sly is in the level (else Sly steers it),
 // and makes itself the pickup reach object.
@@ -426,7 +426,7 @@ void StartHoverBlaster(HoverBlaster* self)
 
     StartTurningCollider(self);
     ResolveObjectLinks(self, 9, (ObjectLink*)&g_hoverBlasterLinks);
-    ((CopyMeshesFn)self->desc03()->copyMeshesInFrame)(self, self->followedMesh, 1);
+    ((CopyMeshesFn)self->desc03()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = 1;
     self->primaryPartAttachment->rotationMode = 1;

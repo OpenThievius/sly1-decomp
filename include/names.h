@@ -5507,8 +5507,8 @@
 #define DrawTurningCollider                               func_001C49C8
 #define ReadTurningColliderStickHeading                   func_001C49E8
 #define PlayFootstepSound                                 func_001C4A80
-#define TrackFollowedMeshVertexVelocities                 func_001C4C20
-#define SetTurningColliderFollowedMesh                    func_001C4D60
+#define TrackTargetShapeVertexVelocities                  func_001C4C20
+#define SetTurningColliderTargetShape                     func_001C4D60
 #define UpdateTurningCollider                             func_001C4ED0
 #define GetTurningColliderContactMode                     func_001C4F00
 #define ComputeTurningColliderImpulseResponse             func_001C4F08

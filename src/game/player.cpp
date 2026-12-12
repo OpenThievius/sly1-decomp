@@ -3225,7 +3225,7 @@ void SelectPlayerStateAnimation(Player* self)
     if (node == 0) {
         node = self->stateNodes[PLAYER_STATE_STAND];
     }
-    SetTurningColliderFollowedMesh(self, node, 0);
+    SetTurningColliderTargetShape(self, node, 0);
 }
 
 // The part layers SetPlayerPartLayers takes, and the Attachment::positionMode of a part that is on
@@ -3663,12 +3663,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_STATE_RUN:
             break;
-        // Out of a roll: the normal collider flag, hook and followed mesh again.
+        // Out of a roll: the normal collider flag, hook and target shape again.
         case PLAYER_STATE_ROLL:
             self->colliderFlags &= ~COLLIDER_FLAG_SPHERE;
             self->hook = self->savedHook;
             if (self->stateNodes[PLAYER_STATE_ROLL] != 0) {
-                SetTurningColliderFollowedMesh(self, self->stateNodes[PLAYER_STATE_ROLL], 1);
+                SetTurningColliderTargetShape(self, self->stateNodes[PLAYER_STATE_ROLL], 1);
             }
             break;
         }
@@ -3970,7 +3970,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->colliderFlags |= COLLIDER_FLAG_SPHERE;
             self->sphereRadius = g_rollRadius;
             if (self->stateNodes[PLAYER_STATE_ROLL] != 0) {
-                SetTurningColliderFollowedMesh(self, 0, 0);
+                SetTurningColliderTargetShape(self, 0, 0);
             }
             self->headingVelocity = g_zeroVector;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);

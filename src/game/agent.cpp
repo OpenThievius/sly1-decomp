@@ -216,7 +216,7 @@ void RemoveAgentFromParent(Agent* self)
 }
 
 // Slot 16 of the agent: resolves its links and clips, creates a squad (adding itself) when it
-// has none, takes the first secondary clip as its followed mesh, finds its attack parts and
+// has none, takes the first secondary clip as its target shape, finds its attack parts and
 // projectile pool, enters AGENT_STATE_DECIDE and, if it was already defeated (its flag table bit is
 // set), queues its own removal from the world.
 void StartAgent(Agent* self)
@@ -229,11 +229,11 @@ void StartAgent(Agent* self)
         AddGuardSquadMember(self->squad, self);
     }
     ResolveAgentClips(self);
-    // The first secondary clip given is the default and shapes the followed mesh.
+    // The first secondary clip given is the default and the target shape.
     for (s32 i = 0; i < 17; i++) {
         Collider* item = (Collider*)self->secondaryClips[i].obj;
         if (item != 0) {
-            self->followedMesh = item;
+            self->targetShape = item;
             self->defaultSecondaryClip = item;
             self->desc03()->copyMeshesInFrame(self, item, 1);
             break;
@@ -1267,7 +1267,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
     if (secondaryClip == 0) {
         secondaryClip = self->defaultSecondaryClip;
     }
-    SetTurningColliderFollowedMesh(self, secondaryClip, 0);
+    SetTurningColliderTargetShape(self, secondaryClip, 0);
     self->desc08()->updateGoal(self, 1);
 
     switch (self->state) {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The turning collider (TurningCollider, a switched collider): a body that turns toward its
-// heading with a ramp, follows another collider's mesh with a probe vertex below its lowest
-// vertex, takes ground contacts at that probe and plays the step sounds of a walking player.
+// heading with a ramp, takes its collision mesh from a target shape (another collider's mesh) with
+// a probe vertex below its lowest vertex, takes ground contacts at that probe, places its feet on
+// the ground and plays the step sounds of a walking player.
 #include "common.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -274,11 +275,11 @@ void PlayFootstepSound(Player* self, f32* cues, f32 phase)
     PlaySoundWithWanderingPitch();
 }
 
-// Each vertex's velocity toward the other mesh's vertex in the world: the vertex moved by
-// the ramp over this frame, as a speed.
-void TrackFollowedMeshVertexVelocities(TurningCollider* self)
+// Each vertex's velocity toward the target shape's vertex in the world: the vertex moved by the
+// ramp over this frame, as a speed, which the mesh motion then applies.
+void TrackTargetShapeVertexVelocities(TurningCollider* self)
 {
-    Collider* other = self->followedMesh;
+    Collider* other = self->targetShape;
     if (other != 0) {
         Vec4* src = other->mesh.verts;
         Vec4* cur = self->mesh.verts;
@@ -297,13 +298,14 @@ void TrackFollowedMeshVertexVelocities(TurningCollider* self)
     }
 }
 
-// Starts following another collider's mesh (0 for none): copies the world position of each of its
-// vertices over the collider's own and zeroes its speed, or, unless all is set, only of those
-// within 1 of every face plane; when anything changed, clears the root's state bits 7 and steps the
-// mesh motion once.
-void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 all)
+// Takes another collider's mesh as the target shape (0 for none): copies the world position of
+// each of its vertices over the collider's own and zeroes its speed, or, unless all is set, only
+// of those within 1 of every face plane; when anything changed, clears the root's state bits 7 and
+// steps the mesh motion once. The player sets his state's shape (SelectPlayerStateAnimation), an
+// agent its state's secondary clip (EnterAgentState).
+void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 all)
 {
-    if (other == self->followedMesh) {
+    if (other == self->targetShape) {
         return;
     }
     s32 changed;
@@ -339,14 +341,14 @@ void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 
             AdvanceColliderMeshMotion(self, 0.0f);
         }
     }
-    self->followedMesh = other;
+    self->targetShape = other;
 }
 
-// Updates the switched collider and tracks the velocities of the mesh vertices it follows.
+// Updates the switched collider and gives its mesh vertices the speeds toward its target shape.
 void UpdateTurningCollider(TurningCollider* self, f32 dt)
 {
     UpdateSwitchedCollider(self, dt);
-    TrackFollowedMeshVertexVelocities(self);
+    TrackTargetShapeVertexVelocities(self);
 }
 
 // Slot 85 of class 0x06: the angular anchor mode its contacts' impulse response uses, 3
@@ -413,14 +415,14 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
 }
 
 // Turns the collider toward its heading matrix at the current frame's step (turnGain), then, when
-// it follows a mesh, adds the acceleration its center has when it turns about the pivot (the
+// it has a target shape, adds the acceleration its center has when it turns about the pivot (the
 // ground contact point, or the probe vertex) instead of about itself: with r the arm from the
 // pivot to the center, the tangential part alpha x r and the centripetal part w x (w x r), each
 // limited by the linear anchor. So a turning body swings about its foot.
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
     TurnColliderTowardRotation(self, g_frameDt, &self->headingMatrix, &self->turnGain);
-    if (self->followedMesh == 0) {
+    if (self->targetShape == 0) {
         return;
     }
     Vec4* pivot;
@@ -442,13 +444,13 @@ void ApplyTurningColliderDrive(TurningCollider* self)
     AddColliderForce(self, &force);
 }
 
-// True when the contact counts as ground for the collider: it follows a mesh, the contact normal
-// faces up enough on its side (z signed for the side at least 0.7), and the contact was made at
-// the probe vertex: as end 0 of a vertex-face or side contact, or as the vertex (end 1) of
+// True when the contact counts as ground for the collider: it has a target shape, the contact
+// normal faces up enough on its side (z signed for the side at least 0.7), and the contact was
+// made at the probe vertex: as end 0 of a vertex-face or side contact, or as the vertex (end 1) of
 // a sphere-vertex contact.
 s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side)
 {
-    if (self->followedMesh == 0) {
+    if (self->targetShape == 0) {
         return 0;
     }
     if (contact->normal.z * g_contactSideSigns[side] < TURNING_GROUND_MIN_UP) {
@@ -567,7 +569,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     f32 push;
     f32 weight;
     f32 cur;
-    if (self->followedMesh == 0 || self->probeDepth == 0.0f) {
+    if (self->targetShape == 0 || self->probeDepth == 0.0f) {
         push = 0.0f;
         goto apply;
     }
@@ -626,7 +628,7 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 
 // Looks through the collider's contacts for ground (the class's isGroundContact says which count)
 // and keeps the one the collider stands lowest above, recording its time, point, normal and part.
-// If the collider follows a mesh it then drops its own part's contacts at the lowest or probe
+// If the collider has a target shape it then drops its own part's contacts at the lowest or probe
 // vertex that cannot stay, adds a horizontal side contact for each contact facing up and frees
 // the dropped ones.
 void CollectTurningColliderContacts(TurningCollider* self)
@@ -661,7 +663,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
         }
         row = row->next;
     }
-    if (self->followedMesh == 0) {
+    if (self->targetShape == 0) {
         return;
     }
     // Pass 2, on the contacts of the collider's own part: drop those at the lowest vertex while
@@ -737,11 +739,11 @@ void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 
 
 // Tests the collider's probe vertex against another collider's tree and, if it hits, creates a
 // pooled vertex-face contact (the probe vertex into the other's surface) or, for the other side of
-// the span, a sphere-vertex contact with the normal and depth flipped. Does nothing when no mesh is
-// followed.
+// the span, a sphere-vertex contact with the normal and depth flipped. Does nothing without a
+// target shape.
 void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
-    if (self->followedMesh != 0) {
+    if (self->targetShape != 0) {
         ColliderSpan span;
         if (CollectColliderSpansInTree(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
             Vec4 diff;
