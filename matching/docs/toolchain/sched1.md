@@ -837,7 +837,7 @@ Read from haifa-sched.c, flow.c, reload1.c and toplev.c of GCC 2.95.3 and the `-
 
 ### A store in each arm leaves the join block to sched2 (func_0013BE18, matched 2026-11-13: the theory was wrong, see the end of the next section)
 
-func_0013BE18 (src/game/child_group_object.cpp) has func_0014F168's tail (2026-11-09): d
+func_0013BE18 (src/game/explosive.cpp) has func_0014F168's tail (2026-11-09): d
 normalized through NormalizeOr into `*p`, then `r = d * w1 + Z * w2` (MulXSum of two ScalarAt
 weights) passed to ConstrainVectorByParentAnchor and the method at 0x90. With Vu0::ScalarAt for
 the weights every register is retail's; what is left is the section above's: `addiu s0,sp,16`

@@ -662,7 +662,7 @@ radius and segment, then CollectBoundsSpans) went from 47 differing lines to ret
 - **A missing float argument.** Retail adds the radius into $f12 and never names $f12 again:
   CollectBoundsSpans (func_00141F48) starts `mul.s $f1, $f12, $f12`, so its last parameter is the
   radius, and the call passes `rec->f08`. The argument's copy to $f12 gives the sum a preference
-  for $f12 in local-alloc (child_group_object.cpp and player_target.cpp already declared it so).
+  for $f12 in local-alloc (explosive.cpp and player_target.cpp already declared it so).
   With the sum tied to the second operand's register, the lengths are written
   `Length(f84->v100) + Length(v70)`: the RTL `(plus L2 L1)` is retail's `add.s $f12,$f12,$f0`.
 

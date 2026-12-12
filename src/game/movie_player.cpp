@@ -9,7 +9,7 @@
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "attachment.h"
 #include "shapes.h"
 #include "object_link.h"

@@ -24,7 +24,7 @@
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/camera_controller.h"
-#include "functions/child_group_object.h"
+#include "functions/explosive.h"
 #include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"

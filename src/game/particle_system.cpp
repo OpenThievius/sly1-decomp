@@ -2,7 +2,7 @@
 // The particle systems, 0x139B70 to 0x13B4C0 (its .rodata from 0x249D64, its .data from
 // 0x261314): the two alpha state packets the particle packets start with (BuildAlphaStatePacket,
 // InitAlphaStatePackets), the particle chunks and the particle systems (class 0x4D): their look,
-// their particles' motion and their draw packets. Its end is child_group_object.cpp's proved
+// their particles' motion and their draw packets. Its end is explosive.cpp's proved
 // start; its start is not proved by retail, only by the change of role from the blend animations
 // (blend_animation.cpp): no function before 0x139C38 reads .rodata or .data, so the cut could lie
 // from 0x139B38 to 0x139C38. The alpha state packets belong here: their two words are this file's
@@ -17,7 +17,7 @@
 #include "particle_system.h"
 #include "effect_spawner.h"
 #include "world.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "aim_blend_grid.h"
 #include "packet_writer.h"
 #include "particle_chunk.h"
@@ -33,7 +33,7 @@
 #include "spr_transfer.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
-#include "functions/child_group_object.h"
+#include "functions/explosive.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/curve_segment.h"

@@ -10,7 +10,7 @@
 #include "asm_func.h"
 #include "decoy.h"
 #include "switched_collider.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "globals.h"
 #include "game_progress.h"
 #include "pad_record.h"

@@ -15,7 +15,7 @@
 #include "switched_collider.h"
 #include "state_trigger.h"
 #include "attachment.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "screen_element.h"
 #include "object_link.h"
 #include "object_message.h"

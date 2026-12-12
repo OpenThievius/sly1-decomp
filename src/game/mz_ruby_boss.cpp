@@ -25,7 +25,7 @@
 #include "mz_ruby_timeline.h"
 #include "transform_object.h"
 #include "object_pool.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "attachment.h"
 #include "animation.h"
 #include "mul_rotation.h"

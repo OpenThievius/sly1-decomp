@@ -63,11 +63,11 @@ enum ClassId {
     CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
     CLASS_SCALED_OFFSET_OBJECT = 0x39,              // g_scaledOffsetObjectClass
     CLASS_LISTED_COLLISION_PART = 0x3A,             // g_listedCollisionPartClass: a part that catches thrown pooled objects and holds up to heldLimit of them
-    CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (child_group_object.h)
+    CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (explosive.h)
     CLASS_CONTACT_LIST_OBJECT = 0x3C,               // g_contactListObjectClass
-    CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (child_group_object.h)
+    CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (explosive.h)
     CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
-    CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (child_group_object.h)
+    CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (explosive.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
     CLASS_FLEEING_CRITTER = 0x41,                   // g_fleeingCritterClass: the items a pooled holder aims at once Sly collects them
     CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)

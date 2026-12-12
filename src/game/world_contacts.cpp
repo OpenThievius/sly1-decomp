@@ -13,7 +13,7 @@
 #include "particle_system.h"
 #include "effect_spawner.h"
 #include "world.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "aim_blend_grid.h"
 #include "packet_writer.h"
 #include "particle_chunk.h"

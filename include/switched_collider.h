@@ -51,7 +51,7 @@ struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct PlacedObject;
 struct ChainLink;        // class 0x5E (chain_link.h)
-struct ExplosiveHat;     // class 0x3F (child_group_object.h)
+struct ExplosiveHat;     // class 0x3F (explosive.h)
 struct Decoy;            // class 0x4C (decoy.h)
 struct OwnerSnapshotAttachment; // attachment.h
 struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)

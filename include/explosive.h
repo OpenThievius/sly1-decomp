@@ -4,8 +4,8 @@
 // waits for its blast time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
 // explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (slot 16). Written for this project from
 // what retail's code does (matching/config/us/classes.tsv).
-#ifndef CHILD_GROUP_OBJECT_H
-#define CHILD_GROUP_OBJECT_H
+#ifndef EXPLOSIVE_H
+#define EXPLOSIVE_H
 
 #include "collider.h"
 #include "time_polynomial.h"

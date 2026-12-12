@@ -7,7 +7,7 @@
 #include "draw_forwarding_object.h"
 #include "entry_table_object.h"
 #include "zone_collider.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "target_follower.h"
 #include "globals.h"
 #include "game_clock.h"

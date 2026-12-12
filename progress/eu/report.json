@@ -11155,7 +11155,7 @@
    }
   },
   {
-   "name": "game/child_group_object",
+   "name": "game/explosive",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "5284",
@@ -11331,7 +11331,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/child_group_object.cpp"
+    "source_path": "src/game/explosive.cpp"
    }
   },
   {

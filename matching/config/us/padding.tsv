@@ -73,7 +73,7 @@ address	size	align	before
 0025025B	5	8	src/sdk/mpeg_macroblock.cpp .rodata
 002502F9	7	8	src/sdk/mpeg_ipu_decode.cpp .rodata
 00259F34	4	8	src/game/script_machine.cpp .data
-0026131C	4	16	src/game/child_group_object.cpp .data
+0026131C	4	16	src/game/explosive.cpp .data
 00261994	12	16	src/game/pickup.cpp .data
 00261BE8	8	16	src/game/camera_controller.cpp .data
 00261CC4	4	8	src/game/pooled_object.cpp .data

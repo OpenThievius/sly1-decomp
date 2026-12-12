@@ -22,7 +22,7 @@
 #include "functions/base_object.h"
 
 #include "object_pool.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "masked_collider.h"
 #include "point_object.h"
 #include "game_clock.h"

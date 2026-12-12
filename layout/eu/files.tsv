@@ -17,7 +17,7 @@ src/game/buffered_stream.cpp	00137508	001388A0	-	-	-	-
 src/game/world_contacts.cpp	001388A0	001392F0	-	-	-	-
 src/game/blend_animation.cpp	001392F0	00139E70	-	-	-	-
 src/game/particle_system.cpp	00139E70	0013B7C0	0024C594	00262614	-	-
-src/game/child_group_object.cpp	0013B7C0	0013CC88	0024C5A4	00262620	-	-
+src/game/explosive.cpp	0013B7C0	0013CC88	0024C5A4	00262620	-	-
 src/game/ring_buffer.cpp	0013CC88	0013CFF8	0024C5B0	-	-	-
 src/game/zone_collider.cpp	0013CFF8	00140A90	0024C5E0	00262690	-	-
 src/game/disc_access.cpp	00140A90	00141090	0024C648	002626F0	-	-

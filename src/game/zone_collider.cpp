@@ -12,7 +12,7 @@
 #include "trigger_zone.h"
 #include "zone_collider.h"
 #include "masked_collider.h"
-#include "child_group_object.h"
+#include "explosive.h"
 #include "switched_collider.h"
 #include "object_message.h"
 #include "world.h"
