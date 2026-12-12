@@ -5,18 +5,7 @@
  * project from retail's code. */
 #include "names.h"
 #include "mul_wide.h"
-
-typedef unsigned int u32;
-typedef int s32;
-typedef long long s64;
-
-typedef union {
-    s64 all;
-    struct {
-        u32 lo;
-        s32 hi;
-    } h;
-} Halves;
+#include "halves.h"
 
 /* The 64-bit product: the full 64-bit product of the two low words plus the two cross products
  * added into the high word. */

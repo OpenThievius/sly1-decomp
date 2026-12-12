@@ -8,20 +8,10 @@
 #define DIVIDE_H
 
 #include "mul_wide.h"
+#include "halves.h"
 
 typedef unsigned char u8;
-typedef unsigned int u32;
 typedef unsigned long long u64;
-typedef int s32;
-typedef long long s64;
-
-typedef union {
-    s64 all;
-    struct {
-        u32 lo;
-        s32 hi;
-    } h;
-} Halves;
 
 /* The number of significant bits of each byte value. Static: each division file has its own
  * copy, as each of retail's objects has its own table in .rodata. */
