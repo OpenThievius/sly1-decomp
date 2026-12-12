@@ -590,7 +590,7 @@ void ResolvePlayerTableObjects(Player* self)
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);
     for (s32 i = 0; i < self->ringCount; i++) {
         RingAnchor* anchor = self->ringAnchors + i;
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->objectId, self);
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
     }
 }
 

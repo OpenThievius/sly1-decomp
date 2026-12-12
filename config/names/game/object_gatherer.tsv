@@ -18,7 +18,7 @@ func_00199138	CollectFlaggedObjectSet	slot 73 of class 0x2D: sets its bit of g_f
 func_00199170	LoadStateWalkerObject	slot 10 (+0x38) of class 0x5C: LoadPlacedObject, then resolves the one table D_0026A918 (ResolveObjectLinks)
 func_001991A8	StartStateWalkerObject	slot 16 (+0x50) of class 0x5C: StartPlacedObject, then resolves the table D_0026A928 (ResolveObjectLinks)
 func_001991E0	LoadStateWalkerGroup	slot 10 (+0x38) of class 0x5D: LoadPlacedObject, then resolves the table D_0026A938 (ResolveObjectLinks)
-func_00199218	StartStateWalkerGroup	slot 16 (+0x50) of class 0x5D: StartPlacedObject, gathers the objects of its id list with those found in the level (GatherObjectsById, FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker, SetStateWalkerTarget)
+func_00199218	StartStateWalkerGroup	slot 16 (+0x50) of class 0x5D: StartPlacedObject, gathers the objects of its id list with those found in the level (GatherObjectsOfClass, FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker, SetStateWalkerTarget)
 func_00199380	SetStateWalkerGroupMaskBit	sets the mask at +0x2D0 to the single bit after the given one
 func_00199398	AddStateWalkerGroupId	appends an id to the array at +0x2E0 while its count at +0x2DC is below 8
 func_001993C0	QueueWalkerActivationOnPlayer	QueuePlayerWalkerActivation on g_player when there is one; the script built-in func_00106FA0 calls it
@@ -72,7 +72,7 @@ func_0019C3D0	RegisterGatherTarget	slot 6 (+0x28) of class 0x7C: RegisterObject,
 func_0019C408	UnregisterGatherTarget	slot 7 (+0x2C) of class 0x7C: UnregisterObject, then removes itself from the world's list at +0x1C6C, the list ObjectGatherer (class 0x41) picks its candidate from
 func_0019C440	InitAimBlendGrid	slot 0 (+0x10) of class 0x8B: InitObject, then sets its two ids at +0x34 and +0x38 to -1
 func_0019C470	LoadAimBlendGrid	slot 10 (+0x38) of class 0x8B: reads its counts, values and records from the level stream (ReadBufferedS16, ReadBufferedS8, ReadBufferedFloat) into front memory, then its property records (ReadPropertyRecords)
-func_0019C728	StartAimBlendGrid	slot 16 (+0x50) of class 0x8B: StartObject, then finds its objects by id (FindFirstObjectByIdMode4, FindFirstObjectByIdMode1) and sets up their links and blend records
+func_0019C728	StartAimBlendGrid	slot 16 (+0x50) of class 0x8B: StartObject, then finds its objects by id (FindNearestObjectById, FindDescendantById) and sets up their links and blend records
 func_0019C9C8	BlendCellCornerRecords	computes for the four corners of a grid cell the weight of each from the point's position against the plane of the other three, then adds the four corners' 24-float records scaled by those weights into the slots and hands them to SetBlendItemWeights
 func_0019CC10	ComputeGridBlendWeights	writes 24 floats: the product of a 3-way weight from x (-1 to 1), a 4-way linear weight from y (0 to 3) and a 2-way weight from z (0 to 1); StartAimBlendGrid calls it for each grid cell's coordinates from DecodeAimBlendGridIndex and for the two positions that fill the object's 24 slots
 func_0019CD90	DecodeAimBlendGridIndex	splits an index into three grid coordinates of a (2n+1) by (n+1) by (3n+1) grid with n at +0x48, each divided by n (the first centered on n); StartAimBlendGrid calls it

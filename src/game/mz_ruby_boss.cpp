@@ -169,7 +169,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
-    MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
+    MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
     if (active != 0) {
         SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
         boss->dodgeCollider = self;
@@ -270,7 +270,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
                 g_player->desc05()->applyHit(g_player, &hit);
-                ruby = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
+                ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
                 SetMusicParam(2, 1); // the music's parameter 2 goes to 1 as she stops the song
@@ -435,7 +435,7 @@ void StartMzRubyBoss(MzRubyBoss* self)
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
     for (s32 i = 0; i < self->ringAnchorCount; i++) {
         RingAnchor* anchor = self->ringAnchors + i;
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->objectId, self);
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
     }
 }
 
@@ -1050,7 +1050,7 @@ void InitMzRubyTimeline(MzRubyTimeline* self)
 void StartMzRubyTimeline(MzRubyTimeline* self)
 {
     StartObject(self);
-    self->boss = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
+    self->boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
 }
 
 // Rewinds the timeline: the first entry next, her current bar as the bar offset, and raises script

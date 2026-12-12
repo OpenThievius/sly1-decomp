@@ -964,7 +964,7 @@ void PostLoadPlacedObject(PlacedObject* self)
     SavePlacedObjectInitialFrame(self);
     AimAttachment* aim = self->aimAttachment;
     if (aim != 0 && aim->targetId != -1) {
-        void* target = FindFirstObjectByIdMode4(self->world, aim->targetId, self);
+        void* target = FindNearestObjectById(self->world, aim->targetId, self);
         if (target != 0) {
             SetAimTarget(self, target);
         }
@@ -1002,7 +1002,7 @@ void StartPlacedObject(PlacedObject* self)
             StoreRangeRecordFar(self->rangeRecord, self->boundRadius * 0.5f);
         }
         if ((self->rangeRecord)->textureObjectId != -1) {
-            (self->rangeRecord)->textureObject = (TextureRenderObject*)FindFirstObjectByIdMode4(self->world, (self->rangeRecord)->textureObjectId, self);
+            (self->rangeRecord)->textureObject = (TextureRenderObject*)FindNearestObjectById(self->world, (self->rangeRecord)->textureObjectId, self);
             if ((self->rangeRecord)->textureObject != 0) {
                 BuildTexturePackets(self->rangeRecord->textureObject, self->rangeRecord);
             }
@@ -1028,7 +1028,7 @@ void StartPlacedObject(PlacedObject* self)
         if (MatchesObjectId(self, node->id) != 0) {
             removed = self;
         } else {
-            removed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, node->id, self);
+            removed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, node->id, self);
             if (removed == 0) {
                 continue;
             }
@@ -1087,7 +1087,7 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
     s32 left = count;
     do {
         u32 flags = link->flags;
-        s32 findFlags = (flags & OBJECT_LINK_SEARCH_WORLD) ? OBJECT_SEARCH_WORLD : OBJECT_SEARCH_GROUP;
+        s32 findFlags = (flags & OBJECT_LINK_SEARCH_WORLD) ? OBJECT_SEARCH_WORLD : OBJECT_SEARCH_DESCENDANTS;
         if (flags & OBJECT_LINK_SEARCH_UNATTACHED) {
             findFlags |= OBJECT_SEARCH_UNATTACHED;
         }
@@ -2792,7 +2792,7 @@ void LoadFollowRecord(PlacedObject* self, void* r)
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadBufferedS16(stream);
             if (id != -1) {
-                record->followed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_FLAGGED, id, self);
+                record->followed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
             }
         }
         if (flags & LINK_FOLLOW) {
@@ -2827,19 +2827,19 @@ void ResolveFollowRecordObjects(PlacedObject* self)
     s32 flags = link->flags | LINK_RESOLVED;
     link->flags = flags;
     if (flags & LINK_FOLLOW) {
-        link->followed = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)link->followed, self);
+        link->followed = (BaseObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
         link->second = (BaseObject*)1; // the link constraint is due
     }
     if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-        BaseObject* chainEnd = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)link->chainEnd, self);
+        BaseObject* chainEnd = (BaseObject*)FindNearestObjectById(self->world, (s32)link->chainEnd, self);
         link->chainEnd = chainEnd;
         s32 chainParent = (s32)chainEnd->parent;
         link->linkParent = chainParent;
         link->chainTop = (PlacedObject*)FindCommonAncestor(self, (BaseObject*)chainParent);
     }
     if (link->flags & LINK_PAIR) {
-        link->followed = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)link->followed, self);
-        link->second = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)link->second, self);
+        link->followed = (BaseObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
+        link->second = (BaseObject*)FindNearestObjectById(self->world, (s32)link->second, self);
     }
 }
 
@@ -4631,7 +4631,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, key, scope);
         if (target == 0) {
             for (i = 0; i < self->targetCount; i++) {
-                target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_GROUP, key, targetObjects[i]);
+                target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_DESCENDANTS, key, targetObjects[i]);
                 if (target != 0) break;
             }
             if (target == 0) {
@@ -5418,10 +5418,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         StopTimer(&g_timerElement);
         break;
     case ANIM_EVENT_START_ANIMATION: {
-        Collider* animation = (Collider*)FindFirstObjectByIdMode4(world, ((EventObjectPair*)event->firstArg.p)->animationId, anim->parent);
+        Collider* animation = (Collider*)FindNearestObjectById(world, ((EventObjectPair*)event->firstArg.p)->animationId, anim->parent);
         Collider* object;
         if (((EventObjectPair*)event->firstArg.p)->targetId != -1) {
-            object = (Collider*)FindFirstObjectByIdMode4(anim->world, ((EventObjectPair*)event->firstArg.p)->targetId, anim->parent);
+            object = (Collider*)FindNearestObjectById(anim->world, ((EventObjectPair*)event->firstArg.p)->targetId, anim->parent);
         } else {
             object = 0;
         }
@@ -5501,7 +5501,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (event->firstArg.i == -1) {
             target = (Collider*)self->object;
         } else {
-            target = (Collider*)FindFirstObjectByIdMode4(world, event->firstArg.i, self->object);
+            target = (Collider*)FindNearestObjectById(world, event->firstArg.i, self->object);
         }
         if (target == 0) {
             break;
@@ -5568,9 +5568,9 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (scope == 0) {
             scope = self->anim;
         }
-        Collider* graph = (Collider*)FindFirstObjectByIdMode4(world, event->firstArg.i, scope);
+        Collider* graph = (Collider*)FindNearestObjectById(world, event->firstArg.i, scope);
         if (graph != 0) {
-            walker = FindStateWalkerForObject((StateGraph*)graph, (Collider*)FindFirstObjectByIdMode4(world, event->secondArg.i, scope));
+            walker = FindStateWalkerForObject((StateGraph*)graph, (Collider*)FindNearestObjectById(world, event->secondArg.i, scope));
         }
         if (walker != 0) {
             DestroyStateWalker((StateWalker*)walker);
@@ -6304,7 +6304,7 @@ void StartIdFilterObject(IdFilterObject* self)
 {
     StartPlacedObject(self);
     if (self->id != -1) {
-        self->found = (PlacedObject*)FindFirstObjectByIdMode4(self->world, self->id, self);
+        self->found = (PlacedObject*)FindNearestObjectById(self->world, self->id, self);
         self->mode = ID_FILTER_AT_FOUND;
         return;
     }

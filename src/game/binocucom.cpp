@@ -1343,7 +1343,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     TextPointObject* nearest = 0;
     // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
     // projected nearest the focus point the main one.
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
@@ -1430,7 +1430,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     // The text points, farthest first; those within 4000 and in front of the camera's three side
     // planes are kept (at the front of the array), the others reset. The one projected nearest
     // the screen's focus point is the main one.
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
@@ -1736,7 +1736,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     s32 i;
     // Each object's place and its distance from the camera (less its radius), sorted nearest
     // first; found clue bottles, or detached objects, sort last.
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, 0, MAX_MARKER_CANDIDATES, objects);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, 0, MAX_MARKER_CANDIDATES, objects);
     MarkerCandidate* candidate;
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
@@ -1969,7 +1969,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
             }
         }
         if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
-            count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, 0, MAX_TEXT_POINTS, textPoints);
+            count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, 0, MAX_TEXT_POINTS, textPoints);
             count = ClampBelow::Of(count, MAX_TEXT_POINTS);
             for (s32 i = 0; i < count; i++) {
                 ResetTextPointToHalf((TextPointObject*)textPoints[i]);

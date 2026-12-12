@@ -493,7 +493,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         lossObject->desc02()->setRotation(lossObject, &upright);
         lossObject->desc02()->setVelocity(lossObject, &g_zeroVector);
         lossObject->desc02()->setSpin(lossObject, &g_zeroVector);
-        void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
+        void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation != 0) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, 0);
         }

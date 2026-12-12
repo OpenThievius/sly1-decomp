@@ -1624,7 +1624,7 @@ void StepPlayerInContext(Player* self)
 s32 HasNoAlertedGuardSquad(Player* self)
 {
     void* squads[MAX_GUARD_SQUADS];
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_GUARD_SQUAD, 0, MAX_GUARD_SQUADS, squads);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_GUARD_SQUAD, 0, MAX_GUARD_SQUADS, squads);
     for (s32 i = 0; i < count; i++) {
         GuardSquad* squad = (GuardSquad*)squads[i];
         s32 state = squad->state;

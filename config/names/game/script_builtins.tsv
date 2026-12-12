@@ -116,7 +116,7 @@ func_00117D78	FindScriptObjectListById	builtin: the list twin of FindScriptObjec
 func_00117E20	GetScriptControlledObject	builtin: returns func_001925F0() (the controlled object SelectAgentTarget falls back to) as a tag 0x20 pointer
 func_00117E78	GetScriptWorld	builtin: returns D_00275710 as a tag 0x20 pointer
 func_00117ED0	GetScriptCamera	builtin: returns g_camera (D_00261990, the class 0x6D object) as a tag 0x20 pointer
-func_00117F28	GatherScriptObjectsById	builtin: GatherObjectsById on the current world (0x101 or 0x105 by arg1) into a 0x100 buffer, returned as a script reference list
+func_00117F28	GatherScriptObjectsById	builtin: GatherObjectsOfClass on the current world (0x101 or 0x105 by arg1) into a 0x100 buffer, returned as a script reference list
 func_00117FE0	FindScriptObjectsInBox	built-in (original assembly): the box between the component-wise minimum and maximum (vmini, vmax) of its two vector arguments, the objects func_001DC238 finds in it on g_currentWorld, returned through MakeScriptObjectList
 func_001180C0	FindScriptObjectsInSphere	a script built-in: inside a back-memory mark gathers the world's objects within the radius of its second argument around the point of its first (GatherCollidersInSphere) and returns them as a list (MakeScriptObjectList), as FindScriptObjectsInBox does for a box
 func_00118198	SearchScriptObjectHits	walks the chain args[0], tests each object with func_001419E8 and, for id 0x71, collects every hit as (object, vector, vector) triples in a chain, otherwise returns the first hit as (object, vector)

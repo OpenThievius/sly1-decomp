@@ -707,7 +707,7 @@ void ResolveLookupIds(IdLookupObject* self)
     FoundList* found = &self->found;
     found->items = (BaseObject**)AllocateFrontMemory(self->idCount * sizeof(BaseObject*));
     for (s32 i = 0; i < self->idCount; i++) {
-        BaseObject* obj = FindFirstObjectByIdMode1(world, self->ids[i], self->parent);
+        BaseObject* obj = FindDescendantById(world, self->ids[i], self->parent);
         if (obj != 0) {
             found->items[found->count++] = obj;
         }

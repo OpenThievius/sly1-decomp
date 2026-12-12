@@ -713,7 +713,7 @@ struct Agent : TurningCollider {
     f32 patrolSavedSpeed;   // 0x91C: patrolPlayer's speed then; 1 again on entering RETURN
     s32 patrolReturnMode;   // 0x920: an AgentPatrolReturnMode, how RETURN picks its point on the patrol route (script property)
     s32 pathGraphId;        // 0x924: the id of the point graph its paths are found on, -1 none (script property, SetAgentPathGraphId)
-    PointGraphObject* pathGraph; // 0x928: the point graph of pathGraphId (FindFirstObjectByIdMode4), 0 for straight paths
+    PointGraphObject* pathGraph; // 0x928: the point graph of pathGraphId (FindNearestObjectById), 0 for straight paths
     s32 pathCount;          // 0x92C: how many pathPoints are in use (2..16)
     s32 pathIndex;          // 0x930: the path point it heads for; pathCount once every point is passed
     u8 pad934[0x940 - 0x934];

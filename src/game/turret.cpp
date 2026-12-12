@@ -126,15 +126,15 @@ void StartTurret(Turret* self)
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
-    agent = (SeekingAgent*)FindFirstObjectByIdMode4(g_currentWorld, OBJECT_ID_PARTNER, self);
+    agent = (SeekingAgent*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
     if (agent != 0) {
         self->target = agent;
         self->agent = agent;
         agent->partner = self;
         self->data.pickupReachObject = agent;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, TURRET_CHARM_ANCHOR_ID, agent);
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, TURRET_CHARM_ANCHOR_ID, agent);
         for (i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
         agent->desc->addListener(agent, self);
@@ -146,7 +146,7 @@ void StartTurret(Turret* self)
     // end)
     resolved = 0;
     while (resolved < self->linkedCount) {
-        linked = FindFirstObjectByIdMode4(self->world, self->linkedIds[resolved], self);
+        linked = FindNearestObjectById(self->world, self->linkedIds[resolved], self);
         if (linked != 0) {
             self->linkedObjects[resolved] = linked;
             resolved++;
@@ -169,7 +169,7 @@ void UpdateTurret(Turret* self, f32 dt)
     SwitchedCollider* target = self->target;
     if (target != 0) {
         if (target->desc05()->getHitPhase(target)) {
-            found = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, 0, 8, guards);
+            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, 0, 8, guards);
             for (i = 0; i < found; i++) {
                 void* guard = guards[i];
                 if (guard != self->target && ((Agent*)guard)->state != AGENT_STATE_DEFEATED) {

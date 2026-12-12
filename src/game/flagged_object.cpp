@@ -233,13 +233,13 @@ void ResolveListIds(FlaggedObject* self)
     PostLoadPlacedObject(self);
     s32 i;
     for (i = 0; i < self->nIdsA; i++) {
-        void* found = FindFirstObjectByIdMode4(self->world, self->idsA[i], self);
+        void* found = FindNearestObjectById(self->world, self->idsA[i], self);
         if (found != 0) {
             self->objsA[self->countA++] = (BaseObject*)found;
         }
     }
     for (i = 0; i < self->nIdsB; i++) {
-        void* found = FindFirstObjectByIdMode4(self->world, self->idsB[i], self);
+        void* found = FindNearestObjectById(self->world, self->idsB[i], self);
         if (found != 0) {
             self->objsB[self->countB++] = (BaseObject*)found;
         }
@@ -272,7 +272,7 @@ void StartFlaggedObject(FlaggedObject* self)
         }
         g_activeListFrames = (ListFrame*)it.prev;
     } else {
-        self->child = FindFirstObjectByIdMode4(self->world, self->childId, self);
+        self->child = FindNearestObjectById(self->world, self->childId, self);
     }
     // The state walker starts unraised, or goes straight to already raised when the flag is set
     if (self->stateGraph != 0) {

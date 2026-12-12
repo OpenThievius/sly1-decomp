@@ -288,9 +288,9 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u64 : 42;
-            u64 mark : 4;   // bits 42..45: only while a finder runs (GatherObjectsByMode, GatherObjectsById): on the
+            u64 mark : 4;   // bits 42..45: only while a finder runs (GatherObjectsWithId, GatherObjectsOfClass): on the
                             // asker's chain of ancestors, 1 + the ancestor's distance above it, which
-                            // CollectObjectByMode reads as the level of a candidate's nearest common
+                            // CollectObjectInSearchScope reads as the level of a candidate's nearest common
                             // ancestor with the asker; 0 otherwise
         };
         struct {

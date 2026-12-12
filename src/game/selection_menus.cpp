@@ -632,7 +632,7 @@ void InitHideoutCaption(HideoutCaption* self)
 void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
-        LookupObject* cameraObject = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, 0);
+        LookupObject* cameraObject = (LookupObject*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, 0);
         if (cameraObject != 0) {
             PushObjectCameraController(cameraObject);
         }

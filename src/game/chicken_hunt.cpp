@@ -430,10 +430,10 @@ void StartChickenHuntManager(ChickenHuntManager* self)
     // Each spawn's object, its release animation and its anchor
     for (s32 i = 0; i < self->spawnCount; i++) {
         ChickenHuntSpawn* spawn = &self->spawns[i];
-        BaseObject* spawnObject = FindFirstObjectByIdMode4(self->world, spawn->id, self);
+        BaseObject* spawnObject = FindNearestObjectById(self->world, spawn->id, self);
         spawn->obj = spawnObject;
-        spawn->animation = (Animation*)FindFirstObjectByIdMode1(spawnObject->world, CHICKEN_SPAWN_ANIMATION_ID, spawnObject);
-        spawn->anchor = FindFirstObjectByIdMode1(spawnObject->world, CHICKEN_SPAWN_ANCHOR_ID, spawnObject);
+        spawn->animation = (Animation*)FindDescendantById(spawnObject->world, CHICKEN_SPAWN_ANIMATION_ID, spawnObject);
+        spawn->anchor = FindDescendantById(spawnObject->world, CHICKEN_SPAWN_ANCHOR_ID, spawnObject);
     }
     // Blend the two parameter sets by a curve of the assist level
     f32* curve = self->assistCurve.c;
@@ -734,7 +734,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         s32 hitPhase = player->desc05()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 roosterCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, 0, CHICKEN_HUNT_GATHER_MAX, roosters);
+            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, 0, CHICKEN_HUNT_GATHER_MAX, roosters);
             for (s32 i = 0; i < roosterCount; i++) {
                 ChangeAgentState((Agent*)roosters[i], AGENT_STATE_DEFEATED, 0);
             }

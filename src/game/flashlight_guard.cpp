@@ -82,16 +82,16 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         if (entry->id == -1) {
             entry->obj = 0;
         } else {
-            entry->obj = FindFirstObjectByIdMode4(self->world, entry->id, self);
+            entry->obj = FindNearestObjectById(self->world, entry->id, self);
         }
     }
 
     // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
     BaseObject* beam = 0;
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_SCALING_VOLUME, self, 0, 0);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, 0, 0);
     BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
-    count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_SCALING_VOLUME, self, count, list);
+    count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, count, list);
     if (count > 0) {
         do {
             if (MatchesObjectId(*list, self->beamId) != 0) {
@@ -141,7 +141,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     StartAgent(self);
     ResolveFlashlightGuardObjects(self);
     if (self->closeZoneId != -1) {
-        self->closeZone = (ObjectGatherer*)FindFirstObjectByIdMode4(self->world, self->closeZoneId, self);
+        self->closeZone = (ObjectGatherer*)FindNearestObjectById(self->world, self->closeZoneId, self);
     }
     for (s32 i = 0; i < self->excludedCount; i++) {
         IdObjectSlot* excluded = &self->excludedObjects[i];

@@ -1180,7 +1180,7 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
     return 1;
 }
 
-#define ZONE_WALKER_LOOKUP 0x304    // GatherObjectsByMode's mode for a target entry's object
+#define ZONE_WALKER_LOOKUP 0x304    // GatherObjectsWithId's mode for a target entry's object
 
 // For each of count target entries: finds the object with the entry's id, the state walker on it
 // with the entry's key, and sends the walker to the entry's on-state (on set) or off-state,
@@ -1190,7 +1190,7 @@ void SetGatheredWalkerTargets(void* self, s32 count, ZoneTargetEntry* entries, v
     void* found;
     for (s32 i = 0; i < count; i++) {
         ZoneTargetEntry* entry = &entries[i];
-        if (GatherObjectsByMode((World*)self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
+        if (GatherObjectsWithId((World*)self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
             return;
         }
         void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
@@ -1237,7 +1237,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
             if (MatchesObjectId(self->owner, clip->targetId)) {
                 target = self->owner;
             } else if (clip->targetId != -1) {
-                target = FindFirstObjectByIdMode4(self->owner->world, clip->targetId, self->owner);
+                target = FindNearestObjectById(self->owner->world, clip->targetId, self->owner);
             } else {
                 target = 0;
             }
@@ -1262,7 +1262,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
     }
     SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);
     if (self->sequenceId != -1 && restored == 0) {
-        void* sequence = FindFirstObjectByIdMode4(self->owner->world, self->sequenceId, self->owner);
+        void* sequence = FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
         if (side != ZONE_SIDE_ACTIVATE) {
             if (side == ZONE_SIDE_DEACTIVATE) {
                 ResetStepSequence((StepSequence*)sequence);
@@ -1836,7 +1836,7 @@ void StartTriggerVolume(TriggerVolume* self)
     StartZoneRecord(&self->zone);
     SetTriggerVolumeMode(self, ZONE_MODE_OFF);
     for (s32 i = 0; i < self->countIds; i++) {
-        void* object = FindFirstObjectByIdMode4(self->world, self->ids[i], self);
+        void* object = FindNearestObjectById(self->world, self->ids[i], self);
         if (object != 0) {
             s32 count = self->countObjs;
             self->objs[count] = (s32)object;

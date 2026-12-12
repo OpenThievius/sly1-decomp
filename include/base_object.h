@@ -36,7 +36,7 @@ struct ObjectCallback {
 // The record at +0x30, which only object groups (class 0x53) set: the GroupCell
 // (include/object_group.h) of the group the object is a member of, its id the group's. The object
 // answers to that id too (MatchesObjectId, GetEffectiveObjectId), CopyObjectData copies the pointer,
-// and the finders treat the members of a group as one instance: GatherObjectsByMode finds a group's
+// and the finders treat the members of a group as one instance: GatherObjectsWithId finds a group's
 // members through its own id, and its scopes do not reach into an aliased subtree from outside it.
 struct ObjectAlias {
     BaseObject* member;     // 0x00: the member the cell was made for (GroupCell::node): the object itself unless it is a copy, since CopyObjectData copies the pointer
@@ -99,12 +99,12 @@ struct BaseObject {
     KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
     s32 id;                 // 0x08: the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
     BaseObject* nextHashed; // 0x0C: the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
-    BaseObject* prevHashed; // 0x10: appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsByMode walks the bucket
+    BaseObject* prevHashed; // 0x10: appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
     World* world;           // 0x14
     BaseObject* parent;     // 0x18
     BaseObject* next;       // 0x1C: the link in the parent's list of children (PlacedObject::children)
     BaseObject* prev;       // 0x20
-    BaseObject* nextById;   // 0x24: the next in its bucket of World::objectsById (GatherObjectsById walks them)
+    BaseObject* nextOfClass; // 0x24: the next object of its class in World::objectsByClass (CreateTypedRecord pushes it; GatherObjectsOfClass walks them)
     ObjectCallback* callbacks; // 0x28: slot 14 calls each
     ScriptScope* scriptScope; // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
     ObjectAlias* alias;     // 0x30: the cell of the object group it is a member of, or 0

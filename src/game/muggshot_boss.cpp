@@ -129,7 +129,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
     for (i = 0; i < self->ringAnchorCount; i++) {
         RingAnchor* anchor = &self->ringAnchors[i];
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, anchor->objectId, self);
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
     }
 }
 

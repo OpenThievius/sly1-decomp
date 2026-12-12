@@ -2494,7 +2494,7 @@ match retail except the slots of its two distance floats:
 - **Landed with ScopeMarker (2026-11-10).** Approved by the maintainer as above
   (func_001DC4D0): UpdateChickenFleeGoal declares `ScopeMarker scope;` right after `hits`
   and matches; SetSinCosPair's prototype is `(f32 value, SinCosPair* self)`, since its caller's
-  argument moves follow the parameter order. GatherObjectsByMode (func_0015A198) has the same
+  argument moves follow the parameter order. GatherObjectsWithId (func_0015A198) has the same
   slot at 0x10 below its address-taken count, min and id and matches with the object among its
   function-scope locals, its two mark walks sharing one `p`, and `flags & 0x200` tested at the
   end (a local `all` set before the loop took the spill slot before `&min`'s; the tested

@@ -685,7 +685,7 @@ void StartEffectSpawner(EffectSpawner* self)
     // Spawners with a shared id feed one spawner made for that id, a copy of the first one's
     // settings, and go on its list.
     if (self->sharedId != -1) {
-        EffectSpawner* copy = (EffectSpawner*)FindFirstObjectByIdMode1(self->world, self->sharedId, 0);
+        EffectSpawner* copy = (EffectSpawner*)FindDescendantById(self->world, self->sharedId, 0);
         if (copy == 0) {
             copy = (EffectSpawner*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self->world, 0, self->sharedId, -1);
             copy->rec = (EffectSpawnerRecord*)AllocateFrontMemory(sizeof(EffectSpawnerRecord));
@@ -2550,7 +2550,7 @@ void FindOrBuildMemberGroup(void** out, void* self)
     s32 i;
     MemberGroup* group;
 
-    foundCount = GatherObjectsById(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, 0x77, self, sizeof(found) / sizeof(found[0]), found);
+    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, 0x77, self, sizeof(found) / sizeof(found[0]), found);
     switch (foundCount) {
     case 0:
         *out = 0;
@@ -2901,12 +2901,12 @@ ObjectList* GetHashedSlot(World* world, s32 n)
     return &world->hashLists[(n * 0x95675) & (sizeof(world->hashLists) / sizeof(world->hashLists[0]) - 1)];
 }
 
-// Tests one candidate against the search scope (see GatherObjectsByMode) and, if it passes,
+// Tests one candidate against the search scope (see GatherObjectsWithId) and, if it passes,
 // appends it to found (up to cap) and counts it. The marks the gather puts on root's ancestor chain
 // (1 at root's own level) tell the walks up from the candidate where they meet that chain: the mark
 // met first is the level of the candidate's nearest common ancestor with root. fromGroup is set
 // for a member found through its group's id, which may then pass its own alias.
-void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 fromGroup, PlacedObject* root, s32 cap,
+void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached, s32 fromGroup, PlacedObject* root, s32 cap,
                    s32* count, PlacedObject** found, s32* nearestLevel)
 {
     PlacedObject* up;
@@ -2918,7 +2918,7 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
         if (self->parent == root) goto add;
         return;
     // The nearest marked ancestor must be root's own level (mark 1), with no alias on the way.
-    case OBJECT_SEARCH_GROUP:
+    case OBJECT_SEARCH_DESCENDANTS:
         if (self->alias != 0 && fromGroup == 0) return;
         up = (PlacedObject*)self->parent;
         if (up == 0) return;
@@ -2933,7 +2933,7 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
         } while (up != 0);
         return;
     // root or one of its ancestors: the candidate carries a mark itself.
-    case OBJECT_SEARCH_FLAGGED:
+    case OBJECT_SEARCH_ANCESTORS:
         if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             if (self->flags & SEARCH_MARK_BITS) goto add;
         }
@@ -3009,9 +3009,9 @@ struct HashedObject {
 
 // Collects the objects that have the given object id (from the world's hash table, a group counting
 // through its members) and lie in the scope that flags' low byte names, up to max, and returns the
-// count. Marks the scope's ancestor chain for the duration so CollectObjectByMode can test it;
+// count. Marks the scope's ancestor chain for the duration so CollectObjectInSearchScope can test it;
 // OBJECT_SEARCH_UNATTACHED takes unattached objects, OBJECT_SEARCH_TRUE_COUNT returns the true count.
-s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
+s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
 {
     s32 count;
     s32 nearestLevel;
@@ -3024,11 +3024,11 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         return 0;
     }
     // The ancestor-walking scopes number root's ancestor chain (1 at root's own level); with no
-    // root they take any object (none for the leveled scope).
+    // root they take any object (none for the ancestors scope).
     s32 scope = flags & OBJECT_SEARCH_SCOPE_MASK;
     switch (scope) {
-    case OBJECT_SEARCH_GROUP:
-    case OBJECT_SEARCH_FLAGGED:
+    case OBJECT_SEARCH_DESCENDANTS:
+    case OBJECT_SEARCH_ANCESTORS:
     case OBJECT_SEARCH_NEAREST: {
         chainStart = (PlacedObject*)root;
         if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
@@ -3043,7 +3043,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         }
         nearestLevel = SEARCH_NO_LEVEL;
         if (root == 0) {
-            if (scope == OBJECT_SEARCH_FLAGGED) {
+            if (scope == OBJECT_SEARCH_ANCESTORS) {
                 return 0;
             }
             scope = OBJECT_SEARCH_WORLD;
@@ -3062,10 +3062,10 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         }
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             for (GroupMemberLink* link = obj->members; link != 0; link = link->next) {
-                CollectObjectByMode(link->obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+                CollectObjectInSearchScope(link->obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
         } else if (obj->alias == 0 || obj->alias->id != obj->id) {
-            CollectObjectByMode((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+            CollectObjectInSearchScope((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
         }
     }
     // Clear the marks again.
@@ -3082,24 +3082,25 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
 BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, void* root)
 {
     BaseObject* out = 0;
-    GatherObjectsByMode(self, flags | OBJECT_SEARCH_TRUE_COUNT, id, root, 1, &out);
+    GatherObjectsWithId(self, flags | OBJECT_SEARCH_TRUE_COUNT, id, root, 1, &out);
     return out;
 }
 
-// Gathers the first attached object with the id among the leveled ancestors nearest root; null if
-// none.
-BaseObject* FindFirstObjectByIdMode4(World* self, s32 id, void* root)
+// Gathers the first attached object of the id nearest root in the tree (OBJECT_SEARCH_NEAREST; any
+// in the world when root is 0); null if none.
+BaseObject* FindNearestObjectById(World* self, s32 id, void* root)
 {
     BaseObject* out = 0;
-    GatherObjectsByMode(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_NEAREST, id, root, 1, &out);
+    GatherObjectsWithId(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_NEAREST, id, root, 1, &out);
     return out;
 }
 
-// Gathers the first attached object with the id at root's own level; null if none.
-BaseObject* FindFirstObjectByIdMode1(World* self, s32 id, void* root)
+// Gathers the first attached object of the id below root, passing no alias
+// (OBJECT_SEARCH_DESCENDANTS; any in the world when root is 0); null if none.
+BaseObject* FindDescendantById(World* self, s32 id, void* root)
 {
     BaseObject* out = 0;
-    GatherObjectsByMode(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, id, root, 1, &out);
+    GatherObjectsWithId(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, id, root, 1, &out);
     return out;
 }
 
@@ -3122,9 +3123,10 @@ s32 IsClassOfKind(s32 index, s32 value)
 // allows, up to max, into found, and returns how many there are (more than max with
 // OBJECT_SEARCH_TRUE_COUNT). The ancestors' scope here walks up from an uninitialized local, the
 // attached-children scope takes root's children, and the others scan the world's per-class chains
-// (World::objectsById, from the class's index on while IsClassOfKind holds: a class's subclasses
-// follow it in the table), tested as GatherObjectsByMode does.
-s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
+// (World::objectsByClass, from the class's index on while IsClassOfKind holds: a class's subclasses
+// follow it in the table, except class 0x7D, which follows 0x6C, so a search for class 0x02 misses
+// it), tested as GatherObjectsWithId does.
+s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
 {
     PlacedObject* root = (PlacedObject*)scope;
     PlacedObject** found = (PlacedObject**)foundp;
@@ -3146,8 +3148,8 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
     }
     kind = flags & OBJECT_SEARCH_SCOPE_MASK;
     count = 0;
-    // The leveled scope: up the ancestors.
-    if (kind == OBJECT_SEARCH_FLAGGED) {
+    // The ancestors scope: up the ancestors.
+    if (kind == OBJECT_SEARCH_ANCESTORS) {
         // obj is read here before anything sets it: the walk starts from whatever it holds.
         if (!(obj->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             obj = (PlacedObject*)obj->parent;
@@ -3176,10 +3178,11 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
         }
     } else {
         // Otherwise every object of the class and its subclasses (which follow it in the class
-        // table), tested as GatherObjectsByMode does, with root's ancestor chain numbered.
+        // table, but for class 0x7D), tested as GatherObjectsWithId does, with root's ancestor
+        // chain numbered.
         switch (kind) {
-        case OBJECT_SEARCH_GROUP:
-        case OBJECT_SEARCH_FLAGGED:
+        case OBJECT_SEARCH_DESCENDANTS:
+        case OBJECT_SEARCH_ANCESTORS:
         case OBJECT_SEARCH_NEAREST:
             chainStart = root;
             if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
@@ -3198,9 +3201,9 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
             chainStart = 0;
             break;
         }
-        for (classIndex = id; classIndex < sizeof(world->objectsById) / sizeof(world->objectsById[0]) && IsClassOfKind(classIndex, id); classIndex++) {
-            for (obj = (PlacedObject*)world->objectsById[classIndex]; obj != 0; obj = (PlacedObject*)obj->nextById) {
-                CollectObjectByMode(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
+        for (classIndex = id; classIndex < sizeof(world->objectsByClass) / sizeof(world->objectsByClass[0]) && IsClassOfKind(classIndex, id); classIndex++) {
+            for (obj = (PlacedObject*)world->objectsByClass[classIndex]; obj != 0; obj = (PlacedObject*)obj->nextOfClass) {
+                CollectObjectInSearchScope(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }
         }
         for (chain = chainStart; chain != 0; chain = (PlacedObject*)chain->parent) {
@@ -3214,10 +3217,10 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
 }
 
 // The same as FindFirstObjectById, through the class-based gather.
-PlacedObject* FindFirstObjectByIdGathered(World* self, s32 flags, s32 id, void* root)
+PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 id, void* root)
 {
     PlacedObject* out = 0;
-    GatherObjectsById(self, flags | OBJECT_SEARCH_TRUE_COUNT, id, root, 1, &out);
+    GatherObjectsOfClass(self, flags | OBJECT_SEARCH_TRUE_COUNT, id, root, 1, &out);
     return out;
 }
 

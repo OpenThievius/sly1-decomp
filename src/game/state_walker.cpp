@@ -432,7 +432,7 @@ void SpawnInitialStateWalker(StateGraph* self)
     }
     BaseObject* object;
     if (self->edgeCount > 0 && anim != 0 && anim->subjectId != -1) {
-        object = FindFirstObjectByIdMode4(self->world, anim->subjectId, self);
+        object = FindNearestObjectById(self->world, anim->subjectId, self);
     } else {
         object = 0;
     }

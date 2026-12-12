@@ -163,7 +163,7 @@ void UnregisterTargetCurve(TargetCurve* self)
 void PostLoadTargetCurve(TargetCurve* self)
 {
     if (self->targetId != -1) {
-        CameraZone* target = (CameraZone*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = 0;
     }
@@ -276,7 +276,7 @@ void UnregisterTargetPoint(TargetPoint* self)
 void PostLoadTargetPoint(TargetPoint* self)
 {
     if (self->targetId != -1) {
-        CameraZone* target = (CameraZone*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = 0;
     }

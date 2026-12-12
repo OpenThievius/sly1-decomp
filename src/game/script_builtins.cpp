@@ -2580,7 +2580,7 @@ ScriptValue FindScriptObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     void* found;
-    found = FindFirstObjectById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+    found = FindFirstObjectById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                 args[0].i, args[1].p);
     SetScriptValueObject(&result, found);
     return result;
@@ -2592,7 +2592,7 @@ ScriptValue FindScriptObjectList(s32 count, ScriptValue* args, ScriptScope* scop
 {
     ScriptValue result;
     void* found[SCRIPT_OBJECT_LIST_MAX];
-    s32 n = GatherObjectsByMode(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+    s32 n = GatherObjectsWithId(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                 args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
     result = MakeScriptObjectList(n, found);
     return result;
@@ -2614,7 +2614,7 @@ ScriptValue FindScriptObjectListById(s32 count, ScriptValue* args, ScriptScope* 
 {
     ScriptValue result;
     void* found[SCRIPT_OBJECT_LIST_MAX];
-    s32 n = GatherObjectsByMode(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
+    s32 n = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
     result = MakeScriptObjectList(n, found);
     return result;
 }
@@ -2644,12 +2644,12 @@ ScriptValue GetScriptCamera(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // Script built-in: like FindScriptObjectList but gathers up to 0x100 objects through
-// GatherObjectsById.
+// GatherObjectsOfClass.
 ScriptValue GatherScriptObjectsById(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     void* found[SCRIPT_GATHER_LIST_MAX];
-    s32 n = GatherObjectsById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+    s32 n = GatherObjectsOfClass(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                               args[0].i, args[1].p, SCRIPT_GATHER_LIST_MAX, found);
     result = MakeScriptObjectList(n, found);
     return result;

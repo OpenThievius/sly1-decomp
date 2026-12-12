@@ -163,7 +163,7 @@ func_0012A770	SetAimNearKey	makes the aim attachment and stores its argument at 
 func_0012A7A8	GetAimNearKey	reads +0x44 of the aim attachment, 0 when there is none
 func_0012A7C0	SetAimFarKey	makes the aim attachment and stores its argument at +0x48, the key func_00185498 takes when the target is beyond +0x40
 func_0012A7F8	GetAimFarKey	reads +0x48 of the aim attachment, 0 when there is none
-func_0012A810	SetAimTargetId	makes the aim attachment and stores its argument at +0x20, the object id StartPlacedObject resolves with FindFirstObjectByIdMode4 (-1 when unset)
+func_0012A810	SetAimTargetId	makes the aim attachment and stores its argument at +0x20, the object id StartPlacedObject resolves with FindNearestObjectById (-1 when unset)
 func_0012A848	GetAimTargetId	stores the aim attachment's +0x20 (the id SetAimTargetId sets) through the pointer, -1 when there is no attachment
 func_0012A860	SetAimTarget	gives the aim attachment its target object and a zero point through func_001853F0
 func_0012A888	GetAimTarget	stores func_00185468 of the aim attachment (its target, or the default object when none) through the pointer

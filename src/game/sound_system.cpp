@@ -1541,7 +1541,7 @@ void SetObjectLinkId(IdLinkedObject* self, s32 id)
         DestroyStateWalker(self->link);
         self->link = 0;
     }
-    BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self);
+    BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self);
     self->linkTarget = target;
     if (target != 0) {
         self->link = CreateStateWalker((StateGraph*)target, self, -1, 1);

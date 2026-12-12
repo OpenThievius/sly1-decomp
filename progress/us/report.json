@@ -17556,7 +17556,7 @@
      "address": "21888",
      "metadata": {
       "virtual_address": "1417032",
-      "demangled_name": "CollectObjectByMode"
+      "demangled_name": "CollectObjectInSearchScope"
      }
     },
     {
@@ -17566,7 +17566,7 @@
      "address": "22480",
      "metadata": {
       "virtual_address": "1417624",
-      "demangled_name": "GatherObjectsByMode"
+      "demangled_name": "GatherObjectsWithId"
      }
     },
     {
@@ -17586,7 +17586,7 @@
      "address": "23168",
      "metadata": {
       "virtual_address": "1418312",
-      "demangled_name": "FindFirstObjectByIdMode4"
+      "demangled_name": "FindNearestObjectById"
      }
     },
     {
@@ -17596,7 +17596,7 @@
      "address": "23224",
      "metadata": {
       "virtual_address": "1418368",
-      "demangled_name": "FindFirstObjectByIdMode1"
+      "demangled_name": "FindDescendantById"
      }
     },
     {
@@ -17616,7 +17616,7 @@
      "address": "23336",
      "metadata": {
       "virtual_address": "1418480",
-      "demangled_name": "GatherObjectsById"
+      "demangled_name": "GatherObjectsOfClass"
      }
     },
     {
@@ -17626,7 +17626,7 @@
      "address": "24176",
      "metadata": {
       "virtual_address": "1419320",
-      "demangled_name": "FindFirstObjectByIdGathered"
+      "demangled_name": "FindFirstObjectOfClass"
      }
     },
     {

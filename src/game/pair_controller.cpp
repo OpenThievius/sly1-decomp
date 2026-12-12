@@ -375,7 +375,7 @@ void StartSubmarine(Submarine* self)
         if (self->aimStateGraph != 0) {
             self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, 1);
         }
-        self->spawnerCount = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_GROUP, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
+        self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
         SetSubmarineState(self, SUBMARINE_STATE_STARTING);
         SetSubmarineAimState(self, SUBMARINE_AIM_RESTING);
     } else {
@@ -826,15 +826,15 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
     if (self->entryVariant == GetCurrentEntryVariant()) {
         // The watched submarine, the chest and crab templates and the optional
         // target, each told its controller
-        void* watched = FindFirstObjectByIdMode4(g_currentWorld, self->submarineId, self);
+        void* watched = FindNearestObjectById(g_currentWorld, self->submarineId, self);
         self->submarine = (Submarine*)watched;
         ((Submarine*)watched)->controller = self;
-        Crab* firstTemplate = (Crab*)FindFirstObjectByIdMode4(g_currentWorld, self->chestTemplateId, self);
+        Crab* firstTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->chestTemplateId, self);
         firstTemplate->controller = self;
-        Crab* secondTemplate = (Crab*)FindFirstObjectByIdMode4(g_currentWorld, self->crabTemplateId, self);
+        Crab* secondTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->crabTemplateId, self);
         secondTemplate->controller = self;
         if (self->targetId != -1) {
-            self->target = (ObjectCreator*)FindFirstObjectByIdMode4(g_currentWorld, self->targetId, self);
+            self->target = (ObjectCreator*)FindNearestObjectById(g_currentWorld, self->targetId, self);
             self->target->controller = self;
         }
         // Enough copies of each template (the template itself first) for the larger of the two
@@ -861,7 +861,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         // For each id, its sound state object, a free tube
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
-            s32 foundCount = GatherObjectsByMode(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
+            s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* tube = 0;
             for (s32 j = 0; j < foundCount; j++) {
                 if (IsObjectOfKind((BaseObject*)found[j], CLASS_SOUND_STATE_OBJECT) != 0) {
@@ -2220,7 +2220,7 @@ void StartObjectCreator(ObjectCreator* self)
         self->desc->removeFromParent(self);
         return;
     }
-    self->created = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, CLASS_TREASURE_KEY, self->children.head);
+    self->created = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, CLASS_TREASURE_KEY, self->children.head);
     SetObjectCreatorState(self, CREATOR_WAITING);
 }
 

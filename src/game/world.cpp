@@ -410,7 +410,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING && 0.5f < g_gameClock.time - self->placeChangeTime && self->path != 0) {
                     PathFollower* vehicles[16];
-                    s32 vehicleCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 16, vehicles);
+                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 16, vehicles);
                     s32 place = 1;
                     for (s32 i = 0; i < vehicleCount; i++) {
                         if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self) != 0) {

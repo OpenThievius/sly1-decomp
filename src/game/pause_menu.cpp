@@ -1328,7 +1328,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
-            void* controller = FindFirstObjectByIdGathered(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, 0);
+            void* controller = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, 0);
             SetChestHuntState((ChestHuntManager*)controller, CHEST_HUNT_EXIT_STATE);
         }
         return;

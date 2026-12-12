@@ -297,7 +297,7 @@ void CopyPickup(Pickup* self, void* other)
 void StartPickup(Pickup* self)
 {
     StartPlacedObject(self);
-    BaseObject* aimSpot = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_AIM_SPOT, self);
+    BaseObject* aimSpot = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_AIM_SPOT, self);
     self->aimSpot = aimSpot;
     if (aimSpot != 0) {
         aimSpot->desc->removeFromParent(aimSpot);
@@ -1536,7 +1536,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     UpdatePickup(self, dt);
     Vu0::Q(probe) = Vu0::Add(Vec::Of(self->worldPos), Vec::Of(g_nitroProbeOffset)).q;
     // Each race vehicle near the nitro whose mesh touches it takes it
-    n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 6, found);
+    n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 6, found);
     for (s32 i = 0; i < n; i++) {
         PathFollower* vehicle = (PathFollower*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));

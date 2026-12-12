@@ -58,7 +58,7 @@ func_00140258, func_001F2EF0, func_001F3408):
 
 Measured with `-dL` dumps (2026-11-10, the armed notifier's push loop, src/game/pickup.cpp):
 
-- **The pretest on the call's result.** Retail's `blez v0` tests GatherObjectsById's result
+- **The pretest on the call's result.** Retail's `blez v0` tests GatherObjectsOfClass's result
   before `move s2,v0`. A `do { } while (p++, --n != 0)` under `if (n > 0)` tests n's own
   pseudo (`move s2,v0; blez s2`); `for (s32 i = 0; i < n; i++)` with `found[i]` tests the
   value and lets loop.c's second pass reduce `found[i]` to a pointer and count the copy of n

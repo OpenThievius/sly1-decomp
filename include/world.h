@@ -97,7 +97,7 @@ struct World : BaseObject {
     UpdatedObjectList updatedObjects; // 0x6C: the objects updated every frame
     ObjectList steppedRootObjects; // 0x78: the placed objects without a parent that are on the frame step clock (+0x294 set)
     ObjectList hashLists[0x200]; // 0x84: the 0x200 hash lists (link offset 0xC, InitWorldHashLists)
-    BaseObject* objectsById[0x95]; // 0x1884: the objects by id, chained at BaseObject::nextById (GatherObjectsById)
+    BaseObject* objectsByClass[0x95]; // 0x1884: the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
     u8* sweepAxes;          // 0x1AD8: 0x4800 bytes, the three sweep axes (world_contacts.cpp)
     u8* tablePairFlags;     // 0x1ADC: 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
     BodyContactTable* tables; // 0x1AE0: the bodies' contact tables (ReleaseContactTable numbers one by its place)

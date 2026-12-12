@@ -12,7 +12,7 @@
 struct BufferedStream;
 
 // 0x64: InitEntryTableObject sets the tuning values; LoadEntryTable loads the table (the entries
-// GatherObjectsById finds for the object, at most 0x10 of them) after the common load.
+// GatherObjectsOfClass finds for the object, at most 0x10 of them) after the common load.
 struct EntryTableObject : PlacedObject {
     u8 entries[0x310 - 0x2D0]; // 0x2D0: sixteen 32-bit entries
     s32 entryCount;         // 0x310: how many were found (at most 0x10)

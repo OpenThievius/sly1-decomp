@@ -253,7 +253,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             }
             else if (member->desc->flags & CLASS_FLAG_PLACED_OBJECT)
             {
-                target = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, id, member);
+                target = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, member);
             }
             if (target != 0)
             {
@@ -410,15 +410,15 @@ void StartSwampSkiff(SwampSkiff* self)
     self->poseSource->target = self->restTarget;
     self->poseSource->point = g_zeroVector;
     // Count the piranhas, then gather them into an array of that size
-    s32 piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_TRUE_COUNT,
+    s32 piranhaCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_TRUE_COUNT,
                                          CLASS_PIRANHA_AGENT, 0, 0, 0);
     self->piranhaCount = piranhaCount;
     Piranha** piranhas = (Piranha**)AllocateFrontMemory(piranhaCount * sizeof(Piranha*));
     self->piranhas = piranhas;
-    self->piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, 0,
+    self->piranhaCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, 0,
                                            self->piranhaCount, piranhas);
     // Every spawn node starts free
-    s32 nodeCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_SOUND_STATE_OBJECT, 0, 32, spawnNodes);
+    s32 nodeCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SOUND_STATE_OBJECT, 0, 32, spawnNodes);
     for (s32 i = 0; i < nodeCount; i++) {
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
@@ -575,7 +575,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     f32 nearest = g_swampSkiffTorchSearchRange;
     // Each unlit torch: the segment from its aim point now (moved with the carrier) to where its
     // aim point will be
-    s32 torchCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_TIKI_TORCH, 0, 64, torches);
+    s32 torchCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_TIKI_TORCH, 0, 64, torches);
     for (s32 i = 0; i < torchCount; i++) {
         Vec4 framePos;
         Mat3 frameRot;
@@ -1151,7 +1151,7 @@ void StartTikiTorch(TikiTorch* self)
 {
     ResolveObjectLinks(self, 3, g_tikiTorchLinks);
     StartPlacedObject(self);
-    SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_SWAMP_SKIFF, 0);
+    SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SWAMP_SKIFF, 0);
     if (skiff != 0) {
         skiff->torchCount++;
     }

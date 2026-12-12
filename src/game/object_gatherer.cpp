@@ -270,7 +270,7 @@ void PostLoadObjectSet(ObjectSet* self)
 
     PostLoadPlacedObject(self);
     for (i = 0; i < self->keyCount; i++) {
-        void* member = FindFirstObjectByIdMode4(self->world, self->keys[i], self);
+        void* member = FindNearestObjectById(self->world, self->keys[i], self);
         if (member != 0) {
             self->found[self->foundCount++] = (BaseObject*)member;
         }
@@ -482,7 +482,7 @@ void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream)
 void StartStateWalkerGroup(StateWalkerGroup* self)
 {
     StartPlacedObject(self);
-    self->objectCount = GatherObjectsById(self->world, OBJECT_SEARCH_GROUP, CLASS_STATE_WALKER_OBJECT, self, STATE_WALKER_GROUP_MAX, self->objects);
+    self->objectCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_STATE_WALKER_OBJECT, self, STATE_WALKER_GROUP_MAX, self->objects);
     s32 i;
     StateWalkerObject* object;
     for (i = 0; i < self->idCount; i++) {
@@ -545,7 +545,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_clueBottleLinks);
     self->keyframes = AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
-        void* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, id, self);
+        void* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
         if (keyframe == 0) {
             break;
         }
@@ -673,7 +673,7 @@ void RecordClueBottleFound(ClueBottle* self)
         StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
     g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
-    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP, sequenceId, 0);
+    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, 0);
     if (scene != 0) {
         TriggerStepSequence(scene);
     }
@@ -835,7 +835,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
 void CollectAllClueBottles(void)
 {
     void* bottles[0x100];
-    s32 i = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, 0, 0x100, bottles) - 1;
+    s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, 0, 0x100, bottles) - 1;
     // Walked from the last bottle back to the first.
     if (i >= 0) {
         BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);
@@ -918,7 +918,7 @@ void InitVault(Vault* self)
 // starts it, and starts its walker on the given key (VAULT_KEY_DIGIT0, the digit 0).
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
+    self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
     StartAndDetachObject(self->object);
     self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, startKey, 0);
 }
@@ -948,7 +948,7 @@ void StartVault(Vault* self)
     for (s32 g = 0; g < VAULT_REACTION_GROUP_COUNT; g++) {
         VaultReactionGroup* group = &self->reactionGroups[g];
         for (s32 k = 0; k < group->count; k++) {
-            StepSequence* line = (StepSequence*)FindFirstObjectByIdMode4(self->world, group->keys[k], self);
+            StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->keys[k], self);
             if (line) {
                 group->list[group->n++] = line;
             }
@@ -956,8 +956,8 @@ void StartVault(Vault* self)
         if (group->n > 0)
             group->pick = RandomIntInRange(0, group->n - 1);
     }
-    self->extraObject = (void*)FindFirstObjectByIdMode4(self->world, self->extraId, self);
-    self->triggerObject = FindFirstObjectByIdMode4(self->world, self->triggerId, self);
+    self->extraObject = (void*)FindNearestObjectById(self->world, self->extraId, self);
+    self->triggerObject = FindNearestObjectById(self->world, self->triggerId, self);
     BaseObject* trigger = self->triggerObject;
     if (trigger)
         trigger->desc->addListener(trigger, self);
@@ -1038,9 +1038,9 @@ void HandleVaultActivation(Vault* self, void* active)
         ResetPadStepRepeat(&g_padRecord);
         flags = g_saveData->optionFlags;
         if ((flags & ONCE_SCENE_VAULT_FIRST) == 0) {
-            QueueVaultLine(self, FindFirstObjectByIdMode4(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
+            QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
         } else if ((flags & ONCE_SCENE_VAULT_SECOND) == 0) {
-            QueueVaultLine(self, FindFirstObjectByIdMode4(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
+            QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
         QueueVaultLine(self, self->extraObject);
         if (g_player != 0) {
@@ -1324,7 +1324,7 @@ void OpenVault(Vault* self)
             StartMemoryCardSave(&g_memoryCard);
         }
 
-        BaseObject* sequence = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, sequenceId, self);
+        BaseObject* sequence = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
         if (sequence != 0) {
             sequence->desc->addToParent(sequence);
         }
@@ -1413,7 +1413,7 @@ void LoadObjectGatherer(ObjectGatherer* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->group, self);
     ResolveObjectLinks(self, 1, g_objectGathererLoadLinks);
     for (; id <= GATHERER_RING_LAST_ID; id++) {
-        void* ringObject = FindFirstObjectByIdMode1(self->world, id, self);
+        void* ringObject = FindDescendantById(self->world, id, self);
         if (ringObject != 0) {
             StartAndDetachObject((BaseObject*)ringObject);
             if (id < GATHERER_HIGH_RING_FIRST_ID) {
@@ -2006,21 +2006,21 @@ void StartAimBlendGrid(AimBlendGrid* self)
 {
     s32 i;
     StartObject(self);
-    self->rootObject = (Collider*)FindFirstObjectByIdMode4(self->world, self->rootObjectId, self);
+    self->rootObject = (Collider*)FindNearestObjectById(self->world, self->rootObjectId, self);
     if (self->rootObject == 0) return;
-    self->sampledObject = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->sampledObjectId, self->rootObject);
+    self->sampledObject = (PlacedObject*)FindDescendantById(self->world, self->sampledObjectId, self->rootObject);
     if (self->sampledObject == 0) return;
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
         GridBlendSlot* blendSlot = &self->slots[i];
-        SlotObject* slotObject = (SlotObject*)FindFirstObjectByIdMode1(self->world, blendSlot->id, self->rootObject);
+        SlotObject* slotObject = (SlotObject*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
         blendSlot->object = slotObject;
         if (slotObject != 0) slotObject->vtbl[7](slotObject);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, (BlendAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
-    void* flaggedObject = FindFirstObjectByIdMode1(self->world, 0x36, self->rootObject);
+    void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
     if (flaggedObject != 0) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];

@@ -355,7 +355,7 @@ void SetStunActive(Player* self, s32 active)
     if (active == self->stunActive) {
         return;
     }
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT, 0, STUN_AGENT_LIMIT, agents);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT, 0, STUN_AGENT_LIMIT, agents);
     for (s32 i = 0; i < count; i++) {
         Agent* agent = (Agent*)agents[i];
         if (agent->statePlayer != 0) {

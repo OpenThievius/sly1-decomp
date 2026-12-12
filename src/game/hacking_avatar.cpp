@@ -152,7 +152,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     UpdateSwitchedCollider(self, dt);
     // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
-        void* group = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
+        void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
         if (group) SendEmptyMessage((MemberObject*)group);
         self->collectedCount = self->collectedCount + 1;
         self->collectedObject->desc->removeFromParent(self->collectedObject);

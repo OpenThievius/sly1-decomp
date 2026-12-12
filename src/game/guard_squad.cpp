@@ -139,7 +139,7 @@ void RemoveGuardSquadMember(GuardSquad* self, Agent* member)
 void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.wantedCount; i++) {
-        Agent* member = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, self->members.wanted[i], self);
+        Agent* member = (Agent*)FindNearestObjectById(g_currentWorld, self->members.wanted[i], self);
         if (member != 0) {
             s32 n = self->members.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
@@ -150,7 +150,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
         }
     }
     for (s32 i = 0; i < self->searchSpots.wantedCount; i++) {
-        Agent* spot = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, self->searchSpots.wanted[i], self);
+        Agent* spot = (Agent*)FindNearestObjectById(g_currentWorld, self->searchSpots.wanted[i], self);
         if (spot != 0) {
             s32 n = self->searchSpots.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {

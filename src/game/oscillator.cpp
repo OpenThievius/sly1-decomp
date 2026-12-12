@@ -841,13 +841,13 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     s32 i;
 
     if (id != -1) {
-        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, scopeId, 0);
-        found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, id, scope);
+        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, 0);
+        found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, scope);
     }
     if (found == 0) {
         fallback = 0;
         mapArrival = 0;
-        count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, 0, 0x100, points);
+        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, 0, 0x100, points);
         count = MinOf::Of(count, GATHER_CAPACITY);
         for (i = 0; i < count; i++) {
             TransformSet* point = points[i];
@@ -985,7 +985,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
         }
     }
     // Every exit not finished goes back to its first state.
-    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, GATHER_CAPACITY, exits);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, GATHER_CAPACITY, exits);
     n = MinOf::Of(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
         if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
@@ -1030,7 +1030,7 @@ LevelExit* FindActiveLevelExit(void)
 {
     void* found[GATHER_CAPACITY];
     LevelExit* active = 0;
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, 0x100, found);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, 0x100, found);
     count = MinOf::Of(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         LevelExit* candidate = (LevelExit*)found[i];

@@ -1206,7 +1206,7 @@ void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx)
 
     for (i = 0; i < self->count; i++) {
         AttachmentTarget* entry = &self->elems[i];
-        TargetObject* found = (TargetObject*)FindFirstObjectByIdMode4(ctx->world, self->keys[i], ctx);
+        TargetObject* found = (TargetObject*)FindNearestObjectById(ctx->world, self->keys[i], ctx);
         entry->target = found;
         if (found != 0) {
             BuildMatrixFromRotationAndTranslation(&ctx->worldPos, &ctx->worldRot, &ownerFrame);

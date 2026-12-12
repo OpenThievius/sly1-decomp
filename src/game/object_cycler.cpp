@@ -167,7 +167,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
     FindOrBuildMemberGroup((void**)&self->group, self);
     for (i = 0; i < CYCLER_FLY_OBJECT_COUNT; i++) {
         s32 kind = i + CYCLER_FLY_OBJECT_ID_FIRST;
-        BaseObject* object = FindFirstObjectByIdMode1(self->world, kind, self);
+        BaseObject* object = FindDescendantById(self->world, kind, self);
         if (!object)
             continue;
         StartAndDetachObject(object);
@@ -179,7 +179,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
     }
     if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
         for (i = 0; i < CYCLER_PERCH_OBJECT_COUNT; i++) {
-            BaseObject* object = FindFirstObjectByIdMode1(self->world, i + CYCLER_PERCH_OBJECT_ID_FIRST, self);
+            BaseObject* object = FindDescendantById(self->world, i + CYCLER_PERCH_OBJECT_ID_FIRST, self);
             if (object) {
                 StartAndDetachObject(object);
                 self->altObjects[self->altCount++] = (PlacedObject*)object;

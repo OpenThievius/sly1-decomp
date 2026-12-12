@@ -149,7 +149,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-    self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_OBJECT_POOL, self);
+    self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
     if (self->followedObjectId != -1)
@@ -165,7 +165,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
 void FollowObjectById(TargetFollower* self, s32 objectId)
 {
     self->followedObjectId = objectId;
-    FollowableObject* followable = (FollowableObject*)FindFirstObjectByIdMode4(self->world, objectId, self);
+    FollowableObject* followable = (FollowableObject*)FindNearestObjectById(self->world, objectId, self);
     if (followable != 0) {
         SetFollowedObject(self, followable);
         PlaceTargetFollowerOnFollowed(self);
@@ -642,7 +642,7 @@ void InitEntryTableObject(EntryTableObject* self)
 void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
     self->entryCount = count;
     if ((u32)count > ENTRY_TABLE_CAPACITY) {
         self->entryCount = ENTRY_TABLE_CAPACITY;
@@ -706,7 +706,7 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
     if (self->anchorId != -1) {
         self->anchor = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
-        self->anchor = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
+        self->anchor = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
     self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
 }

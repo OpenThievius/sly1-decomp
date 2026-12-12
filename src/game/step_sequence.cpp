@@ -306,7 +306,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
             if (self->mode == SEQUENCE_MODE_CONVERSATION) {
                 if (self->cameraAnchorId != -1) {
-                    g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, self->cameraAnchorId, 0);
+                    g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, 0);
                 } else {
                     g_camera->targetController.anchorObject = 0;
                 }
@@ -554,7 +554,7 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
             self->waitFlags |= STEP_WAIT_CLIP;
         } else {
             if (speaker) {
-                animation = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, SPEAKER_TALK_ANIMATION_ID, speaker);
+                animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
             }
         }
         if (animation) {
@@ -612,9 +612,9 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
-            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
+            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, msg->anchorId, 0);
         } else if (self->cameraAnchorId != -1) {
-            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, self->cameraAnchorId, 0);
+            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, 0);
         } else {
             g_camera->targetController.anchorObject = 0;
         }

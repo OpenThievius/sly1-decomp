@@ -365,7 +365,7 @@ void PostLoadPooledHolder(PooledHolder* self)
 {
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
-        void* item = FindFirstObjectByIdMode4(self->world, self->itemIds[i], self);
+        void* item = FindNearestObjectById(self->world, self->itemIds[i], self);
         if (item != 0 && IsObjectOfKind((BaseObject*)item, CLASS_OBJECT_GATHERER) != 0) {
             self->items[self->itemCount++] = item;
         }
@@ -389,7 +389,7 @@ void StartPooledHolder(PooledHolder* self)
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 3, g_takerLinks);
     self->aimPart->aimAttachment->hold = 1;
-    PlacedObject* original = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->templateId, self);
+    PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateId, self);
     self->savedPos = original->initialPos;
     self->savedRot = original->initialRot;
     self->savedParent = original->parent;

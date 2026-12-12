@@ -194,14 +194,14 @@ void PostLoadAgent(Agent* self)
 {
     PostLoadPlacedObject(self);
     if (self->pathGraphId != -1) {
-        self->pathGraph = (PointGraphObject*)FindFirstObjectByIdMode4(self->world, self->pathGraphId, self);
+        self->pathGraph = (PointGraphObject*)FindNearestObjectById(self->world, self->pathGraphId, self);
     }
     if (self->secondaryTargetKey != -1) {
         PickAgentSecondaryTarget(self);
     }
     if (self->hasMemberGroupId != 0) {
         if (self->memberGroupId != -1) {
-            self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
+            self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
         }
     } else {
         FindOrBuildMemberGroup((void**)&self->memberGroup, self);
@@ -243,7 +243,7 @@ void StartAgent(Agent* self)
     // attack uses them.
     for (s32 j = 0; j < self->attackPartCount; j++) {
         AgentAttackPart* attackPart = &self->attackParts[j];
-        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, attackPart->id, self);
+        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, attackPart->id, self);
         attackPart->part = part;
         if (part != 0) {
             part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -253,10 +253,10 @@ void StartAgent(Agent* self)
     // The projectile pool: by its id, or the first object pool gathered.
     if (self->hasProjectilePoolId != 0) {
         if (self->projectilePoolId != -1) {
-            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
+            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
         }
     } else {
-        self->projectilePool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, CLASS_OBJECT_POOL, self);
+        self->projectilePool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_OBJECT_POOL, self);
     }
     SetTurningColliderGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, 0);
@@ -1851,7 +1851,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(mine->worldPos))));
         s32 count = 0;
         s32 nearer = 0;
-        s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, 8, 0, 0x20, found);
+        s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, 0, 0x20, found);
         for (s32 i = 0; i < n; i++) {
             Agent* mate = (Agent*)found[i];
             if (mate == self) {
@@ -1994,7 +1994,7 @@ void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
 // as the root motion (movedTrack), started; returns it or 0.
 void* ResolveAgentClip(Agent* self, s32 id)
 {
-    Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self->copySource);
+    Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self->copySource);
     if (clip != 0) {
         clip->autoStart = 0;
         MoveObjectAnimationTrackToEnd(clip, self);
@@ -2051,7 +2051,7 @@ void ResolveAgentSecondaryClips(Agent* self)
     for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
         IdObjectSlot* slot = &self->secondaryClips[i];
         if (slot->id != -1) {
-            void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, slot->id, self);
+            void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
             slot->obj = (BaseObject*)clip;
             if (clip != 0) StartAndDetachObject((BaseObject*)clip);
         }
@@ -2079,7 +2079,7 @@ void SetAgentPathGraphId(Agent* self, s32 id)
     if (id == -1) {
         graph = 0;
     } else {
-        graph = (PointGraphObject*)FindFirstObjectByIdMode4(self->world, id, self);
+        graph = (PointGraphObject*)FindNearestObjectById(self->world, id, self);
         if (graph == 0)
             return;
     }
@@ -2147,7 +2147,7 @@ void PickAgentSecondaryTarget(Agent* self)
     Vec4 leadSplat;
     // Lead each position by its horizontal velocity over g_agentLeadTime (the lead time's splat
     // is kept in leadSplat).
-    s32 n = GatherObjectsByMode(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, 0, 0x20, found);
+    s32 n = GatherObjectsWithId(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, 0, 0x20, found);
     PlacedObject* pick = 0;
     f32 bestDistSq = F32_MAX;
     vel = self->velocity;
