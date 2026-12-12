@@ -365,9 +365,9 @@ void PostLoadPooledHolder(PooledHolder* self)
 {
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
-        void* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != 0 && IsObjectOfKind((BaseObject*)item, CLASS_FLEEING_CRITTER) != 0) {
-            self->items[self->itemCount++] = item;
+        BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
+        if (item != 0 && IsObjectOfKind(item, CLASS_FLEEING_CRITTER) != 0) {
+            self->items[self->itemCount++] = (FleeingCritter*)item;
         }
     }
 }

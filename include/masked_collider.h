@@ -20,6 +20,7 @@ struct MaskedCollider;
 struct Alarm;
 struct SwitchedCollider;
 struct PooledObject;
+struct FleeingCritter;  // fleeing_critter.h
 
 // An entry of the queue at 0x554 (AddMaskedColliderKeyKind0 and its siblings append {kind, value}; the
 // callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
@@ -54,7 +55,7 @@ struct MaskedCollider : Collider {
     s32 acceptedKindCount;  // 0x654
     s32 acceptedKinds[4];   // 0x658: the accepted object kinds (AddAcceptedKind appends)
     s32 eventKindCount;     // 0x668
-    void* eventKinds[3];    // 0x66C: AddMaskedColliderListEntry appends
+    s32 eventKinds[3];      // 0x66C: class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
     s32 busy;               // 0x678: busy; slot 17 clears it and calls slot 72
     s32 keep;               // 0x67C: set, slot 72 leaves it in its parent's list
     s32 hold;               // 0x680: SetObjectHold (an id of the table at g_flagTable is kept at 0x688)
@@ -109,7 +110,7 @@ struct PooledHolder : PlayerFlaggedCollider {
     s32 itemIdCount;        // 0x744
     s32 itemIds[8];         // 0x748: object ids
     s32 itemCount;          // 0x768
-    void* items[8];         // 0x76C
+    FleeingCritter* items[8]; // 0x76C: the objects of itemIds that are fleeing critters (PostLoadPooledHolder); RecordCollectedItem collects those it touches
     s32 collectedCount;     // 0x78C
     PooledObject* collected[8]; // 0x790
     s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)

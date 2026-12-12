@@ -302,7 +302,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
         return 0;
     }
     for (i = 0; i < self->eventKindCount; i++) {
-        if (IsObjectOfKind((MaskedCollider*)ev->source, (s32)self->eventKinds[i]) != 0) {
+        if (IsObjectOfKind((MaskedCollider*)ev->source, self->eventKinds[i]) != 0) {
             break;
         }
     }
@@ -586,7 +586,7 @@ void AddAcceptedKind(MaskedCollider* self, s32 value)
 }
 
 // Script setter: adds a class whose events the collider always reacts to (ignored when full).
-void AddMaskedColliderListEntry(MaskedCollider* self, void* value)
+void AddMaskedColliderListEntry(MaskedCollider* self, s32 value)
 {
     if ((u32)self->eventKindCount < MASKED_EVENT_KIND_CAPACITY) {
         self->eventKinds[self->eventKindCount++] = value;

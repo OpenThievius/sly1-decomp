@@ -49,7 +49,7 @@ void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled);
 void GetAcceptsFlaggedObjects(MaskedCollider* self, s32* result);
 void AddAcceptedObjectId(MaskedCollider* self, s32 value);
 void AddAcceptedKind(MaskedCollider* self, s32 value);
-void AddMaskedColliderListEntry(MaskedCollider* self, void* value);
+void AddMaskedColliderListEntry(MaskedCollider* self, s32 value);
 void* GetMaskedColliderSoundParams(MaskedCollider* self);
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object);
 void UpdateTimedState(TimedStateObject* self, f32 dt);
