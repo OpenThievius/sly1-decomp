@@ -83,7 +83,7 @@ enum IopCommandId
     IOP_CMD_OPEN_RING = 0x3B,
     IOP_CMD_STOP_MOVIE_STREAM = 0x3C,
     IOP_CMD_RESET_RING = 0x3D,
-    IOP_CMD_UPDATE_MOVIE_STREAM = 0x3E,
+    IOP_CMD_START_MOVIE_STREAM = 0x3E,
     IOP_CMD_GET_RING_POSITION = 0x40,
     IOP_CMD_RUN_BUFFER = 0x4D,  // a whole command buffer, one reply word per command
     IOP_CMD_CHANNEL_CONFIG = 0x4E,
@@ -1072,16 +1072,19 @@ void StopIopMovieStream(void)
     SendIopCommandAndWait(IOP_CMD_STOP_MOVIE_STREAM, 0, 0);
 }
 
-// Sends IOP command 0x3E with five words and waits; UpdateMovieStream calls it.
-void UpdateIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 word3, s32 word4)
+// Sends IOP command 0x3E with five words and waits: starts the IOP playing the movie's audio from
+// its ring, once UpdateMovieStream has filled the ring. US passes the ring's address and size, the
+// address again and two zeros; PAL's channel blocks pass the address, 0x1000, a zero, and the
+// audio header's sample rate and channel count.
+void StartIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 sampleRate, s32 channels)
 {
     s32 args[5];
     args[0] = ringBase;
     args[1] = capacity;
     args[2] = word2;
-    args[3] = word3;
-    args[4] = word4;
-    SendIopCommandAndWait(IOP_CMD_UPDATE_MOVIE_STREAM, sizeof(args), args);
+    args[3] = sampleRate;
+    args[4] = channels;
+    SendIopCommandAndWait(IOP_CMD_START_MOVIE_STREAM, sizeof(args), args);
 }
 
 // Asks the IOP (command 0x40) for its position in the movie ring buffer.
@@ -1100,8 +1103,8 @@ void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace)
     (void)SendIopCommandAndWait(IOP_CMD_SET_RING_BLOCK_SLOT, sizeof(args), args);
 }
 
-// Only in PAL: asks the IOP (command 0x5B) for the block of the ring it plays (UpdateIopRingSinkByKind
-// reads it).
+// Only in PAL: asks the IOP (command 0x5B) for the block of the ring it plays
+// (UpdateIopRingSinkByFormat reads it).
 s32 GetIopRingBlockIndex(void)
 {
     return SendIopCommandAndWait(IOP_CMD_GET_RING_BLOCK_INDEX, 0, 0);

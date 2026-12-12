@@ -1151,12 +1151,12 @@ void UpdateMovieStream(MovieStream* self)
 #ifdef VERSION_EU
         // PAL: channel blocks start the IOP stream with the audio's sample rate and channels.
         if (self->sink.format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-            UpdateIopMovieStream(self->sink.iopBase, 0x1000, 0, self->sink.sampleRate, self->sink.channels);
+            StartIopMovieStream(self->sink.iopBase, 0x1000, 0, self->sink.sampleRate, self->sink.channels);
         } else {
-            UpdateIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+            StartIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
         }
 #else
-        UpdateIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+        StartIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
 #endif
         self->state = MOVIE_STREAM_PLAYING;
         break;

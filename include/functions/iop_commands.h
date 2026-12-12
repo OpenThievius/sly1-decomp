@@ -62,7 +62,7 @@ s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4);
 #endif
 void ResetIopRing(void);
 void StopIopMovieStream(void);
-void UpdateIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 word3, s32 word4);
+void StartIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 sampleRate, s32 channels);
 s32 GetIopRingPosition();
 s32 ConvertSpeedToPitchOffset(s32 speed);
 

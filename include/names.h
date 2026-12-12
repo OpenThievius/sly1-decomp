@@ -2683,7 +2683,7 @@
 #define OpenIopRing                                       func_0011E428
 #define ResetIopRing                                      func_0011E460
 #define StopIopMovieStream                                func_0011E498
-#define UpdateIopMovieStream                              func_0011E4C0
+#define StartIopMovieStream                               func_0011E4C0
 #define GetIopRingPosition                                func_0011E4F8
 #define ConvertSpeedToPitchOffset                         func_0011E538
 #define InitObjectBuiltinTable                            func_0011E560

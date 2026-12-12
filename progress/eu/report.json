@@ -5519,7 +5519,7 @@
      "address": "6624",
      "metadata": {
       "virtual_address": "1172888",
-      "demangled_name": "UpdateIopMovieStream"
+      "demangled_name": "StartIopMovieStream"
      }
     },
     {
