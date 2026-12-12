@@ -542,10 +542,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // look-at object, else of the arc's special object, placed from the speaker's close-up settings.
     case TARGET_CAMERA_MODE_CLOSE_UP: {
         PortraitArc* s;
-        if (g_leftArcElement.fade == 1) {
+        if (g_leftArcElement.fade == ARC_FADE_SPEAKING) {
             s = &g_leftArcElement;
         } else {
-            s = (g_rightArcElement.fade == 1) ? &g_rightArcElement : 0;
+            s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : 0;
         }
         PlacedObject* obj = g_binocucomSubject;
         if (obj == 0 && s != 0) {
@@ -555,7 +555,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             return;
         }
         Vec4 pos = obj->worldPos;
-        // The arc's target is a caption speaker (portrait_arc.cpp's ArcSpeaker)
+        // The arc's target is a caption speaker (an IdLinkedObject, PortraitArc::current)
         f32 sy = s->target->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;

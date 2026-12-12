@@ -45,6 +45,7 @@
 #include "functions/target_lists.h"
 #include "functions/world.h"
 #include "math_constants.h"
+#include "object_message.h"
 
 // The keys of a pooled holder's state walker (PooledHolder::walker).
 enum {
@@ -58,7 +59,7 @@ enum {
 #define POOLED_SOUND_LAND 0x33      // a thrown object lands
 #define POOLED_SOUND_CAUGHT 0x34    // a catcher catches one
 #define POOLED_RUMBLE_CAUGHT 4      // the pad pattern when the catcher Sly holds catches one
-#define POOLED_LAND_EVENT_KIND 4    // HeldLandEvent::kind
+#define POOLED_LAND_EVENT_KIND 4    // the flags of the landing message: its point (SlotMessage::vb)
 #define POOLED_MAX_LEAD_TIME 0.25f  // a thrown object aims at most this far ahead of its target
 #define HOLDER_AIMED_THROW_HEIGHT 15.0f // the height above an aimed item a throw goes to
 #define HOLDER_MAX_ITEMS 8              // itemIds, items and collected hold at most this many
@@ -202,13 +203,6 @@ void LaunchObjectFromPooledObject(PlacedObject* self, PlacedObject* other)
     }
 }
 
-// The message the landing object's member group receives (receiveMessage; UpdateThrownPooledObject).
-struct HeldLandEvent {
-    s32 kind;               // 0x00: POOLED_LAND_EVENT_KIND
-    u8 pad04[0x20 - 0x04];
-    Vec4 pos;              // 0x20: where it landed
-};
-
 // A pooled object's sounds, heard from 3000 units and at full volume within 300.
 static inline void StartPooledObjectSound(s32 sound)
 {
@@ -287,9 +281,9 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             StartPooledObjectSound(POOLED_SOUND_LAND);
             BaseObject* group = (BaseObject*)self->memberGroup;
             if (group != 0) {
-                HeldLandEvent ev;
-                ev.kind = POOLED_LAND_EVENT_KIND;
-                ev.pos = self->worldPos;
+                SlotMessage ev;
+                ev.flags = POOLED_LAND_EVENT_KIND;
+                ev.vb = self->worldPos;
                 group->desc->receiveMessage(group, &ev);
             } else {
                 SendPointEventToWorldListener((Quad16*)&self->worldPos, self->landEventValue);

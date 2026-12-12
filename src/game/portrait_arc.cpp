@@ -38,6 +38,9 @@
 #include "screen_to_gs.h"
 #include "cone_volume.h"
 #include "id_linked_object.h"
+#include "deferred_request.h"
+#include "scaled_transform.h"
+#include "rounded_lerp.h"
 
 // The arc: 57 points down a half circle of radius 62.7 (PAL's 69, of radius 63.15). Its ticks reach
 // out ARC_TICK_LENGTH past the radius, and a pulse running up it is scaled to just under the point
@@ -79,40 +82,6 @@ struct ArcPointStep {
     f32 rateC;
 };
 
-// The speaker an arc shows (PortraitArc::current, an IdLinkedObject), as the arc reads it: the
-// camera zoom it is seen at, where on the screen it stands (a depth and the fractions of the arc's
-// box), its offset from the point found, and its point in the special object's frame.
-struct ArcSpeaker : PlacedObject {
-    u8 pad2D0[0x2D4 - 0x2D0];
-    f32 zoom;               // 0x2D4
-    f32 depth;              // 0x2D8
-    f32 u;                  // 0x2DC
-    f32 v;                  // 0x2E0
-    u8 pad2E4[0x2F0 - 0x2E4];
-    Vec4 offset;           // 0x2F0: in the camera's frame
-    Vec4 point;            // 0x300: in the special object's frame
-};
-
-// A placement handed to slot 36: a matrix with its translation and a scale.
-struct ArcPlacement {
-    Vec4 rows[4];
-    f32 scaleX;
-    f32 scaleY;
-};
-
-// The deferred request each of the arc's packets is queued as: its draw callback, its draw group
-// and the arc.
-struct ArcDrawRequest {
-    void (*draw)(ArcDrawRequest* request); // 0x00
-    f32 depth;              // 0x04: 0, the arc's packets are not sorted
-    s32 group;              // 0x08
-    u8 pad0C[0x60 - 0x0C];
-    PortraitArc* arc;       // 0x60
-    u8 pad64[0x80 - 0x64];
-};
-
-typedef char check_ArcDrawRequest[sizeof(ArcDrawRequest) == 0x80 ? 1 : -1];
-
 // The draw group of the arc's packets.
 #define ARC_DRAW_GROUP 2
 
@@ -130,8 +99,8 @@ extern f32 g_coneVolumeThirdAngle;
 void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* buf, s32 a);
 void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf);
 void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf);
-void DrawArcOutlinePacket(ArcDrawRequest* request);
-void EndArcMaskPacket(ArcDrawRequest* request);
+void DrawArcOutlinePacket(DeferredRequest* request);
+void EndArcMaskPacket(DeferredRequest* request);
 void SetArcSpecialObject(PortraitArc* self, void* special);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -273,17 +242,6 @@ void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* packet, s32 depth)
     }
 }
 
-// One channel of a color taken `amount` (0 to 1) of the way from `from` to `to`, rounding toward
-// `to` (the 0.999).
-struct ColorLerp {
-    static u8 Of(s32 from, s32 to, f32 amount)
-    {
-        if (from == to) return to;
-        if (from < to) return from + (s32)(amount * ((f32)to + 0.999f - (f32)from));
-        return to + (s32)((1.0f - amount) * ((f32)from + 0.999f - (f32)to));
-    }
-};
-
 // Writes the arc's points (DrawArc): a quad from the arc's edge to each shown point,
 // its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
@@ -311,10 +269,10 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
             Rgba4 to = *(Rgba4*)g_arcGrayColor;
             f32 amount = point->level;
             Rgba4 mixed;
-            mixed.r = ColorLerp::Of(from.r, to.r, amount);
-            mixed.g = ColorLerp::Of(from.g, to.g, amount);
-            mixed.b = ColorLerp::Of(from.b, to.b, amount);
-            mixed.a = ColorLerp::Of(from.a, to.a, amount);
+            mixed.r = RoundedLerp::Of(from.r, to.r, amount);
+            mixed.g = RoundedLerp::Of(from.g, to.g, amount);
+            mixed.b = RoundedLerp::Of(from.b, to.b, amount);
+            mixed.a = RoundedLerp::Of(from.a, to.a, amount);
             color = mixed;
         }
         AddGifRgbaEntry(buf, *(u32*)&color);
@@ -350,12 +308,6 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
         }
     }
 }
-
-// PortraitArc::fade and PortraitArc::phase. The fade says whose line is spoken:
-// StartSequenceStep marks the arc of the line's speaker ARC_FADE_SPEAKING and the other
-// ARC_FADE_DIMMED.
-enum ArcFade { ARC_FADE_DIMMED = 0, ARC_FADE_SPEAKING = 1 };
-enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
 
 // The arc grows and shrinks in 0.2 s; the tick color fades in the same time.
 #define ARC_GROW_RATE 5.0f
@@ -395,10 +347,10 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
         Rgba4 from = g_binocucomBlue;
         Rgba4 to = g_binocucomDarkBlue;
         Rgba4 mixed;
-        mixed.r = ColorLerp::Of(from.r, to.r, amount);
-        mixed.g = ColorLerp::Of(from.g, to.g, amount);
-        mixed.b = ColorLerp::Of(from.b, to.b, amount);
-        mixed.a = ColorLerp::Of(from.a, to.a, amount);
+        mixed.r = RoundedLerp::Of(from.r, to.r, amount);
+        mixed.g = RoundedLerp::Of(from.g, to.g, amount);
+        mixed.b = RoundedLerp::Of(from.b, to.b, amount);
+        mixed.a = RoundedLerp::Of(from.a, to.a, amount);
         tickColor = mixed;
     }
     AddGifRgbaEntry(buf, *(u32*)&tickColor);
@@ -484,7 +436,7 @@ void ApplyArcTarget(PortraitArc* self)
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue(self->current, self);
         }
-        ((PlacedObject*)self->current)->flags |= PLACED_FLAG_HIDDEN;
+        self->current->flags |= PLACED_FLAG_HIDDEN;
     }
 }
 
@@ -674,7 +626,7 @@ void UpdateArc(PortraitArc* self)
 }
 
 // Clears a request before it is filled in.
-static inline void ClearArcDrawRequest(ArcDrawRequest* request)
+static inline void ClearDeferredRequest(DeferredRequest* request)
 {
     FillMemory(request, 0, sizeof(*request));
 }
@@ -694,7 +646,7 @@ void QueueArcDraw(PortraitArc* self)
     Vec4 aim;
     Vec4 dir;
     Mat3 basis;
-    ArcPlacement place;
+    ScaledTransform place;
     s32 first;
     s32 last;
     f32 zoom;
@@ -718,14 +670,14 @@ void QueueArcDraw(PortraitArc* self)
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->fieldOfView;
         zoomGoal = g_camera->fieldOfViewGoal;
-        SnapCameraFieldOfView(g_camera, ((ArcSpeaker*)self->current)->zoom);
+        SnapCameraFieldOfView(g_camera, self->current->arcZoom);
     }
     // The speaker's place in the arc's box, unprojected at its depth
     {
-        ArcSpeaker* speaker = (ArcSpeaker*)self->current;
-        f32 screenX = ((1.0f - speaker->u) * self->x + speaker->u * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
-        f32 screenY = 1.0f - ((1.0f - speaker->v) * self->y + speaker->v * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
-        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->depth);
+        IdLinkedObject* speaker = self->current;
+        f32 screenX = ((1.0f - speaker->arcBoxU) * self->x + speaker->arcBoxU * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
+        f32 screenY = 1.0f - ((1.0f - speaker->arcBoxV) * self->y + speaker->arcBoxV * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
+        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->closeUpDistance);
         UnprojectCameraPoint(g_camera, &screen.x, &world);
     }
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
@@ -756,7 +708,7 @@ void QueueArcDraw(PortraitArc* self)
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
             // Its light at the aim point plus the speaker's offset turned into the camera's frame
             Vec4 pos;
-            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcSpeaker*)self->current)->offset)));
+            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->current->arcOffset)));
             self->light->desc02()->setPosition(self->light, &pos);
             break;
         }
@@ -769,7 +721,7 @@ void QueueArcDraw(PortraitArc* self)
                 goto done;
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
-            TransformPointBetweenFrames(self->special, 0, &((ArcSpeaker*)self->current)->point, &pos);
+            TransformPointBetweenFrames(self->special, 0, &self->current->arcPoint, &pos);
             self->light->desc02()->setPosition(self->light, &pos);
             break;
         }
@@ -778,24 +730,24 @@ void QueueArcDraw(PortraitArc* self)
     // Queue the outline packet, draw the speaker (its flag lifted for the draw), then queue
     // the packet that ends the mask
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        ArcDrawRequest request;
-        ClearArcDrawRequest(&request);
+        DeferredRequest request;
+        ClearDeferredRequest(&request);
         request.group = ARC_DRAW_GROUP;
-        request.draw = DrawArcOutlinePacket;
-        request.arc = self;
-        QueueDeferredRequest((DeferredRequest*)&request);
+        request.callback = DrawArcOutlinePacket;
+        request.arg = self;
+        QueueDeferredRequest(&request);
     }
-    ((ArcSpeaker*)self->current)->flags &= ~PLACED_FLAG_HIDDEN;
-    place.scaleX = place.scaleY = 1.0f;
-    ((ArcSpeaker*)self->current)->desc02()->applyTransform((ArcSpeaker*)self->current, g_camera, &place);
-    ((ArcSpeaker*)self->current)->flags |= PLACED_FLAG_HIDDEN;
+    self->current->flags &= ~PLACED_FLAG_HIDDEN;
+    place.outerFade = place.innerFade = 1.0f;
+    self->current->desc02()->applyTransform(self->current, g_camera, &place);
+    self->current->flags |= PLACED_FLAG_HIDDEN;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        ArcDrawRequest request;
-        ClearArcDrawRequest(&request);
+        DeferredRequest request;
+        ClearDeferredRequest(&request);
         request.group = ARC_DRAW_GROUP;
-        request.draw = EndArcMaskPacket;
-        request.arc = self;
-        QueueDeferredRequest((DeferredRequest*)&request);
+        request.callback = EndArcMaskPacket;
+        request.arg = self;
+        QueueDeferredRequest(&request);
     }
 done:
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
@@ -809,20 +761,20 @@ done:
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
 // and the alpha to 0 while keeping the color, and writes the outline's depth alone
 // [inference: a mask the speaker is drawn through].
-void DrawArcOutlinePacket(ArcDrawRequest* request)
+void DrawArcOutlinePacket(DeferredRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PortraitArc* self = request->arc;
+    PortraitArc* self = (PortraitArc*)request->arg;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        if (AreFloatsNearlyEqual(g_camera->fieldOfView, ((ArcSpeaker*)self->current)->zoom, 1e-4f) == 0) {
+        if (AreFloatsNearlyEqual(g_camera->fieldOfView, self->current->arcZoom, 1e-4f) == 0) {
             f32 zoom = g_camera->fieldOfView;
             f32 zoomGoal = g_camera->fieldOfViewGoal;
-            SnapCameraFieldOfView(g_camera, ((ArcSpeaker*)self->current)->zoom);
+            SnapCameraFieldOfView(g_camera, self->current->arcZoom);
             WriteCameraMatricesPacket(g_camera);
             SnapCameraFieldOfView(g_camera, zoom);
             g_camera->fieldOfViewGoal = zoomGoal;
@@ -873,11 +825,11 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
 // at the nearest where the destination alpha's top bit is set (where the model drew, since the
 // outline packet cleared the box's alpha), then alpha 0x80 with the color kept; then the scissor
 // goes back to the whole screen. Nothing is drawn when no point shows.
-void EndArcMaskPacket(ArcDrawRequest* request)
+void EndArcMaskPacket(DeferredRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PortraitArc* self = request->arc;
+    PortraitArc* self = (PortraitArc*)request->arg;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;

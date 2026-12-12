@@ -399,6 +399,12 @@ struct PortraitArcPoint {
 
 typedef char check_PortraitArcPoint[sizeof(PortraitArcPoint) == 0x2C ? 1 : -1];   // InitArcPoints steps 0x2C bytes
 
+// PortraitArc::fade says whose line is spoken: StartSequenceStep marks the arc of the line's
+// speaker ARC_FADE_SPEAKING and the other ARC_FADE_DIMMED.
+enum ArcFade { ARC_FADE_DIMMED = 0, ARC_FADE_SPEAKING = 1 };
+// PortraitArc::phase (SetArcPhase, UpdateArc).
+enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
+
 // A speaker's portrait window (g_arcElementMethods, two objects: g_leftArcElement and
 // g_rightArcElement, mirror images): the step sequence's caption speakers (StepSequence::leftSpeaker,
 // rightSpeaker) are given to it by StartSequenceStep (SetArcTarget), and a step waits for
@@ -413,10 +419,10 @@ typedef char check_PortraitArcPoint[sizeof(PortraitArcPoint) == 0x2C ? 1 : -1]; 
 struct PortraitArc : ScreenElement {
     s32 fade;                   // 0x260: an ArcFade: 1 while its speaker is the one talking, 0 otherwise (SetArcFade; WriteArcTickVertices, QueueArcDraw, the close-up camera)
     f32 fadeSince;              // 0x264: the clock when `fade` was set
-    s32 phase;                  // 0x268: 0 growing, 1 full, 2 shrinking, 3 gone (SetArcPhase, UpdateArc)
+    s32 phase;                  // 0x268: an ArcPhase (SetArcPhase, UpdateArc)
     f32 phaseSince;             // 0x26C
     IdLinkedObject* target;     // 0x270: the speaker it is to show (SetArcTarget sets it; 0 for none)
-    PlacedObject* current;      // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
+    IdLinkedObject* current;    // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
     PlacedObject* special;      // 0x278: the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
     ConeVolume* light;          // 0x27C: the cone volume CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
 #ifdef VERSION_EU

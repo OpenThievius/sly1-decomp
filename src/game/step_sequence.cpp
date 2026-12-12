@@ -537,12 +537,12 @@ void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
         // The speaker's portrait comes to the front.
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             speaker = self->leftSpeaker;
-            SetArcFade(&g_leftArcElement, 1);
-            SetArcFade(&g_rightArcElement, 0);
+            SetArcFade(&g_leftArcElement, ARC_FADE_SPEAKING);
+            SetArcFade(&g_rightArcElement, ARC_FADE_DIMMED);
         } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
             speaker = self->rightSpeaker;
-            SetArcFade(&g_rightArcElement, 1);
-            SetArcFade(&g_leftArcElement, 0);
+            SetArcFade(&g_rightArcElement, ARC_FADE_SPEAKING);
+            SetArcFade(&g_leftArcElement, ARC_FADE_DIMMED);
         } else {
             speaker = 0;
         }
@@ -650,8 +650,6 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
         self->animationPlayer = 0;
 }
 
-// The arc phase in which a portrait is fully shown (PortraitArc::phase).
-#define ARC_PHASE_FULL 1
 // The step after the current one, or none at the last.
 static inline SequenceStep* NextStep(StepSequence* self)
 {

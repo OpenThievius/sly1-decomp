@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-struct ArcDrawRequest;
+struct DeferredRequest;
 struct PacketWriter;
 struct PortraitArc;
 
@@ -23,8 +23,8 @@ void SetArcPhase(PortraitArc* self, s32 phase);
 void SetArcMode(PortraitArc* self, s32 mode);
 void UpdateArc(PortraitArc* self);
 void QueueArcDraw(PortraitArc* self);
-void DrawArcOutlinePacket(ArcDrawRequest* request);
-void EndArcMaskPacket(ArcDrawRequest* request);
+void DrawArcOutlinePacket(DeferredRequest* request);
+void EndArcMaskPacket(DeferredRequest* request);
 void SetArcTarget(PortraitArc* self, void* target);
 void SetArcSpecialObject(PortraitArc* self, void* special);
 void ResetArc(PortraitArc* self);

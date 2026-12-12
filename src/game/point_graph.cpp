@@ -425,23 +425,6 @@ void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
     PopBackMemoryMark();
 }
 
-// The temporary start and goal points FindPointGraphPath links into the graph: a GraphPoint's
-// layout, with its position.
-struct PathNode;
-
-struct PathLink {
-    PathNode* a;
-    PathNode* b;
-    f32 length;
-};
-
-struct PathNode {
-    Vec4 pos;
-    s32 count;
-    PathLink** links;
-    u8 pad18[8];
-};
-
 // The size of a link record of PointGraph::links (sizeof(GraphLink)): its two ends and its length.
 #define GRAPH_LINK_SIZE 12
 
@@ -465,19 +448,19 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     Vec4 startOnGraph;
     Vec4 goalOnGraph;
     PlaneNode* tree = (PlaneNode*)graph->faces;
-    PathNode** startTri = (PathNode**)FindPointGraphTriangle(tree, start);
+    GraphPoint** startTri = (GraphPoint**)FindPointGraphTriangle(tree, start);
     if (startTri != 0) {
         startOnGraph = *start;
     } else {
         SnapPointToPointGraph(graph, start, &startOnGraph);
-        startTri = (PathNode**)FindPointGraphTriangleWithin(tree, &startOnGraph);
+        startTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &startOnGraph);
     }
-    PathNode** goalTri = (PathNode**)FindPointGraphTriangle(tree, goal);
+    GraphPoint** goalTri = (GraphPoint**)FindPointGraphTriangle(tree, goal);
     if (goalTri != 0) {
         goalOnGraph = *goal;
     } else {
         SnapPointToPointGraph(graph, goal, &goalOnGraph);
-        goalTri = (PathNode**)FindPointGraphTriangleWithin(tree, &goalOnGraph);
+        goalTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &goalOnGraph);
     }
     if (startTri == goalTri) {
         out[0] = startOnGraph;
@@ -486,39 +469,39 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     }
     // Link the start to its triangle's corners, and the goal's corners to the goal, then search.
     PushBackMemoryMark();
-    PathNode** path = (PathNode**)AllocateBackMemory(PATH_SEARCH_MAX * sizeof(PathNode*));
-    PathNode startNode;
-    PathLink startLinks[3];
-    PathNode goalNode;
-    PathLink goalLinks[3];
+    GraphPoint** path = (GraphPoint**)AllocateBackMemory(PATH_SEARCH_MAX * sizeof(GraphPoint*));
+    GraphPoint startNode;
+    GraphLink startLinks[3];
+    GraphPoint goalNode;
+    GraphLink goalLinks[3];
     s32 count;
-    PathNode* startPoint = &startNode;
+    GraphPoint* startPoint = &startNode;
     startNode.pos = startOnGraph;
-    startNode.count = 3;
-    startNode.links = (PathLink**)AllocateBackMemory(3 * sizeof(PathLink*));
+    startNode.linkCount = 3;
+    startNode.links = (GraphLink**)AllocateBackMemory(3 * sizeof(GraphLink*));
     for (s32 i = 0; i < 3; i++) {
-        PathLink* link = &startLinks[i];
+        GraphLink* link = &startLinks[i];
         link->a = startPoint;
-        PathNode* corner = startTri[i];
+        GraphPoint* corner = startTri[i];
         link->b = corner;
         u128 offset = Vu0::Sub(Vu0::Q(startPoint->pos), Vu0::Q(corner->pos));
         Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(offset, offset)));
         startNode.links[i] = link;
     }
     goalNode.pos = goalOnGraph;
-    goalNode.count = 0;
+    goalNode.linkCount = 0;
     goalNode.links = 0;
     s32 c;
     for (c = 0; c < 3; c++) {
-        PathLink* link = &goalLinks[c];
-        PathNode* corner = goalTri[c];
+        GraphLink* link = &goalLinks[c];
+        GraphPoint* corner = goalTri[c];
         link->a = corner;
         link->b = &goalNode;
         u128 offset = Vu0::Sub(Vu0::Q(corner->pos), Vu0::Q(goalNode.pos));
         Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(offset, offset)));
-        corner->links[corner->count++] = link;
+        corner->links[corner->linkCount++] = link;
     }
-    SearchPointGraph(graph, (GraphPoint*)&startNode, (GraphPoint*)&goalNode, PATH_SEARCH_MAX, &count, (GraphPoint**)path);
+    SearchPointGraph(graph, &startNode, &goalNode, PATH_SEARCH_MAX, &count, path);
     if (count >= 3) {
         SimplifyPointPath(graph->faces, &count, (Vec4**)path);
     }
@@ -528,7 +511,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     }
     // Unlink the goal from its corners again.
     for (c = 0; c < 3; c++) {
-        goalTri[c]->count--;
+        goalTri[c]->linkCount--;
     }
     PopBackMemoryMark();
     return written;
