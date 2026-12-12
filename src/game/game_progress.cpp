@@ -241,24 +241,6 @@ void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
 void CollectNonNullRefs(RefOwner* owner);
 
-// A level key compared by its words 2 and 6 (the same pointer, or the same pair of words).
-struct SessionKey : IdentityKey {
-    // static: a key can be null, which a method on this must not be called with
-    static s32 Same(SessionKey* k, SessionKey* o)
-    {
-        if (k == o) {
-            return 1;
-        }
-        if (k == 0) {
-            return 0;
-        }
-        if (o == 0) {
-            return 0;
-        }
-        return ((k->signedWords[2] ^ k->signedWords[6]) ^ (o->signedWords[2] ^ o->signedWords[6])) == 0;
-    }
-};
-
 struct PercentClampS32 {
     static s32 Of(s32 v, s32 lo, s32 hi)
     {
@@ -1109,16 +1091,16 @@ enum {
 void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the front end's level's when there is none.
-    SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
+    IdentityKey* key = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
 #ifdef VERSION_EU
-        key = (SessionKey*)((IdentityKey*)&g_frontEndLevelKey + g_languageIndex);
+        key = (IdentityKey*)&g_frontEndLevelKey + g_languageIndex;
 #else
-        key = (SessionKey*)&g_frontEndLevelKey;
+        key = (IdentityKey*)&g_frontEndLevelKey;
 #endif
     }
     ClearTwoWords(g_sprintSpeedUpCounter);
-    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey::Of(key, &g_loadedLevelKey)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         // Already in the saved level with no time played: once no fade runs, restore the sound

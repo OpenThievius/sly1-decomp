@@ -236,18 +236,6 @@ void UpdateIopRingSinkByFormat(IopRingSink* self);
 extern char g_emptyText[];
 #endif
 
-// Whether two movie keys name the same movie: the same key, or keys whose words 2 and 6 fold to
-// the same value.
-struct SameMovieKey {
-    static s32 Of(IdentityKey* a, const IdentityKey* b)
-    {
-        if (a == b) return 1;
-        if (!a) return 0;
-        if (!b) return 0;
-        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
-    }
-};
-
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
 // gives a length.
@@ -582,7 +570,7 @@ s32 FindKeyIndex(IdentityKey* key)
 {
     IdentityKey* movieKey = (IdentityKey*)g_movieKeys;
     for (s32 i = 0; i < MOVIE_COUNT; i++, movieKey++) {
-        if (SameMovieKey::Of(movieKey, key)) {
+        if (SameIdentityKey::Of(movieKey, key)) {
             return i;
         }
     }
@@ -1375,7 +1363,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
             s32 maySkip = 0;
-            if (SameMovieKey::Of(key, &g_logoMovieKey)) maySkip = g_logoMovieWatched != 0;
+            if (SameIdentityKey::Of(key, &g_logoMovieKey)) maySkip = g_logoMovieWatched != 0;
             u32 watchedBit;
             if (self->movieIndex >= MOVIE_COUNT) watchedBit = 0;
             else watchedBit = 1u << self->movieIndex;
@@ -1404,7 +1392,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             if (g_discSectorCheckState != DISC_SECTOR_CHECK_READY) break;
             StepMovieFrame(self);
         }
-        if (SameMovieKey::Of(key, &g_logoMovieKey)) g_logoMovieWatched = 1;
+        if (SameIdentityKey::Of(key, &g_logoMovieKey)) g_logoMovieWatched = 1;
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {

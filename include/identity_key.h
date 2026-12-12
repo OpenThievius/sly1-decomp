@@ -2,12 +2,14 @@
 // A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
 // FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
-// SessionKey::Same inline. Written for this project from what retail's code does.
+// ResumeAtSavedLevel inline. Written for this project from what retail's code does.
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
 // g_logoMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
 // readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
-// The same-key test stays with its views: their forms differ (SessionKey also tests this).
+// SameIdentityKey is the test as FindKeyIndex, PlayMovie, ResumeAtSavedLevel and RunPendingWorldLoad
+// write it (RunPendingWorldLoad's first key is a local, so its null test folds away); StartFadeSkip's
+// forms differ and stay in screen_fade.cpp.
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H
 
@@ -19,8 +21,20 @@
 struct IdentityKey {
     union {
         u32 words[8];           // 0x00: PlayMovie, g_levelInfos's entries (u32)
-        s32 signedWords[8];     // 0x00: FindKeyIndex, StartFadeSkip, SessionKey, FindLevelInfoByKey (s32 words 2 and 6)
+        s32 signedWords[8];     // 0x00: StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
     };
+};
+
+// Whether two keys are the same: one key, or two that both exist and whose words 2 and 6 fold
+// to the same value (ResumeAtSavedLevel, RunPendingWorldLoad, and FindKeyIndex and PlayMovie's movie keys).
+struct SameIdentityKey {
+    static s32 Of(const IdentityKey* a, const IdentityKey* b)
+    {
+        if (a == b) return 1;
+        if (!a) return 0;
+        if (!b) return 0;
+        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
+    }
 };
 
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];

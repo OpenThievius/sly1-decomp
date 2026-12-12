@@ -116,14 +116,6 @@ struct MeshLink {
     MeshLink* next[2];
 };
 
-struct SameWorldKey {
-    static s32 Of(WorldKeyBlock* a, WorldKeyBlock* b)
-    {
-        if (a == b) return 1;
-        if (b == 0) return 0;
-        return ((a->w[2] ^ a->w[6]) ^ (b->w[2] ^ b->w[6])) == 0;
-    }
-};
 struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
@@ -1231,7 +1223,7 @@ WorldLoadRequest::WorldLoadRequest()
 WorldLoadRequest g_worldLoadRequest;
 
 // Records a world load request (key, two arguments and flags) unless one is already pending.
-void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
+void QueueWorldLoad(WorldLoadRequest* self, IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
 {
     if (self->state == 0) {
         self->state = 1;
@@ -1252,7 +1244,7 @@ void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA,
 void RunPendingWorldLoad(WorldLoadRequest* self)
 {
     KeyId key;
-    WorldKeyBlock requested;
+    IdentityKey requested;
     LoadProgress progress;
     U32P progressColor1, progressColor2, progressColor3, progressColor4;
     ProgressStream stream;
@@ -1263,14 +1255,14 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         self->key = 0;
         // The world's sectors, each word kept XORed with another word of the block; no sectors, no
         // load.
-        key.second = requested.w[1] ^ requested.w[7];
-        key.first = requested.w[0] ^ requested.w[5];
+        key.second = requested.words[1] ^ requested.words[7];
+        key.first = requested.words[0] ^ requested.words[5];
         if (key.second == 0) goto end;
         {
-            WorldKeyBlock* currentKey = &self->current;
+            IdentityKey* currentKey = &self->current;
             // Read the new world under a load progress display (its four colors [inference]):
             // reset the old one, enter the level and load the world record.
-            s32 isNewLevel = !SameWorldKey::Of(&requested, currentKey);
+            s32 isNewLevel = !SameIdentityKey::Of(&requested, currentKey);
             progressColor1.v = 0x3F00;
             progressColor2.v = 0x3F3F3F;
             progressColor3.v = 0x3F3F;

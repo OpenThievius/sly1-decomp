@@ -269,7 +269,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     loading:
         if (self->active.kind != FADE_REQUEST_KIND_NONE) {
             FadeRequest* request = &self->active;
-            QueueWorldLoad(&g_worldLoadRequest, (WorldKeyBlock*)request->key, request->arrivalKeyA, request->arrivalKeyB, request->flags);
+            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalKeyA, request->arrivalKeyB, request->flags);
         }
         self->active.kind = FADE_REQUEST_KIND_NONE;
         self->opacity = 1.0f;

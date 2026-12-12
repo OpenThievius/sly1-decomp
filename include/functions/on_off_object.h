@@ -13,10 +13,10 @@ struct CameraZone;
 struct FacePoint;
 struct FaceTreeNode;
 struct FollowCameraController;
+struct IdentityKey;
 struct MeshHitEntry;
 struct PadRecord;
 struct Vec4;
-struct WorldKeyBlock;
 struct WorldLoadRequest;
 
 void* GetCameraZoneSettings(CameraZone* self);
@@ -45,7 +45,7 @@ f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, MeshHit
 void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut);
 s32 IsPointInsideFaceTree(FaceTreeNode* self, FacePoint* value);
-void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
+void QueueWorldLoad(WorldLoadRequest* self, IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
 void ReloadLevel(s32 mode);
 
