@@ -17,7 +17,7 @@ no role keep their address or offset name, and `config/unnamed.tsv` lists each w
 `role not shown` (used, but the code does not say what it is; the third column says what was
 seen), `no reader` (written or defined but never read), `value only` (a constant whose only role
 is its value). A type whose name holds a number keeps it with the reason
-`kept: the number is a size or standard` (`Quad16`, `Crc32`). Name one when its role turns up,
+`kept: the number is a size or standard` (`Quad16`, `Mat4A`). Name one when its role turns up,
 and take its row out.
 
 ## Readable names sit on top, as macros

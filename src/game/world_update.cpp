@@ -41,61 +41,6 @@ extern u32 g_crc32Table[];
 #define MEMORY_CHECKSUM_START ((u32*)(CODE_START_ADDRESS + 4))
 #define MEMORY_CHECKSUM_WORDS_PER_FRAME 32
 
-// One byte of the memory checksum's CRC-32 through g_crc32Table.
-struct Crc32 {
-    static u32 Step(u32 h, u8 b) { return g_crc32Table[(h ^ b) & 0xFF] ^ (h >> 8); }
-};
-
-// An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as UpdateWorldStepLists walks them: the
-// slot at 0x7C of the first list's objects is called with the frame time.
-struct ListedObject;
-struct ListedObjectVt {
-    u8 pad0[0x7C];
-    void (*update)(ListedObject*, s32, f32);
-};
-struct ListedObject { ListedObjectVt* vtbl; };
-
-struct BeginNodeWalk {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        ListFrame* prev = g_activeListFrames;
-        g_activeListFrames = it;
-        it->prev = prev;
-    }
-};
-
-struct NextNode {
-    static ListedObject* Of(ListFrame* it)
-    {
-        ListedObject* obj = *(ListedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct NextActor {
-    static UpdatedObject* Of(ListFrame* it)
-    {
-        UpdatedObject* obj = *(UpdatedObject**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
-    }
-};
-
-struct BeginActorWalk {
-    static void Of(ListFrame* it, UpdatedObjectList* list)
-    {
-        it->list = (ObjectList*)list;
-        it->link = (u8*)list;
-        it->offset = list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
-
 RampProfile g_worldValueFallRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
 s32 g_memoryChecksumFailed = 0;
@@ -125,10 +70,10 @@ void StepMemoryChecksum(void)
         u32 word = *cursor;
         bytesLeft -= 4;
         cursor++;
-        crc = Crc32::Step(crc, word);
-        crc = Crc32::Step(crc, word >> 8);
-        crc = Crc32::Step(crc, word >> 16);
-        crc = Crc32::Step(crc, word >> 24);
+        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)word);
+        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 8));
+        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 16));
+        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 24));
     }
     g_memoryChecksumCursor = cursor;
     g_memoryChecksumValue = crc;
@@ -220,17 +165,17 @@ void UpdateWorldStepLists(World* self, f32 dt)
 {
     if (dt == 0.0f) return;
     ListFrame walk;
-    BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateObjectTree(obj, dt);
+    BeginListWalk::Of(&walk, &self->steppedRootObjects);
+    for (PlacedObject* obj = NextInList<PlacedObject>::Of(&walk); obj; obj = NextInList<PlacedObject>::Of(&walk)) UpdateObjectTree(obj, dt);
     ListWalkSteps::End(&walk);
-    BeginNodeWalk::Of(&walk, &self->listedAnimationPlayers);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) UpdateAnimationPlayer((AnimationPlayer*)obj, dt);
+    BeginListWalk::Of(&walk, &self->listedAnimationPlayers);
+    for (AnimationPlayer* obj = NextInList<AnimationPlayer>::Of(&walk); obj; obj = NextInList<AnimationPlayer>::Of(&walk)) UpdateAnimationPlayer(obj, dt);
     ListWalkSteps::End(&walk);
-    BeginNodeWalk::Of(&walk, &self->stepClockNodes);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) StepObjectLevelRamp((WorldObjectNode*)obj, dt);
+    BeginListWalk::Of(&walk, &self->stepClockNodes);
+    for (WorldObjectNode* obj = NextInList<WorldObjectNode>::Of(&walk); obj; obj = NextInList<WorldObjectNode>::Of(&walk)) StepObjectLevelRamp(obj, dt);
     ListWalkSteps::End(&walk);
-    BeginNodeWalk::Of(&walk, &self->steppedRootObjects);
-    for (ListedObject* obj = NextNode::Of(&walk); obj; obj = NextNode::Of(&walk)) obj->vtbl->update(obj, 0, dt);
+    BeginListWalk::Of(&walk, &self->steppedRootObjects);
+    for (PlacedObject* obj = NextInList<PlacedObject>::Of(&walk); obj; obj = NextInList<PlacedObject>::Of(&walk)) obj->desc->move(obj, dt, 0);
     ListWalkSteps::End(&walk);
     RunQueuedCalls(self);
 }
@@ -278,8 +223,8 @@ void UpdateWorld(World* self, f32 dt)
         UpdateWorldContacts(self, 0);
         ProcessColliderGroups(self, 1, g_gameClock.dt);
         // Each object's update, then the contacts it causes.
-        BeginActorWalk::Of(&walk, &self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
+        BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
+        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
             if (obj->vtable->update != 0) {
                 obj->vtable->update(obj, g_gameClock.dt);
             }
@@ -288,8 +233,8 @@ void UpdateWorld(World* self, f32 dt)
         UpdateWorldContacts(self, 1);
         ProcessColliderGroups(self, 6, g_gameClock.dt);
         // Count up to two frames that each awake root spends at rest; motion resets it.
-        BeginActorWalk::Of(&walk, &self->activeRoots);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
+        BeginListWalk::Of(&walk, (ObjectList*)&self->activeRoots);
+        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
             if (obj->restFrames < 2) {
                 if (IsObjectTreeAtRest(obj) != 0) {
                     obj->restFrames++;
@@ -300,8 +245,8 @@ void UpdateWorld(World* self, f32 dt)
         }
         g_activeListFrames = walk.prev;
         // Each object's post-update, and its touching parts when it tracks them (top flag bit).
-        BeginActorWalk::Of(&walk, &self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
+        BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
+        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
             obj->vtable->post(obj);
             if (obj->flags & COLLIDER_FLAG_TRACKS_TOUCHING) {
                 UpdateTouchingParts((Collider*)obj);
@@ -314,8 +259,8 @@ void UpdateWorld(World* self, f32 dt)
     }
     NotifyWorldActiveFollower(self);
     // Release the animation players that ended this frame.
-    BeginActorWalk::Of(&walk, &self->endedAnimationPlayers);
-    for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
+    BeginListWalk::Of(&walk, (ObjectList*)&self->endedAnimationPlayers);
+    for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
         ReleaseWorldListEntry(obj);
     }
     g_activeListFrames = walk.prev;

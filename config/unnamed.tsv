@@ -32,7 +32,6 @@ D_0062A7C0	role not shown	cdvd.c's first .bss word, which nothing in US or PAL w
 D_0062AD80	no reader	64 bytes of memory_card_client.cpp's .bss, aligned to 64, between g_cardInfoFormattedOut and g_cardRequestBuffer; no code or data of US or PAL refers to them [inference: a buffer of a function the linker stripped]
 D_eu_00263624	no reader	PAL only: a word in render_frame.cpp's .data after g_codeChecksumFailed that PAL's ActivatePauseMenuSelection (0x196618) sets to 1 when it closes page 34, the boot-swap warning; no code or data of PAL reads it
 D_eu_00284648	no reader	PAL only: the word 0x21C in system_configuration.c's .data, between g_systemConfigLibraryVersion and g_toolRomLanguage; no code or data of PAL refers to it [inference: a stripped function's]
-type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
 type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
 type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)
 type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
