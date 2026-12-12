@@ -805,7 +805,7 @@ struct FlashlightGuard : Agent {
     f32 closeRadius;        // 0xC20: the distance that counts as near, which only pushes the sneak sound level (2000)
     f32 closeHeight;        // 0xC24: the height difference that counts as near (300)
     s32 closeZoneId;        // 0xC28: the id of the zone that counts as near instead
-    FleeingCritter* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
+    PlacedObject* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
     BaseObject* lookTarget; // 0xC30: the object of its look entry for the current state (EnterFlashlightGuardState), which the beam aims at while the squad is calm, searching or alerted (without a squad it aims ahead)
     AimAttachment* beamAim; // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
@@ -835,13 +835,13 @@ struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
     s32 zoneId;             // 0xC18: the id of the zone the target must be in
-    FleeingCritter* zone;   // 0xC1C: the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
+    PlacedObject* zone;   // 0xC1C: the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
     f32 nearRange;          // 0xC20: the distance inside which the full angle holds
     f32 farRange;           // 0xC24: the distance beyond which a target is refused
     f32 farAngle;           // 0xC28: the widest bearing at farRange
     f32 nearAngle;          // 0xC2C: the widest bearing at nearRange
     s32 sightZoneId;        // 0xC30: the id of the zone that skips the angle test
-    FleeingCritter* sightZone; // 0xC34: the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
+    PlacedObject* sightZone; // 0xC34: the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
     union {
         struct {
             s32 engaged;    // 0xC38: set when the target was found free (CanConeGuardSeeTarget)
@@ -1169,7 +1169,7 @@ struct SwampSkiff : SwitchedCollider {
     f32 topSpeed;           // 0x628
     u8 pad62C[0x630 - 0x62C];
     Vec4 groundNormal;      // 0x630
-    FleeingCritter* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
+    PlacedObject* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
                             //       is run over and gives a fuel shot (UpdatePiranha)
     LiquidVolume* liquid; // 0x644: the liquid volume it floats on [inference: the lake's water],
                             //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds

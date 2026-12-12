@@ -2259,7 +2259,7 @@ ScriptValue ResetScriptPathFollower(PathFollower* obj, s32 count, ScriptValue* a
 }
 
 // Script function: whether the point, taken into the object's frame, lies inside its face tree.
-ScriptValue TestScriptPointAgainstObjectShape(FleeingCritter* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Quad4 vec;

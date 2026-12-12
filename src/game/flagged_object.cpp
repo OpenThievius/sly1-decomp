@@ -175,7 +175,7 @@ void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 
 // Whether a point lies inside the object's shape: converts it to the object's frame and tests
 // it against the face tree.
-s32 TestPointAgainstObjectShape(FleeingCritter* self, void* point)
+s32 TestPointAgainstObjectShape(PlacedObject* self, void* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
@@ -330,7 +330,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     // The player inside one of the trigger shapes activates it at that shape's position
     for (s32 i = 0; i < self->triggerCount; i++) {
         void* shape = self->triggers[i];
-        if (TestPointAgainstObjectShape((FleeingCritter*)shape, &player->worldPos)) {
+        if (TestPointAgainstObjectShape((PlacedObject*)shape, &player->worldPos)) {
             GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTableSaved);
             ActivateSignalRepeater(self);
             break;

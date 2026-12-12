@@ -1609,7 +1609,7 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
                 state = CRITTER_STATE_WANDER;
                 break;
             }
-            if (self->hidingPlace != 0 && TestPointAgainstObjectShape((FleeingCritter*)self->hidingPlace, &self->worldPos) != 0) {
+            if (self->hidingPlace != 0 && TestPointAgainstObjectShape((PlacedObject*)self->hidingPlace, &self->worldPos) != 0) {
                 state = CRITTER_STATE_HIDDEN;
             }
             break;
