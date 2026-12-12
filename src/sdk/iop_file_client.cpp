@@ -17,6 +17,7 @@
 #include "semaphore_params.h"
 #include "asm_func.h"
 #include "system.h"
+#include "unaligned_word.h"
 #ifdef VERSION_EU
 #include "asm_functions.h"
 // What PAL's IsFileServiceVersionUnknown compares the file service's answer with: the kernel
@@ -236,11 +237,8 @@ s32 FindFileHandle(s32 fd)
     return (s32)entry;
 }
 
-// A word read through the uncached address, byte by byte where it may be unaligned.
-struct __attribute__((packed)) UnalignedWord {
-    u32 value;
-    static void Read(void* dst, void* src) { *(UnalignedWord*)dst = *(UnalignedWord*)UNCACHED(src); }
-};
+// Copies the word at src's uncached address to dst, byte by byte where either may be unaligned.
+static inline void ReadUncachedWord(void* dst, void* src) { *(UnalignedWord*)dst = *(UnalignedWord*)UNCACHED(src); }
 
 struct FileReplyCopy {
     s32 count0;
@@ -292,10 +290,10 @@ void HandleFileReply(void)
 
     // The reply's header: the waiter's semaphore (negative for a request that does not wait), the
     // request type, and where its result goes.
-    UnalignedWord::Read(&sema, g_fileReplyBuffer + FILE_REPLY_SEMA);
-    UnalignedWord::Read(&type, g_fileReplyBuffer + FILE_REPLY_TYPE);
-    UnalignedWord::Read(&dst, g_fileReplyBuffer + FILE_REPLY_RESULT_DEST);
-    UnalignedWord::Read(&size, g_fileReplyBuffer + FILE_REPLY_RESULT_SIZE);
+    ReadUncachedWord(&sema, g_fileReplyBuffer + FILE_REPLY_SEMA);
+    ReadUncachedWord(&type, g_fileReplyBuffer + FILE_REPLY_TYPE);
+    ReadUncachedWord(&dst, g_fileReplyBuffer + FILE_REPLY_RESULT_DEST);
+    ReadUncachedWord(&size, g_fileReplyBuffer + FILE_REPLY_RESULT_SIZE);
     if (sema >= 0) {
         CopyBytes(dst, UNCACHED(g_fileReplyBuffer + FILE_REPLY_RESULT), size);
     }
@@ -319,18 +317,18 @@ void HandleFileReply(void)
         break;
     }
     case FILE_REQUEST_NAMED_STATUS:
-        UnalignedWord::Read(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
+        ReadUncachedWord(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
         *(struct NamedFileStatusReply *)replyDst = *(struct NamedFileStatusReply *)UNCACHED(g_fileReplyBuffer + FILE_REPLY_EXTRA + 4);
         break;
     case FILE_REQUEST_STATUS:
-        UnalignedWord::Read(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
+        ReadUncachedWord(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
         *(struct FileStatusReply *)replyDst = *(struct FileStatusReply *)UNCACHED(g_fileReplyBuffer + FILE_REPLY_EXTRA + 4);
         break;
     case FILE_REQUEST_CONTROL_23:
     case FILE_REQUEST_CONTROL_25:
     case FILE_REQUEST_CONTROL_26:
-        UnalignedWord::Read(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
-        UnalignedWord::Read(&replySize, g_fileReplyBuffer + FILE_REPLY_EXTRA + 4);
+        ReadUncachedWord(&replyDst, g_fileReplyBuffer + FILE_REPLY_EXTRA);
+        ReadUncachedWord(&replySize, g_fileReplyBuffer + FILE_REPLY_EXTRA + 4);
         if (replySize > FILE_CONTROL_DATA_SIZE) {
             replySize = FILE_CONTROL_DATA_SIZE;
         }
@@ -413,7 +411,7 @@ s32 OpenFileClient(void)
     PostSemaphore(g_fileHandleTableSemaphore);
     g_fileReplyBufferAddress = g_fileReplyBuffer;
     if (CallRemoteService(&g_fileClient, FILE_REQUEST_INIT, 0, &g_fileReplyBufferAddress, 4, g_fileCallResult, 4, 0, 0) < 0) return FILE_ERROR_INIT_FAILED;
-    UnalignedWord::Read(&g_fileClientResult, g_fileCallResult);
+    ReadUncachedWord(&g_fileClientResult, g_fileCallResult);
     g_fileClientOpen = 1;
     return 0;
 }

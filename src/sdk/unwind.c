@@ -7,6 +7,7 @@
  * game's code. */
 #include "common.h"
 #include "asm_func.h"
+#include "unaligned_word.h"
 
 /* A frame description record: its length, the distance back to its common record, its range. */
 typedef struct FrameDesc {
@@ -68,15 +69,6 @@ typedef struct FrameList {
     u32 lo;
     s32 hi;
 } FrameList;
-
-/* An unaligned word and halfword in the instruction stream. */
-typedef struct __attribute__((packed)) Unaligned32 {
-    u32 value;
-} Unaligned32;
-
-typedef struct __attribute__((packed)) Unaligned16 {
-    u16 value;
-} Unaligned16;
 
 /* A record's length word, which its length does not count, and where a common record's
  * augmentation string starts (after the length, the id and the version byte). */
@@ -434,7 +426,7 @@ u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
     }
     cursor = (u8*)info->augmentation + GetStringLength(info->augmentation) + 1;
     if (CompareStrings(info->augmentation, "eh") == 0) {
-        info->handlerData = (void*)((Unaligned32*)cursor)->value;
+        info->handlerData = (void*)((UnalignedWord*)cursor)->value;
         cursor += 4;
     } else {
         info->handlerData = 0;
@@ -477,7 +469,7 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
         case CFA_NOP:
             break;
         case CFA_SET_LOC:
-            *pc = ((Unaligned32*)insn)->value;
+            *pc = ((UnalignedWord*)insn)->value;
             insn += 4;
             break;
         case CFA_ADVANCE_LOC1: /* advance the location by a byte, a half-word, a word */
@@ -485,11 +477,11 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
             insn += 1;
             break;
         case CFA_ADVANCE_LOC2:
-            *pc += ((Unaligned16*)insn)->value;
+            *pc += ((UnalignedHalfword*)insn)->value;
             insn += 2;
             break;
         case CFA_ADVANCE_LOC4:
-            *pc += ((Unaligned32*)insn)->value;
+            *pc += ((UnalignedWord*)insn)->value;
             insn += 4;
             break;
         case CFA_OFFSET_EXTENDED: /* the register as an operand */

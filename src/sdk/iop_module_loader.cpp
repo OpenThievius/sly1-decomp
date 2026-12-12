@@ -12,14 +12,13 @@
 #include "asm_functions.h"
 #include "remote_call_client.h"
 #include "asm_func.h"
+#include "unaligned_word.h"
 
 // A name or a block of data of the request: 0xFC bytes.
 struct ModuleBlob { u8 b[0xFC]; };
 // The buffer of the request and of its reply: the size of the data it carries (the reply's
 // result, in the same word), the reply's second word, the name and the data.
 struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; };
-// A word read at any alignment.
-struct __attribute__((packed)) UnalignedWord { u32 v; };
 
 #define MODULE_LOADER_SERVICE_ID 0x80000006  // the IOP service of the module loader
 #define MODULE_LOADER_CMD_LOAD_FILE 0         // load a module from a file

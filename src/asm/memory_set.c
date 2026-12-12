@@ -2,23 +2,10 @@
 /* The build's C library memory fill (FillMemory, memset), in place of the toolchain's
  * hand-written assembly kept by src/sdk/memory_set.cpp. Written for this project. */
 #include "common.h"
+#include "unaligned_word.h"
 
 /* A quadword, stored by one 128-bit store (sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
-
-/* A doubleword or a word at any address: GCC stores a packed struct's member with sdl and sdr
- * (swl and swr), the MIPS stores of the part of an unaligned value that lies in each aligned
- * doubleword (word). */
-typedef struct UnalignedDword {
-    u64 value;
-} __attribute__((packed)) UnalignedDword;
-
-typedef struct UnalignedWord {
-    u32 value;
-} __attribute__((packed)) UnalignedWord;
-
-#define STORE_DWORD(p, v) (((UnalignedDword*)(p))->value = (v))
-#define STORE_WORD(p, v) (((UnalignedWord*)(p))->value = (v))
 
 /* Inline assembly for the two multimedia instructions that spread a halfword over a quadword,
  * which C cannot express; each is one instruction. */

@@ -2,14 +2,7 @@
 /* The build's C library bounded string copy (CopyStringBounded, strncpy), in place of the
  * hand-written assembly kept by src/sdk/strncpy.c. Written for this project. */
 #include "common.h"
-
-/* A doubleword at any address: GCC writes a packed struct's member with sdl and sdr, the MIPS
- * stores of the part of an unaligned doubleword that lies in each aligned one. */
-typedef struct UnalignedDword {
-    u64 value;
-} __attribute__((packed)) UnalignedDword;
-
-#define STORE_DWORD(p, v) (((UnalignedDword*)(p))->value = (v))
+#include "unaligned_word.h"
 
 /* Nonzero when one of x's eight bytes is zero, and then the lowest byte it marks (with its top
  * bit) is the first zero byte: only a zero byte both borrows in the subtraction of 0x01 from

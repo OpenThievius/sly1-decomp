@@ -2,25 +2,10 @@
 /* The build's C library memory copy (CopyBytes), in place of the toolchain's hand-written
  * assembly kept by src/sdk/memory_copy.cpp. Written for this project. */
 #include "common.h"
+#include "unaligned_word.h"
 
 /* A quadword, moved by one 128-bit load and store (lq, sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
-
-/* A doubleword or a word at any address: GCC reads and writes a packed struct's member with
- * ldl and ldr, sdl and sdr (lwl, lwr, swl, swr), the MIPS loads and stores of the part of an
- * unaligned value that lies in each aligned doubleword (word). */
-typedef struct UnalignedDword {
-    u64 value;
-} __attribute__((packed)) UnalignedDword;
-
-typedef struct UnalignedWord {
-    u32 value;
-} __attribute__((packed)) UnalignedWord;
-
-#define LOAD_DWORD(p) (((const UnalignedDword*)(p))->value)
-#define STORE_DWORD(p, v) (((UnalignedDword*)(p))->value = (v))
-#define LOAD_WORD(p) (((const UnalignedWord*)(p))->value)
-#define STORE_WORD(p, v) (((UnalignedWord*)(p))->value = (v))
 
 /* Copies n bytes from src to dst, front to back, and returns dst; n is an unsigned count.
  *

@@ -2,23 +2,10 @@
 /* The build's C library memory comparison (CompareMemory), in place of the toolchain's
  * hand-written assembly kept by src/sdk/memory_compare.cpp. Written for this project. */
 #include "common.h"
+#include "unaligned_word.h"
 
 /* A quadword, read by one 128-bit load (lq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
-
-/* A doubleword or a word at any address: GCC reads a packed struct's member with ldl and ldr
- * (lwl and lwr), the MIPS loads of the part of an unaligned value that lies in each aligned
- * doubleword (word). */
-typedef struct UnalignedDword {
-    u64 value;
-} __attribute__((packed)) UnalignedDword;
-
-typedef struct UnalignedWord {
-    u32 value;
-} __attribute__((packed)) UnalignedWord;
-
-#define LOAD_DWORD(p) (((const UnalignedDword*)(p))->value)
-#define LOAD_WORD(p) (((const UnalignedWord*)(p))->value)
 
 /* Inline assembly for what C cannot express on 128-bit values. */
 

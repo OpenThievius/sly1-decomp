@@ -36,8 +36,6 @@ type Crc32	kept: the number is a size or standard	standard (CRC-32 step)
 type Mat4A	kept: the number is a size or standard	shape and alignment (4x4 matrix, 16-byte aligned)
 type Quad16	kept: the number is a size or standard	keep: 16 is the size in bytes (four words moved as one quadword)
 type Quadratic16	kept: the number is a size or standard	keep: 16 is the size in bytes (four 16-aligned floats, a quadratic's coefficients)
-type Unaligned16	kept: the number is a size or standard	keep: 16 is the size in bits of the unaligned halfword access (src/sdk/unwind.c)
-type Unaligned32	kept: the number is a size or standard	keep: 32 is the width in bits of the unaligned word access (src/sdk/unwind.c)
 include/aim_blend_grid.h:AimBlendGrid.fE0	no reader	the float LoadAimBlendGrid reads last from the stream; no code of US or PAL reads a grid's 0xE0, and no property of the grid's class names it
 include/assist_controller.h:AssistTuning.f5C	no reader	0 in all four tunings (g_assistTuningNormal[2], g_assistTuningKeyFound, g_assistTuningNoCarryOver); no code of US or PAL reads a tuning's 0x5C
 include/attachment.h:AttachmentMethods.m9	no reader	slot 9: 0 in all eight attachment tables (class_descriptors.cpp: g_ownerPoseSourceMethods, g_aimPoseSourceBases and the six others) and never called
