@@ -68,7 +68,7 @@ struct Explosive : Collider {
     s32 selectable;         // 0x678: 1 at set-up
     s32 hitKind;            // 0x67C: the HitKind of its blast, HIT_KIND_KNOCKBACK at set-up
     SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetExplosiveBlastSound); slot 9 copies the other's
-    void* tracksAimSpots;   // 0x684: set, it records the aim spots its moves pass through as contacts (aimSpotHits)
+    s32 tracksAimSpots;     // 0x684: a bool script property: set, it records the aim spots its moves pass through as contacts (aimSpotHits)
     s32 aimSpotHitCount;    // 0x688
     ExplosiveAimSpotHit* aimSpotHits; // 0x68C: aimSpotHitCount of them (0xC0 bytes allocated when active)
 };
@@ -87,7 +87,7 @@ struct ContactListObject : Explosive {
     s32 acceptedIds[4];     // 0x6C0: their ids: objects it ignores (AddContactListId, TestContactListIgnoresContact)
     s32 acceptedKindCount;  // 0x6D0: the ids of acceptedKinds
     s32 acceptedKinds[4];   // 0x6D4: object kinds it ignores (AddContactListKind)
-    void* allowedContact;   // 0x6E4: an object it always ignores (TestContactListIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
+    PlacedObject* allowedContact; // 0x6E4: an object it always ignores (TestContactListIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 
