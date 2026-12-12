@@ -38,10 +38,12 @@ struct ModelLink {
     s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
     s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
     u8 pad1C[4];
-    s32 bone;               // 0x20: -1 for none
+    s32 weightMode;         // 0x20: how the oscillator weighs the part's vertices (OscPart::mode, an
+                            // OscillatorPartMode): -1 none, every vertex weight 1; 0 to 6 by a distance
+                            // or along an axis
     // The vertex weight ramp of the oscillator the record is attached to (StartAttachments): the
     // oscillator reads the record as its OscPart (oscillator.h, RefreshOscillatorFrames). Read
-    // from the stream when bone is not -1.
+    // from the stream when weightMode is not -1.
     f32 endDistance;        // 0x24: the distance at which a vertex's weight is endWeight
     f32 endWeight;          // 0x28
     f32 startDistance;      // 0x2C: the distance at which it is startWeight
@@ -115,7 +117,9 @@ struct ModelPart {
 struct ModelPartState {
     u32 mask;               // 0x00: the camera's areaMask bits it is drawn under
     u8 pad04[0x08 - 0x04];
-    s32 value;              // 0x08: -1 once cleared (ClearObjectRecordValues)
+    s32 lightFrame;         // 0x08: the frame the part's lights were last collected (DrawModelPart's
+                            // PartLightCache::lightFrame): it collects them again when this is below
+                            // g_lightingChangeFrame; -1 (ClearObjectRecordValues) forces that
     u8 pad0C[0x10 - 0x0C];
     f32 fade;               // 0x10: eased to 1, or 0.5 until `until`
     f32 until;              // 0x14

@@ -236,9 +236,10 @@ enum ModelPartReadFlag {
 //     (stored squared with its sign kept, float max kept as is), 0x08 fogStrength, 0x10 the outer
 //     and 0x20 the inner fade distance (float max means the default; the inner is then clamped to
 //     the outer), 0x40 an animator (counted in nanimators), 0x80 a fade by the camera's angle, 0x100
-//     a link record (owner, id, bone and, when the bone is not -1, four floats and a matrix, three
-//     counts), pushed on the model's link list. Then the part's position, radius, an ignored s16,
-//     cameraFacing, kind and flags (bytes), and the camera's fog terms for the part.
+//     a link record (owner, id, oscillator weight mode and, unless that is -1, the four floats of
+//     the weight ramp and a matrix; then three counts), pushed on the model's link list. Then the
+//     part's position, radius, an ignored s16, cameraFacing, kind and flags (bytes), and the
+//     camera's fog terms for the part.
 //  3. A copied part calls CopyAttachmentPart and is done. Otherwise it reads its strips: for each
 //     (0x50 bytes) the vectors, normals, tints, UVs and vertex refs, the mesh record (from
 //     g_animRecords), up to four bones and their per-vertex weights and, when the model has
@@ -337,8 +338,8 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
             link->owner = owner;
             link->part = part;
             link->id = ReadBufferedS16(stream);
-            link->bone = ReadBufferedS8(stream);
-            if (link->bone != -1) {
+            link->weightMode = ReadBufferedS8(stream);
+            if (link->weightMode != -1) {
                 link->endDistance = ReadBufferedFloat(stream);
                 link->endWeight = ReadBufferedFloat(stream);
                 link->startDistance = ReadBufferedFloat(stream);
@@ -1563,10 +1564,11 @@ struct MeshRangeCache {
     s32 count;              // 0x1C
     void* nodes[4];         // 0x20
 };
+// DrawModelPart's view of a part's state record (ModelPartState, ModelPose).
 struct PartLightCache {
     u8 pad0[4];
     MeshRangeCache* items;  // 0x04
-    s32 lightFrame;         // 0x08
+    s32 lightFrame;         // 0x08: ModelPartState::lightFrame
     s32 lightCount;         // 0x0C
     u8 pad10[0x18 - 0x10];
     s32 chainQwc;           // 0x18: the first prebuilt chain's size (BuildAttachmentDmaChain), 0 for none

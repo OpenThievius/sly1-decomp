@@ -1158,12 +1158,13 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
     TriggerScriptEvent(self, SCRIPT_EVENT_UPDATE, 1, args);
 }
 
-// Sets the value of each of the object's draw part states (0x28 bytes each) to -1.
+// Sets the light frame of each of the object's draw part states (0x28 bytes each) to -1, so that
+// each part collects its lights again when next drawn.
 void ClearObjectRecordValues(PlacedObject* self)
 {
     for (s32 i = 0; i < self->drawPartCount; i++) {
         ModelPartState* state = (ModelPartState*)((u8*)self->partStates + i * sizeof(ModelPartState));
-        state->value = -1;
+        state->lightFrame = -1;
     }
 }
 
