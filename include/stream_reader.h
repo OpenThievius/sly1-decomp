@@ -11,14 +11,9 @@
 
 struct StreamReader {
     s32 sourceKind;         // 0x00: 0 reads through a file handle, 1 through a sector stream, -1 closed
-    union {
-        s32 fileHandle;     // 0x04: the file handle of kind 0; -1 at set-up and when closed
-        void* fileRef;      // 0x04: the same word handed to ReadFile
-    };
-    union {
-        s32 sector;         // 0x08: the next sector of kind 1, advanced by 1 per 2048 bytes read
-        void* sectorRef;    // 0x08: the same word handed to StartLowLevelDiscReadUntilAccepted
-    };
+    s32 fileHandle;         // 0x04: the file handle of kind 0 (ReadFile's); -1 at set-up and when closed
+    s32 sector;             // 0x08: the next sector of kind 1 (StartLowLevelDiscReadUntilAccepted's), advanced by 1
+                            //       per 2048 bytes read
     s32 pendingLength;      // 0x0C: bytes of the read in flight (at most 0x4000), 0 when none
     sptr pendingDest;       // 0x10: where that read lands: one of the buffer's two 0x4000-byte halves
     sptr buffer;            // 0x14: the buffer's address (the set-up argument aligned to 64)

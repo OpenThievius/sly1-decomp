@@ -128,8 +128,8 @@ struct SameWorldKey {
         return ((a->w[2] ^ a->w[6]) ^ (b->w[2] ^ b->w[6])) == 0;
     }
 };
-struct OwnedStream : BufferedStream {
-    void SetOwner(void* o) { owner = o; }
+struct ProgressStream : BufferedStream {
+    void SetProgress(LoadProgress* p) { progress = p; }
 };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
@@ -1260,7 +1260,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     WorldKeyBlock requested;
     LoadProgress progress;
     U32P progressColor1, progressColor2, progressColor3, progressColor4;
-    OwnedStream stream;
+    ProgressStream stream;
     SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
     if (self->key != 0) {
         ClearKeyId(&key);
@@ -1283,8 +1283,8 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
             InitBufferedStream(&stream, 0x340C00, g_packetBufferMemory,
                                BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
-            stream.SetOwner(&progress);
-            if (stream.owner != 0) BeginLoadProgress((LoadProgress*)stream.owner);
+            stream.SetProgress(&progress);
+            if (stream.progress != 0) BeginLoadProgress(stream.progress);
             if (OpenBufferedSectorStreamRange(&stream, &key) == 0) {
                 DestroyBufferedStream(&stream, 2);
                 goto end;
@@ -1300,7 +1300,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
             g_currentWorld->desc->load(g_currentWorld, &stream);
             CloseBufferedStream(&stream);
-            if (stream.owner != 0) EndLoadProgress((LoadProgress*)stream.owner);
+            if (stream.progress != 0) EndLoadProgress(stream.progress);
             // After a change of level, save automatically once the autosave notice has been seen.
             if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
                 CardSlot* saved = g_memoryCard.saveSlot;

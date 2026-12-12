@@ -21,6 +21,8 @@
 
 #include "common.h"
 
+struct LoadProgress;    // load_progress.h
+
 // What a stream reads from (BufferedStream::mode).
 enum BufferedStreamMode {
     BUFFERED_STREAM_MODE_CLOSED = -1,
@@ -54,10 +56,8 @@ struct BufferedStream {
     s32 nextCount;          // 0x24: that block's bytes not yet taken
     s32 unpackFlags;        // 0x28: the unpacker's flag byte, with the count of its items left above it
     s32 unpackCarry;        // 0x2C: the bytes a full window wrote past its end, moved to the next window's start
-    union {
-        s32 progress;       // 0x30: the LoadProgress RefillBufferedStream reports to (0: none; InitBufferedStream clears it)
-        void* owner;        // 0x30: RunPendingWorldLoad sets it
-    };
+    LoadProgress* progress; // 0x30: the load progress RefillBufferedStream reports to, 0 for none (InitBufferedStream
+                            //       clears it; RunPendingWorldLoad sets its own)
     s32 fileHandle;         // 0x34: a file stream's IOP file (CloseBufferedStream closes it when >= 0)
     s32 readDone;           // 0x38: the bytes of the disc read in flight that have arrived
     s32 readSize;           // 0x3C: the bytes of the disc read in flight (0: none; CloseBufferedStream stops the disc read while one is)

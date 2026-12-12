@@ -333,7 +333,7 @@ void RefillBufferedStream(BufferedStream* self)
     s32 toRead = self->bytesToRead - self->nextCount;
     toRead = MaxOf::Of(0, toRead);
     self->bytesToRead = toRead;
-    if (self->progress) UpdateLoadProgress((LoadProgress*)self->progress, toRead);
+    if (self->progress) UpdateLoadProgress(self->progress, toRead);
 }
 
 // Decompresses the next block of the stream into the scratchpad window (UNPACK_WINDOW_BYTES at a
