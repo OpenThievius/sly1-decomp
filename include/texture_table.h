@@ -9,6 +9,8 @@
 #include "common.h"
 
 struct AnimRecord;
+struct ImageRecord;        // font.h
+struct PaletteRecord;      // font.h
 
 struct TextureTable {
     u8 pad00[0x02];
@@ -17,8 +19,9 @@ struct TextureTable {
     u8 cellCount;           // 0x05: the cells at 0x10 (ReadTextureTable)
     u8 pad06[0x08 - 0x06];
     AnimRecord* record;     // 0x08: the record it belongs to; of kind 0, three cells per entry, else one (GetTextureRegisterBits)
-    void** entries;         // 0x0C: GetTextureRegisterBits; DrawTitleElement reads the first entry's image
-    void** cells;           // 0x10: GetTextureRegisterBits
+    ImageRecord** entries;  // 0x0C: entryCount image records of g_imageRecordsA (ReadTextureTable); GetTextureRegisterBits,
+                            //       DrawTitleElement reads the first entry's image, BuildTexturePackets it as a TextureHeader
+    PaletteRecord** cells;  // 0x10: cellCount palette records of g_imageRecordsB, or 0 (ReadTextureTable); GetTextureRegisterBits
 };
 
 #endif

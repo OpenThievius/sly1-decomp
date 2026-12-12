@@ -169,10 +169,10 @@ AnimCursor* g_lastPendingCursor = 0;
 // each entry, the others one.
 u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
 {
-    ImageRecord* image = ((ImageRecord**)table->entries)[entry];
+    ImageRecord* image = table->entries[entry];
     s32 cellsPerEntry = 1;
     if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = 3;
-    PaletteRecord* palette = ((PaletteRecord**)table->cells)[entry * cellsPerEntry + cell];
+    PaletteRecord* palette = table->cells[entry * cellsPerEntry + cell];
     u64 bits = image->texWord;
     if (palette != 0) bits |= palette->texWordBits;
     return bits;
@@ -307,14 +307,14 @@ void ReadTextureTable(void* stream, TextureTable* table)
 {
     ReadBufferedStreamBytes((BufferedStream*)stream, TEXTURE_TABLE_STREAM_SIZE, table);
     if (table->entryCount != 0) {
-        table->entries = (void**)AllocateFrontMemory(table->entryCount * sizeof(void*));
+        table->entries = (ImageRecord**)AllocateFrontMemory(table->entryCount * sizeof(void*));
         for (s32 i = 0; i < table->entryCount; i++) {
             u16 index = ReadBufferedU16((BufferedStream*)stream);
             table->entries[i] = &g_imageRecordsA[index];
         }
     }
     if (table->cellCount != 0) {
-        table->cells = (void**)AllocateFrontMemory(table->cellCount * sizeof(void*));
+        table->cells = (PaletteRecord**)AllocateFrontMemory(table->cellCount * sizeof(void*));
         for (s32 i = 0; i < table->cellCount; i++) {
             u16 index = ReadBufferedU16((BufferedStream*)stream);
             if (index == TEXTURE_CELL_NONE) {

@@ -2547,7 +2547,7 @@ void DrawTitleElement(TitleElement* self)
 {
     if (self->icon != 0) {
         TextureTable* textures = self->icon->elems;
-        ImageRecord* image = (ImageRecord*)textures->entries[0];
+        ImageRecord* image = textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
         Quad4 color;
         BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV, 10,

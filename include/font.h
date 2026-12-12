@@ -40,7 +40,7 @@ struct ImageRecord {
     u32 bytes;                       // 0x0C: its size (ReadImageRecordA)
     union {
         s32 dataOffset; // 0x10: as read from the file, an offset
-        void* data;     // made absolute by ReadImageRecordA
+        u8* data;       // the pixels, made absolute in the level's image data by ReadImageRecordA
     };
     s32 blockCount;     // 0x14: the size in 16-byte blocks (ReadImageRecordA)
     u64 texWord;        // 0x18
@@ -54,7 +54,7 @@ struct PaletteRecord {
     u16 bumpSize;              // 0x06
     union {
         s32 dataOffset; // 0x08: as read from the file, an offset
-        void* data;     // made absolute by ReadImageRecordA
+        u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
     };
     s32 blockCount;     // 0x0C
     u64 texWordBits;    // 0x10
@@ -128,9 +128,10 @@ struct Font : FontBase {
         u64 texWordU;
     };
     s32 imageTagCount;      // 0x68
-    void* imageTagData;     // 0x6C
+    void* imageTagData;     // 0x6C: a copy of the images' DMA packet in front memory, which DetachPacketBufferCopy
+                            //       fills through its void** for any packet (UploadFontImages); AddFontImagesToFrame sends it
     s32 paletteTagCount;    // 0x70
-    void* paletteTagData;   // 0x74
+    void* paletteTagData;   // 0x74: the same for the palettes' packet
     s32 glyphCount;         // 0x78
     FontGlyph* glyphs;      // 0x7C
     u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent
