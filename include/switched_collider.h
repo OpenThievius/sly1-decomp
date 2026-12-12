@@ -614,8 +614,8 @@ struct Player : TurningCollider {
     Vec4 cameraLookPoint;   // 0x2690: the point the follow camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
     f32 sneakPeakWeight;    // 0x26A0: the largest weight of the sneak's first or second slot in sneak phase 1 or 2 (UpdatePlayerContextAnimation); cleared by SetPlayerSneakPhase
     SoundLevelEntry* soundLevelEntry; // 0x26A4: the pushed sound level
-    s32 ringCount;          // 0x26A8: the number of ring entries
-    RingAnchor* ringAnchors; // 0x26AC: the ring's anchor table
+    s32 ringCount;          // 0x26A8: the number of ring anchors (ResolvePlayerRingAnchors: 7)
+    RingAnchor* ringAnchors; // 0x26AC: the parts the shock and burn rings go around (g_playerRingAnchors)
     void (*pendingCallback)(Player* self); // 0x26B0: set by SetPlayerCallback, taken and called once by RunPlayerCallback
     HitRequest lastHit;     // 0x26B4: the last hit taken (ApplyHitToPlayer); its callback is called once
     s32 pulseActive;        // 0x26C4: set while the marker pulses

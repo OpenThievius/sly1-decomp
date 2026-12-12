@@ -636,7 +636,7 @@ void StartPlayer(Player* self)
     self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, 0, 0x316, -1);
     ResetPlayerCameraZone(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
-    ResolvePlayerTableObjects(self);
+    ResolvePlayerRingAnchors(self);
     self->desc03()->copyMeshesInFrame(self, self->stateNodes[PLAYER_STATE_STAND], 1);
     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
     self->cameraHeight = self->worldPos.z - 75.0f;

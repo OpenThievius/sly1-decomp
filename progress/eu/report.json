@@ -39141,7 +39141,7 @@
      "address": "4440",
      "metadata": {
       "virtual_address": "1922352",
-      "demangled_name": "ResolvePlayerTableObjects"
+      "demangled_name": "ResolvePlayerRingAnchors"
      }
     },
     {

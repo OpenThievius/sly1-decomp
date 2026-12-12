@@ -1663,7 +1663,7 @@ D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyR
 D_00274FA8	g_playerBlendMarkerIdsB	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x40 of the six blend items
 D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
 D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key ranges ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's rangeOffsets to BuildCombinedBlendAnimation
-D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, object): ResolvePlayerTableObjects copies seven to the front heap and finds each object
+D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, object): seven parts of Sly (ids 0x35, 0x36, 0x37, 0x3A, 0x50 reaching 60, 0x58, 0x170, the others 30) and a zero entry; ResolvePlayerRingAnchors copies seven to the front heap and finds each object, and the shock and burn rings go around them
 D_00275020	g_hurtHoldVelocityGain	(0, 10, 0.01): the velocity gain StepPlayerHurt passes to SteerColliderTowardPosition in PLAYER_SUBSTATE_HURT_SHOCKED, HURT_BURNED, PIT_SURVIVE and DEATH_PIT, easing Sly to rest while gravity is canceled
 D_00275030	g_knockbackTurnAwayRamp	the ramp with which UpdatePlayerHurt turns the heading in PLAYER_SUBSTATE_KNOCKED_BACK to face away from the velocity (ApproachAngleWithRamp)
 D_00275040	g_sinkVelocity	(0, 0, -1000): ApplyHitToPlayer gives it to the player's setVelocity on a hit of HIT_KIND_SINK, before PLAYER_SUBSTATE_SINK_SURVIVE or DEATH_SINK

@@ -72,7 +72,7 @@ s32 g_sixBlendKeyCounts[2] = {2, 2};
 s32 g_sixBlendKeyOffsets[2] = {offsetof(PlayerBlendItem, timeAtFirstKey), offsetof(PlayerBlendItem, timeAtSecondKey)};
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
-// entry: ResolvePlayerTableObjects copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
+// entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
 #define PLAYER_RING_ANCHOR_COUNT 7
 RingAnchor g_playerRingAnchors[8] = {
     { 0x35, 30.0f, 0 }, { 0x36, 30.0f, 0 }, { 0x37, 30.0f, 0 }, { 0x3A, 30.0f, 0 },
@@ -584,7 +584,7 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
 
 // Copies the player's ring anchors to the front heap and fills each anchor's object with the first
 // object of its id in the player's group.
-void ResolvePlayerTableObjects(Player* self)
+void ResolvePlayerRingAnchors(Player* self)
 {
     self->ringCount = PLAYER_RING_ANCHOR_COUNT;
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);

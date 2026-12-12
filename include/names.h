@@ -5693,7 +5693,7 @@
 #define CreateEightEntryBlend                             func_001D4148
 #define UpdateEightEntryBlendWeights                      func_001D4348
 #define SetPlayerVelocityFromHeading                      func_001D4698
-#define ResolvePlayerTableObjects                         func_001D4848
+#define ResolvePlayerRingAnchors                          func_001D4848
 #define StepPlayerHurt                                    func_001D48E8
 #define UpdatePlayerHurt                                  func_001D4A98
 #define SetPlayerCallback                                 func_001D4C90

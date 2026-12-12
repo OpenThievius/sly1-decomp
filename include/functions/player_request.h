@@ -30,7 +30,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
 void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimation** out);
 void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation* blend);
 void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimation* blend, f32 heading, f32 speed);
-void ResolvePlayerTableObjects(Player* self);
+void ResolvePlayerRingAnchors(Player* self);
 void StepPlayerHurt(Player* self);
 void UpdatePlayerHurt(Player* self);
 void SetPlayerCallback(Player* self, void (*value)(Player* self));
