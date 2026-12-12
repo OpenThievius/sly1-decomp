@@ -233,16 +233,16 @@ void UpdatePlayerWaterContact(Player* self)
                 inSpan = 1;
             }
             if (inSpan != 0) {
-                // A spawn message (effect_spawner.cpp's SpawnMessage) with flags 4 (SPAWN_MESSAGE_POINT:
-                // the point, vb: the member's position at the surface's height), or 0x24 also naming
-                // the volume (SPAWN_MESSAGE_FOUND, linkedObject) for a member that spawns effect kind 2.
+                // A spawn message (a SlotMessage, HandleSpawnMessage) with SPAWN_MESSAGE_POINT (the
+                // point, vb: the member's position at the surface's height), and SPAWN_MESSAGE_FOUND
+                // too (the volume, linkedObject) for a member that spawns effect kind 2.
                 SlotMessage message;
                 message.vb = lo;
                 message.vb.z = surface.z;
-                message.flags = 4;
+                message.flags = SPAWN_MESSAGE_POINT;
                 EffectSpawnerRecord* spawner = member->rec;
                 if (spawner->effectMode == 1 && spawner->effectKind == 2) {
-                    message.flags = 0x24;
+                    message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->containingCollider;
                 }
                 member->desc->receiveMessage(member, &message);
