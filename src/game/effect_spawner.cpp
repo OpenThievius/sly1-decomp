@@ -101,14 +101,7 @@ struct SpawnSetup {
     u8 tail[0x18];
 };
 
-struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 value; };
-
 struct EffectOwnerSlot { s32* particleOwnerCache; s32* effectOwnerCache; void* ownerArgument; };
-
-struct SpawnSpan {
-    f32 lo;
-    f32 hi;
-};
 
 // The angles of a ring spawn (InitSpawnRing): spawns go round a ring of slots, ring after ring
 // across the span.
@@ -156,12 +149,12 @@ struct TwoVectorMessage {
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; ListLink link; /* 0x64: the link in World::delayedMessages */ };
 
-struct MemberTargetObject {
-    u8 pad0[0x18];
-    void* target;
-    u8 pad1[0x34 - 0x1c];
-    s32 value;
-    u8 pad3[0x80 - 0x38];
+// An object a spawner or record member names as its record's link source
+// (EffectSpawner::linkSourceId, RecordMember::memberTargetId): its parent becomes the record's
+// target and its word at 0x34 the record's linkCount. The class is not known; any object that
+// derives from BaseObject has its own field there.
+struct LinkSourceObject : BaseObject {
+    s32 linkCount;          // 0x34
 };
 
 // The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
@@ -174,25 +167,6 @@ struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 // with that color at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
 struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
-
-// A link of a kind 3 spawn record as AddRangeEntry writes it (SpawnLink and SpawnSegment read it): the
-// ids of its two end objects, the widths and radii at those ends (ChooseSpawnPosition).
-struct RangeEntry {
-    s32 fromId;             // 0x00
-    s32 toId;               // 0x04
-    f32 widthStart;         // 0x08
-    f32 widthEnd;           // 0x0C
-    f32 radiusStart;        // 0x10
-    f32 radiusEnd;          // 0x14
-    u8 pad0[0x10];
-};
-
-struct RangeEmitter {
-    s32 kind;
-    u8 pad0[0xC];
-    s32 count;
-    RangeEntry* entries;
-};
 
 // The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
@@ -223,39 +197,6 @@ struct SpawnCurve {
     f32* lengths;           // 0x14
 };
 
-// A piece of a ring of segments between two objects: the radii at its ends and its length.
-struct SpawnSegment {
-    u8 pad00[8];
-    f32 widthStart;         // 0x08: the width at the segment's first end
-    f32 widthEnd;           // 0x0C: the width at the segment's second end
-    f32 radiusStart;        // 0x10: the radius points are placed at around the first end
-    f32 radiusEnd;          // 0x14: and around the second
-    PlacedObject* from;     // 0x18
-    PlacedObject* to;       // 0x1C
-    f32 distance;           // 0x20: the distance between the two end objects
-    f32 len;                // 0x24
-};
-
-struct SpawnTriangle {
-    s32 v[3];               // 0x00
-    f32 area;               // 0x0C
-};
-
-struct SpawnMesh {
-    u8 pad00[4];
-    Vec4* verts;            // 0x04
-    s32 count;              // 0x08
-    SpawnTriangle* tris;    // 0x0C
-    Vec4* normals;          // 0x10
-    f32 area;               // 0x14
-};
-
-// A range a random float is drawn from.
-struct SpawnRange {
-    f32 lo;
-    f32 hi;
-};
-
 struct SpawnShape {
     s32 kind;               // 0x00
     u8 pad04[0xC];
@@ -267,17 +208,16 @@ struct SpawnShape {
         } box;
         SpawnCurve* curve;  // 0x10
         struct {
-            s32 count;      // 0x10
-            SpawnSegment* segs; // 0x14
-            f32 len;        // 0x18
+            s32 count;      // 0x10: EffectSpawnerRecord::linkCount
+            SpawnLink* links; // 0x14
+            f32 weight;     // 0x18: EffectSpawnerRecord::linkWeight
         } ring;
         SpawnMesh mesh;     // 0x10
     };
-    u8 pad30[0x40 - 0x30];
     s32 mode;               // 0x40
     u8 pad44[0x50 - 0x44];
     Vec4 dir;               // 0x50
-    SpawnRange jitter;      // 0x60
+    ParticleRange jitter;   // 0x60
     u8 pad68[4];
     void* anchor;           // 0x6C
 };
@@ -292,15 +232,15 @@ struct AnchoredSpawn {
 // ChooseSpawnDirectionAndLifetime reads it: each spawn's velocity is a direction on the rings
 // about the shape's axis (ComputeSpawnRingDirection) at a random speed.
 struct SpawnPlacement {
-    SpawnSpan speed;        // 0x00: the range of the velocity's length
+    ParticleRange speed;    // 0x00: the range of the velocity's length
     f32 flatten;            // 0x08: scales the velocity's z before it is turned to the axis
     u8 pad0C[0x44 - 0x0C];
-    SpawnSpan ringSpan;     // 0x44: the angles from the axis the rings spread over (InitSpawnRing)
+    ParticleRange ringSpan; // 0x44: the angles from the axis the rings spread over (InitSpawnRing)
     s32 ringSize;           // 0x4C: the slots of one ring, 0 for one per spawn
     f32 jitter;             // 0x50: the share of a ring step and a slot each direction is moved by at random
     f32 life;               // 0x54: how long each spawn lives: added to its start time for its end
-    SpawnRange travelTime;  // 0x58: the time the position is moved along the velocity before the spawn starts
-    SpawnRange age;         // 0x60: how long before now it started (spawns born already partly through their life)
+    ParticleRange travelTime; // 0x58: the time the position is moved along the velocity before the spawn starts
+    ParticleRange age;      // 0x60: how long before now it started (spawns born already partly through their life)
 };
 typedef char check_SpawnPlacement[sizeof(SpawnPlacement) == 0x68 ? 1 : -1];
 
@@ -316,34 +256,6 @@ struct SpawnArraysRecord {
     SpawnPlacement placement;       // 0xA0
 };
 typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1];
-
-// One target of a spawn record at 0x24 (0x28 bytes): two ids, the objects they name, and the
-// distance between those objects with the weight made of it.
-struct SpawnLink {
-    s32 ids[2];             // 0x00
-    f32 widthStart;         // 0x08: the width at the first object
-    f32 widthEnd;           // 0x0C: the width at the second object
-    u8 pad10[0x18 - 0x10];
-    PlacedObject* objs[2];  // 0x18
-    f32 distance;           // 0x20
-    f32 weight;             // 0x24
-};
-
-struct SpawnTargetRecord {
-    u8 pad00[0x10];
-    s32 kind;               // 0x10
-    u8 pad14[0x20 - 0x14];
-    s32 count;              // 0x20
-    SpawnLink* links;       // 0x24
-    f32 total;              // 0x28
-    u8 pad2C[0x120 - 0x2C];
-    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode; the member's id is looked up while it is 0
-    u8 pad124[0x188 - 0x124];
-    s32 targetId;           // 0x188: the id of the target object
-    MemberTargetObject* targetObject; // 0x18C: the object the id names
-};
-
-struct SpawnTargetOwner { u8 pad00[0x14]; void* world; };
 
 // The list link of the spawners that feed a shared spawner (EffectSpawner::feeders).
 #define FEEDER_LINK_OFFSET offsetof(EffectSpawner, feederLink)
@@ -396,8 +308,8 @@ void StopEffectSpawner(EffectSpawner* self);
 void InheritFlaggedAncestorValue(EffectSpawner* self);
 void RandomizeEffectSpawnerRate(EffectSpawner* self);
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
-void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
+void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner);
+void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
 void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
 void HandleSpawnMessage(void* self, void* body);
@@ -448,28 +360,11 @@ void InitEffectSpawner(EffectSpawner* self)
     SetListLinkOffset(&self->feeders, FEEDER_LINK_OFFSET);
 }
 
-struct MeshTriangle {
-    s32 corner[3];          // 0x00
-    f32 area;               // 0x0C
-};
-struct MeshData {
-    s32 vertexCount;        // 0x00
-    Vec4* vertices;         // 0x04
-    s32 triangleCount;      // 0x08
-    MeshTriangle* triangles; // 0x0C
-    Vec4* normals;          // 0x10
-    f32 totalArea;          // 0x14
-    u8 pad18[0x20 - 0x18];
-    Vec4 extent;           // 0x20
-};
-
 // Reads a mesh for spawning on its surface from the stream: the vertices, then each triangle with
 // its three vertex indexes and area (summed, so ChooseSpawnPosition can pick a triangle by area),
 // and gives each vertex the unit sum of its triangles' normals.
-void ReadSpawnMesh(void* meshArg, void* streamArg)
+void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
 {
-    MeshData* mesh = (MeshData*)meshArg;
-    BufferedStream* stream = (BufferedStream*)streamArg;
     s32 i;
     // The vertices, each with a zeroed normal to sum into.
     mesh->vertexCount = ReadBufferedU16(stream);
@@ -480,10 +375,10 @@ void ReadSpawnMesh(void* meshArg, void* streamArg)
     }
     // The triangles: each adds its area to the total and its face normal to its corners'.
     mesh->triangleCount = ReadBufferedU16(stream);
-    mesh->triangles = (MeshTriangle*)AllocateFrontMemory(mesh->triangleCount * sizeof(MeshTriangle));
+    mesh->triangles = (SpawnTriangle*)AllocateFrontMemory(mesh->triangleCount * sizeof(SpawnTriangle));
     mesh->totalArea = 0.0f;
     for (s32 index = 0; index < mesh->triangleCount; index++) {
-        MeshTriangle* tri = &mesh->triangles[index];
+        SpawnTriangle* tri = &mesh->triangles[index];
         for (i = 0; i < 3; i++) {
             tri->corner[i] = ReadBufferedU16(stream);
         }
@@ -544,7 +439,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     }
     // A mesh shape's mesh takes the curve's place in the record.
     if (self->rec->kind == SHAPE_MESH) {
-        ReadSpawnMesh(&self->rec->keyCurve, stream);
+        ReadSpawnMesh(&self->rec->mesh, stream);
     }
     s32 idCount = ReadBufferedU16(stream);
     if (idCount != 0) {
@@ -579,8 +474,8 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         || self->rec->kind == SHAPE_SEGMENTS || (self->rec->effectMode == 0 && self->rec->memberId != -1)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->targetId != -1) {
-            SpawnerLinkedObject* target = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
-            own->target = (BaseObject*)target;
+            BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
+            own->target = target;
             if (target != 0) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
         }
         if (self->objectId != -1) {
@@ -590,16 +485,16 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
             own->found[1] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->hitMarkId, self);
         }
         if (self->colliderId != -1) {
-            SpawnerLinkedObject* kind3 = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->colliderId, self);
-            if (IsObjectOfKind((BaseObject*)kind3, CLASS_COLLIDER) != 0) own->found[2] = (BaseObject*)kind3;
+            BaseObject* kind3 = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->colliderId, self);
+            if (IsObjectOfKind(kind3, CLASS_COLLIDER) != 0) own->found[2] = kind3;
         }
         if (self->linkSourceId != -1) {
-            SpawnerLinkedObject* source = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkSourceId, self);
-            own->linkCount = source->value;
-            own->target = (BaseObject*)source->target;
+            LinkSourceObject* source = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkSourceId, self);
+            own->linkCount = source->linkCount;
+            own->target = source->parent;
         }
     }
-    ResolveSpawnRecordTargets((SpawnTargetRecord*)self->rec, (SpawnTargetOwner*)self);
+    ResolveSpawnRecordTargets(self->rec, self);
 }
 
 // Start (slot 16): picks the spawn mode when it is unset, its first rate (a burst spawner may start held:
@@ -714,7 +609,7 @@ EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self)
     if (self->uses < 2) return self;
     copy = (EffectSpawnerRecord*)CopyToFrontMemory(sizeof(EffectSpawnerRecord), self);
     if (self->kind == SHAPE_SEGMENTS && self->links != 0) {
-        copy->links = CopyToFrontMemory(sizeof(SpawnLink) * self->linkCount, self->links);
+        copy->links = (SpawnLink*)CopyToFrontMemory(sizeof(SpawnLink) * self->linkCount, self->links);
     }
     copy->uses = 1;
     self->uses -= 1;
@@ -746,7 +641,7 @@ void AddSpawnRangeEntry(EffectSpawner* self, s32 fromId, s32 toId, f32 radiusSta
 {
     EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
     // The record's shape, from its kind on, as AddRangeEntry sees it.
-    AddRangeEntry((RangeEmitter*)&own->kind, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd, self);
+    AddRangeEntry((SpawnShape*)&own->kind, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd, self);
 }
 
 // Wraps the spawner's particles into a box of half-side `margin` around its target (or around
@@ -1229,12 +1124,6 @@ void SendPointEventToWorldListener(Quad16* point, f32 value)
     }
 }
 
-// A random value in a spawn range.
-static inline f32 RandomInRange(const SpawnRange& r)
-{
-    return RandomFloatInRange(r.lo, r.hi);
-}
-
 // A random value in a particle range.
 static inline f32 RandomInRange(const ParticleRange& r)
 {
@@ -1302,9 +1191,9 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     // A random distance along a ring of segments between objects, on a cone around the segment
     // whose radius and density change along it.
     case SHAPE_SEGMENTS: {
-        f32 step = shape->ring.len / (f32)count;
+        f32 step = shape->ring.weight / (f32)count;
         f32 along = RandomFloatInRange((f32)index * step, (f32)(index + 1) * step);
-        SpawnSegment* seg;
+        SpawnLink* seg;
         Vec4 offset;
         Mat3 frame;
         Vec4 at;
@@ -1312,18 +1201,18 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         f32 roots[2];
         s32 i;
         for (i = 0; i < shape->ring.count; i++) {
-            seg = &shape->ring.segs[i];
-            along -= seg->len;
+            seg = &shape->ring.links[i];
+            along -= seg->weight;
             if (along < 0.0f) {
                 break;
             }
         }
-        Vu0::Set(frame.r[2], NormalizedOr(Vu0::Sub(Vu0::Vec::Of(seg->to->worldPos), Vu0::Vec::Of(seg->from->worldPos)),
+        Vu0::Set(frame.r[2], NormalizedOr(Vu0::Sub(Vu0::Vec::Of(seg->objs[1]->worldPos), Vu0::Vec::Of(seg->objs[0]->worldPos)),
                                               Vu0::Vec::Of(g_unitXVector)).q);
         BuildPerpendicularPair(&frame.r[2], &frame.r[0], &g_unitXVector, &g_unitZVector);
         // The distance along the segment at which the cone's width, growing linearly from
         // widthStart to widthEnd, has covered `along` (a quadratic), as a fraction of the segment.
-        along += seg->len;
+        along += seg->weight;
         if (seg->widthEnd != seg->widthStart) {
             SolveQuadratic((seg->widthEnd - seg->widthStart) * 0.5f / seg->distance, seg->widthStart, -along, roots);
         } else {
@@ -1332,7 +1221,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         f32 fraction = roots[0] / seg->distance;
         ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
                            roots[0]);
-        Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->from->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
+        Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->objs[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
         switch (shape->mode) {
         case DIR_ALONG_SHAPE:
@@ -1350,20 +1239,20 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     // A random point on a mesh, its triangle picked by area.
     case SHAPE_MESH: {
         SpawnMesh* mesh = &shape->mesh;
-        f32 areaLeft = RandomFloatInRange(0.0f, 1.0f) * mesh->area;
+        f32 areaLeft = RandomFloatInRange(0.0f, 1.0f) * mesh->totalArea;
         SpawnTriangle* tri;
         Vec4 corner[3];
         s32 i;
-        for (i = 0; i < mesh->count; i++) {
-            tri = &mesh->tris[i];
+        for (i = 0; i < mesh->triangleCount; i++) {
+            tri = &mesh->triangles[i];
             areaLeft -= tri->area;
             if (areaLeft <= 0.0f) {
                 break;
             }
         }
-        corner[0] = mesh->verts[tri->v[0]];
-        corner[1] = mesh->verts[tri->v[1]];
-        corner[2] = mesh->verts[tri->v[2]];
+        corner[0] = mesh->vertices[tri->corner[0]];
+        corner[1] = mesh->vertices[tri->corner[1]];
+        corner[2] = mesh->vertices[tri->corner[2]];
         // Random barycentric weights w0, w1, w2 (summing to 1) of the triangle's corners.
         f32 w0 = RandomFloatInRange(0.0f, 1.0f);
         f32 w1 = RandomFloatInRange(0.0f, 1.0f - w0);
@@ -1372,9 +1261,9 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
                                      Vu0::Vec::Scalar(w1), Vu0::Vec::Of(corner[2]), Vu0::Vec::Scalar(w2)).q);
         if (shape->mode == DIR_MESH_NORMAL) {
             Vec4 normal[3];
-            Vu0::Set(normal[0], Vu0::Vec::Of(mesh->normals[tri->v[0]]).q);
-            Vu0::Set(normal[1], Vu0::Vec::Of(mesh->normals[tri->v[1]]).q);
-            Vu0::Set(normal[2], Vu0::Vec::Of(mesh->normals[tri->v[2]]).q);
+            Vu0::Set(normal[0], Vu0::Vec::Of(mesh->normals[tri->corner[0]]).q);
+            Vu0::Set(normal[1], Vu0::Vec::Of(mesh->normals[tri->corner[1]]).q);
+            Vu0::Set(normal[2], Vu0::Vec::Of(mesh->normals[tri->corner[2]]).q);
             Vu0::Set(*axis, Vu0::MulXSum3(Vu0::Vec::Of(normal[0]), Vu0::Vec::Scalar(w0), Vu0::Vec::Of(normal[1]),
                                           Vu0::Vec::Scalar(w1), Vu0::Vec::Of(normal[2]), Vu0::Vec::Scalar(w2)).q);
             goto normalize;
@@ -1435,7 +1324,7 @@ void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
 // Sets up a ring spawn over the span lo..hi: the slots of a ring (at most ringSize), the angle
 // between slots (a full turn shared out), the step between rings, the first ring half a step in,
 // and a random angle for each ring's first slot.
-void InitSpawnRing(s32 ringSize, SpawnSpan* span, s32 spawnCount, SpawnRing* out)
+void InitSpawnRing(s32 ringSize, ParticleRange* span, s32 spawnCount, SpawnRing* out)
 {
     // The slots of a ring: the record's ring size, at most one per spawn (all of them when unset).
     if (ringSize > 0) {
@@ -1459,7 +1348,7 @@ void InitSpawnRing(s32 ringSize, SpawnSpan* span, s32 spawnCount, SpawnRing* out
 // along the ring (index / count) and one across it (index % count), each adds an angle (with
 // optional random jitter), the angles become a direction of a random length (the speed) in the
 // span, flattened in z, and turned into the frame of axis: a velocity.
-void ComputeSpawnRingDirection(SpawnRing* ring, SpawnSpan* speed, Vec4* axis, s32 index, Vec4* out, f32 jitter, f32 flatten)
+void ComputeSpawnRingDirection(SpawnRing* ring, ParticleRange* speed, Vec4* axis, s32 index, Vec4* out, f32 jitter, f32 flatten)
 {
     Vec4 dir;
     Mat3 basis;
@@ -1895,24 +1784,24 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
     }
 }
 
-// The most entries a range emitter holds (RangeEmitter::entries).
+// The most links a kind 3 spawn record holds (AddRangeEntry).
 #define RANGE_EMITTER_CAPACITY 0x20
 
 // Adds an entry to the range emitter (at most RANGE_EMITTER_CAPACITY, allocating the table on first
 // use): the two ids, the start widths and radii, and end ones, where a negative end takes the
 // start's value.
-void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner)
+void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner)
 {
     self->kind = SHAPE_SEGMENTS;
-    if (self->entries == 0) {
-        self->entries = (RangeEntry*)AllocateZeroedFrontMemory(RANGE_EMITTER_CAPACITY * sizeof(RangeEntry));
+    if (self->ring.links == 0) {
+        self->ring.links = (SpawnLink*)AllocateZeroedFrontMemory(RANGE_EMITTER_CAPACITY * sizeof(SpawnLink));
     }
-    if (self->count < RANGE_EMITTER_CAPACITY) {
-        s32 index = self->count;
-        RangeEntry* entry = self->entries + index;
-        self->count = index + 1;
-        entry->fromId = fromId;
-        entry->toId = toId;
+    if (self->ring.count < RANGE_EMITTER_CAPACITY) {
+        s32 index = self->ring.count;
+        SpawnLink* entry = self->ring.links + index;
+        self->ring.count = index + 1;
+        entry->ids[0] = fromId;
+        entry->ids[1] = toId;
         entry->widthStart = widthStart;
         if (0.0f <= widthEnd) {
             entry->widthEnd = widthEnd;
@@ -1930,25 +1819,25 @@ void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f3
 
 // Looks up the objects a spawn record names: its target by id and, for a segments shape (strips
 // between two objects), the two ends of each link, with the distance between them and a weight
-// (average width times half the distance) summed into total.
-void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner)
+// (average width times the distance) summed into linkWeight.
+void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
 {
-    if (rec->effectMode == 0 && rec->targetId != -1) {
-        rec->targetObject = (MemberTargetObject*)FindFirstObjectById((World*)owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->targetId, owner);
+    if (rec->effectMode == 0 && rec->memberId != -1) {
+        rec->member = (RecordMember*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->memberId, owner);
     }
     if (rec->kind == SHAPE_SEGMENTS) {
         f32 total = 0.0f;
-        for (s32 i = 0; i < rec->count; i++) {
+        for (s32 i = 0; i < rec->linkCount; i++) {
             SpawnLink* link = &rec->links[i];
             for (s32 j = 0; j < 2; j++) {
-                link->objs[j] = (PlacedObject*)FindFirstObjectById((World*)owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->ids[j], owner);
+                link->objs[j] = (PlacedObject*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->ids[j], owner);
             }
             f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(link->objs[0]->worldPos), Vu0::Q(link->objs[1]->worldPos))));
             link->distance = distance;
             link->weight = (link->widthStart + link->widthEnd) * (distance * 0.5f);
             total += link->weight;
         }
-        rec->total = total;
+        rec->linkWeight = total;
     }
 }
 
@@ -2178,7 +2067,7 @@ void LoadRecordMember(RecordMember* self, void* stream)
     }
     EffectSpawnerRecord* rec = self->rec;
     if (rec->kind == SHAPE_MESH) {
-        ReadSpawnMesh(&rec->keyCurve, stream);
+        ReadSpawnMesh(&rec->mesh, (BufferedStream*)stream);
     }
     s32 idCount = ReadBufferedU16((BufferedStream*)stream);
     if (idCount != 0) {
@@ -2218,15 +2107,15 @@ void ResolveRecordMemberTargets(RecordMember* self)
         owned->target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
     }
     if (self->memberTargetId != -1) {
-        MemberTargetObject* memberTarget = (MemberTargetObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
-        owned->linkCount = memberTarget->value;
-        owned->target = (BaseObject*)memberTarget->target;
+        LinkSourceObject* memberTarget = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
+        owned->linkCount = memberTarget->linkCount;
+        owned->target = memberTarget->parent;
     }
 
 reload:
     rec = self->rec;
 resolve:
-    ResolveSpawnRecordTargets((SpawnTargetRecord*)rec, (SpawnTargetOwner*)self);
+    ResolveSpawnRecordTargets(rec, self);
 }
 
 // Slot 27 of class 0x79 (receive a message): does nothing.
@@ -2238,7 +2127,7 @@ void SendRecordMemberMessage(void)
 void AddRecordMemberRangeEntry(RecordMember* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd)
 {
     EffectSpawnerRecord* own = GetOwnedSpawnRecord(self, 1);
-    AddRangeEntry((RangeEmitter*)&own->kind, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd, self);
+    AddRangeEntry((SpawnShape*)&own->kind, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd, self);
 }
 
 // Gives the member's spawn record; with own 1 it first makes it the member's own copy.
@@ -2345,7 +2234,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
         u8* object;         // 0x20: an object whose point at +0x18 is used (kind 2)
     };
     Vec4 farCorner;        // 0x30: kind 1's other corner; the sound plays half-way between the two
-    Vec4 meshExtent;       // 0x40: kind 4's mesh's extent (MeshData::extent, read last by ReadSpawnMesh), where the sound plays
+    Vec4 meshExtent;       // 0x40: kind 4's mesh's extent (SpawnMesh::extent, read last by ReadSpawnMesh), where the sound plays
     u8 pad50[0x60 - 0x50];
     Quad16 direction;       // 0x60: the spawn direction (SpawnShape::dir), which the message can replace
     u8 pad70[0x78 - 0x70];

@@ -27,6 +27,40 @@ struct ParticleRange {
 
 struct RecordMember;   // transform_object.h
 
+// A triangle of a spawn mesh: its three vertex indexes and its area (ChooseSpawnPosition picks a
+// triangle by area).
+struct SpawnTriangle {
+    s32 corner[3];          // 0x00
+    f32 area;               // 0x0C
+};
+
+// A mesh spawned on (a spawn record's kind 4 shape, ReadSpawnMesh reads it): its vertices with a
+// unit normal each, its triangles and their summed area, and its extent.
+struct SpawnMesh {
+    s32 vertexCount;        // 0x00
+    Vec4* vertices;         // 0x04
+    s32 triangleCount;      // 0x08
+    SpawnTriangle* triangles; // 0x0C
+    Vec4* normals;          // 0x10
+    f32 totalArea;          // 0x14
+    u8 pad18[0x20 - 0x18];
+    Vec4 extent;            // 0x20: where a spawn message's sound plays (HandleSpawnMessage)
+};
+
+// A link of a kind 3 spawn record (a segment between two objects points are spawned along):
+// AddRangeEntry writes the ids, widths and radii, ResolveSpawnRecordTargets the objects, their
+// distance and the weight, and ChooseSpawnPosition picks a link by weight.
+struct SpawnLink {
+    s32 ids[2];             // 0x00: the ids of its two end objects
+    f32 widthStart;         // 0x08: the width at the first object
+    f32 widthEnd;           // 0x0C: the width at the second object
+    f32 radiusStart;        // 0x10: the radius points are placed at around the first object
+    f32 radiusEnd;          // 0x14: and around the second
+    PlacedObject* objs[2];  // 0x18: the objects the ids name
+    f32 distance;           // 0x20: the distance between them
+    f32 weight;             // 0x24: the average width times the distance (the strip's area)
+};
+
 // The flags of a spawn message (the first word of the message a member object's slot 27 takes,
 // HandleSpawnMessage): which of its fields replace the spawner's record. Senders outside
 // effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp, object_cycler.cpp,
@@ -58,15 +92,17 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         struct {
             union {
                 PathCurve* keyCurve;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
-                s32 linkCount;           // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
+                s32 linkCount;           // 0x20: kind 3's links (AddRangeEntry), or a value taken from another
+                                         // object (ResolveEffectSpawnerLinks)
             };
-            void* links;            // 0x24: the kind 3 link records, 0x28 bytes each, which effect_spawner.cpp reads through its own views (RangeEntry, SpawnLink, SpawnSegment)
-            u8 pad28[0x40 - 0x28];
+            SpawnLink* links;       // 0x24: kind 3's links
+            f32 linkWeight;         // 0x28: the sum of the links' weights (ResolveSpawnRecordTargets)
+            u8 pad2C[0x40 - 0x2C];
         };
         Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)
         f32 box[8];         // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
+        SpawnMesh mesh;     // 0x20: kind 4's mesh (ReadSpawnMesh)
     };
-    u8 pad40[0x50 - 0x40];
     s32 directionMode;      // 0x50: how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)
     u8 pad54[0x60 - 0x54];
     Vec4 direction;         // 0x60: the shape's direction (a point for DIR_AWAY_FROM_POINT)
