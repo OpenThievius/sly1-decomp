@@ -228,13 +228,20 @@ struct FollowerObjectSlot {
     f32 secondEmitterOwed;  // 0x5C: the same for the second
 };
 
+// PathMarker::kind: what AddPathFollowerEntry (a lap marker) and AddPathFollowerActiveEntry (a
+// zone) make, and AdvancePathFollowerEntry reads.
+enum PathMarkerKind {
+    PATH_MARKER_KIND_LAP = 0,       // a lap marker, passed in order
+    PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
+};
+
 // A marker on class 0x19's path (sixteen at 0x874): a lap marker (kind 0, AddPathFollowerEntry) or a
 // zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower has
 // inside it and two emitters, read as PathEmitters while the follower is inside (activeZone). The
 // markers form a ring through next, numbered in order from the first (0xAF4); a lap marker's place
 // on the path is the arc length the path's curve gives (PathCurveVt::findNearestPoint).
 struct PathMarker {
-    s32 kind;               // 0x00: PATH_MARKER_KIND_LAP (0) or PATH_MARKER_KIND_ZONE (1)
+    s32 kind;               // 0x00: PathMarkerKind
     PlacedObject* item;     // 0x04: the object, of either kind (a script's ARG_OBJECT); AdvancePathFollowerEntry tests the follower's position against its shape
     s32 inside;             // 0x08: the last result of the shape test of the follower's position (AdvancePathFollowerEntry)
     s32 index;              // 0x0C: one more than the marker before it in the ring

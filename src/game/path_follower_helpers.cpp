@@ -55,12 +55,6 @@ enum FollowerWheel {
 #define RACE_PROGRESS_PER_MARKER 0.1f
 #define RACE_ASSIST_PLACES 3
 
-// PathMarker::kind as AdvancePathFollowerEntry reads it.
-enum PathMarkerKind {
-    PATH_MARKER_KIND_LAP = 0,       // a lap marker, passed in order
-    PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
-};
-
 // The record a wheel's emitter (slot 27, receiveMessage) takes: flags, the spawn data and
 // how many to spawn.
 struct WheelEmit {

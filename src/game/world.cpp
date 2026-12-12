@@ -842,7 +842,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
     self->markerCount = index + 1;
     PathMarker* marker = &self->markers[index];
     marker->item = (PlacedObject*)item;
-    marker->kind = 0;
+    marker->kind = PATH_MARKER_KIND_LAP;
     // Link it into the circular list after the first marker
     if (self->firstMarker == 0) {
         self->currentMarker = marker;
@@ -872,7 +872,7 @@ void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s3
         PathMarker* marker = &self->markers[self->markerCount];
         self->markerCount++;
         marker->item = (PlacedObject*)item;
-        marker->kind = 1;
+        marker->kind = PATH_MARKER_KIND_ZONE;
         marker->x = x;
         marker->y = y;
         marker->b = b;
