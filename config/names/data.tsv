@@ -35,6 +35,7 @@ D_00148D64	g_codeChecksumLength	a code address used only as a number: InitCodeCh
 D_00148D68	g_movieChecksumLength	a code address used only as a number: InitMoviePlayback stores its address, 0x148D68, as the remaining length (g_moviePlayer.checksumRemaining) of AdvanceCodeChecksum's CRC-32 from 0x100010; that range ends on the zeroing word at 0x248D74, and its CRC over retail comes to 0
 D_00148D74	g_codeChecksumSize	a code address used only as a number: VerifyCodeChecksum takes (s32) of its address, 0x148D74, as the count of bytes to CRC from 0x100000
 D_00148D7C	g_memoryChecksumLength	a code address used only as a number: StepMemoryChecksum stores its address, 0x148D7C, as g_memoryChecksumRemaining when a pass starts at 0x100004; that range ends on the zeroing word at 0x248D7C, and its CRC over retail comes to 0
+D_0020DED0	g_macroblockClampMax	the quadword of eight halfwords 0x00FF that retail keeps in .text after ClampMacroblock's loop (original assembly): AddAndClampMacroblock and ClampMacroblock load it with lq as the upper bound of their pminh clamp of each halfword to 0..255 (PAL's copy is at 0x20F390, read by the same two routines); the game's build computes the value instead (src/asm/mpeg_motion_compensation.c, ClampRow's max)
 D_00211E10	g_vu0ProgramChain	start of the .vutext block, the DMA chain main_loop starts on the VIF0 channel (StartDmaChain) to load the VU0 microprogram
 D_00212110	g_vu1ProgramChain	the DMA chain main_loop starts on the VIF1 channel (StartDmaChain) to load the VU1 microprogram
 D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareBasicGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
@@ -643,6 +644,12 @@ D_0024EC68	g_tlbOverflowMessage1	"# TLB over flow (1)" printed by SetUpTlbEntrie
 D_0024EC80	g_tlbOverflowMessage2	"# TLB over flow (2)" printed by SetUpTlbEntries when the second table overflows
 D_0024EC98	g_tlbOverflowMessage3	"# TLB over flow (3)" printed by SetUpTlbEntries when the third table overflows
 D_0024F1F0	g_noThrow	the empty NoThrow object the new operator's nothrow overload takes (new_handler.cpp)
+D_0024F560	g_discCallbackReportFormat	the format string "sceCdCbfunc= %d sceCdCbfunc_num= %d\n" that begins cdvd.c's .rodata, a report of the disc callback and its number; no code or data of US or PAL reads it [inference: a message of a function the linker stripped, like the five after it]
+D_0024F588	g_discSearchBindErrorText	the string "Libcdvd bind err CdSearchFile\n", the disc library's file search failing to bind to the IOP; no code or data of US or PAL reads it [inference: a message of the stripped file search]
+D_0024F5A8	g_discSearchCallFormat	the format string "ee call cmd search %s\n" after g_discSearchBindErrorText, the file search's call with a name; no code or data of US or PAL reads it
+D_0024F5C0	g_discSearchNameFormat	the format string "search name %s\n" after g_discSearchCallFormat; no code or data of US or PAL reads it
+D_0024F5D0	g_discSearchSizeFormat	the format string "search size %d\n" after g_discSearchNameFormat; no code or data of US or PAL reads it
+D_0024F5E0	g_discSearchLocationFormat	the format string "search loc lbn %d\n" (the found file's location as a logical block number), the last of the file search's messages in cdvd.c's .rodata; no code or data of US or PAL reads it
 D_0024F758	g_padDmaInvalidMessage	"libpad: tPadDma Structure Invalid" text of a function the linker stripped (pad.c)
 D_0024FF70	g_mathInfinity	a double's positive infinity, which the checked functions return as an error's result (infinity.c)
 D_0024FF78	g_mathErrorMode	the math library's error mode, 1; the checked functions return the kernel's result unchanged when it is -1 (error_mode.c)
@@ -727,6 +734,7 @@ D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle'
 D_00261100	g_binocucomReticleDarkYellow	dark yellow, the dark end of the reticle's palette 1
 D_00261108	g_binocucomReticleWhite	white, the light end of the reticle's palette 0 in state 5 (the turret sight)
 D_00261110	g_binocucomReticleLightGray	light gray (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
+D_00261118	g_binocucomGreen	BinocucomColor (0x2F, 0x72, 0x3E, 0x80), a green: the last of the colors ConstructBinocucomStatics builds, after g_binocucomReticleLightGray; no code or data of US or PAL reads it, so the name comes from its value alone
 D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (ReleaseBinocucomMarkers)
 D_00261128	g_binocucomCompassPoints	the eight compass points N NW W SW S SE E NE the Binocucom's compass prints and measures (indexed by the camera heading divided by pi/4)
 D_00261148	g_binocucomTextFrameStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3
@@ -1887,6 +1895,8 @@ D_0027663C	g_warpKeyGlyphScale	0.3, times the entry's ringScale the font scale D
 D_00276648	g_warpCircleScale	multiplies the size for the outer colored circle of a warp entry
 D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle
 D_00276654	g_pendingWarpEntryReversed	SetPendingWarpEntry's third argument: 1 when the pending entry's animation played in reverse (a warp to it), so AnnouncePendingWarpEntry holds it at its start; 0 holds it at its length
+D_00276660	g_buildDateText	the string "08/24/02 22:06" (PAL's "11/21/02 21:05"), a date and time each version holds its own of, after "jojo" in warp_menu.cpp's .data [inference: when the executable was built, PAL's three months after US's]; no code or data of US or PAL reads it
+D_00276670	g_buildStampText	the string "0824.2206" (PAL's "1121.2105"): the date and time of g_buildDateText as MMDD.HHMM, the last datum of warp_menu.cpp's .data; no code or data of US or PAL reads it
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
 D_0027696C	g_libraryState	the C library's state record: its first word is the error number (GetErrorNumberAddress returns it), +0x58 the random seed SeedRandom and NextRandom use, +0x1D4 the signal table MakeSignalTable allocates
 D_00276970	g_kernelLibraryId	the kernel library identification string "PsIIlibkernl2430" system_calls.cpp defines; IsModuleLoaderMismatched compares its version digits with the IOP module loader version
@@ -2153,6 +2163,7 @@ D_0062C59C	g_triplePayloadBase	the base pointer (+4 of g_triplePayloadPool) AddR
 D_0064C700	g_heapBase	where the kernel heap starts: EnterProgram clears memory up to it, gives KernelSetUpMainThread (system call 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to KernelSetUpHeap (system call 0x3D); g_heapBaseRecord stores it
 D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap ANDs its address with -16, rounding the heap base up to 16, to get the heap start
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
+D_eu_002512B0	g_daysPerMonth	PAL only: the twelve bytes 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, the days of each month of a common year, in system_configuration.c's .rodata; no code or data of PAL reads it, so the name comes from its value alone
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, IsIopReplyReady, LoadSoundBankAtLocation, StartSoundBankLoad, SendIopCommandAndWait, FlushIopCommandBuffer) print their debug messages only while it is 0
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex

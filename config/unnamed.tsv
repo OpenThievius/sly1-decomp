@@ -1,5 +1,4 @@
 item	reason	what the code shows
-D_0020DED0	no reader	constant in .text of original assembly, only a comment
 D_00217380	no reader	24 zero bytes defined as a ClassDescriptor<2>, nothing reads it
 D_00219260	role not shown	class descriptor of class 0x4F, which has no methods of its own (matching/config/us/classes.tsv)
 D_00219330	role not shown	class descriptor of class 0x2B, which has no methods of its own (matching/config/us/classes.tsv)
@@ -14,14 +13,7 @@ D_0024A7E0	no reader	-F32_MAX, the lowest float; defined, no code of US or PAL r
 D_0024A7E4	no reader	-F32_MAX, the lowest float; defined, no code of US or PAL reads it
 D_0024D278	no reader	the string ".Kanji.", defined only
 D_0024EB88	no reader	the string "all", a string no code reads
-D_0024F560	no reader	debug string of libcdvd, only defined
-D_0024F588	no reader	debug string of libcdvd, only defined
-D_0024F5A8	no reader	debug string of libcdvd, only defined
-D_0024F5C0	no reader	debug string of libcdvd, only defined
-D_0024F5D0	no reader	debug string of libcdvd, only defined
-D_0024F5E0	no reader	debug string of libcdvd, only defined
 D_00250580	no reader	56 zero bytes, defined only
-D_00261118	no reader	a BinocucomColor 0x2F,0x72,0x3E,0x80 only defined
 D_00261F70	no reader	compiler-made guard of a function-local static (InitSpawnRecord's vectors, layout/us/statics.tsv); no code names it
 D_00261F74	no reader	compiler-made guard of a function-local static (InitSpawnRecord's block, layout/us/statics.tsv); no code names it
 D_002623E4	no reader	defined or declared, never read in C
@@ -45,15 +37,12 @@ D_00275DC0	no reader	four words (1, 2, 0, 0) after g_mzRubyPendingMusicSection; 
 D_00276640	no reader	the float 0.3 after g_warpKeyGlyphScale; defined, no code of US or PAL reads it
 D_00276644	no reader	the float 0.6 after D_00276640; defined, no code of US or PAL reads it
 D_00276658	no reader	defined or declared, never read in C
-D_00276660	no reader	defined or declared, never read in C
-D_00276670	no reader	defined or declared, never read in C
 D_002793F0	no reader	defined or declared, never read in C
 D_00279440	no reader	defined or declared, never read in C
 D_0027AEB4	no reader	defined or declared, never read in C
 D_0027B0A8	no reader	defined or declared, never read in C
 D_0062A7C0	role not shown	a .bss word nothing writes (always 0), tested only with g_discCallbackPending in EndDiscCommand
 D_0062AD80	no reader	defined or declared, never read in C
-D_eu_002512B0	no reader	PAL only: the days of each month of a common year, in system_configuration.c's .rodata; no PAL code reads it
 D_eu_00263624	no reader	PAL only: set to 1 by PAL's ActivatePauseMenuSelection on its page 34; no PAL code reads it
 D_eu_00284648	no reader	PAL only: the word 0x21C after g_systemConfigLibraryVersion; no PAL code reads it
 type Crc32	kept: the number is a size or standard	standard (CRC-32 step)

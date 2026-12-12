@@ -250,7 +250,7 @@ BinocucomColor g_binocucomReticleYellow(0xF0, 0xF0, 0x00, 0x80);
 BinocucomColor g_binocucomReticleDarkYellow(0x28, 0x28, 0x00, 0x80);
 BinocucomColor g_binocucomReticleWhite(0xFF, 0xFF, 0xFF, 0x80);
 BinocucomColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
-BinocucomColor D_00261118(0x2F, 0x72, 0x3E, 0x80);
+BinocucomColor g_binocucomGreen(0x2F, 0x72, 0x3E, 0x80);
 // By savedMarkersOn, the vault rewards that bring the markers back on opening: any episode's
 // blueprints, either way.
 s32 g_binocucomMarkerRewardMasks[2] = {

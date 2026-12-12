@@ -305,12 +305,12 @@ s32 InstallDiscCallbackHandler(void)
 LINKER_REMNANT(func_002030B8);
 
 /* The messages of functions the linker stripped, which no code reads. */
-const char D_0024F560[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
-const char D_0024F588[] = "Libcdvd bind err CdSearchFile\n";
-const char D_0024F5A8[] = "ee call cmd search %s\n";
-const char D_0024F5C0[] = "search name %s\n";
-const char D_0024F5D0[] = "search size %d\n";
-const char D_0024F5E0[] = "search loc lbn %d\n";
+const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
+const char g_discSearchBindErrorText[] = "Libcdvd bind err CdSearchFile\n";
+const char g_discSearchCallFormat[] = "ee call cmd search %s\n";
+const char g_discSearchNameFormat[] = "search name %s\n";
+const char g_discSearchSizeFormat[] = "search size %d\n";
+const char g_discSearchLocationFormat[] = "search loc lbn %d\n";
 
 /* Takes the semaphore of the first client's commands for `command` and binds the client once,
  * retrying after a busy wait. The semaphore word is read as volatile, as the end callback

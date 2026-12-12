@@ -111,4 +111,4 @@ LINKER_REMNANT(func_eu_0020A870);
 
 /* The days of each month of a common year. No code of PAL reads it (a stripped function's
  * [inference]). */
-const u8 D_eu_002512B0[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+const u8 g_daysPerMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

@@ -233,8 +233,8 @@ char D_00276658[8] = "jojo";
 #define BUILD_DATE "08/24/02 22:06"
 #define BUILD_STAMP "0824.2206"
 #endif
-char D_00276660[16] = BUILD_DATE;
-char D_00276670[12] = BUILD_STAMP;
+char g_buildDateText[16] = BUILD_DATE;
+char g_buildStampText[12] = BUILD_STAMP;
 
 // The warp entry the player is at: the saved level's entry, or the hideout's when the game
 // resumes in the hideout; the page compares its cursor with it before confirming.

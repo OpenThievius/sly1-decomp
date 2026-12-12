@@ -44,6 +44,7 @@
 #define g_movieChecksumLength                             D_00148D68
 #define g_codeChecksumSize                                D_00148D74
 #define g_memoryChecksumLength                            D_00148D7C
+#define g_macroblockClampMax                              D_0020DED0
 #define g_vu0ProgramChain                                 D_00211E10
 #define g_vu1ProgramChain                                 D_00212110
 #define g_groupMicroprogram                               D_00212160
@@ -652,6 +653,12 @@
 #define g_tlbOverflowMessage2                             D_0024EC80
 #define g_tlbOverflowMessage3                             D_0024EC98
 #define g_noThrow                                         D_0024F1F0
+#define g_discCallbackReportFormat                        D_0024F560
+#define g_discSearchBindErrorText                         D_0024F588
+#define g_discSearchCallFormat                            D_0024F5A8
+#define g_discSearchNameFormat                            D_0024F5C0
+#define g_discSearchSizeFormat                            D_0024F5D0
+#define g_discSearchLocationFormat                        D_0024F5E0
 #define g_padDmaInvalidMessage                            D_0024F758
 #define g_mathInfinity                                    D_0024FF70
 #define g_mathErrorMode                                   D_0024FF78
@@ -736,6 +743,7 @@
 #define g_binocucomReticleDarkYellow                      D_00261100
 #define g_binocucomReticleWhite                           D_00261108
 #define g_binocucomReticleLightGray                       D_00261110
+#define g_binocucomGreen                                  D_00261118
 #define g_binocucomMarkerRewardMasks                      D_00261120
 #define g_binocucomCompassPoints                          D_00261128
 #define g_binocucomTextFrameStyle                         D_00261148
@@ -1896,6 +1904,8 @@
 #define g_warpCircleScale                                 D_00276648
 #define g_warpInnerCircleScale                            D_00276650
 #define g_pendingWarpEntryReversed                        D_00276654
+#define g_buildDateText                                   D_00276660
+#define g_buildStampText                                  D_00276670
 #define g_libraryStateStorage                             D_00276680
 #define g_libraryState                                    D_0027696C
 #define g_kernelLibraryId                                 D_00276970
@@ -2162,6 +2172,7 @@
 #define g_heapBase                                        D_0064C700
 #define g_heapBaseRoundUp                                 D_0064C70F
 #define g_systemLanguageCodes                             D_eu_0024CB00
+#define g_daysPerMonth                                    D_eu_002512B0
 #define g_iopDebugPrintsOff                               D_eu_0025D6B8
 #define g_fontEscapeWideKeys                              D_eu_00263558
 #define g_languageIds                                     D_eu_002636D8
