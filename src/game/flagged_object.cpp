@@ -7,7 +7,7 @@
 #include "list_iter.h"
 #include "signal_repeater.h"
 #include "transform_object.h"
-#include "object_gatherer.h"
+#include "fleeing_critter.h"
 #include "world.h"
 #include "object_event.h"
 #include "screen_fade.h"
@@ -175,7 +175,7 @@ void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 
 // Whether a point lies inside the object's shape: converts it to the object's frame and tests
 // it against the face tree.
-s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point)
+s32 TestPointAgainstObjectShape(FleeingCritter* self, void* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
@@ -330,7 +330,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     // The player inside one of the trigger shapes activates it at that shape's position
     for (s32 i = 0; i < self->triggerCount; i++) {
         void* shape = self->triggers[i];
-        if (TestPointAgainstObjectShape((ObjectGatherer*)shape, &player->worldPos)) {
+        if (TestPointAgainstObjectShape((FleeingCritter*)shape, &player->worldPos)) {
             GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTableSaved);
             ActivateSignalRepeater(self);
             break;

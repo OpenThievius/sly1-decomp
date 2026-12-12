@@ -8,9 +8,9 @@
 
 struct BufferedStream;
 struct FlagTable;
+struct FleeingCritter;
 struct MeshObject;
 struct ObjectEvent;
-struct ObjectGatherer;
 struct SignalRepeater;
 
 void ResetFlagTable(FlagTable* table);
@@ -22,7 +22,7 @@ s32 TestFlagTableBit(FlagTable* table, s32 index);
 void SetFlagTableBit(FlagTable* self, s32 bit);
 void ClearFlagTableBit(FlagTable* self, s32 bit);
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream);
-s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point);
+s32 TestPointAgainstObjectShape(FleeingCritter* self, void* point);
 void InitSignalRepeater(SignalRepeater* self);
 void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream);
 void ResolveSignalRepeaterIds(SignalRepeater* self);

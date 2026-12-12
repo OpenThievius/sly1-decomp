@@ -79,10 +79,10 @@ void StartConeGuard(ConeGuard* self)
 
     StartAgent(self);
     if (self->zoneId != -1) {
-        self->zone = (ObjectGatherer*)FindNearestObjectById(self->world, self->zoneId, self);
+        self->zone = (FleeingCritter*)FindNearestObjectById(self->world, self->zoneId, self);
     }
     if (self->sightZoneId != -1) {
-        self->sightZone = (ObjectGatherer*)FindNearestObjectById(self->world, self->sightZoneId, self);
+        self->sightZone = (FleeingCritter*)FindNearestObjectById(self->world, self->sightZoneId, self);
     }
     if (self->patrolClip != 0) {
         PushBackMemoryMark();

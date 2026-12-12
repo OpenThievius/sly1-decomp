@@ -141,7 +141,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     StartAgent(self);
     ResolveFlashlightGuardObjects(self);
     if (self->closeZoneId != -1) {
-        self->closeZone = (ObjectGatherer*)FindNearestObjectById(self->world, self->closeZoneId, self);
+        self->closeZone = (FleeingCritter*)FindNearestObjectById(self->world, self->closeZoneId, self);
     }
     for (s32 i = 0; i < self->excludedCount; i++) {
         IdObjectSlot* excluded = &self->excludedObjects[i];

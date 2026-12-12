@@ -2848,7 +2848,7 @@ extern const PropertyEntry g_objectCyclerProperties[167] = {
     PROP(0x3DE, 957), PROP(0x3DF, 958), PROP(0x3E0, 959), PROP(0x3E1, 960),
     PROP(0x3E2, 961), PROP(0x3E3, 962), PROP(0x3E4, 963),
 };
-extern const PropertyEntry g_objectGathererProperties[160] = {
+extern const PropertyEntry g_fleeingCritterProperties[160] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4648,7 +4648,7 @@ extern const PropertyEntry g_flagShapeObjectProperties[26] = {
     PROP(0x20, 20), PROP(0x3A, 149), PROP(0x3C, 151), PROP(0x3D, 150),
     PROP(0x3F, 152), PROP(0xFE, 1103),
 };
-extern const PropertyEntry g_gatherTargetProperties[26] = {
+extern const PropertyEntry g_hidingPlaceProperties[26] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4889,7 +4889,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
     { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },
-    { 167, g_objectCyclerProperties }, { 160, g_objectGathererProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
+    { 167, g_objectCyclerProperties }, { 160, g_fleeingCritterProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },
@@ -4904,7 +4904,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 30, g_climbableProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
     { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
-    { 26, g_gatherTargetProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
+    { 26, g_hidingPlaceProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_targetFindingPointProperties }, { 25, g_spirePointProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
     { 33, g_blendAnimationProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },

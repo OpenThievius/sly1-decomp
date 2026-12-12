@@ -133,8 +133,8 @@ extern const ClassDescriptor<76> g_clueBottleClass;
 extern const ClassDescriptor<48> g_stateWalkerObjectClass;
 extern const ClassDescriptor<48> g_stateWalkerGroupClass;
 extern const ClassDescriptor<84> g_vaultClass;
-extern const ClassDescriptor<28> g_gatherTargetClass;
-extern const ClassDescriptor<72> g_objectGathererClass;
+extern const ClassDescriptor<28> g_hidingPlaceClass;
+extern const ClassDescriptor<72> g_fleeingCritterClass;
 extern const ClassDescriptor<48> g_chestHuntManagerClass;
 extern const ClassDescriptor<84> g_submarineClass;
 extern const ClassDescriptor<72> g_crabClass;
@@ -461,7 +461,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_timedContactListObjectClass,
     &g_explosiveHatClass,
     &g_objectCyclerClass,
-    &g_objectGathererClass,
+    &g_fleeingCritterClass,
     &g_crabClass,
     &g_treasureChestClass,
     &g_soundStateObjectClass,
@@ -520,7 +520,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_recordMemberClass,
     &g_holdingMemberClass,
     &g_flagShapeObjectClass,
-    &g_gatherTargetClass,
+    &g_hidingPlaceClass,
     &g_levelExitClass,
     &g_pointObjectClass,
     &g_targetPointClass,

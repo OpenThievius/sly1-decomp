@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x198980 to 0x19D410, built whole (layout/us/files.tsv): one file between
 // two exact edges, which could be several. It holds the object sets (class 0x2C) and the
-// classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the object
-// gatherer (class 0x41), class 0x7C and class 0x8B with the VU0 helpers only it and
+// classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the fleeing
+// critter (class 0x41), its hiding places (class 0x7C) and class 0x8B with the VU0 helpers only it and
 // TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
-// ControlVaultDials, UpdateObjectGatherer and SetObjectGathererState and the FLT_MAX literal of
+// ControlVaultDials, UpdateFleeingCritter and SetFleeingCritterState and the FLT_MAX literal of
 // InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialized. Its name
-// is ours, after its largest family, the object gatherer (class 0x41); none of its families names
-// the whole.
+// is ours, after its largest family under that class's former name, the object gatherer (class
+// 0x41, the fleeing critter); none of its families names the whole.
 #include "common.h"
 #include "class_id.h"
 #include "flag_table.h"
@@ -16,7 +16,7 @@
 #include "player_state.h"
 #include "switched_collider.h"
 #include "object_set.h"
-#include "object_gatherer.h"
+#include "fleeing_critter.h"
 #include "path_curve_object.h"
 #include "state_walker_object.h"
 #include "state_walker_group.h"
@@ -196,8 +196,8 @@ extern s32 g_memoryChecksumFailed;
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The file's .data. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
-// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_gathererTurnRamp and g_gathererApproachCurve by StepObjectGatherer and
-// UpdateObjectGatherer.
+// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_critterTurnRamp and g_critterApproachCurve by StepFleeingCritter and
+// UpdateFleeingCritter.
 f32 g_objectSetPushSpeed = 100.0f;
 f32 g_objectSetLiftSpeed = 0.0f;
 ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, 0x2D0 } };
@@ -225,10 +225,10 @@ s32 g_vaultRewardTable[28] = {
 struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
 VaultLinkTable g_vaultLinks = { {
     { 0, 0x376, 0x610 }, { 0, 0x37C, 0x618 }, { 4, 0x377, 0x61C }, { 4, 0x378, 0x628 }, { 4, 0x379, 0x634 }, { 6, 0x3A2, 0x768 }, { 6, 0x3A4, 0x76C }, { 6, 0x3A5, 0x770 }, { 6, 0x3A6, 0x774 }, { 6, 0x3A7, 0x77C }, { 6, 0x3A8, 0x780 }, { 6, 0x3A9, 0x784 }, { 6, 0x3AB, 0x788 }, { 6, 0x3AC, 0x78C }, { 6, 0x3AD, 0x790 }, { 6, 0x3AE, 0x794 }, { 6, 0x3AF, 0x798 }, { 6, 0x3B0, 0x79C }, { 6, 0x3B1, 0x7A0 }, { 6, 0x3B2, 0x7A4 }, { 6, 0x3B3, 0x7A8 }, { 6, 0x3B4, 0x7C4 }, { 6, 0x3B5, 0x7C8 }, { 6, 0x3B6, 0x7CC }, { 6, 0x3B7, 0x7D0 }, { 6, 0x3D8, 0x7D4 } }, { 0, 0 } };
-ObjectLink g_objectGathererLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
-ObjectLink g_objectGathererStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
-f32 g_gathererTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
-f32 g_gathererApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
+ObjectLink g_fleeingCritterLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
+ObjectLink g_fleeingCritterStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
+f32 g_critterTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
+f32 g_critterApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
 s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
 s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
 s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
@@ -1376,125 +1376,125 @@ void CopyRail(Rail* self, Rail* src)
     self->link = link;
 }
 
-// The gatherer's idle sound (UpdateObjectGatherer) and the sound of its catch (SetObjectGathererState).
-#define GATHERER_SOUND_IDLE 0x3B
-#define GATHERER_SOUND_CAUGHT 0x3A
-// The ids of the objects it draws itself with (LoadObjectGatherer): the low-detail ring below
-// GATHERER_HIGH_RING_FIRST_ID, the high-detail ring from it to GATHERER_RING_LAST_ID.
-#define GATHERER_RING_FIRST_ID 0x269
-#define GATHERER_HIGH_RING_FIRST_ID 0x279
-#define GATHERER_RING_LAST_ID 0x287
+// The critter's idle sound (UpdateFleeingCritter) and the sound of its catch (SetFleeingCritterState).
+#define CRITTER_SOUND_IDLE 0x3B
+#define CRITTER_SOUND_CAUGHT 0x3A
+// The ids of the frames it draws itself with (LoadFleeingCritter): the wandering cycle below
+// CRITTER_FLEE_FRAME_FIRST_ID, the fleeing cycle from it to CRITTER_FRAME_LAST_ID.
+#define CRITTER_FRAME_FIRST_ID 0x269
+#define CRITTER_FLEE_FRAME_FIRST_ID 0x279
+#define CRITTER_FRAME_LAST_ID 0x287
 
 // The next idle sound: about three seconds from now (RandomGaussian around clock + 3, spread 1,
 // limited to 2.5 either side).
-static inline f32 NextGathererSoundTime()
+static inline f32 NextCritterSoundTime()
 {
     return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
 }
 
 // Initializes the collider with idle times 0.5 to 1.0 s, the first idle sound about three seconds
 // ahead, and the assist controller's choice of coins to drop.
-void InitObjectGatherer(ObjectGatherer* self)
+void InitFleeingCritter(FleeingCritter* self)
 {
     InitCollider(self);
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
-    self->nextSoundTime = NextGathererSoundTime();
+    self->nextSoundTime = NextCritterSoundTime();
     self->coinDropCount = COIN_DROP_ASSISTED;
 }
 
-// Loads the collider, joins its member group, resolves its links, and gathers its own ring objects
-// (ids GATHERER_RING_FIRST_ID to GATHERER_RING_LAST_ID), started, into the low-detail and the
-// high-detail ring.
-void LoadObjectGatherer(ObjectGatherer* self, BufferedStream* stream)
+// Loads the collider, joins its member group, resolves its links, and gathers its frames (ids
+// CRITTER_FRAME_FIRST_ID to CRITTER_FRAME_LAST_ID), started, into the wandering and the fleeing
+// cycle.
+void LoadFleeingCritter(FleeingCritter* self, BufferedStream* stream)
 {
-    s32 id = GATHERER_RING_FIRST_ID;
+    s32 id = CRITTER_FRAME_FIRST_ID;
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->group, self);
-    ResolveObjectLinks(self, 1, g_objectGathererLoadLinks);
-    for (; id <= GATHERER_RING_LAST_ID; id++) {
-        void* ringObject = FindDescendantById(self->world, id, self);
-        if (ringObject != 0) {
-            StartAndDetachObject((BaseObject*)ringObject);
-            if (id < GATHERER_HIGH_RING_FIRST_ID) {
-                self->lowObjects[self->lowCount++] = (PlacedObject*)ringObject;
+    ResolveObjectLinks(self, 1, g_fleeingCritterLoadLinks);
+    for (; id <= CRITTER_FRAME_LAST_ID; id++) {
+        void* frameObject = FindDescendantById(self->world, id, self);
+        if (frameObject != 0) {
+            StartAndDetachObject((BaseObject*)frameObject);
+            if (id < CRITTER_FLEE_FRAME_FIRST_ID) {
+                self->wanderFrames[self->wanderFrameCount++] = (PlacedObject*)frameObject;
             } else {
-                self->highObjects[self->highCount++] = (PlacedObject*)ringObject;
+                self->fleeFrames[self->fleeFrameCount++] = (PlacedObject*)frameObject;
             }
         }
     }
 }
 
-// Resolves its links and starts the placed object, then starts wandering, its ring counted from here.
-void StartObjectGatherer(ObjectGatherer* self)
+// Resolves its links and starts the placed object, then starts wandering, its frames counted from here.
+void StartFleeingCritter(FleeingCritter* self)
 {
-    ResolveObjectLinks(self, 1, g_objectGathererStartLinks);
+    ResolveObjectLinks(self, 1, g_fleeingCritterStartLinks);
     StartPlacedObject(self);
-    self->state = GATHERER_STATE_NONE;
-    SetObjectGathererState(self, GATHERER_STATE_WANDER);
-    self->ringAdvancePos = self->worldPos;
+    self->state = CRITTER_STATE_NONE;
+    SetFleeingCritterState(self, CRITTER_STATE_WANDER);
+    self->frameAdvancePos = self->worldPos;
 }
 
-// Registers the collider and appends it to the world's gatherers.
-void AddObjectGatherer(ObjectGatherer* self)
+// Registers the collider and appends it to the world's critters.
+void AddFleeingCritter(FleeingCritter* self)
 {
     RegisterCollider(self);
-    AppendToList(&self->world->objectGatherers, self);
+    AppendToList(&self->world->fleeingCritters, self);
 }
 
-// Unregisters the collider and removes it from the world's gatherers.
-void RemoveObjectGatherer(ObjectGatherer* self)
+// Unregisters the collider and removes it from the world's critters.
+void RemoveFleeingCritter(FleeingCritter* self)
 {
     UnregisterCollider(self);
-    RemoveFromList(&self->world->objectGatherers, self);
+    RemoveFromList(&self->world->fleeingCritters, self);
 }
 
-// Copies the collider but keeps this gatherer's own link in the world's list of gatherers.
-void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
+// Copies the collider but keeps this critter's own link in the world's list of critters.
+void CopyFleeingCritter(FleeingCritter* self, FleeingCritter* src)
 {
-    PackedS64 link = self->gathererLink;
+    PackedS64 link = self->critterLink;
     CopyCollider(self, src);
-    self->gathererLink = link;
+    self->critterLink = link;
 }
 
-// A hiding place a gatherer can flee to (a gather target, ChooseObjectGathererCandidate): a point
+// A hiding place a critter can flee to (a hiding place, class 0x7C, ChooseFleeingCritterHidingPlace): a point
 // in the frame of an object.
-struct GatherCandidate {
+struct HidingPlace {
     u8 pad00[0x18];
     void* frame;            // 0x18: the object whose frame pos is in
     u8 pad1C[0x40 - 0x1C];
     Vec4 pos;              // 0x40
 };
 
-// Where the gatherer's hiding place is in the world now.
-static inline void GetGathererHidingPoint(ObjectGatherer* self, Vec4* out)
+// Where the critter's hiding place is in the world now.
+static inline void GetCritterHidingPoint(FleeingCritter* self, Vec4* out)
 {
-    GatherCandidate* place = (GatherCandidate*)self->candidate;
+    HidingPlace* place = (HidingPlace*)self->hidingPlace;
     TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, out);
 }
 
-// Physics step of the gatherer: after the collider step it turns, in the horizontal plane, toward
+// Physics step of the critter: after the collider step it turns, in the horizontal plane, toward
 // its wander point (wandering) or its hiding place (fleeing), and otherwise steers its rotation
 // toward zero.
-void StepObjectGatherer(ObjectGatherer* self, f32 dt)
+void StepFleeingCritter(FleeingCritter* self, f32 dt)
 {
     Vec4 toGoal;
     Mat3 basis;
     Vec4 goal;
     StepCollider(self, dt);
     switch (self->state) {
-    case GATHERER_STATE_WANDER:
+    case CRITTER_STATE_WANDER:
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &basis);
-        TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
+        TurnColliderTowardRotation(self, dt, &basis, g_critterTurnRamp);
         break;
-    case GATHERER_STATE_FLEE:
-        GetGathererHidingPoint(self, &goal);
+    case CRITTER_STATE_FLEE:
+        GetCritterHidingPoint(self, &goal);
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &basis);
-        TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
+        TurnColliderTowardRotation(self, dt, &basis, g_critterTurnRamp);
         break;
     default:
         SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, self->rotationSpring->gains, dt);
@@ -1513,21 +1513,21 @@ template <class T> struct NextInList {
     }
 };
 
-// How near the active collider (half a second ahead) scares an idle or wandering gatherer, and
+// How near the active collider (half a second ahead) scares an idle or wandering critter, and
 // how far it must be before a hidden one comes out.
-#define GATHERER_SCARE_RADIUS 300.0f
-#define GATHERER_SAFE_RADIUS 600.0f
+#define CRITTER_SCARE_RADIUS 300.0f
+#define CRITTER_SAFE_RADIUS 600.0f
 
 // The squared distance between two points.
-static inline f32 GathererDistanceSquared(Vec4& a, Vec4& b)
+static inline f32 CritterDistanceSquared(Vec4& a, Vec4& b)
 {
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
-// Slot 17 of the gatherer, each frame: its idle sound, its state's transitions (it and its
-// neighbors flee to a hiding place once the active collider comes within GATHERER_SCARE_RADIUS),
+// Slot 17 of the critter, each frame: its idle sound, its state's transitions (it and its
+// neighbors flee to a hiding place once the active collider comes within CRITTER_SCARE_RADIUS),
 // and its speed.
-void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
+void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
 {
     Vec4 dir;
     Vec4 threatPos;
@@ -1540,100 +1540,100 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         Vu0::Q(threatPos) = Vu0::MulAddX(pos, Vu0::Q(threat->velocity), Vu0::Scalar(0.5f));
     }
     // The idle sound, every three seconds or so while not caught or hidden.
-    if (state < GATHERER_STATE_CAUGHT) {
-        if (state >= GATHERER_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
-            StartSoundEffect(GATHERER_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            self->nextSoundTime = NextGathererSoundTime();
+    if (state < CRITTER_STATE_CAUGHT) {
+        if (state >= CRITTER_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
+            StartSoundEffect(CRITTER_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            self->nextSoundTime = NextCritterSoundTime();
         }
     }
-    // The collider comes near an idle or wandering gatherer: it and those near it flee.
-    if (threat != 0 && (u32)state <= GATHERER_STATE_WANDER && GathererDistanceSquared(threatPos, self->worldPos) < GATHERER_SCARE_RADIUS * GATHERER_SCARE_RADIUS) {
+    // The collider comes near an idle or wandering critter: it and those near it flee.
+    if (threat != 0 && (u32)state <= CRITTER_STATE_WANDER && CritterDistanceSquared(threatPos, self->worldPos) < CRITTER_SCARE_RADIUS * CRITTER_SCARE_RADIUS) {
         ListFrame frame;
-        BeginListWalk::Of(&frame, &self->world->objectGatherers);
-        ObjectGatherer* other;
-        while ((other = NextInList<ObjectGatherer>::Of(&frame)) != 0) {
+        BeginListWalk::Of(&frame, &self->world->fleeingCritters);
+        FleeingCritter* other;
+        while ((other = NextInList<FleeingCritter>::Of(&frame)) != 0) {
             if (self != other) {
-                s32 near = GathererDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
+                s32 near = CritterDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
-                    SetObjectGathererState(other, GATHERER_STATE_FLEE);
+                    SetFleeingCritterState(other, CRITTER_STATE_FLEE);
                 }
             }
         }
-        state = GATHERER_STATE_FLEE;
+        state = CRITTER_STATE_FLEE;
         g_activeListFrames = frame.prev;
     } else {
         s32 side;
         s32 stuck;
         switch (state) {
         // Idle: wander once the time is up.
-        case GATHERER_STATE_IDLE:
-            if (self->modeEndTime < g_gameClock.time) {
-                state = GATHERER_STATE_WANDER;
+        case CRITTER_STATE_IDLE:
+            if (self->stateEndTime < g_gameClock.time) {
+                state = CRITTER_STATE_WANDER;
             }
             break;
         // Wandering: hop forward when stuck on the ground; rest when the time is up or the point is
         // reached (within 20 horizontally).
-        case GATHERER_STATE_WANDER: {
+        case CRITTER_STATE_WANDER: {
             stuck = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state1Speed * 0.1f) {
+            if (self->frame == 0 && self->stateStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state1Speed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
                 self->desc02()->setVelocity(self, &hop);
                 break;
             }
-            if (self->modeEndTime < g_gameClock.time) {
-                state = GATHERER_STATE_IDLE;
+            if (self->stateEndTime < g_gameClock.time) {
+                state = CRITTER_STATE_IDLE;
                 break;
             }
             if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)))) < 20.0f * 20.0f) {
-                state = GATHERER_STATE_IDLE;
+                state = CRITTER_STATE_IDLE;
             }
             break;
         }
         // Fleeing: hop when stuck; wander again when the time is up; hide once inside the place.
-        case GATHERER_STATE_FLEE: {
+        case CRITTER_STATE_FLEE: {
             stuck = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state2Speed * 0.3f) {
+            if (self->frame == 0 && self->stateStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state2Speed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
                 self->desc02()->setVelocity(self, &hop);
                 break;
             }
-            if (self->modeEndTime < g_gameClock.time) {
-                state = GATHERER_STATE_WANDER;
+            if (self->stateEndTime < g_gameClock.time) {
+                state = CRITTER_STATE_WANDER;
                 break;
             }
-            if (self->candidate != 0 && TestPointAgainstObjectShape((ObjectGatherer*)self->candidate, &self->worldPos) != 0) {
-                state = GATHERER_STATE_HIDDEN;
+            if (self->hidingPlace != 0 && TestPointAgainstObjectShape((FleeingCritter*)self->hidingPlace, &self->worldPos) != 0) {
+                state = CRITTER_STATE_HIDDEN;
             }
             break;
         }
-        case GATHERER_STATE_CAUGHT:
+        case CRITTER_STATE_CAUGHT:
             break;
         // Hidden: come out and wander after the time once the collider is farther than
-        // GATHERER_SAFE_RADIUS (the walk over the gatherers tests this gatherer's own distance,
+        // CRITTER_SAFE_RADIUS (the walk over the critters tests this critter's own distance,
         // under the scare radius, which then always fails); else stay still.
-        case GATHERER_STATE_HIDDEN:
-            if (self->modeEndTime < g_gameClock.time && threat != 0 && GATHERER_SAFE_RADIUS * GATHERER_SAFE_RADIUS < GathererDistanceSquared(self->worldPos, threat->worldPos)) {
+        case CRITTER_STATE_HIDDEN:
+            if (self->stateEndTime < g_gameClock.time && threat != 0 && CRITTER_SAFE_RADIUS * CRITTER_SAFE_RADIUS < CritterDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
                 s32 anyScared = 0;
-                BeginListWalk::Of(&frame, &self->world->objectGatherers);
-                while (NextInList<ObjectGatherer>::Of(&frame) != 0) {
-                    if (GathererDistanceSquared(self->worldPos, threat->worldPos) < GATHERER_SCARE_RADIUS * GATHERER_SCARE_RADIUS) {
+                BeginListWalk::Of(&frame, &self->world->fleeingCritters);
+                while (NextInList<FleeingCritter>::Of(&frame) != 0) {
+                    if (CritterDistanceSquared(self->worldPos, threat->worldPos) < CRITTER_SCARE_RADIUS * CRITTER_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
                     }
                 }
                 if (anyScared != 0) {
-                    self->modeEndTime = g_gameClock.time + RandomFloatInRange(0.2f, 3.0f);
+                    self->stateEndTime = g_gameClock.time + RandomFloatInRange(0.2f, 3.0f);
                 } else {
-                    state = GATHERER_STATE_WANDER;
+                    state = CRITTER_STATE_WANDER;
                 }
                 g_activeListFrames = frame.prev;
             } else {
@@ -1643,24 +1643,24 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
             break;
         }
     }
-    SetObjectGathererState(self, state);
+    SetFleeingCritterState(self, state);
     // Wandering and fleeing run toward their point, slower near the hiding place (within 500, the
-    // quadratic g_gathererApproachCurve) and while still turned away from it.
+    // quadratic g_critterApproachCurve) and while still turned away from it.
     switch (state) {
-    case GATHERER_STATE_WANDER:
-    case GATHERER_STATE_FLEE: {
+    case CRITTER_STATE_WANDER:
+    case CRITTER_STATE_FLEE: {
         f32 speed;
-        if (state == GATHERER_STATE_WANDER) {
+        if (state == CRITTER_STATE_WANDER) {
             Vu0::Q(self->heading) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
-            speed = self->state1Speed;
+            speed = self->wanderSpeed;
         } else {
-            speed = self->state2Speed;
+            speed = self->fleeSpeed;
             Vec4 hidingPoint;
-            GetGathererHidingPoint(self, &hidingPoint);
+            GetCritterHidingPoint(self, &hidingPoint);
             u128 toPlace = Vu0::Sub(Vu0::Q(hidingPoint), Vu0::Q(self->worldPos));
             f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toPlace, toPlace)));
             if (dist < 500.0f) {
-                speed = self->state2Speed <? (g_gathererApproachCurve[0] + dist * (g_gathererApproachCurve[1] + dist * g_gathererApproachCurve[2]));
+                speed = self->fleeSpeed <? (g_critterApproachCurve[0] + dist * (g_critterApproachCurve[1] + dist * g_critterApproachCurve[2]));
             }
             Vu0::Q(self->heading) = toPlace;
         }
@@ -1679,20 +1679,20 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         ResetRootRestFrames(self);
         return;
     }
-    case GATHERER_STATE_IDLE:
-    case GATHERER_STATE_CAUGHT:
-    case GATHERER_STATE_HIDDEN:
+    case CRITTER_STATE_IDLE:
+    case CRITTER_STATE_CAUGHT:
+    case CRITTER_STATE_HIDDEN:
         self->currentSpeed = 0.0f;
         return;
     }
 }
 
 // Slot 60: a contact whose normal points mostly up (z over 0.7) gets friction 3 while the
-// gatherer wanders, 5 otherwise, and bounce 0.1.
-void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* contact)
+// critter wanders, 5 otherwise, and bounce 0.1.
+void ComputeFleeingCritterContactValues(FleeingCritter* self, BodyContact* contact)
 {
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
-        if (self->state == GATHERER_STATE_WANDER) {
+        if (self->state == CRITTER_STATE_WANDER) {
             contact->friction = 3.0f;
         } else {
             contact->friction = 5.0f;
@@ -1704,9 +1704,9 @@ void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* conta
 extern f32 g_contactSideSigns[];
 
 // Slot 61: on a contact that is floor under this end (its signed normal's z at least 0.7), while
-// the gatherer moves, adds to the end's velocity its heading times minus its speed, kept level
+// the critter moves, adds to the end's velocity its heading times minus its speed, kept level
 // (the part along its up axis removed).
-void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s32 index)
+void ResolveFleeingCritterContact(FleeingCritter* self, BodyContact* contact, s32 index)
 {
     ContactEnd* end = &contact->end[index];
     if (contact->normal.z * g_contactSideSigns[index] < 0.7f) {
@@ -1723,16 +1723,17 @@ void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s3
 // Object flag bit 32: the object is not drawn [inference: the draw slots that test it return].
 #define OBJECT_FLAG_HIDE_DRAW 0x100000000ULL
 
-// Draw slot of the gatherer: draws it with the object that matches its state: its own LOD object
-// while idle, the low-detail ring while wandering and the high-detail ring while fleeing (the ring
-// advancing to its next object each time the gatherer has moved farther than the state's ring step
-// since the last change: its run cycle); nothing while hidden or when flag bit 32 is set.
-void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
+// Slot 0xA0 of the critter (the placement transform): hands its transform to the object that
+// shows its state: its idle object while idle, the wandering cycle's current frame while wandering
+// and the fleeing cycle's while fleeing (the frame advancing each time the critter has moved
+// farther than the state's frame step since the last change: a flipbook run cycle); nothing while
+// hidden or when flag bit 32 is set.
+void ApplyFleeingCritterTransform(FleeingCritter* self, void* cam, void* xf)
 {
     Vec4 transform[4];
     ListFrame frame;
     PlacedObject* obj;
-    if (self->state == GATHERER_STATE_HIDDEN) {
+    if (self->state == CRITTER_STATE_HIDDEN) {
         return;
     }
     if (self->flags & OBJECT_FLAG_HIDE_DRAW) {
@@ -1740,31 +1741,31 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
     }
     BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
     switch (self->state) {
-    case GATHERER_STATE_IDLE:
-        obj = self->lodObject;
+    case CRITTER_STATE_IDLE:
+        obj = self->idleObject;
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
-    case GATHERER_STATE_WANDER: {
-        f32 stepSquared = self->ringStepInStateOne * self->ringStepInStateOne;
-        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
+    case CRITTER_STATE_WANDER: {
+        f32 stepSquared = self->wanderFrameStep * self->wanderFrameStep;
+        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
         s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
         if (far) {
-            self->ring = (self->ring + 1) % self->lowCount;
-            Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
+            self->frame = (self->frame + 1) % self->wanderFrameCount;
+            Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
-        obj = self->lowObjects[self->ring];
+        obj = self->wanderFrames[self->frame];
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
-    case GATHERER_STATE_FLEE: {
-        f32 stepSquared = self->ringStepInStateTwo * self->ringStepInStateTwo;
-        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
+    case CRITTER_STATE_FLEE: {
+        f32 stepSquared = self->fleeFrameStep * self->fleeFrameStep;
+        u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
         s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
         if (far) {
-            self->ring = (self->ring + 1) % self->highCount;
-            Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
+            self->frame = (self->frame + 1) % self->fleeFrameCount;
+            Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
-        obj = self->highObjects[self->ring];
+        obj = self->fleeFrames[self->frame];
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
@@ -1773,14 +1774,13 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
     }
 }
 
-// Object event slot of the gatherer (it is hit): the first time, it is caught and has its member
-// group spawn its effects at the event's position, along the event's velocity (a spawn message,
-// HandleSpawnMessage); always returns 1 (handled).
-s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event)
+// Object event slot of the critter (it is hit): the first time, it is caught and sends kind 6,
+// with the event's position and velocity, to its group's object; always returns 1 (handled).
+s32 HandleFleeingCritterObjectEvent(FleeingCritter* self, ObjectEvent* event)
 {
     SlotMessage message;
-    if (self->state != GATHERER_STATE_CAUGHT) {
-        SetObjectGathererState(self, GATHERER_STATE_CAUGHT);
+    if (self->state != CRITTER_STATE_CAUGHT) {
+        SetFleeingCritterState(self, CRITTER_STATE_CAUGHT);
         BaseObject* groupObject = (BaseObject*)self->group;
         if (groupObject != 0) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
@@ -1792,10 +1792,10 @@ s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* event)
     return 1;
 }
 
-// Picks the hiding place to flee to: of the world's gather targets within neighborRadius, the one
-// whose segment from the gatherer passes farthest from the active collider (among those that
-// start right at it, the nearest), kept in candidate.
-void ChooseObjectGathererCandidate(ObjectGatherer* self)
+// Picks the hiding place to flee to: of the world's hiding places within neighborRadius, the one
+// whose segment from the critter passes farthest from the active collider (among those whose
+// segment is nearest the collider at the critter's own end, the nearest place), kept in hidingPlace.
+void ChooseFleeingCritterHidingPlace(FleeingCritter* self)
 {
     ListFrame frame;
     Vec4 point;
@@ -1804,22 +1804,22 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
     f32 bestDist;
     f32 bestAlong;
     f32 bestLen;
-    GatherCandidate* best;
+    HidingPlace* best;
     if (GetActiveSwitchedCollider() == 0) {
         return;
     }
     best = 0;
     bestDist = 0.0f;
-    BeginListWalk::Of(&frame, &self->world->gatherTargets);
-    GatherCandidate* place;
-    while ((place = NextInList<GatherCandidate>::Of(&frame)) != 0) {
+    BeginListWalk::Of(&frame, &self->world->hidingPlaces);
+    HidingPlace* place;
+    while ((place = NextInList<HidingPlace>::Of(&frame)) != 0) {
         TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
         s32 far = reachSquared < Vu0::ToFloatMoved(Vu0::Dot(offset, offset));
         if (!far) {
-            // How far the collider is from the segment gatherer -> place, and where along it.
+            // How far the collider is from the segment critter -> place, and where along it.
             MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &along, &dist);
             f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
             if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
@@ -1830,100 +1830,100 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
             }
         }
     }
-    self->candidate = best;
+    self->hidingPlace = best;
     g_activeListFrames = frame.prev;
 }
 
-// Hides the gatherer in its hiding place (suspend non-zero: it leaves the world's gatherers and its
+// Hides the critter in its hiding place (suspend non-zero: it leaves the world's critters and its
 // companion object is turned off) or brings it out (it rejoins the list, its companion is turned on
 // and it is placed clear of contacts at the hiding place). Its collider and all its parts are
 // listed or unlisted accordingly, and its velocities zeroed.
-void SetObjectGathererSuspended(ObjectGatherer* self, s32 suspend)
+void SetFleeingCritterHidden(FleeingCritter* self, s32 suspend)
 {
     if (suspend != 0) {
-        RemoveFromList(&self->world->objectGatherers, self);
+        RemoveFromList(&self->world->fleeingCritters, self);
         self->companionObject->desc->removeFromParent(self->companionObject);
     } else {
         Quad4 hidingPoint;
-        AppendToList(&self->world->objectGatherers, self);
+        AppendToList(&self->world->fleeingCritters, self);
         self->companionObject->desc->addToParent(self->companionObject);
-        GetGathererHidingPoint(self, (Vec4*)&hidingPoint);
+        GetCritterHidingPoint(self, (Vec4*)&hidingPoint);
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
     ListWalker parts(&self->parts);
     s32 part = parts.Next();
     while (part != 0) {
-        SetColliderPartListed((ObjectGatherer*)part, suspend == 0);
+        SetColliderPartListed((FleeingCritter*)part, suspend == 0);
         part = parts.Next();
     }
     self->desc02()->setVelocity(self, &g_zeroVector);
     self->desc02()->setSpin(self, &g_zeroVector);
 }
 
-// Switches the gatherer to a new state (nothing if unchanged): leaving the hiding place brings it
+// Switches the critter to a new state (nothing if unchanged): leaving the hiding place brings it
 // out; idle lasts a random time between idleTimeMin and idleTimeMax, wandering heads for a random
 // point within wanderRadius for 3 to 5 s, fleeing heads for a chosen hiding place for up to 10 s,
 // caught plays its sound and drops its coins (DropRewardPickups) before it leaves the world, and
 // hidden suspends it for 3 to 15 s.
-void SetObjectGathererState(ObjectGatherer* self, s32 state)
+void SetFleeingCritterState(FleeingCritter* self, s32 state)
 {
     Vec4 offset;
     if (self->state == state) {
         return;
     }
-    if (self->state == GATHERER_STATE_HIDDEN) {
-        SetObjectGathererSuspended(self, 0);
-        self->candidate = 0;
+    if (self->state == CRITTER_STATE_HIDDEN) {
+        SetFleeingCritterHidden(self, 0);
+        self->hidingPlace = 0;
     }
     self->companionObject->visibilityMask = 14;
-    self->modeEndTime = g_gameClock.time;
+    self->stateEndTime = g_gameClock.time;
     switch (state) {
-    case GATHERER_STATE_IDLE:
-        self->modeEndTime = self->modeEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
-        self->ring = 0;
-        Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
+    case CRITTER_STATE_IDLE:
+        self->stateEndTime = self->stateEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
+        self->frame = 0;
+        Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         break;
-    case GATHERER_STATE_WANDER: {
+    case CRITTER_STATE_WANDER: {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
         Vu0::Q(self->wanderPoint) = Vu0::Add(Vu0::Q(self->initialPos), Vu0::Q(offset));
-        self->ring = 0;
-        self->modeEndTime = self->modeEndTime + RandomFloatInRange(3.0f, 5.0f);
+        self->frame = 0;
+        self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 5.0f);
         break;
     }
-    case GATHERER_STATE_FLEE:
-        ChooseObjectGathererCandidate(self);
-        self->modeEndTime = self->modeEndTime + 10.0f;
-        self->ring = 0;
+    case CRITTER_STATE_FLEE:
+        ChooseFleeingCritterHidingPlace(self);
+        self->stateEndTime = self->stateEndTime + 10.0f;
+        self->frame = 0;
         break;
-    case GATHERER_STATE_CAUGHT:
-        StartSoundEffect(GATHERER_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case CRITTER_STATE_CAUGHT:
+        StartSoundEffect(CRITTER_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->removeFromParent(self);
         break;
-    case GATHERER_STATE_HIDDEN:
-        SetObjectGathererSuspended(self, 1);
-        self->modeEndTime = self->modeEndTime + RandomFloatInRange(3.0f, 15.0f);
+    case CRITTER_STATE_HIDDEN:
+        SetFleeingCritterHidden(self, 1);
+        self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 15.0f);
         break;
     }
     self->state = state;
-    self->modeStartTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
 }
 
-// Registers the hiding place and appends it to the world's gather targets.
-void RegisterGatherTarget(BaseObject* self)
+// Registers the hiding place and appends it to the world's hiding places.
+void RegisterHidingPlace(BaseObject* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->gatherTargets, self);
+    AppendToList(&self->world->hidingPlaces, self);
 }
 
-// Unregisters the hiding place and removes it from the world's gather targets.
-void UnregisterGatherTarget(BaseObject* self)
+// Unregisters the hiding place and removes it from the world's hiding places.
+void UnregisterHidingPlace(BaseObject* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->gatherTargets, self);
+    RemoveFromList(&self->world->hidingPlaces, self);
 }
 
 // Initializes the object with both ids at 0x34 and 0x38 unset (-1).

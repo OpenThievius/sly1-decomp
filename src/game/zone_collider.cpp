@@ -50,7 +50,7 @@
 #include "functions/placed_object.h"
 #include "memory_reader.h"
 #include "signal_repeater.h"
-#include "object_gatherer.h"
+#include "fleeing_critter.h"
 #include "player_state.h"
 #include "math_constants.h"
 

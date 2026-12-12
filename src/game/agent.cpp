@@ -853,8 +853,8 @@ s32 HasAgentReachedPathEnd(Agent* self)
 }
 
 // Filter of BuildAgentPath's floor search (GatherCollidersInBox): refuses an attack volume that
-// cannot be pushed and any switched collider (the guards among them), object cycler or object
-// gatherer, and accepts the rest as floor to land on.
+// cannot be pushed and any switched collider (the guards among them), object cycler or a
+// fleeing critter, and accepts the rest as floor to land on.
 s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
     // An attack volume counts only when it can be pushed.
@@ -864,9 +864,9 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
         if (candidate->pushFactor == 0.0f)
             return 0;
     }
-    // Guards and the other switched colliders, object cyclers and gatherers are not ground.
+    // Guards and the other switched colliders, object cyclers and fleeing critters are not ground.
     if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, CLASS_OBJECT_CYCLER) != 0
-        || IsObjectOfKind(candidate->root, CLASS_OBJECT_GATHERER) != 0)
+        || IsObjectOfKind(candidate->root, CLASS_FLEEING_CRITTER) != 0)
         return 0;
     return 1;
 }

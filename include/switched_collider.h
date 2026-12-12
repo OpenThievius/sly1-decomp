@@ -65,7 +65,7 @@ struct SoundStateObject; // sound_state_object.h
 struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
 struct IdLinkedObject;   // id_linked_object.h
-struct ObjectGatherer;   // object_gatherer.h
+struct FleeingCritter;   // fleeing_critter.h
 struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
@@ -794,7 +794,7 @@ struct Agent : TurningCollider {
     const AgentDescriptor* desc08() const { return (const AgentDescriptor*)desc; }
 };
 
-struct ObjectGatherer;
+struct FleeingCritter;
 // 0x09, the flashlight guard [inference: from its beam]: it sees only what its beam (a class 0x60
 // volume it aims, AimFlashlightBeam) takes in, or what comes close to it.
 struct FlashlightGuard : Agent {
@@ -805,7 +805,7 @@ struct FlashlightGuard : Agent {
     f32 closeRadius;        // 0xC20: the distance that counts as near, which only pushes the sneak sound level (2000)
     f32 closeHeight;        // 0xC24: the height difference that counts as near (300)
     s32 closeZoneId;        // 0xC28: the id of the zone that counts as near instead
-    ObjectGatherer* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
+    FleeingCritter* closeZone; // 0xC2C: the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
     BaseObject* lookTarget; // 0xC30: the object of its look entry for the current state (EnterFlashlightGuardState), which the beam aims at while the squad is calm, searching or alerted (without a squad it aims ahead)
     AimAttachment* beamAim; // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
@@ -835,13 +835,13 @@ struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
     s32 zoneId;             // 0xC18: the id of the zone the target must be in
-    ObjectGatherer* zone;   // 0xC1C: the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
+    FleeingCritter* zone;   // 0xC1C: the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
     f32 nearRange;          // 0xC20: the distance inside which the full angle holds
     f32 farRange;           // 0xC24: the distance beyond which a target is refused
     f32 farAngle;           // 0xC28: the widest bearing at farRange
     f32 nearAngle;          // 0xC2C: the widest bearing at nearRange
     s32 sightZoneId;        // 0xC30: the id of the zone that skips the angle test
-    ObjectGatherer* sightZone; // 0xC34: the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
+    FleeingCritter* sightZone; // 0xC34: the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
     union {
         struct {
             s32 engaged;    // 0xC38: set when the target was found free (CanConeGuardSeeTarget)
@@ -1169,7 +1169,7 @@ struct SwampSkiff : SwitchedCollider {
     f32 topSpeed;           // 0x628
     u8 pad62C[0x630 - 0x62C];
     Vec4 groundNormal;      // 0x630
-    ObjectGatherer* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
+    FleeingCritter* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
                             //       is run over and gives a fuel shot (UpdatePiranha)
     LiquidVolume* liquid; // 0x644: the liquid volume it floats on [inference: the lake's water],
                             //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds

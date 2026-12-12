@@ -22,7 +22,7 @@
 #include "effect_spawner.h"
 #include "world.h"
 #include "camera.h"
-#include "object_gatherer.h"
+#include "fleeing_critter.h"
 #include "switched_collider.h"
 #include "packet_writer.h"
 #include "effect.h"

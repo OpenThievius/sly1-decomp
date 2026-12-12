@@ -28656,7 +28656,7 @@
      "address": "9912",
      "metadata": {
       "virtual_address": "1683512",
-      "demangled_name": "InitObjectGatherer"
+      "demangled_name": "InitFleeingCritter"
      }
     },
     {
@@ -28666,7 +28666,7 @@
      "address": "10016",
      "metadata": {
       "virtual_address": "1683616",
-      "demangled_name": "LoadObjectGatherer"
+      "demangled_name": "LoadFleeingCritter"
      }
     },
     {
@@ -28676,7 +28676,7 @@
      "address": "10248",
      "metadata": {
       "virtual_address": "1683848",
-      "demangled_name": "StartObjectGatherer"
+      "demangled_name": "StartFleeingCritter"
      }
     },
     {
@@ -28686,7 +28686,7 @@
      "address": "10336",
      "metadata": {
       "virtual_address": "1683936",
-      "demangled_name": "AddObjectGatherer"
+      "demangled_name": "AddFleeingCritter"
      }
     },
     {
@@ -28696,7 +28696,7 @@
      "address": "10392",
      "metadata": {
       "virtual_address": "1683992",
-      "demangled_name": "RemoveObjectGatherer"
+      "demangled_name": "RemoveFleeingCritter"
      }
     },
     {
@@ -28706,7 +28706,7 @@
      "address": "10448",
      "metadata": {
       "virtual_address": "1684048",
-      "demangled_name": "CopyObjectGatherer"
+      "demangled_name": "CopyFleeingCritter"
      }
     },
     {
@@ -28716,7 +28716,7 @@
      "address": "10520",
      "metadata": {
       "virtual_address": "1684120",
-      "demangled_name": "StepObjectGatherer"
+      "demangled_name": "StepFleeingCritter"
      }
     },
     {
@@ -28726,7 +28726,7 @@
      "address": "10744",
      "metadata": {
       "virtual_address": "1684344",
-      "demangled_name": "UpdateObjectGatherer"
+      "demangled_name": "UpdateFleeingCritter"
      }
     },
     {
@@ -28736,7 +28736,7 @@
      "address": "12688",
      "metadata": {
       "virtual_address": "1686288",
-      "demangled_name": "ComputeObjectGathererContactValues"
+      "demangled_name": "ComputeFleeingCritterContactValues"
      }
     },
     {
@@ -28746,7 +28746,7 @@
      "address": "12816",
      "metadata": {
       "virtual_address": "1686416",
-      "demangled_name": "ResolveObjectGathererContact"
+      "demangled_name": "ResolveFleeingCritterContact"
      }
     },
     {
@@ -28756,7 +28756,7 @@
      "address": "12992",
      "metadata": {
       "virtual_address": "1686592",
-      "demangled_name": "ApplyObjectGathererLodObject"
+      "demangled_name": "ApplyFleeingCritterTransform"
      }
     },
     {
@@ -28766,7 +28766,7 @@
      "address": "13448",
      "metadata": {
       "virtual_address": "1687048",
-      "demangled_name": "HandleObjectGathererObjectEvent"
+      "demangled_name": "HandleFleeingCritterObjectEvent"
      }
     },
     {
@@ -28776,7 +28776,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "1687168",
-      "demangled_name": "ChooseObjectGathererCandidate"
+      "demangled_name": "ChooseFleeingCritterHidingPlace"
      }
     },
     {
@@ -28786,7 +28786,7 @@
      "address": "14056",
      "metadata": {
       "virtual_address": "1687656",
-      "demangled_name": "SetObjectGathererSuspended"
+      "demangled_name": "SetFleeingCritterHidden"
      }
     },
     {
@@ -28796,7 +28796,7 @@
      "address": "14400",
      "metadata": {
       "virtual_address": "1688000",
-      "demangled_name": "SetObjectGathererState"
+      "demangled_name": "SetFleeingCritterState"
      }
     },
     {
@@ -28806,7 +28806,7 @@
      "address": "14928",
      "metadata": {
       "virtual_address": "1688528",
-      "demangled_name": "RegisterGatherTarget"
+      "demangled_name": "RegisterHidingPlace"
      }
     },
     {
@@ -28816,7 +28816,7 @@
      "address": "14984",
      "metadata": {
       "virtual_address": "1688584",
-      "demangled_name": "UnregisterGatherTarget"
+      "demangled_name": "UnregisterHidingPlace"
      }
     },
     {

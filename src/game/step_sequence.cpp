@@ -812,7 +812,7 @@ void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
     }
 }
 
-// Triggers a step sequence (scripts, gatherers, zones and touched objects call it): not during a
+// Triggers a step sequence (scripts, the vault and clue bottles, zones and touched objects call it): not during a
 // Master Thief Sprint (the sprint caption's state 2 or more, or its commentary prompt), while a voice is
 // locked, while the screen fades out or while it shows its text already. A sequence not played yet
 // starts waiting; one played before is offered as a replay (the replay prompt), except that a

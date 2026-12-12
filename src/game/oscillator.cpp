@@ -27,7 +27,7 @@
 #include "level_exit.h"
 #include "switched_collider.h"
 #include "animation.h"
-#include "object_gatherer.h"
+#include "fleeing_critter.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "fpu.h"
@@ -171,17 +171,17 @@ struct NextListed {
 // The most contacts a contact tracker holds (ContactTracker::slots).
 #define TRACKER_CONTACT_CAPACITY 10
 
-// Holds a contact with a gatherer (its point and normal) in the tracker's slots, unless they are
-// full or the gatherer is caught.
-struct AddGathererContact {
-    static void Of(ContactTracker* self, ObjectGatherer* gatherer, Vec4* point, Vec4* normal)
+// Holds a contact with a critter (its point and normal) in the tracker's slots, unless they are
+// full or the critter is caught.
+struct AddCritterContact {
+    static void Of(ContactTracker* self, FleeingCritter* critter, Vec4* point, Vec4* normal)
     {
         s32 count = self->count;
         if ((u32)count < TRACKER_CONTACT_CAPACITY) {
-            if (gatherer->state != GATHERER_STATE_CAUGHT) {
+            if (critter->state != CRITTER_STATE_CAUGHT) {
                 HeldContact* slot = &self->slots[count];
                 self->count = count + 1;
-                slot->obj = (Collider*)gatherer;
+                slot->obj = (Collider*)critter;
                 slot->point = *point;
                 slot->normal = *normal;
             }
@@ -1403,12 +1403,12 @@ void InitContactTracker(ContactTracker* self)
 // Starts the contact tracker (slot 16): fills its list of nodes (FillTrackedNodes).
 void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
-// Per-frame update of a contact tracker (slot 17): holds the gatherers (class 0x41) its body
+// Per-frame update of a contact tracker (slot 17): holds the critters (class 0x41) its body
 // touches with it or its children (the contact's point and normal), then sends each an event.
 void CollectTouchingObjects(ContactTracker* self, f32 dt)
 {
     ObjectEvent event;
-    ObjectGatherer* gatherer;
+    FleeingCritter* critter;
     UpdateCollider(self, dt);
     self->count = 0;
     Collider* body = self->root03();
@@ -1419,9 +1419,9 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
             if (IsObjectDescendantOf(ownPart, self)) {
                 ContactEnd* other = &contact->end[1 - side];
                 Collider* otherPart = other->part;
-                if (IsObjectOfKind(otherPart, CLASS_OBJECT_GATHERER)) {
-                    gatherer = (ObjectGatherer*)otherPart;
-                    AddGathererContact::Of(self, gatherer, &other->point, &contact->normal);
+                if (IsObjectOfKind(otherPart, CLASS_FLEEING_CRITTER)) {
+                    critter = (FleeingCritter*)otherPart;
+                    AddCritterContact::Of(self, critter, &other->point, &contact->normal);
                 }
             }
         }
@@ -1429,11 +1429,11 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
     FillMemory(&event, 0, sizeof(event));
     for (s32 i = 0; i < self->count; i++) {
         HeldContact* held = &self->slots[i];
-        gatherer = (ObjectGatherer*)held->obj;
+        critter = (FleeingCritter*)held->obj;
         event.source = self;
-        event.target = gatherer;
-        event.pos = gatherer->worldPos;
-        event.velocity = gatherer->velocity;
+        event.target = critter;
+        event.pos = critter->worldPos;
+        event.velocity = critter->velocity;
         DeliverObjectEvent(&event, 0, 0);
     }
 }

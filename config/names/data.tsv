@@ -213,8 +213,8 @@ D_0021CEF8	g_clueBottleClass	class descriptor of ClueBottle (class_descriptors.c
 D_0021D038	g_stateWalkerObjectClass	class descriptor of StateWalkerObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StateWalkerObject methods and its parent chain is read from the descriptor)
 D_0021D108	g_stateWalkerGroupClass	class descriptor of StateWalkerGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StateWalkerGroup methods and its parent chain is read from the descriptor)
 D_0021D1D8	g_vaultClass	class descriptor of Vault, class 0x17 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Vault methods and its parent chain is read from the descriptor). Identified as the game's vault: it becomes the player's target once every clue bottle of the level is found, and opened it gives a VaultReward, whose all-pages value is what the button code players know as "Unlock All Thievius Raccoonus Pages" stores (SetVaultRewards)
-D_0021D338	g_gatherTargetClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterGatherTarget and UnregisterGatherTarget keep it in the world's list at +0x1C6C, which ChooseObjectGathererCandidate walks
-D_0021D3B8	g_objectGathererClass	class descriptor of ObjectGatherer (include/object_gatherer.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021D338	g_hidingPlaceClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterHidingPlace and UnregisterHidingPlace keep it in the world's list at +0x1C6C, which ChooseFleeingCritterHidingPlace walks
+D_0021D3B8	g_fleeingCritterClass	class descriptor of FleeingCritter (include/fleeing_critter.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D4E8	g_chestHuntManagerClass	class descriptor of ChestHuntManager (include/chest_hunt_manager.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D5B8	g_submarineClass	class descriptor of Submarine (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Submarine methods and its parent chain is read from the descriptor)
 D_0021D718	g_crabClass	class descriptor of Crab (include/crab.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -348,7 +348,7 @@ D_00234FC0	g_contactListObjectWithoutGravityProperties	the 178 (property id, des
 D_00235550	g_timedContactListObjectProperties	the 179 (property id, descriptor) pairs of class g_timedContactListObjectClass in g_classPropertyLists[62]; ObjectProperties indexes that registry by the object's class id
 D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_classPropertyLists[63]; ObjectProperties indexes that registry by the object's class id
 D_00236030	g_objectCyclerProperties	the 167 (property id, descriptor) pairs of class g_objectCyclerClass in g_classPropertyLists[64]; ObjectProperties indexes that registry by the object's class id
-D_00236568	g_objectGathererProperties	the 160 (property id, descriptor) pairs of class g_objectGathererClass in g_classPropertyLists[65]; ObjectProperties indexes that registry by the object's class id
+D_00236568	g_fleeingCritterProperties	the 160 (property id, descriptor) pairs of class g_fleeingCritterClass in g_classPropertyLists[65]; ObjectProperties indexes that registry by the object's class id
 D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_crabClass in g_classPropertyLists[66]; ObjectProperties indexes that registry by the object's class id
 D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_classPropertyLists[67]; ObjectProperties indexes that registry by the object's class id
 D_002373E0	g_soundStateObjectProperties	the 149 (property id, descriptor) pairs of class g_soundStateObjectClass in g_classPropertyLists[68]; ObjectProperties indexes that registry by the object's class id
@@ -406,7 +406,7 @@ D_00242EF8	g_groupMembersProperties	the 27 (property id, descriptor) pairs of cl
 D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of class g_recordMemberClass in g_classPropertyLists[121]; ObjectProperties indexes that registry by the object's class id
 D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_classPropertyLists[122]; ObjectProperties indexes that registry by the object's class id
 D_00243418	g_flagShapeObjectProperties	the 26 (property id, descriptor) pairs of class g_flagShapeObjectClass in g_classPropertyLists[0x7B]; ObjectProperties indexes that registry by the object's class id
-D_002434E8	g_gatherTargetProperties	the 26 (property id, descriptor) pairs of class g_gatherTargetClass in g_classPropertyLists[0x7C]; ObjectProperties indexes that registry by the object's class id
+D_002434E8	g_hidingPlaceProperties	the 26 (property id, descriptor) pairs of class g_hidingPlaceClass in g_classPropertyLists[0x7C]; ObjectProperties indexes that registry by the object's class id
 D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_classPropertyLists[125]; ObjectProperties indexes that registry by the object's class id
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_classPropertyLists[126]; ObjectProperties indexes that registry by the object's class id
 D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_classPropertyLists[127]; ObjectProperties indexes that registry by the object's class id
@@ -1314,10 +1314,10 @@ D_0026A968	g_clueBottleReachRadius	300.0: UpdateClueBottle ignores the active co
 D_0026A970	g_clueBottleEffectParams	effect parameter record CollectClueBottle gives the effect it creates as params
 D_0026A9E0	g_vaultRewardTable	the 28 vault rewards (VaultReward bits) in the order of the vault's reward sequences (Vault::rewardSequences); StartVault finds its reward's index in it
 D_0026AA50	g_vaultLinks	the links StartVault resolves: its walker graph, use object, three dials and the 22 reward sequences, and two zero words after them
-D_0026AB90	g_objectGathererLoadLinks	the ObjectLink table LoadObjectGatherer installs
-D_0026ABA0	g_objectGathererStartLinks	the ObjectLink table StartObjectGatherer installs
-D_0026ABB0	g_gathererTurnRamp	ramp profile (12, 0, 0.12, 0) StepObjectGatherer passes to TurnColliderTowardRotation
-D_0026ABC0	g_gathererApproachCurve	quadratic curve (500, 1, 0) UpdateObjectGatherer evaluates at the horizontal distance to the candidate (when it is under 500) and limits the speed f618 to it with the <? operator
+D_0026AB90	g_fleeingCritterLoadLinks	the ObjectLink table LoadFleeingCritter installs
+D_0026ABA0	g_fleeingCritterStartLinks	the ObjectLink table StartFleeingCritter installs
+D_0026ABB0	g_critterTurnRamp	ramp profile (12, 0, 0.12, 0) StepFleeingCritter passes to TurnColliderTowardRotation
+D_0026ABC0	g_critterApproachCurve	quadratic curve (500, 1, 0) UpdateFleeingCritter evaluates at the horizontal distance to the candidate (when it is under 500) and limits the speed f618 to it with the <? operator
 D_0026ABD0	g_aimBlendGridMarkers	the two marker ids (0x130, 0x132) StartAimBlendGrid passes FillBlendItemKeyRanges to line up the aim blend grid's slot clips
 D_0026ABD8	g_aimBlendGridRangeCounts	the key-range count per key sequence StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeCounts)
 D_0026ABE0	g_aimBlendGridRangeOffsets	the offset of the key ranges in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeOffsets)
@@ -1421,7 +1421,7 @@ D_002701B8	g_pauseMenuMode	a label at g_pauseMenuElement's mode (+0x250, ScreenE
 D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, ScreenElement::open); the sprint best time and UpdateLevelExit test it
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdateArc reads it
-D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); the object gatherer tests it
+D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); OpenVault tests it
 D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of D_002701F8, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetArcMode, WriteArcOutlineVertices, ApplyArcTarget), AreMenusAndFadeClear refuses states 1, 2 and 4, IsArcDrawAllowed states 1 and 4, UpdateColorFade pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the arc's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController

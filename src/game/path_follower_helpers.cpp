@@ -268,7 +268,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
-        s32 inside = TestPointAgainstObjectShape((ObjectGatherer*)marker->item, &self->pos);
+        s32 inside = TestPointAgainstObjectShape((FleeingCritter*)marker->item, &self->pos);
         if (inside == marker->inside) {
             continue;
         }

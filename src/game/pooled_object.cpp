@@ -360,13 +360,13 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
     }
 }
 
-// After loading: looks up each stored item id and keeps the gatherer items (class 0x41) found.
+// After loading: looks up each stored item id and keeps the fleeing critters (class 0x41) found.
 void PostLoadPooledHolder(PooledHolder* self)
 {
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
         void* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != 0 && IsObjectOfKind((BaseObject*)item, CLASS_OBJECT_GATHERER) != 0) {
+        if (item != 0 && IsObjectOfKind((BaseObject*)item, CLASS_FLEEING_CRITTER) != 0) {
             self->items[self->itemCount++] = item;
         }
     }
@@ -695,7 +695,7 @@ void RecordCollectedItem(PooledHolder* self, void* object)
         self->playerTouched = 1;
         return;
     }
-    if (!IsObjectOfKind((BaseObject*)object, CLASS_OBJECT_GATHERER)) {
+    if (!IsObjectOfKind((BaseObject*)object, CLASS_FLEEING_CRITTER)) {
         return;
     }
     s32 found = 0;
