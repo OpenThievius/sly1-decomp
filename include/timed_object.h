@@ -27,6 +27,7 @@ struct BufferedStream;
 struct SecurityDevice;
 struct Alarm;
 struct CursorAnimator;
+struct PathCurveObject;
 
 // The track player FindTrackPlayer returns (an AnimationPlayer, attachment.h), as StopTrackPlayer
 // and UpdateSecurityDevice reach into it: its speed, held and zeroed (as an integer) while the player
@@ -107,7 +108,7 @@ struct LaserCutEffect {
 
 // A laser beam: the path curve it runs along and where an object cut it.
 struct LaserBeam {
-    BaseObject* curveObject; // 0x00: the path curve object (kind 0) the beam runs along
+    PathCurveObject* curveObject; // 0x00: the path curve object (kind 0) the beam runs along
     f32 fullLength;         // 0x04: the curve's length, the beam's at full reach (ComputeLaserBeamReach)
     f32 drawnLength;        // 0x08: the length last drawn while on, from which the endings shrink it
     Collider* cutBy;        // 0x0C: the object that cut the beam at the last trace (TraceLaserBeams), or 0

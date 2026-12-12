@@ -36,6 +36,8 @@
 #include "hit_request.h"
 #include "vu0.h"
 #include "path_curve.h"
+#include "path_curve_object.h"
+#include "attachment.h"
 #include "cursor_animator.h"
 
 // A laser's cut effect (an effect spawner) of this id is held at a beam's cut only by bodies
@@ -68,33 +70,6 @@
 // FrameRange::mode: how a floor sensor's frame range is stepped through.
 #define FRAME_RANGE_LOOP 0
 #define FRAME_RANGE_PING_PONG 1
-
-// The record at a searchlight's PlacedObject::aimAttachment (an AimAttachment): its near key is
-// cleared at start, set to 4 as the shrink begins and cleared again as the object grows back.
-struct SearchlightAimRecord {
-    u8 pad0[0x44];
-    s32 nearKey;            // 0x44: AimAttachment::nearKey
-};
-
-// The curve object at 0x34 of a path curve object.
-struct LaserCurveObject {
-    u8 pad00[0x34];
-    PathCurve* curve;       // 0x34
-};
-
-struct DrawPoints {
-    u8 pad0[0xC];
-    s32 count;
-    u8 pad10[0x18 - 0x10];
-    Vec4* points;
-};
-
-struct SearchlightTransform {
-    Quad16 rows[4];
-    f32 outerFade;
-    f32 innerFade;
-    u8 pad48[8];
-};
 
 // The beam objects a laser draws its beams with: 0x28A in idle mode, 0x28B in alarm mode.
 ObjectLink g_laserLinks[2] = {
@@ -287,10 +262,10 @@ void PostLoadLaser(Laser* self)
     while ((child = NextInList<BaseObject>::Of(&frame)) != 0) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
             if ((u32)self->beamCount < sizeof(self->beams) / sizeof(self->beams[0])) {
-                PathCurve* curve = ((LaserCurveObject*)child)->curve;
+                PathCurve* curve = ((PathCurveObject*)child)->curve;
                 if (curve->kind == 0) {
                     s32 index = self->beamCount++;
-                    self->beams[index].curveObject = child;
+                    self->beams[index].curveObject = (PathCurveObject*)child;
                     self->beams[index].fullLength = curve->lengths[curve->count - 1];
                     // The point buffers of DrawLaser and TraceLaserBeams hold the
                     // longest curve
@@ -524,7 +499,7 @@ void DrawLaser(Laser* self, void* camera, void* transform)
     for (s32 i = 0; i < self->beamCount; i++) {
         LaserBeam* beam = &self->beams[i];
         f32 drawnLength = 0.0f;
-        DrawPoints* curve = (DrawPoints*)((LaserCurveObject*)beam->curveObject)->curve;
+        PathCurve* curve = beam->curveObject->curve;
         s32 pointCount = curve->count;
         f32 rampLength = ComputeLaserBeamReach(self, beam);
         // A beam that hit something ends at the hit point
@@ -614,7 +589,7 @@ void TraceLaserBeams(Laser* self, s32* state)
         s32 k;
         s32 holdSpawners = 0;
         f32 rampLength = ComputeLaserBeamReach(self, beam);
-        DrawPoints* curve = (DrawPoints*)((LaserCurveObject*)beam->curveObject)->curve;
+        PathCurve* curve = beam->curveObject->curve;
         s32 pointCount = curve->count;
         beam->cutBy = 0;
         for (k = 0; k < pointCount; k++) {
@@ -855,7 +830,7 @@ void StartSearchlight(Searchlight* self)
         self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
     }
     if (self->aimAttachment != 0) {
-        ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 0;
+        self->aimAttachment->nearKey = 0;
     }
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     SetColliderAnchors(self, SEARCHLIGHT_ANCHOR_LOCKED, 0, SEARCHLIGHT_ANCHOR_LOCKED, 0);
@@ -947,10 +922,10 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
 void DrawSearchlight(Searchlight* self, void* camera, Quad16* transform)
 {
     Vec4 scale;
-    SearchlightTransform drawTransform;
+    ScaledTransform drawTransform;
     Collider* drawn;
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        BuildPlacedObjectTransform(self, transform, (ScaledTransform*)&drawTransform);
+        BuildPlacedObjectTransform(self, transform, &drawTransform);
         switch (self->state) {
         case SECURITY_DEVICE_STATE_BEGIN:
         case SECURITY_DEVICE_STATE_ALARM_BEGIN: {
@@ -1200,7 +1175,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         break;
     case SEARCHLIGHT_ZAP_STEP_SHRINK:
         if (self->aimAttachment != 0) {
-            ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 4;
+            self->aimAttachment->nearKey = 4;
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
@@ -1208,7 +1183,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
         if (self->aimAttachment != 0) {
-            ((SearchlightAimRecord*)self->aimAttachment)->nearKey = 0;
+            self->aimAttachment->nearKey = 0;
         }
         break;
     }
