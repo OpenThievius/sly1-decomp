@@ -6,15 +6,7 @@
  * for this project from retail's code. */
 #include "common.h"
 #include "asm_func.h"
-
-/* What a single taken apart holds, in libgcc fp-bit's order. */
-enum FloatClass {
-    FLOAT_CLASS_SNAN = 0,     /* signaling NaN */
-    FLOAT_CLASS_QNAN = 1,     /* quiet NaN */
-    FLOAT_CLASS_ZERO = 2,     /* zero (denormals are read as zero) */
-    FLOAT_CLASS_NUMBER = 3,   /* finite, non-zero */
-    FLOAT_CLASS_INFINITY = 4
-};
+#include "float_class.h"
 
 #define FLOAT_EXP_BIAS 0x7F       /* the exponent field's bias */
 #define FLOAT_EXP_ALL_ONES 0xFF   /* the exponent field of infinity and NaN */
@@ -29,12 +21,12 @@ enum FloatClass {
 
 /* A single taken apart: its class (FloatClass), sign, unbiased exponent and fraction (the implicit
  * one at bit 30, FLOAT_GUARD_BITS rounding bits at the bottom). */
-typedef struct Packed {
+typedef struct UnpackedFloat {
     u32 kind;
     s32 sign;
     s32 exp;
     u32 mant;
-} Packed;
+} UnpackedFloat;
 
 #define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
 #define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
@@ -43,7 +35,7 @@ typedef struct Packed {
 u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction);
 
 /* Packs a float taken apart (kind, sign, exponent, fraction) back into its 32 bits. */
-f32 PackFloat(Packed* parts)
+f32 PackFloat(UnpackedFloat* parts)
 {
     union {
         f32 f;
@@ -107,7 +99,7 @@ f32 PackFloat(Packed* parts)
 }
 
 /* Takes a float's 32 bits apart into kind, sign, unbiased exponent and fraction. */
-void UnpackFloat(u32* src, Packed* out)
+void UnpackFloat(u32* src, UnpackedFloat* out)
 {
     u32 bits = *src;
     u32 exp = bits >> 23;
@@ -145,7 +137,7 @@ LINKER_REMNANT(func_001FD770);
 /* Converts a float to an unsigned 32-bit integer (CancelPauseMenuPage calls it). */
 u32 ConvertFloatToU32(f32 value)
 {
-    Packed parts;
+    UnpackedFloat parts;
 
     UnpackFloat((u32*)&value, &parts);
     /* Zero, NaN and negative values give 0, infinity and values from 2^32 on the largest value. */
@@ -178,7 +170,7 @@ u32 ConvertFloatToU32(f32 value)
  * float conversion calls it). */
 f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction)
 {
-    Packed args;
+    UnpackedFloat args;
 
     args.kind = kind;
     args.sign = sign;
@@ -191,7 +183,7 @@ f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction)
  * up 30 bits. */
 u64 ConvertFloatToDouble(f32 x)
 {
-    Packed parts;
+    UnpackedFloat parts;
 
     UnpackFloat((u32*)&x, &parts);
     /* A double's taken-apart fraction has its leading one at bit 60 */

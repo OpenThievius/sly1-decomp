@@ -5,15 +5,7 @@
  * (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written for this project.
  * FLUSH_TINY is the runtime's build switch that reads denormals as zero. */
 #include "common.h"
-
-/* What a double taken apart holds, in libgcc fp-bit's order (as soft_float_single.c's FloatClass). */
-enum DoubleClass {
-    DOUBLE_CLASS_SNAN = 0,     /* signaling NaN */
-    DOUBLE_CLASS_QNAN = 1,     /* quiet NaN */
-    DOUBLE_CLASS_ZERO = 2,     /* zero (denormals are read as zero) */
-    DOUBLE_CLASS_NUMBER = 3,   /* finite, non-zero */
-    DOUBLE_CLASS_INFINITY = 4
-};
+#include "float_class.h"
 
 #define DOUBLE_EXP_BIAS 0x3FF       /* the exponent field's bias */
 #define DOUBLE_EXP_ALL_ONES 0x7FF   /* the exponent field of infinity and NaN */
@@ -31,9 +23,9 @@ enum DoubleClass {
 #define DOUBLE_DENORMAL_SHIFT_LIMIT 56 /* a denormal shifted further than this keeps no bits */
 #define DOUBLE_BITS_INT_MIN 0xC1E0000000000000ULL /* -2^31, the one s32 whose magnitude does not fit */
 
-/* A double taken apart: its class (DoubleClass), sign, unbiased exponent and fraction (the
+/* A double taken apart: its class (FloatClass), sign, unbiased exponent and fraction (the
  * implicit one at bit DOUBLE_POINT, DOUBLE_GUARD_BITS rounding bits at the bottom). */
-typedef struct Unpacked {
+typedef struct UnpackedDouble {
     u32 kind;
     s32 sign;
     s32 exponent;
@@ -42,24 +34,24 @@ typedef struct Unpacked {
         u64 ll;
         u32 l[2];
     } fraction;
-} Unpacked;
+} UnpackedDouble;
 
-#define IS_NAN(p) ((p)->kind < DOUBLE_CLASS_ZERO)
-#define IS_ZERO(p) (((p)->kind ^ DOUBLE_CLASS_ZERO) == 0)
-#define IS_INF(p) (((p)->kind ^ DOUBLE_CLASS_INFINITY) == 0)
+#define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
+#define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
+#define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
 
 u64 MultiplySigned64(s64 u, s64 v);
 f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
 
 /* The NaN that an invalid operation returns. */
-static Unpacked g_invalidOperationNan;
+static UnpackedDouble g_invalidOperationNan;
 
 /* Tiny values read as zero. */
 #define FLUSH_TINY 1
 
 /* Packs a double taken apart (kind, sign, exponent, fraction) back into its 64 bits, rounding and
  * handling NaN, zero, infinity and denormals. */
-u64 PackDouble(Unpacked* parts)
+u64 PackDouble(UnpackedDouble* parts)
 {
     union {
         u64 u;
@@ -122,7 +114,7 @@ u64 PackDouble(Unpacked* parts)
 
 /* Takes a double's 64 bits apart into kind, sign, unbiased exponent and fraction (every operation
  * of soft_float.c starts with it). */
-void UnpackDouble(u64* in, Unpacked* out)
+void UnpackDouble(u64* in, UnpackedDouble* out)
 {
     u64 bits = *in;
     u64 fraction = bits & DOUBLE_FRAC_MASK;
@@ -133,9 +125,9 @@ void UnpackDouble(u64* in, Unpacked* out)
      * when the top fraction bit is set); otherwise the implicit bit and 8 guard bits added. */
     if (exponent == 0) {
         if (FLUSH_TINY || fraction == 0) {
-            out->kind = DOUBLE_CLASS_ZERO;
+            out->kind = FLOAT_CLASS_ZERO;
         } else {
-            out->kind = DOUBLE_CLASS_NUMBER;
+            out->kind = FLOAT_CLASS_NUMBER;
             exponent -= -DOUBLE_EXP_MIN;
             fraction <<= DOUBLE_GUARD_BITS;
             while (fraction < DOUBLE_IMPLICIT_BIT) {
@@ -147,24 +139,24 @@ void UnpackDouble(u64* in, Unpacked* out)
         }
     } else if (exponent == DOUBLE_EXP_ALL_ONES) {
         if (fraction == 0) {
-            out->kind = DOUBLE_CLASS_INFINITY;
+            out->kind = FLOAT_CLASS_INFINITY;
         } else {
             if (fraction & DOUBLE_QUIET_NAN_BIT)
-                out->kind = DOUBLE_CLASS_QNAN;
+                out->kind = FLOAT_CLASS_QNAN;
             else
-                out->kind = DOUBLE_CLASS_SNAN;
+                out->kind = FLOAT_CLASS_SNAN;
             out->fraction.ll = fraction;
         }
     } else {
         out->exponent = exponent - DOUBLE_EXP_BIAS;
-        out->kind = DOUBLE_CLASS_NUMBER;
+        out->kind = FLOAT_CLASS_NUMBER;
         out->fraction.ll = (fraction << DOUBLE_GUARD_BITS) | DOUBLE_IMPLICIT_BIT;
     }
 }
 
 /* Adds two unpacked doubles, aligning their exponents and handling the special kinds (the double
  * add and subtract call it). */
-Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
+UnpackedDouble* AddUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b, UnpackedDouble* result)
 {
     s32 aExponent, bExponent;
     u64 aFraction, bFraction;
@@ -237,7 +229,7 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
         result->exponent = aExponent;
         result->fraction.ll = aFraction + bFraction;
     }
-    result->kind = DOUBLE_CLASS_NUMBER;
+    result->kind = FLOAT_CLASS_NUMBER;
     /* A carry past the implicit one: shift down once, keeping the sticky bit. */
     if (result->fraction.ll >= DOUBLE_CARRY_BIT) {
         result->fraction.ll = (result->fraction.ll & 1) | (result->fraction.ll >> 1);
@@ -250,9 +242,9 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
  * for a double add. */
 u64 AddDoubles(u64 aBits, u64 bBits)
 {
-    Unpacked a;
-    Unpacked b;
-    Unpacked sum;
+    UnpackedDouble a;
+    UnpackedDouble b;
+    UnpackedDouble sum;
 
     UnpackDouble(&aBits, &a);
     UnpackDouble(&bBits, &b);
@@ -263,9 +255,9 @@ u64 AddDoubles(u64 aBits, u64 bBits)
  * result; the compiler calls it for a double subtract. */
 u64 SubtractDoubles(u64 aBits, u64 bBits)
 {
-    Unpacked a;
-    Unpacked b;
-    Unpacked difference;
+    UnpackedDouble a;
+    UnpackedDouble b;
+    UnpackedDouble difference;
 
     UnpackDouble(&aBits, &a);
     UnpackDouble(&bBits, &b);
@@ -277,7 +269,7 @@ u64 SubtractDoubles(u64 aBits, u64 bBits)
  * first (infinity times zero gives the NaN record g_invalidOperationNan), then the 64-bit fractions through
  * four 32-bit partial products, the exponents added and the result renormalized and rounded to
  * nearest even. */
-static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
+static inline UnpackedDouble* Multiply(UnpackedDouble* a, UnpackedDouble* b, UnpackedDouble* result)
 {
     u64 high;
     u64 low;
@@ -370,7 +362,7 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
         }
     }
     result->fraction.ll = high;
-    result->kind = DOUBLE_CLASS_NUMBER;
+    result->kind = FLOAT_CLASS_NUMBER;
     return result;
 }
 
@@ -378,9 +370,9 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
  * and packs the result. */
 u64 MultiplyDoubles(u64 aBits, u64 bBits)
 {
-    Unpacked a;
-    Unpacked b;
-    Unpacked product;
+    UnpackedDouble a;
+    UnpackedDouble b;
+    UnpackedDouble product;
 
     UnpackDouble(&aBits, &a);
     UnpackDouble(&bBits, &b);
@@ -391,7 +383,7 @@ u64 MultiplyDoubles(u64 aBits, u64 bBits)
  * cases first (a zero or infinite pair gives the NaN record g_invalidOperationNan; a zero divisor gives kind
  * 4, infinity), then a restoring division of the fractions bit by bit with the exponents
  * subtracted, rounded to nearest even. */
-static inline Unpacked* Divide(Unpacked* a, Unpacked* b)
+static inline UnpackedDouble* Divide(UnpackedDouble* a, UnpackedDouble* b)
 {
     u64 remainder;
     u64 divisor;
@@ -419,7 +411,7 @@ static inline Unpacked* Divide(Unpacked* a, Unpacked* b)
         return a;
     }
     if (IS_ZERO(b)) {
-        a->kind = DOUBLE_CLASS_INFINITY;
+        a->kind = FLOAT_CLASS_INFINITY;
         return a;
     }
     /* Restoring division, one quotient bit a step, then rounding as for the product. */
@@ -454,8 +446,8 @@ static inline Unpacked* Divide(Unpacked* a, Unpacked* b)
 /* Unpacks two doubles, divides them and packs the result (FormatExponent calls it). */
 u64 DivideDoubles(u64 dividendBits, u64 divisorBits)
 {
-    Unpacked dividend;
-    Unpacked divisor;
+    UnpackedDouble dividend;
+    UnpackedDouble divisor;
 
     UnpackDouble(&dividendBits, &dividend);
     UnpackDouble(&divisorBits, &divisor);
@@ -464,7 +456,7 @@ u64 DivideDoubles(u64 dividendBits, u64 divisorBits)
 
 /* Compares two unpacked doubles by kind, sign, exponent and fraction (the double comparison calls
  * it). */
-s32 CompareUnpackedDoubles(Unpacked* a, Unpacked* b)
+s32 CompareUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b)
 {
     /* A NaN is unordered (1); then infinities, zeros, the signs, the exponents and the fractions
      * decide, the order turned round for negative values. */
@@ -514,8 +506,8 @@ s32 CompareUnpackedDoubles(Unpacked* a, Unpacked* b)
  * for a double comparison. */
 s32 CompareDoubles(u64 aBits, u64 bBits)
 {
-    Unpacked a;
-    Unpacked b;
+    UnpackedDouble a;
+    UnpackedDouble b;
 
     UnpackDouble(&aBits, &a);
     UnpackDouble(&bBits, &b);
@@ -526,15 +518,15 @@ s32 CompareDoubles(u64 aBits, u64 bBits)
  * PackDouble. */
 u64 ConvertS32ToDouble(s32 value)
 {
-    Unpacked parts;
+    UnpackedDouble parts;
     u64 fraction;
     s32 exponent;
     u64 shifted;
 
-    parts.kind = DOUBLE_CLASS_NUMBER;
+    parts.kind = FLOAT_CLASS_NUMBER;
     parts.sign = (u32)value >> 31;
     if (value == 0) {
-        parts.kind = DOUBLE_CLASS_ZERO;
+        parts.kind = FLOAT_CLASS_ZERO;
     } else {
         /* The integer sits at the binary point's units: exponent DOUBLE_POINT. */
         parts.exponent = DOUBLE_POINT;
@@ -571,7 +563,7 @@ static inline s32 SaturateToS32(s32 sign)
 /* Converts a double to a signed 32-bit integer, 0 for NaN and zero, saturating at the limits. */
 s32 ConvertDoubleToS32(u64 value)
 {
-    Unpacked parts;
+    UnpackedDouble parts;
     s32 integer;
 
     UnpackDouble(&value, &parts);
@@ -602,7 +594,7 @@ s32 ConvertDoubleToS32(u64 value)
  * above the range. */
 u32 ConvertDoubleToU32(u64 value)
 {
-    Unpacked parts;
+    UnpackedDouble parts;
     s32 exponent;
 
     UnpackDouble(&value, &parts);
@@ -637,7 +629,7 @@ u32 ConvertDoubleToU32(u64 value)
  * ConvertFloatToDouble, calls it). */
 u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction)
 {
-    Unpacked args;
+    UnpackedDouble args;
 
     args.kind = kind;
     args.sign = sign;
@@ -650,7 +642,7 @@ u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction)
  * with PackFloatFromParts. */
 f32 ConvertDoubleToFloat(u64 bits)
 {
-    Unpacked parts;
+    UnpackedDouble parts;
     s32 fraction;
 
     /* Dropping 30 bits moves the binary point from bit 60 to the single's bit 30; any bit
