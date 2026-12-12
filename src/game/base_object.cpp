@@ -26,6 +26,7 @@
 #include "packet_writer.h"
 #include "asm_func.h"
 #include "clamp_helper.h"
+#include "mark_stacks.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -60,7 +61,6 @@ struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 paramCount; 
 
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
-extern u8 g_markStacks[];
 extern const s32 g_scriptEventArgKindOffsets[];
 extern s32 g_scriptEventArgKinds[];
 extern u8 g_coneProgramMode0[];
@@ -288,7 +288,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
         KeyedScriptValueList* keyedCopy = NewKeyedList();
         CopyKeyedList(src->keyedList, keyedCopy);
         self->keyedList = keyedCopy;
-        AddMarkRootList((MarkStacks*)g_markStacks, keyedCopy);
+        AddMarkRootList(&g_markStacks, keyedCopy);
     }
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
@@ -299,12 +299,12 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     AppendToList(slot, self);
     self->id = src->id;
     if (src->scriptScope != 0) {
-        u8* stacks = g_markStacks;
-        MarkPoolLiveEnds((MarkStacks*)stacks);
+        MarkStacks* stacks = &g_markStacks;
+        MarkPoolLiveEnds(stacks);
         ScriptScope* scopeCopy = NewScriptScope();
         CopyScriptScope(src->scriptScope, scopeCopy);
         self->scriptScope = scopeCopy;
-        AddUniqueMarkRoot((MarkStacks*)stacks, (MarkEntry*)scopeCopy);
+        AddUniqueMarkRoot(stacks, (MarkEntry*)scopeCopy);
     }
     self->alias = src->alias;
 }
@@ -435,7 +435,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     ScriptValue handler;
     ScriptValue selfValue;
     ScriptValue result;
-    MarkPoolLiveEnds((MarkStacks*)g_markStacks);
+    MarkPoolLiveEnds(&g_markStacks);
     if (LookupScriptVariable(self->scriptScope, key, 1, &handler) == 0) {
         return;
     }
@@ -542,7 +542,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     if (self->scriptScope == 0 || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
-    MarkPoolLiveEnds((MarkStacks*)g_markStacks);
+    MarkPoolLiveEnds(&g_markStacks);
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
             handler = BuildScriptListFromValues(argCount, (s32*)g_scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);

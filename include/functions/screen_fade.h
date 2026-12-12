@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct FadeRequest;
-struct FadeRequestBlock;
 struct IdentityKey;
 struct PadRecord;
 struct ScreenFade;
@@ -16,7 +15,7 @@ void ResetScreenFade(ScreenFade* fade);
 void UpdateScreenFade(ScreenFade* self, PadRecord* pad);
 void DrawScreenFade(ScreenFade* self);
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style);
-void SetFadeSkipRequest(ScreenFade* dst, FadeRequestBlock* src, s32 style);
+void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style);
 s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode);
 void SetScreenFadeMode(ScreenFade* self, s32 mode);
 void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style);

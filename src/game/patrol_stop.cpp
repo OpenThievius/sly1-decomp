@@ -69,7 +69,7 @@ void StartPatrolStop(PatrolStop* self)
 // Adds or updates a keyed entry in the object's table of 4 (a script built-in calls it).
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
 {
-    return UpsertKeyedEntry((ZoneTargetEntry*)self->targets, 4, &self->targetCount, isOn, id, key, state);
+    return UpsertKeyedEntry(self->targets, 4, &self->targetCount, isOn, id, key, state);
 }
 
 // Update slot of the patrol stop: does nothing.
@@ -90,10 +90,10 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
     if (self->state != state) {
         if (state != PATROL_STOP_OFF) {
             if (state == PATROL_STOP_ON)
-                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 1);
+                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
         } else {
             if (self->state == PATROL_STOP_ON)
-                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 0);
+                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
         }
         StateChangeMsg change;
         change.old = self->state;

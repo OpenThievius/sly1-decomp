@@ -3,6 +3,7 @@
 // 0x11C128-0x11CBB8. Its .data, the payload pools' slot counts, starts where value.cpp's ends
 // (0x25C2F0) and ends where the IOP command file's starts (0x25C340).
 #include "common.h"
+#include "mark_stacks.h"
 #include "asm_func.h"
 #include "entry_pool.h"
 #include "script_value.h"
@@ -30,7 +31,6 @@ enum PayloadSlotSize {
     PAYLOAD_TRIPLE_SIZE = 0x0C,
 };
 
-extern MarkStacks g_markStacks;
 
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
 // which the Release functions index the reference counts), their first slots and their reference

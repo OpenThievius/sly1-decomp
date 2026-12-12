@@ -9,6 +9,7 @@
 #define PATROL_STOP_H
 
 #include "placed_object.h"
+#include "walker_target_entry.h"
 struct PatrolStopGroup; // patrol_stop.h
 
 // 0x62: a patrol stop: an object a guard's patrol clip names in an object-callback event, where the
@@ -24,8 +25,7 @@ struct PatrolStop : PlacedObject {
                             // time out (UpdatePatrolStopGroup)
     s32 groupId;            // 0x2E0: -1 for none
     s32 targetCount;        // 0x2E4
-    u8 targets[1];          // 0x2E8: the table of up to four keyed walker targets
-    u8 pad2E9[0x328 - 0x2E9];
+    WalkerTargetEntry targets[4]; // 0x2E8: the keyed walker targets
     PatrolStopGroup* group; // 0x328: the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
     u8 pad32C[0x330 - 0x32C];
 };

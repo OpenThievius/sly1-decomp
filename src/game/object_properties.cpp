@@ -47,10 +47,9 @@
 #include "script_list.h"
 #include "ee_registers.h"
 #include "packet_writer.h"
+#include "mark_stacks.h"
 
 struct ScriptScope;
-struct MarkEntry;
-struct MarkStacks;
 
 // Takes the next argument word from a variadic list (each argument has an 8-byte slot).
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
@@ -93,7 +92,6 @@ struct DmaTag { u64 lo; u64 hi; };
 struct ScriptPair { s32 w[2]; };
 struct ScriptTriple { s32 w[3]; };
 
-extern u8 g_markStacks[];
 // The tags of the two transfers' chains (one per block, read uncached).
 extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
 extern DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS];
@@ -174,7 +172,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     ScriptScope* scope = NewScriptScope();
     i = 0;
     self->scriptScope = scope;
-    AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
+    AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
     self->scheduledCallsKey = nameCount;
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
     DefineScriptVariable(self->scriptScope, self->scheduledCallsKey, &emptyList);
@@ -195,7 +193,7 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
         return 0;
     } else {
         ScriptScope* scope = WorldScriptEntryAt(self, index)->scope;
-        if (scope != 0) AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)scope);
+        if (scope != 0) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
         return scope;
     }
 }

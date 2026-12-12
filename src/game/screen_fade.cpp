@@ -30,7 +30,9 @@
 #include "functions/warp_menu.h"
 #include "screen_to_gs.h"
 
-// A FadeRequest moved as a 16-byte unaligned block and its last word.
+// A FadeRequest (screen_fade.h) as SetFadeSkipRequest and StartFadeSkip copy it: its first 16 bytes
+// as one unaligned quadword, then its last word. Kept as a view: FadeRequest's own members would be
+// copied word by word.
 struct FadeRequestBlock {
     QuadP pair;
     s32 mid;
@@ -207,8 +209,9 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 
 // Stores a fade request and its style as the screen fade's skip request (the request is copied as
 // its first 16 bytes and its flags word).
-void SetFadeSkipRequest(ScreenFade* dst, FadeRequestBlock* src, s32 style)
+void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style)
 {
+    FadeRequestBlock* src = (FadeRequestBlock*)request;
     s32 flags = src->mid;
     u64 firstHalf = src->pair.lo;
     u64 secondHalf = src->pair.hi;

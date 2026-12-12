@@ -14,6 +14,7 @@
 #include "placed_object.h"
 #include "path_curve.h"
 #include "shapes.h"
+#include "walker_target_entry.h"
 struct MemberGroup;
 
 // 0x73: position and orientation; InitTransformObject sets the orientation to identity
@@ -49,7 +50,8 @@ struct TransformSet : TransformObject {
     s32* ids;               // 0xAC
     s32 arrivalId;          // 0xB0: the id FindArrivalPoint matches (a fade's arrival key)
     s32 keyedCount;         // 0xB4: the entries in keyed
-    u8 keyed[0x100 - 0xB8]; // 0xB8: four keyed entries (ZoneTargetEntry)
+    WalkerTargetEntry keyed[4]; // 0xB8: the keyed walker targets
+    u8 padF8[0x100 - 0xF8];
 };
 
 struct MemberGroup;

@@ -986,7 +986,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     for (s32 i = 0; i < self->count; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], 0, 0.0f, 1.0f, 0, 0);
     }
-    SetGatheredWalkerTargets(self->world, self->keyedCount, (ZoneTargetEntry*)self->keyed, self, 1);
+    SetGatheredWalkerTargets(self->world, self->keyedCount, self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
         ArrivalWatcher* watcher = (ArrivalWatcher*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
         if (watcher != 0) {
@@ -1014,7 +1014,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
 }
 
 // Adds or updates one of the arrival point's four keyed values (UpsertKeyedEntry).
-s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
+s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry(((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
 // Stores a value and marks it as set (state 1).
 void StoreValueAndMarkSet(MarkedValue* self, f32 value) { self->value = value; self->state = 1; }
@@ -1614,7 +1614,7 @@ void ReturnPlayerToTrackedNode(TrackedTargetChoice* record, Player* player)
     TargetLaunchFrame frame;
     ChooseBestTargetCandidate(player, record->candidateCount, &record->bestTarget, (TargetHit*)frame.target, &frame.distance);
     if (record->dropsPlayer != 0) {
-        ComputeTargetArc(player, (TargetArcSource*)frame.target, 0.0f, 0, (Vec4*)frame.landing, 0);
+        ComputeTargetArc(player, (TargetHit*)frame.target, 0.0f, 0, (Vec4*)frame.landing, 0);
         player->desc02()->setPosition(player, (Vec4*)frame.landing);
         player->desc02()->setVelocity(player, &g_zeroVector);
         player->desc02()->setSpin(player, &g_zeroVector);

@@ -23,6 +23,7 @@
 // after ComputeTargetArc, which every other function here reaches and which player_request.cpp also
 // uses for the player's ordinary leaps to a target, so the file is more than the toss to safety.
 #include "common.h"
+#include "target_hit.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -49,23 +50,6 @@
 #include "functions/target_lists.h"
 #include "functions/world.h"
 
-struct TargetArcSource {
-    BaseObject* target;
-    f32 curveDistance;      // 0x04: the distance along the target's curve (TargetCandidate's)
-    u8 pad08[8];
-    Vec4 point;             // 0x10: the point the arc goes to when there is no target
-};
-
-// A target the player may aim at: two quads (ScoreTargetCandidate's hit, ChooseBestTargetCandidate's
-// result, the pair the player keeps at 0x2B70).
-struct TargetHit {
-    union {
-        Vec4 objectQuad;    // 0x00
-        void* obj;          // 0x00: the object aimed at, none for a point on the ground (ScoreTargetCandidate)
-    };
-    Vec4 point;             // 0x10
-};
-
 // Other files' functions.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -86,20 +70,20 @@ f32 g_landingCrowdCostRange[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };
 // The arc that carries the player to a target in dt seconds under gravity: the end point (by the
 // target's class: hook, path, curve, point or plain object, or a bare point), the launch velocity,
 // and the velocity at the end, each written when asked for.
-void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc)
+void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc)
 {
     Vec4 endPos;
     Vec4 launchVelocity;
     Vec4 endMotion;
     Vec4 endOffset = g_targetArcEndOffset;
     BaseObject* parent;
-    if (src->target != 0) {
-        parent = src->target->parent;
-        if (IsObjectOfKind(src->target, CLASS_HOOK_SPOT)) {
-            endPos = ((TransformObject*)src->target)->pos;
+    if (src->obj != 0) {
+        parent = src->obj->parent;
+        if (IsObjectOfKind(src->obj, CLASS_HOOK_SPOT)) {
+            endPos = ((TransformObject*)src->obj)->pos;
             endOffset = g_hookArcEndOffset;
-        } else if (IsObjectOfKind(src->target, CLASS_CLIMBABLE)) {
-            Climbable* obj = (Climbable*)src->target;
+        } else if (IsObjectOfKind(src->obj, CLASS_CLIMBABLE)) {
+            Climbable* obj = (Climbable*)src->obj;
             PathCurve* shape = obj->curve;
             if (shape->vt->sampleAtLength != 0) {
                 shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
@@ -107,19 +91,19 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
             Mat3 frame;
             ComputeClimbFrameAt(self, obj, &frame, src->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset[0]));
-        } else if (IsObjectOfKind(src->target, CLASS_TARGET_CURVE)) {
-            PlaceOnTargetCurve((TargetCurve*)src->target, &endPos, 0, src->curveDistance);
+        } else if (IsObjectOfKind(src->obj, CLASS_TARGET_CURVE)) {
+            PlaceOnTargetCurve((TargetCurve*)src->obj, &endPos, 0, src->curveDistance);
             TransformPointBetweenFrames(0, (PlacedObject*)parent, &endPos, &endPos);
-        } else if (IsObjectOfKind(src->target, CLASS_TARGET_POINT)) {
-            PlaceOnTargetPoint((TargetPoint*)src->target, &endPos, 0, src->curveDistance);
+        } else if (IsObjectOfKind(src->obj, CLASS_TARGET_POINT)) {
+            PlaceOnTargetPoint((TargetPoint*)src->obj, &endPos, 0, src->curveDistance);
             TransformPointBetweenFrames(0, (PlacedObject*)parent, &endPos, &endPos);
-        } else if (IsObjectOfKind(src->target, CLASS_PATH_CURVE_OBJECT)) {
-            PathCurve* shape = ((PathCurveObject*)src->target)->curve;
+        } else if (IsObjectOfKind(src->obj, CLASS_PATH_CURVE_OBJECT)) {
+            PathCurve* shape = ((PathCurveObject*)src->obj)->curve;
             if (shape->vt->sampleAtLength != 0) {
                 shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
             }
-        } else if (IsObjectOfKind(src->target, CLASS_POINT_OBJECT)) {
-            endPos = ((TransformObject*)src->target)->pos;
+        } else if (IsObjectOfKind(src->obj, CLASS_POINT_OBJECT)) {
+            endPos = ((TransformObject*)src->obj)->pos;
         } else {
             endPos = g_zeroVector;
         }
@@ -172,7 +156,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
         ChooseBestTargetCandidate(self, 0, 0, &chosen, &time);
         target = &chosen;
     }
-    ComputeTargetArc(self, (TargetArcSource*)target, time, &velocity, &endPos, &endMotion);
+    ComputeTargetArc(self, target, time, &velocity, &endPos, &endMotion);
     ((TargetLaunch*)self->selfPoseSource)->landTime = g_gameClock.time + time;
     ((TargetLaunch*)self->selfPoseSource)->arcEnd = endPos;
     ((TargetLaunch*)self->selfPoseSource)->arcEndMotion = endMotion;
@@ -201,7 +185,7 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
     start = self->worldPos;
     start.z = start.z - 75.0f;
     for (u32 i = 0; i < 9; i++) {
-        ComputeTargetArc((Player*)self, (TargetArcSource*)target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
+        ComputeTargetArc((Player*)self, (TargetHit*)target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
         endPos.z = endPos.z - 75.0f;
         prev = start;
         f32 total = 1.0f;
@@ -235,7 +219,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     Vec4 lo;
     Vec4 hi;
     Vec4 landing;
-    ComputeTargetArc(self, (TargetArcSource*)cand, sevenTenths, 0, &landing, 0);
+    ComputeTargetArc(self, cand, sevenTenths, 0, &landing, 0);
     f32 score = 0.0f;
     Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
@@ -309,18 +293,9 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     return score;
 }
 
-// A 0x20-byte candidate, laid out like a TargetHit: an object, its distance along its curve
-// (CLASS_PATH_CURVE_OBJECT) and the point ComputeTargetArc gives.
-struct TargetCandidate {
-    BaseObject* node;       // 0x00
-    f32 curveDistance;      // 0x04: the distance along the object's curve
-    u8 pad08[8];
-    Vec4 point;             // 0x10: the point ComputeTargetArc gives
-};
-
 // A sort comparator for target candidates: -1 when a's point is nearer to the player than b's,
 // else 1.
-s32 CompareDistanceFromPlayer(TargetCandidate* a, TargetCandidate* b)
+s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b)
 {
     u128 player = Vu0::Q(g_player->worldPos);
     f32 da = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(a->point), player)));
@@ -340,20 +315,20 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     f32 arcTime;
     f32 score;
     s32 nearbyCount;
-    TargetCandidate* candidates;
+    TargetHit* candidates;
     f32 best;
     s32 candidateCount = 0;
 
     // Candidates from the given objects, nearest first; the first clean one wins.
     nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, 0, 0x20, (PlacedObject**)nearby);
     PushBackMemoryMark();
-    candidates = (TargetCandidate*)AllocateZeroedBackMemory(itemCount * sizeof(TargetCandidate));
+    candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
         BaseObject* node = items[i];
         if (IsObjectAttached(node) != 0) {
-            TargetCandidate* candidate = candidates + candidateCount;
+            TargetHit* candidate = candidates + candidateCount;
             candidateCount++;
-            candidate->node = node;
+            candidate->obj = node;
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT) != 0) {
                 TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &self->worldPos, &playerInFrame);
                 PathCurve* curve = ((PathCurveObject*)node)->curve;
@@ -363,13 +338,13 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             } else {
                 candidate->curveDistance = 0;
             }
-            ComputeTargetArc(self, (TargetArcSource*)candidate, 0.7f, 0, &candidate->point, 0);
+            ComputeTargetArc(self, candidate, 0.7f, 0, &candidate->point, 0);
         }
     }
-    SortElements(candidates, candidateCount, sizeof(TargetCandidate), (s32 (*)(const void*, const void*))CompareDistanceFromPlayer);
+    SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareDistanceFromPlayer);
     best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
-        score = ScoreTargetCandidate(self, (TargetHit*)&candidates[i], nearbyCount, nearby, &hit, &arcTime);
+        score = ScoreTargetCandidate(self, &candidates[i], nearbyCount, nearby, &hit, &arcTime);
         if (score < best) {
             best = score;
             *out = hit;

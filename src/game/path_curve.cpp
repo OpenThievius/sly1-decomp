@@ -477,7 +477,7 @@ void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, 
     TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[idx], 1.0f, (Vec4*)&from);
     TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[next], 1.0f, (Vec4*)&to);
     lineColor = *(U32P*)color;
-    DrawProjectedLine((ClipPoint*)&from, (ClipPoint*)&to, (PackedColor*)&lineColor, camera, depthTest);
+    DrawProjectedLine((Vec4*)&from, (Vec4*)&to, &lineColor, camera, depthTest);
 }
 
 // Moves all the curve's points from one frame to another (slot 4, by TransformPointArray).

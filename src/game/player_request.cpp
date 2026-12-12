@@ -668,7 +668,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &self->selfPoseSource->pos, 0);
+            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &self->selfPoseSource->pos, 0);
         }
         break;
     }

@@ -112,15 +112,6 @@ enum SwitchKind {
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
 
-// An entry of TriggerZoneRecord::walkerTargets (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
-// list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
-struct ZoneTargetEntry {
-    s32 id;                 // 0x00
-    s32 key;                // 0x04: -1 matches any
-    s32 onState;            // 0x08: when the flag is set
-    s32 offState;           // 0x0C: otherwise
-};
-
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -1115,7 +1106,7 @@ void DeferZoneRecordActivation(void* selfp, s32 pass)
 // Sets a target entry (UpsertKeyedEntry) in the zone record's table.
 void SetZoneEntry(TriggerZoneRecord* self, s32 flag, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry((ZoneTargetEntry*)self->walkerTargets, ZONE_TARGET_CAPACITY, &self->walkerTargetCount, flag, id, key, state);
+    UpsertKeyedEntry(self->walkerTargets, ZONE_TARGET_CAPACITY, &self->walkerTargetCount, flag, id, key, state);
 }
 
 // Changes the zone record's mode and stamps the time: off to on activates the record, and any
@@ -1149,10 +1140,10 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
 
 // Sets the on-state (flag set) or off-state of the entry with the id and the key (or any key),
 // adding the entry if there is room (capacity); 0 when the table is full.
-s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag, s32 id, s32 key, s32 state)
+s32 UpsertKeyedEntry(WalkerTargetEntry* table, s32 capacity, s32* count, s32 flag, s32 id, s32 key, s32 state)
 {
     for (s32 i = 0; i < *count; i++) {
-        ZoneTargetEntry* existing = &table[i];
+        WalkerTargetEntry* existing = &table[i];
         if (existing->id == id && (existing->key == -1 || existing->key == key)) {
             if (flag != 0) {
                 existing->onState = state;
@@ -1167,7 +1158,7 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
         return 0;
     }
     *count = used + 1;
-    ZoneTargetEntry* added = (ZoneTargetEntry*)(used * (s32)sizeof(ZoneTargetEntry) + (s32)table);
+    WalkerTargetEntry* added = (WalkerTargetEntry*)(used * (s32)sizeof(WalkerTargetEntry) + (s32)table);
     added->id = id;
     added->key = key;
     if (flag != 0) {
@@ -1185,11 +1176,11 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
 // For each of count target entries: finds the object with the entry's id, the state walker on it
 // with the entry's key, and sends the walker to the entry's on-state (on set) or off-state,
 // unless that is -1. Stops at the first entry whose object is not found.
-void SetGatheredWalkerTargets(void* self, s32 count, ZoneTargetEntry* entries, void* context, s32 on)
+void SetGatheredWalkerTargets(void* self, s32 count, WalkerTargetEntry* entries, void* context, s32 on)
 {
     void* found;
     for (s32 i = 0; i < count; i++) {
-        ZoneTargetEntry* entry = &entries[i];
+        WalkerTargetEntry* entry = &entries[i];
         if (GatherObjectsWithId((World*)self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
             return;
         }
@@ -1260,7 +1251,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
             }
         }
     }
-    SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);
+    SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);
     if (self->sequenceId != -1 && restored == 0) {
         void* sequence = FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
         if (side != ZONE_SIDE_ACTIVATE) {

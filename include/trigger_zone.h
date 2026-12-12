@@ -13,6 +13,7 @@
 #define TRIGGER_ZONE_H
 
 #include "collider.h"
+#include "walker_target_entry.h"
 struct BufferedStream;
 struct HookSpot;
 
@@ -54,7 +55,7 @@ struct TriggerZoneRecord {
     s32 sequenceId;         // 0x140: the step sequence activating triggers and deactivating resets; -1 at set-up
     u8 pad144[4];
     s32 walkerTargetCount;  // 0x148: the entries of walkerTargets (UpsertKeyedEntry)
-    u8 walkerTargets[0x80]; // 0x14C: objects' state walkers and their on and off states (SetGatheredWalkerTargets)
+    WalkerTargetEntry walkerTargets[8]; // 0x14C: objects' state walkers and their on and off states (SetGatheredWalkerTargets)
 };
 
 // A slider's point marker position (its parent's frame).

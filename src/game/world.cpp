@@ -7,6 +7,7 @@
 // g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
+#include "mark_stacks.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "render_frame.h"
@@ -141,14 +142,11 @@ struct RangeClamp {
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
-struct __attribute__((aligned(16))) CurveSample { s32 v[4]; };
-struct __attribute__((packed)) PackedCurveColor { s32 v; };
-struct CurveFrame { CurveSample pts[10]; PackedCurveColor c; };
+// DrawProjectedCurve's frame: the ten samples and the color copied beside them.
+struct CurveFrame { Quad16 pts[10]; U32P c; };
 
-struct __attribute__((aligned(16))) ClipPoint { f32 x, y, z, w; };
-struct __attribute__((packed)) PackedColor { s32 v; };
-struct SegmentEnd { f32 x, y, z; };
-struct SegmentFrame { ClipPoint buf[4]; PackedColor tmp; };
+// DrawProjectedLine's frame: the line's ends in world space, then in clip space, and a color.
+struct SegmentFrame { Vec4 buf[4]; U32P tmp; };
 
 // How many copies FillPickupDropPool makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
@@ -170,13 +168,12 @@ struct ClassCopyCount { s32 classId; s32 count; };
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 0xF7
 
-extern u8 g_markStacks[];
 extern s32 g_switchedColliderCount;
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern f32 g_stepScale;
 extern s32 g_waitingSequenceCount;
-extern SegmentEnd g_projectionScale;
-extern SegmentEnd g_projectionOffset;
+extern f32 g_projectionScale[4];   // group_marker.cpp
+extern f32 g_projectionOffset[4];
 extern s32 g_movieChecksumFailed;
 extern float g_nitroCooldown;
 extern s32 g_pathFollowerTallyGoal;
@@ -1303,7 +1300,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 {
     ScriptValue calls;
     ScriptValue lastResult;
-    MarkPoolLiveEnds((MarkStacks*)g_markStacks);
+    MarkPoolLiveEnds(&g_markStacks);
     LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
     if (calls.tag != SCRIPT_TAG_LIST) {
         return;
@@ -1877,7 +1874,7 @@ const char* GetLoadedKeyRecord(u32 i)
 // Clips a segment (two homogeneous points) against the six planes of the clip volume, moving an
 // end that is outside onto the plane (DrawProjectedLine, before the projection). Returns 0 when
 // the whole segment is outside, 1 otherwise.
-s32 ClipSegmentToPlanes(ClipPoint* ends)
+s32 ClipSegmentToPlanes(Vec4* ends)
 {
     u32 i;
     for (i = 0; i < 6; i++) {
@@ -1918,11 +1915,11 @@ s32 ClipSegmentToPlanes(ClipPoint* ends)
 // ends, with w 1, are taken into clip space by the camera's view-projection matrix, clipped by
 // ClipSegmentToPlanes and, if any of the line is left, divided by w, mapped to the screen and
 // drawn (DrawLineSegment, with its flag).
-void DrawProjectedLine(ClipPoint* from, ClipPoint* to, PackedColor* color, u8* camera, s32 flag)
+void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
 {
     SegmentFrame frame;   // buf[0..1] the ends in world space, buf[2..3] in clip space
-    ClipPoint* clipped = &frame.buf[2];
-    ClipPoint* point;
+    Vec4* clipped = &frame.buf[2];
+    Vec4* point;
     s32 k;
 
     // Both ends, with w 1, into clip space by the camera's matrix
@@ -1938,12 +1935,12 @@ void DrawProjectedLine(ClipPoint* from, ClipPoint* to, PackedColor* color, u8* c
 
     if (ClipSegmentToPlanes(clipped) != 0) {
         // Divide by w and map to the screen
-        ClipPoint* screen = clipped;
+        Vec4* screen = clipped;
         for (k = 0; k < 2; k++) {
             f32 inverseW = 1.0f / screen->w;
-            screen->x = screen->x * inverseW * g_projectionScale.x + g_projectionOffset.x;
-            screen->y = screen->y * inverseW * g_projectionScale.y + g_projectionOffset.y;
-            screen->z = screen->z * inverseW * g_projectionScale.z + g_projectionOffset.z;
+            screen->x = screen->x * inverseW * g_projectionScale[0] + g_projectionOffset[0];
+            screen->y = screen->y * inverseW * g_projectionScale[1] + g_projectionOffset[1];
+            screen->z = screen->z * inverseW * g_projectionScale[2] + g_projectionOffset[2];
             screen++;
         }
         frame.tmp = *color;
@@ -1962,8 +1959,8 @@ void DrawProjectedCurve(void* start, void* startTangent, void* end, void* endTan
 
     SampleCurvePoints(duration, (const Vec4*)start, (const Vec4*)startTangent, (const Vec4*)end, (const Vec4*)endTangent, 10, (CurvePoint*)frame.pts, 0.0f, duration);
     for (u32 i = 1; i < 10; i++) {
-        frame.c = *(PackedCurveColor*)color;
-        DrawProjectedLine((ClipPoint*)&frame.pts[i - 1], (ClipPoint*)&frame.pts[i], (PackedColor*)&frame.c, camera, 1);
+        frame.c = *(U32P*)color;
+        DrawProjectedLine((Vec4*)&frame.pts[i - 1], (Vec4*)&frame.pts[i], &frame.c, camera, 1);
     }
 }
 

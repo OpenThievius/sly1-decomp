@@ -8,6 +8,7 @@
 // quadratic, pair and triple values come from the reference-counted slot pools of
 // value_pools.cpp. Its name is ours, after the value.
 #include "common.h"
+#include "mark_stacks.h"
 #include "asm_functions.h"
 #include "entry_pool.h"
 #include "script_value.h"
@@ -24,7 +25,6 @@
 struct PairPayload { U64P xy; };
 struct TriplePayload { U64P xy; s32 z; };
 
-extern MarkStacks g_markStacks;
 extern u32 g_scriptStreamExtras;
 
 // The tag byte of each node in a stored script value chain (ReadScriptValueChain).

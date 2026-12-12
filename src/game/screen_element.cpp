@@ -63,8 +63,7 @@
 #include "pal_text.h"
 #include "movie.h"
 
-// world.cpp's text lookup, only in PAL, declared here: world.cpp's header forward-declares its own
-// PackedColor, a struct, where this file's is a union.
+// world.cpp's text lookup, only in PAL.
 const char* GetTextTableEntry(s32 i);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.

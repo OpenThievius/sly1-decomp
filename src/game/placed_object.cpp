@@ -7,6 +7,7 @@
 // curve_segment.cpp made on loop.c's threshold (that file's head), which no boundary signal shows.
 // Between the two it could still be several files.
 #include "common.h"
+#include "mark_stacks.h"
 #include "clamp_helper.h"
 #include "crc32.h"
 #include "class_id.h"
@@ -142,7 +143,6 @@ extern const Fn_Table g_linkedPoseSourceMethods[10];
 extern const Fn_Table g_identityPoseSourceMethods[10];
 extern const Fn_Table g_aimPoseSourceBases[26];
 extern u8 g_codeChecksumLength[];
-extern u8 g_markStacks[];
 
 AnimationPlayer* NewAnimationPlayer(World* pool);
 void CloseStreamReader(StreamReader* self);
@@ -495,7 +495,7 @@ void SetAlarmState(Alarm* self, s32 state)
     case ALARM_STATE_SOUNDING:
         StopSoundRecord((PlayingSound*)self->siren, 0);
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
-        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self, 0);
+        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
             ReleaseCounterRef((RefCounted*)g_sprintSpeedUpCounter);
         }
@@ -532,7 +532,7 @@ void SetAlarmState(Alarm* self, s32 state)
         }
         self->soundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
         SwitchAlarmDevicesToAlarm(self);
-        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, (ZoneTargetEntry*)self->walkerTargets, self, 1);
+        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
         IncrementCounter((Counter*)g_sprintSpeedUpCounter);
         break;
@@ -631,7 +631,7 @@ void AddAlarmGuardId(Alarm* self, s32 id)
 // stops sounding (8 at most): the object id's walker goes to state (key selects the walker).
 void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry((ZoneTargetEntry*)self->walkerTargets, 8, &self->walkerTargetCount,
+    UpsertKeyedEntry(self->walkerTargets, 8, &self->walkerTargetCount,
               onState, id, key, state);
 }
 
@@ -5364,7 +5364,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         StartScreenFade(&g_screenFade, event->secondArg.fade, event->firstArg.h.lo);
         break;
     case ANIM_EVENT_FADE_SKIP:
-        SetFadeSkipRequest(&g_screenFade, (FadeRequestBlock*)event->secondArg.fade, event->firstArg.h.lo);
+        SetFadeSkipRequest(&g_screenFade, event->secondArg.fade, event->firstArg.h.lo);
         break;
     case ANIM_EVENT_LEVEL_EXIT: {
         Player* player = g_player;
@@ -6602,7 +6602,7 @@ void EnsureKeyedList(BaseObject* self)
     if (self->keyedList == 0) {
         void* list = NewKeyedList();
         self->keyedList = (KeyedScriptValueList*)list;
-        AddMarkRootList((MarkStacks*)g_markStacks, (KeyedScriptValueList*)list);
+        AddMarkRootList(&g_markStacks, (KeyedScriptValueList*)list);
     }
 }
 

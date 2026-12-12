@@ -14,6 +14,7 @@
 #define STATE_TRIGGER_H
 
 #include "collider.h"
+#include "walker_target_entry.h"
 struct StateGraph;      // state_graph.h
 
 struct SecurityDevice;     // class 0x30 (timed_object.h)
@@ -54,7 +55,7 @@ struct Alarm : Collider {
     SoundLevelEntry* soundLevel; // 0x624: the sound level 0x6B pushed while sounding [inference: the alert music, as GuardSquad::alertSoundLevel]
     s32 silent;             // 0x628: set, sounding does not start the siren
     s32 walkerTargetCount;  // 0x62C: the entries of walkerTargets (UpsertKeyedEntry)
-    u8 walkerTargets[0x6B0 - 0x630]; // 0x630: up to 8 objects' state walkers and the states they go to when it starts and stops sounding (AddAlarmWalkerTarget, SetGatheredWalkerTargets)
+    WalkerTargetEntry walkerTargets[8]; // 0x630: up to 8 objects' state walkers and the states they go to when it starts and stops sounding (AddAlarmWalkerTarget, SetGatheredWalkerTargets)
     s32 flagIndex;          // 0x6B0: its bit of the table at g_flagTable, set once disabled (TakeFlagTableIndex)
     u8 pad6B4[0x6C0 - 0x6B4];
 };
