@@ -110,9 +110,6 @@ enum ParticleVuAddress {
     PARTICLE_VU_POINTS = 0x34,            // the points
 };
 
-// AnimRecord::flags bit: its particles are drawn additively (g_alphaStatePacket2).
-#define ANIM_RECORD_FLAG_ADDITIVE 0x1
-
 // The deferred draw request QueueParticleSystemDraw queues for WriteParticlePacket
 // (an entry of g_deferredRequests).
 struct ParticleDrawRequest {

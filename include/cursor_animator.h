@@ -128,11 +128,37 @@ struct AnimRecordEntry {
 // AnimRecord::maskC bit: the record is drawn in every camera area, whatever the camera's mask.
 #define ANIM_RECORD_ALL_AREAS 0x10000000
 
+// What an animated image record draws (AnimRecord::kind), named by the GS set-up
+// BuildAnimRecordGifPackets gives its frames (the game-facing use of each is not known).
+enum AnimRecordKind {
+    ANIM_RECORD_LAYERED = 0,        // three textured passes: the image, then two layers added over it
+    ANIM_RECORD_DEPTH_GREATER = 1,  // textured, drawn only in front of what is there
+    ANIM_RECORD_BLENDED = 2,        // textured, blended over what is there
+    ANIM_RECORD_BRIGHTENED = 3,     // textured, the destination brightened by the source's alpha
+    ANIM_RECORD_FOUR_PASS = 4,      // an image or plain pass, two alpha set-ups and a colored fan
+    ANIM_RECORD_CONTEXT2 = 5,       // textured, in drawing context 2
+    ANIM_RECORD_TEXTURED_A = 6,     // 6 to 8: textured like kind 1, without its depth test
+    ANIM_RECORD_TEXTURED_B = 7,
+    ANIM_RECORD_TEXTURED_C = 8,
+    ANIM_RECORD_UNTEXTURED = 9,     // only the alpha and depth set-up
+    ANIM_RECORD_FIXED_TEST = 10,    // textured, a fixed test and blend
+};
+
+// AnimRecord::flags: how its frames are blended and tested.
+enum AnimRecordFlag {
+    ANIM_RECORD_FLAG_ADDITIVE = 0x01,       // blends add the source (B = zero) instead of mixing
+    ANIM_RECORD_FLAG_TEXTURED = 0x02,       // kind 4: its first pass is textured (and its fans too)
+    ANIM_RECORD_FLAG_FAIL_RGB = 0x04,       // pixels failing the alpha test still write their RGB
+    ANIM_RECORD_FLAG_OPAQUE = 0x08,         // no blending, a fixed test
+    ANIM_RECORD_FLAG_INVERSE_BLEND = 0x10,  // the destination mixed over the source
+    ANIM_RECORD_FLAG_NO_ALPHA_TEST = 0x20,  // every pixel fails the test, writing only the frame
+};
+
 // A record of g_animRecords (0x28 bytes each, LoadScreenResources reads them): FindAnimRecord finds one
 // by its key. Its owner is the object that binds it.
 struct AnimRecord {
-    u8 kind;                // 0x00
-    u8 flags;               // 0x01
+    u8 kind;                // 0x00: AnimRecordKind
+    u8 flags;               // 0x01: AnimRecordFlag bits
     s16 key;                // 0x02
     u8 rangeColor[4];       // 0x04: halved into the uniforms of a range record that links it (BuildRangeRecordPacket)
     u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
