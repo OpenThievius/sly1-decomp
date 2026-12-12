@@ -35,7 +35,7 @@
 // The pad library's answers and arguments, by its public documentation's meaning.
 // (The slot and request states: pad_library.h.)
 enum PadInfoKind {
-    PAD_INFO_ID = 1,          // GetPadReplyListValue: the controller's id
+    PAD_INFO_ID = 1,          // ReadPadModeTable: the controller's id
     PAD_INFO_EXTENDED_ID = 2, // and its extended id (0 without one)
 };
 enum PadControllerId {
@@ -43,11 +43,11 @@ enum PadControllerId {
     PAD_ID_ANALOG = 7,  // an analog pad (DualShock)
 };
 enum PadMainMode {
-    PAD_MAIN_MODE_ANALOG = 1, // SendPadTwoWordRequest's mode: analog
+    PAD_MAIN_MODE_ANALOG = 1, // SendPadSetModeCommand's mode: analog
     PAD_MAIN_MODE_LOCK = 3,   // and its lock: the pad's own mode button is ignored
 };
 enum PadActuatorInfo {
-    PAD_ACTUATOR_COUNT = 0,    // GetPadReplyTableByte with index -1: how many actuators
+    PAD_ACTUATOR_COUNT = 0,    // ReadPadActuatorTable with index -1: how many actuators
     PAD_ACTUATOR_FUNCTION = 1, // an actuator's function (1: vibration)
     PAD_ACTUATOR_SUB = 2,      // its kind of control
     PAD_ACTUATOR_SIZE = 3,     // the bytes of data it takes
@@ -105,13 +105,13 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 InitPadLibrary(s32 mode);
 extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
 extern "C" s32 GetPadSlotState(s32 port, s32 slot);
-extern "C" s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index);
-extern "C" s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 word0, s32 word1);
-extern "C" s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind);
-extern "C" s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src);
+extern "C" s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index);
+extern "C" s32 SendPadSetModeCommand(s32 port, s32 slot, s32 word0, s32 word1);
+extern "C" s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind);
+extern "C" s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src);
 extern "C" s32 HasFullPadMask(s32 port, s32 slot);
 extern "C" s32 SendFullPadMask(s32 port, s32 slot);
-extern "C" s32 GetPadRequestMode(s32 port, s32 slot);
+extern "C" s32 ReadPadCommandResult(s32 port, s32 slot);
 extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
 
 // This file's functions, named before their definitions.
@@ -281,9 +281,9 @@ void UpdatePadConnection(PadRecord* self)
         // The controller's id. A digital or analog pad with no extended id is used at once, buttons
         // only; one with an extended id goes on to have its analog mode locked.
         case PAD_STEP_IDENTIFY: {
-            s32 id = GetPadReplyListValue(self->port, self->slot, PAD_INFO_ID, 0);
+            s32 id = ReadPadModeTable(self->port, self->slot, PAD_INFO_ID, 0);
             if (id != 0) {
-                s32 extendedId = GetPadReplyListValue(self->port, self->slot, PAD_INFO_EXTENDED_ID, 0);
+                s32 extendedId = ReadPadModeTable(self->port, self->slot, PAD_INFO_EXTENDED_ID, 0);
                 if (extendedId > 0) {
                     id = extendedId;
                 }
@@ -299,7 +299,7 @@ void UpdatePadConnection(PadRecord* self)
         }
         // Lock the pad in its analog mode, then wait for the request.
         case PAD_STEP_DIGITAL:
-            if (SendPadTwoWordRequest(self->port, self->slot, PAD_MAIN_MODE_ANALOG, PAD_MAIN_MODE_LOCK) == 1) {
+            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, PAD_MAIN_MODE_LOCK) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -307,14 +307,14 @@ void UpdatePadConnection(PadRecord* self)
         // a large one with a speed byte [inference: the DualShock's two motors]); they are then
         // mapped to the first bytes of the vibration data. A pad without them is used as it is.
         case PAD_STEP_ANALOG: {
-            s32 count = GetPadReplyTableByte(self->port, self->slot, -1, PAD_ACTUATOR_COUNT);
+            s32 count = ReadPadActuatorTable(self->port, self->slot, -1, PAD_ACTUATOR_COUNT);
             if (count != 2
-                || GetPadReplyTableByte(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != 1
-                || GetPadReplyTableByte(self->port, self->slot, 0, PAD_ACTUATOR_SUB) != 2
-                || GetPadReplyTableByte(self->port, self->slot, 0, PAD_ACTUATOR_SIZE) != 0
-                || GetPadReplyTableByte(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != 1
-                || GetPadReplyTableByte(self->port, self->slot, 1, PAD_ACTUATOR_SUB) != 1
-                || GetPadReplyTableByte(self->port, self->slot, 1, PAD_ACTUATOR_SIZE) != 1) {
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_SUB) != 2
+                || ReadPadActuatorTable(self->port, self->slot, 0, PAD_ACTUATOR_SIZE) != 0
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_SUB) != 1
+                || ReadPadActuatorTable(self->port, self->slot, 1, PAD_ACTUATOR_SIZE) != 1) {
                 mode = PAD_MODE_READY;
                 break;
             }
@@ -322,7 +322,7 @@ void UpdatePadConnection(PadRecord* self)
             for (s32 i = 0; i < count; i++) {
                 actuators[i] = i;
             }
-            if (SendPadSixByteRequest(self->port, self->slot, actuators) == 1) {
+            if (SendPadActuatorTableCommand(self->port, self->slot, actuators) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -342,7 +342,7 @@ void UpdatePadConnection(PadRecord* self)
         break;
     // A request in flight: once done the next step follows, on failure the step is tried again.
     case PAD_MODE_WAITING:
-        switch (GetPadRequestMode(self->port, self->slot)) {
+        switch (ReadPadCommandResult(self->port, self->slot)) {
         case PAD_REQUEST_COMPLETE:
             switch (self->connectionStep) {
             case PAD_STEP_DIGITAL:

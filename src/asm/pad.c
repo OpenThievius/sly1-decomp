@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The build's original-assembly function of src/sdk/pad.c: InvalidateDataCacheRange,
+// The build's original-assembly function of src/sdk/pad.c: WriteBackDataCacheRangeByTag,
 // which writes back and invalidates every data cache line whose memory lies in a range, found
 // by reading the tag of every line of the cache. The pad code uses it on the buffer the pad's DMA
 // writes, so that the CPU's next reads come from memory.
@@ -52,7 +52,7 @@ static __inline__ void WriteBackInvalidateDataIndex(u32 index, s32 way)
 // length, which needs start <= end (the caller's range never is empty); with start > end no line
 // lies in the range, and the walk, which then changes nothing, is skipped. The two ways of a set
 // are written out one after the other, as in retail.
-void InvalidateDataCacheRange(u32 start, u32 end)
+void WriteBackDataCacheRangeByTag(u32 start, u32 end)
 {
     u32 span = end - start;
     u32 shift = -start;   // set - start: added to a tag gives the line's distance from start

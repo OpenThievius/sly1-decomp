@@ -134,7 +134,7 @@ s32 GetIopDmaStatus(s32 id);
 s32 StartIopDma(PadDmaTransfer* transfers, s32 n);
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
-void InvalidateDataCacheRange(u32 start, u32 end);
+void WriteBackDataCacheRangeByTag(u32 start, u32 end);
 
 /* This file's functions, called before their definitions. */
 s32 ResetPadModule(s32 mode);
@@ -349,17 +349,18 @@ s32 GetPadSlotState(s32 port, s32 slot)
 
 LINKER_REMNANT(func_00204608);
 
-/* Sets the request state of an open slot (busy once a request is sent). */
-s32 SetPadRequestMode(s32 port, s32 slot, s32 mode)
+/* Stores a PadRequestState as the result of an open slot's last command (busy once a command is
+ * sent). */
+s32 StorePadCommandResult(s32 port, s32 slot, s32 result)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
-    GetNewerPadFrame(port, slot)->requestState = mode;
+    GetNewerPadFrame(port, slot)->requestState = result;
     return 1;
 }
 
-/* Returns the request state of an open slot (UpdatePadConnection waits on it). */
-u32 GetPadRequestMode(s32 port, s32 slot)
+/* Returns the result of an open slot's last command (UpdatePadConnection waits on it). */
+u32 ReadPadCommandResult(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
@@ -371,7 +372,7 @@ LINKER_REMNANT(func_002046C8);
 /* Tells of an open, identified controller's actuators: with index -1 how many it has, else byte
  * kind-1 (kind 1 to 4, pad_input.cpp's PadActuatorInfo plus one) of actuator index; 0 for
  * anything unknown (the pad connection code reads them to set up vibration). */
-s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
+s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
 {
     PadFrame* frame;
     s32 count;
@@ -407,7 +408,7 @@ LINKER_REMNANT(func_002047F0);
  * (0 when unknown), 2 the id of its current mode, 3 that mode's index, 4 the id of mode index
  * (index -1: how many modes); the modes are 0 while only its type is known. The pad
  * connection code reads kinds 1 and 2 to choose its next step. */
-s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index)
+s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
 {
     PadFrame* frame;
 
@@ -445,7 +446,7 @@ s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index)
 
 /* Asks the module to put a slot's controller in a mode (the mode and its lock: pad_input.cpp's
  * PadMainMode) and marks the request running when sent (UpdatePadConnection calls it). */
-s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 firstWord, s32 secondWord)
+s32 SendPadSetModeCommand(s32 port, s32 slot, s32 firstWord, s32 secondWord)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;
     s32 result;
@@ -459,7 +460,7 @@ s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 firstWord, s32 secondWord)
         return 0;
     result = request->result;
     if (result == 1) {
-        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
+        StorePadCommandResult(port, slot, PAD_REQUEST_BUSY);
         result = request->result;
     }
     return result;
@@ -490,7 +491,7 @@ s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
 
 /* Tells the module which of the six actuator bytes drives which of a slot's actuators and marks
  * the request running when sent (UpdatePadConnection calls it). */
-s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src)
+s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src)
 {
     PadActRequest* request = (PadActRequest*)g_padRequest;
     s32 i;
@@ -503,7 +504,7 @@ s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src)
     if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     if (request->result == 1)
-        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
+        StorePadCommandResult(port, slot, PAD_REQUEST_BUSY);
     return request->result;
 }
 
@@ -539,7 +540,7 @@ s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
         return 0;
     result = request->result;
     if (result == 1) {
-        SetPadRequestMode(port, slot, PAD_REQUEST_BUSY);
+        StorePadCommandResult(port, slot, PAD_REQUEST_BUSY);
         result = request->result;
     }
     return result;
@@ -577,8 +578,9 @@ s32 GetPadModuleVersion(void)
 
 ASM_FUNC(func_00204E20);
 
-/* The data cache written back over a range, its ends rounded down to whole lines, with
- * interrupts disabled around it when they are enabled. */
+/* Writes the data cache back and invalidates it over a range (WriteBackDataCacheRangeByTag), its
+ * ends rounded down to whole lines, with interrupts disabled around it when they are enabled, so
+ * that the frames the IOP's DMA wrote are read from memory. */
 void RefreshPadFrames(void* start, void* end)
 {
     u32 enabled = ReadCop0Status();
@@ -586,7 +588,7 @@ void RefreshPadFrames(void* start, void* end)
     enabled &= COP0_STATUS_EIE;
     if (enabled)
         DisableInterrupts();
-    InvalidateDataCacheRange((u32)start & ~DATA_CACHE_LINE_MASK, (u32)end & ~DATA_CACHE_LINE_MASK);
+    WriteBackDataCacheRangeByTag((u32)start & ~DATA_CACHE_LINE_MASK, (u32)end & ~DATA_CACHE_LINE_MASK);
     if (enabled)
         EnableInterrupts();
 }

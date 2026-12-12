@@ -51124,7 +51124,7 @@
      "address": "1600",
      "metadata": {
       "virtual_address": "2115088",
-      "demangled_name": "SetPadRequestMode"
+      "demangled_name": "StorePadCommandResult"
      }
     },
     {
@@ -51134,7 +51134,7 @@
      "address": "1704",
      "metadata": {
       "virtual_address": "2115192",
-      "demangled_name": "GetPadRequestMode"
+      "demangled_name": "ReadPadCommandResult"
      }
     },
     {
@@ -51153,7 +51153,7 @@
      "address": "1792",
      "metadata": {
       "virtual_address": "2115280",
-      "demangled_name": "GetPadReplyTableByte"
+      "demangled_name": "ReadPadActuatorTable"
      }
     },
     {
@@ -51172,7 +51172,7 @@
      "address": "2088",
      "metadata": {
       "virtual_address": "2115576",
-      "demangled_name": "GetPadReplyListValue"
+      "demangled_name": "ReadPadModeTable"
      }
     },
     {
@@ -51182,7 +51182,7 @@
      "address": "2400",
      "metadata": {
       "virtual_address": "2115888",
-      "demangled_name": "SendPadTwoWordRequest"
+      "demangled_name": "SendPadSetModeCommand"
      }
     },
     {
@@ -51202,7 +51202,7 @@
      "address": "2776",
      "metadata": {
       "virtual_address": "2116264",
-      "demangled_name": "SendPadSixByteRequest"
+      "demangled_name": "SendPadActuatorTableCommand"
      }
     },
     {
@@ -51271,7 +51271,7 @@
      "address": "3664",
      "metadata": {
       "virtual_address": "2117152",
-      "demangled_name": "InvalidateDataCacheRange"
+      "demangled_name": "WriteBackDataCacheRangeByTag"
      }
     },
     {

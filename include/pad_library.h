@@ -13,7 +13,7 @@ enum PadSlotState {
     PAD_SLOT_STATE_CLOSED = 0x63,   /* the slot is not open */
 };
 
-/* The state of a slot's last request (GetPadRequestMode), named as the library's table of result
+/* The state of a slot's last request (ReadPadCommandResult), named as the library's table of result
  * names spells them. */
 enum PadRequestState {
     PAD_REQUEST_COMPLETE = 0,   /* the last request is done */
