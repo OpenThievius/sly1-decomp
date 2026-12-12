@@ -16,6 +16,20 @@
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
 // many of them VU0 assembly.
+//
+// The convention every function here follows. A matrix is stored by rows: Mat3 is three Vec4
+// rows, Mat4/Mat4A four. A vector is a row vector multiplied on the left, v' = v M: x times row
+// 0 plus y times row 1 plus z times row 2 (Vu0::Rotate, Transform, Transform4). So row i of a
+// rotation is where it takes axis i, and the rows of an object's matrix are its x, y and z axes in
+// its parent's frame; Vu0::RotateTransposed (v M^T, the dot of v with each row) goes back. A 4x4
+// transform holds the rotation in rows 0 to 2 (w 0) and the translation in row 3 (w 1): the point
+// (x, y, z, 1) goes to x row0 + y row1 + z row2 + row3. A product X Y of stored matrices (row i of
+// it is row i of X times Y) takes a row vector through X first, then through Y; in the column-
+// vector reading, where each matrix stands for its transpose, the same product is Y after X. A
+// positive angle about a unit axis turns right-handed (counterclockwise looking down the axis):
+// a quarter turn about z takes x to y. Angles are in radians. Headings are measured from x toward
+// y about z and elevations up from the xy plane toward z (VectorToAngles); a camera looks along
+// its x row with its z row up (BuildViewProjectionMatrix).
 
 // A 4x4 matrix as ResetMatrixHomogeneous writes it: the last word of the first three rows, then the
 // fourth row as one quadword.
@@ -54,7 +68,8 @@ void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
     return destination;
 }
 
-// a's transpose times b, for 3x3 matrices: each row of b dotted with the rows of a.
+// b times a's transpose (b a^T), for 3x3 matrices: row i of out holds the dots of b's row i with
+// a's rows, which is b's row i in a's axes. As rotations, b and then the inverse of a.
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b) return out
 {
     Vu0::Q(out.r[0]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[0]));
@@ -84,12 +99,14 @@ Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
     return out;
 }
 
-// in times m, row by row: each row of in through m (TransformMatrixByObject's product). The
-// matrix is returned by value, each row stored to the result as soon as it is made.
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b) return out
+// The product first second of two 4x4 matrices, returned by value: row i of the result is row i
+// of first through second (Transform4), so a row vector goes through first, then second. Note the
+// order: the first parameter is the matrix applied second (MultiplyMatrices(a, b) is b a). Each
+// row is stored to the result as soon as it is made.
+Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first) return out
 {
-    const Quad16* m = (const Quad16*)&a;
-    const Quad16* in = (const Quad16*)&b;
+    const Quad16* m = (const Quad16*)&second;
+    const Quad16* in = (const Quad16*)&first;
     u128 m0 = Vu0::Q(m[0]);
     u128 m1 = Vu0::Q(m[1]);
     u128 m2 = Vu0::Q(m[2]);
@@ -107,13 +124,14 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b) return out
 
 LINKER_REMNANT(func_001886F8);
 
-// The point v through m, with w as its fourth coordinate.
+// The point v through m, with w as its fourth coordinate: v.x m[0] + v.y m[1] + v.z m[2] + w m[3]
+// (w 1 for a point, 0 for a direction).
 void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out)
 {
     Vu0::Q(*out) = Vu0::Transform(*m, Vu0::Q(*v), w);
 }
 
-// The 4-vector v through the 4x4 matrix m.
+// The 4-vector v through the 4x4 matrix m: v m, all four lanes.
 u128 TransformVector4(void* m, u128 v)
 {
     const Quad16* r = (const Quad16*)m;
@@ -150,8 +168,10 @@ void AddMatrices(f32* a, f32* b, f32* out)
 
 LINKER_REMNANT(func_00188848);
 
-// Builds the rotation matrix about the unit axis v by angle radians (Rodrigues' formula) into the
-// 3x3 part of out.
+// Builds the rotation by angle radians about the unit axis v (Rodrigues' formula) into the 3x3
+// part of out: right-handed, so a quarter turn about z takes x to y. In the row convention it is
+// the transpose of the textbook column-vector matrix: the sine terms change sign across the
+// diagonal. MatrixToAxisAngle takes it apart again.
 void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
 {
     const f32* axis = &v->x;
@@ -188,8 +208,9 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
 
 struct __attribute__((aligned(16))) Matrix3x4 { f32 f[3][4]; };
 
-// Rotation about the vector's direction by its length in radians, or the identity when the vector
-// is shorter than 0.0001.
+// The rotation of a rotation vector: about the vector's direction by its length in radians (the
+// inverse of MatrixToAxisAngle with the angle folded into the axis), or the identity when the
+// vector is shorter than 0.0001.
 void BuildRotationFromVector(Vec4* v, Mat3* mat)
 {
     u128 rotationVector = Vu0::Q(*v);
@@ -205,9 +226,11 @@ void BuildRotationFromVector(Vec4* v, Mat3* mat)
     }
 }
 
-// Builds the rotation matrix of three Euler angles in (radians, in[0] about x, in[1] about y and
-// in[2] about z; the first row comes out as cos(y) cos(z), cos(y) sin(z), -sin(y)) into the 3x3
-// part of out.
+// Builds the rotation of three Euler angles in radians into the 3x3 part of out (the w words are
+// not written): the product Rx(in[0]) Ry(in[1]) Rz(in[2]) of the BuildAxisAngleMatrix rotations
+// about x, y and z, so a row vector turns about x first, then about y, then about z, all three
+// about the parent's fixed axes. Its first row is (cos y cos z, cos y sin z, -sin y).
+// MatrixToEulerAngles reads the angles back.
 void BuildEulerRotationMatrix(f32* in, f32* out)
 {
     f32 sc[6];
@@ -257,8 +280,9 @@ void InvertRigidTransform(void* position, void* rotation, Quad16* out)
     *(f32*)&out[3].w[3] = 1.0f;
 }
 
-// Builds a transform: each rotation row times its scale component, the position as the fourth row
-// and 0, 0, 0, 1 as the last column.
+// Builds a transform: each rotation row times its scale component (diag(scale) rot, so the scale
+// acts along the object's own axes before the rotation), the position as the fourth row and
+// 0, 0, 0, 1 as the last column.
 void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[4])
 {
     s32 i;
@@ -284,10 +308,11 @@ f32 GetMatrixRotationCosine(f32* m)
     return ClampToMagnitude((m[0] + m[5] + m[10] - 1.0f) * 0.5f, 1.0f);
 }
 
-// Converts a rotation matrix to an angle in radians (*angle, 0 to pi) and a unit axis: the angle
-// from the trace, the axis components from the diagonal, signed by the off-diagonal differences.
-// The identity gives angle 0 about x, and a half turn (angle pi) takes its signs from the largest
-// component.
+// Converts a rotation matrix to an angle in radians (*angle, 0 to pi) and a unit axis, the inverse
+// of BuildAxisAngleMatrix (a turn by +angle about the axis): the angle from the trace, the axis
+// components from the diagonal, signed by the off-diagonal differences (m[0][1] - m[1][0] is
+// 2 sin(angle) z, and so on). A cosine over 0.999999 gives angle 0 about x; one under -0.9999 a
+// half turn (angle pi), whose largest component is kept positive and gives the others' signs.
 void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 {
     f32 (*e)[4] = (f32 (*)[4])m;
@@ -298,7 +323,8 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         Vu0::Q(*axis) = Vu0::FromFloats(1.0f, *angle, *angle);
         return;
     }
-    // Each squared axis component is (diagonal - cos) / (1 - cos); the last takes what is left of 1
+    // Each squared axis component is |diagonal - cos| / (1 - cos), at most what is left of 1; the
+    // last takes the rest
     f32 rem = 1.0f;
     f32 oneMinusCos = rem - c;
     s32 i;
@@ -343,8 +369,11 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 
 LINKER_REMNANT(func_00188FD0);
 
-// Euler angles (radians) from a rotation matrix: the second from the arcsine of one element, the
-// others from arctangents; at the singular pitch (about +-pi/2) the first angle is 0.
+// The Euler angles BuildEulerRotationMatrix takes, back from its matrix, in radians: y =
+// asin(-m[0][2]) (-pi/2 to pi/2), x = atan2(m[1][2], m[2][2]) and z = atan2(m[0][1], m[0][0]).
+// Within 1e-4 of y = +-pi/2 cos y is 0 and only x - z (at +pi/2) or x + z (at -pi/2) is fixed by
+// the matrix: x is then 0 and z comes from m[1][0] and m[2][0]. At +pi/2 that z rebuilds the
+// matrix; at -pi/2 it is pi less than the z that would (atan2(-m[1][0], -m[2][0])).
 void MatrixToEulerAngles(Mat4* self, Vec3* out)
 {
     f32 nearQuarterTurn = 1.57069635f; // just under pi/2: beyond it the pitch is singular
@@ -375,7 +404,9 @@ void OrthonormalizeMatrix(Mat3* m)
     Vu0::Q(m->r[1]) = Vu0::DivX(Vu0::Q(m->r[1]), Vu0::Length(Vu0::Q(m->r[1])));
 }
 
-// out = a's transpose times b, for 3x3 matrices.
+// out = a's transpose times b (a^T b), for 3x3 matrices: column c of a weights b's rows into row c
+// of out. For rotations it is the turn that, applied after a, gives b (a (a^T b) = b): the
+// rotation from a to b in the parent's axes, as ApproachRotationWithRamp and the blends use it.
 void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
 {
     Mat3 t;
@@ -383,8 +414,10 @@ void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
     *out = t;
 }
 
-// Multiplies matrix by the inverse of the object's rigid transform and writes the result to
-// out.
+// out = the inverse of the rigid transform frame (InvertRigidTransform of its rows 0 to 2 and its
+// translation row 3) times matrix: frame^-1 matrix, so a row vector goes into frame's local
+// coordinates first, then through matrix. For two frames, it carries a point fixed in frame to the
+// same local place in matrix's frame.
 void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out)
 {
     Quad16 inverse[4];
@@ -393,15 +426,16 @@ void TransformMatrixByObject(Mat4A* frame, Mat4A* matrix, Quad16* out)
     *(Mat4A*)out = MultiplyMatrices(*matrix, *(Mat4A*)inverse);
 }
 
-// The angle of a vector in the xy plane and its elevation, in radians, written through the two out
-// pointers.
+// The heading of a vector (from x toward y about z, atan2(y, x)) and its elevation above the xy
+// plane (atan2(z, sqrt(x^2 + y^2))), in radians, written through the two out pointers.
+// ComputeDirectionFromAngles and the x row of BuildYawPitchMatrix go back.
 void VectorToAngles(const Vec4* v, f32* heading, f32* elevation)
 {
     *heading = ArctangentOfRatio(v->y, v->x);
     *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
 }
 
-// The product a b of two rotations into out: b's rows each rotated by a.
+// The rotation product b a into out: each row of b times a, so b turns first, then a.
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
@@ -417,7 +451,10 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
     *out = r;
 }
 
-// Rotation matrix for a yaw about z followed by a pitch about y (negated).
+// The frame whose x row points at heading yaw and elevation pitch (VectorToAngles' angles): the
+// product Ry(-pitch) Rz(yaw), a turn by -pitch about y (which lifts x toward +z) and then by yaw
+// about z. Its rows are (cos p cos y, cos p sin y, sin p), (-sin y, cos y, 0) and
+// (-sin p cos y, -sin p sin y, cos p).
 void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out)
 {
     Mat3 a;
@@ -427,14 +464,16 @@ void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out)
     MulRotation(out, a, b);
 }
 
-// Builds a rotation basis whose x axis is x, taking up (z) as the hint for the other axes.
+// Builds a rotation basis whose x row is the direction of x, with world up (z) as the hint for
+// its z row (BuildBasisFromXAndZHint).
 void BuildBasisFromX(Vec4* x, Mat3* out)
 {
     BuildBasisFromXAndZHint(x, &g_unitZVector, out);
 }
 
-// Builds the rotation that turns the matrix's third row onto the up (z) axis, into scratch when
-// given, and writes the matrix rotated by it to out when given.
+// Levels a frame: builds the shortest-arc rotation that turns the matrix's z row onto world z
+// (into scratch when given) and, when out is given, writes self times it (each row of self turned
+// by it), the frame with its z row upright and its x row turned as little as that allows.
 void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
 {
     Mat3 rotation;
@@ -460,8 +499,10 @@ void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
 
 LINKER_REMNANT(func_00189430);
 
-// Inverts the n-by-n matrix a into b by Gauss-Jordan elimination with partial
-// pivoting, on a scratch copy; returns 0 when a is singular.
+// Inverts the n-by-n row-major matrix a into b by Gauss-Jordan elimination with column operations
+// on a scratch copy in back memory: in row i the largest entry at or right of the diagonal is the
+// pivot (its column swapped in), and the same column operations turn b from the identity into
+// a's inverse. Returns 0, b half-worked, when a pivot is 0 (a is singular).
 s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
 {
     s32 ok = 0;
@@ -533,9 +574,9 @@ done:
     return ok;
 }
 
-// Inverts the 3x3 part of a matrix by Gauss-Jordan elimination with column pivoting, into out
-// (which starts as the identity). Gives 1, or 0 (with out half-worked) when a pivot column is all
-// zero, which means the matrix is singular.
+// Inverts the 3x3 part of a matrix by Gauss-Jordan elimination with column operations and column
+// pivoting, as InvertSquareMatrix does, into out (which starts as the identity). Gives 1, or 0
+// (with out half-worked) when a pivot is 0, which means the matrix is singular.
 s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
 {
     Matrix3x4 m;
@@ -606,9 +647,11 @@ s32 InvertMatrix4x4(void* src, void* dst)
     return InvertSquareMatrix(4, (f32*)src, (f32*)dst);
 }
 
-// Builds a rotation basis whose x row is the direction x (normalized) and whose z row is
-// perpendicular to both it and the hint, so that the y row lies as near the hint as the x row
-// allows. When the hint is parallel to x, an arbitrary perpendicular is used.
+// Builds a rotation basis whose x row is the direction x (normalized; the x axis when shorter than
+// 0.0001) and whose z row is x cross hint, normalized, so that the y row (z cross x) is the part
+// of the hint perpendicular to x, normalized: the y row lies as near the hint as the x row allows.
+// The rows are right-handed (x cross y = z). When the hint is parallel to x (a cross product
+// shorter than 0.0001), ComputeUnitPerpendicular gives the z row.
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
 {
     Vec4 perpendicular;
@@ -625,9 +668,11 @@ void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
     Vu0::Q(out->r[1]) = Vu0::Cross(Vu0::Q(out->r[2]), Vu0::Q(out->r[0]));
 }
 
-// Builds a rotation basis whose x row is the direction x (normalized) and whose y row is
-// perpendicular to both it and the hint, so that the z row lies as near the hint (the up direction)
-// as the x row allows. When the hint is parallel to x, an arbitrary perpendicular is used.
+// Builds a rotation basis whose x row is the direction x (normalized; the x axis when shorter than
+// 0.0001) and whose y row is hint cross x, normalized, so that the z row (x cross y) is the part
+// of the hint perpendicular to x, normalized: the z row lies as near the hint (the up direction)
+// as the x row allows. The rows are right-handed. When the hint is parallel to x (a cross product
+// shorter than 0.0001), ComputeUnitPerpendicular gives the y row.
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 {
     Vec4 perpendicular;
@@ -645,8 +690,9 @@ void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 }
 
 // The rotation that turns the direction of from into that of to: about their cross product, by
-// the angle whose cosine is their dot (both made unit, or +z when too short). When the two are
-// parallel the axis is x cross from, or y cross from.
+// the angle whose cosine is their dot (both made unit, or +z when shorter than 0.0001), a
+// positive turn by 0 to pi. When the two are parallel (a cross product shorter than 0.0001) the
+// axis is x cross from, or y cross from when that is short too.
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 {
     Vec4 a = *from;
@@ -671,8 +717,10 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
     BuildAxisAngleMatrix(&axis, angle, out);
 }
 
-// Fills a projection matrix from six floats: x and y scales, x and y offsets, and the depth terms
-// from the near and far values nearValue and farValue.
+// Fills a perspective projection matrix for a view looking along +z: a row vector (x, y, z, 1)
+// goes to (scaleX x + offsetX z, scaleY y + offsetY z, A z + B, z), with A = (near + far) /
+// (near - far) and B = near (1 - A), so after the divide by w = z the depth is 1 at z = near and
+// -1 at z = far, and x and y become scale x / z + offset.
 void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
 {
     FillMemory(self, 0, sizeof(*self));
@@ -686,7 +734,7 @@ void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 
     self->m[2][3] = 1.0f;
 }
 
-// Builds the transform that scales by s on all axes about a point, without rotation.
+// Builds the transform that scales by factor on all axes about a point, without rotation.
 void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor)
 {
     Quad16 scale;

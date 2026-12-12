@@ -697,8 +697,8 @@ struct Vu0 {
         return r;
     }
 
-    // The xyz of a 3x3 matrix's rows m[0], m[1], m[2] weighted by v's x, y and z (the matrix
-    // times v): vmulax.xyz, vmadday.xyz, vmaddz.xyz. The matrix is any 16-aligned object whose
+    // The xyz of a 3x3 matrix's rows m[0], m[1], m[2] weighted by v's x, y and z (the row vector v
+    // times the matrix): vmulax.xyz, vmadday.xyz, vmaddz.xyz. The matrix is any 16-aligned object whose
     // first three quadwords are the rows, read where it is.
     // Computes: xyz = m[0].xyz*v.x + m[1].xyz*v.y + m[2].xyz*v.z (v times the 3x3 matrix whose rows
     // are the first three quadwords of m, i.e. row-vector times matrix); w unchanged from v (the

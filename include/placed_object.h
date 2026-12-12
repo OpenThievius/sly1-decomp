@@ -33,7 +33,8 @@ struct __attribute__((aligned(16))) Vec4 {
     f32 x, y, z, w;
 };
 
-// Three rows: the placement matrix of the common block (+0xD0) and the two like it.
+// Three rows: the placement matrix of the common block (+0xD0) and the two like it. Row i is the
+// object's axis i in its parent's frame; a vector turns as a row vector, v M (matrix.cpp).
 struct Mat3 {
     Vec4 r[3];
 };

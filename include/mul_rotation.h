@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The product of two rotation matrices as the game's inline code computes it: b's rows each
-// rotated by a, kept in vector locals and a matrix local, then copied to the result. The groups
-// of stack stores in retail's frames show the locals. Three forms are kept because retail's
-// sites differ in how a's rows are read (where they are, or loaded once as values) and in the
-// order of each row's two stores; the one source form the original had is not known yet, and a
-// matched function uses the form whose stores retail shows (matching/docs/toolchain/vu0-helpers.md, "The VU0
-// helpers"). Written for this project from what retail's code does.
+// The product b a of two rotation matrices as the game's inline code computes it: each row of b
+// times a (a row vector turns by b, then by a), kept in vector locals and a matrix local, then
+// copied to the result. The groups of stack stores in retail's frames show the locals. Three forms
+// are kept because retail's sites differ in how a's rows are read (where they are, or loaded once
+// as values) and in the order of each row's two stores; the one source form the original had is
+// not known yet, and a matched function uses the form whose stores retail shows
+// (matching/docs/toolchain/vu0-helpers.md, "The VU0 helpers"). Written for this project from retail's code.
 #ifndef MUL_ROTATION_H
 #define MUL_ROTATION_H
 
@@ -13,7 +13,7 @@
 #include "vu0.h"
 #include "placed_object.h"
 
-// The product a b of two rotations into out: b's rows each rotated by a, a's rows read where
+// The product b a of two rotations into out: b's rows each rotated by a, a's rows read where
 // they are (Vu0::RotateUntied), each result row stored to its vector local and then to the
 // matrix local (placed_object.cpp's frame functions).
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
@@ -224,7 +224,7 @@ static inline void SetRows(Mat3& m, const s128& x, const s128& y, const s128& z)
     Vu0::Q(m.r[2]) = z;
 }
 
-// The product a b with a's rows loaded once as values and the three result rows put in the
+// The product b a with a's rows loaded once as values and the three result rows put in the
 // matrix local by SetRows, then copied to out (GetIdentityPoseRotation).
 static inline void MulRotationSetRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -247,7 +247,7 @@ static inline void SetRowsFrom(Mat3& m, const u128& x, const u128& y, const u128
     Vu0::Q(m.r[2]) = z;
 }
 
-// The product a b into out with the matrix local r the caller's: a's rows loaded once as values,
+// The product b a into out with the matrix local r the caller's: a's rows loaded once as values,
 // b's read as Vec members, and each result row, in SetRowsFrom's own argument, copied through a
 // cast (Vu0::Scalar's copy, a scalar's slot) and then stored to r's row, which is what the call
 // reads. The three slots are temporaries of the one call statement, so they are distinct and
@@ -281,7 +281,7 @@ static inline void MulRotationCopied(Mat3* out, const Mat3& a, const Mat3& b)
                 Vu0::Q(r.r[2]) = Vu0::Q((s128)(z = Vu0::RotateRows(a0, a1, a2, q[2].q))));
 }
 
-// The product a b with the three rows computed first and then set into out by SetRowsFrom
+// The product b a with the three rows computed first and then set into out by SetRowsFrom
 // through their casts' copies, three slots of the one call (OrientPlayerSpinPart's first product).
 static inline void MulRotationThenCopy(Mat3* out, const Mat3& a, const Mat3& b)
 {
