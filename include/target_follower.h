@@ -56,6 +56,15 @@ struct FollowerTuning {
     f32 spinUpTime;         // 0x08: 0.25 at set-up
 };
 
+// TargetFollower::mode.
+enum TargetFollowerMode {
+    FOLLOWER_MODE_TURN = 0,    // turning to leap to a new anchor
+    FOLLOWER_MODE_LEAP = 1,    // in the air toward the anchor
+    FOLLOWER_MODE_ATTACK = 2,  // at an anchor with a tune to attack with
+    FOLLOWER_MODE_LAUNCH = 3,  // launching a pool item at a target
+    FOLLOWER_MODE_IDLE = 4     // at an anchor without a tune
+};
+
 struct TargetFollower : Collider {
     FollowerStateGraph* stateGraph; // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
@@ -75,7 +84,7 @@ struct TargetFollower : Collider {
     BaseObject* f58C;       // 0x58C: id 0x2FC, at load
     BaseObject* lookTarget; // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
-    s32 mode;               // 0x598: -1 at set-up
+    s32 mode;               // 0x598: a TargetFollowerMode; -1 at set-up
     f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
     f32 heading;            // 0x5A0: read by slot 28 (BuildAxisAngleMatrix)
     f32 leadTime;           // 0x5A4: slot 10 reads it from stateGraph's entry

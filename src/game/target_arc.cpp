@@ -49,6 +49,7 @@
 #include "functions/climbable.h"
 #include "functions/target_lists.h"
 #include "functions/world.h"
+#include "attachment.h"
 
 // Other files' functions.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -131,16 +132,6 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
     }
 }
 
-// The player's own pose source (selfPoseSource) as a jump at a target uses it: when it lands and
-// the two ends of its arc (TossPlayerAtTarget).
-struct TargetLaunch {
-    u8 pad0[0x18];
-    f32 landTime;           // 0x18: the game time it lands
-    u8 pad1[0x20 - 0x1C];
-    Vec4 arcEnd;            // 0x20
-    Vec4 arcEndMotion;      // 0x30
-};
-
 // Starts the player's leap at a target over duration seconds: when target is null the best
 // candidate is chosen first (ChooseBestTargetCandidate). Computes the arc, records the landing time and the arc's ends
 // in the pose record, gives the player the launch velocity, keeps the target's quads and enters
@@ -157,9 +148,9 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
         target = &chosen;
     }
     ComputeTargetArc(self, target, time, &velocity, &endPos, &endMotion);
-    ((TargetLaunch*)self->selfPoseSource)->landTime = g_gameClock.time + time;
-    ((TargetLaunch*)self->selfPoseSource)->arcEnd = endPos;
-    ((TargetLaunch*)self->selfPoseSource)->arcEndMotion = endMotion;
+    self->selfPoseSource->time = g_gameClock.time + time;
+    self->selfPoseSource->pos = endPos;
+    self->selfPoseSource->vec = endMotion;
     self->desc02()->setVelocity(self, &velocity);
     self->contactQuads[0] = target->objectQuad;
     self->contactQuads[1] = target->point;

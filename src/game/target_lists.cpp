@@ -7,6 +7,7 @@
 // lists are this file's .data and only its functions read them, so the cut could lie anywhere
 // from 0x169B18 to 0x169C58. The name is ours, after its role.
 #include "common.h"
+#include "list_walk.h"
 #include "game_clock.h"
 #include "player_state.h"
 #include "asm_func.h"
@@ -51,32 +52,6 @@
 #include "gathered_event_object.h"
 #include "dma_chain_block.h"
 #include "math_constants.h"
-
-// A walk over an object's children as the game keeps it (list_iter.h's ListFrame): pushed on
-// g_activeListFrames while it lasts.
-struct ChildListWalk {
-    ObjectList* list;
-    void* nextSlot; // where the next child is read from: the list head, then each child's link
-    s32 linkOffset;
-    void* outerFrame;
-
-    ChildListWalk(ObjectList* children)
-    {
-        nextSlot = children;
-        list = children;
-        linkOffset = children->offset;
-        outerFrame = g_activeListFrames;
-        g_activeListFrames = (ListFrame*)this;
-    }
-    ~ChildListWalk() { g_activeListFrames = (ListFrame*)outerFrame; }
-    // The next child, null at the end.
-    void* Next()
-    {
-        void* child = *(void**)nextSlot;
-        nextSlot = (u8*)child + linkOffset;
-        return child;
-    }
-};
 
 // What FindTargetCurveLengthNearCollider asks the curve (slot 10): a point in the curve's
 // parent's frame, the constraint that drops the part along the up axis from the difference, and
@@ -443,7 +418,7 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
 // landed), that is those it is holding at the moment.
 s32 CountHeldPooledChildren(PlacedObject* self)
 {
-    ChildListWalk walk(&self->children);
+    ListWalk walk(&self->children);
     s32 count = 0;
     void* child = walk.Next();
     while (child != 0) {
@@ -462,7 +437,7 @@ s32 CountHeldPooledChildren(PlacedObject* self)
 // longest); null when there is none.
 PooledObject* FindEarliestPooledChild(PlacedObject* self)
 {
-    ChildListWalk walk(&self->children);
+    ListWalk walk(&self->children);
     void* earliest = 0;
     f32 earliestTime = TARGET_NO_LIMIT;
     void* child = walk.Next();

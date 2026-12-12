@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct BufferedStream;
-struct SequenceMessage;
 struct SequenceStep;
 struct StepSequence;
 struct SwitchedCollider;
@@ -22,7 +21,7 @@ void GetStepSequencePlayed(StepSequence* self, s32* value);
 void SetStepSequencePlayed(StepSequence* self, s32 value);
 void SetStepSequenceState(StepSequence* self, s32 next);
 void UpdateStepSequence(StepSequence* self, f32 dt);
-void StartSequenceStep(StepSequence* self, SequenceMessage* msg);
+void StartSequenceStep(StepSequence* self, SequenceStep* msg);
 void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);

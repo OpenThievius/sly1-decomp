@@ -45,12 +45,6 @@
 #include "functions/world.h"
 #include "functions/effect.h"
 
-// The two interaction flags GetSwitchedColliderInteractFlags gives, as UpdateStepSequence reads them.
-struct InteractFlags {
-    s32 keepRunning;        // 0x00: clear, a running step sequence in state 5 goes to state 6
-    s32 allowStart;         // 0x04: set, a pending step sequence may start
-};
-
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
 
@@ -406,10 +400,10 @@ SwitchedColliderData* GetActiveSwitchedColliderData()
 }
 
 // Gives back both interact flags set to 1.
-void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out)
+void GetSwitchedColliderInteractFlags(void*, void*, s32* out)
 {
-    out->allowStart = 1;
-    out->keepRunning = 1;
+    out[1] = 1;
+    out[0] = 1;
 }
 
 // Shows a step sequence on the Binocucom screen: stores it as the screen's sequence and pushes
@@ -506,15 +500,6 @@ void FinishSwitchedCollider(SwitchedCollider* self)
     }
 }
 
-// A trail node of a switched collider's list at 0x5AC: when it was laid and the segment it spans.
-struct TrailNode {
-    u8 pad00[0x18];
-    f32 time;               // 0x18
-    u8 pad1C[0x80 - 0x1C];
-    Vec4 segmentEnd;       // 0x80: where its segment ends (the trail points' `to`)
-    Vec4 segmentStart;     // 0x90: where it starts (`from`)
-};
-
 // Sends the world's trail sink a message for each point along the segments to the attached trail
 // source (or along the laid trail nodes), one every TRAIL_POINT_SPACING units.
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
@@ -556,10 +541,10 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
         } else {
             count = 0;
             for (s32 k = 0; k < self->data.effectCount; k++) {
-                TrailNode* node = (TrailNode*)self->data.effects[k];
-                if (node != 0 && g_gameClock.time >= node->time) {
-                    from[count] = node->segmentStart;
-                    to[count] = node->segmentEnd;
+                Effect* node = self->data.effects[k];
+                if (node != 0 && g_gameClock.time >= node->start) {
+                    from[count] = node->prevPos;
+                    to[count] = node->pos;
                     count++;
                 }
             }

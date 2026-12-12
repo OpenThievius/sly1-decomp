@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct InteractFlags;
 struct PadRecord;
 struct PlacedObject;
 struct SwitchedCollider;
@@ -36,7 +35,7 @@ void ActivateSwitchedColliderIndex(s32 index);
 void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
 void ActivateSwitchedCollider(void* value);
 SwitchedColliderData* GetActiveSwitchedColliderData();
-void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out);
+void GetSwitchedColliderInteractFlags(void*, void*, s32* out);
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value);
 void HandleStepSequenceSkipButtons(void* self, PadRecord* pad);
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt);

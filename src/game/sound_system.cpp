@@ -123,10 +123,6 @@ typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 struct RandomWalkSteps { s32 v[7][6]; };
 struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTER + 1]; };
 typedef char check_RandomWalkSteps[sizeof(RandomWalkSteps) == 42 * 4 ? 1 : -1];
-// The list walk of World::soundRecords, element by element.
-struct PlayingSoundFrame : ListFrame {
-    PlayingSound* Next() { PlayingSound* n = *(PlayingSound**)link; link = (u8*)n + offset; return n; }
-};
 
 // The data of other files.
 extern s32 g_soundBankHandles[SOUND_BANK_COUNT];   // each bank's handle, 0 while not loaded
@@ -1151,7 +1147,7 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 // updates volume, pan and Doppler pitch for the rest.
 void UpdateSoundEmitters(void)
 {
-    PlayingSoundFrame it;
+    ListFrame it;
     if (IsSoundEmitterUpdateDisabled() != 0) return;
     void* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseSoundListenerFunction();
@@ -1202,7 +1198,7 @@ void UpdateSoundEmitters(void)
         }
     }
     PlayingSound* sound;
-    while ((sound = it.Next()) != 0) {
+    while ((sound = NextInList<PlayingSound>::Of(&it)) != 0) {
         void* soundPos;
         f32 distance;
         // A sound whose object has left the world stops.

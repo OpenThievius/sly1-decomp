@@ -45,58 +45,10 @@
 u32 GetWideStringLength(const u16* s);
 #endif
 
-// A character of a line's caption: PAL's captions are 16-bit text.
-#ifdef VERSION_EU
-typedef u16 CaptionChar;
-#else
-typedef s8 CaptionChar;
-#endif
-
 // The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence), stored
 // unaligned.
 struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(BinocucomScreen, sequence)]; void* sequence; };
 
-// A word of a step sequence's message, read as an id or a time.
-struct KeyRecord;
-union MessageWord { s32 i; f32 f; KeyRecord* key; void* p; };
-
-// The message StartSequenceStep takes.
-struct SequenceMessage {
-    u32 type;
-    MessageWord arg1, arg2; // 0x04, 0x08: the step's arguments, by type (StartSequenceStep)
-    s32 waitsForKey;        // 0x0C: type 3: nonzero waits for waitKey
-    s32 waitKey;            // 0x10
-    CaptionChar* text;      // 0x14: type 3: the caption
-    s32 speakerId;          // 0x18: type 3: the id of the stored speaker that talks
-    s32 animationId;        // 0x1C: type 3: an animation (type 2) to play on the speaker, -1 for its own
-    s32 subjectId;          // 0x20: type 3: the Binocucom screen's subject, -1 for none
-    s32 anchorId;           // 0x24: type 3: the camera's anchor object, -1 for the sequence's default
-};
-
-// What a step does (SequenceStep::type, SequenceMessage::type).
-enum SequenceStepType {
-    STEP_START_VOICE = 0,       // start a streamed voice line (its key record) and wait for it to start
-    STEP_LEFT_SPEAKER = 1,      // set the left portrait arc's speaker
-    STEP_RIGHT_SPEAKER = 2,     // set the right portrait arc's speaker
-    STEP_LINE = 3,              // a spoken line: clip, typed caption, zoom, camera, waits
-    STEP_SCRIPT_EVENT = 4,      // trigger the step script event with the step's payload
-    STEP_SHOW_LETTERBOX = 5,    // one more hold on the letterbox bars (ShowLetterbox)
-    STEP_HIDE_LETTERBOX = 6,    // one less (HideLetterbox)
-    STEP_MOVIE = 7              // queue a pre-rendered movie, which the main loop plays
-};
-
-// What the current step still waits for (StepSequence::waitFlags).
-enum StepWaitFlag {
-    STEP_WAIT_VOICE_PENDING = 0x001,    // the opened voice line has not started yet
-    STEP_WAIT_LEFT_PORTRAIT = 0x002,    // the left arc has not shown its speaker yet
-    STEP_WAIT_RIGHT_PORTRAIT = 0x004,   // the right arc has not shown its speaker yet
-    STEP_WAIT_VOICE = 0x008,            // the voice stream still plays
-    STEP_WAIT_CLIP = 0x010,             // the line's animation still plays
-    STEP_WAIT_TEXT = 0x020,             // the caption is still being typed
-    STEP_WAIT_ZOOM = 0x040,             // the camera has not reached the Binocucom zoom yet
-    STEP_WAIT_DEADLINE = 0x080,         // waitDeadline has not come yet
-    STEP_WAIT_KEY = 0x100               // the player has not done waitKey yet
-};
 
 #define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting sequence or an offered replay lasts before going idle
 // How far a cutscene with dimsVolume dips the effects and the music (VOLUME_ROW_SEQUENCE_DIM) while it runs.
@@ -117,7 +69,7 @@ extern "C" u32 GetStringLength(const char* s);
 // This file's functions, called before their definitions.
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
 void SetStepSequenceState(StepSequence* self, s32 next);
-void StartSequenceStep(StepSequence* self, SequenceMessage* msg);
+void StartSequenceStep(StepSequence* self, SequenceStep* msg);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
@@ -143,13 +95,13 @@ void LoadStepSequence(StepSequence* self, BufferedStream* stream)
 }
 
 // Reads a step list from the stream: a count byte, then each step's type byte and the fields
-// that type has (SequenceMessage names them).
+// that type has (SequenceStep names them).
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr)
 {
     *outCount = ReadBufferedS8(stream);
-    *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * sizeof(SequenceMessage));
+    *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * sizeof(SequenceStep));
     for (s32 i = 0; i < *outCount; i++) {
-        SequenceMessage* step = &((SequenceMessage*)*outArr)[i];
+        SequenceStep* step = &(*outArr)[i];
         step->type = ReadBufferedS8(stream);
         switch (step->type) {
         case STEP_START_VOICE:
@@ -436,16 +388,6 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
 }
 
-// StepSequence::waitKey: 0 to 8 index the button tables (g_stepWaitButtonMasks and the glyphs
-// g_stepWaitButtonGlyphs); the others are conditions.
-enum StepWaitKey {
-    STEP_KEY_LEFT_STICK = 9,    // the left stick pushed past STEP_KEY_STICK_THRESHOLD
-    STEP_KEY_RIGHT_STICK = 10,  // the right stick
-    STEP_KEY_STICK_X = 11,      // the left stick sideways
-    STEP_KEY_STICK_Y = 12,      // the left stick forward or back
-    STEP_KEY_DOUBLE_JUMP = 13,  // Sly double-jumping
-    STEP_KEY_VAULT_OPENED = 14  // the level's vault opened
-};
 #define STEP_KEY_STICK_THRESHOLD 0.8f
 
 // The id of a speaker's own talking animation, among its group's objects.
@@ -486,7 +428,7 @@ static inline void* StepSearchScope(StepSequence* self)
 //  STEP_SHOW_LETTERBOX, STEP_HIDE_LETTERBOX: take and drop a hold on the letterbox bars;
 //  STEP_MOVIE: queues the pre-rendered movie arg1 (a movie key) on the movie player, which the
 //     main loop plays between frames (PlayQueuedMovies).
-void StartSequenceStep(StepSequence* self, SequenceMessage* msg)
+void StartSequenceStep(StepSequence* self, SequenceStep* msg)
 {
     IdLinkedObject* speaker;
     IdLinkedObject* partner;
@@ -754,7 +696,7 @@ void SkipRemainingSteps(StepSequence* self)
                 case STEP_START_VOICE: case STEP_LEFT_SPEAKER: case STEP_RIGHT_SPEAKER: case STEP_LINE: case STEP_MOVIE:
                     break;
                 case STEP_SCRIPT_EVENT: {
-                    s32* payload = &step->arg1;
+                    s32* payload = &step->arg1.i;
                     TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
                     break;
                 }
@@ -790,7 +732,7 @@ void RunStepSequence(StepSequence* self)
             if (!(index < self->stepCount)) {
                 break;
             }
-            StartSequenceStep(self, (SequenceMessage*)&self->steps[index]);
+            StartSequenceStep(self, &self->steps[index]);
         }
         SkipRemainingSteps(self);
     }

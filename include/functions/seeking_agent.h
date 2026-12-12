@@ -9,10 +9,10 @@
 struct Agent;
 struct Animation;
 struct HitRequest;
+struct MessageBody;
 struct ObjectEvent;
 struct PlacedObject;
 struct SeekingAgent;
-struct SourceNotice;
 
 void InitSeekingAgent(SeekingAgent* self);
 void StartSeekingAgent(SeekingAgent* self);
@@ -30,6 +30,6 @@ void SetSeekingAgentStateTarget(SeekingAgent* self, void* value);
 void SetSeekingAgentTarget(SeekingAgent* self, void* value);
 void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra);
 s32 GetSeekingAgentStateKind(SeekingAgent* self);
-void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req);
+void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, MessageBody* req);
 
 #endif

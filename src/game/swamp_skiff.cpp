@@ -13,6 +13,7 @@
 #include "minigame_stage.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
+#include "message_body.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -72,20 +73,13 @@
 #include "functions/object_list.h"
 #include "functions/world.h"
 #include "math_constants.h"
+#include "object_message.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // The id that names no object in the level stream.
 #define OBJECT_ID_NONE -1
-
-// The message of OBJECT_NOTIFY_CONTACT_BEGAN and _ENDED that a liquid volume sends a collider
-// that entered or left it (UpdateLiquidVolume's LiquidFloaterNotice, liquid_volume.cpp): the
-// volume and the floater.
-struct LiquidChangeNotice {
-    LiquidVolume* liquid;
-    s32 floater;            // the collider the notification is for
-};
 
 // The flamethrower's carry walker keys (SwampSkiff::carryWalker).
 #define SWAMP_SKIFF_CARRY_AT_REST 0x3DB         // ready to fire
@@ -124,7 +118,7 @@ void StartPiranha(Piranha* self);
 s32 ChoosePiranhaState(Piranha* self);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, MessageBody* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
@@ -885,7 +879,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         self->liquid = 0;
         return;
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        self->liquid = ((LiquidChangeNotice*)rec)->liquid;
+        self->liquid = (LiquidVolume*)((MessageBody*)rec)->source;
         return;
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
@@ -1080,15 +1074,15 @@ void UpdatePiranhaState(Piranha* self)
 
 // Handles the agent notification and tracks the liquid volume it is in [inference: the lake's
 // water]: entering stores the volume, leaving clears it.
-void HandlePiranhaNotification(Piranha* self, s32 code, LiquidChangeNotice* req)
+void HandlePiranhaNotification(Piranha* self, s32 code, MessageBody* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
-        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->floater == (s32)self) {
+        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->object == self) {
             self->liquid = 0;
         }
-    } else if (req->floater == (s32)self) {
-        self->liquid = req->liquid;
+    } else if (req->object == self) {
+        self->liquid = (LiquidVolume*)req->source;
     }
 }
 

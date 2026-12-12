@@ -11,12 +11,18 @@
 #include "placed_object.h"
 struct BufferedStream;
 
+// EntryTableObject::pickMode (ChooseEntryTableObject).
+enum EntryPickMode {
+    ENTRY_PICK_NEAREST = 0,             // the entry nearest the player
+    ENTRY_PICK_RANDOM = 1
+};
+
 // 0x64: InitEntryTableObject sets the tuning values; LoadEntryTable loads the table (the entries
 // GatherObjectsOfClass finds for the object, at most 0x10 of them) after the common load.
 struct EntryTableObject : PlacedObject {
     u8 entries[0x310 - 0x2D0]; // 0x2D0: sixteen 32-bit entries
     s32 entryCount;         // 0x310: how many were found (at most 0x10)
-    s32 pickMode;           // 0x314: 0 picks the entry nearest to the active collider, 1 a random one (ChooseEntryTableObject)
+    s32 pickMode;           // 0x314: an EntryPickMode: the entry nearest to the active collider, or a random one (ChooseEntryTableObject)
     s32 followerMode;       // 0x318: 0, 1 or other: which state the follower goes to (SetTargetFollowerMode); also the
                             // launch pool's entry a target follower picks (SetFollowedObject)
     // The launch tuning a target follower that follows it reads (LaunchPoolItemAtTarget):

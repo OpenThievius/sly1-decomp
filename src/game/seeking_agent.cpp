@@ -13,6 +13,7 @@
 // methods end (matching/config/us/methods.tsv). Its name is ours, after the class. Written for
 // this project from what retail's code does.
 #include "common.h"
+#include "message_body.h"
 #include "class_id.h"
 #include "hit_kind.h"
 #include "button_code.h"
@@ -31,13 +32,6 @@
 #include "object_event.h"
 #include "agent_state.h"
 #include "attachment.h"
-
-// Notification 0x13 (an animation marker reached): the player that sent it and the marker's id.
-struct SourceNotice {
-    s32 source;             // 0x00: the animation player
-    u8 pad4[4];
-    s32 markerId;           // 0x08
-};
 
 // The marker of a seeking agent's state player's clip that costs the player a life.
 #define SEEK_MARKER_LOSE_LIFE 0x53A
@@ -391,12 +385,12 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
 
 // Slot 13 of the seeking agent: the agent's handling, then a SEEK_MARKER_LOSE_LIFE marker of its
 // state clip costs the player a life (LoseLife).
-void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req)
+void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, MessageBody* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        if (req->source == (s32)self->statePlayer) {
-            if (req->markerId == SEEK_MARKER_LOSE_LIFE) {
+        if (req->sourceId == (s32)self->statePlayer) {
+            if (req->code == SEEK_MARKER_LOSE_LIFE) {
                 LoseLife();
             }
         }

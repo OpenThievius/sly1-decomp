@@ -57,15 +57,6 @@ void PlayPendingFollowerSound(TargetFollower* self);
 s32 ChooseTargetFollowerMode(TargetFollower* self);
 void* ChooseEntryTableObject(EntryTableObject* self);
 
-// TargetFollower::mode.
-enum TargetFollowerMode {
-    FOLLOWER_MODE_TURN = 0,    // turning to leap to a new anchor
-    FOLLOWER_MODE_LEAP = 1,    // in the air toward the anchor
-    FOLLOWER_MODE_ATTACK = 2,  // at an anchor with a tune to attack with
-    FOLLOWER_MODE_LAUNCH = 3,  // launching a pool item at a target
-    FOLLOWER_MODE_IDLE = 4     // at an anchor without a tune
-};
-
 // The state walker's target keys, one per mode (and clip variant).
 enum FollowerStateKey {
     FOLLOWER_KEY_TURN = 0x2EF,
@@ -84,12 +75,6 @@ enum FollowerMarkerCode {
     FOLLOWER_MARKER_VOICE = 0x2FE,        // start a random voice line, 20 times in 101 (StartRandomStreamVoice)
     FOLLOWER_MARKER_ATTACK = 0x2FF,       // back to attacking
     FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
-};
-
-// EntryTableObject::pickMode.
-enum EntryPickMode {
-    ENTRY_PICK_NEAREST = 0,             // the entry nearest the player
-    ENTRY_PICK_RANDOM = 1
 };
 
 #define ENTRY_TABLE_CAPACITY 16         // EntryTableObject::entries
