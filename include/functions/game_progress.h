@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct AnimRecord;
 struct Collider;
 struct CollisionMesh;
 struct Counter;
@@ -101,7 +102,7 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag);
 void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot);
 void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius);
 void ResetVertexBatch(VertexBatch* batch);
-void SetVertexBatchMode(VertexBatch* batch, u8* value);
+void SetVertexBatchMode(VertexBatch* batch, AnimRecord* record);
 void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
 void FlushVertexBatch(VertexBatch* batch);

@@ -28,7 +28,7 @@ struct QuadClear
     }
 };
 // A vertex as the vertex batch builds it (VertexBatch from x at 0xFC; AddVertex appends it): the
-// same 0x28 bytes as an UnlitVertex, held as words to be copied whole.
+// same 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
     u64 posXY;              // 0x00: x and y (SetVertexPosition)
     u64 posZ;               // 0x08: z, then an unused word
