@@ -285,9 +285,9 @@ void CopyPickup(Pickup* self, void* other)
 {
     s32 flagIndex = self->collectedFlagIndex;
     u64 savedLink;
-    __builtin_memcpy(&savedLink, self->tail374, 8);
+    __builtin_memcpy(&savedLink, self->listLink, 8);
     CopyPlacedObject(self, (PlacedObject*)other);
-    __builtin_memcpy(self->tail374, &savedLink, 8);
+    __builtin_memcpy(self->listLink, &savedLink, 8);
     self->collectedFlagIndex = flagIndex;
 }
 

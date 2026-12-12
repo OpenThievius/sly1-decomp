@@ -1249,7 +1249,7 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->phase = params->f4;
-    f32 sector = TWO_PI / (f32)(u32)params->i8;
+    f32 sector = TWO_PI / (f32)(u32)params->sectorCount;
     self->sector = sector;
     if (self->phase == ANGLE_PHASE_RANDOM) {
         self->phase = RandomFloatInRange(0.0f, sector);

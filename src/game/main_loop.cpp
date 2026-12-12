@@ -146,7 +146,7 @@ extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" s32 InitDiscLibrary(s32 mode);
 extern "C" s32 WaitDiscReady(s32 mode);
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* s1, U32P* s2, U32P* s3, U32P* s4);
+LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
 void BeginLoadProgress(LoadProgress* p);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);

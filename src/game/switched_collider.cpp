@@ -74,7 +74,7 @@ struct InteractFlags {
 
 // The parameters SpawnEffectsAt is given (found0, word 0x28, set by the caller): the spawn record's tail from
 // its effect kind on (0x1B0, effect_spawner.cpp's SpawnEffectParams).
-struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; BaseObject *found0, *found1; Collider* found2; s32 ownerFlag, f38, f3C; };
+struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; BaseObject *found0, *found1; Collider* found2; s32 ownerFlag, boundsMargin, f3C; };
 
 // This file's functions.
 s32 FindSwitchedColliderIndex(void* obj);

@@ -77,7 +77,7 @@ struct Pickup : PlacedObject {
     Vec4 spinAxis;          // 0x360: its axis: the turn still to make toward facing the charm anchor as the orbit starts (SetPickupState)
     s32 orbitSettled;       // 0x370: set once an orbiting charm has come to rest beside Sly (MovePickup)
     union {
-        u8 tail374[8];      // 0x374: copied unaligned by CopyPickup
+        u8 listLink[8];     // 0x374: the whole 8-byte list link, which CopyPickup saves and puts back unaligned
         Pickup* nextPickup; // 0x374: the link in the world's pickup list (World::pickupList)
     };
     s32 collectedFlagIndex; // 0x37C: its flag-table bit (InitPickup takes it), set when an extra life is collected
@@ -116,8 +116,8 @@ typedef char check_NitroPickup[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
 void InitPickup(Pickup* self);                               // 0x55 slot 0
-void LoadPickup(Pickup* self, void* arg);                    // 0x55 slot 10
-void CopyPickup(Pickup* self, void* arg);                    // 0x55 slot 9
+void LoadPickup(Pickup* self, void* stream);                 // 0x55 slot 10
+void CopyPickup(Pickup* self, void* other);                  // 0x55 slot 9
 void StartPickup(Pickup* self);                              // 0x55 slot 16
 s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // 0x55 slot 45
 void UpdatePickup(Pickup* self, f32 dt);                     // 0x55 slot 17

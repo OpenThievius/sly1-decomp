@@ -79,7 +79,7 @@ struct ContactListObject : Explosive {
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0
-    Animation* animation;   // 0x6B0: the animation slot 0x130 starts into f6B4
+    Animation* animation;   // 0x6B0: the animation slot 0x130 starts into animationPlayer
     AnimationPlayer* animationPlayer; // 0x6B4: given back by slot 7 (StopAnimationPlayer)
     s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
     s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
@@ -119,7 +119,7 @@ void InitExplosive(Explosive* self);                                  // slot 0
 void CopyExplosive(Explosive* self, Explosive* other);         // slot 9
 void LoadExplosive(Explosive* self, BufferedStream* stream);          // slot 10
 void StartExplosive(Explosive* self);                                 // slot 16
-void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 a2, s32 a3, s32 a4, void* arg5); // slot 58
+void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // slot 58
 void HandleExplosiveContact(Explosive* self, ContactPair* pair, s32 kind); // slot 60
 void InitContactListObject(ContactListObject* self);                                // slot 0
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // slot 10

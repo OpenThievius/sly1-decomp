@@ -64,7 +64,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             u8 pad28[0x40 - 0x28];
         };
         Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)
-        f32 box20[8];       // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
+        f32 box[8];         // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
     };
     u8 pad40[0x50 - 0x40];
     s32 directionMode;      // 0x50: how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)

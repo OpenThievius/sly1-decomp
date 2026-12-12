@@ -81,7 +81,7 @@ s32 HandleGsFinish(s32 cause);
 extern "C" s32 SendDrawEnvironment(void* self);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-s32 WaitGsPaths(s32 a0, s32 a1);
+s32 WaitGsPaths(s32 unused0, s32 unused1); // src/asm/graph.c's definition takes no arguments
 void FlipDisplayFrame(void);
 extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);

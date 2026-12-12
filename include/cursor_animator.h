@@ -27,7 +27,7 @@ struct AnimatorParams {
     f32 f4;                 // 0x04
     union {
         f32 f8;             // 0x08
-        s32 i8;             // 0x08: type 4 (LoadAngleFrameAnimator), read as unsigned
+        s32 sectorCount;    // 0x08: type 4 (LoadAngleFrameAnimator): the sectors a full turn is divided into, read as unsigned
     };
     f32 fC;                 // 0x0C
     f32 f10;                // 0x10

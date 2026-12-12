@@ -434,7 +434,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                     }
                 }
             }
-            msg.p0 = self;
+            msg.source = self;
             msg.target = node;
             node->desc->sendNotification(node, OBJECT_NOTIFY_MASKED_RELEASED, &msg);
         }

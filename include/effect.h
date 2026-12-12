@@ -17,7 +17,7 @@
 // (SpawnRecordEffects, include/effect_spawner.h); particles are another system (class 0x4D,
 // include/particle_system.h).
 //
-// The kinds, by what their own slots do (config/names.tsv names each table g_<kind>EffectMethods),
+// The kinds, by what their own slots do (config/names/data.tsv names each table g_<kind>EffectMethods),
 // are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the
 // shared slots read are the same for all, and each kind's own fields sit in the span from +0x28
 // to +0x140 where the others leave it free. Where two kinds read one offset differently (a float,
@@ -82,11 +82,11 @@ struct EffectKindMethods {
     void (*init)(Effect* self, void* pos, f32 scale, Collider* target);  // 0x00: set-up
     void (*applySpawnerRecord)(Effect* self, void* other);               // 0x04: SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
     void (*release)(Effect* self);                                       // 0x08: ReleaseEffect calls it when the last use goes (DetachTrailSegment)
-    void (*move)(Effect* self, f32 dt);                                  // 0x0C: moves it (MoveEffectsAndBounds; MoveEffectsAndBounds)
+    void (*move)(Effect* self, f32 dt);                                  // 0x0C: moves it (MoveEffectsAndBounds)
     void (*update)(Effect* self, f32 dt);                                // 0x10: every frame (UpdateEffectOwner)
     void (*draw)(Effect* self, void* other);                             // 0x14: DrawEffects
-    void (*end)(Effect* self, s32 flag);                                 // 0x18: end (UpdateEffect; UpdateEffect)
-    s32 (*handleContact)(Effect* self, void* other, void* a2, void* a3); // 0x1C: contact (CollideEffects; HandleEffectContact)
+    void (*end)(Effect* self, s32 flag);                                 // 0x18: end (UpdateEffect)
+    s32 (*handleContact)(Effect* self, void* hitPart, void* hitPoint, void* hitNormal); // 0x1C: contact (CollideEffects; HandleEffectContact)
 };
 
 // What a record runs when it ends (+0x118, the list ReleaseEffect walks).

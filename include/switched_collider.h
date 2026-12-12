@@ -203,7 +203,7 @@ struct VaultReactionGroup {
 
 // One of class 0x19's four slots at 0x6B0: an object and a position.
 struct FollowerObjectSlot {
-    PlacedObject* obj;      // 0x00: linked by id (g_pathFollowerLinks); its position is copied to v10 at start
+    PlacedObject* obj;      // 0x00: linked by id (g_pathFollowerLinks); its position is copied to placedPos at start
     PlacedObject* obj2;     // 0x04: the object a second link gives (UpdatePathFollowerAttachmentFrames places it with this one)
     PointObject* startPoint; // 0x08: (linked by id) the point the wheel's sweep starts from, less the wheel's radius (CollidePathFollowerWithObject)
     s32 contactStamp;       // 0x0C: compared with PathFollower::contactStamp (UpdatePathFollowerAttachmentFrames)
@@ -211,8 +211,8 @@ struct FollowerObjectSlot {
     Vec4 contactPoint;      // 0x20: the contact point
     Vec4 contactDirection;  // 0x30: the direction at the contact
     Vec4 contactVelocity;   // 0x40: the motion at the contact point
-    f32 turnRate;           // 0x50: f698 over f610 (slots 0, 1) or f614 (SteerPathFollower)
-    f32 turnAngle;          // 0x54: an angle f50 advances by the clock's step (UpdatePathFollowerAttachmentFrames)
+    f32 turnRate;           // 0x50: PathFollower::targetSpeed over frontWheelRadius (slots 0, 1) or rearWheelRadius (SteerPathFollower)
+    f32 turnAngle;          // 0x54: an angle turnRate advances by the clock's step (UpdatePathFollowerAttachmentFrames)
     f32 firstEmitterOwed;   // 0x58: the particles owed to the first emitter, spent whole (EmitPathFollowerWheelParticles)
     f32 secondEmitterOwed;  // 0x5C: the same for the second
 };
@@ -455,7 +455,7 @@ struct Player : TurningCollider {
     FootProbe footProbeA;   // 0x1190: footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
     FootProbe footProbeB;   // 0x1290: the same for footB
     Collider* stateNodes[0x11]; // 0x1390: the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
-    Collider* contextModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
+    Collider* contextModeNodes[0x11]; // 0x13D4: those of state 6, by contextMode
     Collider* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
     Collider* specialNode;  // 0x146C: the mesh of state 6's special cases
     u8 pad1470[0x1504 - 0x1470];
@@ -552,7 +552,7 @@ struct Player : TurningCollider {
     s32 pathStickSide;      // 0x241C: -1, 0 or 1: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
     f32 boundsRadius;       // 0x2420: the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // 0x2424: the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
-    u8 pad2428[0x242C - 0x2428];
+    void* memberGroup;      // 0x2428: the member group LoadPlayer finds or builds here (FindOrBuildMemberGroup); no code reads it back
     f32 spinTargetRate;     // 0x242C: the angular rate the spin approaches
     f32 spinRate;           // 0x2430: the angular rate
     f32 spinAngle;          // 0x2434: the spin angle
@@ -603,7 +603,7 @@ struct Player : TurningCollider {
     Animation* binocucomLowerAnim; // 0x25D0: link 0x10A; the same for BINOCUCOM_LOWER, whose end queues standing (after 0.25 s when it is null)
     Animation* rollAnim;    // 0x25D4: link 0x11A; SetPlayerState plays it in ROLL, ROLL_AIRBORNE and ROLL_END
     Collider* attackVolumes[5]; // 0x25D8: by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
-    s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
+    s32 foundNodeCount;     // 0x25EC: the number of foundNodes entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
     PlacedObject* foundNodes[32]; // 0x25F0: the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // 0x2670: contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
     CameraZone* forcedCameraZone; // 0x2674: the camera zone the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerSneakPhase compares it with ownCameraZone
@@ -752,7 +752,7 @@ struct Agent : TurningCollider {
     u8 padB28[0xB30 - 0xB28];
     f32 chaseTurnCoefficients[3]; // 0xB30: a quadratic in the distance to its goal that scales its turn blend while chasing; 1, 0, 0 at set-up
     u8 padB3C[0xB40 - 0xB3C];
-    s32 hasSecondaryTarget; // 0xB40: set to 1 with fB48 (SetAgentSecondaryTarget)
+    s32 hasSecondaryTarget; // 0xB40: set to 1 with secondaryTarget (SetAgentSecondaryTarget)
     s32 repicksSecondaryTarget; // 0xB44
     PlacedObject* secondaryTarget; // 0xB48
     s32 secondaryTargetKey; // 0xB4C: the id of the objects PickAgentSecondaryTarget picks from
@@ -817,7 +817,7 @@ struct FlashlightGuard : Agent {
     s32 blinded;            // 0xCCC: set, CanFlashlightGuardSeeTarget reports nothing seen
     s32 sightFlags;         // 0xCD0: FlashlightSightFlag bits
     s32 excludedCount;      // 0xCD4
-    IdObjectSlot excludedObjects[5]; // 0xCD8: fCD4 of them, resolved by slot 16 (StartFlashlightGuard)
+    IdObjectSlot excludedObjects[5]; // 0xCD8: excludedCount of them, resolved by slot 16 (StartFlashlightGuard)
 };
 
 // FlashlightGuard::sightFlags (CanFlashlightGuardSeeTarget).
@@ -1097,7 +1097,7 @@ typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 // runs his control with an empty pad]
 struct Turret : SwitchedCollider {
     StateGraph* stateGraph; // 0x610: the graph of the walker
-    StateWalker* stateWalker; // 0x614: the walker on f610 (StartTurret)
+    StateWalker* stateWalker; // 0x614: the walker on stateGraph (StartTurret)
     ObjectPool* pool;       // 0x618: the pool it chooses from (IsTurretSightCandidate, FireTurret)
     s32 cameraAnchor;       // 0x61C: the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
     SwitchedCollider* target; // 0x620: the object this collider stands for
@@ -1249,7 +1249,7 @@ struct PathFollower : SwitchedCollider {
     u8 pad688[0x690 - 0x688];
     PlacedObject* bodyObject; // 0x690: drawn with this one's scale (DrawPathFollower)
     f32 targetHeading;      // 0x694: the heading it steers to
-    f32 targetSpeed;        // 0x698: divided by f610 or f614 into the slots (SteerPathFollower); 0 in UpdatePathFollower
+    f32 targetSpeed;        // 0x698: divided by frontWheelRadius or rearWheelRadius into the wheels' turnRate (SteerPathFollower); 0 in UpdatePathFollower
     f32 steerAngle;         // 0x69C: eased by SteerPathFollower
     s32 contactStamp;       // 0x6A0: the contact generation; a wheel stamped with it touched this step
     u8 pad6A4[0x6B0 - 0x6A4];
@@ -1261,7 +1261,7 @@ struct PathFollower : SwitchedCollider {
     f32 sideOffset;         // 0x840: the signed distance from the path's center line
     f32 sideTarget;         // 0x844: the side offset it aims at
     PathCurveObject* sidePath; // 0x848: the curve it keeps its side offset on (AdvancePathFollowerAlongPath)
-    f32 sidePathTime;       // 0x84C: the time on f848 found nearest (AdvancePathFollowerAlongPath)
+    f32 sidePathTime;       // 0x84C: the time on sidePath found nearest (AdvancePathFollowerAlongPath)
     f32 uprightTime;        // 0x850: the clock when it last stood upright
     f32 nitroTime;          // 0x854: the clock when it last used a nitro (UseNitro); its boost lasts g_nitroBoostTime
     s32 nitros;             // 0x858: the nitros it holds, at most 99 (NitroPickup adds them, UseNitro spends them)
@@ -1271,10 +1271,10 @@ struct PathFollower : SwitchedCollider {
     f32 grip;               // 0x868
     f32 pushedTime;         // 0x86C: -10.0 at reset (ResetPathFollower)
     s32 markerCount;        // 0x870: the number of markers in use
-    PathMarker markers[16]; // 0x874: f870 of them
+    PathMarker markers[16]; // 0x874: markerCount of them
     PathMarker* firstMarker; // 0xAF4: the first object marker
     PathMarker* currentMarker; // 0xAF8: the current one
-    PathEmitters* activeZone; // 0xAFC: the emitters it uses in place of fB18 and fB1C, none for those (EmitPathFollowerWheelParticles)
+    PathEmitters* activeZone; // 0xAFC: the emitters it uses in place of firstEmitter and secondEmitter, none for those (EmitPathFollowerWheelParticles)
     s32 lap;                // 0xB00
     s32 lapCount;           // 0xB04: the number of laps
     s32 place;              // 0xB08: its place among the followers
@@ -1290,7 +1290,7 @@ struct PathFollower : SwitchedCollider {
     s32 mode;               // 0xB34: 0 idle, 1 follows the path itself, 2 the player's pad
     f32 modeTime;           // 0xB38: the clock when the mode was set
     u8 padB3C[0xB44 - 0xB3C];
-    StateGraph* walkerGraph; // 0xB44: the graph its walker (fB48) is made on
+    StateGraph* walkerGraph; // 0xB44: the graph walker is made on
     StateWalker* walker;    // 0xB48
     Collider* contactMesh;  // 0xB4C: the mesh object CollidePathFollowerWithObject tests the other against
     s32 pushedCount;        // 0xB50: the objects in pushed (ProcessPathFollowerContacts)

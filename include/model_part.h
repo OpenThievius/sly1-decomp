@@ -35,8 +35,8 @@ struct ModelLink {
     s32 id;                 // 0x08: the id of the oscillator StartAttachments attaches to the object
     u8 pad0C[4];
     s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
-    s32 secondStream;       // 0x14: nonzero: each entry also unpacks its a4 table and runs the second extra-stream program
-    s32 firstStream;        // 0x18: nonzero: each entry also unpacks its a14 table and runs the first extra-stream program
+    s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
+    s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
     u8 pad1C[4];
     s32 bone;               // 0x20: -1 for none
     f32 f24;                // 0x24
@@ -110,7 +110,7 @@ struct ModelPart {
 };
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {
-    u32 mask;               // 0x00: the camera's f21C bits it is drawn under
+    u32 mask;               // 0x00: the camera's areaMask bits it is drawn under
     u8 pad04[0x08 - 0x04];
     s32 value;              // 0x08: -1 once cleared (ClearObjectRecordValues)
     u8 pad0C[0x10 - 0x0C];

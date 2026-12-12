@@ -56,7 +56,7 @@ struct ObjectCycler : Collider {
     PlacedObject* objs[16]; // 0x56C: found by kind 0x23C + i (LoadObjectCycler)
     s32 altCount;           // 0x5AC: how many in altObjects
     PlacedObject* altObjects[8]; // 0x5B0: mode 1 only: found by kind 0x24D + i
-    PlacedObject* obj5D0;   // 0x5D0
+    PlacedObject* struckObject; // 0x5D0: link 0x256 (g_objectCyclerLoadLinks); drawn shrinking while the cycler is struck (DrawObjectCycler)
     MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by slot 10)
     PlacedObject* maskedObject; // 0x5D8: an object whose visibility mask it sets
     PackedFloatPair cyclerLink; // 0x5DC: its link in the world's list of cyclers (World::objectCyclers' link offset)
@@ -102,6 +102,6 @@ void LoadObjectCycler(ObjectCycler* self, void* stream);         // 0x40 slot 10
 void StartObjectCycler(ObjectCycler* self);                      // 0x40 slot 16
 void UpdateObjectCycler(ObjectCycler* self, f32 dt);             // 0x40 slot 17
 void SetObjectCyclerHandle(ObjectCycler* self, s32 stop);        // 0x40 slot 20
-void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2);   // 0x40 slot 37
+void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads); // 0x40 slot 37
 
 #endif

@@ -407,7 +407,7 @@ static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* 
 }
 
 // Slot 37: draws the cycler as one of its objects, with its own placed transform. Struck it draws
-// obj5D0 shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
+// struckObject shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
 // g_cyclerGrowCurve, perched the shown perched object; otherwise the shown object, or, in perch
 // mode in the last swapTail of the state, the swap kind's object.
 void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
@@ -417,7 +417,7 @@ void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
     switch (self->state) {
     case OBJECT_CYCLER_STATE_STRUCK: {
         params.scale = params.scale * EvaluateObjectCyclerStateCurve(self, g_cyclerShrinkCurve);
-        self->obj5D0->desc02()->applyTransform(self->obj5D0, camera, &params);
+        self->struckObject->desc02()->applyTransform(self->struckObject, camera, &params);
         break;
     }
     case OBJECT_CYCLER_STATE_APPEAR: {

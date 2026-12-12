@@ -103,7 +103,7 @@ extern StepSequence* g_activeStepSequence;
 extern StepSequence* g_replayPromptSequence;
 
 void InitStepSequence(StepSequence* self);                          // 0x65 slot 0
-void LoadStepSequence(StepSequence* self, void* arg);               // 0x65 slot 10
+void LoadStepSequence(StepSequence* self, void* stream);            // 0x65 slot 10
 void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value); // 0x65 slot 13
 void StartStepSequence(StepSequence* self);                         // 0x65 slot 16
 void UpdateStepSequence(StepSequence* self, f32 dt);                // 0x65 slot 17

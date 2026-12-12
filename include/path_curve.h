@@ -41,7 +41,7 @@ struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);                       // 0x00: load, then calls fillLengths (ReadPathCurve, ReadSplinePathCurve)
     void (*sampleAtTime)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);          // 0x04: the point and direction at a time
     void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);   // 0x08: the point and direction at an arc length
-    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5); // 0x0C: draws segment idx through m (kind 1 ignores a5)
+    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest); // 0x0C: draws segment idx through matrix (kind 1 ignores depthTest)
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // 0x10: moves the points from one frame to another
     f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // 0x14: arc length at a time
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // 0x18: the time of an arc length

@@ -169,7 +169,7 @@ struct MemberTargetObject {
 
 // The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
 // transform, and their product, which is copied back over the transform and drawn.
-struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
+struct ScaledDrawFrame { Quad16 scale[4]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
 
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
@@ -667,7 +667,7 @@ void StartEffectSpawner(EffectSpawner* self)
     // volume (by its cross-section when it has no target count).
     EffectSpawnerRecord* rec = self->rec;
     if (rec->kind == SHAPE_BOX) {
-        f32* box = rec->box20;
+        f32* box = rec->box;
         if (self->targetId != -1) {
             f32 dx = __builtin_fabsf(box[4] - box[0]);
             f32 dy = __builtin_fabsf(box[5] - box[1]);
@@ -857,8 +857,8 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
     if (self->sharedId != -1) {
         return;
     }
-    // A shared spawner spawns for a feeder in range: attached, without flag bit 38 (meaning
-    // unknown), and either without a parent or within its fade distance of the camera.
+    // A shared spawner spawns for a feeder in range: attached, not frozen (PLACED_FLAG_FROZEN),
+    // and either without a parent or within its fade distance of the camera.
     if (!IsListEmpty(&self->feeders)) {
         EffectSpawner* feeder = (EffectSpawner*)self->feeders.head;
         if (feeder == 0) {
@@ -1147,7 +1147,7 @@ struct __attribute__((aligned(16))) SplashTail {
     BaseObject* hitMarkObject; // 0x2C (0x1DC)
     void* collider;         // 0x30 (0x1E0): the liquid volume the droplets fall back into (Effect::target)
     s32 ownerExclusive;     // 0x34 (0x1E4): 0, the world's shared effect owner (no collisions)
-    s32 f38;                // 0x38
+    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
     s32 f3C;                // 0x3C
 };
 
@@ -2272,13 +2272,13 @@ EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own)
 void InitHoldingMember(HoldingMember* self)
 {
     InitRecordMember(self);
-    self->idAC = -1;
-    self->idB0 = -1;
-    self->idB4 = -1;
+    self->firstFoundId = -1;
+    self->secondFoundId = -1;
+    self->thirdFoundId = -1;
 }
 
 // Slot 15 of class 0x7A (resolve after load): resolves the record member's targets, then the up to
-// three objects it holds (ids 0xAC, 0xB0 and 0xB4, the last only if it is of class 3) into its own
+// three objects it holds (firstFoundId, secondFoundId and thirdFoundId, the last only if it is of class 3) into its own
 // spawn record's found array.
 void ResolveHoldingMemberTargets(HoldingMember* self)
 {
@@ -2286,18 +2286,18 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     void* third;
 
     ResolveRecordMemberTargets(self);
-    if (self->idAC == -1 && self->idB0 == -1 && self->idB4 == -1) {
+    if (self->firstFoundId == -1 && self->secondFoundId == -1 && self->thirdFoundId == -1) {
         return;
     }
     owned = GetOwnedSpawnRecord(self, 1);
-    if (self->idAC != -1) {
-        owned->found[0] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idAC, self);
+    if (self->firstFoundId != -1) {
+        owned->found[0] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->firstFoundId, self);
     }
-    if (self->idB0 != -1) {
-        owned->found[1] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idB0, self);
+    if (self->secondFoundId != -1) {
+        owned->found[1] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->secondFoundId, self);
     }
-    if (self->idB4 != -1) {
-        third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idB4, self);
+    if (self->thirdFoundId != -1) {
+        third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->thirdFoundId, self);
         if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER) != 0) {
             owned->found[2] = (BaseObject*)third;
         }
@@ -2359,7 +2359,7 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     u8 pad14[0x20 - 0x14];
     union {
         Quad16 pointQuad;   // 0x20: point as a quadword, as the message's point is copied in
-        Vec4 point;         // 0x20: kind 0's point, kind 1's first corner of its box (EffectSpawnerRecord::box20), where the sound plays
+        Vec4 point;         // 0x20: kind 0's point, kind 1's first corner of its box (EffectSpawnerRecord::box), where the sound plays
         u8* object;         // 0x20: an object whose point at +0x18 is used (kind 2)
     };
     Vec4 farCorner;        // 0x30: kind 1's other corner; the sound plays half-way between the two
@@ -3270,10 +3270,10 @@ void UpdateScalingVolume(ScalingVolume* self, f32 dt)
 void DrawScalingVolume(ScalingVolume* self, void* camera, void* transform)
 {
     ScaledDrawFrame frame;
-    BuildUniformScaleAboutPoint(0, &frame.q0, self->currentScale);
+    BuildUniformScaleAboutPoint(0, frame.scale, self->currentScale);
     BuildPlacedObjectTransform(self, (Quad16*)transform, (ScaledTransform*)frame.transform);
     // The product goes into the frame's own rows, then is copied over the transform.
-    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform, &frame.q0);
+    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform, frame.scale);
     frame.transform[0] = frame.product[0];
     frame.transform[1] = frame.product[1];
     frame.transform[2] = frame.product[2];

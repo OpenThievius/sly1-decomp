@@ -91,9 +91,9 @@ struct HoldingMember : RecordMember {
     s32 soundParams;        // 0xA0: the sound record, made on first use
     f32 countMin;           // 0xA4: the range the particle count of a spawn message is drawn from
     f32 countMax;           // 0xA8
-    s32 idAC;               // 0xAC
-    s32 idB0;               // 0xB0
-    s32 idB4;               // 0xB4
+    s32 firstFoundId;       // 0xAC: -1 at set-up; slot 15 puts the object of this id in its spawn record's found[0]
+    s32 secondFoundId;      // 0xB0: the same for found[1]
+    s32 thirdFoundId;       // 0xB4: the same for found[2], when that object is a collider
     f32 delay;              // 0xB8
     s32 chained;            // 0xBC: set, a spawn message chains the two objects it holds to the effects
     BaseObject* effectOwner; // 0xC0

@@ -124,7 +124,10 @@ struct UnlitVertexBatch {
 };
 struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 frameOffsets[4]; u16 arrayCount; u8 pad3[6]; };
 
-struct LitUnpackHeader { u16 arrayOffset; u16 f2; u8 pad4[4]; u16 frameOffsets[3]; u16 fE; u16 arrayCount; u8 pad12[6]; };
+// The lit header as VU1 reads it (TOP+0x0B..0x0D, docs/VU_MICROCODE.md): arraysEnd (0x0B.y) is where
+// the lit programs' per-vertex loops stop, lightAccumulators (0x0C.w) the quadword per vertex of light
+// (group_main.vsm: A_Ambient clears it, A_Mode1 sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
+struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 pad12[6]; };
 struct LitVertex
 {
     Vec3 pos;
@@ -201,7 +204,7 @@ char* GetLevelName(s32 id);
 void* LookupLevelInfo(s32 id);
 s32 GetLevelIdByKey(LevelInfo* key);
 u32 GetLevelFlags(s32 id);
-void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
+void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints);
 s32 ComputeCompletedGoals(void);
 void UnlockEpisodeMovie(s32 n);
 void MarkBossBeaten(s32 n);
@@ -1883,9 +1886,9 @@ void BuildLitVertexPacket(VertexBatch* batch)
     header->arrayCount = 4;
     header->arrayOffset = address;
     address += self->n * 4;
-    header->f2 = address;
+    header->arraysEnd = address;
     address += (((self->n + 3) & ~3) - self->n) * 4;
-    header->fE = address;
+    header->lightAccumulators = address;
     address += self->n;
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
     // Positions, w carrying the vertex's flag.

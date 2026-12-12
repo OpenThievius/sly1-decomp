@@ -120,6 +120,6 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream); // 0x63 slot 10
 void StartCameraZone(CameraZone* self);                 // 0x63 slot 16
 void UpdateCameraZone(CameraZone* self, f32 dt);        // 0x63 slot 17
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen); // 0x63 slot 20
-void DrawCameraZone(CameraZone* self, void* arg1, void* arg2); // 0x63 slot 37 (calls the common slot)
+void DrawCameraZone(CameraZone* self, void* camera, void* matrix); // 0x63 slot 37 (calls the common slot)
 
 #endif

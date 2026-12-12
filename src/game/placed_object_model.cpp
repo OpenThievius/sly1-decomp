@@ -466,9 +466,9 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
                             StripExtra* extra = strip->extra;
                             MovedPointer::Fix(&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             for (s32 slot = 0; slot < part->link->extraCount; slot++) {
-                                MovedPointer::Fix(&extra->a4[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                                MovedPointer::Fix(&extra->a14[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                                MovedPointer::Fix(&extra->a24[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                MovedPointer::Fix(&extra->secondStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                MovedPointer::Fix(&extra->firstStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                MovedPointer::Fix(&extra->streamData[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             }
                         }
                     }
@@ -831,14 +831,14 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
     if (hdr->extra != 0) {
         StripExtra* extra = hdr->extra;
         for (s32 i = 0; i < part->link->extraCount; i++) {
-            ReserveVifUnpack(pkt, 0xC, vertexCount, off, 0, (u8**)&extra->a24[i]);
+            ReserveVifUnpack(pkt, 0xC, vertexCount, off, 0, (u8**)&extra->streamData[i]);
             if (part->link->firstStream != 0) {
-                WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &extra->a14[i]);
+                WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &extra->firstStreamTags[i]);
                 WriteVifMscal(pkt, g_extraStreamFirstProgram);
                 WriteVifFlushE(pkt);
             }
             if (part->link->secondStream != 0) {
-                WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &extra->a4[i]);
+                WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &extra->secondStreamTags[i]);
                 WriteVifMscal(pkt, g_unlitExtraStreamSecondProgram);
                 WriteVifFlushE(pkt);
             }
@@ -1102,14 +1102,14 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
     if (hdr->extra != 0) {
         StripExtra* extra = hdr->extra;
         for (s32 i = 0; i < part->link->extraCount; i++) {
-            ReserveVifUnpack((PacketWriter*)&pkt[2], 0xC, vertexCount, off, 0, (u8**)&extra->a24[i]);
+            ReserveVifUnpack((PacketWriter*)&pkt[2], 0xC, vertexCount, off, 0, (u8**)&extra->streamData[i]);
             if (part->link->firstStream != 0) {
-                WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &extra->a14[i]);
+                WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &extra->firstStreamTags[i]);
                 WriteVifMscal((PacketWriter*)&pkt[2], g_extraStreamFirstProgram);
                 WriteVifFlushE((PacketWriter*)&pkt[2]);
             }
             if (part->link->secondStream != 0) {
-                WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &extra->a4[i]);
+                WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &extra->secondStreamTags[i]);
                 WriteVifMscal((PacketWriter*)&pkt[2], g_litExtraStreamSecondProgram);
                 WriteVifFlushE((PacketWriter*)&pkt[2]);
             }
@@ -1351,9 +1351,9 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
                         strip->extra = (StripExtra*)CopyToFrontMemory(sizeof(StripExtra), strip->extra);
                         MovePointerInto(&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
                         for (s32 k = 0; k < 4; k++) {
-                            MovePointerInto(&strip->extra->a4[k], old, strip->qwc[j] << 4, strip->addr[j]);
-                            MovePointerInto(&strip->extra->a14[k], old, strip->qwc[j] << 4, strip->addr[j]);
-                            MovePointerInto(&strip->extra->a24[k], old, strip->qwc[j] << 4, strip->addr[j]);
+                            MovePointerInto(&strip->extra->secondStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
+                            MovePointerInto(&strip->extra->firstStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
+                            MovePointerInto(&strip->extra->streamData[k], old, strip->qwc[j] << 4, strip->addr[j]);
                         }
                     }
                 }

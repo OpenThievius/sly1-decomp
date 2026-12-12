@@ -39,10 +39,11 @@ struct VoiceArg
     s32 voice;
 };
 struct WordArg { s32 value; };
+// The words of command 0x2C (StartStreamedVoice), named for what that function puts in them.
 #ifdef VERSION_EU
-struct PackedCommandArgs { s32 w0; s32 w1; s32 w2; s32 w3; s32 w4; s32 w5; s32 w6; s32 w7; };
+struct PackedCommandArgs { s32 location; s32 word1; s32 volumeWord; s32 word3; s32 volumeChannel; s32 word5; s32 word6; s32 word7; };
 #else
-struct PackedCommandArgs { s32 w0; s32 w1; s32 w2; s32 w3; s32 w4; s32 w5; s32 w6; };
+struct PackedCommandArgs { s32 location; s32 word1; s32 volumeWord; s32 word3; s32 volumeChannel; s32 word5; s32 word6; };
 #endif
 
 // The ids of the commands the IOP's sound server takes, each named for what the function sending
@@ -883,27 +884,27 @@ LINKER_REMNANT(func_0011E040);
 s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 word7)
 {
     PackedCommandArgs args;
-    args.w0 = location;
-    args.w1 = word1;
-    args.w2 = (volume << 16) | (word2Low & 0xFFFF);
-    args.w3 = (word3High << 16) | (word3Low & 0xFFFF);
-    args.w4 = volumeChannel;
-    args.w5 = word5;
-    args.w6 = word6;
-    args.w7 = word7;
+    args.location = location;
+    args.word1 = word1;
+    args.volumeWord = (volume << 16) | (word2Low & 0xFFFF);
+    args.word3 = (word3High << 16) | (word3Low & 0xFFFF);
+    args.volumeChannel = volumeChannel;
+    args.word5 = word5;
+    args.word6 = word6;
+    args.word7 = word7;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #else
 s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6)
 {
     PackedCommandArgs args;
-    args.w0 = location;
-    args.w1 = word1;
-    args.w2 = (volume << 16) | (word2Low & 0xFFFF);
-    args.w3 = (word3High << 16) | (word3Low & 0xFFFF);
-    args.w4 = volumeChannel;
-    args.w5 = word5;
-    args.w6 = word6;
+    args.location = location;
+    args.word1 = word1;
+    args.volumeWord = (volume << 16) | (word2Low & 0xFFFF);
+    args.word3 = (word3High << 16) | (word3Low & 0xFFFF);
+    args.volumeChannel = volumeChannel;
+    args.word5 = word5;
+    args.word6 = word6;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #endif

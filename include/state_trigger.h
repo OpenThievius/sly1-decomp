@@ -75,6 +75,6 @@ void SwitchAlarmDevicesToAlarm(Alarm* self);
 void AddAlarmBoxId(Alarm* self, s32 value);
 void AddAlarmDeviceId(Alarm* self, s32 value);
 void AddAlarmGuardId(Alarm* self, s32 value);
-s32 ListAlarmDevices(Alarm* self, void* arg);
+s32 ListAlarmDevices(Alarm* self, void* list);
 
 #endif

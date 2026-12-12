@@ -142,10 +142,10 @@ extern f32 g_cameraAimSpringDamping;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* a, U32P* b, U32P* c, U32P* d);
+LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
 void BeginLoadProgress(LoadProgress* p);
 void EndLoadProgress(LoadProgress* p);
-void ComputeConstrainedPushOut(void* ctx, s32 count, Collider** objs, MeshHitWeigh fn, f32 r, f32 limit, void* a4, Vec4* origin, Vec4* out);
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
