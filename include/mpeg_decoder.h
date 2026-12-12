@@ -14,6 +14,13 @@ struct MpegHandle;
 struct MpegDecoder;
 struct MpegMessage;
 
+// What SyncIpu (src/sdk/ipu_transfer.cpp) does: wait until the IPU is idle, or tell whether it is
+// busy. The MPEG decoder waits (ResetMpegDmaAndIpu, mpeg_decoder.cpp).
+enum IpuSyncMode {
+    IPU_SYNC_WAIT = 0,  // wait until the IPU is idle
+    IPU_SYNC_QUERY = 1, // return 1 while it is busy
+};
+
 // The IPU and its DMA channels as SaveIpuDmaChannels saves them (and RestoreIpuDmaChannels restores them): the
 // input channel's address, tag address, quadword count and control, the output channel's
 // address, count and control, then the IPU's bit position and control registers.

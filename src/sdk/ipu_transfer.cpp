@@ -90,11 +90,6 @@ void RestoreIpuDmaChannels(IpuDmaState* state)
     StartIpuInputTransfer(state->inControl | DMA_CHCR_STR);
 }
 
-enum IpuSyncMode {
-    IPU_SYNC_WAIT = 0,  // wait until the IPU is idle
-    IPU_SYNC_QUERY = 1, // return 1 while it is busy
-};
-
 // Waits while the IPU is busy (IPU_SYNC_WAIT) or tells whether it is (IPU_SYNC_QUERY).
 u32 SyncIpu(s32 mode, s32 unused)
 {

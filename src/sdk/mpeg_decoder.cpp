@@ -551,7 +551,7 @@ void ResetMpegDmaAndIpu(MpegDecoder* self)
     EE_REGISTER(DMA_TO_IPU_QWC) = 0;
     EE_REGISTER(DMA_TO_SPR_QWC) = 0;
     EE_REGISTER(IPU_CTRL) = IPU_CTRL_RST;
-    SyncIpu(0, 0);
+    SyncIpu(IPU_SYNC_WAIT, 0);
 }
 
 // Prints a message after the prefix "[MPEG ERROR]"; the default when the decoder has no error
