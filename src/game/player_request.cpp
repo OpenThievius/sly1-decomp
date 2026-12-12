@@ -504,7 +504,7 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
 void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation* blend)
 {
     Vec4 acc;
-    f32 scale = ((AnimationPlayer*)self->stateAnimPlayer)->speed;
+    f32 scale = self->stateAnimPlayer->speed;
     s32 i;
     // The half (forward or back) is chosen once, by the heading velocity against the first slot's
     if (self->eightWayHalf == -1) {
@@ -580,7 +580,7 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
         Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[0].velocity), forward, Vu0::Q(slots[2].velocity), right, Vu0::Q(slots[4].velocity), left);
     }
     self->headingVelocity.z = 0.0f;
-    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(((AnimationPlayer*)self->stateAnimPlayer)->speed));
+    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(self->stateAnimPlayer->speed));
 }
 
 // Copies the player's ring anchors to the front heap and fills each anchor's object with the first

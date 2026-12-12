@@ -166,11 +166,11 @@ void StepPlayerInAir(Player* self)
     case PLAYER_SUBSTATE_DIVE_COLLECTION: {
         f32 restUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_REST);
         f32 liftUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
-        if (((AnimationPlayer*)self->stateAnimPlayer)->time < liftUntil) {
+        if (self->stateAnimPlayer->time < liftUntil) {
             Vu0::Q(work) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
             AddColliderForce(self, &work);
         }
-        if (((AnimationPlayer*)self->stateAnimPlayer)->time < restUntil) {
+        if (self->stateAnimPlayer->time < restUntil) {
             wanted = g_zeroVector;
         } else {
             Vu0::Q(wanted) = Vu0::FromFloats(0.0f, 0.0f, self->velocity.z);
@@ -1101,9 +1101,9 @@ void UpdatePlayerInAir(Player* self)
     case PLAYER_SUBSTATE_DIVE_COLLECTION:
         if (self->groundContact != 0 && g_diveLandingDelay < g_gameTime - self->subStateStartTime) {
             f32 markerTime = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
-            if (((AnimationPlayer*)self->stateAnimPlayer)->time < markerTime) {
+            if (self->stateAnimPlayer->time < markerTime) {
                 SendDiveLandingEvents(self);
-                SeekAnimationPlayer((AnimationPlayer*)self->stateAnimPlayer, 0, markerTime, ((AnimationPlayer*)self->stateAnimPlayer)->speed);
+                SeekAnimationPlayer(self->stateAnimPlayer, 0, markerTime, self->stateAnimPlayer->speed);
             }
         }
         break;

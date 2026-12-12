@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "switched_collider.h"
 #include "attachment.h"
+#include "animation.h"
 #include "value_range.h"
 #include "transform_object.h"
 #include "path_curve_object.h"
@@ -31,11 +32,6 @@
 #include "math_constants.h"
 
 typedef u64 Quad128 __attribute__((mode(TI)));
-
-// What the swing reads of its blend (the length) and of the state's animation player (the time
-// and speed), to seek the swing clip.
-struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
-struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; }; // the state's animation player (AnimationPlayer::time, speed)
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -501,7 +497,7 @@ void ControlPlayerOnHook(Player* self, void* pad)
     self->linkIdleWeight = 1.0f - moveWeight;
     SetBlendItemWeights(self->linkBlend, 0xC, 3, &self->linkTowardWeight);
     f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
-    ((LinkAimMessage*)self->stateAnimPlayer)->speed = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->length * (swingPhase + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->time) / g_gameClock.dt, g_linkAngleRateLimit);
+    self->stateAnimPlayer->speed = ClampToMagnitude((self->linkBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
 
 // Forgets the hook just let go once the cane's tip is more than 50 from it, so that it can be

@@ -29,6 +29,10 @@
 #include "deferred_request.h"
 #include "shapes.h"
 #include "list_iter.h"
+#include "attachment.h"
+#include "animation.h"
+#include "anim_curve.h"
+#include "state_walker.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
@@ -312,17 +316,6 @@ void StartPickup(Pickup* self)
     self->desc02()->setState(self, self->initialState);
 }
 
-// The sources an animation gives (slot 0 of each): an offset or a frame, and a spin.
-struct PickupSource;
-struct PickupSourceVt { void (*get)(PickupSource* self, Pickup* owner, s32 z, void* a, Vec4* b, f32 t, f32 u); };
-struct PickupSource { PickupSourceVt* vt; };
-struct PickupSources { u8 pad0[4]; PickupSource* pos; PickupSource* rot; };
-struct PickupAnimDesc { u8 pad0[0x9C]; PickupSources* sources; };
-// The animation player of the walker's current edge: its animation, time and speed.
-struct PickupAnimPlayer { u8 pad0[8]; PickupAnimDesc* desc; u8 pad0C[0x14 - 0x0C]; f32 time; f32 speed; };
-// The pickup's state walker as MovePickup reads it: its animation player (StateWalker::player).
-struct PickupWalkerView { u8 pad0[0x24]; PickupAnimPlayer* player; };
-
 // Whether two floats are within 0.0001 of each other.
 static inline s32 IsNearlyEqual(f32 a, f32 b)
 {
@@ -483,8 +476,8 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     }
     }
     // The walker's animation adds an offset and a turn, in a frame facing the camera
-    PickupWalkerView* walker = (PickupWalkerView*)self->stateWalker;
-    if (walker != 0 && walker->player != 0 && walker->player->desc->sources != 0) {
+    StateWalker* walker = self->stateWalker;
+    if (walker != 0 && walker->player != 0 && walker->player->anim->movedTrack != 0) {
         Vec4 toCamera;
         Vec4 offset;
         Vec4 offsetVelocity;
@@ -494,17 +487,17 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
         toCamera.z = 0.0f;
         BuildBasisFromXAndZHint(&toCamera, (Vec4*)&g_unitZVector, &cameraFacing);
-        PickupAnimPlayer* anim = ((PickupWalkerView*)self->stateWalker)->player;
-        PickupSource* source = anim->desc->sources->pos;
+        AnimationPlayer* anim = self->stateWalker->player;
+        PositionCurve* source = anim->anim->movedTrack->pos;
         if (source != 0) {
-            source->vt->get(source, self, 0, &offset, &offsetVelocity, anim->time, anim->speed);
+            source->vt->eval(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
             Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
             Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
         }
-        anim = ((PickupWalkerView*)self->stateWalker)->player;
-        source = anim->desc->sources->rot;
-        if (source != 0) {
-            source->vt->get(source, self, 0, &animRot, &spinRate, anim->time, anim->speed);
+        anim = self->stateWalker->player;
+        RotationCurve* spin = anim->anim->movedTrack->rot;
+        if (spin != 0) {
+            spin->vt->eval(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
             SetRotationProduct(self, cameraFacing, animRot);
             Vu0::Q(self->angularVelocity) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
         }

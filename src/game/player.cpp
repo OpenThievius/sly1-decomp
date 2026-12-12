@@ -200,15 +200,6 @@ struct PlayerNotification {
     s32 code;               // 0x08
 };
 
-// The animation player the notifications of kind 0x13 come from.
-struct PlayerNoticePlayer {
-    u8 pad00[0x08];
-    Animation* anim;        // 0x08
-    u8 pad0C[0x14 - 0x0C];
-    f32 time;               // 0x14
-    f32 speed;              // 0x18
-};
-
 // The pose (ColliderPose) as FillPlayerPushRecord fills it: the heading, and the look-ahead distance (0x34)
 // cleared as an integer.
 struct PushRecord { u8 pad00[0x30]; f32 heading; s32 lookAheadDistance; };
@@ -1108,8 +1099,8 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         break;
     // An animation marker of one of Sly's clips.
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
-        if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
+        AnimationPlayer* animPlayer = (AnimationPlayer*)msg->source;
+        if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer) {
             StateWalker* walker = self->stateWalker;
             if (walker == 0 || animPlayer != (void*)walker->player) {
                 break;
@@ -1127,7 +1118,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, 0, &velocity);
             Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
             self->desc02()->setVelocity(self, &velocity);
-            if (animPlayer == (void*)self->stateAnimPlayer) {
+            if (animPlayer == self->stateAnimPlayer) {
                 Vec4 flip;
                 u128 minus = Vu0::FromFloat(-1.0f);
                 Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), minus);
@@ -1155,7 +1146,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             break;
         // Key scene: send an effect (0x1A) from Sly to each key collected so far.
         case PLAYER_MARKER_KEYS_FLY_OUT: {
-            f32 timeLeft = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, PLAYER_MARKER_KEYS_OPEN) - msg->time;
+            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, PLAYER_MARKER_KEYS_OPEN) - msg->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
@@ -1224,11 +1215,11 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), KEY_WALKER_OPEN_SOME);
             }
 #endif
-            f32* marker = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, PLAYER_MARKER_KEYS_RETURN_END);
+            f32* marker = (f32*)FindAnimationMarkerEvent(self->stateAnimPlayer->anim, PLAYER_MARKER_KEYS_RETURN_END);
             if (marker == 0) {
                 break;
             }
-            f32 timeLeft = marker[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
+            f32 timeLeft = marker[0] - self->stateAnimPlayer->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
@@ -1527,15 +1518,12 @@ motion:
     }
 }
 
-// The record of a probe the player keeps for each of its two feet (+0x1190, +0x1290):
-// MeasurePlayerFootProbe fills it (the animation it was measured for, whether the segment hit, the probe
-// radius, the part's position, the probe's start and the segment's ends) and ProbePlayerFootGround reads
-// it back for the block of the part.
-struct ProbeRecord { Animation* animation; s32 hit; f32 radius; u8 pad0C[4]; Vec4 footPoint; Vec4 probeStart; Vec4 segmentStart; Vec4 segmentEnd; };
-// The node the player's state selects, the holder of the part's body and the body's two extents.
-struct ProbeNode { u8 pad00[8]; Animation* animation; };
-struct ProbeNodeBase { u8 pad00[0x100]; Vec4 extent; };
-struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; ProbeNodeBase* extentSource; };
+// The leg part's link record (PlacedObject::linkRecord, a two-segment chain) as MeasurePlayerFootProbe
+// reads it: the part's offset and extent in the union LinkRecord gives the followed objects (0x60, 0x70),
+// then the chain's upper joint (LinkRecord::linkParent, read as an object) and its lower segment
+// (LinkRecord::chainEnd), whose position is the second extent. Kept as a view: it reads LinkRecord's
+// union as two vectors where attachment.h names the followed objects.
+struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; PlacedObject* extentSource; };
 struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
 
 // The clip marker event whose time is the pose a foot probe is measured at [inference: the foot
@@ -1547,34 +1535,34 @@ struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
 // and the body, then stores in the record the probe's start, the segment's ends, the radius (the
 // body's two extents plus 10) and the first collider span hit by the segment. UpdatePlayerStanding
 // calls it for each foot.
-void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part, f32 footLift, void* record)
+void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part, f32 footLift, FootProbe* record)
 {
     Player* player = (Player*)self;
     ProbeHolder* leg = (ProbeHolder*)legPart;
-    ProbeRecord* rec = (ProbeRecord*)record;
-    ProbeNode* node;
+    FootProbe* rec = record;
+    AnimationPlayer* node;
     // The clip that drives Sly now: the state walker's, or the cane's during a standing attack.
     if (player->state == PLAYER_STATE_STAND) {
         if (player->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
             if (player->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
-                node = (ProbeNode*)(player->stateWalker)->player;
+                node = (player->stateWalker)->player;
             } else {
-                node = (ProbeNode*)player->caneAnimPlayer;
+                node = player->caneAnimPlayer;
             }
         } else {
-            node = (ProbeNode*)(player->stateWalker)->player;
+            node = (player->stateWalker)->player;
         }
     } else if (player->stateWalker != 0) {
-        node = (ProbeNode*)(player->stateWalker)->player;
+        node = (player->stateWalker)->player;
     } else {
-        node = (ProbeNode*)player->stateAnimPlayer;
+        node = player->stateAnimPlayer;
     }
-    if (node->animation == rec->animation) {
+    if (node->anim == rec->animation) {
         return;
     }
-    rec->animation = node->animation;
+    rec->animation = node->anim;
     f32 markerTime = 0.0f;
-    f32* found = (f32*)FindAnimationMarkerEvent(node->animation, FOOT_PROBE_MARKER_EVENT);
+    f32* found = (f32*)FindAnimationMarkerEvent(node->anim, FOOT_PROBE_MARKER_EVENT);
     if (found != 0) {
         markerTime = *found;
     }
@@ -1587,15 +1575,15 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     ColliderSpan span;
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
-    SampleAnimationFrameChain((Animation*)node->animation, markerTime, 0.0f, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, 0, 0, 0);
     ProbeBody* legBody = leg->body;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain((Animation*)node->animation, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
-    SampleAnimationFrameChain((Animation*)node->animation, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, 0, 0, 0);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, 0, 0);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->body->partOffset))).q;
     *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     ProbeBody* body = leg->body;
-    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->extent))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
+    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
@@ -1612,9 +1600,9 @@ struct ProbeResult { u8 pad00[0x20]; Vec4 groundOffset; };
 // against the colliders in its box, and on a hit writes the offset from the hit to the probe's
 // start into the part's record. Gives 0 only when nothing is hit while the player is on the ground
 // and the segment's far end is below -85; every other case gives 1.
-s32 ProbePlayerFootGround(Player* self, void* record, void* part)
+s32 ProbePlayerFootGround(Player* self, FootProbe* record, void* part)
 {
-    ProbeRecord* probe = (ProbeRecord*)record;
+    FootProbe* probe = record;
     ProbeResult* result = (ProbeResult*)part;
     if (probe->hit == 0) {
         return 1;
@@ -2903,7 +2891,7 @@ held:
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_DIVE: {
         self->headingVelocity = g_zeroVector;
-        PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)self->stateAnimPlayer;
+        AnimationPlayer* animPlayer = self->stateAnimPlayer;
         if (animPlayer != 0) {
             AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track != 0) {
@@ -2963,7 +2951,7 @@ static inline s32 ContactEndOf(BodyContact* contact, void* obj)
 // How far through its clip the state's animation is (0 to 1), read g_phaseTimeOffset ahead.
 static inline f32 StateAnimationPhase(Player* self)
 {
-    AnimationPlayer* anim = (AnimationPlayer*)self->stateAnimPlayer;
+    AnimationPlayer* anim = self->stateAnimPlayer;
     return WrapModulo((anim->time + g_phaseTimeOffset * anim->speed) / anim->anim->length, 1.0f);
 }
 
@@ -3272,7 +3260,7 @@ struct AnimationArgument {
 static inline void StopPlayerAnimation(Player* self)
 {
     if (self->stateAnimPlayer != 0) {
-        StopAnimationPlayer((AnimationPlayer*)self->stateAnimPlayer);
+        StopAnimationPlayer(self->stateAnimPlayer);
         self->stateAnimPlayer = 0;
     } else if (self->stateWalker != 0) {
         DestroyStateWalker(self->stateWalker);
@@ -4574,7 +4562,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
         case PLAYER_SUBSTATE_SWING:
         case PLAYER_SUBSTATE_SWING_PUSH_AWAY:
-            if (self->stateAnimPlayer != 0 && (void*)self->stateAnimPlayer->key == self->linkBlend) {
+            if (self->stateAnimPlayer != 0 && self->stateAnimPlayer->anim == self->linkBlend) {
                 keepPlaying = 1;
                 break;
             }
@@ -4657,7 +4645,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 arg->value = self->heldObject;
                 arg++;
             }
-            CreateAnimationPlayer(stateAnim, self, arg - args, (TargetBinding*)args, animFlags, (AnimationPlayer**)&self->stateAnimPlayer, animStart, animSpeed);
+            CreateAnimationPlayer(stateAnim, self, arg - args, (TargetBinding*)args, animFlags, &self->stateAnimPlayer, animStart, animSpeed);
         } else if (walkerGraph != 0) {
             self->stateWalker = CreateStateWalker(walkerGraph, self, walkerEntry, animFlags);
         }

@@ -393,7 +393,7 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* messag
         }
         Player* player = g_player;
         if (player != 0) {
-            if (message == player->stateAnimPlayer) {
+            if ((void*)message == player->stateAnimPlayer) {
                 player->desc->removeListener(player, self);
                 self->playerAnimationEnded = 1;
             }

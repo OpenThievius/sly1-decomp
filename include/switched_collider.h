@@ -181,7 +181,16 @@ struct MzRubyExpectedPress {
 // MeasurePlayerFootProbe fills, and from 0x50 the probe of a foot's placement on the ground
 // (BuildFootProbe, KeepNearestFootProbeHit, PlaceFootAtProbeHit).
 struct FootProbe {
-    u8 pad00[0x50];
+    Animation* animation;   // 0x00: the clip the ground probe was measured for; MeasurePlayerFootProbe measures
+                            // again only when the clip driving the player is another
+    s32 hit;                // 0x04: the probe's segment hit the ground (FitPlayerFootToRail does nothing without it)
+    f32 radius;             // 0x08: the probe's radius: the leg's two extents plus 10
+    u8 pad0C[0x10 - 0x0C];  // 0x0C
+    Vec4 footPoint;         // 0x10: the foot's point at the marker time, lowered by the foot's lift; its x is
+                            // the offset along the rail FitPlayerFootToRail reads
+    Vec4 probeStart;        // 0x20: where the probe starts
+    Vec4 segmentStart;      // 0x30: the span the segment through the foot point hit (ProbePlayerFootGround
+    Vec4 segmentEnd;        // 0x40  casts it again)
     s32 valid;              // 0x50: set by BuildFootProbe; cleared by RecomputePlayerFrame when a foot is missing and by PlaceFootAtProbeHit; KeepNearestFootProbeHit needs it set
     u8 pad54[0x60 - 0x54];
     Vec4 footEnd;           // 0x60: the probe's end below the foot (BuildFootProbe's drop under it)
@@ -481,7 +490,9 @@ struct Player : TurningCollider {
     f32 stateStartTime;     // 0x2224: the time the state was entered
     s32 subState;           // 0x2228: its PlayerSubState
     f32 subStateStartTime;  // 0x222C: the time the sub-state was entered
-    ObjectMessage* stateAnimPlayer; // 0x2230: the message whose object set it lets go of (HandleObjectSetNotification)
+    AnimationPlayer* stateAnimPlayer; // 0x2230: the animation player of the state's clip; the notifications it
+                            // sends (OBJECT_NOTIFY_ANIMATION_MARKER, _LOOPED) are told from others by it, and an object
+                            // set lets go of it when it ends (HandleObjectSetNotification)
     StateWalker* stateWalker; // 0x2234: the player's state walker
     f32 launchCheckTime;    // 0x2238: the clock when IsPlayerStuckInAir last looked; it looks once a second
     s32 caneMode;           // 0x223C: the PlayerCaneMode

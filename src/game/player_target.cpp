@@ -11,6 +11,7 @@
 #include "guard_squad.h"
 #include "agent_state.h"
 #include "attachment.h"
+#include "animation.h"
 #include "shapes.h"
 #include "vu0.h"
 #include "globals.h"
@@ -82,21 +83,6 @@ struct TargetSpanHit {
 // What a cost search hands its scorer: the player, the target, and the point at +0x10.
 struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
 
-// The phase clip a player's sub-states 0x11 and 0x14 advance (+0x2230): its clip, whose length
-// is at +0x34, the time and the speed.
-struct PhaseClip {
-    u8 pad00[0x34];
-    f32 length;             // 0x34
-};
-struct PhasePlayer {
-    u8 pad00[8];
-    PhaseClip* clip;        // 0x08
-    u8 pad0C[0x14 - 0x0C];
-    f32 time;               // 0x14
-    f32 speed;              // 0x18
-};
-
-struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
 
 extern f32 g_circleRefusedSoundVolume;
 extern s32 g_codeChecksumFailed;
@@ -1120,10 +1106,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
-                    ((PhasePlayer*)self->stateAnimPlayer)->speed;
+                    self->stateAnimPlayer->speed;
         } else {
             speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
-                    ((PhasePlayer*)self->stateAnimPlayer)->speed;
+                    self->stateAnimPlayer->speed;
         }
         place.z = self->pos.z;
         ramp.x = speed;
@@ -1351,12 +1337,12 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
 // out (zero for an inactive probe).
-void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart)
+void FitPlayerFootToRail(Player* self, FootProbe* probe, u8* footPart)
 {
     Vec4 pos;
     Vec4 localPoint;
     ColliderSpan span;
-    if (probe->active == 0) {
+    if (probe->hit == 0) {
         // the object's class is not known
         *(Vec4*)(footPart + 0x20) = g_zeroVector;
         return;
@@ -1365,7 +1351,7 @@ void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart)
     Rail* rail = self->rail;
     PathCurve* shape = rail->curve;
     BaseObject* frame = rail->parent;
-    f32 offset = probe->point.x;
+    f32 offset = probe->footPoint.x;
     if (self->railReversed != 0) {
         offset = -offset;
     }
@@ -1380,9 +1366,9 @@ void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart)
         shape->vt->sampleAtLength(shape, along, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)frame, self, &pos, &localPoint);
-    if (CollectBoundsSpans(&probe->end, &probe->point, &localPoint, probe->radius, 1, &span) > 0) {
+    if (CollectBoundsSpans(&probe->probeStart, &probe->footPoint, &localPoint, probe->radius, 1, &span) > 0) {
         // the object's class is not known
-        Vu0::Q(*(Vec4*)(footPart + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->point));
+        Vu0::Q(*(Vec4*)(footPart + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->footPoint));
     }
 }
 
@@ -1390,8 +1376,8 @@ void FitPlayerFootToRail(Player* self, TargetProbe* probe, u8* footPart)
 // g_phaseTimeOffset of play.
 static inline f32 StateClipPhase(Player* self)
 {
-    PhasePlayer* clipPlayer = (PhasePlayer*)self->stateAnimPlayer;
-    return WrapModulo((clipPlayer->time + g_phaseTimeOffset * clipPlayer->speed) / clipPlayer->clip->length, 1.0f);
+    AnimationPlayer* clipPlayer = self->stateAnimPlayer;
+    return WrapModulo((clipPlayer->time + g_phaseTimeOffset * clipPlayer->speed) / clipPlayer->anim->length, 1.0f);
 }
 
 // The per-frame update of the player's state 6 by sub-state: CONTEXT_SNEAK and CONTEXT_MOVE update
@@ -1461,12 +1447,12 @@ void UpdatePlayerContextAnimation(Player* self)
     case PLAYER_SUBSTATE_CONTEXT_IDLE:
         if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             f32 footLift = RAIL_FOOT_LIFT;
-            u8* probeA = (u8*)&self->footProbeA;
+            FootProbe* probeA = &self->footProbeA;
             MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, footLift, probeA);
-            u8* probeB = (u8*)&self->footProbeB;
+            FootProbe* probeB = &self->footProbeB;
             MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, footLift, probeB);
-            FitPlayerFootToRail(self, (TargetProbe*)probeA, (u8*)self->footAttachmentA);
-            FitPlayerFootToRail(self, (TargetProbe*)probeB, (u8*)self->footAttachmentB);
+            FitPlayerFootToRail(self, probeA, (u8*)self->footAttachmentA);
+            FitPlayerFootToRail(self, probeB, (u8*)self->footAttachmentB);
         }
         break;
     }

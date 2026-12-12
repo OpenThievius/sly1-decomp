@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "attachment.h"
+#include "animation.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -52,11 +54,6 @@ enum PathStickSide {
 // The kind of the contacts that hold the player on the path (PinPlayerToClimbable): two-sided, holding
 // both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_link.cpp's LINK_CONTACT_TWO_SIDED).
 #define CONTACT_KIND_TWO_SIDED 11
-
-// The player's state animation player (+0x2230) as StepPlayerClimbing reads it while grabbing on
-// (PLAYER_SUBSTATE_CLIMB_GRAB) or turning round (PLAYER_SUBSTATE_CLIMB_TURN).
-struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
-struct PathWatchTarget { u8 pad00[0x34]; f32 length; };                                     // the animation's length (Animation::length)
 
 // The pad's stick (+0x40, +0x44) as ControlPlayerClimbing reads it.
 struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
@@ -218,9 +215,9 @@ void StepPlayerClimbing(Player* self)
     Vec4 angle;
     ComputeClimbFrameAt(self, self->climbable, &placed, self->pathPos);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
-        PathWatch* watch = (PathWatch*)self->stateAnimPlayer;
+        AnimationPlayer* watch = self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
-        f32 clipLeft = watch->target->length - watch->time;
+        f32 clipLeft = watch->anim->length - watch->time;
         BlendRotationsWithSpin(dt >? clipLeft, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, 0, 0);
     } else {
         goal = placed;
