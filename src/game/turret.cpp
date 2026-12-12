@@ -61,20 +61,6 @@ enum TurretKey {
 };
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
-// BinocucomScreen::reticlePalette: the sight's colors by what it aims at.
-enum ReticlePalette {
-    RETICLE_PALETTE_BLUE = 0,       // nothing of note
-    RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
-    RETICLE_PALETTE_RED = 2,        // the player or an agent of class 0x0E
-};
-
-struct SpanHit {
-    Vec4 point;
-    u8 pad10[0x60];
-};
-
-struct ZeroPair { s32 lo; s32 hi; };
-
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -283,16 +269,16 @@ void AimTurret(Turret* self)
         UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
         UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
         Vec4 aimPoint;
-        SpanHit hit;
+        ColliderSpan hit;
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
         // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
-        Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, (ColliderSpan*)&hit);
+        Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
         if (found != 0 && found->id != 1) {
             target->frameObject = found;
-            TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
-            aimPoint = hit.point;
+            TransformPointBetweenFrames(0, found, &hit.q[0], &pool->target.point);
+            aimPoint = hit.q[0];
             if (IsObjectOfKind(found->root, CLASS_SEEKING_AGENT) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
             } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
@@ -405,10 +391,10 @@ void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 }
 
 // Class slot getInteractFlags: none; this collider never interacts.
-void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out)
+void GetTurretInteractFlags(Turret* self, void* other, s32* out)
 {
-    out->lo = 0;
-    out->hi = 0;
+    out[0] = 0;
+    out[1] = 0;
 }
 
 // Class slot getTarget: the object it stands for, or the collider itself when it has none.

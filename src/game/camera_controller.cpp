@@ -360,7 +360,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         // No easing out while the turret sight's reticle is yellow (RETICLE_PALETTE_YELLOW: it is on
         // a guard or a linked object); easing in always may.
-        if ((g_binocucomReticlePalette != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
+        if ((g_binocucomReticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
             RampProfile* profile;
             RampProfile scaled;

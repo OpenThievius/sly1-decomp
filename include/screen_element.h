@@ -463,6 +463,15 @@ enum BinocucomState {
     BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret (class 0x16) is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
 };
 
+// BinocucomScreen::reticlePalette: the reticle's colors by what the turret's sight aims at
+// (AimTurret); DrawBinocucomReticle picks the color pair, and the target camera does not zoom out
+// on yellow (UpdateTargetCameraController).
+enum ReticlePalette {
+    RETICLE_PALETTE_BLUE = 0,       // nothing of note (gray and white on the turret sight)
+    RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
+    RETICLE_PALETTE_RED = 2,        // the player or an agent of class 0x0E
+};
+
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
 // g_elementStack when Sly raises the Binocucom (SetPlayerState, PLAYER_SUBSTATE_BINOCUCOM_LOOK)
 // and when a step sequence shows its text (ShowStepSequenceText, ReceivePlayerNode). Its
@@ -504,7 +513,7 @@ struct BinocucomScreen : ScreenElement {
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts (DetachPacketBufferCopy fills it
                                 //        through its void** for any packet; DrawBinocucomScreen sends it)
-    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at); while it is 1 the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
+    s32 reticlePalette;         // 0x320: its ReticlePalette, the reticle's color pair (AimTurret, by what the sight aims at); while it is RETICLE_PALETTE_YELLOW the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
                                 //        (its label g_activeStepSequence)
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them

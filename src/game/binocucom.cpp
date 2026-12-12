@@ -931,7 +931,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     // white on the turret sight), yellow or red.
     alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->reticlePalette) {
-    case 0:
+    case RETICLE_PALETTE_BLUE:
         if (self->state == BINOCUCOM_STATE_TURRET_SIGHT) {
             GsColor color = g_binocucomReticleLightGray;
             color.a = alpha;
@@ -948,7 +948,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
             brightColor = color;
         }
         break;
-    case 1: {
+    case RETICLE_PALETTE_YELLOW: {
         GsColor color = g_binocucomReticleDarkYellow;
         color.a = alpha;
         darkColor = color;
@@ -957,7 +957,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
         brightColor = color;
         break;
     }
-    case 2: {
+    case RETICLE_PALETTE_RED: {
         GsColor color = g_binocucomReticleDarkRed;
         color.a = alpha;
         darkColor = color;
@@ -1886,7 +1886,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
         else PauseStreamVoice();
     }
     self->open = open;
-    self->reticlePalette = 0;
+    self->reticlePalette = RETICLE_PALETTE_BLUE;
     if (open != 0) {
         self->vt->setMode(self, 2);
         GetEpisodeBlueprintsReward(&blueprints);

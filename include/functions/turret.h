@@ -10,7 +10,6 @@ struct Collider;
 struct MessageBody;
 struct PlacedObject;
 struct Turret;
-struct ZeroPair;
 
 void InitTurret(Turret* self);
 void AddTurretLinkedId(Turret* self, void* id);
@@ -24,7 +23,7 @@ void FireTurret(Turret* self);
 void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message);
 s32 TestTurretIgnoresContact(Turret* self, void* other);
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other);
-void GetTurretInteractFlags(Turret* self, void* other, ZeroPair* out);
+void GetTurretInteractFlags(Turret* self, void* other, s32* out);
 void* GetTurretTarget(Turret* self);
 
 #endif
