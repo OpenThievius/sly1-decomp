@@ -31,8 +31,8 @@ struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
 struct GraphFace {
     u8 normal[0x10];        // 0x00: the plane's normal (PlaneNode::normal)
     f32 planeOffset;        // 0x10: the plane's offset along it (PlaneNode::offset)
-    void* below;            // 0x14: the side at or below the plane (PlaneNode::below)
-    void* above;            // 0x18: the side above it (PlaneNode::above)
+    void* below;            // 0x14: the side at or below the plane (PlaneNode::below): a GraphFace, a GraphTri with bit 0 set, or 0 (LoadPointGraph)
+    void* above;            // 0x18: the side above it (PlaneNode::above), the same kinds
     u8 pad2[8];
 };
 

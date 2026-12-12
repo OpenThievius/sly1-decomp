@@ -60,7 +60,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
                 PathCurve* keyCurve;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
                 s32 linkCount;           // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
             };
-            void* links;            // 0x24: the kind 3 link records
+            void* links;            // 0x24: the kind 3 link records, 0x28 bytes each, which effect_spawner.cpp reads through its own views (RangeEntry, SpawnLink, SpawnSegment)
             u8 pad28[0x40 - 0x28];
         };
         Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)

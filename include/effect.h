@@ -92,7 +92,7 @@ struct EffectKindMethods {
 // What a record runs when it ends (+0x118, the list ReleaseEffect walks).
 struct EffectEndHook {
     void (*fn)(void* payload, s32 kind, Effect* owner);     // 0x00
-    void* payload;                                          // 0x04
+    void* payload;                                          // 0x04: what fn is called with, of the kind fn takes: the listening object (AddEffectListener) or AddEffectCallback's payload
     u8 pad08[0x10 - 0x08];                                  // 0x08
     EffectEndHook* next;                                    // 0x10
 };

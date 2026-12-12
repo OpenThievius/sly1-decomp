@@ -38,7 +38,7 @@ struct GuardSquad;          // include/guard_squad.h
 // makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its objects, QueuePatrolStopGroupUpdate
 // queues UpdatePatrolStopGroup on it.
 struct PatrolStopGroup {
-    void* vtbl;             // 0x00: g_patrolStopGroupMethods
+    void* vtbl;             // 0x00: g_patrolStopGroupMethods, six words of zeros (CreatePatrolStopGroup); no code reads it
     s32 count;              // 0x04
     PatrolStop* items[8]; // 0x08
     s32 scheduled;          // 0x28: UpdatePatrolStopGroup is queued
