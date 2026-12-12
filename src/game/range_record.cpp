@@ -37,15 +37,6 @@
 #include "functions/vif_writer.h"
 #include "math_constants.h"
 
-struct RangeSlot {
-    u8 pad00[0x18];
-    f32 stamp;
-    s32 count;
-    RangeRecord* owners[4];
-};
-struct RangePartState { s32 mask; RangeSlot* slots; u8 pad08[0x28 - 8]; };
-struct RangeFacePair { s32 part; s32 slot; };
-
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
 struct RangeUniforms {
@@ -70,7 +61,7 @@ extern "C" f32 Tangent(f32 x);
 #define RANGE_RECORD_DEFAULT_FAR 400.0f
 // The tolerance under which two ranges or coordinates count as equal.
 #define RANGE_RECORD_EPSILON 0.0001f
-// The owners a RangeSlot holds in one frame.
+// The owners a strip's MeshRangeCache holds in one frame.
 #define RANGE_SLOT_MAX_OWNERS 4
 // ModelPart::flags: the kinds of range record link (AnimRecord::kind) that reach the part: kind 2
 // (blended) and kind 3 (brightened), anim_record.cpp's ANIM_RECORD_BLENDED and _BRIGHTENED.
@@ -344,19 +335,19 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
                 s32 face = hit.entryFace - (MeshFace*)collider->meshCopy.faces;
                 s32 end = collider->faceStarts[face + 1];
                 for (s32 j = collider->faceStarts[face]; j < end; j++) {
-                    RangeFacePair* pair = (RangeFacePair*)collider->refs + j;
-                    ModelPart* part = (ModelPart*)collider->drawParts + pair->part;
+                    CollisionRefPair* pair = collider->refs + j;
+                    ModelPart* part = (ModelPart*)collider->drawParts + pair->a;
                     if (RangeRecordMatchesKinds(self, part->flags) != 0) {
-                        RangePartState* state = (RangePartState*)collider->partStates + pair->part;
-                        RangeSlot* slot = state->slots + pair->slot;
-                        if (slot->stamp != g_gameClock.time) {
-                            slot->stamp = g_gameClock.time;
+                        ModelPartState* state = collider->partStates + pair->a;
+                        MeshRangeCache* slot = state->strips + pair->b;
+                        if (slot->lastTime != g_gameClock.time) {
+                            slot->lastTime = g_gameClock.time;
                             slot->count = 0;
                         }
                         if ((u32)slot->count >= RANGE_SLOT_MAX_OWNERS) {
                             goto done; // a full slot ends the update
                         }
-                        slot->owners[slot->count] = self;
+                        slot->nodes[slot->count] = self;
                         slot->count++;
                     }
                 }

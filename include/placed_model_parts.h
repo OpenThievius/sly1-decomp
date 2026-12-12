@@ -79,19 +79,30 @@ struct AnimatorOwner {
     u8 pad0[0x4C];
     AnimatorStep* firstStep;
 };
-// A model (PlacedObject::model) as CopyAttachmentBlock copies it, the same record as
-// placed_object_model.cpp's ModelRecord: targets (0x04) targetCount 0x90-byte AttachmentTarget records,
-// poses (0x14) the parts' 0x28-byte records (PlacedObject::partStates), weights (0x44) weightCount
-// floats (PlacedObject::currentValues), animatorCount (0x50) the parts with an animator
-// (CopyAttachmentPart counts them).
-struct AttachmentCopy { s32 targetCount; AttachmentTarget* targets; u8 pad8[4]; s32 count; ModelPart* parts; ModelPartState* poses; u8 pad18[0x28]; s32 weightCount; f32* weights; u8 pad48[4]; ModelLink* head; s32 animatorCount; };
+// A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level stream,
+// CopyAttachmentBlock copies it when the object is cloned.
+struct AttachmentCopy {
+    s32 targetCount;        // 0x00
+    AttachmentTarget* targets; // 0x04: targetCount 0x90-byte records
+    s32* targetIds;         // 0x08: targetCount ids, read as halfwords after the count
+    s32 count;              // 0x0C: the parts
+    ModelPart* parts;       // 0x10
+    ModelPartState* poses;  // 0x14: the parts' states (PlacedObject::partStates)
+    u8 pad18[0x40 - 0x18];  // 0x18
+    s32 weightCount;        // 0x40
+    f32* weights;           // 0x44: weightCount floats (PlacedObject::currentValues)
+    f32* initialWeights;    // 0x48: a copy of them as read
+    ModelLink* head;        // 0x4C: the parts' link records
+    s32 animatorCount;      // 0x50: the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
+                            // count them)
+};
 struct FramedObject;
 typedef void (*FramedObjectFn)(FramedObject* self);
 struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };
 struct LinkRecord;     // attachment.h
 // A placed object as UpdateAttachmentFrames reads it: its link record at 0x224 is PlacedObject::linkRecord.
 struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 worldRot[0x30]; u8 worldPos[0x40]; u8 pad180[0xA4]; LinkRecord* link; };
-// An entry of a model's links (ModelRecord::links, 0x90 bytes): the object found by id, a matrix
+// An entry of a model's links (AttachmentCopy::targets, 0x90 bytes): the object found by id, a matrix
 // (0x10), and ownerSpaceMatrix (0x50), the object's frame in the owner's space times that matrix,
 // written by UpdateAttachmentFrames.
 struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };

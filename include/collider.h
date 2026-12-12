@@ -294,7 +294,8 @@ struct Collider : PlacedObject {
     CollisionRefPair* groups; // 0x400: groupCount of them
     s32* nodeGroups;        // 0x404
     s32 refCount;           // 0x408
-    CollisionRefPair* refs; // 0x40C: the face references
+    CollisionRefPair* refs; // 0x40C: the face references: for each, a draw part (a) and its strip (b) whose
+                            // MeshRangeCache UpdateRangeRecord adds a range record to
     s32* faceStarts;        // 0x410: meshCopy.faceCount + 1 of them, with refs
     ObjectListLink updatedLink; // 0x414: kept by slot 9
     u8 pad41C[0x420 - 0x41C];

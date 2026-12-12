@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The records the placed objects' model builders and attachments read (placed_object_model.cpp,
-// and the declarations of game_progress.cpp, whose range holds the same prototypes): the mesh
-// build state, a strip's extra pointers, the attachment block and a part's packets. The parts,
-// their strips, outlines and link records are model_part.h's.
+// and the declarations of game_progress.cpp, whose range holds the same prototypes): a strip's
+// extra pointers, the attachment block and a part's packets. The parts, their strips, outlines
+// and link records are model_part.h's.
 #ifndef MODEL_BUILD_H
 #define MODEL_BUILD_H
 
@@ -11,10 +11,6 @@
 #include "model_part.h"
 struct Oscillator;      // oscillator.h
 
-struct MeshBuildState {
-    u8 pad00[0x40];
-    s32 nweights;
-};
 // A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
 struct StripExtra {
     s32 positions;
@@ -33,8 +29,6 @@ struct AnimatorStep {
     u8 pad10[0x70];
     AnimatorStep* nextStep;
 };
-
-struct PartPackets { void* firstQwc; void* firstBuffer; void* firstUnpackCursor; void* secondQwc; void* secondBuffer; void* secondUnpackCursor; };
 
 struct ParentFrame { Mat3 rot; Vec4 pos; };
 

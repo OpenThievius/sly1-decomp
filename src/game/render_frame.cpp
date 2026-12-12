@@ -32,6 +32,7 @@
 #include "camera.h"
 #include "font.h"
 #include "render_frame.h"
+#include "model_part.h"
 #include "text_reader.h"
 #include "text_box_layout.h"
 #include "scope_marker.h"
@@ -171,35 +172,13 @@ template <class T> struct NextInList {
     }
 };
 
-// The static lighting a strip's light cache keeps. When DrawModelPart recollects a lit strip's lights
-// (lighting mode 3), it adds one of these records to the frame and starts g_litBatchSecondProgram
-// for the static lights alone with a FLUSHE carrying the interrupt bit; the VIF1 then stalls and
-// CaptureStaticLighting copies the lit colors out of VU1 data memory into the strip's cache, whose
-// packets a later frame sends (modes 0 and 1) instead of lighting the strip again.
-// A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position).
-struct LitVertex {
+// A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
+// CaptureStaticLighting reads it through a LightCaptureRecord.
+struct Vu1LitVertex {
     u8 pad00[0x10];
-    Quad16 firstColor;             // 0x10
-    Quad16 secondColor;            // 0x20
+    Quad16 firstColor;      // 0x10
+    Quad16 secondColor;     // 0x20
     u8 pad30[0x40 - 0x30];
-};
-
-// Where a strip's light cache takes the colors (MeshRangeCache's unpack cursors, placed_object_model.cpp).
-struct LightCacheColors {
-    u8 pad00[0x08];
-    u32* firstPacked;             // 0x08: the packed firstColor of each vertex
-    u8 pad0C[0x14 - 0x0C];
-    u32* secondPacked;             // 0x14: the packed secondColor, then two words on, the packed run
-};
-
-// One record of the frame's light captures, as DrawModelPart writes it: VU1 data memory addresses
-// (from 0x1100C000) of the strip's lit vertices and of a run of color quadwords, one a vertex, and
-// the strip's cache.
-struct LightCaptureRecord {
-    LitVertex* begin;           // 0x00
-    LitVertex* end;             // 0x04
-    Quad16* run;                // 0x08: one quadword for each vertex
-    LightCacheColors* out;      // 0x0C
 };
 
 // A color as four words, packed into one: each word a byte, the first lowest.
@@ -215,15 +194,15 @@ static inline u32 PackColor(Quad16 color)
 s32 CaptureStaticLighting(s32 cause)
 {
     LightCaptureRecord* record = (LightCaptureRecord*)g_drawLightCaptures;
-    LitVertex* begin = record->begin;
-    LitVertex* end = record->end;
-    LightCacheColors* output = record->out;
-    LitVertex* entry;
-    u32* dst = output->firstPacked;
+    Vu1LitVertex* begin = record->begin;
+    Vu1LitVertex* end = record->end;
+    MeshRangeCache* output = record->out;
+    Vu1LitVertex* entry;
+    u32* dst = output->firstColors;
     for (entry = begin; entry < end; entry++) {
         *dst++ = PackColor(entry->firstColor);
     }
-    dst = output->secondPacked;
+    dst = output->secondColors;
     for (entry = begin; entry < end; entry++) {
         *dst++ = PackColor(entry->secondColor);
     }
@@ -299,7 +278,7 @@ void BeginRenderFrame(void)
     frame->hasMaskedImages = 0;
     UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
     UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
-    g_buildLightCaptures = (Quad4*)g_buildFrame->lightCaptures;
+    g_buildLightCaptures = (LightCaptureRecord*)g_buildFrame->lightCaptures;
     BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
     BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
 }
@@ -611,7 +590,7 @@ void ResetPacketWriters(void)
 GsWriterState g_gsPacketWriter = {0};
 VifWriterState g_vifPacketWriter = {0};
 s32 g_frameCount = 1;
-Quad4* g_buildLightCaptures = 0;
+LightCaptureRecord* g_buildLightCaptures = 0;
 s32 g_drawLightCaptures = 0;
 RenderFrame* g_buildFrame = 0;
 // What the frame being built releases; SubmitRenderFrame moves each list into the frame's own.

@@ -2738,7 +2738,7 @@ void LoadPlacedObject(PlacedObject* self, void* r)
         self->fadeDistanceNear = near <? far;
     }
     ReadPropertyRecords((Animation*)self, stream);
-    ReadPlacedObjectModel((ModelRecord*)self->model, r, self);
+    ReadPlacedObjectModel((AttachmentCopy*)self->model, r, self);
     LoadFollowRecord(self, r);
     if (self->desc->recomputeFrame != 0) {
         self->desc->recomputeFrame(self);

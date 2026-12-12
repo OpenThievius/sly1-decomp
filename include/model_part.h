@@ -113,17 +113,45 @@ struct ModelPart {
     Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
     PortraitArc* portraitArc; // 0x6C: the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
 };
+// A strip's cache (ModelPartState::strips, one per strip, 0x30 bytes). BuildPartVifPackets builds a
+// lit strip's two lighting packets into it, which DrawModelPart sends by reference instead of
+// lighting the strip again: the first when the lights did not change (lighting mode 0), the second
+// then and when only some changed (mode 1); CaptureStaticLighting (render_frame.cpp) writes the
+// lit colors through the two unpack cursors. UpdateRangeRecord (range_record.cpp) adds the
+// range records that reach the strip in a frame; DrawModelPart queues them after the strip.
+struct MeshRangeCache {
+    s32 firstQwc;           // 0x00: the first packet's size in quadwords
+    u8* firstPacket;        // 0x04: and its address
+    u32* firstColors;       // 0x08: its unpack cursor: one packed color for each vertex
+    s32 secondQwc;          // 0x0C: the second packet
+    u8* secondPacket;       // 0x10
+    u32* secondColors;      // 0x14: its unpack cursor, the packed second colors, then two words on the
+                            // packed run
+    f32 lastTime;           // 0x18: the game time the range records below were added in
+    s32 count;              // 0x1C: how many (up to four)
+    RangeRecord* nodes[4];  // 0x20
+};
+
+typedef char check_MeshRangeCache[sizeof(MeshRangeCache) == 0x30 ? 1 : -1];
+
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {
-    u32 mask;               // 0x00: the camera's areaMask bits it is drawn under
-    u8 pad04[0x08 - 0x04];
-    s32 lightFrame;         // 0x08: the frame the part's lights were last collected (DrawModelPart's
-                            // PartLightCache::lightFrame): it collects them again when this is below
-                            // g_lightingChangeFrame; -1 (ClearObjectRecordValues) forces that
-    u8 pad0C[0x10 - 0x0C];
-    f32 fade;               // 0x10: eased to 1, or 0.5 until `until`
+    u32 mask;               // 0x00: the camera's areaMask bits it is drawn under (QueueModelPartDraws,
+                            // and QueuePlacedObjectModelParts in area cull mode 1, skip the part unless
+                            // it has all of the camera's); read in with MODEL_PART_HAS_AREA_MASK
+    MeshRangeCache* strips; // 0x04: one cache per strip (ReadPlacedObjectModel allocates them)
+    s32 lightFrame;         // 0x08: the frame the part's lights were last collected by DrawModelPart:
+                            // it collects them again when this is below g_lightingChangeFrame; -1
+                            // (ClearObjectRecordValues) forces that
+    s32 lightCount;         // 0x0C: how many lights DrawModelPart collected then
+    f32 fade;               // 0x10: the part's own fade, 1 when read in; eased to 1, or 0.5 until
+                            // `until`, and the part's outer fade is scaled by it
     f32 until;              // 0x14
-    u8 pad18[0x28 - 0x18];
+    s32 chainQwc[2];        // 0x18: the sizes of the two DMA chains BuildAttachmentDmaChain prebuilds,
+                            // one for each VU1 buffer the part's first batch can start in; 0 for none
+    u8* chain[2];           // 0x20: and their addresses (DrawModelPart calls the one for its buffer)
 };
+
+typedef char check_ModelPartState[sizeof(ModelPartState) == 0x28 ? 1 : -1];
 
 #endif
