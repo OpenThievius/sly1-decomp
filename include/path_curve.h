@@ -51,7 +51,7 @@ struct PathCurveVt {
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
     void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x30: the nearest point, from an arc length
-    void* m13;                                                                   // 0x34
+    void* m13;                                                                   // 0x34: 0 in both tables; no code calls it
 };
 
 // Kind 0 (0x1C bytes). The count, times, arc lengths and points are read in this order by

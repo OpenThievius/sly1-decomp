@@ -152,10 +152,14 @@ struct CursorAnimatorMethods {
     void (*bind)(CursorAnimator* self); // 0x04: bind the record (BindAnimatorRecord caches it)
     void (*step)(CursorAnimator* self, f32 dt); // 0x08: step; called every frame
     f32 (*getProgress)(CursorAnimator* self); // 0x0C: a value in [0, 1] (GetAnimatorZeroProgress: 0)
-    void (*followObject)(CursorAnimator* self, void* unused, void* other); // 0x10: type 4's (FollowObjectAngle)
+    void (*followObject)(CursorAnimator* self, void* unused, void* other); // 0x10: types 4 and 8 (FollowObjectAngle,
+                            // UpdateTriangleAnimatorCursor): the object and its part's draw request, whose view the
+                            // installers and the callers each name for themselves (DrawnPart, words; PartRequest,
+                            // ModelPartRequest), so the slot keeps void*
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec); // 0x14: the cursor of a record, or 0
-    void (*getOutputs)(CursorAnimator* self, void** out); // 0x18: type 8: pointers to its outputs
-    void* m07;              // 0x1C: 0 in every animator's table
+    void (*getOutputs)(CursorAnimator* self, void** out); // 0x18: type 8: pointers to its outputs (GetTriangleOutputs);
+                            // the model reader calls it as AnimatorBindFn, with three more arguments
+    void* m07;              // 0x1C: 0 in every animator's table; no code calls it
 };
 
 // The types of the table's slots, to define a table with.

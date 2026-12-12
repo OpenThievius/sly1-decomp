@@ -235,7 +235,8 @@ struct CounterCaption : ScreenElement {
     s32* limit;                 // 0x268: a second counter (the "of" in "3/5")
     f32 rate;                   // 0x26C: counts per second (6000.0 at the start)
     f32 fraction;               // 0x270: the part of a count not yet taken
-    void (*onDone)(void* arg);  // 0x274: called once when it reaches the counter
+    void (*onDone)(void* arg);  // 0x274: called once with doneArg when it reaches the counter; its installers disagree
+                                //        (AwardLuckyCharm takes the World, AddLife nothing), so each is cast to this
     World* doneArg;             // 0x278
     s32 own;                    // 0x27C: g_completionPercentCaption only: a count of its own that `target` points at (UpdatePauseMenu)
 };
@@ -439,7 +440,8 @@ struct PortraitArc : ScreenElement {
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
-    void* target;               // 0x00: the clue bottle or breakable the marker shows
+    void* target;               // 0x00: the clue bottle or breakable the marker shows (an object of either class:
+                                //       UpdateBinocucomMarkersOfKind copies it from its candidates and only compares it)
     Effect* effect;             // 0x04: its Effect
 };
 
@@ -494,7 +496,8 @@ struct BinocucomScreen : ScreenElement {
     Font* compassFont;          // 0x310: a copy of the font at 0.7 by 0.8, for the compass (SetupBinocucomScreen)
     f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
-    void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
+    void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts (DetachPacketBufferCopy fills it
+                                //        through its void** for any packet; DrawBinocucomScreen sends it)
     s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (AimTurret, by what the sight aims at); while it is 1 the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
                                 //        (its label g_activeStepSequence)
