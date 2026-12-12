@@ -439,7 +439,7 @@ D_00245024	g_soundEntryIndexes	a label at the second word of g_soundEntries (+4,
 D_00246838	g_soundEntryForcedLoops	0x304 words ORed into the per-entry loops flag by EnsureSoundBankLoaded
 D_00247448	g_classDescriptorTable	the class descriptors listed by class id: IsClassOfKind and the pose-source lookup index it by id (include/class_descriptor.h names it as the list of descriptors)
 D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck index to run a table-driven CRC-32
-D_00247AA0	g_discReadMode	the ReadMode word (0x17F) every disc read of disc_access.cpp passes: StepDiscSectorCheck's, StartDiscReadUntilAccepted's (StartDiscRead) and StartLowLevelDiscReadUntilAccepted's (ReadDiscSectors), so the stream's reads too; not only the sector check's
+D_00247AA0	g_discReadMode	the DiscReadMode word (0x17F) every disc read of disc_access.cpp passes: StepDiscSectorCheck's, StartDiscReadUntilAccepted's (StartDiscRead) and StartLowLevelDiscReadUntilAccepted's (ReadDiscSectors), so the stream's reads too; not only the sector check's
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
 D_00247AB0	g_frontEndLevelKey	the level the game starts in and returns to (ResetGameSessionAndFade fades to it at boot and when a session ends; ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level, 1469, 1476). Seen at boot through PCSX2's PINE: it puts the element stack in its memory card state, then fades on to the level the title screen is shown in (key 0x0F6D295E...), where the title state is entered

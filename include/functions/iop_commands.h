@@ -6,6 +6,8 @@
 
 #include "common.h"
 
+struct DiscReadMode;
+
 #ifdef VERSION_EU
 void InitIopCommandChannels(s32 flags);
 #else
@@ -49,6 +51,7 @@ s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 
 #endif
 void QueryIopStreamVoice(s32 voice);
 void WaitForIopSoundStop(s32 value);
+s32 StartDiscRead(s32 sector, s32 count, void* buffer, DiscReadMode* mode);
 s32 SyncDiscRead(s32 pollOnly);
 s32 CloseDiscStream();
 s32 GetDiscReadError();

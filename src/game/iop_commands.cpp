@@ -10,6 +10,7 @@
 #include "entry_pool.h"
 #include "buffered_stream.h"
 #include "script_value.h"
+#include "disc_read_mode.h"
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
 
@@ -114,8 +115,6 @@ enum IopCommandId
 // the closing marker.
 #define IOP_COMMAND_REPLY_BYTES 12
 
-typedef struct ReadMode ReadMode;
-
 // g_iopCommandBuffers and g_iopReplyTables are arrays of buffer pointers, one per IOP command buffer.
 extern s32 g_iopCommandBuffer0[1024];
 extern s32 g_iopCommandBuffer1[1024];
@@ -132,7 +131,7 @@ extern RemoteCallClient g_iopBankLoadRpc;
 
 // The kernel's and the disc library's calls.
 extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode);
+extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode);
 extern "C" s32 SyncDiscNCommand(s32 mode);
 extern "C" s32 StopDiscRead();
 extern "C" s32 GetDiscError();
@@ -936,7 +935,7 @@ void WaitForIopSoundStop(s32 value)
 // Starts a disc read (sector, count, buffer, mode): without IOP disc access it uses the direct
 // read; otherwise, when the IOP is idle, it marks the shared packet busy and queues IOP command
 // 0x38. Returns 1 when started, 0 when the caller must retry.
-s32 StartDiscRead(s32 sector, s32 count, void* buffer, ReadMode* mode)
+s32 StartDiscRead(s32 sector, s32 count, void* buffer, DiscReadMode* mode)
 {
     if (g_iopDiscAccess == 0) {
         return ReadDiscSectors(sector, count, buffer, mode);

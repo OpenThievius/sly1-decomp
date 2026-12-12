@@ -12,6 +12,7 @@
 #include "remote_call_client.h"
 #include "semaphore_params.h"
 #include "read_head_tail.h"
+#include "disc_read_mode.h"
 #include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
@@ -79,13 +80,6 @@ typedef struct ReadRequest {
     u8* tail;
     u32* result;
 } ReadRequest;
-
-/* The read mode: tries, speed and the sector pattern (2048, 2328 or 2340 bytes). */
-typedef struct ReadMode {
-    u8 tries;
-    u8 speed;
-    u8 pattern;
-} ReadMode;
 
 struct CommandPacket;
 struct CommandChannel;
@@ -614,7 +608,7 @@ s32 GetDiscReadPosition(void)
 
 /* Starts a read of sectors into a buffer, the buffer and the request written back from the
  * data cache first; the end callback copies the tail. */
-s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode)
+s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode)
 {
     ReadRequest* request = (ReadRequest*)g_discReadRequest;
     s32 size;

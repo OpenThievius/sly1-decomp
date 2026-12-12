@@ -11,6 +11,7 @@
 #include "asm_func.h"
 #include "key_id.h"
 #include "screen_element.h"
+#include "disc_read_mode.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 
@@ -26,11 +27,9 @@ extern s32 g_pauseMenuMode;
 extern u8 g_discCheckSectorBuffer[];
 extern u32 g_crc32Table[];
 
-struct ReadMode;
-s32 StartDiscRead(s32 sector, s32 count, void* buffer, ReadMode* mode);
 extern "C" s32 CheckDiscChanged(s32 value, s32* out);
 extern "C" u32 SendDiscSCommand22(u32 value);
-extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode);
+extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode);
 extern "C" s32 SyncDiscNCommand(s32 mode);
 extern "C" s32 GetDiscError();
 extern "C" s32 GetDiscStatus();
@@ -197,7 +196,7 @@ void StepDiscSectorCheck(void)
     case DISC_CHECK_STATE_READ_SECTOR:
         if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_SHOWN) {
             if (RefreshDiscStatus() != 0) {
-                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discReadMode) == 1) {
+                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (DiscReadMode*)&g_discReadMode) == 1) {
                     g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
                 }
             }
@@ -259,7 +258,7 @@ void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = StartDiscRead(sector, count, buffer, (ReadMode*)&g_discReadMode);
+        result = StartDiscRead(sector, count, buffer, (DiscReadMode*)&g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscRead(0); g_discReadErrors[0] = GetDiscReadError(); }
     } while (result != 1);
@@ -270,7 +269,7 @@ void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = ReadDiscSectors(sector, count, buffer, (ReadMode*)&g_discReadMode);
+        result = ReadDiscSectors(sector, count, buffer, (DiscReadMode*)&g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscNCommand(0); g_discReadErrors[0] = GetDiscError(); }
     } while (result != 1);
