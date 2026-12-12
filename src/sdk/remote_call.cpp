@@ -11,6 +11,7 @@
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
+#include "command_channel.h"
 #include "asm_func.h"
 #include "functions/command_channel.h"
 #include "functions/request_thread.h"
@@ -45,7 +46,7 @@ enum RemoteCallResult {
 // A packet of the command channel: the channel's header, then the request. This is a request of
 // this side, taken from the pool of TakeRequestPacket: its self word is its own address.
 struct RemoteCallPacket {
-    u32 head[4];
+    CommandPacketHeader header;
     u32 flags;
     RemoteCallPacket* self;
     s32 id;
@@ -66,7 +67,7 @@ struct RemoteCallPacket {
 // a lookup (REMOTE_CMD_BIND) names a service id, which the reply answers with three words. A
 // reply's cmd is the command it answers.
 struct IopCallPacket {
-    u32 head[4];
+    CommandPacketHeader header;
     u32 flags;
     u32 self;
     s32 id;
@@ -167,7 +168,7 @@ struct ServerRequestEntry {
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
 // assigned at 0x34.
 struct ServerRequestPacket {
-    u32 head[4];            // 0x00: the channel's header
+    CommandPacketHeader header;     // 0x00
     s32 flags;              // 0x10
     s32 self;               // 0x14: the sender's own address of the packet
     s32 id;                 // 0x18
@@ -180,8 +181,6 @@ struct ServerRequestPacket {
     ServerRequestEntry* serverEntry;
 };
 
-typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
-
 // The kernel's system calls.
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
@@ -191,8 +190,7 @@ extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
-// The command channel's, and this file's handlers, which InitRemoteCalls installs.
-extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
+// The IOP's registers, and this file's handlers, which InitRemoteCalls installs.
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
 void HandleRemoteCallReply(RemoteCallPacket* reply);
@@ -242,8 +240,8 @@ extern "C" void InitRemoteCalls(s32 mode)
         return;
     }
     RemoteCallPacket* packet = (RemoteCallPacket*)g_remoteRequestPackets + 1;
-    packet->head[3] = 1;
-    SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->head), 0, 0, 0);
+    packet->header.opt = 1;
+    SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->header), 0, 0, 0);
     while (GetChannelWord(0) == 0) {
     }
     WriteIopRegister(REMOTE_CMD_EE_READY, 1);

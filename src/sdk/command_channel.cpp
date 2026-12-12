@@ -16,6 +16,7 @@
 #include "functions/tlb.h"
 #include "ee_registers.h"
 #include "iop_dma_transfer.h"
+#include "command_channel.h"
 
 // A command number's top bit: set for the channel's own system commands (their slot number in the
 // low bits), clear for the user commands the remote-call layer installs.
@@ -49,15 +50,7 @@
 // The kernel debug service's request that prints a line.
 #define DEBUG_SERVICE_PRINT 0x10
 
-struct CommandPacket {
-    s32 head[4];
-    s32 index;
-    s32 value;
-};
-
-struct CommandChannel;
-typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
-
+// One slot of a handler table: the handler of a command and the argument it is given.
 struct HandlerSlot {
     CommandHandler handler;
     void* arg;
@@ -79,15 +72,13 @@ struct CommandChannel {
     s32 f24;              // 0x24: the same
 };
 
+// The request InitCommandChannel sends the IOP: the header and the receive buffer's address.
 struct ChannelRequest {
-    s32 head[3];
-    s32 opt;
+    CommandPacketHeader header;
     void* buffer;
 };
-// The first words of a command packet: its size in the low byte (and the length of the data that
-// goes with it above), the data's address, and the command.
-struct PacketHeader { s32 sizeCount; s32 addr; s32 cmd; };
 
+// A two-word record whose second word points at the heap's base (ClearHeapBaseRecordWord).
 struct HeapBaseRecord { s32 word; void* heapBase; };
 
 // A quadword, moved with lq and sq.
@@ -260,7 +251,7 @@ void InitCommandChannel(void)
     WriteIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS, g_commandChannel.iop);
     WriteIopRegister(IOP_REGISTER_SAVED_EE_ADDRESS, (u32)&g_commandChannel);
     g_commandRequest.buffer = g_commandReceiveBuffer;
-    g_commandRequest.opt = 0;
+    g_commandRequest.header.opt = 0;
     SendCommand(COMMAND_INIT_CHANNEL, &g_commandRequest, sizeof(g_commandRequest), 0, 0, 0);
 }
 
@@ -310,7 +301,7 @@ extern "C" void ClearCommandHandler(s32 cmd)
 // to the IOP address addr (written back from the cache first with SEND_WRITE_BACK_DATA), and
 // starts both transfers in one chain, from an interrupt handler with SEND_FROM_INTERRUPT. Returns
 // what the DMA start returns.
-s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* data, s32 addr, s32 count)
+s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size, void* data, s32 addr, s32 count)
 {
     IopDmaTransfer transfers[2];
     s32 transferCount;
@@ -355,14 +346,14 @@ s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* 
 // (SendCommandPacket with no flags). BindRemoteService and CallRemoteService send through it.
 s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count)
 {
-    return SendCommandPacket(cmd, 0, (PacketHeader*)packet, size, data, addr, count);
+    return SendCommandPacket(cmd, 0, (CommandPacketHeader*)packet, size, data, addr, count);
 }
 
 // Sends a command packet from an interrupt handler (SendCommandPacket with SEND_FROM_INTERRUPT);
 // AnswerIopCall and AnswerServiceLookup send their replies through it.
 s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count)
 {
-    return SendCommandPacket(cmd, SEND_FROM_INTERRUPT, (PacketHeader*)packet, size, data, addr, count);
+    return SendCommandPacket(cmd, SEND_FROM_INTERRUPT, (CommandPacketHeader*)packet, size, data, addr, count);
 }
 
 // The DMA interrupt handler of the command channel: with interrupts enabled again, takes the
@@ -400,8 +391,8 @@ s32 HandleCommandInterrupt(s32 cause)
     ArmIopDmaChainFromInterrupt();
     // Run the handler of its command: a system one (top bit set) or a user one.
     packet = (volatile CommandPacket*)copy;
-    if (packet->head[2] < 0) {
-        sizeOrIndex = packet->head[2] & ~COMMAND_SYSTEM;
+    if (packet->header.cmd < 0) {
+        sizeOrIndex = packet->header.cmd & ~COMMAND_SYSTEM;
         if (sizeOrIndex < channel->systemCount) {
             handler = channel->system[sizeOrIndex].handler;
             if (handler != 0) {
@@ -409,7 +400,7 @@ s32 HandleCommandInterrupt(s32 cause)
             }
         }
     } else {
-        sizeOrIndex = packet->head[2];
+        sizeOrIndex = packet->header.cmd;
         if (sizeOrIndex < channel->userCount) {
             handler = channel->user[sizeOrIndex].handler;
             if (handler != 0) {

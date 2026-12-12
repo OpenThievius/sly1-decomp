@@ -5,10 +5,11 @@
 #define FUNCTIONS_COMMAND_CHANNEL_H
 
 #include "common.h"
+#include <command_channel.h>
 
 struct CommandChannel;
 struct CommandPacket;
-struct PacketHeader;
+struct CommandPacketHeader;
 
 void SetUpTlb(void);
 extern "C" void TerminateProgram(s32 status);
@@ -21,8 +22,9 @@ s32 StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel);
 s32 GetChannelWord(s32 index);
 void InitCommandChannel(void);
 void ShutDownCommandChannel(void);
+extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
 extern "C" void ClearCommandHandler(s32 cmd);
-s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* data, s32 addr, s32 count);
+s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size, void* data, s32 addr, s32 count);
 s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 s32 HandleCommandInterrupt(s32 cause);

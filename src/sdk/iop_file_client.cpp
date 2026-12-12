@@ -19,6 +19,7 @@
 #include "system.h"
 #include "unaligned_word.h"
 #include "read_head_tail.h"
+#include "command_channel.h"
 #ifdef VERSION_EU
 #include "asm_functions.h"
 // What PAL's IsFileServiceVersionUnknown compares the file service's answer with: the kernel
@@ -141,10 +142,6 @@ struct FileCommandCall {
     void (*fn)(void* arg);  // 0x00: run when set
     void* arg;              // 0x04
 };
-
-struct CommandPacket;
-struct CommandChannel;
-typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);
 
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
 extern "C" s32 FreeSemaphore(s32 sema);

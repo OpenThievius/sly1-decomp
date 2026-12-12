@@ -13,6 +13,7 @@
 #include "semaphore_params.h"
 #include "read_head_tail.h"
 #include "disc_read_mode.h"
+#include "command_channel.h"
 #include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
@@ -80,10 +81,6 @@ typedef struct ReadRequest {
     u8* tail;
     u32* result;
 } ReadRequest;
-
-struct CommandPacket;
-struct CommandChannel;
-typedef void (*CommandHandler)(struct CommandPacket* packet, struct CommandChannel* channel);
 
 s32 ScheduleAlarm(u16 ticks, void (*handler)(s32, u16, s32), s32 arg);
 s32 GetCurrentThreadId(void);
