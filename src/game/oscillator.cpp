@@ -26,6 +26,7 @@
 #include "pad_record.h"
 #include "object_link.h"
 #include "contact_tracker.h"
+#include "target_hit.h"
 #include "lookup_object.h"
 #include "level_exit.h"
 #include "switched_collider.h"
@@ -79,27 +80,6 @@
 
 // A value property with a set flag: its setter StoreValueAndMarkSet.
 struct MarkedValue { u8 pad[0x98]; s32 state; f32 value; };
-
-// A tracker's record (ContactTrackerRecord) as the callback of its hit reads it.
-struct TrackedTargetChoice {
-    u8 pad00[0x0C];
-    s32 dropsPlayer;    // 0x0C: nonzero: the player is set down at the target and falls; zero: he
-                        // is tossed to it
-    u8 pad10[0x84];
-    s32 candidateCount; // 0x94: the record's nodes, the candidates ChooseBestTargetCandidate weighs
-    BaseObject* bestTarget; // 0x98: the first of them; the best one ChooseBestTargetCandidate finds
-};
-
-// ReturnPlayerToTrackedNode's frame: the target chosen, where the player lands and how he is
-// turned, and the target's distance.
-struct TargetLaunchFrame {
-    s32 target[4];      // 0x00: a TargetHit
-    u8 pad10[0x10];
-    s32 landing[4];     // 0x20: the arc's end (ComputeTargetArc)
-    s32 rotation[4];    // 0x30: a Mat3, to 0x60
-    u8 pad40[0x20];
-    f32 distance;       // 0x60: the distance of the best target candidate
-};
 
 // The most contacts a contact tracker holds (ContactTracker::slots).
 #define TRACKER_CONTACT_CAPACITY 10
@@ -806,34 +786,15 @@ void StartArrivalPoint(TransformSet* self)
     }
 }
 
-// The player as PlaceAtArrivalPoint hands it the arrival point's pose (class 0x16's slots 34 to
-// 37 take a rotation, a velocity, a position and a spin).
-struct ArrivingObject {
-    struct Vt {
-        u8 pad0[0x88];
-        void (*setRotation)(ArrivingObject* self, void* rotation); // 0x88
-        u8 pad8C[4];
-        void (*setVelocity)(ArrivingObject* self, void* velocity); // 0x90
-        void (*setSpin)(ArrivingObject* self, void* spin);         // 0x94
-    };
-    const Vt* vt;
-    u8 pad04[0x538 - 4];
-    u64 colliderFlags;      // 0x538: Collider::colliderFlags
-};
-// An object an arrival point starts (slot 7).
-struct ArrivalWatcher {
-    struct Vt { u8 pad0[0x1C]; void (*start)(ArrivalWatcher* self); };
-    const Vt* vt;
-};
-
 // How far behind the arrival point the camera stands when there is no player.
 #define ARRIVAL_CAMERA_DISTANCE 300.0f
 
 // Puts the player at an arrival point (a level's start, a fade's arrival, a script's move): sets
 // him down at the point, turned as it is, with its velocity and no spin; plays its animations,
-// sets its walker targets and starts the objects it names; sends every exit not finished
-// back to its first state; snaps the camera behind him (to the point's heading when it has one)
-// and sends the point's activated event. Without a player only the camera goes there.
+// sets its walker targets and takes the objects it names out of their parents' lists (slot 3);
+// sends every exit not finished back to its first state; snaps the camera behind him (to the
+// point's heading when it has one) and sends the point's activated event. Without a player only
+// the camera goes there.
 void PlaceAtArrivalPoint(TransformSet* self)
 {
     Vec4 pos;
@@ -842,7 +803,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     Vec4 distance;
     LevelExit* exits[GATHER_CAPACITY];
     f32 heading;
-    ArrivingObject* player = (ArrivingObject*)GetCurrentSwitchedCollider();
+    Collider* player = (Collider*)GetCurrentSwitchedCollider();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     // No player: only the camera goes there, behind the point and looking along it.
@@ -853,20 +814,20 @@ void PlaceAtArrivalPoint(TransformSet* self)
         RequestCameraSnap(g_camera, 0);
         return;
     }
-    // Set the player down and wake what the point starts.
-    player->vt->setRotation(player, &rot);
-    PlaceColliderClearOfContacts((Collider*)player, &pos, (Vec4*)&g_unitZVector);
-    player->vt->setVelocity(player, &self->arrivalVelocity);
-    player->vt->setSpin(player, (void*)&g_zeroVector);
+    // Set the player down and take out what the point names.
+    player->desc02()->setRotation(player, &rot);
+    PlaceColliderClearOfContacts(player, &pos, (Vec4*)&g_unitZVector);
+    player->desc02()->setVelocity(player, &self->arrivalVelocity);
+    player->desc02()->setSpin(player, &g_zeroVector);
     ActivateSwitchedCollider(player);
     for (s32 i = 0; i < self->count; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], 0, 0.0f, 1.0f, 0, 0);
     }
     SetGatheredWalkerTargets(self->world, self->keyedCount, self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
-        ArrivalWatcher* watcher = (ArrivalWatcher*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
-        if (watcher != 0) {
-            watcher->vt->start(watcher);
+        BaseObject* named = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
+        if (named != 0) {
+            named->desc->removeFromParent(named);
         }
     }
     // Every exit not finished goes back to its first state.
@@ -1485,20 +1446,23 @@ void FillTrackedNodes(ContactTrackerRecord* self)
 // back at the best of the record's nodes. A record that drops the player sets him down at the
 // end of the arc to it (ComputeTargetArc) with no velocity or spin, turned to his heading, and
 // lets him fall; otherwise he is tossed to it (TossPlayerAtTarget).
-void ReturnPlayerToTrackedNode(TrackedTargetChoice* record, Player* player)
+void ReturnPlayerToTrackedNode(ContactTrackerRecord* record, Player* player)
 {
-    TargetLaunchFrame frame;
-    ChooseBestTargetCandidate(player, record->candidateCount, &record->bestTarget, (TargetHit*)frame.target, &frame.distance);
+    TargetHit target;
+    Vec4 landing;
+    Mat3 rotation;
+    f32 distance;
+    ChooseBestTargetCandidate(player, record->found, record->nodes, &target, &distance);
     if (record->dropsPlayer != 0) {
-        ComputeTargetArc(player, (TargetHit*)frame.target, 0.0f, 0, (Vec4*)frame.landing, 0);
-        player->desc02()->setPosition(player, (Vec4*)frame.landing);
+        ComputeTargetArc(player, &target, 0.0f, 0, &landing, 0);
+        player->desc02()->setPosition(player, &landing);
         player->desc02()->setVelocity(player, &g_zeroVector);
         player->desc02()->setSpin(player, &g_zeroVector);
-        BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, player->heading, (Mat3*)frame.rotation);
-        player->desc02()->setRotation(player, (Mat3*)frame.rotation);
+        BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, player->heading, &rotation);
+        player->desc02()->setRotation(player, &rotation);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
-        TossPlayerAtTarget(player, (TargetHit*)frame.target, frame.distance);
+        TossPlayerAtTarget(player, &target, distance);
     }
 }
 
