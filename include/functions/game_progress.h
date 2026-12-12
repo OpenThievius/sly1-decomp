@@ -8,7 +8,6 @@
 
 struct Collider;
 struct CollisionMesh;
-struct CountedArray;
 struct Counter;
 struct FoundList;
 struct GameProgress;
@@ -19,7 +18,6 @@ struct MeshEdge;
 struct MeshTree;
 struct PacketWriter;
 struct PlacedObject;
-struct RefCounted;
 struct RefOwner;
 struct U64P;
 struct Vec3;
@@ -31,7 +29,7 @@ void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other)
 void DissolveObjectLinkList(World* world, PlacedObject* owner);
 void MergeObjectGroupMembers(World* self, FoundList* group);
 void RegisterObjectGroup(World* world, FoundList* group);
-void RemoveValueFromArray(CountedArray* list, void** entries, void* value);
+void RemoveValueFromArray(s32* count, void** entries, void* value);
 void UnregisterObjectGroup(World* world, FoundList* group);
 void RegroupQueuedObjects(World* world);
 void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
@@ -72,7 +70,7 @@ void* GetSequencePlayedSlot(void* self, s32 id);
 void ClearTwoWords(void* words);
 void ResetCounter(Counter* counter);
 s32 IncrementCounter(Counter* counter);
-void ReleaseCounterRef(RefCounted* self);
+void ReleaseCounterRef(Counter* self);
 s32 GetUsableVaultRewards();
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);

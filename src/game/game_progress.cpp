@@ -73,28 +73,11 @@ u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);
 #endif
 
-struct CountedArray
-{
-    s32 count;
-};
-
 struct LinkListWalk {
     ObjectList* list;
     u8* link;
     s32 offset;
     LinkListWalk* prev;
-};
-
-struct RefCounted
-{
-    u8 pad[4];
-    s32 refs;
-};
-
-struct Counter
-{
-    u8 pad[4];
-    s32 count;
 };
 
 // An entry of a table of functions (g_gifPacketMethods, defined below).
@@ -189,7 +172,7 @@ void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
 void DissolveObjectLinkList(World* self, PlacedObject* owner);
 void MergeObjectGroupMembers(World* self, FoundList* group);
 void RegisterObjectGroup(World* self, FoundList* group);
-void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
+void RemoveValueFromArray(s32* count, void** arr, void* value);
 void UnregisterObjectGroup(World* self, FoundList* s);
 void RegroupQueuedObjects(World* self);
 void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
@@ -227,7 +210,7 @@ void* GetSequencePlayedSlot(void* self, s32 index);
 void ClearTwoWords(void* p);
 void ResetCounter(Counter* c);
 s32 IncrementCounter(Counter* c);
-void ReleaseCounterRef(RefCounted* self);
+void ReleaseCounterRef(Counter* self);
 s32 GetUsableVaultRewards();
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
@@ -504,9 +487,9 @@ void RegisterObjectGroup(World* world, FoundList* group)
 
 // Removes the last entry equal to value from the pointer array, moving the later ones down and
 // decrementing the array's count; does nothing if it is not there.
-void RemoveValueFromArray(CountedArray* list, void** entries, void* value)
+void RemoveValueFromArray(s32* count, void** entries, void* value)
 {
-    s32 i = list->count;
+    s32 i = *count;
     void** entry = (void**)(i * sizeof(void*) + (uptr)entries);
     for (i--; ; i--) {
         if (i < 0) {
@@ -517,8 +500,8 @@ void RemoveValueFromArray(CountedArray* list, void** entries, void* value)
             break;
         }
     }
-    MoveMemory(entries, entries + 1, (list->count - i) * sizeof(void*) - sizeof(void*));
-    list->count--;
+    MoveMemory(entries, entries + 1, (*count - i) * sizeof(void*) - sizeof(void*));
+    (*count)--;
 }
 
 // Takes a group of two or more objects out of each member's group list and then dissolves the
@@ -530,7 +513,7 @@ void UnregisterObjectGroup(World* world, FoundList* group)
     if (group->count >= 2) {
         for (i = 0; i < group->count; i++) {
             member = group->objects[i];
-            RemoveValueFromArray((CountedArray*)&member->linkGroupCount, (void**)member->linkGroups, group);
+            RemoveValueFromArray(&member->linkGroupCount, (void**)member->linkGroups, group);
         }
         for (i = 0; i < group->count; i++) {
             member = group->objects[i];
@@ -1294,9 +1277,9 @@ s32 IncrementCounter(Counter* counter)
 }
 
 // Drops one reference from the count.
-void ReleaseCounterRef(RefCounted* self)
+void ReleaseCounterRef(Counter* self)
 {
-    self->refs--;
+    self->count--;
 }
 
 // The vault rewards Sly has that the current world allows (World::allowedVaultRewards): what he can use here.

@@ -153,6 +153,14 @@ struct GameProgress {
 // ReadMemoryCardSlotFile refuses a slot file without it [inference: the save's format number].
 #define GAME_PROGRESS_FORMAT 0x12
 
+// A counter record (ResetCounter, IncrementCounter, ReleaseCounterRef): a word nothing reads, then
+// the count. g_sprintSpeedUpCounter is one, its count the next label, g_timerRateExponent: alarms
+// add one as they start sounding and take it off when disabled (SetAlarmState, placed_object.cpp).
+struct Counter {
+    u8 pad00[4];
+    s32 count;              // 0x04
+};
+
 typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];

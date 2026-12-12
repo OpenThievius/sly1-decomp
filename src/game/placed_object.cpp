@@ -497,7 +497,7 @@ void SetAlarmState(Alarm* self, s32 state)
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
-            ReleaseCounterRef((RefCounted*)g_sprintSpeedUpCounter);
+            ReleaseCounterRef((Counter*)g_sprintSpeedUpCounter);
         }
         break;
     }
