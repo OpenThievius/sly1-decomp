@@ -26,6 +26,7 @@
 #include "list_iter.h"
 #include "list_walk.h"
 #include "gs_registers.h"
+#include "iop_dma_transfer.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -56,14 +57,6 @@
 #include "pal_language.h"
 #include "pal_text.h"
 #endif
-
-// A transfer to the IOP's memory, as StartIopDma takes it.
-struct IopDmaTransfer {
-    s32 src;    // the EE address
-    s32 dest;   // the IOP address
-    s32 size;
-    s32 attr;
-};
 
 // What ApplyContactListAttachments works with: what the attachments give, the transform built
 // from them and the object's own transform.
@@ -868,9 +861,9 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
         position = self->writePosition;
     }
     span.src = (s32)data;
-    span.dest = self->iopBase + position;
+    span.dst = self->iopBase + position;
     span.size = size;
-    span.attr = 0;
+    span.mode = 0;
     SyncDataCache(0);
     void* transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
@@ -923,9 +916,9 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 {
     IopDmaTransfer span;
     span.src = (s32)data;
-    span.dest = sink->iopBase + sink->writePosition;
+    span.dst = sink->iopBase + sink->writePosition;
     span.size = size;
-    span.attr = 0;
+    span.mode = 0;
     SyncDataCache(0);
     void* transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {

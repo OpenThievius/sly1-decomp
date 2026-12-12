@@ -15,6 +15,7 @@
 #include "functions/system_calls.h"
 #include "functions/tlb.h"
 #include "ee_registers.h"
+#include "iop_dma_transfer.h"
 
 // A command number's top bit: set for the channel's own system commands (their slot number in the
 // low bits), clear for the user commands the remote-call layer installs.
@@ -83,10 +84,6 @@ struct ChannelRequest {
     s32 opt;
     void* buffer;
 };
-
-// One transfer of the DMA chain to the IOP: its source, its destination, its size and its mode word.
-struct DmaTransfer { s32 src; s32 dst; s32 size; s32 mode; };
-
 // The first words of a command packet: its size in the low byte (and the length of the data that
 // goes with it above), the data's address, and the command.
 struct PacketHeader { s32 sizeCount; s32 addr; s32 cmd; };
@@ -109,8 +106,8 @@ s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
 s32 RemoveDmaHandler(s32 cause, s32 id);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
-s32 StartIopDmaFromInterrupt(DmaTransfer* transfers, s32 n);
-extern "C" s32 StartIopDma(DmaTransfer* transfers, s32 n);
+s32 StartIopDmaFromInterrupt(IopDmaTransfer* transfers, s32 n);
+extern "C" s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
 s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
 s32 HandleCommandInterrupt(s32 cause);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
@@ -315,7 +312,7 @@ extern "C" void ClearCommandHandler(s32 cmd)
 // what the DMA start returns.
 s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* data, s32 addr, s32 count)
 {
-    DmaTransfer transfers[2];
+    IopDmaTransfer transfers[2];
     s32 transferCount;
 
     if ((u32)(size - COMMAND_PACKET_MIN_SIZE) > COMMAND_PACKET_MAX_SIZE - COMMAND_PACKET_MIN_SIZE) {

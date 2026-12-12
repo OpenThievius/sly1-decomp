@@ -68,7 +68,7 @@ The three other callers of StartIopDma have exactly their records' bytes below t
 256 bytes. Ruled out, with dumps of the frame (2026-11-09):
 
 - **A variable's alignment does nothing.** expand_decl allocates a BLKmode local from its
-  size and then resets DECL_ALIGN to BIGGEST_ALIGNMENT, so `PadDmaTransfer t
+  size and then resets DECL_ALIGN to BIGGEST_ALIGNMENT, so `IopDmaTransfer t
   __attribute__((aligned(64)))` keeps a 0x60 frame.
 - **A type's alignment changes its size.** `aligned(64)` on the record's typedef makes it 64
   bytes (a 0x90 frame); `aligned(256)` gives retail's 0x150 frame and the function matches,
@@ -77,7 +77,7 @@ The three other callers of StartIopDma have exactly their records' bytes below t
 - **No temporary or inline frame.** The function has no struct value, call returning a
   struct or inline call that could leave a 0xF0-byte temporary.
 
-What matches, and is landed: a table of sixteen records (`PadDmaTransfer transfers[16]`),
+What matches, and is landed: a table of sixteen records (`IopDmaTransfer transfers[16]`),
 of which the first is filled and `StartIopDma(transfers, 1)` sends one, as a sender written
 for a record table of fixed capacity would. The failure message is a string literal in both
 places (one .rodata copy, at D_0024F738, where the near miss's named global was).

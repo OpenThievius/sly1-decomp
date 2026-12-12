@@ -11,6 +11,7 @@
 #include "asm_func.h"
 #include "system.h"
 #include "pad_library.h"
+#include "iop_dma_transfer.h"
 
 /* A port's slot: the buffer of its two frames, its DMA words and the IOP's address they are
  * sent to (iopBuffer, from the open request's reply), whether it is open. */
@@ -54,14 +55,6 @@ typedef struct PadFrame {
     u8 pad7D[3];
 } PadFrame;
 typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
-
-/* One transfer of the IOP's DMA: the source, the IOP's destination, the size and the mode. */
-typedef struct PadDmaTransfer {
-    u32* src;
-    void* dst;
-    s32 size;
-    s32 attr;
-} PadDmaTransfer;
 
 /* The commands of the IOP's pad module. */
 enum PadModuleCommand {
@@ -131,7 +124,7 @@ s32 PrintFormatted(const char* fmt, ...);
 void* CopyBytes(void* dst, const void* src, s32 size);
 void* FillMemory(void* p, s32 value, s32 size);
 s32 GetIopDmaStatus(s32 id);
-s32 StartIopDma(PadDmaTransfer* transfers, s32 n);
+s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
 void WriteBackDataCacheRangeByTag(u32 start, u32 end);
@@ -166,7 +159,7 @@ enum PadDmaWord {
  * refusing while the slot's previous transfer is still running. */
 s32 SendPadDma(s32 port, s32 slot)
 {
-    PadDmaTransfer transfers[16];
+    IopDmaTransfer transfers[16];
     u32* dma = g_padSlots[port][slot].dma;
     u8* dst;
     s32 id;
@@ -183,10 +176,10 @@ s32 SendPadDma(s32 port, s32 slot)
     dst = (u8*)g_padSlots[port][slot].iopBuffer + ((count & 1) << 5);
     dma[PAD_DMA_COUNT] = count;
     RefreshPadFrames(dma, dma + PAD_DMA_WORDS);
-    transfers[0].dst = dst;
-    transfers[0].src = dma;
+    transfers[0].dst = (s32)dst;
+    transfers[0].src = (s32)dma;
     transfers[0].size = PAD_DMA_WORDS * sizeof(u32);
-    transfers[0].attr = 0;
+    transfers[0].mode = 0;
     id = StartIopDma(transfers, 1);
     if (id == 0) {
         if (g_padDiagnosticsEnabled != 0)

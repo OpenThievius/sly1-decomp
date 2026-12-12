@@ -13,6 +13,7 @@
 #include "common.h"
 #include "asm_func.h"
 #include "semaphore_params.h"
+#include "iop_dma_transfer.h"
 #include "functions/command_channel.h"
 #include "functions/formatted_output.h"
 #include "functions/patch_installer_1.h"
@@ -38,15 +39,6 @@ enum {
 #define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
 #define IOP_RESET_LOADER "rom0:UDNL " // the IOP's loader, the start of a reset's command line
 #define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
-
-// A transfer to the IOP: the data, where it goes, its size and its flags (the command channel's
-// DmaTransfer, which holds the address as a word).
-struct IopTransfer {
-    void* src;
-    s32 dst;
-    s32 size;
-    s32 mode;
-};
 
 // The reset command: the channel's header, the command, the argument's length and the argument
 // (the 0x68 bytes sent), then the rest of the label, which no code reads.
@@ -83,7 +75,7 @@ s32* FindKernelWord(s32 value);
 void StopIopDma(char* text, void* option);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
-extern "C" s32 StartIopDma(IopTransfer* span, s32 n);
+extern "C" s32 StartIopDma(IopDmaTransfer* span, s32 n);
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
 void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
@@ -99,7 +91,7 @@ static IopResetCommand g_iopResetPacket __attribute__((aligned(64)));
 // IOP to come back.
 s32 SendIopReset(char* text, void* option)
 {
-    IopTransfer transfer;
+    IopDmaTransfer transfer;
     s32 textLength;
     s32 iopBuffer;
 
@@ -119,7 +111,7 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.packetSize = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again
-    transfer.src = &g_iopResetPacket;
+    transfer.src = (s32)&g_iopResetPacket;
     transfer.dst = iopBuffer;
     transfer.size = IOP_RESET_PACKET_SIZE;
     transfer.mode = IOP_TRANSFER_MODE_RESET;
