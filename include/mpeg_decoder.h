@@ -222,7 +222,7 @@ struct MpegMacroblock {
     s32 count;              // 0x12C: the predictions
     s32 intra;              // 0x130
     s32 codedPattern;       // 0x134: 1 for a decoded (not skipped) macroblock with a coded block pattern; never read
-    s32 coded;              // 0x138
+    s32 predicted;          // 0x138: 1 for a non-intra macroblock: AddMacroblockResiduals runs its predictions
     s32 skipped;            // 0x13C
 };
 

@@ -85,7 +85,7 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
     if (intra) {
         while ((EE_REGISTER(DMA_TO_SPR_CHCR) >> DMA_CHCR_STR_SHIFT) & 1) {
         }
-        self->macroblock[self->currentMacroblock].coded = 0;
+        self->macroblock[self->currentMacroblock].predicted = 0;
     } else {
         if ((u32)(motionType - MPEG_MOTION_FIELD) >= 3) {
             ReportMpegErrorFormat(self, "Invalid modion type -- ignored(%d)", motionType);
@@ -96,7 +96,7 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
         while ((EE_REGISTER(DMA_TO_SPR_CHCR) >> DMA_CHCR_STR_SHIFT) & 1) {
         }
         StartBlockChainToScratchpad(self);
-        self->macroblock[self->currentMacroblock].coded = 1;
+        self->macroblock[self->currentMacroblock].predicted = 1;
     }
     if (mode == 1 && (flags & MPEG_MB_PATTERN)) {
         self->macroblock[self->currentMacroblock].codedPattern = mode;
@@ -349,7 +349,7 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index)
 {
     s32 i;
 
-    if (self->macroblock[index].coded != 0) {
+    if (self->macroblock[index].predicted != 0) {
         for (i = 0; i < self->macroblock[index].count; i++) {
             self->macroblock[index].luma[i](&self->macroblock[index].lumaPart[i]);
             self->macroblock[index].chroma[i](&self->macroblock[index].chromaPart[i]);
