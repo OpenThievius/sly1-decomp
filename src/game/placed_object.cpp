@@ -55,6 +55,7 @@
 #include "object_finder.h"
 #include "list_walk.h"
 #include "model_part.h"
+#include "model_part_request.h"
 #include "scaled_transform.h"
 #include "functions/agent.h"
 #include "functions/anim_record.h"
@@ -1634,20 +1635,6 @@ void DrawPlacedObject(PlacedObject* self, void* cam, void* matrix)
     self->desc02()->queueModelParts(self, cam, src);
 }
 
-// The 0x80-byte request QueuePlacedObjectModelParts queues for each part it draws (DrawModelPart).
-struct __attribute__((aligned(16))) ModelPartRequest {
-    void* fn;               // 0x00
-    f32 dist;               // 0x04
-    s32 kind;               // 0x08
-    u8 pad0C[0x10 - 0x0C];
-    ScaledTransform block;  // 0x10
-    Vec4 pos;               // 0x60
-    PlacedObject* obj;      // 0x70
-    void* sub;              // 0x74
-    ModelPart* part;        // 0x78
-    ModelPartState* state;  // 0x7C
-};
-
 // PlacedObject's queueModelParts method: queues one draw request (DrawModelPart) for each visible
 // model part of the object, with the object's transform (src, or its own frame). A part is skipped
 // when its area state hides it from the camera, its sphere is outside the camera planes, or its
@@ -1662,7 +1649,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
     BuildPlacedObjectTransform(self, src, &request.block);
     request.fn = (void*)DrawModelPart;
     request.obj = self;
-    request.sub = self->model;
+    request.model = (AttachmentCopy*)self->model;
     f32 baseOuterFade = request.block.outerFade;
     f32 baseInnerFade = request.block.innerFade;
     // Each part: its area state, its position, its culling and fades, then its request
@@ -1779,15 +1766,15 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         }
         // An extra matrix or a camera-facing turn applies to this request only
         if (part->matrix != 0 || part->cameraFacing != 0) {
-            Mat4A saved = *(Mat4A*)&request.block;
+            Mat4A saved = request.m;
             if (part->matrix != 0) {
-                *(Mat4A*)&request.block = MultiplyMatrices(*(Mat4A*)&request.block, *part->matrix);
+                request.m = MultiplyMatrices(request.m, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, (Mat4A*)&request.block);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.m);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
-            *(Mat4A*)&request.block = saved;
+            request.m = saved;
         } else {
             QueueDeferredRequest((DeferredRequest*)&request);
         }

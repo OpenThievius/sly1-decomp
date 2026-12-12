@@ -46,6 +46,8 @@
 #include "functions/heap.h"
 #include "functions/anim_record.h"
 #include "placed_model_parts.h"
+#include "model_part_request.h"
+#include "class_id.h"
 #include "math_constants.h"
 #include "gs_registers.h"
 
@@ -1491,30 +1493,6 @@ void FlipVifBaseOffset(void)
 // The part drawer DrawPlacedObjectParts runs for each 0x70-byte part of a placed object (ModelPart): it
 // writes the part's header block, its bone matrices and weights and the DMA references of its
 // strips and outlines.
-struct ModelBone { u8 pad0[0x50]; Mat4 m; };
-struct PartSkin {
-    u8 pad0[4];
-    ModelBone* bones;     // 0x04
-    u8 pad8[0x38 - 0x8];
-    u32 flags;              // 0x38: 1 hides the outlines, 2 draws them in r, g, b, a (DrawModelPart)
-    u8 r, g, b, a;          // 0x3C: the outline color with flag 2
-    s32 count;              // 0x40
-    s32* words;             // 0x44
-};
-struct PartOwnerClass { u8 pad0[8]; u32 flags; };
-struct PartOwner { PartOwnerClass* cls; u8 pad4[0x410 - 4]; s32 usesLightCache; };
-struct PartDrawRequest {
-    u8 pad0[0x10];
-    Mat4A m;                // 0x10
-    f32 outerFade;          // 0x50: the request's outer fade (ScaledTransform::outerFade), the header's alphaScale
-    f32 alpha;              // 0x54: its inner fade (times the outer one), the outlines' alpha
-    u8 pad58[8];
-    Quad16 center;          // 0x60
-    PartOwner* owner;       // 0x70
-    PartSkin* skin;         // 0x74
-    ModelPart* part;        // 0x78
-    ModelPartState* cache;  // 0x7C
-};
 struct PartHeaderBatch {
     Mat4A m;                // 0x00
     Mat4A inverse;          // 0x40: m's rigid inverse
@@ -1640,7 +1618,7 @@ static inline u8 LimitModelAlpha(u8 a)
 //     g_defaultOutlineColor) with its alpha scaled by the request's alpha, and refs the outline's
 //     packet.
 // Packet data is either called (shared in front memory when part->link) or sent by reference.
-void DrawModelPart(PartDrawRequest* self)
+void DrawModelPart(ModelPartRequest* self)
 {
     PartHeaderBatch header;
     void* lights[128];
@@ -1650,9 +1628,9 @@ void DrawModelPart(PartDrawRequest* self)
     s32 lightCount;
     s32 rangeRecordCount;
     ModelPart* part = self->part;
-    PartOwner* owner = self->owner;
-    ModelPartState* cache = self->cache;
-    PartSkin* skin = self->skin;
+    PlacedObject* owner = self->obj;
+    ModelPartState* cache = self->state;
+    AttachmentCopy* skin = self->model;
     s32 useCache;
     s32 batchCount;
     s32 i;
@@ -1678,15 +1656,15 @@ void DrawModelPart(PartDrawRequest* self)
             header.mode = 4;
             header.lightCount = 2;
         } else if (part->skinned != 0) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 1, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 1, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
             header.center = self->center;
             header.mode = 4;
         } else if (cache == 0) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 3, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 3, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
             header.mode = 2;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 2, 0x80, 0, &lightCount, (LightObject**)lights);
+                header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 2, 0x80, 0, &lightCount, (LightObject**)lights);
             }
             if (lightCount != 0) {
                 header.mode = 1;
@@ -1698,7 +1676,7 @@ void DrawModelPart(PartDrawRequest* self)
                 header.lightCount = cache->lightCount;
             }
         } else {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 7, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 7, 0x80, &staticLightCount, &lightCount, (LightObject**)lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = 2;
             } else {
@@ -1713,12 +1691,12 @@ void DrawModelPart(PartDrawRequest* self)
     }
 
     // 3. The range records in reach, unless the object caches them per strip.
-    useCache = cache != 0 && (owner->cls->flags & 2) && owner->usesLightCache != 0;
+    useCache = cache != 0 && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts != 0;
     rangeRecordCount = 0;
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);
     }
-    header.alphaScale = self->outerFade;
+    header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;
     if (part->flags & 4) {
         header.w.worldValue = 1.0f;
@@ -1729,7 +1707,7 @@ void DrawModelPart(PartDrawRequest* self)
 
     // 4. The fast path: the header, then a call of the cached packet built for this VU1 buffer.
     if (cache != 0 && cache->chainQwc[0] != 0 && (header.mode == -1 || header.mode == 0)
-        && (useCache || rangeRecordCount == 0) && !(skin->flags & 3)) {
+        && (useCache || rangeRecordCount == 0) && !(skin->outlineFlags & 3)) {
         if (useCache) {
             for (i = 0; i < part->nstrips; i++) {
                 MeshRangeCache* earlier = &cache->strips[i];
@@ -1779,13 +1757,13 @@ slow:
         if (strip->nbones > 0) {
             u32 addr = strip->unpack->off[2];
             for (k = 0; k < strip->nbones; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[strip->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
+                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->targets[strip->bones[k]].ownerSpaceMatrix, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
                 addr += 4;
             }
         }
-        skinWordCount = skin->count;
+        skinWordCount = skin->weightCount;
         if (skinWordCount > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, strip->unpack->off[3]);
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->weights, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, strip->unpack->off[3]);
         }
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
@@ -1934,21 +1912,21 @@ slow:
 
     // 6. The outlines, unless hidden: each with its bones, skin words and its color scaled by the
     // alpha.
-    if (skin != 0 && (skin->flags & 1)) {
+    if (skin != 0 && (skin->outlineFlags & 1)) {
         return;
     }
-    if (self->alpha <= 0.0f) {
+    if (self->block.innerFade <= 0.0f) {
         return;
     }
     for (outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
         ModelOutline* outline = &part->outlines[outlineIndex];
         s32 skinWordCount;
-        if (skin != 0 && (skin->flags & 2)) {
-            u8 alpha = LimitModelAlpha((s32)(skin->a * self->alpha));
+        if (skin != 0 && (skin->outlineFlags & 2)) {
+            u8 alpha = LimitModelAlpha((s32)(skin->outlineColor[3] * self->block.innerFade));
             quad.hi = 1;
-            quad.lo = PackRgbaq(alpha, skin->r, skin->g, skin->b);
+            quad.lo = PackRgbaq(alpha, skin->outlineColor[0], skin->outlineColor[1], skin->outlineColor[2]);
         } else {
-            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->alpha)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
+            quad.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->block.innerFade)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
             quad.hi = 1;
         }
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
@@ -1963,13 +1941,13 @@ slow:
             u32 addr = outline->unpack[4];
             s32 k;
             for (k = 0; k < outline->nbones; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[outline->bones[k]].m, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
+                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->targets[outline->bones[k]].ownerSpaceMatrix, sizeof(Mat4), VIF_UNPACK_V4_TO_BUFFER | (4 << 16), addr);
                 addr += 4;
             }
         }
-        skinWordCount = skin->count;
+        skinWordCount = skin->weightCount;
         if (skinWordCount > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, outline->unpack[5]);
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->weights, skinWordCount << 2, (skinWordCount << 16) | VIF_UNPACK_V1_TO_BUFFER, outline->unpack[5]);
         }
         VifPacketWriter::UnpackV4(&g_vifPacketWriter, &quad, 1, PART_OUTLINE_COLOR_ADDRESS);
         VifPacketWriter::Pad(&g_vifPacketWriter);

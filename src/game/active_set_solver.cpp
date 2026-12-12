@@ -143,7 +143,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     CloseDmaTag((PacketWriter*)&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
         frame.part = (u8*)object->drawParts + partIndex * PART_DRAW_RECORD_SIZE;
-        DrawModelPart((PartDrawRequest*)&frame);
+        DrawModelPart((ModelPartRequest*)&frame);
     }
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }

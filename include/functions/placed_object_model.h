@@ -14,11 +14,11 @@ struct MeshRangeCache;
 struct MeshUv;
 struct ModelOutline;
 struct ModelPart;
+struct ModelPartRequest;
 struct ModelStrip;
 struct PacketSlot;
 struct PacketWriter;
 struct ParentFrame;
-struct PartDrawRequest;
 struct PlacedObject;
 struct StripMesh;
 struct Vec3;
@@ -41,6 +41,6 @@ void UpdateLinkConstraint(PlacedObject* self);
 void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent);
 void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx);
 void FlipVifBaseOffset(void);
-void DrawModelPart(PartDrawRequest* self);
+void DrawModelPart(ModelPartRequest* self);
 
 #endif

@@ -10,7 +10,7 @@
 struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
                             // DrawPlacedObjectParts, DrawScreenFill (UpdateColorFade), DrawTrailRibbon, the bosses' and
-                            // Sly's ring draws; DrawModelPart takes it through a view of its own (PartDrawRequest)
+                            // Sly's ring draws; DrawModelPart takes it through its own type (ModelPartRequest)
     f32 depth;              // 0x04: the object's distance along the camera's view direction, set by
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)

@@ -115,11 +115,11 @@ union GifWord {
 
 struct PartFacingSource { u8 pad0[0x34]; s32 cameraFacing; };
 
-// A queued draw whose function is DrawModelPart, as its facing is read: PartDrawRequest's layout
-// (placed_object_model.cpp), its matrix's first row at 0x10 and its part at 0x78.
+// A queued draw whose function is DrawModelPart, as its facing is read: ModelPartRequest's layout
+// (model_part_request.h), its matrix's first row at 0x10 and its part at 0x78.
 struct DrawnPart {
     void* vt; u8 pad0[0xC]; Vec4 vec; u8 pad1[0x58];
-    PartFacingSource* part; // 0x78: PartDrawRequest::part, the model part drawn
+    PartFacingSource* part; // 0x78: ModelPartRequest::part, the model part drawn
 };
 
 // An entry of a table of functions defined at the end of this file.

@@ -72,7 +72,7 @@ struct StripUnpack {
     u16 pad14[2];
 };
 struct TargetObject { u8 pad0[0x110]; u8 worldRot[0x30]; u8 worldPos[0x40]; };
-struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; Mat4A m; u8 tail[0x90 - 0x50]; };
+struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; Mat4A m; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 struct AttachmentTargets { s32 count; AttachmentTarget* elems; s32* keys; };
 struct AnimatorOwner {
@@ -88,7 +88,9 @@ struct AttachmentCopy {
     s32 count;              // 0x0C: the parts
     ModelPart* parts;       // 0x10
     ModelPartState* poses;  // 0x14: the parts' states (PlacedObject::partStates)
-    u8 pad18[0x40 - 0x18];  // 0x18
+    u8 pad18[0x38 - 0x18];  // 0x18
+    u32 outlineFlags;       // 0x38: 1 hides the outlines, 2 draws them in outlineColor (DrawModelPart)
+    u8 outlineColor[4];     // 0x3C: r, g, b, a: the outline color with flag 2
     s32 weightCount;        // 0x40
     f32* weights;           // 0x44: weightCount floats (PlacedObject::currentValues)
     f32* initialWeights;    // 0x48: a copy of them as read

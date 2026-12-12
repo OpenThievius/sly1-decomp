@@ -38,8 +38,8 @@ struct __attribute__((aligned(16))) PartRequest {
     s32 group;              // 0x08: the part's, 0xD or 0xE while it fades
     u8 pad0C[4];
     Mat4A m;                // 0x10
-    f32 outerFade;          // 0x50: as PartDrawRequest::outerFade
-    f32 alpha;              // 0x54: as PartDrawRequest::alpha
+    f32 outerFade;          // 0x50: as ModelPartRequest::block.outerFade
+    f32 alpha;              // 0x54: as ModelPartRequest::block.innerFade
     u8 pad58[8];
     Vec4 at;                // 0x60
     PlacedObject* owner;    // 0x70
