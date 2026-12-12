@@ -128,7 +128,7 @@ struct ChickenHuntManager : PlacedObject {
     s32 maxBombRoosters;    // 0x450: 2 at setup
     s32 chickensOut;        // 0x454
     s32 bombRoostersOut;    // 0x458: lowered as each rooster goes (RemoveBombRooster)
-    f32 nextRoosterTime;    // 0x45C: the largest float at setup (D_00249FB0)
+    f32 nextRoosterTime;    // 0x45C: TIME_NEVER (the largest float) at setup
     f32 nextChickenTime;    // 0x460
     s32 roostersStarted;    // 0x464: 0 at setup
     u8 pad468[0x470 - 0x468];
