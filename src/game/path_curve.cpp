@@ -17,6 +17,7 @@
 #include "functions/path_curve.h"
 #include "functions/world.h"
 #include "math_constants.h"
+#include "fn_table.h"
 
 // What the nearest-time search (FindLocalMinimum) passes its measure: the curve and two points,
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or
@@ -35,8 +36,6 @@ typedef void (*SplineSlot11Fn)(PathCurve* self, Vec4* pos, f32 t, VectorConstrai
 // A segment index and the fraction along it (FindNearestPathCurveSegment's two outputs).
 struct SegmentFraction { s32 idx; f32 t; };
 
-// An entry of a table of functions.
-typedef void (*Fn_Table)();
 typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
 extern const Fn_Table g_pathCurveKind0Methods[];

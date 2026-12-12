@@ -35,9 +35,7 @@
 #include "functions/matrix.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
-
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
+#include "fn_table.h"
 
 // Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
 // placement's pose for the frame's time step.

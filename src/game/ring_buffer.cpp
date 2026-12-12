@@ -5,9 +5,7 @@
 #include "stream_sink.h"
 #include "ring_buffer.h"
 #include "functions/ring_buffer.h"
-
-// An entry of the file's two vtables, written out as tables of functions.
-typedef void (*Fn_Table)();
+#include "fn_table.h"
 
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 

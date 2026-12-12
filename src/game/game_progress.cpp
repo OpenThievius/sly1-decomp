@@ -69,14 +69,12 @@
 #include "functions/screen_fade.h"
 #include "placed_model_parts.h"
 #include "gs_registers.h"
+#include "fn_table.h"
 #ifdef VERSION_EU
 extern char g_emptyText[];
 u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);
 #endif
-
-// An entry of a table of functions (g_gifPacketMethods, defined below).
-typedef void (*Fn_Table)();
 
 // VertexBatch as AddVertex copies its vertices: the vertex being built (from x at 0xFC) and the
 // vertex area, as packed words copied whole. BatchVertexWords has a constructor, so it cannot be

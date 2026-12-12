@@ -7,8 +7,7 @@
 #define CLASS_DESCRIPTOR_H
 
 #include "common.h"
-
-typedef void (*Fn_Table)();
+#include "fn_table.h"
 
 template <int N> struct ClassDescriptor {
     const void* parent;     // 0x00: the parent class's descriptor: a ClassDescriptor of the parent's own slot count, or the ClassHead g_classRoot; their types differ, so the initializers take it untyped (BaseObjectDescriptor::parent is the readers' view)

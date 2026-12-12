@@ -41,6 +41,7 @@
 #include "color_quad.h"
 #include "gs_registers.h"
 #include "math_constants.h"
+#include "fn_table.h"
 
 // The image masks: bits of AnimRecord::maskC and of the image records' flags.
 #define IMAGE_MASK_RESIDENT 0x10000000      // always in GS memory, uploaded once per level
@@ -88,9 +89,6 @@ union GifWord {
         u64 wmt : 2;    // how v wraps
     } clamp;
 };
-
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
 
 // Other files' data.
 extern u8* g_levelImageData;
