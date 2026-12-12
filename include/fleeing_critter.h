@@ -16,6 +16,7 @@
 
 #include "collider.h"
 
+struct HidingPlace;     // a class 0x7C object, as object_gatherer.cpp reads it
 struct MemberObject;    // class 0x77 (transform_object.h)
 
 // A list link (next and previous) as CopyFleeingCritter (slot 9) keeps it across the copy, read as
@@ -64,7 +65,7 @@ struct FleeingCritter : Collider {
     Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
     Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (slot 16 copies it first): once
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
-    void* hidingPlace;      // 0x660: the hiding place it flees to (ChooseFleeingCritterHidingPlace), a class 0x7C object
+    HidingPlace* hidingPlace; // 0x660: the hiding place it flees to (ChooseFleeingCritterHidingPlace), a class 0x7C object
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns
     u8 pad66C[0x670 - 0x66C];

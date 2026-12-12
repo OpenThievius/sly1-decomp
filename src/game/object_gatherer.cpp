@@ -1469,7 +1469,7 @@ struct HidingPlace {
 // Where the critter's hiding place is in the world now.
 static inline void GetCritterHidingPoint(FleeingCritter* self, Vec4* out)
 {
-    HidingPlace* place = (HidingPlace*)self->hidingPlace;
+    HidingPlace* place = self->hidingPlace;
     TransformPointBetweenFrames((PlacedObject*)place->frame, 0, &place->pos, out);
 }
 
