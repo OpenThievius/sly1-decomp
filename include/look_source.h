@@ -12,6 +12,8 @@
 
 #include "shapes.h"
 
+struct BaseObject;      // base_object.h
+
 // The part of the record from +0x120 that ApplySpawnRecordLook reads through one pointer.
 struct LookSourceTail {
     u8 pad00[0x10];
@@ -39,7 +41,7 @@ struct LookSourceTail {
 // spawner's +0x2D0), as far as it reads it.
 struct LookSource {
     u8 pad00[0x7C];
-    void* swirlFrame;       // 0x7C: the object the swirl axis is given in (FillVelocityStep); the
+    BaseObject* swirlFrame; // 0x7C: the object the swirl axis is given in (FillVelocityStep); the
                             // same slot as EffectSpawnerRecord::target
     u8 pad80[0xB0 - 0x80];
     Vec4 acceleration;      // 0xB0: added to the velocity per second (VelocityStep); the world's gravity

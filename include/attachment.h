@@ -133,7 +133,7 @@ struct LinkRecord {
 // stores the table g_animationPlayerMethods at +0, makes the list at +0x44 with offset 0x20 and points +0x60
 // at its own +0x64).
 struct AnimationPlayer {
-    const void* vt;         // 0x00: g_animationPlayerMethods
+    const ClassHead* vt;    // 0x00: g_animationPlayerMethods
     u8 pad04[0x08 - 0x04];  // 0x04
     Animation* anim;        // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
     BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
