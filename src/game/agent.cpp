@@ -2017,7 +2017,7 @@ void ResolveAgentClips(Agent* self)
     for (s32 i = 0; i < self->hitClipCount; i++) {
         AgentHitClip* hitClip = &self->hitClips[i];
         if (hitClip->id != -1) {
-            hitClip->clip = ResolveAgentClip(self, hitClip->id);
+            hitClip->clip = (Animation*)ResolveAgentClip(self, hitClip->id);
             hitClip->id = -1;
         }
     }

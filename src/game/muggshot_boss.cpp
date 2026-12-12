@@ -124,7 +124,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, 0, MUGGSHOT_STAGE_START, 0);
     for (phase = 0; phase < MUGGSHOT_PHASES; phase++)
-        self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
+        self->phaseEndClips[phase] = (Animation*)ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
     self->ringAnchorCount = MUGGSHOT_RING_ANCHOR_COUNT;
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
     for (i = 0; i < self->ringAnchorCount; i++) {

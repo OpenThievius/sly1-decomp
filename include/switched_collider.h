@@ -217,21 +217,22 @@ struct FollowerObjectSlot {
     f32 secondEmitterOwed;  // 0x5C: the same for the second
 };
 
-// A marker on class 0x19's path (sixteen at 0x874): an object (kind 0, AddPathFollowerEntry) or a
-// point (kind 1, AddPathFollowerActiveEntry). The object markers form a ring through next, numbered in
-// order from the first (0xAF4); their place on the path is the arc length the path's curve
-// gives (PathCurveVt::findNearestPoint).
+// A marker on class 0x19's path (sixteen at 0x874): a lap marker (kind 0, AddPathFollowerEntry) or a
+// zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower has
+// inside it and two emitters, read as PathEmitters while the follower is inside (activeZone). The
+// markers form a ring through next, numbered in order from the first (0xAF4); a lap marker's place
+// on the path is the arc length the path's curve gives (PathCurveVt::findNearestPoint).
 struct PathMarker {
-    s32 kind;               // 0x00: 0 an object, 1 a point
-    void* item;             // 0x04: the object (the point's id for kind 1)
+    s32 kind;               // 0x00: PATH_MARKER_KIND_LAP (0) or PATH_MARKER_KIND_ZONE (1)
+    PlacedObject* item;     // 0x04: the object, of either kind (a script's ARG_OBJECT); AdvancePathFollowerEntry tests the follower's position against its shape
     s32 inside;             // 0x08: the last result of the shape test of the follower's position (AdvancePathFollowerEntry)
     s32 index;              // 0x0C: one more than the marker before it in the ring
     f32 pathLength;         // 0x10: the arc length of its place on the path
     PathMarker* next;       // 0x14
-    f32 x;                  // 0x18: a point's two values
-    f32 y;                  // 0x1C
-    s32 b;                  // 0x20
-    s32 c;                  // 0x24
+    f32 x;                  // 0x18: a zone's grip (PathEmitters::grip)
+    f32 y;                  // 0x1C: a zone's top speed (PathEmitters::maxSpeed)
+    s32 b;                  // 0x20: a zone's first emitter, an object (a script's ARG_OBJECT; PathEmitters::firstEmitter)
+    s32 c;                  // 0x24: its second emitter (PathEmitters::secondEmitter)
 };
 
 // Agent::hitClips: a clip that a hit of some attack kinds plays as the hurt or defeat clip
@@ -240,7 +241,7 @@ struct PathMarker {
 struct AgentHitClip {
     s32 attackMask;         // 0x00: the AttackKind bits it answers to
     s32 id;                 // 0x04: -1 once resolved
-    void* clip;             // 0x08
+    Animation* clip;        // 0x08: the animation ResolveAgentClip finds for id
 };
 
 // Class 0x10's doubleword at 0xC10, which its slot 9 keeps across the copy as an unaligned
@@ -569,7 +570,7 @@ struct Player : TurningCollider {
     Vec4 ledgeSlack;        // 0x24D0: the difference that is eased back to zero
     Vec4 ledgeHandOffset;   // 0x24E0: the offset subtracted after rotating by the pose matrix
     s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
-    void* ledgeFeature;     // 0x24F4: the mesh feature of the ledge contact on the ledge's side
+    void* ledgeFeature;     // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1: a vertex, an edge or a face by ledgeKind)
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
     Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
     Attachment* rigAttachment; // 0x2500: five parts whose byte at +0x10 SetPlayerPartLayers sets to 9 or -1
@@ -659,7 +660,7 @@ struct Player : TurningCollider {
     u8 pad2B90[0x2BB0 - 0x2B90];
     Vec4 savedVelocity;     // 0x2BB0: the velocity put aside by a request
     Vec4 savedSpin;         // 0x2BC0: the spin put aside by a request
-    void* pendingCaption;   // 0x2BD0: the caption element waiting to be shown
+    StepSequence* pendingCaption; // 0x2BD0: the conversation ReceivePlayerNode was handed, shown once the Binocucom is up (PLAYER_SUBSTATE_BINOCUCOM_LOOK)
     s32 binocucomBlocked;   // 0x2BD4: a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
     BaseObject* penalizedTarget; // 0x2BDC: the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
@@ -673,10 +674,12 @@ struct Player : TurningCollider {
 // HandleMzRubyBossNotification) is handed with a notification: the sender first, then a time or
 // an object, then an event code (kind 0x13: an animation marker's, such as 0x1A5).
 struct AgentNotification {
-    void* source;           // 0x00
+    void* source;           // 0x00: the sender, of the kind the notification gives: an animation player (a clip's end, marker or
+                            //        object callback), a patrol stop (its state change), a collider (a hit)
     union {
         f32 time;           // 0x04
-        void* obj;          // 0x04
+        void* obj;          // 0x04: an object of the kind the notification gives: the patrol stop a clip's callback names, the
+                            //        collider of a contact, the other side of a hit
     };
     s32 code;               // 0x08
 };
@@ -892,7 +895,7 @@ struct MuggshotBoss : Agent {
     RingAnchor* ringAnchors; // 0xE24: the burn ring's anchors (a copy of g_muggshotBossRingAnchors)
     s32 phase;              // 0xE28: the fights ended (AdvanceMuggshotBossPhase)
     s32 burning;            // 0xE2C: set between his clip's markers MUGGSHOT_MARKER_BURN_ON and _OFF: the burn ring is drawn
-    void* phaseEndClips[3]; // 0xE30: the clip of each fight's end state (g_muggshotBossClipIds)
+    Animation* phaseEndClips[3]; // 0xE30: the clip of each fight's end state (g_muggshotBossClipIds, ResolveAgentClip)
     s32 pendingWalkerTarget; // 0xE3C: the walker key to go to when state 16 ends
     Vec4 launchPoint;       // 0xE40: where his guns aim: the target a lead time ahead (UpdateMuggshotBossState)
 };
@@ -1064,7 +1067,7 @@ struct Submarine : SwitchedCollider {
     s32* aimStateSound;     // 0x658: the sound of the aim state
     EffectSpawner* stopSpawnerA; // 0x65C: link 0x297; the effect spawner a message of code 0x295 turns off (with sound 0x152)
     EffectSpawner* stopSpawnerB; // 0x660: link 0x298; the same for code 0x296
-    void* spawnerScope;     // 0x664: link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
+    BaseObject* spawnerScope; // 0x664: link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
     s32 spawnerCount;       // 0x668: how many effect spawners spawners holds
     EffectSpawner* spawners[3]; // 0x66C: the effect spawners gathered at start
     ChestHuntManager* controller; // 0x678: the chest hunt manager watching it (ResolveChestHuntManagerLinks); without one StartSubmarine turns it off
@@ -1144,14 +1147,14 @@ struct Vault : SwitchedCollider {
     VaultDial dials[3];     // 0x61C: StartVaultDial sets each up
     s32 combination;        // 0x640: the three-digit combination, hundreds first, the dials are compared with
     s32 extraId;            // 0x644: the link id of the extra object
-    void* extraObject;      // 0x648: the extra object, queued on every activation (HandleVaultActivation)
+    StepSequence* extraObject; // 0x648: the extra object's sequence, queued on every activation (HandleVaultActivation)
     s32 triggerId;          // 0x64C: the link id of the trigger object
     BaseObject* triggerObject; // 0x650: the object that announces the player's step
     s32 seatsPlayer;        // 0x654: set, the trigger object's message 12 puts Sly at the vault (PLAYER_CONTEXT_MODE_VAULT) instead of playing a reaction line (HandleVaultNotification)
     VaultReactionGroup reactionGroups[6]; // 0x658: the lines played as bottles are found (VaultReaction)
     s32 reward;             // 0x760: the VaultReward bit it gives, 0 for none
     s32 rewardIndex;        // 0x764: the index of reward in g_vaultRewardTable, -1 for none
-    void* rewardSequences[28]; // 0x768: the sequence played for each reward of g_vaultRewardTable
+    StepSequence* rewardSequences[28]; // 0x768: the sequence played for each reward of g_vaultRewardTable (links of g_vaultLinks)
     s32 queueCount;         // 0x7D8: how many objects are queued
     StepSequence* queue[1]; // 0x7DC: the queued objects, run one at a time
     u8 pad7E0[0x800 - 0x7E0];
@@ -1200,19 +1203,14 @@ struct SwampSkiff : SwitchedCollider {
     u8 pad6BC[0x6C0 - 0x6BC];
 };
 
-// What a path follower's wheels hand their particles to (EmitPathFollowerWheelParticles): an object whose slot
-// at 0x7C takes a spawn record, and a word that, clear, asks for the velocity at the point.
-struct PathEmitter {
-    void** vt;              // 0x00
-    u8 pad04[0x18 - 0x04];
-    s32 takesLocalSpawn;    // 0x18
-};
+// A zone marker (PathMarker of kind 1) as a path follower inside it reads it (activeZone): the grip,
+// the top speed and the two emitters it uses in place of the follower's own.
 struct PathEmitters {
     u8 pad00[0x18];
     f32 grip;               // 0x18: the grip a path follower using them has in place of its own grip (StepPathFollower)
     f32 maxSpeed;           // 0x1C: the most pace a path follower using them may have (ControlPathFollower)
-    PathEmitter* firstEmitter; // 0x20
-    PathEmitter* secondEmitter; // 0x24
+    BaseObject* firstEmitter; // 0x20: the object the wheels hand their particles to as a spawn message (slot 27, EmitPathFollowerWheelParticles)
+    BaseObject* secondEmitter; // 0x24
 };
 
 struct PathFollower : SwitchedCollider {
@@ -1280,8 +1278,8 @@ struct PathFollower : SwitchedCollider {
     s32 placeCount;         // 0xB0C: the number of followers when place was counted
     f32 placeChangeTime;    // 0xB10: -10.0 at reset (ResetPathFollower)
     EffectSpawner* nitroEffect; // 0xB14: linked by id (link flags 0x22); started on each nitro (UseNitro), its rate faded out over the boost and stopped at 0 (EmitPathFollowerWheelParticles) [inference: the boost's flame, an effect spawner by the 0x334 rate factor]
-    PathEmitter* firstEmitter; // 0xB18: the wheels' first emitter (EmitPathFollowerWheelParticles)
-    PathEmitter* secondEmitter; // 0xB1C: the second
+    BaseObject* firstEmitter; // 0xB18: the wheels' first emitter (EmitPathFollowerWheelParticles)
+    BaseObject* secondEmitter; // 0xB1C: the second
     u8 padB20[0xB28 - 0xB20];
     PlacedObject* frontBeam; // 0xB28: DrawPathFollower draws a quad for each of these two
     PlacedObject* rearBeam; // 0xB2C

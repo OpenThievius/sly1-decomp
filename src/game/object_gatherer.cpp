@@ -956,7 +956,7 @@ void StartVault(Vault* self)
         if (group->n > 0)
             group->pick = RandomIntInRange(0, group->n - 1);
     }
-    self->extraObject = (void*)FindNearestObjectById(self->world, self->extraId, self);
+    self->extraObject = (StepSequence*)FindNearestObjectById(self->world, self->extraId, self);
     self->triggerObject = FindNearestObjectById(self->world, self->triggerId, self);
     BaseObject* trigger = self->triggerObject;
     if (trigger)

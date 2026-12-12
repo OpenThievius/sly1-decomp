@@ -811,7 +811,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
         PathMarker* marker = &self->markers[i];
         if (marker->kind == 0) {
             Vec4 loc;
-            GetObjectWorldPosition((BaseObject*)marker->item, &loc);
+            GetObjectWorldPosition(marker->item, &loc);
             PathCurve* itemCurve = self->path->curve;
             if (itemCurve->vt->findNearestPoint) itemCurve->vt->findNearestPoint(itemCurve, &loc, 0, 0, 0, 0, &marker->pathLength);
         }
@@ -844,7 +844,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
     }
     self->markerCount = index + 1;
     PathMarker* marker = &self->markers[index];
-    marker->item = item;
+    marker->item = (PlacedObject*)item;
     marker->kind = 0;
     // Link it into the circular list after the first marker
     if (self->firstMarker == 0) {
@@ -874,7 +874,7 @@ void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s3
     if (item && (u32)self->markerCount < PATH_FOLLOWER_MAX_MARKERS) {
         PathMarker* marker = &self->markers[self->markerCount];
         self->markerCount++;
-        marker->item = item;
+        marker->item = (PlacedObject*)item;
         marker->kind = 1;
         marker->x = x;
         marker->y = y;

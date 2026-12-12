@@ -48,8 +48,6 @@ enum FollowerWheel {
 #define WHEEL_PARTICLE_NARROW_SOUND_BANK 3
 // The flags of every wheel emission (the emitter's own meaning).
 #define WHEEL_EMIT_FLAGS 0xC0
-// PathEmitter's table slot (byte offset) that emits a WheelEmit.
-#define PATH_EMITTER_EMIT_SLOT 0x7C
 
 // The race progress: three markers a lap, each worth a tenth of the assist's rise; the first
 // three places always raise it.
@@ -63,7 +61,7 @@ enum PathMarkerKind {
     PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
 };
 
-// The record a wheel's emitter (PathEmitter's slot at 0x7C) takes: flags, the spawn data and
+// The record a wheel's emitter (slot 27, receiveMessage) takes: flags, the spawn data and
 // how many to spawn.
 struct WheelEmit {
     s32 flags;              // 0x00: WHEEL_EMIT_FLAGS
@@ -80,8 +78,6 @@ struct WheelSpawn {
     Vec4 vel;              // 0x40
     u8 pad50[0x60 - 0x50];
 };
-
-typedef void (*EmitFn)(PathEmitter* self, WheelEmit* rec);
 
 // path_follower.cpp's data.
 extern float g_nitroBoostTime;
@@ -179,12 +175,13 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 emission.count = (s32)slot->firstEmitterOwed;
                 emission.spawn = &spawn;
                 // The zone's emitter while in one, else the follower's own.
-                PathEmitter* emitter = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
+                BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
                 if (emitter != 0) {
-                    if (emitter->takesLocalSpawn == 0) {
+                    // An emitter with no parent takes the spawn in the world's frame.
+                    if (emitter->parent == 0) {
                         TransformStateToAncestorFrame(self, 0, &spawn.pos, &spawn.basis, &spawn.vel, 0);
                     }
-                    ((EmitFn)emitter->vt[PATH_EMITTER_EMIT_SLOT / 4])(emitter, &emission);
+                    emitter->desc->receiveMessage(emitter, &emission);
                 }
             }
             // Keep the fraction of a particle still owed.
@@ -201,9 +198,9 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             emission.flags = WHEEL_EMIT_FLAGS;
             emission.count = (s32)slot->secondEmitterOwed;
             emission.spawn = &spawn;
-            PathEmitter* emitter = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
+            BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
             if (emitter != 0) {
-                ((EmitFn)emitter->vt[PATH_EMITTER_EMIT_SLOT / 4])(emitter, &emission);
+                emitter->desc->receiveMessage(emitter, &emission);
             }
             slot->secondEmitterOwed = slot->secondEmitterOwed - (f32)emission.count;
         }
@@ -268,7 +265,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
-        s32 inside = TestPointAgainstObjectShape((PlacedObject*)marker->item, &self->pos);
+        s32 inside = TestPointAgainstObjectShape(marker->item, &self->pos);
         if (inside == marker->inside) {
             continue;
         }

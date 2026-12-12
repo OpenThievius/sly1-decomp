@@ -4488,7 +4488,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
-            g_binocucomScreen.sequence = (StepSequence*)self->pendingCaption;
+            g_binocucomScreen.sequence = self->pendingCaption;
             self->pendingCaption = 0;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
@@ -4949,7 +4949,7 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {
         self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
-        self->pendingCaption = node;
+        self->pendingCaption = (StepSequence*)node;
         self->pendingState = PLAYER_STATE_BINOCUCOM;
         self->pendingFlags |= 1;
     }
