@@ -104,14 +104,10 @@ src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	no code writes or reads it i
 src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
 src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued request's words (0x1C on); QueueServerRequest does not write it and no code reads it
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	no code writes or reads it in a record (QueueServerRequest reads the queue's word 0x04, not the record's); no record exists in retail
-src/game/effect_spawner.cpp:SpawnTail.f08	no reader	brace-initialized to 0 and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads it, and no property names it
-src/game/effect_spawner.cpp:SpawnTail.f0C	no reader	brace-initialized to 0; the spawn record's word at 0x1BC, padding EffectSpawnerRecord never reads
-src/game/effect_spawner.cpp:SpawnTail.f1C	no reader	brace-initialized to 0 and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only script property reads and writes move, as one 16-byte block; no code of US or PAL reads the word
-src/game/effect_spawner.cpp:SpawnTail.f3C	no reader	brace-initialized to 0; the spawn record's word at 0x1EC, padding EffectSpawnerRecord never reads
+include/effect_spawner.h:SpawnTail.f08	no reader	brace-initialized to 0 and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads it, and no property names it
+include/effect_spawner.h:SpawnTail.f0C	no reader	brace-initialized to 0; the spawn record's word at 0x1BC, padding EffectSpawnerRecord never reads
+include/effect_spawner.h:SpawnTail.f1C	no reader	brace-initialized to 0 and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only script property reads and writes move, as one 16-byte block; no code of US or PAL reads the word
+include/effect_spawner.h:SpawnTail.f3C	no reader	brace-initialized to 0; the spawn record's word at 0x1EC, padding EffectSpawnerRecord never reads
 src/game/font.cpp:FontHeader.b4	no reader	copied by LoadFont into FontBase.f00, which nothing reads
-src/game/switched_collider.cpp:EffectSpawnParams.f8	no reader	g_switchedEffectParams's 0 at the spawn record's 0x1B8, padding EffectSpawnerRecord never reads
-src/game/switched_collider.cpp:EffectSpawnParams.fC	no reader	the same at 0x1BC
-src/game/switched_collider.cpp:EffectSpawnParams.f1C	no reader	g_switchedEffectParams's 0 at the spawn record's 0x1CC, the size curve's fourth word, as SpawnTail.f1C
-src/game/switched_collider.cpp:EffectSpawnParams.f3C	no reader	the same at 0x1EC
 src/game/player.cpp:SpinRamp.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
 src/game/player.cpp:SpinRamp.f14	no reader	0x170, the link id of Player::caneTip, as f10

@@ -11,7 +11,7 @@
 #include "shapes.h"
 #include "placed_object.h"
 
-struct SpawnFrame;     // effect_spawner.cpp
+struct SpawnFrame;     // effect_spawner.h
 
 struct ObjectMessage {
     union {

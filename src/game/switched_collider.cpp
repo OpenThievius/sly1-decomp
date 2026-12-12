@@ -27,6 +27,7 @@
 #include "game_progress.h"
 #include "pad_record.h"
 #include "effect.h"
+#include "effect_spawner.h"
 #include "vu0.h"
 #include "object_message.h"
 #include "object_finder.h"
@@ -66,10 +67,6 @@
 #define TRAIL_POINT_SPACING 5.0f
 #define TRAIL_POINT_MESSAGE_KIND 4
 
-// The parameters SpawnEffectsAt is given (found0, word 0x28, set by the caller): the spawn record's tail from
-// its effect kind on (0x1B0, effect_spawner.cpp's SpawnEffectParams).
-struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; BaseObject *found0, *found1; Collider* found2; s32 ownerFlag, boundsMargin, f3C; };
-
 // This file's functions.
 s32 FindSwitchedColliderIndex(void* obj);
 void ActivateSwitchedColliderIndex(s32 index);
@@ -93,7 +90,7 @@ struct ClampInt {
 
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
-EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };
+SpawnTail g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };
 // Built by the file's static initializer (ConstructSwitchedColliderDefaults, which the compiler
 // makes from these two brace initializers, as each copies a vector from a global): the static in
 // .bss, the global at the end of .data with the uninitialized ones. The default one is a
@@ -494,8 +491,8 @@ void FinishSwitchedCollider(SwitchedCollider* self)
     } else {
         PlacedObject* charmDisplay = self->data.charmDisplays[1];
         if (charmDisplay != 0) {
-            g_switchedEffectParams.found0 = charmDisplay;
-            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, (SpawnTail*)&g_switchedEffectParams, &g_switchedEffectBlock, 0, 0);
+            g_switchedEffectParams.shownObject = charmDisplay;
+            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, &g_switchedEffectParams, &g_switchedEffectBlock, 0, 0);
         }
     }
 }

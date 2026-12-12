@@ -106,34 +106,6 @@ struct SpawnRing {
     f32 startAngle;         // 0x10: the random angle of each ring's first slot
 };
 
-// The spawn record from its effect kind on (0x1B0..0x1F0) as SpawnEffectsAt copies it in, given
-// brace-initialized by the splash burst (SpawnSurfaceContactEffects) with the spawn block
-// (EffectSpawnData) as the other part.
-struct __attribute__((aligned(16))) SpawnTail {
-    s32 effectKind;         // 0x00 (0x1B0)
-    s32 trailKind;          // 0x04 (0x1B4)
-    s32 f08;                // 0x08
-    s32 f0C;                // 0x0C
-    union {
-        f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
-        u32 curve0Bits;
-    };
-    f32 curve1;             // 0x14 (0x1C4): k1
-    s32 curve2;             // 0x18 (0x1C8): k2
-    s32 f1C;                // 0x1C
-    union {
-        f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
-        u32 scaleMinBits;
-    };
-    f32 scaleMax;           // 0x24 (0x1D4)
-    BaseObject* shownObject; // 0x28 (0x1D8): null, each droplet shows its kind's own object
-    BaseObject* hitMarkObject; // 0x2C (0x1DC)
-    void* collider;         // 0x30 (0x1E0): the liquid volume the droplets fall back into (Effect::target)
-    s32 ownerExclusive;     // 0x34 (0x1E4): 0, the world's shared effect owner (no collisions)
-    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
-    s32 f3C;                // 0x3C
-};
-
 // An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
 // placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0). A view: it
 // copies the block and the tail whole, which EffectSpawnerRecord's fields over those bytes do not
@@ -1486,16 +1458,6 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     }
 }
 
-// The frame of the object a spawn record follows (at 0x78): its position, the rotation, and the
-// velocity and spin it moves with.
-struct SpawnFrame {
-    Vec4 pos;              // 0x00
-    Mat3 rot;              // 0x10
-    Vec4 vel;              // 0x40
-    Vec4 spin;             // 0x50
-    SpawnFrame() { FillMemory(this, 0, sizeof(*this)); }
-};
-
 // Makes the count points of a spawn record, their directions and times, in the four arrays out
 // holds (positions, directions, starts, ends; out[4] is SpawnSetup::flag, set to put the points in
 // the record's anchor space), moved to the followed object's frame. Runs for each spawn
@@ -1544,6 +1506,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     Vec4 spinRate;
     Mat3 rotation;
     Vec4 rotated;
+    frame.Clear();
     RecordMember* member = ((EffectSpawnerRecord*)owner)->member;
     EffectSpawnerRecord* sub = (EffectSpawnerRecord*)member->rec;
     // The second set comes from the member's record, at the member's parent's frame.
@@ -2105,17 +2068,6 @@ s32 GetOrCreateSoundParams(void* self)
     return member->soundParams;
 }
 
-// The chained world frame ComputeChainedWorldFrame writes: a position and the rotation after it.
-// SpawnFrame's layout without its constructor: HandleSpawnMessage clears it only on the branch
-// that fills it (Clear), and a SpawnFrame, zeroed where it is declared, does not match (tried).
-struct __attribute__((aligned(16))) ChainFrame {
-    Vec4 pos;               // 0x00
-    Mat3 rot;               // 0x10
-    u8 pad40[0x60 - 0x40];
-    void Clear() { FillMemory(this, 0, sizeof(*this)); }
-};
-typedef char check_ChainFrame[sizeof(ChainFrame) == 0x60 ? 1 : -1];
-
 // The sound a spawner member plays (HoldingMember::soundParams): the sound, two radii, a volume and a pitch.
 struct SpawnSoundParams {
     s32 id;
@@ -2135,7 +2087,7 @@ void HandleSpawnMessage(void* self, void* body)
     SlotMessage* message = (SlotMessage*)body;
     HoldingMember* member = (HoldingMember*)self;
     EffectSpawnerRecord rec;
-    ChainFrame frame;
+    SpawnFrame frame;
     void* chain[3];
     Vec4 soundPos;
     Vec4 half;
@@ -2162,7 +2114,7 @@ void HandleSpawnMessage(void* self, void* body)
     } else {
         frame.Clear();
         ComputeChainedWorldFrame((MemberObject*)self, &frame.pos, &frame.rot);
-        rec.frame = (SpawnFrame*)&frame;
+        rec.frame = &frame;
         if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.target = member->parent;
     }
     // A scale (or a percent when it is 0) changes the spawn: fewer particles either way (count times

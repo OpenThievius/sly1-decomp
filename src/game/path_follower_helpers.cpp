@@ -19,6 +19,7 @@
 #include "object_finder.h"
 #include "state_graph.h"
 #include "effect_spawner.h"
+#include "object_message.h"
 #include "path_race.h"
 #include "functions/flagged_object.h"
 #include "functions/matrix.h"
@@ -46,32 +47,14 @@ enum FollowerWheel {
 #define WHEEL_PARTICLE_MIN_SPEED 500.0f
 // The sound bank whose levels use the narrower turn range [inference: one vehicle's set].
 #define WHEEL_PARTICLE_NARROW_SOUND_BANK 3
-// The flags of every wheel emission (the emitter's own meaning).
-#define WHEEL_EMIT_FLAGS 0xC0
+// The flags of every wheel emission: a spawn message with a frame and a count (SpawnMessageFlag).
+#define WHEEL_EMIT_FLAGS (SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT)
 
 // The race progress: three markers a lap, each worth a tenth of the assist's rise; the first
 // three places always raise it.
 #define RACE_MARKERS_PER_LAP 3
 #define RACE_PROGRESS_PER_MARKER 0.1f
 #define RACE_ASSIST_PLACES 3
-
-// The record a wheel's emitter (slot 27, receiveMessage) takes: flags, the spawn data and
-// how many to spawn.
-struct WheelEmit {
-    s32 flags;              // 0x00: WHEEL_EMIT_FLAGS
-    u8 pad04[0x3C - 0x04];
-    void* spawn;            // 0x3C: the WheelSpawn
-    s32 count;              // 0x40
-    u8 pad44[0x50 - 0x44];
-};
-
-// Where and how a wheel's particles start: a point, a basis and a velocity.
-struct WheelSpawn {
-    Vec4 pos;              // 0x00
-    Mat3 basis;            // 0x10
-    Vec4 vel;              // 0x40
-    u8 pad50[0x60 - 0x50];
-};
 
 // path_follower.cpp's data.
 extern float g_nitroBoostTime;
@@ -116,7 +99,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         }
     }
     f32 wholeParticle = 1.0f;
-    WheelSpawn spawn;
+    SpawnFrame spawn;
     for (u32 wheel = 0; wheel < FOLLOWER_WHEEL_COUNT; wheel++) {
         FollowerObjectSlot* slot = &self->wheels[wheel];
         // The first emitter, when it owes a particle and the follower is fast: thrown back from
@@ -161,19 +144,19 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(radiusOffset)),
                                              Vu0::Rotate(rotation, Vu0::Q(radiusOffset)));
                 TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
-                BuildBasisFromX(&direction, &spawn.basis);
+                BuildBasisFromX(&direction, &spawn.rot);
                 Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
                 Vu0::Q(spawn.vel) = Vu0::RotateUntied(rotation, Vu0::Q(spawn.vel));
-                WheelEmit emission;
+                SlotMessage emission;
                 emission.flags = WHEEL_EMIT_FLAGS;
                 emission.count = (s32)slot->firstEmitterOwed;
-                emission.spawn = &spawn;
+                emission.frame = &spawn;
                 // The zone's emitter while in one, else the follower's own.
                 BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
                 if (emitter != 0) {
                     // An emitter with no parent takes the spawn in the world's frame.
                     if (emitter->parent == 0) {
-                        TransformStateToAncestorFrame(self, 0, &spawn.pos, &spawn.basis, &spawn.vel, 0);
+                        TransformStateToAncestorFrame(self, 0, &spawn.pos, &spawn.rot, &spawn.vel, 0);
                     }
                     emitter->desc->receiveMessage(emitter, &emission);
                 }
@@ -184,14 +167,14 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         // The second emitter: plain particles at the contact.
         if (wholeParticle <= slot->secondEmitterOwed) {
             Vec4 direction;
-            WheelEmit emission;
+            SlotMessage emission;
             FillMemory(&spawn, 0, sizeof(spawn));
             TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
             TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
-            BuildBasisFromX(&direction, &spawn.basis);
+            BuildBasisFromX(&direction, &spawn.rot);
             emission.flags = WHEEL_EMIT_FLAGS;
             emission.count = (s32)slot->secondEmitterOwed;
-            emission.spawn = &spawn;
+            emission.frame = &spawn;
             BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
             if (emitter != 0) {
                 emitter->desc->receiveMessage(emitter, &emission);

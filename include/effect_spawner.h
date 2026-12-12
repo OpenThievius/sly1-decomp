@@ -16,7 +16,20 @@
 #include "transform_object.h"
 #include "shapes.h"   // Quad16
 
-struct SpawnFrame;      // effect_spawner.cpp
+extern "C" void* FillMemory(void* p, s32 value, s32 size);
+
+// A frame points are spawned in (EffectSpawnerRecord::frame, a spawn message's frame): a
+// position, a rotation, and the velocity and spin it moves with (GenerateSpawnSetupPair). A record
+// member fills the first two from its chained world frame (HandleSpawnMessage), a path follower's
+// wheel the first three (EmitPathFollowerWheelParticles).
+struct SpawnFrame {
+    Vec4 pos;               // 0x00
+    Mat3 rot;               // 0x10
+    Vec4 vel;               // 0x40
+    Vec4 spin;              // 0x50
+    void Clear() { FillMemory(this, 0, sizeof(*this)); }
+};
+
 struct BufferedStream;
 
 // Two floats a random value is taken between (RandomFloatInRange), copied as one unaligned doubleword.
@@ -61,6 +74,35 @@ struct SpawnLink {
     f32 weight;             // 0x24: the average width times the distance (the strip's area)
 };
 
+// The spawn record from its effect kind on (0x1B0..0x1F0) as SpawnEffectsAt copies it in, given
+// brace-initialized by the splash burst (SpawnSurfaceContactEffects) with the spawn block
+// (EffectSpawnData) as the other part, and by switched_collider.cpp's charm effect
+// (g_switchedEffectParams).
+struct __attribute__((aligned(16))) SpawnTail {
+    s32 effectKind;         // 0x00 (0x1B0)
+    s32 trailKind;          // 0x04 (0x1B4)
+    s32 f08;                // 0x08
+    s32 f0C;                // 0x0C
+    union {
+        f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
+        u32 curve0Bits;
+    };
+    f32 curve1;             // 0x14 (0x1C4): k1
+    s32 curve2;             // 0x18 (0x1C8): k2
+    s32 f1C;                // 0x1C
+    union {
+        f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
+        u32 scaleMinBits;
+    };
+    f32 scaleMax;           // 0x24 (0x1D4)
+    BaseObject* shownObject; // 0x28 (0x1D8): the object each effect shows (found[0]); null keeps the kind's own
+    BaseObject* hitMarkObject; // 0x2C (0x1DC)
+    void* collider;         // 0x30 (0x1E0): the collider each effect is tested against (found[2], Effect::target)
+    s32 ownerExclusive;     // 0x34 (0x1E4): AcquireEffectOwner's exclusive (0: the shared owner, no collisions)
+    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
+    s32 f3C;                // 0x3C
+};
+
 // The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
 enum SpawnShapeKind {
     SPAWN_SHAPE_POINT,      // one point (sourcePoint)
@@ -100,8 +142,9 @@ enum SpawnerMode {
 
 // The flags of a spawn message (the first word of the message a member object's slot 27 takes,
 // HandleSpawnMessage): which of its fields replace the spawner's record. Senders outside
-// effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp, object_cycler.cpp,
-// pair_controller.cpp and effect.cpp (the last four still write the flags as numbers).
+// effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp,
+// path_follower_helpers.cpp, object_cycler.cpp, pair_controller.cpp and effect.cpp (the last
+// four still write the flags as numbers).
 enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
     SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
