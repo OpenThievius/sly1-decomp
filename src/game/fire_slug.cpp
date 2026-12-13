@@ -42,7 +42,7 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/pose_source.h"
 
 // The state walker's keys: the start of the run, and the near end.

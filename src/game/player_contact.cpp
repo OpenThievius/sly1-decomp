@@ -30,7 +30,7 @@
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/liquid_volume.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "liquid_volume.h"
 #include "effect_spawner.h"
 #include "camera.h"

@@ -44,7 +44,7 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "attachment.h"
 #include "animation.h"
 #include "mesh_collision.h"

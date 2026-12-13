@@ -59,7 +59,7 @@
 #include "functions/sound_system.h"
 #include "functions/texture_upload.h"
 #include "functions/world.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/main_loop.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"

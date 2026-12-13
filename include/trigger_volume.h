@@ -3,13 +3,13 @@
 // (g_followableObjectClass, 0x7C0 bytes): a volume (a sphere or a plane tree) that is not solid and
 // is on while one of the objects it watches (looked up by id, or the active switched collider when it lists none) is inside
 // it; like the switch (class 0x28) it then plays its clips and sends its walker targets. It
-// embeds the same 0x1CC-byte zone record as class 0x28 (TriggerZoneRecord, include/trigger_zone.h), at +0x5C0 instead
+// embeds the same 0x1CC-byte zone record as class 0x28 (TriggerZoneRecord, include/switch.h), at +0x5C0 instead
 // of +0x554. Written for this project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef TRIGGER_VOLUME_H
 #define TRIGGER_VOLUME_H
 
 #include "collider.h"
-#include "trigger_zone.h"
+#include "switch.h"
 struct BufferedStream;
 struct EntryTableObject;  // class 0x64 (entry_table_object.h)
 

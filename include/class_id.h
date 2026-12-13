@@ -44,7 +44,7 @@ enum ClassId {
     CLASS_MASS_SCALING_COLLIDER = 0x25,             // g_massScalingColliderClass
     CLASS_LATCHED_SWITCH_COLLIDER = 0x26,           // g_latchedSwitchColliderClass
     CLASS_TIMED_STATE = 0x27,                       // g_timedStateClass: timed_state_object.h
-    CLASS_SWITCH = 0x28,                            // g_switchClass: a slider, lever, pressure plate, struck or hook switch (trigger_zone.h)
+    CLASS_SWITCH = 0x28,                            // g_switchClass: a slider, lever, pressure plate, struck or hook switch (switch.h)
     CLASS_TRIGGER_VOLUME = 0x29,                    // g_triggerVolumeClass: the trigger volume (TriggerVolume, trigger_volume.h)
     CLASS_FOLLOWABLE_OBJECT = 0x2A,                 // g_followableObjectClass
     CLASS_UNNAMED_2B = 0x2B,                        // D_00219330: a child of the collider with nothing of its own; no code makes or tests one, only level data or a script's class id

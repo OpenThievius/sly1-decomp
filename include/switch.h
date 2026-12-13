@@ -8,9 +8,9 @@
 // side's clips and sends the walkers to their off states. Four lists of ids and kinds say which
 // objects press it (PassesSwitchFilters). The trigger volume (class 0x29, trigger_volume.h) embeds
 // the same record. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/zone_collider.cpp).
-#ifndef TRIGGER_ZONE_H
-#define TRIGGER_ZONE_H
+// (matching/config/us/classes.tsv; src/game/switch.cpp).
+#ifndef SWITCH_H
+#define SWITCH_H
 
 #include "collider.h"
 #include "walker_target_entry.h"

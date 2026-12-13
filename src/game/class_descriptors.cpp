@@ -98,7 +98,7 @@
 #include "functions/muggshot_boss.h"
 #include "functions/clockwerk_boss.h"
 #include "functions/particle_system.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 
 // g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
 // curves (anim_curve.h), in the order of their factories; nothing refers to those four.

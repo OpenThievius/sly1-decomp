@@ -18,7 +18,7 @@
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/vector_math.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/heap.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"

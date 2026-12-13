@@ -12,7 +12,7 @@
 #include "functions/collider_span.h"
 #include "functions/heap.h"
 #include "functions/vector_math.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "math_constants.h"
 #include "mesh_collision.h"
 

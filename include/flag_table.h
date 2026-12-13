@@ -2,7 +2,7 @@
 // The flag table at g_flagTable (.data, 0x430 bytes over two labels, g_flagTable): flags objects
 // take an index of (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit,
 // ClearFlagTableBit, TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and
-// RestoreFlagTableSnapshot puts back. flagged_object.cpp defines its functions; zone_collider.cpp
+// RestoreFlagTableSnapshot puts back. flagged_object.cpp defines its functions; switch.cpp
 // calls them too. Written for this project from what retail's code does.
 #ifndef FLAG_TABLE_H
 #define FLAG_TABLE_H

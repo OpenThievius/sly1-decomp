@@ -82,7 +82,7 @@ src/game/flagged_object.cpp	00140D90	001419E8	00249E3C	00261410	-	-
 src/game/disc_access.cpp	00140790	00140D90	00249E18	002613F0	-	-
 src/game/ring_buffer.cpp	0013C988	0013CCF8	00249D80	-	-	-
 src/game/explosive.cpp	0013B4C0	0013C988	00249D74	00261320	-	-
-src/game/zone_collider.cpp	0013CCF8	00140790	00249DB0	00261390	-	-
+src/game/switch.cpp	0013CCF8	00140790	00249DB0	00261390	-	-
 src/game/buffered_stream.cpp	00137290	001385A0	-	-	-	-
 src/game/world_contacts.cpp	001385A0	00138FF0	-	-	-	-
 src/game/blend_animation.cpp	00138FF0	00139B70	-	-	-	-

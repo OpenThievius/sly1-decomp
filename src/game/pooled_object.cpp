@@ -41,7 +41,7 @@
 #include "functions/player.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/target_lists.h"
 #include "functions/world.h"
 #include "math_constants.h"

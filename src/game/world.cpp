@@ -83,7 +83,7 @@
 #include "functions/target_lists.h"
 #include "functions/value.h"
 #include "functions/world_contacts.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "point_object.h"
 #include "functions/curve_segment.h"
 #include "functions/buffered_stream.h"
@@ -1111,7 +1111,7 @@ void ReadBackMusicParamBuiltin(void* unused, s32 index, s32 ignored)
 
 // Whether the world may not take one more body: true for a collider class (descriptor flag 2) once
 // the world holds WORLD_BODY_LIMIT bodies, unless the object matches the asker's id (matchesId,
-// zone_collider.cpp).
+// switch.cpp).
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId)
 {
     return (obj->desc->flags & CLASS_FLAG_COLLIDER) && self->bodyCount >= WORLD_BODY_LIMIT && matchesId == 0;

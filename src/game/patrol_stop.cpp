@@ -18,7 +18,7 @@
 #include "object_message.h"
 #include "asm_func.h"
 #include "functions/heap.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/patrol_stop.h"

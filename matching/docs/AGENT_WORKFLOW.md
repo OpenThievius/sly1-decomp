@@ -307,7 +307,7 @@ Measured on this compiler; add to this list when you learn something.
   - The first stretch of `.rodata` (0x217380 to 0x248D80) is three such files, linked between
     entry.cpp and object_host_functions.cpp (an empty range at 0x1000C8): class_descriptors.cpp
     (the class descriptors and method tables, grouped by the file of their methods but in no
-    order of those files: oscillator's classes at 0x2178C0, zone_collider's at 0x218970,
+    order of those files: oscillator's classes at 0x2178C0, switch.cpp's at 0x218970,
     oscillator's again at 0x21C038), property_registry.cpp (the property lists by class id),
     and global_tables.cpp (tables read all over: the sound table, the classes by id, the disc
     check's checksum table, keys, the level table whose names are in commentary_best_time.cpp's

@@ -11391,7 +11391,7 @@
    }
   },
   {
-   "name": "game/zone_collider",
+   "name": "game/switch",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "14812",
@@ -12266,7 +12266,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/zone_collider.cpp"
+    "source_path": "src/game/switch.cpp"
    }
   },
   {

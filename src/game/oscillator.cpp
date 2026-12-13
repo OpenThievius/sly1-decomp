@@ -58,7 +58,7 @@
 #include "functions/math_helpers.h"
 #include "functions/screen_fade.h"
 #include "functions/world.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/base_object.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"

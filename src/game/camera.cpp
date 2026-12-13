@@ -30,7 +30,7 @@
 #include "functions/vif_writer.h"
 #include "functions/value_list_object.h"
 #include "functions/world.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "math_constants.h"

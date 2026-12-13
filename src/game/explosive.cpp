@@ -37,7 +37,7 @@
 #include "functions/math_helpers.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/collider_contact.h"
 #include "functions/switched_collider.h"
 

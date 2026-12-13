@@ -68,7 +68,7 @@
 #include "functions/vector_math.h"
 #include "functions/liquid_volume.h"
 #include "functions/world_contacts.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 #include "functions/world.h"

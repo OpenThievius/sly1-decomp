@@ -70,7 +70,7 @@
 #include "functions/vector_math.h"
 #include "functions/liquid_volume.h"
 #include "functions/world.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/player.h"
 
 // A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).

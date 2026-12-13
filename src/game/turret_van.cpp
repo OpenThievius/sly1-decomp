@@ -61,7 +61,7 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/world.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "functions/anim_record.h"
 #include "functions/heap.h"
 #include "math_constants.h"

@@ -95,7 +95,7 @@
 #include "functions/value_list_object.h"
 #include "functions/screen_fade.h"
 #include "functions/world_contacts.h"
-#include "functions/zone_collider.h"
+#include "functions/switch.h"
 #include "code_checksum.h"
 #include "switched_collider.h"
 #include "id_filter_object.h"
