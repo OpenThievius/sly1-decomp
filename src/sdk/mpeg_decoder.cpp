@@ -43,7 +43,11 @@ void RestoreMpegDmaState(MpegHandle* self);
 
 // The EE's scratchpad: the decoder's macroblock work buffers live in it.
 #define MPEG_SCRATCHPAD 0x70000000
-#define MPEG_SCRATCH_DESTINATION (MPEG_SCRATCHPAD + 0x3600)  // just past the two macroblock buffers
+// Each of the two macroblock buffers in the scratchpad: a work area, then an output area.
+#define MPEG_SPR_WORK_BYTES 0x1800
+#define MPEG_SPR_OUTPUT_BYTES 0x300
+#define MPEG_SPR_BUFFER_BYTES (MPEG_SPR_WORK_BYTES + MPEG_SPR_OUTPUT_BYTES)
+#define MPEG_SCRATCH_DESTINATION (MPEG_SCRATCHPAD + 2 * MPEG_SPR_BUFFER_BYTES)  // just past the two macroblock buffers
 // The work area CreateMpegDecoder keeps for the decoder before its ring buffer starts.
 #define MPEG_DECODER_AREA_SIZE 0x10C0
 #define MPEG_STREAM_TABLE_SIZE 0x600       // the stream table taken from the ring
@@ -516,9 +520,9 @@ void SetUpMpegScratchpadBuffers(MpegDecoder* self)
     u32 spr = MPEG_SCRATCHPAD;
     SetIpuMpeg1Mode(1);
     self->macroblock[0].work = spr;
-    self->macroblock[0].output = spr + 0x1800;
-    self->macroblock[1].work = spr + 0x1B00;
-    self->macroblock[1].output = spr + 0x3300;
+    self->macroblock[0].output = spr + MPEG_SPR_WORK_BYTES;
+    self->macroblock[1].work = spr + MPEG_SPR_BUFFER_BYTES;
+    self->macroblock[1].output = spr + (MPEG_SPR_BUFFER_BYTES + MPEG_SPR_WORK_BYTES);
     self->currentMacroblock = 0;
 }
 
@@ -653,12 +657,12 @@ void AllocatePictureBuffers(MpegHandle* handle)
         handle->pictureWidth = 0;
     handle->pictureWidth = w;
     handle->pictureHeight = h;
-    size = (u32)(w * 0x180 * h) >> 8;
+    size = (u32)(w * MPEG_MACROBLOCK_BYTES * h) >> 8;
     p3 = &st->views[3].address;
     RewindMpegRingToMark(&st->ring);
-    st->frameBuffer[0] = AllocateFromMpegRing(st, &st->ring, size, 0x40);
-    st->frameBuffer[1] = AllocateFromMpegRing(st, &st->ring, size, 0x40);
-    st->frameBuffer[2] = AllocateFromMpegRing(st, &st->ring, size, 0x40);
+    st->frameBuffer[0] = AllocateFromMpegRing(st, &st->ring, size, MPEG_PICTURE_ALIGN);
+    st->frameBuffer[1] = AllocateFromMpegRing(st, &st->ring, size, MPEG_PICTURE_ALIGN);
+    st->frameBuffer[2] = AllocateFromMpegRing(st, &st->ring, size, MPEG_PICTURE_ALIGN);
     SetUpPictureBufferAddresses(&st->views[0].address, &st->views[1].address, &st->views[2].address, p3,
                   &st->views[4].address, &st->views[5].address, &st->views[6].address, &st->views[7].address,
                   &st->views[8].address, st->frameBuffer[0], st->frameBuffer[1], st->frameBuffer[2], w, h);

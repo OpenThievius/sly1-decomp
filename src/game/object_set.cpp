@@ -86,10 +86,10 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle.
 f32 g_objectSetPushSpeed = 100.0f;
 f32 g_objectSetLiftSpeed = 0.0f;
-ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, 0x2D0 } };
-ObjectLink g_stateWalkerObjectStartLinks[1] = { { 0x0, 0x22D, 0x2D8 } };
-ObjectLink g_stateWalkerGroupLoadLinks[1] = { { 0x0, 0x22C, 0x2D4 } };
-ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, 0x5BC } };
+ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, offsetof(StateWalkerObject, stateGraph) } };
+ObjectLink g_stateWalkerObjectStartLinks[1] = { { 0x0, 0x22D, offsetof(StateWalkerObject, keyTarget) } };
+ObjectLink g_stateWalkerGroupLoadLinks[1] = { { 0x0, 0x22C, offsetof(StateWalkerGroup, graph) } };
+ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, offsetof(ClueBottle, anchorObject) } };
 f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;

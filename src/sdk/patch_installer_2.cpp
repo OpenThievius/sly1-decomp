@@ -125,10 +125,14 @@ u32 g_secondKernelPatchCode[490] = {
     0xFFFFC402, 0x80074498
 };
 
-SyscallPatchSlot g_secondKernelPatchHandlers[3] = { { 0x5A, (s32)CopyKernelWordsSecondPatch }, { 0x5B, 0x80074000 }, { (s32)0xFFFFC402, 0 } };
-
 // The kernel address the installer's code is copied to (g_secondKernelPatchHandlers' second entry).
 #define SECOND_PATCH_CODE_ADDRESS 0x80074000
+
+SyscallPatchSlot g_secondKernelPatchHandlers[3] = {
+    { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyKernelWordsSecondPatch },
+    { SYSCALL_FIND_PATCHED_HANDLER, SECOND_PATCH_CODE_ADDRESS },
+    { (s32)0xFFFFC402, 0 },
+};
 
 // When IsSecondKernelPatchNeeded passes, copies g_secondKernelPatchCode to 0x80074000 and sets the
 // system calls g_secondKernelPatchHandlers lists (InitKernelLibrary calls it): first the word copy
@@ -141,8 +145,8 @@ void InstallSecondKernelPatch(void)
     if (IsSecondKernelPatchNeeded() != 0) {
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[0].key, g_secondKernelPatchHandlers[0].value);
         CopyKernelWordsSyscallSecondPatch(SECOND_PATCH_CODE_ADDRESS, g_secondKernelPatchCode, sizeof(g_secondKernelPatchCode));
-        SyncDataCache(0);
-        SyncDataCache(2);
+        SyncDataCache(CACHE_WRITE_BACK_DATA);
+        SyncDataCache(CACHE_INVALIDATE_INSTRUCTIONS);
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[1].key, g_secondKernelPatchHandlers[1].value);
         // The remaining entries (one)
         slot = &g_secondKernelPatchHandlers[2];

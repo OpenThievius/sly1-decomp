@@ -16,6 +16,8 @@
 // The hardware word whose bit 8 skips the patch [inference: set when the kernel has no need of it].
 #define KERNEL_PATCH_SKIP_REGISTER 0x10001810
 #define KERNEL_PATCH_SKIP_BIT 0x100
+// The call ScheduleAlarm makes, one of those the patch replaces.
+#define SYSCALL_SCHEDULE_ALARM 0xFC
 
 extern "C" void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
 extern "C" void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
@@ -109,9 +111,9 @@ u32 g_firstKernelPatchStub[10] = {
 // 0xFC (the call ScheduleAlarm makes), 0xFE, 0xFD, 0xFF, 0x12C and 8, each to the handler the
 // lookup gives for it.
 SyscallPatchSlot g_firstKernelPatchHandlers[8] = {
-    { 0x5A, (s32)CopyKernelWords },
-    { 0x5B, (s32)0x80076000 },
-    { 0xFC, 0 },
+    { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyKernelWords },
+    { SYSCALL_FIND_PATCHED_HANDLER, (s32)KERNEL_PATCH_CODE_ADDRESS },
+    { SYSCALL_SCHEDULE_ALARM, 0 },
     { 0xFE, 0 },
     { 0xFD, 0 },
     { 0xFF, 0 },
@@ -131,8 +133,8 @@ void InstallFirstKernelPatch(void)
     SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[0].key, g_firstKernelPatchHandlers[0].value);
     CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_CODE_ADDRESS, g_firstKernelPatchCode, sizeof(g_firstKernelPatchCode));
     CopyKernelWordsSyscallFirstPatch(KERNEL_PATCH_STUB_ADDRESS, g_firstKernelPatchStub, sizeof(g_firstKernelPatchStub));
-    SyncDataCache(0);
-    SyncDataCache(2);
+    SyncDataCache(CACHE_WRITE_BACK_DATA);
+    SyncDataCache(CACHE_INVALIDATE_INSTRUCTIONS);
     // System call 0x5B enters the copied code, which, asked with a number, gives that number's
     // handler (from the table at the code's end); those set the rest.
     SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, g_firstKernelPatchHandlers[1].value);

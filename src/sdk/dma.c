@@ -11,11 +11,24 @@
 #define DMA_STAT_MASK_BITS 0xFF1F0000 /* D_STAT's interrupt mask bits (write 1 to toggle) */
 #define DMA_SYNC_TIMEOUT 0x1000000    /* polls before a wait gives up */
 
+/* D_CTRL's fields: cycle stealing, the memory FIFO drain channel, the stall control source and
+ * drain channels, and the release cycle (bits 8-10, of which the library clears 8 and 9). */
+#define DMA_CTRL_RELE 0x2
+#define DMA_CTRL_MFD_SHIFT 2
+#define DMA_CTRL_MFD_MASK 0xC
+#define DMA_CTRL_STS_SHIFT 4
+#define DMA_CTRL_STS_MASK 0x30
+#define DMA_CTRL_STD_SHIFT 6
+#define DMA_CTRL_STD_MASK 0xC0
+#define DMA_CTRL_RCYC_SHIFT 8
+#define DMA_CTRL_RCYC_CLEARED 0x300
+#define DMA_PCR_CDE_SHIFT 16          /* D_PCR's channel enables, in its high half */
+#define DMA_SQWC_TQWC_SHIFT 16        /* D_SQWC's transfer count, in its high half */
+
 /* A channel's register block: CHCR, MADR, QWC, TADR and the address registers after them,
  * every 0x10 bytes; CHCR's bit 8 (STR) is set while the channel transfers. The same block as
- * include/dma_channel.h's DmaChannel, kept here because the two read CHCR differently: this
- * library's waits poll it as a volatile word, which their code needs, while the game's code
- * (SendVif0StartupPacket in main_loop.cpp) needs it plain; neither form gives the other's code. */
+ * include/dma_channel.h's DmaChannel, with CHCR volatile: this library's waits poll it while the
+ * hardware clears STR. */
 typedef struct DmaChannel {
     volatile s32 chcr;
     u8 pad04[0x0C];
@@ -34,10 +47,10 @@ typedef struct DmaChannel {
 
 /* The controller's settings, as the reset gives them and the last set keeps them. */
 typedef struct DmaSettings {
-    u8 release;
-    u8 mfifo;
-    u8 stall;
-    u8 stall_drain;
+    u8 release;           /* a channel, mapped by g_dmaReleaseBits into D_CTRL's STS (the stall source) */
+    u8 mfifo;             /* a channel, mapped by g_dmaMfifoBits into D_CTRL's STD (the stall drain) */
+    u8 stall;             /* a channel, mapped by g_dmaStallBits into D_CTRL's MFD (the memory FIFO drain) */
+    u8 stall_drain;       /* 0: no cycle stealing; else D_CTRL's RCYC (the release cycle) plus 1 */
     u16 channelEnables;   /* D_PCR's high half: the channels priority control enables */
     u16 copControl;       /* D_PCR's low half: the channels that drive COP0's condition */
     u16 skipCount;        /* D_SQWC's skip count */
@@ -50,9 +63,9 @@ typedef struct DmaSettings {
 s32 SetDmaSettings(DmaSettings* settings);
 
 DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
-    (DmaChannel*)0x10008000, (DmaChannel*)0x10009000, (DmaChannel*)0x1000A000, (DmaChannel*)0x1000B000,
-    (DmaChannel*)0x1000B400, (DmaChannel*)0x1000C000, (DmaChannel*)0x1000C400, (DmaChannel*)0x1000C800,
-    (DmaChannel*)0x1000D000, (DmaChannel*)0x1000D400,
+    (DmaChannel*)DMA_VIF0_CHCR, (DmaChannel*)DMA_VIF1_CHCR, (DmaChannel*)DMA_GIF_CHCR, (DmaChannel*)DMA_FROM_IPU_CHCR,
+    (DmaChannel*)DMA_TO_IPU_CHCR, (DmaChannel*)DMA_FROM_SIF0_CHCR, (DmaChannel*)DMA_TO_SIF1_CHCR, (DmaChannel*)DMA_SIF2_CHCR,
+    (DmaChannel*)DMA_FROM_SPR_CHCR, (DmaChannel*)DMA_TO_SPR_CHCR,
 };
 /* The library's identification string, on 16 bytes. */
 char g_dmaLibraryVersion[16] __attribute__((aligned(16))) = "PsIIlibdma  2400";
@@ -131,23 +144,24 @@ s32 SetDmaSettings(DmaSettings* settings)
     u32 rbor = *(volatile u32*)DMA_RBOR;
     u32 rbsr = *(volatile u32*)DMA_RBSR;
     /* Check every field before writing any register */
-    if (settings->release >= 10) return -1;
-    if (settings->mfifo >= 10) return -2;
-    if (settings->stall >= 10) return -3;
+    if (settings->release >= DMA_CHANNEL_COUNT) return -1;
+    if (settings->mfifo >= DMA_CHANNEL_COUNT) return -2;
+    if (settings->stall >= DMA_CHANNEL_COUNT) return -3;
     if (settings->stall_drain >= 7) return -4;
-    /* D_CTRL's release cycle, memory FIFO drain channel, stall source and stall drain channel */
-    ctrl = (ctrl & ~0x30u) | (g_dmaReleaseBits[settings->release] << 4);
-    ctrl = (ctrl & ~0xC0u) | (g_dmaMfifoBits[settings->mfifo] << 6);
-    ctrl = (ctrl & ~0xCu) | (g_dmaStallBits[settings->stall] << 2);
+    /* D_CTRL's stall source channel, stall drain channel, memory FIFO drain channel, and cycle
+     * stealing with its release cycle */
+    ctrl = (ctrl & ~DMA_CTRL_STS_MASK) | (g_dmaReleaseBits[settings->release] << DMA_CTRL_STS_SHIFT);
+    ctrl = (ctrl & ~DMA_CTRL_STD_MASK) | (g_dmaMfifoBits[settings->mfifo] << DMA_CTRL_STD_SHIFT);
+    ctrl = (ctrl & ~DMA_CTRL_MFD_MASK) | (g_dmaStallBits[settings->stall] << DMA_CTRL_MFD_SHIFT);
     if (settings->stall_drain) {
-        ctrl |= 2;
-        ctrl = (ctrl & ~0x300u) | ((settings->stall_drain - 1) << 8);
+        ctrl |= DMA_CTRL_RELE;
+        ctrl = (ctrl & ~DMA_CTRL_RCYC_CLEARED) | ((settings->stall_drain - 1) << DMA_CTRL_RCYC_SHIFT);
     } else {
-        ctrl &= ~2u;
+        ctrl &= ~DMA_CTRL_RELE;
     }
     /* D_PCR, D_SQWC and the ring buffer's size and address */
-    pcr = (settings->channelEnables << 16) | settings->copControl;
-    sqwc = (settings->transferCount << 16) | settings->skipCount;
+    pcr = (settings->channelEnables << DMA_PCR_CDE_SHIFT) | settings->copControl;
+    sqwc = (settings->transferCount << DMA_SQWC_TQWC_SHIFT) | settings->skipCount;
     rbsr = settings->ringSize;
     *(volatile u32*)DMA_CTRL = ctrl;
     *(volatile u32*)DMA_PCR = pcr;

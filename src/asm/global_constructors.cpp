@@ -8,6 +8,7 @@
 // express, so its code is a file-scope assembly block, generated from the C layout of the
 // saved context below. Written for this project from what the game's function does.
 #include "common.h"
+#include "syscall_patch_slot.h"
 
 extern void* g_constructorList[];
 
@@ -129,9 +130,9 @@ __asm__(
     "\tlw $25, 0($0)\n"                   // the function to call: the word at address 0
     "\tjalr $25\n"
     "\tnop\n"
-    "\tli $3, -0x54\n"
+    "\tli $3, -" STRINGIFY(SYSCALL_RESUME_SAVED_CONTEXT) "\n"
     "\tsyscall\n"                         // reaches the restore below as its handler
-    "\t.fill (0x40 - (. - ResumeFromSavedContext)) / 4, 4, 0\n"
+    "\t.fill (" STRINGIFY(RESUME_FROM_SAVED_CONTEXT_RESTORE) " - (. - ResumeFromSavedContext)) / 4, 4, 0\n"
     "resume_restore:\n"
     "\tmfc0 $26, $12\n"                   // 1. kernel mode, interrupts off
     "\tli $27, ~(" STRINGIFY(STATUS_IE | STATUS_EXL | STATUS_KSU) ")\n"

@@ -24,6 +24,10 @@ enum RegisterSaveKind {
 
 /* The registers the unwinder restores (0 to 0x4E). */
 #define UNWIND_REGISTER_COUNT 0x4F
+/* The saved registers' sizes by number: 16 bytes below the first (the 128-bit general registers),
+ * 4 from it to the last, 8 above. */
+#define UNWIND_FIRST_WORD_REGISTER 0x1F
+#define UNWIND_LAST_WORD_REGISTER 0x3F
 
 /* The reason a handler's cleanup is called with when a throw runs it. [inference] */
 #define CLEANUP_REASON_THROW 2
@@ -390,8 +394,8 @@ void* CopySavedRegister(s32 reg, UnwindFrame* fromFrame, UnwindFrame* toFrame)
     u8* src = ResolveSavedRegisterSlot(reg, fromFrame, NULL);
     u8* dst = ResolveSavedRegisterSlot(reg, toFrame, NULL);
     s32 size;
-    if (reg >= 0x1F) {
-        size = reg <= 0x3F ? 4 : 8;
+    if (reg >= UNWIND_FIRST_WORD_REGISTER) {
+        size = reg <= UNWIND_LAST_WORD_REGISTER ? 4 : 8;
     } else {
         size = 16;
     }

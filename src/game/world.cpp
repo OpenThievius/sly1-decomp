@@ -39,6 +39,11 @@
 #include "value_range.h"
 #include "script_value.h"
 #include "cone_volume.h"
+#include "delayed_message.h"
+#include "object_group.h"
+#include "object_cycler.h"
+#include "rat.h"
+#include "pooled_object.h"
 #include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"
@@ -919,7 +924,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->soundRecordPool, 0x90, 0x80);
     InitSlotPool(&self->soundLevelEntryPool, 0xC, 0x20);
     InitSlotPool(&self->walkerHandlePool, 0x40, 0x100);
-    InitSlotPool(&self->rangeRecordPool, 0x2E0, 0x20);
+    InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 0x20);
     InitSlotPool(&self->delayedMessagePool, 0x70, 0x20);
     InitSlotPool(&self->touchNodePool, 0x8, 0x80);
     InitSlotPool(&self->clockNodePool, 0x14, 0x100);
@@ -937,16 +942,16 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->walkerHandles, offsetof(StateWalker, worldNext));
     SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, 0x4);
-    SetListLinkOffset(&self->coneVolumes, 0x410);
+    SetListLinkOffset(&self->coneVolumes, offsetof(ConeVolume, next));
     SetListLinkOffset(&self->rangeRecords, offsetof(RangeRecord, next));
-    SetListLinkOffset(&self->delayedMessages, 0x64);
-    SetListLinkOffset(&self->objectGroups, 0x2DC);
-    SetListLinkOffset(&self->objectCyclers, 0x5DC);
+    SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
+    SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
+    SetListLinkOffset(&self->objectCyclers, offsetof(ObjectCycler, cyclerLink));
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
-    SetListLinkOffset(&self->rats, 0x600);
+    SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, 0x90);
-    SetListLinkOffset(&self->pooledObjects, 0x56C);
-    SetListLinkOffset(&self->spirePoints, 0x50);
+    SetListLinkOffset(&self->pooledObjects, offsetof(PooledObject, ownWords));
+    SetListLinkOffset(&self->spirePoints, offsetof(SpirePoint, link));
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->perchCurves, offsetof(PerchCurve, link));
     SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));

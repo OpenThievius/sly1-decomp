@@ -23,6 +23,9 @@
 #define CARD_MIN_MANAGER_VERSION 0x20E
 // The spins between two binding attempts while the IOP's server is not up yet.
 #define CARD_BIND_RETRY_SPINS 0x100000
+// The word of the information reply that holds the card's formatted flag (after its type and free
+// block count in words 0 and 1).
+#define CARD_INFO_FORMATTED_WORD 0x24
 // The longest name a request carries (its buffer holds one more byte, the terminator).
 #define CARD_NAME_MAX 0x3FF
 // The open flag that makes a directory instead of a file.
@@ -438,7 +441,7 @@ void CopyCardInfoReply(u32 base)
     const u32* reply = (const u32*)(base | EE_UNCACHED);
     if (g_cardInfoTypeOut) *g_cardInfoTypeOut = reply[0];
     if (g_cardInfoFreeBlocksOut) *g_cardInfoFreeBlocksOut = reply[1];
-    if (g_cardInfoFormattedOut) *g_cardInfoFormattedOut = reply[0x24];
+    if (g_cardInfoFormattedOut) *g_cardInfoFormattedOut = reply[CARD_INFO_FORMATTED_WORD];
 }
 
 // Sends the card server the information request for a port and slot with three pointers for its

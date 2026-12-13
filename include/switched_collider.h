@@ -455,13 +455,13 @@ struct Player : TurningCollider {
     BlendSlot sneakSlots[8]; // 0xA20: the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
     BlendAnimation* sneakBlend; // 0xB20
     Animation* sneakIdleAnim; // 0xB24: link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
-    Animation* sneakAnim18; // 0xB28: the animation of CONTEXT_SNEAK_18 in SNEAK (SetPlayerState)
-    Animation* sneakAnim19; // 0xB2C: that of CONTEXT_SNEAK_19 in SNEAK
+    Animation* sneakEndLeftAnim; // 0xB28: link 0xA9; the animation of CONTEXT_END_LEFT in SNEAK (SetPlayerState)
+    Animation* sneakEndRightAnim; // 0xB2C: link 0xA8; that of CONTEXT_END_RIGHT in SNEAK
     BlendSlot sneakReversedSlots[8]; // 0xB30: the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
     BlendAnimation* sneakReversedBlend; // 0xC30
     Animation* sneakReversedIdleAnim; // 0xC34: link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
-    Animation* sneakReversedAnim18; // 0xC38: the same two for SNEAK_REVERSED
-    Animation* sneakReversedAnim19; // 0xC3C
+    Animation* sneakReversedEndLeftAnim; // 0xC38: link 0xB4; the same two for SNEAK_REVERSED
+    Animation* sneakReversedEndRightAnim; // 0xC3C: link 0xB3
     PlayerBlendItem barrelItems[6]; // 0xC40: the six items of PLAYER_CONTEXT_MODE_BARREL's blend
     BlendAnimation* barrelBlend; // 0xE20
     Animation* barrelIdleAnim; // 0xE24: link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel

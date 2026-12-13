@@ -48,8 +48,8 @@ enum PlayerSubState {
     // PLAYER_STATE_CONTEXT
     PLAYER_SUBSTATE_CONTEXT_IDLE = 16,
     PLAYER_SUBSTATE_CONTEXT_SNEAK = 17,     // moving along a curve or around a point
-    PLAYER_SUBSTATE_CONTEXT_SNEAK_18 = 18,  // 18 and 19: pushing at an open end of a target curve, by the end and the sneak's
-    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerInContext); SetPlayerState gives each a sneak clip (Player::sneakAnim18, sneakAnim19 and the reversed pair)
+    PLAYER_SUBSTATE_CONTEXT_END_LEFT = 18,  // still, the stick pushing at an open end of a target curve on the player's left, or (19) on his
+    PLAYER_SUBSTATE_CONTEXT_END_RIGHT = 19, // right (ControlPlayerInContext: the stick's sideways axis is heading + 90 degrees, his left as camera.h's +y, in SNEAK and heading - 90 in SNEAK_REVERSED); SetPlayerState gives each a sneak clip (Player::sneakEndLeftAnim, sneakEndRightAnim and the reversed pair)
     PLAYER_SUBSTATE_CONTEXT_MOVE = 20,      // moving in a barrel, invisible or on a rail
     PLAYER_SUBSTATE_CONTEXT_ENTER = 21,     // turning into place
     // PLAYER_STATE_CLIMB

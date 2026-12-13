@@ -24,6 +24,9 @@ enum ThreadRequestKind {
 struct RequestEntry { u8 kind; u8 operand; };
 // The ring's size, a power of two: an index wraps by masking.
 #define REQUEST_RING_SIZE 0x200
+// The most requests the semaphore counts, and the first thread id an entry's byte cannot hold.
+#define REQUEST_SEMAPHORE_MAX_COUNT 0xFF
+#define REQUEST_OPERAND_LIMIT 0x100
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
 struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]; };
 // StartRequestThread's stack: the thread's parameters (include/thread_params.h) and the
@@ -88,7 +91,7 @@ s32 StartRequestThread(void)
     }
     // The semaphore the queued requests are counted on
     frame.init.initCount = 0;
-    frame.init.maxCount = 0xFF;
+    frame.init.maxCount = REQUEST_SEMAPHORE_MAX_COUNT;
     g_requestSemaphore = NewSemaphore(&frame.init);
     if (g_requestSemaphore < 0) {
         return -1;
@@ -122,7 +125,7 @@ s32 WakeThreadOrQueueWake(s32 tid)
         return WakeThreadFromInterrupt(tid);
     }
     // An entry holds a thread id in a byte.
-    if ((u32)current >= 0x100 || g_requestThreadId == 0) {
+    if ((u32)current >= REQUEST_OPERAND_LIMIT || g_requestThreadId == 0) {
         return -1;
     }
     u32 slot = g_requestRing.tail & (REQUEST_RING_SIZE - 1);

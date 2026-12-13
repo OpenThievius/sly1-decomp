@@ -37,6 +37,8 @@ enum {
 #define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
 #define IOP_RESET_LOADER "rom0:UDNL " // the IOP's loader, the start of a reset's command line
 #define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
+#define KERNEL_WORD_SEARCH_SYSCALL 0x83 // the system call FindKernelWord is installed as
+#define COMMAND_HEADER_WITHOUT_DATA_SIZE 0xFFFFFFFF000000FFULL // the header doubleword less bytes 1 to 3, the data's length
 
 // The reset command: the channel's header, the command, the argument's length and the argument
 // (the 0x68 bytes sent), then the rest of the label, which no code reads. Its header is
@@ -81,7 +83,7 @@ extern "C" void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 v
 extern "C" s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
 extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
 
-SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord };
+SyscallEntry g_kernelWordSearchCall = { KERNEL_WORD_SEARCH_SYSCALL, FindKernelWord };
 s32 g_librarySemaphore0;
 s32 g_librarySemaphore1;
 
@@ -107,7 +109,7 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.len = textLength;
     g_iopResetPacket.cmd = IOP_COMMAND_RESET;
     // The header's packet size (byte 0) and no extra data (bytes 1 to 3)
-    g_iopResetPacket.hdr = g_iopResetPacket.hdr & 0xFFFFFFFF000000FFULL;
+    g_iopResetPacket.hdr = g_iopResetPacket.hdr & COMMAND_HEADER_WITHOUT_DATA_SIZE;
     g_iopResetPacket.packetSize = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again
@@ -208,7 +210,7 @@ s32 FindSystemCallTable(void)
 {
     SetSystemCallHandlerForWordSearch(g_kernelWordSearchCall.num, g_kernelWordSearchCall.handler);
     s32 found = RunKernelWordSearchSyscall(FindKernelWord);
-    return found - 0x20C;
+    return found - KERNEL_WORD_SEARCH_SYSCALL * (s32)sizeof(s32*);
 }
 
 // Sets up the EE kernel library: its two semaphores, the word-search system call, the three kernel

@@ -19,6 +19,7 @@
 #include "unaligned_word.h"
 #include "read_head_tail.h"
 #include "command_channel.h"
+#include "ee_registers.h"
 #ifdef VERSION_EU
 #include "asm_functions.h"
 // What PAL's IsFileServiceVersionUnknown compares the file service's answer with: the kernel
@@ -28,7 +29,10 @@ extern char g_kernelLibraryId[16];
 extern const char* g_fileClientAnyVersion;
 #endif
 
-#define UNCACHED(p) ((void*)((u32)(p) | 0x20000000))
+#define UNCACHED(p) ((void*)((u32)(p) | EE_UNCACHED))
+
+// The busy-wait between two tries at binding the file service.
+#define FILE_BIND_RETRY_SPINS 0x100000
 
 // The command channel's ids: the IOP's file service, the command its replies come with, and the
 // command that runs a callback.
@@ -392,7 +396,7 @@ s32 OpenFileClient(void)
     for (;;) {
         if (BindRemoteService(&g_fileClient, FILE_SERVICE_ID, 0) < 0) return -1;
         if (g_fileClient.server != 0) break;
-        i = 0x100000;
+        i = FILE_BIND_RETRY_SPINS;
         while (i-- != 0) {
         }
     }

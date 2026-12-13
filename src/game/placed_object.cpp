@@ -1958,7 +1958,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     }
     if (src->rangeRecord) {
         u8* record = (u8*)TakePoolSlot(&self->world->rangeRecordPool);
-        CopyMemory(record, src->rangeRecord, 0x2E0);
+        CopyMemory(record, src->rangeRecord, sizeof(RangeRecord));
         ClearListLinks((ListLink*)&((RangeRecord*)record)->next);
         self->rangeRecord = (RangeRecord*)record;
         AppendToList(&self->world->rangeRecords, record);

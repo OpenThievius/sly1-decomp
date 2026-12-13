@@ -52,7 +52,7 @@
 #define FIRE_SLUG_CURVE_BYTES 0xC00
 
 // The file's data.
-ObjectLink g_fireSlugLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
+ObjectLink g_fireSlugLinks[2] = { { 0, 0x36B, offsetof(FireSlug, stateGraph) }, { 0x20, 0x36C, offsetof(FireSlug, messageTarget) } };
 f32 g_fireSlugNearEndTime = 2.5f;
 f32 g_fireSlugHitRange = 300.0f;
 RampProfile g_fireSlugRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };

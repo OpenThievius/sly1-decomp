@@ -96,7 +96,7 @@ static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, s
 s32 g_chickenGoalPeriod = 4;
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
-ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
+ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) }, { 5, 0x3F9, offsetof(ChickenHuntManager, chickenPool) }, { 1, 0x3FA, offsetof(ChickenHuntManager, stageGraph) } };
 
 // Goal update of a chicken (class 0x11), each frame. While it runs from Sly (chase and face
 // states), every few frames (staggered by its number so the flock spreads the work) it tries 16

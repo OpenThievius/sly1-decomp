@@ -176,9 +176,9 @@ void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
 
 s32 g_remoteCallsReady = 0;
 
-static u8 g_remoteRequestPackets[0x800];
-static u8 g_remoteReplyPackets[0x800];
-static u8 g_remoteThirdPackets[0x800];
+static u8 g_remoteRequestPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
+static u8 g_remoteReplyPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
+static u8 g_remoteThirdPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
 static RemoteCallState g_remoteCallState;
 
 // Sets the remote calls up once: the command channel, the three packet pools (32 packets of 0x40

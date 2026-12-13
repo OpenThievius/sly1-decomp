@@ -7,6 +7,7 @@
 // 0x80075000 and sets the handlers g_thirdKernelPatchHandlers lists. Its data is the code and the
 // table.
 #include "common.h"
+#include "syscall_patch_slot.h"
 
 // The file's system call stubs (assembly), and the cache flush it calls.
 extern "C" void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
@@ -16,14 +17,15 @@ extern "C" void SyncDataCache(s32 mode);
 // Assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
 // system call 0x54.
 extern "C" void ResumeFromSavedContext(void);
-#define RESUME_FROM_SAVED_CONTEXT_RESTORE 0x40
+// The TLB calls the patch's code handles (see g_thirdKernelPatchCode): write an entry at a random
+// index, write one at an index, read one, find a page's entry and read it.
+#define SYSCALL_TLB_WRITE_RANDOM 0x55
+#define SYSCALL_TLB_WRITE_INDEXED 0x56
+#define SYSCALL_TLB_READ 0x57
+#define SYSCALL_TLB_PROBE 0x58
 
 #define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
 #define THIRD_PATCH_CODE_BYTES 0x328        // the code part of g_thirdKernelPatchCode
-// SyncDataCache's two modes [inference, from its callers: 0 before buffers go to DMA, 0 then 2
-// after code is copied]: write the data cache back, and invalidate the instruction cache.
-#define CACHE_WRITE_BACK_DATA 0
-#define CACHE_INVALIDATE_INSTRUCTIONS 2
 #define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
 
 // Copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as
@@ -81,9 +83,9 @@ u32 g_thirdKernelPatchCode[220] = {
 
 // Its handlers by address, so that they follow the code wherever it is linked.
 u32 g_thirdKernelPatchHandlers[16] = {
-    0x5A, (u32)CopyKernelWordsThirdPatch, 0x5B, THIRD_PATCH_CODE_ADDRESS,
-    0x54, (u32)ResumeFromSavedContext + RESUME_FROM_SAVED_CONTEXT_RESTORE,
-    0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0,
+    SYSCALL_COPY_KERNEL_WORDS, (u32)CopyKernelWordsThirdPatch, SYSCALL_FIND_PATCHED_HANDLER, THIRD_PATCH_CODE_ADDRESS,
+    SYSCALL_RESUME_SAVED_CONTEXT, (u32)ResumeFromSavedContext + RESUME_FROM_SAVED_CONTEXT_RESTORE,
+    SYSCALL_TLB_WRITE_RANDOM, 0, SYSCALL_TLB_WRITE_INDEXED, 0, SYSCALL_TLB_READ, 0, SYSCALL_TLB_PROBE, 0, 0x59, 0,
 };
 
 // Copies g_thirdKernelPatchCode to THIRD_PATCH_CODE_ADDRESS and sets the system calls that

@@ -233,41 +233,41 @@ s32 GetCurrentEntryVariant(void);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
 
-ObjectLink g_submarineLoadLinks[2] = { { 0x2, 0x28E, 0x640 }, { 0x2, 0x292, 0x650 } };
+ObjectLink g_submarineLoadLinks[2] = { { 0x2, 0x28E, offsetof(Submarine, stateGraph) }, { 0x2, 0x292, offsetof(Submarine, aimStateGraph) } };
 
 ObjectLink g_submarineStartLinks[6] = {
-    { 0x4, 0x291, 0x64C },
-    { 0x4, 0x299, 0x664 },
-    { 0x4, 0x297, 0x65C },
-    { 0x4, 0x298, 0x660 },
-    { 0x2, 0x29A, 0x680 },
-    { 0x2, 0x29B, 0x67C },
+    { 0x4, 0x291, offsetof(Submarine, aimedPart) },
+    { 0x4, 0x299, offsetof(Submarine, spawnerScope) },
+    { 0x4, 0x297, offsetof(Submarine, stopSpawnerA) },
+    { 0x4, 0x298, offsetof(Submarine, stopSpawnerB) },
+    { 0x2, 0x29A, offsetof(Submarine, startAnimation) },
+    { 0x2, 0x29B, offsetof(Submarine, exitAnimation) },
 };
 
 f32 g_submarineTurnRamp[4] = { 20.0f, 0.0f, 0.30000001192092896f, 0.0f };
 
 ObjectLink g_crabLinks[6] = {
-    { 0x2, 0x29C, 0x58C },
-    { 0x2, 0x29D, 0x590 },
-    { 0x2, 0x29E, 0x594 },
-    { 0x2, 0x29F, 0x598 },
-    { 0x2, 0x2A1, 0x5A0 },
-    { 0x2, 0x2A2, 0x5A4 }
+    { 0x2, 0x29C, offsetof(Crab, roamAnimation) },
+    { 0x2, 0x29D, offsetof(Crab, pairedAnimation) },
+    { 0x2, 0x29E, offsetof(Crab, attachAnimation) },
+    { 0x2, 0x29F, offsetof(Crab, removeAnimation) },
+    { 0x2, 0x2A1, offsetof(Crab, graphState7) },
+    { 0x2, 0x2A2, offsetof(Crab, graphState8) }
 };
 
-ObjectLink g_treasureChestLoadLinks[1] = { { 0x2, 0x2A3, 0x560 } };
+ObjectLink g_treasureChestLoadLinks[1] = { { 0x2, 0x2A3, offsetof(TreasureChest, soundGraph) } };
 
-ObjectLink g_treasureChestStartLinks[1] = { { 0x6, 0x2AE, 0x578 } };
+ObjectLink g_treasureChestStartLinks[1] = { { 0x6, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
 f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.699999988079071f, 0.0f };
 
 s32 g_treasureChestStateIds[10] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
-ObjectLink g_soundStateObjectLinks[1] = { { 0x2, 0x2AF, 0x55C } };
+ObjectLink g_soundStateObjectLinks[1] = { { 0x2, 0x2AF, offsetof(SoundStateObject, soundGraph) } };
 
 s32 g_soundStateSoundIds[2] = { 688, 689 };
 
-ObjectLink g_objectCreatorLinks[1] = { { 0x2, 0x2B3, 0x560 } };
+ObjectLink g_objectCreatorLinks[1] = { { 0x2, 0x2B3, offsetof(ObjectCreator, startAnimation) } };
 
 PadPattern g_padPatterns[11] = {
     { 1, { { { 0x1, 0x0 }, { 0, 0 }, 0.05f } } },

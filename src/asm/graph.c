@@ -17,7 +17,6 @@ typedef unsigned int u128 __attribute__((mode(TI)));
 #define VIF1_FIFO 0x10005000        /* VIF1's input FIFO: a 128-bit write queues a quadword */
 #define GIF_CTRL 0x10003000         /* the GIF's control register */
 #define GIF_STAT 0x10003020         /* the GIF's status: bits 10-11 (APATH), the active path */
-#define DMA_VIF1_CHCR 0x10009000    /* channel 1, into VIF1 */
 
 #define VIF_FBRST_RST 0x1           /* resets the VIF */
 #define VIF_ERR_ME0 0x2             /* masks the DMAtag mismatch error */

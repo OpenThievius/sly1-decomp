@@ -205,16 +205,16 @@ s32 DemultiplexBuffer(MpegHandle* ctx, s32 data, s32 size)
 // The stream kinds GetStreamId knows (by index), each a stream id with the mask of its
 // significant bits.
 StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
-    { 0xE000000000ULL, 0xFF00000000ULL },   // 0: a video stream (0xE0 + its number)
-    { 0xBDFFC00000ULL, 0xFFFFFFFFFFULL },   // 1-4: whole private stream 1 sub-stream ids
-    { 0xBDFFA00000ULL, 0xFFFFFFFFFFULL },
-    { 0xBDFFA10000ULL, 0xFFFFFFFFFFULL },
-    { 0xBDFF900000ULL, 0xFFFFFFFFFFULL },
-    { 0xC000000000ULL, 0xFF00000000ULL },   // 5: an audio stream (0xC0 + its number)
-    { 0xBD80000000ULL, 0xFFFF000000ULL },   // 6-9: private stream 1 sub-streams by their top byte
-    { 0xBDA0000000ULL, 0xFFFF000000ULL },
-    { 0xBD88000000ULL, 0xFFFF000000ULL },
-    { 0xBD90000000ULL, 0xFFFF000000ULL },
+    { 0xE000000000ULL, MPEG_STREAM_MASK_STREAM },           // 0: a video stream (0xE0 + its number)
+    { 0xBDFFC00000ULL, MPEG_STREAM_MASK_WHOLE },            // 1-4: whole private stream 1 sub-stream ids
+    { 0xBDFFA00000ULL, MPEG_STREAM_MASK_WHOLE },
+    { 0xBDFFA10000ULL, MPEG_STREAM_MASK_WHOLE },
+    { 0xBDFF900000ULL, MPEG_STREAM_MASK_WHOLE },
+    { 0xC000000000ULL, MPEG_STREAM_MASK_STREAM },           // 5: an audio stream (0xC0 + its number)
+    { 0xBD80000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },   // 6-9: private stream 1 sub-streams by their top byte
+    { 0xBDA0000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },
+    { 0xBD88000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },
+    { 0xBD90000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },
 };
 
 // The library's identification string, 16 characters without a terminator.

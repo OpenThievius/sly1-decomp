@@ -115,8 +115,8 @@ s32 FillClearSpritePacket(void* env, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 
 s32 CountFrameBufferPages(s16 psm, s16 w, s16 h);
 
 /* The words the path reset writes to VIF1's FIFO, each 16 bytes. */
-u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { 0x01000404, 0x20000000, 0, 0x05000000 };
-u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16))) = { 0x06000000, 0x03000000, 0x02000000, 0x04000000 };
+u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { VIF_CODE_STCYCL | (4 << 8) | 4, VIF_CODE_STMASK, 0, VIF_CODE_STMOD };
+u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16))) = { VIF_CODE_MSKPATH3, VIF_CODE_BASE, VIF_CODE_OFFSET, VIF_CODE_ITOP };
 char g_graphLibraryVersion[16] = "PsIIlibgraph2400";
 VideoModeSettings g_videoModeSettings = { 1, 2, 1, 3, 0, 0 };
 
@@ -126,11 +126,35 @@ VideoModeSettings g_videoModeSettings = { 1, 2, 1, 3, 0, 0 };
 #define GS_CSR_REVISION() ((u16)((GS_PRIV_REGISTER(GS_REG_CSR) >> GS_CSR_ID_SHIFT) & 0xFF))
 /* IMR: every GS interrupt masked. */
 #define GS_IMR_ALL_MASKED 0xFF00
-/* The interrupt cause of the vertical blank's start, where a libgraph handler hangs. */
-#define INTC_VBLANK_START 2
 
-/* The modes of ResetGs. */
-#define GS_RESET_FULL 0
+/* The first doubleword of g_videoModeSettings holds the interlace flag in bits 0-15 and the field
+ * (frame mode) flag in bits 32-47; the code tests the two together. */
+#define VIDEO_SETTINGS_INTERLACE_FIELD_MASK 0x0000FFFF0000FFFFULL
+#define VIDEO_SETTINGS_INTERLACED_FRAME 0x100000001ULL  /* interlaced, frame mode */
+#define VIDEO_SETTINGS_INTERLACED_FIELD 1               /* interlaced, field mode */
+
+/* The fields of the GS registers this file packs by hand. */
+#define GS_DISPFB_FBW_SHIFT 9           /* DISPFB: the width in 64 pixels */
+#define GS_DISPFB_PSM_SHIFT 15          /* DISPFB: the pixel format */
+#define GS_FRAME_FBW_SHIFT 16           /* FRAME: the width in 64 pixels */
+#define GS_FRAME_PSM_SHIFT 24           /* FRAME: the pixel format */
+#define GS_SCISSOR_X1_SHIFT 16          /* SCISSOR: the last column */
+#define GS_SCISSOR_Y1_SHIFT 48          /* SCISSOR: the last row */
+#define GS_SCISSOR_COORD_MASK 0x7FF     /* SCISSOR: each coordinate's 11 bits */
+#define GS_TEST_ZTE 0x10000             /* TEST: the depth test on */
+#define GS_TEST_ZTST_SHIFT 17           /* TEST: the depth test's method */
+/* The bit a pixel format has when it is a 16-bit one (PSMCT16, PSMCT16S). */
+#define GS_PSM_16BIT_FLAG 0x2
+
+/* DISPLAY's origin, in GS units, of the visible screen in each video mode, interlaced or not. */
+#define GS_NTSC_DISPLAY_X 0x27C
+#define GS_NTSC_DISPLAY_Y_INTERLACED 0x32
+#define GS_NTSC_DISPLAY_Y 0x19
+#define GS_PAL_DISPLAY_X 0x290
+#define GS_PAL_DISPLAY_Y_INTERLACED 0x48
+#define GS_PAL_DISPLAY_Y 0x24
+
+/* The modes of ResetGs besides GS_RESET_FULL (gs_registers.h). */
 #define GS_RESET_FLUSH 1
 #define GS_RESET_SET_MODE 5
 
@@ -154,8 +178,8 @@ void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode)
         WriteGsInterruptMask(GS_IMR_ALL_MASKED);
         params->field = (fieldMode != 0);
         if (params->handler != 0) {
-            DisableInterruptCause(INTC_VBLANK_START);
-            RemoveInterruptHandler(INTC_VBLANK_START, params->handlerId);
+            DisableInterruptCause(INTC_CAUSE_VBLANK_START);
+            RemoveInterruptHandler(INTC_CAUSE_VBLANK_START, params->handlerId);
             params->handler = 0;
             params->handlerId = 0;
         }
@@ -231,9 +255,6 @@ s32 SendDrawRegisterWrites(GifTag* packet)
     return 0;
 }
 
-/* The GS's drawing area is centered at 2048, 2048. */
-#define GS_DRAW_CENTER 0x800
-
 /* Defines the two display and drawing register packets of a double buffer for a pixel format, width
  * and height, with an optional clear (InitDisplay calls it). */
 void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
@@ -268,7 +289,7 @@ void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s
     /* Interlaced frame mode, or no interlacing: the second display buffer and the first drawing
      * buffer start half the counted pages in */
     pages = CountFrameBufferPages(psm, w, h);
-    if ((*mode & 0xFFFF0000FFFFULL) == 0x100000001ULL || *(s16*)mode == 0) {
+    if ((*mode & VIDEO_SETTINGS_INTERLACE_FIELD_MASK) == VIDEO_SETTINGS_INTERLACED_FRAME || *(s16*)mode == 0) {
         s16 halfPages = pages >> 1;
         self->display1.dispfb.fbp.page = halfPages;
         self->draw0.fbp.page = pages >> 1;
@@ -304,10 +325,10 @@ s32 SwapGsInterruptMask(s32 mask)
 void SetFieldDrawOffset(DrawRegisterWrites* self, s16 centerX, s16 centerY, s16 oddField)
 {
     u64 scissor = self->scissor;
-    s64 halfHeight = (u64)((s32)((scissor >> 48) & 0x7FF) + 1) >> 1;
+    s64 halfHeight = (u64)((s32)((scissor >> GS_SCISSOR_Y1_SHIFT) & GS_SCISSOR_COORD_MASK) + 1) >> 1;
     s64 top = centerY;
     s64 left = centerX;
-    s64 halfWidth = (u64)((s32)((scissor >> 16) & 0x7FF) + 1) >> 1;
+    s64 halfWidth = (u64)((s32)((scissor >> GS_SCISSOR_X1_SHIFT) & GS_SCISSOR_COORD_MASK) + 1) >> 1;
     s64 topFixed;
     u64 lo;
     u64 hi;
@@ -344,9 +365,6 @@ s32 GetGsInterruptMask(void)
 /* SMODE2: INT, interlaced; FFMD, frame mode (each field reads every line). */
 #define GS_SMODE2_INT 0x1
 #define GS_SMODE2_FFMD 0x2
-/* The video modes of g_videoModeSettings. */
-#define GS_VIDEO_MODE_NTSC 2
-#define GS_VIDEO_MODE_PAL 3
 
 /* Fills a display register set for a pixel format and size, printing its message for an
  * unsupported display mode (FillDisplayDoubleBuffer calls it). */
@@ -364,23 +382,23 @@ void FillDisplayRegisterWords(DisplayRegisterWords* env, s16 psm, s16 w, s16 h, 
     } else {
         env->smode2 = GS_SMODE2_FFMD;
     }
-    env->dispfb = ((u64)(psm & 0xF) << 15) | ((u64)(((w + 63) >> 6) & 0x3F) << 9);
+    env->dispfb = ((u64)(psm & 0xF) << GS_DISPFB_PSM_SHIFT) | ((u64)(((w + 63) >> 6) & 0x3F) << GS_DISPFB_FBW_SHIFT);
     /* DISPLAY: the screen's origin for NTSC or PAL, with the height doubled for an interlaced
      * frame mode */
     if (params->mode == GS_VIDEO_MODE_NTSC) {
         if (params->interlace == 1) {
-            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x27C) & 0xFFF, (dy + 0x32) & 0xFFF, MAGH(w) - 1,
+            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + GS_NTSC_DISPLAY_X) & 0xFFF, (dy + GS_NTSC_DISPLAY_Y_INTERLACED) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, params->field != 0 ? h * 2 - 1 : h - 1);
         } else {
-            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x27C) & 0xFFF, (dy + 0x19) & 0xFFF, MAGH(w) - 1,
+            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + GS_NTSC_DISPLAY_X) & 0xFFF, (dy + GS_NTSC_DISPLAY_Y) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, h - 1);
         }
     } else if (params->mode == GS_VIDEO_MODE_PAL) {
         if (params->interlace == 1) {
-            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x290) & 0xFFF, (dy + 0x48) & 0xFFF, MAGH(w) - 1,
+            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + GS_PAL_DISPLAY_X) & 0xFFF, (dy + GS_PAL_DISPLAY_Y_INTERLACED) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, params->field != 0 ? h * 2 - 1 : h - 1);
         } else {
-            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x290) & 0xFFF, (dy + 0x24) & 0xFFF, MAGH(w) - 1,
+            env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + GS_PAL_DISPLAY_X) & 0xFFF, (dy + GS_PAL_DISPLAY_Y) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, h - 1);
         }
     } else {
@@ -397,12 +415,12 @@ s32 CountFrameBufferPages(s16 psm, s16 w, s16 h)
     u64* bits = (u64*)GetVideoModeSettings();
     s32 columns = (w + 63) / 64;
     s32 rows;
-    if (psm & 2) {
+    if (psm & GS_PSM_16BIT_FLAG) {
         rows = (h + 63) / 64;
     } else {
         rows = (h + 31) / 32;
     }
-    if ((*bits & 0x0000FFFF0000FFFFULL) == 1) {
+    if ((*bits & VIDEO_SETTINGS_INTERLACE_FIELD_MASK) == VIDEO_SETTINGS_INTERLACED_FIELD) {
         return ((columns * rows) << 16) >> 16;
     }
     return ((columns * rows) << 17) >> 16;
@@ -415,25 +433,25 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
 {
     /* Frame and z buffers: the z buffer follows the frame's pages; with ztest 0, ZMSK is set */
     env->frameAddr = GS_FRAME_1;
-    env->frame = ((u64)(((w + 63) >> 6) & 0x3F) << 16) | ((u64)(psm & 0xF) << 24);
+    env->frame = ((u64)(((w + 63) >> 6) & 0x3F) << GS_FRAME_FBW_SHIFT) | ((u64)(psm & 0xF) << GS_FRAME_PSM_SHIFT);
     env->zbufAddr = GS_ZBUF_1;
     if (ztest == 0) {
-        env->zbuf = (u64)(s16)CountFrameBufferPages(psm, w, h) | ((u64)(zpsm & 0xF) << 24) | ((u64)1 << 32);
+        env->zbuf = GS_ZBUF((s16)CountFrameBufferPages(psm, w, h), zpsm & 0xF, 1);
     } else {
-        env->zbuf = (u64)(s16)CountFrameBufferPages(psm, w, h) | ((u64)(zpsm & 0xF) << 24);
+        env->zbuf = GS_ZBUF((s16)CountFrameBufferPages(psm, w, h), zpsm & 0xF, 0);
     }
     /* Center the w by h frame on the drawing area and scissor it to that frame */
     env->xyoffsetAddr = GS_XYOFFSET_1;
     env->xyoffset = (((u64)GS_DRAW_CENTER - (w >> 1)) << 4) | ((((u64)GS_DRAW_CENTER - (h >> 1)) << 4) << 32);
     env->scissorAddr = GS_SCISSOR_1;
-    env->scissor = ((u64)(w - 1) << 16) | ((u64)(h - 1) << 48);
+    env->scissor = ((u64)(w - 1) << GS_SCISSOR_X1_SHIFT) | ((u64)(h - 1) << GS_SCISSOR_Y1_SHIFT);
     /* Primitive mode from PRIM, color clamping, and dithering for a 16-bit format */
     env->prmodecontAddr = GS_PRMODECONT;
     env->prmodecont.on = 1;
     env->colclampAddr = GS_COLCLAMP;
     env->colclamp.on = 1;
     env->dtheAddr = GS_DTHE;
-    if (psm & 2) {
+    if (psm & GS_PSM_16BIT_FLAG) {
         env->dthe.on = 1;
     } else {
         env->dthe.on = 0;
@@ -441,9 +459,9 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
     /* Depth test: ztest's method (ZTE on), or always pass */
     env->testAddr = GS_TEST_1;
     if (ztest != 0) {
-        env->test = ((u64)(ztest & 3) << 17) | 0x10000;
+        env->test = ((u64)(ztest & 3) << GS_TEST_ZTST_SHIFT) | GS_TEST_ZTE;
     } else {
-        env->test = 0x30000;
+        env->test = GS_TEST_ZTE | (GS_ZTEST_ALWAYS << GS_TEST_ZTST_SHIFT);
     }
     Sync();
     return GS_DRAW_ENV_REGISTER_COUNT;

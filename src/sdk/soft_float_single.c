@@ -16,6 +16,7 @@
 #define FLOAT_GUARD_MASK 0x7F
 #define FLOAT_GUARD_HALF 0x40     /* exactly half a unit in the last place */
 #define FLOAT_IMPLICIT_BIT 0x40000000 /* the implicit leading one, bit 30 of a taken-apart fraction */
+#define FLOAT_DENORMAL_SHIFT_LIMIT 25 /* a denormal shifted further than this keeps no bits */
 
 /* A single taken apart: its class (FloatClass), sign, unbiased exponent and fraction (the implicit
  * one at bit 30, FLOAT_GUARD_BITS rounding bits at the bottom). */
@@ -62,7 +63,7 @@ f32 PackFloat(UnpackedFloat* parts)
         if (exponent < FLOAT_EXP_MIN) {
             /* Shifted into a denormal; past 25 bits nothing of the fraction would be left */
             s32 shift = FLOAT_EXP_MIN - exponent;
-            if (shift > 0x19) {
+            if (shift > FLOAT_DENORMAL_SHIFT_LIMIT) {
                 mant = 0;
             } else {
                 mant = mant >> shift;

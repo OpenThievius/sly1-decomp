@@ -69,7 +69,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define MUGGSHOT_BOSS_LEVEL 2                   // the boss MarkBossBeaten records
 #define MUGGSHOT_RING_ANCHOR_COUNT 6            // the objects his burn ring passes around
 
-ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, 0xC24 }, { 0, 0x83, 0xC74 } };
+ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
 ObjectLink g_muggshotBossStartLinks[3] = {
     { 1, 0x437, offsetof(MuggshotBoss, walkerGraph) },
     { 0, 0x440, offsetof(MuggshotBoss, firstPool) },

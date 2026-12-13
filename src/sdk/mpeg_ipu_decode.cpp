@@ -38,6 +38,11 @@ enum MpegStartCode {
 // How many polls of a busy IPU before the decoder runs its stall callback.
 #define MPEG_STALL_POLLS 5000
 
+// A picture's temporal reference: its bits in the picture header, and the range they count, by
+// which the picture order steps when the references wrap.
+#define MPEG_TEMPORAL_REFERENCE_BITS 10
+#define MPEG_TEMPORAL_REFERENCE_RANGE 1024
+
 // A macroblock's sizes: as BDEC decodes it (384 samples of 16 bits), as stored in a picture
 // buffer for CSC (384 bytes, RAW8), and as CSC converts it (16x16 pixels of RGBA32).
 #define MPEG_MACROBLOCK_DECODED_BYTES 0x300
@@ -817,7 +822,7 @@ s32 ParseMpegHeaders(MpegDecoder* self)
 // code of P and B pictures and the backward one's of B pictures, then the extensions.
 void ReadPictureHeader(MpegDecoder* self)
 {
-    s32 temporalReference = ReadIpuBits(self, 10);
+    s32 temporalReference = ReadIpuBits(self, MPEG_TEMPORAL_REFERENCE_BITS);
     self->pictureType = ReadIpuBits(self, 3);
     ReadIpuBits(self, 16);
     if (self->pictureType == MPEG_PICTURE_P || self->pictureType == MPEG_PICTURE_B) {
@@ -925,7 +930,7 @@ s32 UpdatePictureOrder(MpegDecoder* self, s32 temporalReference)
     s32 order = self->orderBase + temporalReference;
     self->pictureOrder = order;
     if (wrapped && referenceOfFirst >= temporalReference) {
-        self->pictureOrder = order + 1024;
+        self->pictureOrder = order + MPEG_TEMPORAL_REFERENCE_RANGE;
     }
     s32 highest = self->maxOrder;
     if (highest < self->pictureOrder) {

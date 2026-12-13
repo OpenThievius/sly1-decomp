@@ -83,8 +83,8 @@ enum FollowerMarkerCode {
 // (0x2A): the current follower, the two link tables of class 0x47 and the two floats
 // LaunchPoolItemAtTarget reads.
 TargetFollower* g_currentTargetFollower = NULL;
-s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, 0x550, 0x0, 0x2F8, 0x57C, 0x0, 0x2F9, 0x580, 0x0, 0x2FB, 0x588, 0x0, 0x2FC, 0x58C, 0x0 };
-s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, 0x584, 0x0, 0x2F7, 0x568 };
+s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, offsetof(TargetFollower, stateGraph), 0x0, 0x2F8, offsetof(TargetFollower, f57C), 0x0, 0x2F9, offsetof(TargetFollower, f580), 0x0, 0x2FB, offsetof(TargetFollower, f588), 0x0, 0x2FC, offsetof(TargetFollower, f58C), 0x0 };
+s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, offsetof(TargetFollower, f584), 0x0, 0x2F7, offsetof(TargetFollower, heightObject) };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
@@ -96,7 +96,7 @@ void InitTargetFollower(TargetFollower* self)
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
-    SetListLinkOffset(&self->followables, offsetof(FollowableObject, link7B0));
+    SetListLinkOffset(&self->followables, offsetof(FollowableObject, followablesLink));
     FollowerTuning* tuning = &self->tuning;
     tuning->maxSpin = 25.0f;
     tuning->spinUpTime = 0.25f;

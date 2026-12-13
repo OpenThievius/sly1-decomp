@@ -1118,7 +1118,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         // The drive in the player's frame. Moving picks the sneak sub-state and, sneaking forward,
         // the camera phase by the way it moves; still, a push at an open end picks an end sub-state
-        // (CONTEXT_SNEAK_18 or 19 by the end and the sneak's way).
+        // (CONTEXT_END_LEFT or END_RIGHT by the side the end is on).
         Vu0::Vec sideScale = Vu0::Vec::FromFloat(limitedSpeed);
         Vu0::Q(sideStep) = Vu0::MulX(Vu0::Q(sideDir), sideScale.q);
         u128 vel = Vu0::Q(approach);
@@ -1142,9 +1142,9 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         } else {
             substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
             if (sideSpeed < -g_sneakMoveSpeed && (self->targetCurve->openEnds & TARGET_CURVE_OPEN_START)) {
-                substate = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? PLAYER_SUBSTATE_CONTEXT_SNEAK_19 : PLAYER_SUBSTATE_CONTEXT_SNEAK_18;
+                substate = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? PLAYER_SUBSTATE_CONTEXT_END_RIGHT : PLAYER_SUBSTATE_CONTEXT_END_LEFT;
             } else if (g_sneakMoveSpeed < sideSpeed && (self->targetCurve->openEnds & TARGET_CURVE_OPEN_END)) {
-                substate = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? PLAYER_SUBSTATE_CONTEXT_SNEAK_18 : PLAYER_SUBSTATE_CONTEXT_SNEAK_19;
+                substate = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? PLAYER_SUBSTATE_CONTEXT_END_LEFT : PLAYER_SUBSTATE_CONTEXT_END_RIGHT;
             }
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 SetPlayerSneakPhase(self, SNEAK_PHASE_STILL);

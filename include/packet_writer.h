@@ -58,23 +58,6 @@ typedef char check_PacketWriter[sizeof(PacketWriter) == 0x30 ? 1 : -1];
 // The cast between a pointer and an integer is the operation itself (a mask on the address).
 #define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
 
-// VIF codes: the command in bits 24-31 of a code word, the code's immediate value below it.
-enum VifCode {
-    VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length, cycle length
-    VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
-    VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
-    VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
-    VIF_CODE_FLUSH = 0x11000000,
-    VIF_CODE_FLUSHA = 0x13000000,
-    VIF_CODE_MSCAL = 0x14000000,     // start the microprogram at the address / 8
-    VIF_CODE_MSCALF = 0x15000000,    // the same after waiting for the GIF
-    VIF_CODE_STMASK = 0x20000000,
-    VIF_CODE_STROW = 0x30000000,
-    VIF_CODE_DIRECT = 0x50000000,
-    VIF_CODE_UNPACK = 0x60000000,    // its format in bits 24-27 (VifUnpackFormat)
-};
-#define VIF_CODE_INTERRUPT 0x80000000 // a code's interrupt bit
-
 // An UNPACK's format (its vn/vl bits; ReserveVifUnpack's format), and its flags.
 enum VifUnpackFormat {
     VIF_UNPACK_S_32 = 0x0,          // one word

@@ -74,32 +74,32 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 f32 g_clockwerkFourthBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[26] = {
-    { 0, 0x453, 0x688 },
-    { 0, 0x454, 0x694 },
-    { 0, 0x455, 0x6A0 },
-    { 0, 0x456, 0x6AC },
-    { 0, 0x457, 0x6B8 },
-    { 0, 0x458, 0x6C4 },
-    { 0, 0x459, 0x6C8 },
-    { 0, 0x45A, 0x6CC },
-    { 0, 0x44E, 0x654 },
-    { 4, 0x50, 0x67C },
-    { 4, 0x45, 0x680 },
-    { 4, 0x44C, 0x6E4 },
-    { 4, 0x44D, 0x6E8 },
-    { 0, 0x162, 0x58C },
-    { 0, 0x163, 0x590 },
-    { 4, 0x160, 0x584 },
-    { 32, 0x18D, 0x604 },
-    { 4, 0x45B, 0x674 },
-    { 4, 0x45C, 0x678 },
+    { 0, 0x453, offsetof(Jetpack, restClip) },
+    { 0, 0x454, offsetof(Jetpack, negXClip) },
+    { 0, 0x455, offsetof(Jetpack, posXClip) },
+    { 0, 0x456, offsetof(Jetpack, negYClip) },
+    { 0, 0x457, offsetof(Jetpack, posYClip) },
+    { 0, 0x458, offsetof(Jetpack, mode1Anim) },
+    { 0, 0x459, offsetof(Jetpack, charmHitAnim) },
+    { 0, 0x45A, offsetof(Jetpack, fallAnim) },
+    { 0, 0x44E, offsetof(Jetpack, stateGraph) },
+    { 4, 0x50, offsetof(Jetpack, thirdTurnedPart) },
+    { 4, 0x45, offsetof(Jetpack, followTarget) },
+    { 4, 0x44C, offsetof(Jetpack, playerFrameObject) },
+    { 4, 0x44D, offsetof(Jetpack, follower) },
+    { 0, 0x162, offsetof(Jetpack, data.charmDisplays[1]) },
+    { 0, 0x163, offsetof(Jetpack, data.charmDisplays[2]) },
+    { 4, 0x160, offsetof(Jetpack, data.charmAnchor) },
+    { 32, 0x18D, offsetof(Jetpack, charmLossObject) },
+    { 4, 0x45B, offsetof(Jetpack, turnedParts[0]) },
+    { 4, 0x45C, offsetof(Jetpack, turnedParts[1]) },
     { 4, 0x465, 0x66C },
     { 4, 0x466, 0x670 },
-    { 4, 0x45D, 0x650 },
+    { 4, 0x45D, offsetof(Jetpack, shotPool) },
     { 5, 0x461, 0x65C },
-    { 5, 0x45F, 0x660 },
-    { 5, 0x45E, 0x664 },
-    { 5, 0x460, 0x668 }
+    { 5, 0x45F, offsetof(Jetpack, aimFrame) },
+    { 5, 0x45E, offsetof(Jetpack, aimTargetObject) },
+    { 5, 0x460, offsetof(Jetpack, anchorFrame) }
 };
 f32 g_jetpackAnchorSideCurve[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
 f32 g_jetpackAnchorVerticalCurve[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
@@ -128,19 +128,19 @@ f32 g_jetpackHurtTintFadeCurve[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
 f32 g_jetpackHurtTintPulseCurve[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
 ObjectLink g_clockwerkBossLinks[13] = {
-    { 0, 0x468, 0x584 },
-    { 0, 0x469, 0x56C },
-    { 0, 0x46A, 0x560 },
-    { 0, 0x46B, 0x578 },
-    { 0, 0x46C, 0x594 },
-    { 0, 0x46D, 0x5A0 },
-    { 0, 0x46E, 0x5AC },
-    { 0, 0x46F, 0x5B8 },
-    { 2, 0x470, 0x5C8 },
-    { 2, 0x471, 0x5D4 },
-    { 2, 0x472, 0x5E0 },
-    { 2, 0x473, 0x5EC },
-    { 2, 0x474, 0x5F8 }
+    { 0, 0x468, offsetof(ClockwerkBoss, flightItems[3].clip) },
+    { 0, 0x469, offsetof(ClockwerkBoss, flightItems[1].clip) },
+    { 0, 0x46A, offsetof(ClockwerkBoss, flightItems[0].clip) },
+    { 0, 0x46B, offsetof(ClockwerkBoss, flightItems[2].clip) },
+    { 0, 0x46C, offsetof(ClockwerkBoss, hoverItems[0].clip) },
+    { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[1].clip) },
+    { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[2].clip) },
+    { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[3].clip) },
+    { 2, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
+    { 2, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
+    { 2, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
+    { 2, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
+    { 2, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
 };
 f32 g_clockwerkBlendLookaheadTime = 0.5f;
 f32 g_clockwerkFlyBlendSpeed = 1250.0f;
@@ -150,9 +150,9 @@ f32 g_clockwerkHoverBlendSpeedY = 750.0f;
 f32 g_clockwerkHeadEndingDelay = 3.0f;
 
 ObjectLink g_clockwerkHeadLinks[3] = {
-    { 0, 0x478, 0x55C },
-    { 0, 0x479, 0x560 },
-    { 0, 0x47A, 0x564 }
+    { 0, 0x478, offsetof(ClockwerkHead, hitAnimation) },
+    { 0, 0x479, offsetof(ClockwerkHead, altHitAnimation) },
+    { 0, 0x47A, offsetof(ClockwerkHead, thirdHitAnimation) }
 };
 // size: s32, word load/store only
 s32 g_clockwerkHeadStateRequest = 0;
@@ -180,7 +180,7 @@ void InitJetpack(Jetpack* self)
 void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
+    ResolveObjectLinks(self, sizeof(g_jetpackLinks) / sizeof(g_jetpackLinks[0]), g_jetpackLinks);
     SetFollowObjects(self->follower, self->followTarget, self->followTarget);
     self->shotPool->target.frameObject = self->aimFrame;
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
@@ -769,7 +769,7 @@ void InitClockwerkBoss(ClockwerkBoss* self)
 void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 13, g_clockwerkBossLinks);
+    ResolveObjectLinks(self, sizeof(g_clockwerkBossLinks) / sizeof(g_clockwerkBossLinks[0]), g_clockwerkBossLinks);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightItems, 0, NULL, NULL, (BlendAnimation**)&self->flightBlend);
     self->flightItems[3].weight = 1.0f;
@@ -993,7 +993,7 @@ void InitClockwerkHead(ClockwerkHead* self)
 void StartClockwerkHead(ClockwerkHead* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_clockwerkHeadLinks);
+    ResolveObjectLinks(self, sizeof(g_clockwerkHeadLinks) / sizeof(g_clockwerkHeadLinks[0]), g_clockwerkHeadLinks);
 }
 
 // Per-frame update of Clockwerk's head: stops its hit player once it has run out, applies a pending

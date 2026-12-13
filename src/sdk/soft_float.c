@@ -22,6 +22,8 @@
 #define DOUBLE_CARRY_BIT 0x2000000000000000ull /* a sum or rounding carried past the implicit one */
 #define DOUBLE_DENORMAL_SHIFT_LIMIT 56 /* a denormal shifted further than this keeps no bits */
 #define DOUBLE_BITS_INT_MIN 0xC1E0000000000000ULL /* -2^31, the one s32 whose magnitude does not fit */
+#define DOUBLE_TO_FLOAT_SHIFT 30    /* moves the binary point from bit 60 to the single's bit 30 */
+#define DOUBLE_TO_FLOAT_DROPPED 0x3FFFFFFFULL /* the fraction bits that shift drops */
 
 /* A double taken apart: its class (FloatClass), sign, unbiased exponent and fraction (the
  * implicit one at bit DOUBLE_POINT, DOUBLE_GUARD_BITS rounding bits at the bottom). */
@@ -648,7 +650,7 @@ f32 ConvertDoubleToFloat(u64 bits)
     /* Dropping 30 bits moves the binary point from bit 60 to the single's bit 30; any bit
      * dropped sets the sticky bit. */
     UnpackDouble(&bits, &parts);
-    fraction = (s32)(parts.fraction.ll >> 30);
-    if ((parts.fraction.ll & 0x3FFFFFFFULL) != 0) fraction |= 1;
+    fraction = (s32)(parts.fraction.ll >> DOUBLE_TO_FLOAT_SHIFT);
+    if ((parts.fraction.ll & DOUBLE_TO_FLOAT_DROPPED) != 0) fraction |= 1;
     return PackFloatFromParts(parts.kind, parts.sign, parts.exponent, fraction);
 }

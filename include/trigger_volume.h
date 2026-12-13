@@ -34,7 +34,7 @@ struct FollowableObject : TriggerVolume {
     BaseObject* anchor;     // 0x7A4: the object of that id, or the first of kind 0x7E (post-load)
     s32 tuneObjectId;       // 0x7A8: -1 at set-up
     EntryTableObject* tuneObject; // 0x7AC: the object of tuneObjectId, whose entries and launch tuning a target follower (class 0x47) uses
-    ObjectListLink link7B0; // 0x7B0: the link in class 0x47's list
+    ObjectListLink followablesLink; // 0x7B0: the link in the current target follower's followables (TargetFollower::followables)
     u8 pad7B8[0x7C0 - 0x7B8];
 };
 

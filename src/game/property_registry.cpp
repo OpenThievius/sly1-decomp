@@ -4910,6 +4910,6 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_mzRubyTimelineProperties }, { 29, g_colorFadeProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
 }, { 0, g_classPropertyLists.lists, 0x2000 },
-    { 0x2000, 0x1, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x6, 0x2000, 0x1000, 0x1000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x2000, 0x1000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000 } };
+    { ARG_OBJECT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_ID, ARG_OBJECT, ARG_WORD, ARG_WORD, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_WORD, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } };
 #undef PROP
 extern const s32 g_scriptEventArgKindOffsets[32] = { 0, 1, 3, 4, 5, 6, 7, 9, 11, 12, 14, 17, 19, 20, 22, 26, 29, 31, 33, 34, 36, 38, 39, 40, 41, 43, 44, 45, 47, 48, 50, 0 };

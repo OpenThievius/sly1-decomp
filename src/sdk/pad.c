@@ -71,6 +71,10 @@ enum PadModuleCommand {
 
 /* The size of the request buffer each call sends and receives back. */
 #define PAD_REQUEST_SIZE 0x80
+/* The remote call number every request goes through; the request's command word says what it is. */
+#define PAD_CALL_REQUEST 1
+/* The controller type byte for which the library reports no type (it returns 0). */
+#define PAD_TYPE_BYTE_UNKNOWN 0xF3
 /* The actuator bytes a slot's DMA words carry. */
 #define PAD_ACTUATOR_BYTES 6
 /* The full button mask: the sixteen buttons and the two analog sticks' clicks [inference], and
@@ -248,7 +252,7 @@ s32 ResetPadModule(s32 mode)
     }
     ((PadRequest*)g_padRequest)->command = PAD_COMMAND_RESET;
     ((PadRequest*)g_padRequest)->buffer = NULL;
-    if (CallRemoteService(g_padClients, 1, 0, g_padRequest, PAD_REQUEST_SIZE, g_padRequest, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, g_padRequest, PAD_REQUEST_SIZE, g_padRequest, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     return ((PadRequest*)g_padRequest)->result;
 }
@@ -289,7 +293,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
     request->port = port;
     request->slot = slot;
     request->buffer = buffer;
-    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     dma = g_padDmaBuffers[port][slot];
     g_padSlots[port][slot].open = 1;
@@ -410,7 +414,7 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
         return 0;
     switch (kind) {
     case PAD_INFO_ID:
-        if (frame->typeByte == 0xF3)
+        if (frame->typeByte == PAD_TYPE_BYTE_UNKNOWN)
             return 0;
         return frame->typeByte >> 4;
     case PAD_INFO_CURRENT_MODE_ID:
@@ -445,7 +449,7 @@ s32 SendPadSetModeCommand(s32 port, s32 slot, s32 firstWord, s32 secondWord)
     request->command = PAD_COMMAND_SET_MODE;
     request->port = port;
     request->slot = slot;
-    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     result = request->result;
     if (result == 1) {
@@ -490,7 +494,7 @@ s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src)
     request->slot = slot;
     for (i = 0; i < PAD_ACTUATOR_BYTES; i++)
         request->bytes[i] = src[i];
-    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     if (request->result == 1)
         StorePadCommandResult(port, slot, PAD_REQUEST_BUSY);
@@ -525,7 +529,7 @@ s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
     request->command = PAD_COMMAND_SET_MASK;
     request->port = port;
     request->slot = slot;
-    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     result = request->result;
     if (result == 1) {
@@ -558,7 +562,7 @@ s32 GetPadModuleVersion(void)
     PadRequest* request = (PadRequest*)g_padRequest;
 
     request->command = PAD_COMMAND_VERSION;
-    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
+    if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     return request->result;
 }

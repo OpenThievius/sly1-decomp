@@ -127,21 +127,21 @@ f32 g_swampSkiffAfloatPushStrength = 4000.0f;
 f32 g_swampSkiffFloorTopSpeed = 2000.0f;
 f32 g_swampSkiffFloorPushStrength = 4000.0f;
 s32 g_swampSkiffMaxFuelShots = 5;
-ObjectLink g_swampSkiffLoadLinks[1] = { { 0, 0x3D9, 0x610 } };
+ObjectLink g_swampSkiffLoadLinks[1] = { { 0, 0x3D9, offsetof(SwampSkiff, carryGraph) } };
 ObjectLink g_swampSkiffStartLinks[13] = {
-    { 0x24, 0x3DD, 0x640 },
+    { 0x24, 0x3DD, offsetof(SwampSkiff, runOverZone) },
     { 0x20, 0x3DE, 0x648 },
-    { 0x0, 0x3E7, 0x64C },
-    { 0x0, 0x3E8, 0x650 },
-    { 0x0, 0x3E9, 0x654 },
-    { 0x0, 0x3EA, 0x658 },
-    { 0x0, 0x3EC, 0x670 },
-    { 0x4, 0x3ED, 0x65C },
-    { 0x0, 0x3EE, 0x668 },
+    { 0x0, 0x3E7, offsetof(SwampSkiff, groundProbes[0]) },
+    { 0x0, 0x3E8, offsetof(SwampSkiff, groundProbes[1]) },
+    { 0x0, 0x3E9, offsetof(SwampSkiff, groundProbes[2]) },
+    { 0x0, 0x3EA, offsetof(SwampSkiff, groundProbes[3]) },
+    { 0x0, 0x3EC, offsetof(SwampSkiff, carryNode) },
+    { 0x4, 0x3ED, offsetof(SwampSkiff, poseObject) },
+    { 0x0, 0x3EE, offsetof(SwampSkiff, carrier) },
     { 0x0, 0x3F0, 0x66C },
-    { 0x4, 0x3EF, 0x660 },
-    { 0x24, 0x3EB, 0x678 },
-    { 0x1, 0x3F1, 0x6B4 },
+    { 0x4, 0x3EF, offsetof(SwampSkiff, restTarget) },
+    { 0x24, 0x3EB, offsetof(SwampSkiff, freeFlameMember) },
+    { 0x1, 0x3F1, offsetof(SwampSkiff, stageGraph) },
 };
 f32 g_swampSkiffTurnGain[6] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
 Vec4 g_swampSkiffDriveTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
@@ -168,7 +168,7 @@ Vec4 g_piranhaAssistAnimSpeedCurve = { 1.4f, -0.005f, 0.0f, 0.0f };
 f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
-ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, 0x558 }, { 0x0, 0x3E5, 0x554 }, { 0x20, 0x3E6, 0x55C } };
+ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, offsetof(TikiTorch, flame) }, { 0x0, 0x3E5, offsetof(TikiTorch, aimPoint) }, { 0x20, 0x3E6, offsetof(TikiTorch, flameMember) } };
 // The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = NULL;
 

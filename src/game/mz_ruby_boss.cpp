@@ -70,9 +70,12 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
 f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-ObjectLink g_mzRubyDodgeColliderLoadLinks[1] = { { 0, 0x4C9, 0x610 } };
+ObjectLink g_mzRubyDodgeColliderLoadLinks[1] = { { 0, 0x4C9, offsetof(MzRubyDodgeCollider, walkerGraph) } };
 ObjectLink g_mzRubyDodgeColliderStartLinks[4] = {
-    { 4, 0x4D0, 0x618 }, { 4, 0x4D1, 0x61C }, { 4, 0x4D2, 0x620 }, { 4, 0x4D3, 0x624 }
+    { 4, 0x4D0, offsetof(MzRubyDodgeCollider, noteTargets[0]) },
+    { 4, 0x4D1, offsetof(MzRubyDodgeCollider, noteTargets[1]) },
+    { 4, 0x4D2, offsetof(MzRubyDodgeCollider, noteTargets[2]) },
+    { 4, 0x4D3, offsetof(MzRubyDodgeCollider, noteTargets[3]) }
 };
 f32 g_mzRubyKnockbackSpeed = 700.0f;
 f32 g_mzRubyKnockbackLift = 650.0f;
@@ -83,8 +86,11 @@ s32 g_mzRubyDodgeStates[4] = { 1228, 1230, 1229, 1231 };
 s32 g_mzRubyDodgeSounds[4] = { 574, 576, 575, 577 };
 s32 g_mzRubyBossNoteClipIds[4] = { 1247, 1248, 1249, 1250 };
 ObjectLink g_mzRubyBossStartLinks[5] = {
-    { 1, 0x4EB, 0xC50 }, { 0, 0x4E7, 0xC24 }, { 0, 0x4E8, 0xC28 }, { 0, 0x4E9, 0xC2C },
-    { 0, 0x4EA, 0xC30 }
+    { 1, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
+    { 0, 0x4E7, offsetof(MzRubyBoss, notePools[0]) },
+    { 0, 0x4E8, offsetof(MzRubyBoss, notePools[1]) },
+    { 0, 0x4E9, offsetof(MzRubyBoss, notePools[2]) },
+    { 0, 0x4EA, offsetof(MzRubyBoss, notePools[3]) }
 };
 // The objects her burn ring passes around, by id, each with its ring scale (StartMzRubyBoss copies
 // them into ringAnchors and fills each obj): Muggshot's six (the parts of links 0x35 and 0x36, the

@@ -27,6 +27,8 @@ struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; 
 #define MODULE_LOADER_ERROR_BIND -0x10000
 #define MODULE_LOADER_ERROR_CALL -0x10001
 #define MODULE_LOADER_ERROR_VERSION -0x10004
+#define MODULE_LOADER_BIND_RETRY_SPINS 0x100000 // the busy-wait between two tries at binding
+#define KERNEL_LIBRARY_VERSION_OFFSET 12      // the version digits in g_kernelLibraryId ("PsIIlibkernl2430")
 
 extern char g_kernelLibraryId[16];
 
@@ -63,7 +65,7 @@ s32 BindModuleLoader(void)
                 return 0;
             }
             // The service is not up yet: spin a while before binding again.
-            for (delay = 0x100000; delay != -1; ) delay--;
+            for (delay = MODULE_LOADER_BIND_RETRY_SPINS; delay != -1; ) delay--;
         }
     }
     return 0;
@@ -74,7 +76,7 @@ s32 BindModuleLoader(void)
 s32 IsModuleLoaderMismatched(void)
 {
     s32 result = 0;
-    void* libraryVersion = &g_kernelLibraryId[12];
+    void* libraryVersion = &g_kernelLibraryId[KERNEL_LIBRARY_VERSION_OFFSET];
     if (CompareMemory(&g_moduleLoaderVersion, libraryVersion, 4) != 0) {
         if (CompareMemory(&g_moduleLoaderVersion, g_moduleLoaderAnyVersion, 4) != 0) {
             result = CompareMemory(libraryVersion, g_moduleLoaderAnyVersion, 4) != 0;
@@ -121,7 +123,7 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     }
     // Send it; the reply comes back in the same buffer.
     ModuleLoadBuffer* reply = &g_moduleLoaderBuffer;
-    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, 0x200, reply, 8, NULL, NULL) < 0) {
+    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, sizeof(ModuleLoadBuffer), reply, 8, NULL, NULL) < 0) {
         return MODULE_LOADER_ERROR_CALL;
     }
     s32 replyWord = reply->word;
