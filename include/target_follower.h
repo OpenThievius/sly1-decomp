@@ -80,7 +80,7 @@ struct TargetFollower : Collider {
     BaseObject* lookTarget; // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: a TargetFollowerMode; -1 at set-up
-    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
+    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode); never read
     f32 heading;            // 0x5A0: read by the step method (BuildAxisAngleMatrix)
     f32 leadTime;           // 0x5A4: the load method reads it from stateGraph's entry
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0

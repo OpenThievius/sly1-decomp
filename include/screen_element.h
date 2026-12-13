@@ -422,7 +422,7 @@ struct PortraitArc : ScreenElement {
     s32 fade;                   // 0x260: an ArcFade: 1 while its speaker is the one talking, 0 otherwise (SetArcFade; WriteArcTickVertices, QueueArcDraw, the close-up camera)
     f32 fadeSince;              // 0x264: the clock when `fade` was set
     s32 phase;                  // 0x268: an ArcPhase (SetArcPhase, UpdateArc)
-    f32 phaseSince;             // 0x26C
+    f32 phaseSince;             // 0x26C: the clock when `phase` was set (SetArcPhase); never read
     IdLinkedObject* target;     // 0x270: the speaker it is to show (SetArcTarget sets it; 0 for none)
     IdLinkedObject* current;    // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
     PlacedObject* special;      // 0x278: the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
@@ -487,7 +487,7 @@ enum ReticlePalette {
 // g_leftArcElement and g_rightArcElement are the speakers' portrait windows beside it.
 struct BinocucomScreen : ScreenElement {
     s32 state;                  // 0x260: a BinocucomState (SetBinocucomState), -1 before SetupBinocucomScreen
-    f32 stateSince;             // 0x264: the clock when `state` was set
+    f32 stateSince;             // 0x264: the clock when `state` was set; never read
     f32 textSince;              // 0x268: the clock when the text was set (SetBinocucomText; the typing starts here)
 #ifndef VERSION_EU
     // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
@@ -597,10 +597,10 @@ enum SprintCaptionState {
 // the best time (commentary_best_time.cpp).
 struct SprintCaption : ScreenElement {
     s32 state;                  // 0x260: a SprintCaptionState (SetSprintCaptionState)
-    f32 stateSince;             // 0x264: the clock when `state` was set
+    f32 stateSince;             // 0x264: the clock when `state` was set; never read
     s32 active;                 // 0x268: state != 0
     s32 commentaryPrompt;       // 0x26C: 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateSprintCaption)
-    SprintHourglass* hourglass; // 0x270: the sprint's hourglass pickup once it starts (StartSprintHourglass); cleared by InitSprintCaption
+    SprintHourglass* hourglass; // 0x270: the sprint's hourglass pickup once it starts (StartSprintHourglass); cleared by InitSprintCaption; never read
 };
 
 // g_spinningSpriteElementMethods (g_spinningSpriteElement).

@@ -26,8 +26,8 @@ struct ObjectSet : Collider {
     MemberObject* memberGroup; // 0x584: the member (class 0x77) or member group (0x78) among its
                             //        children that LoadObjectSet finds (FindOrBuildMemberGroup);
                             //        NotifyObjectSetTarget sends it a message
-    s32 memberAnimationEnded[4]; // 0x588: HandleObjectSetNotification (the notification handler) marks the members whose animation ended
-    s32 playerAnimationEnded; // 0x598: set when the player's state animation player ended
+    s32 memberAnimationEnded[4]; // 0x588: HandleObjectSetNotification (the notification handler) marks the members whose animation ended; never read
+    s32 playerAnimationEnded; // 0x598: set when the player's state animation player ended (HandleObjectSetNotification); never read
     s32 contactLatched;     // 0x59C: LatchObjectSetContact (the contact-value method)
 };
 

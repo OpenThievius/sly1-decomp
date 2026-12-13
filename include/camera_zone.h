@@ -104,7 +104,7 @@ struct CameraZone : PlacedObject {
     u8 pad3A4[0x3B0 - 0x3A4];
     Mat3 fixedFrame;        // 0x3B0: the fixed camera frame a stream without a list gives
     Vec4 frameOrigin;       // 0x3E0: and its origin
-    f32 lastCurveValue;     // 0x3F0: the list's last value, or 0
+    f32 lastCurveValue;     // 0x3F0: the rail curve's last length, or 0 without one (LoadCameraZone); never read
     u8 pad3F4[0x400 - 0x3F4];
     Vec4 orbitCenter;       // 0x400: the point the angle is measured from: the center of the circle
                             // of orbitRadius the rail is when orbitsPoint is set

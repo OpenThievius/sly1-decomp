@@ -146,6 +146,7 @@ void StartMaskedCollider(MaskedCollider* self)
 
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
 // GetClueBottleFound reads for each child.
+// Its list word is set (as the walk starts) and never read: RemoveFromList reads only link and prev.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 found; };
 
 // The walk's next child, the cursor moved past it.

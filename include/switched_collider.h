@@ -39,7 +39,7 @@ struct HitStamp {
 struct TargetMemo {
     BaseObject* key;
     f32 along;
-    f32 time;
+    f32 time;               // the clock when recorded; copied with the entry, never read
     u8 padC[4];
     Vec4 pos;
 };
@@ -546,7 +546,7 @@ struct Player : TurningCollider {
     s32 jumpStickPhase;     // 0x2270: where the jump's stick hold is: 0 waiting, 1 held full, 2 released, 3 none
     f32 jumpStartTime;      // 0x2274: the time the jump started
     f32 stickFullTime;      // 0x2278: the time the stick reached full during the jump
-    f32 stickReleaseTime;   // 0x227C: the time the stick came off full during the jump
+    f32 stickReleaseTime;   // 0x227C: the time the stick came off full during the jump (StartPlayerJump, UpdatePlayerAir); never read
     u8 pad2280[0x2284 - 0x2280];
     f32 jumpPressTime;      // 0x2284: when Cross was pressed without a jump; the press still jumps within 0.1 s
     u8 pad2288[0x2290 - 0x2288];
@@ -614,7 +614,7 @@ struct Player : TurningCollider {
     s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
     MeshFeature ledgeFeature; // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1, UpdatePlayerInAir): a vertex, an edge or a face by ledgeKind
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its chooseActiveAttachments
-    Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
+    Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer); the pointer is never read
     OwnerSnapshotAttachment* rigAttachment; // 0x2500: the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
     OwnerSnapshotAttachment* armAttachmentA; // 0x2504: the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
     OwnerSnapshotAttachment* armAttachmentB; // 0x2508: the same on armPartB
@@ -653,7 +653,7 @@ struct Player : TurningCollider {
     CameraZone* keyCollectedCameraZone; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedCameraZone and forces it to state 1
     f32 poseStampTime;      // 0x2680: the last time the pose was stamped (CapturePlayerPose)
     s32 sneakPhase;         // 0x2684: a SneakPhase
-    f32 sneakPhaseTime;     // 0x2688: the time the phase was set
+    f32 sneakPhaseTime;     // 0x2688: the time the phase was set (SetPlayerSneakPhase); never read
     s32 cameraSpringMode;   // 0x268C: 0, 1 or 2: the camera's spring set
     Vec4 cameraLookPoint;   // 0x2690: the point the follow camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
     f32 sneakPeakWeight;    // 0x26A0: the largest weight of the sneak's first or second slot in sneak phase 1 or 2 (UpdatePlayerContextAnimation); cleared by SetPlayerSneakPhase
@@ -1070,7 +1070,7 @@ enum HoverBlasterKey {
 // TintBlendCollider. state: HoverBlasterState.
 struct HoverBlaster : TurningCollider {
     s32 state;              // 0x720: the state SetHoverBlasterState sets (HOVER_BLASTER_STATE_*)
-    f32 stateTime;          // 0x724: the clock when it last changed (SetHoverBlasterState)
+    f32 stateTime;          // 0x724: the clock when it last changed (SetHoverBlasterState); never read
     s32 tinted;             // 0x728: set while its color is blended
     f32 tintStartTime;      // 0x72C: the clock when it was last hit
     f32 tintFadeTime;       // 0x730: the clock when the hit state ended (FLT_MAX while in it)
@@ -1149,7 +1149,7 @@ struct Turret : SwitchedCollider {
     s32 cameraAnchor;       // 0x61C: the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
     SwitchedCollider* target; // 0x620: the object this collider stands for
     Agent* agent;           // 0x624: the agent found for it
-    s32 pressArmed;         // 0x628: set by message 0x15E of its agent's state player, cleared by 0x15F (HandleTurretNotification), as the other switched colliders' flag [inference: no reader in C]
+    s32 pressArmed;         // 0x628: set by message 0x15E of its agent's state player, cleared by 0x15F (HandleTurretNotification), as the other switched colliders' flag; never read
     u8 pad62C[0x630 - 0x62C];
     s32 useOwnRotation;     // 0x630: nonzero, the camera takes its rotation when it is switched on (HandleTurretActivation)
     s32 lookFromKeptObject; // 0x634: nonzero, the camera looks from the kept object (DeactivateTargetCameraController)
@@ -1327,7 +1327,7 @@ struct PathFollower : SwitchedCollider {
     PlacedObject* rearBeam; // 0xB2C
     s32 kind;               // 0xB30: 0, 1 or 2
     s32 mode;               // 0xB34: 0 idle, 1 follows the path itself, 2 the player's pad
-    f32 modeTime;           // 0xB38: the clock when the mode was set
+    f32 modeTime;           // 0xB38: the clock when the mode was set (SetPathFollowerMode); never read
     u8 padB3C[0xB44 - 0xB3C];
     StateGraph* walkerGraph; // 0xB44: the graph walker is made on
     StateWalker* walker;    // 0xB48
@@ -1360,7 +1360,7 @@ struct PathFollower : SwitchedCollider {
 // off backward (ThrowPlayerFromTurretVan). Formerly named TurretVan.
 struct TurretVan : PathFollower {
     s32 walkerMode;         // 0xBB0: the walker's mode
-    f32 walkerModeTime;     // 0xBB4: the clock when the mode was set
+    f32 walkerModeTime;     // 0xBB4: the clock when the mode was set; never read
     StateGraph* stateGraph; // 0xBB8: the graph of the walker
     StateWalker* stateWalker; // 0xBBC: a handle (CreateStateWalker)
     PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_spinningSpriteElement.aim (ControlTurretVan); its position is the pose's (CaptureTurretVanTarget)

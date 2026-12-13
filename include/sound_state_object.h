@@ -16,7 +16,7 @@ struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct SoundStateObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitSoundStateObject)
-    f32 stateTime;  // 0x554: the time of the last state change (SetSoundStateObjectState)
+    f32 stateTime;  // 0x554: the time of the last state change (SetSoundStateObjectState); never read
     ChestHuntManager* controller; // 0x558: the chest hunt manager that keeps it in its lists (ResolveChestHuntManagerLinks); no reader
     StateGraph* soundGraph; // 0x55C: the graph of its sound states (the start method starts a walker on it)
     StateWalker* soundWalker; // 0x560: that walker (CreateStateWalker); SetSoundStateObjectState moves it to each state's sound

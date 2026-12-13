@@ -28,7 +28,7 @@ struct GuardSquad : BaseObject {
     u8 pad34[0x40 - 0x34];
     Vec4 lastSeenTargetPos; // 0x40: where a member last saw the target (DoesAnyGuardSquadMemberSeeTarget)
     s32 state;              // 0x50: its GuardSquadState (ChooseGuardSquadState picks the next)
-    f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState)
+    f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState); never read
     GuardGroup members;     // 0x58: its guards (their squad is set to it)
     GuardGroup searchSpots; // 0xE0: objects whose positions and headings are its search spots
     s32 alarmCount;         // 0x168: the alarms at 0x16C (AddGuardSquadAlarm adds one once)

@@ -190,7 +190,7 @@ struct OwnerSnapshotAttachment : Attachment {
     f32 slope;              // 0x84: and its slope (GetSnapshotValue)
     u8 pad88[0x90 - 0x88];  // 0x88
     Mat3 matrix;            // 0x90: the identity; the matrix getMatrix gives (GetSnapshotMatrix)
-    s32 valueCount;         // 0xC0: PlacedObject::valueCount
+    s32 valueCount;         // 0xC0: PlacedObject::valueCount, copied at set-up; never read
     f32* values;            // 0xC4: the owner's values (+0x274)
 };
 
@@ -205,7 +205,7 @@ struct OwnerPointerAttachment : Attachment {
                             // when its flag is set
     f32* slope;             // 0x30: and its slope: g_zeroVector
     Mat3* ident;            // 0x34: g_identityMatrix
-    s32* count;             // 0x38: &PlacedObject::valueCount
+    s32* count;             // 0x38: &PlacedObject::valueCount; never read (nor dereferenced)
     f32* values;            // 0x3C: the owner's values (+0x274)
 };
 

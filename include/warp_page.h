@@ -72,7 +72,7 @@ struct WarpEntry {
 // the page in the table of the pages (slot by id), PostLoadWarpPage sets up the entries.
 struct WarpPage : PlacedObject {
     s32 mode;               // 0x2D0
-    f32 modeTime;           // 0x2D4: the clock when SetWarpPageMode last entered a mode
+    f32 modeTime;           // 0x2D4: the clock when SetWarpPageMode last entered a mode; never read
     s32 lastCursor;         // 0x2D8: the cursor UpdateWarpPage last acted on (-1 when WARPING starts)
     s32 cursor;             // 0x2DC: the entry under the cursor
     s32 openKind;           // 0x2E0: a WarpPageOpenKind

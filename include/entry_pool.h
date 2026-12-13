@@ -37,7 +37,7 @@ struct PoolEntryHeader {
 
 struct EntryPool {
     s32 stride;             // 0x00: size + 8 (InitEntryPool); GetPoolEntry multiplies by it
-    s32 count;              // 0x04: entries (InitEntryPool)
+    s32 count;              // 0x04: entries (InitEntryPool); never read
     u8* mem;                // 0x08: InitEntryPool, GetPoolEntry
     PoolEntryHeader* freeList; // 0x0C: the first free entry (InitEntryPool, ReleaseDeadPoolEntries)
     PoolEntryHeader* liveHead; // 0x10: the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)

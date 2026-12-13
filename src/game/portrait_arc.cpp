@@ -69,7 +69,7 @@ struct ArcPointStep {
     u8 pad3[4];
     f32 y;
     u8 pad4[4];
-    u32 colorA;
+    u32 colorA;     // PortraitArcPoint::colorA; never read
     u32 colorB;
     f32 level;
     f32 target;

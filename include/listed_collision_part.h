@@ -15,7 +15,7 @@ struct BufferedStream;
 // it (RemoveFromList), its copy method keeps the link across the copy.
 struct ListedCollisionPart : Collider {
     s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetPartHeldByPlayer); its step method (StepListedCollisionPart) steers it upright only while 0
-    f32 holdTime;           // 0x554: the clock when heldByPlayer last changed
+    f32 holdTime;           // 0x554: the clock when heldByPlayer last changed; never read
     ObjectListLink listLink; // 0x558: the link in the list (SetListLinkOffset gets the offset)
     f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
                             // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)

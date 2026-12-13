@@ -36,7 +36,7 @@ struct IdLinkedObject : PlacedObject {
     f32 closeUpScreenY;     // 0x324: 0.5 at set-up; and up the screen
     f32 closeUpRoll;        // 0x328: the close-up camera's roll about its forward axis
     s32 linkId;             // 0x32C
-    BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId
+    BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId; never read (the setter uses its local)
     StateWalker* link;      // 0x334: what CreateStateWalker returns, 0 for none
     u8 pad338[0x340 - 0x338];
 };

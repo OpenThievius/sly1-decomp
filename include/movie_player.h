@@ -32,7 +32,7 @@ public:
     s32 iopBase;
     s32 capacity;
     s32 writePosition;
-    s32 readPosition;
+    s32 readPosition;       // set by the reset and recomputed each update; never read (the checks use a local)
     s32 freeBytes;
     s32 usedBytes;
     s32 totalWritten;

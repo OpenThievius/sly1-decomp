@@ -16,7 +16,7 @@ struct PlayingSound {
     s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordFinished
     s32 bank;               // 0x08: the bank handle its voice starts from (StartSoundRecordVoice)
     PlayingSound** owner;   // 0x0C: the caller's pointer to it, cleared when it ends
-    f32 startTime;          // 0x10: g_gameTime when its voice started
+    f32 startTime;          // 0x10: g_gameTime when its voice started; never read
     f32 baseVolume;         // 0x14: the volume before distance; SetSoundRecordVolume rescales by it
     s32 voice;              // 0x18: the IOP voice handle, 0 while silent
     u8 pad1C[4];

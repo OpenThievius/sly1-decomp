@@ -18,7 +18,7 @@ struct AnimationPlayer;
 
 struct ClockwerkBoss : Collider {
     s32 mode;               // 0x550: its ClockwerkBossMode
-    f32 modeTime;           // 0x554: the clock when the mode was set
+    f32 modeTime;           // 0x554: the clock when the mode was set; never read
     AnimationPlayer* modePlayer; // 0x558: the player of the mode's animation (ReplaceAnimationPlayer)
     BlendItemSlot flightItems[4]; // 0x55C: the flight blend's clips and weights (StartClockwerkBoss, UpdateClockwerkBoss)
     BlendAnimation* flightBlend; // 0x58C: the blend mode 0 plays

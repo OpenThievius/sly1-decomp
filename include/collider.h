@@ -115,7 +115,8 @@ struct CollisionRefPair {
 struct ContactEnd {
     Collider* body;              // 0x00
     Collider* part;              // 0x04
-    s32 surface;                 // 0x08: the part's surface kind, which picks the contact's friction and bounce
+    s32 surface;                 // 0x08: the part's surface kind (CreatePooledContact); friction and bounce come from
+                                 // its local copy, so the field is never read
     u8 pad0C[0x10 - 0x0C];
     Vec4 point;            // 0x10: the touching point in the world: end 0's at the contact's point, end 1's
                             // depth back along the normal (CreatePooledContact); handed on with the
@@ -185,7 +186,7 @@ struct BodyContact {
     Vec4 relativeVelocity; // 0xB0: the ends' relative velocity (NotifyContactEnds); its part along the normal is
                             // the solve's residual, its part across it the sliding friction works against
                             // (AddFrictionItemsAndSolve)
-    f32 push;               // 0xC0: x of its item in the half-step solve, the impulse that stops it closing (SolveColliderGroupContacts)
+    f32 push;               // 0xC0: x of its item in the half-step solve, the impulse that stops it closing (SolveColliderGroupContacts); never read
     f32 impulse;            // 0xC4: x of its item in the velocity solve; the notify-contact-handlers method tells both ends' contact handlers
                             // while it is positive, then clears it (NotifyContactHandlers)
     f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve starts from (negative while closing)

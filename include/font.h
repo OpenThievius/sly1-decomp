@@ -79,7 +79,7 @@ struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 f00;                // 0x00
+    s32 f00;                // 0x00: byte 4 of the font's header (LoadFont); never read
     s32 advance;            // 0x04: width of a character the table lacks (Width, Draw)
     s32 height;             // 0x08: line height in texels
     s32 depth;              // 0x0C: how many scales the stack holds
@@ -119,7 +119,7 @@ struct FontBase {
 // A loaded font: its images, its texture word and its glyph table. Clone allocates 0x88 bytes;
 // a text reader holds one for the font codes of its text (TextReader::inlineFont).
 struct Font : FontBase {
-    s32 id;                 // 0x50: index in g_fonts (LoadFont)
+    s32 id;                 // 0x50: index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
     ImageRecord* imgA;      // 0x54
     PaletteRecord* imgB;    // 0x58
     u8 pad5C[4];            // 0x5C

@@ -88,7 +88,7 @@ struct Pickup : PlacedObject {
     s32 pooled;             // 0x338: set (1) once it has entered PICKUP_STATE_GONE with notPooled clear, and never cleared: one of the drop pool, which GatherFreePickups reuses; a pooled coin or extra life at rest counts its lifetime down
     s32 landed;             // 0x33C: set once a falling bounce off a floor comes out slower than minBounceSpeed (BouncePickupOffSurfaces); the fall then ends at rest when it rises slower than 25 (UpdatePickup)
     s32 collectible;        // 0x340: touch and strikes collect it only when set (a script property); a nitro clears it
-    f32 f344;               // 0x344
+    f32 f344;               // 0x344: 250, 300 or 500 by the pickup's kind (the subclass's Init); never read
     f32 minBounceSpeed;     // 0x348: the least speed a bounce off the floor keeps (BouncePickupOffSurfaces)
     f32 collisionRadius;    // 0x34C: the sphere it bounces with
     f32 touchRadius;        // 0x350: how close the reaching object's mesh must come to collect it (CollectPickupNearPlayer)

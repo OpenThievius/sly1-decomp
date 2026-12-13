@@ -10,7 +10,8 @@
 #include "common.h"
 
 struct FlagBits {
-    s32 count;              // 0x000: the flags set (SetFlagTableBit, ClearFlagTableBit)
+    s32 count;              // 0x000: the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
+                            // restored with the table, never read
     u8 bits[0x200];         // 0x004
 };
 

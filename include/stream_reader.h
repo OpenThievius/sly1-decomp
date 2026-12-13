@@ -28,7 +28,7 @@ struct StreamReader {
     sptr readyStart;        // 0x1C: where they are (the buffer's first half, or the second)
     s32 usedLength;         // 0x20: how many of them have been consumed
     s32 remaining;          // 0x24: bytes still to read
-    s32 total;              // 0x28: bytes to read in all
+    s32 total;              // 0x28: bytes to read in all (InitStreamReader, OpenSectorStream); never read
 };
 
 #endif

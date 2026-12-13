@@ -16,7 +16,7 @@ struct MemberObject;      // class 0x77 (transform_object.h)
 
 struct Crab : Collider {
     s32 state;      // 0x550: -1 at set-up (InitCrab); SetCrabState sets it
-    f32 stateTime;  // 0x554: the time of the last state change (SetCrabState)
+    f32 stateTime;  // 0x554: the time of the last state change (SetCrabState); never read
     ChestHuntManager* controller; // 0x558: the chest hunt manager it belongs to; SetCrabState hands it to the state's functions
     BaseObject* partner; // 0x55C: the treasure chest it guards (HandleCrabHit breaks it with SetTreasureChestState when it is hit)
     SoundStateObject* tube; // 0x560: the tube it came out of, then the one it carries its chest to

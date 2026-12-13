@@ -46,7 +46,7 @@ struct ScalarCurveVt {
 
 struct ScalarCurve {
     const ScalarCurveVt* vt;   // 0x00
-    s32 kind;                  // 0x04: 0..4
+    s32 kind;                  // 0x04: 0..4 (CreateScalarCurve); calls go through vt; never read
 };
 
 // A key of a kind 0 curve (g_scalarCurveKind0Methods): a Hermite key, a value with the slopes into
@@ -163,7 +163,7 @@ struct PositionCurveVt {
 
 struct PositionCurve {
     const PositionCurveVt* vt;      // 0x00
-    s32 kind;                       // 0x04: 0..2
+    s32 kind;                       // 0x04: 0..2 (CreatePositionCurve); calls go through vt; never read
     s32 closed;                     // 0x08: the curve ends where it began (each kind sets it as it
                                     // reads; a blend, kind 2, only when all its targets are)
 };
@@ -223,7 +223,7 @@ struct RotationCurveVt {
 
 struct RotationCurve {
     const RotationCurveVt* vt;      // 0x00
-    s32 kind;                       // 0x04: 0..2
+    s32 kind;                       // 0x04: 0..2 (CreateRotationCurve); calls go through vt; never read
     s32 closed;                     // 0x08: the curve ends where it began, as PositionCurve::closed
 };
 
@@ -266,7 +266,7 @@ struct ScaleCurveVt {
 
 struct ScaleCurve {
     const ScaleCurveVt* vt;    // 0x00
-    s32 kind;                  // 0x04: 0..1
+    s32 kind;                  // 0x04: 0..1 (CreateScaleCurve); calls go through vt; never read
 };
 
 // Kind 0 (g_scaleCurveKind0Methods, 0x30 bytes): as the position curves' kind 0.
