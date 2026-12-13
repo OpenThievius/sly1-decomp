@@ -265,12 +265,12 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **The size: an inline layout helper.** Retail rebuilds the layout's address (`addiu a0,sp,N`)
   before each of the five setter calls and passes the color buffer from a fresh `addiu a1`.
   Written out at each layout, our `&box` stayed in a saved register (18 insns more over three
-  layouts). One inline helper, `PlacedLayout::Set(l, x, y, w, h, color)` (Pos, Size, the color
-  through a four-word buffer, the two words cleared; as PAL func_001316E8's ScreenLayout::Reset),
+  layouts). One inline helper, `SetPlacedLayout(l, x, y, w, h, color)` (Pos, Size, the color
+  through a four-word buffer, the two words cleared; as PAL func_001316E8's ResetScreenLayout),
   substitutes the unchanged pointer parameter at each use ("Integration: an inline function's
   parameters and results"). The glyph's layout, whose two words are then set to 1 through the
   pointer retail keeps in v0 (`addiu v0,sp,80; sw v1,24(v0)`), takes the helper's result:
-  `TextBoxLayout* l = PlacedLayout::Set(&at, ...)`.
+  `TextBoxLayout* l = SetPlacedLayout(&at, ...)`.
 - **A constant color defeats the substitution.** The glyph's call passed `0xFF808080` as a
   literal; the color store `col.w[0] = color` cannot take that immediate, so try_constants's
   group fails for the insn and the inline frame's base pseudo stays its address; CSE then makes

@@ -1728,13 +1728,13 @@ void HidePauseMenu(PauseMenu* self)
 #define PAUSE_MENU_CURSOR_GROWTH 0.1f       // how much larger the cursor's item is at the pulse's low
 
 // The gap between two items of a row: two spaces at the font's scale.
-static inline f32 PauseMenuItemGap(Font* font)
+template <class F> static inline f32 PauseMenuItemGap(F* font)
 {
     return (f32)font->advance * font->sx + (f32)font->advance * font->sx;
 }
 
 // The height of a line at the font's scale.
-static inline f32 PauseMenuLineHeight(Font* font)
+template <class F> static inline f32 PauseMenuLineHeight(F* font)
 {
     return (f32)font->height * font->sy;
 }

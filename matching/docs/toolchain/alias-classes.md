@@ -2722,7 +2722,7 @@ one register each (95.5%).
   spill slot, the two words cleared) and is likely the same helper.
 
 - **Confirmed in US func_00134B48** (2026-11-09, near miss, 99.1%). The same five setters in
-  an inline helper (`ScreenLayout::Reset(TextBoxLayout* l)`, the color a constant in the helper:
+  an inline helper (`ResetScreenLayout(TextBoxLayout* l)`, the color a constant in the helper:
   as a parameter, loop.c hoisted it into s4) give retail's `addiu a0, sp, 0x1B0` at each call and
   the buffer from a spill slot. The rule finds a second inline in the same function: retail
   forms `&layout` again for the font's `drawBox` call but passes `&style` from a spill slot, so
@@ -2841,7 +2841,7 @@ fall-through, and keeps both `%hi`'s (and g_camera's, s5) from the prologue on.
   order (first appearance) and global-alloc ranks the last placed highest (shortest life):
   retail's camera s5, D8 s4, E0 s3 needs the camera's read first, `f32 zoom = g_camera->f478;`
   before the two pointers.
-- **The state-1 half** (all of it retail's now): the five setters in `ScreenLayout::Reset(l,
+- **The state-1 half** (all of it retail's now): the five setters in `ResetScreenLayout(l,
   color)` with the color copied into a local of the helper (`s32 c = color; l->Color(&c);`:
   ADDRESSOF places it after the other locals and stores it after Size, the color in s0
   across Pos and Size; with the helper's own Quad4 the buffer's address is the inline frame's
