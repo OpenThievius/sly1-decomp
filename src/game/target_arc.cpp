@@ -20,7 +20,7 @@
 // file) that ends player.cpp as remnants end effect.cpp and guard_squad.cpp; from it on, every
 // function computes, times, scores or chooses a leap to a target, none is a class method, and
 // ComputeTargetArc's end offset at 0x2639C0, on 16, starts this file's .data. Its name is ours,
-// after ComputeTargetArc, which every other function here reaches and which player_request.cpp also
+// after ComputeTargetArc, which every other function here reaches and which player_hurt.cpp also
 // uses for the player's ordinary leaps to a target, so the file is more than the toss to safety.
 #include "common.h"
 #include "target_hit.h"

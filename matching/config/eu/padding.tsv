@@ -37,7 +37,7 @@ address	size	align	before
 0024EA08	8	16	src/game/agent.cpp .rodata
 0024EE58	8	16	src/game/player_target.cpp .rodata
 0024EEDC	4	16	src/game/power_up.cpp .rodata
-0024EF18	8	16	src/game/player_request.cpp .rodata
+0024EF18	8	16	src/game/player_hurt.cpp .rodata
 0024EFDC	4	8	src/game/output_buffer.cpp .rodata
 0024EFE3	1	4	src/game/path_follower.cpp .rodata
 0024EFFC	4	8	src/game/commentary_best_time.cpp .rodata

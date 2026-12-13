@@ -102,7 +102,7 @@ src/game/player_swing.cpp	001CD108	001CECB0	-	0027E490	-	-
 src/game/player_target.cpp	001CECB0	001D21D0	0024EE60	0027E550	-	-
 src/game/player_climb.cpp	001D21D0	001D36A8	-	0027E650	-	-
 src/game/power_up.cpp	001D36A8	001D43D8	0024EEE0	0027E688	-	-
-src/game/player_request.cpp	001D43D8	001D6FC8	0024EF20	0027E6F0	0060ECD0	-
+src/game/player_hurt.cpp	001D43D8	001D6FC8	0024EF20	0027E6F0	0060ECD0	-
 src/game/player_contact.cpp	001D6FC8	001D7998	-	0027E890	-	-
 src/game/explosive_hat.cpp	001D7998	001D7DE8	-	0027E8D8	-	-
 src/game/output_buffer.cpp	001D7DE8	001D8090	0024EFE0	-	-	-

@@ -1287,7 +1287,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001CC490 | player_swing.cpp | 9-19 |
 | func_001CF158 | player_target.cpp | 13-18 |
 | func_001CFFD0 | player_target.cpp | 12-31 |
-| func_001D5678 | player_request.cpp | 14-31 |
+| func_001D5678 | player_hurt.cpp | 14-31 |
 | func_001D66A8 | player_contact.cpp | 9-28 |
 | func_001D7778 | path_follower.cpp | 9-19 |
 | func_001D8E40 | path_follower.cpp | 12-31 |

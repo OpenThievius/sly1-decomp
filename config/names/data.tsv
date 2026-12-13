@@ -1667,7 +1667,7 @@ D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to Appr
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
 D_00274F90	g_decoyLinkIds	the zero-ended id list StartDecoy resolves its links from
-D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_request.cpp)
+D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_hurt.cpp)
 D_00274FA8	g_playerBlendMarkerIdsB	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x40 of the six blend items
 D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
 D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key ranges ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's rangeOffsets to BuildCombinedBlendAnimation
@@ -1680,7 +1680,7 @@ D_00275060	g_knockbackLandingVolumeRange	{0, 0.7}: the clamp of g_knockbackLandi
 D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gives the landing sound (SOUND_EFFECT_LAND)
 D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
-D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
+D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_hurt.cpp 1207)
 D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
 D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's tint toward red (0x800000A0)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit

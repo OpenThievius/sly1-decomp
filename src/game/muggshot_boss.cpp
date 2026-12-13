@@ -36,7 +36,7 @@
 #include "functions/object_pool.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/player_request.h"
+#include "functions/player_hurt.h"
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/element_stack.h"
@@ -124,7 +124,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     }
 }
 
-// The burn ring around Muggshot: DrawPlayerBurnRing's twin (player_request.cpp), the same block
+// The burn ring around Muggshot: DrawPlayerBurnRing's twin (player_hurt.cpp), the same block
 // and fire texture around his own anchors, built once as a function-local static with a brace
 // initializer (include/ring_params.h). DrawMuggshotBoss queues it as a deferred request's callback,
 // with the agent as the request's argument.

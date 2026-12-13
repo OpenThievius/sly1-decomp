@@ -2,8 +2,8 @@
 // From 0x1D36F0 to 0x1D62E0 (its .rodata from 0x24DBD0, its .data from 0x274FA0, its .bss from
 // 0x605550): the player's locomotion blends (the six-entry run blend, whose two first items the
 // stick's level weighs, and the eight-entry walk blend), PLAYER_STATE_HURT's step and update, the
-// hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a
-// death, and the rings drawn around a shocked, burned or electric-rolling Sly. Its name is ours.
+// hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a death,
+// and the rings around a shocked, burned or electric-rolling Sly. Its name is ours, after the hurt state.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -44,7 +44,7 @@
 #include "functions/player_contact.h"
 #include "functions/player.h"
 #include "functions/target_arc.h"
-#include "functions/player_request.h"
+#include "functions/player_hurt.h"
 #include "functions/player_target.h"
 #include "functions/packet_writer.h"
 #include "functions/switched_collider.h"

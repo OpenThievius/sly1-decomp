@@ -36,7 +36,7 @@
 #include "functions/player.h"
 #include "functions/player_aim.h"
 #include "functions/player_swing.h"
-#include "functions/player_request.h"
+#include "functions/player_hurt.h"
 #include "functions/player_air.h"
 #include "functions/climbable.h"
 #include "functions/target_lists.h"

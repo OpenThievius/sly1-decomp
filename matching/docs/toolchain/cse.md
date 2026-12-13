@@ -1007,7 +1007,7 @@ StartNextQueueEntry (2026-11-10):
 ### A float constant declared in the loop body: loop.c's hoist, cse2's copy (func_001D36F0)
 
 Read from gcse.c (cprop_insn, one_cprop_pass) and the `.gcse`, `.loop` dumps of
-func_001D36F0 (2026-11-10, src/game/player_request.cpp):
+func_001D36F0 (2026-11-10, src/game/player_hurt.cpp):
 
 - **Retail's sign.** `items[0].weight = 1.0f` is stored from `$f0` (`lui at,0x3f80; mtc1`)
   and `mov.s $f20,$f0` follows; the loop's four mover calls pass `mov.s $f13,$f20`, with

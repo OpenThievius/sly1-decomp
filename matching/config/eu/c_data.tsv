@@ -75,7 +75,7 @@ D_0024EA10	0024EA10	1092	.rodata	src/game/agent.cpp
 D_0024EE54	0024EE54	4	.rodata	src/game/guard_squad.cpp
 D_0024EE60	0024EE60	124	.rodata	src/game/player_target.cpp
 D_0024EEE0	0024EEE0	56	.rodata	src/game/power_up.cpp
-D_0024EF20	0024EF20	188	.rodata	src/game/player_request.cpp
+D_0024EF20	0024EF20	188	.rodata	src/game/player_hurt.cpp
 D_0024EFE0	0024EFE0	3	.rodata	src/game/output_buffer.cpp
 D_0024EFE4	0024EFE4	4	.rodata	src/game/path_follower.cpp
 D_0024EFE8	0024EFE8	16	.rodata	src/game/world.cpp
@@ -226,7 +226,7 @@ D_0027E490	0027E490	188	.data	src/game/player_swing.cpp
 D_0027E550	0027E550	252	.data	src/game/player_target.cpp
 D_0027E650	0027E650	56	.data	src/game/player_climb.cpp
 D_0027E688	0027E688	104	.data	src/game/power_up.cpp
-D_0027E6F0	0027E6F0	412	.data	src/game/player_request.cpp
+D_0027E6F0	0027E6F0	412	.data	src/game/player_hurt.cpp
 D_0027E890	0027E890	72	.data	src/game/player_contact.cpp
 D_0027E8D8	0027E8D8	72	.data	src/game/explosive_hat.cpp
 D_0027E920	0027E920	812	.data	src/game/path_follower.cpp
@@ -291,7 +291,7 @@ D_002C7BE0	002C7BE0	24	.bss	src/game/display.cpp
 D_002C7BF8	002C7BF8	20	.bss	src/game/entry_queue.cpp
 D_002C7C10	002C7C10	128	.bss	src/game/muggshot_boss.cpp
 D_0060DE80	0060DE80	128	.bss	src/game/switched_collider.cpp
-D_0060ECD0	0060ECD0	384	.bss	src/game/player_request.cpp
+D_0060ECD0	0060ECD0	384	.bss	src/game/player_hurt.cpp
 D_0062EE60	0062EE60	128	.bss	src/game/mz_ruby_boss.cpp
 D_0062EEF0	0062EEF0	2064	.bss	src/sdk/request_thread.cpp
 D_0062F700	0062F700	128	.bss	src/sdk/formatted_output.cpp

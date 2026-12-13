@@ -2,7 +2,7 @@
 // The file from 0x1D62E0 to 0x1D6CB0 (its .data from 0x275140): the player's hits and contacts
 // (class 0x07): the hurt rings and the charm pulse queued for drawing, the hurt phase, the
 // recovery from a hit, the ground object under him and the probe of it, and his reaction to an
-// liquid volume. Its start is the edge after player_request.cpp (layout/us/files.tsv). Its end is
+// liquid volume. Its start is the edge after player_hurt.cpp (layout/us/files.tsv). Its end is
 // a choice: retail shows no file edge from here to path_follower_helpers.cpp (0x1D8E40), whose
 // .rodata and .data run on with no padding of a file's own and no static initializer, and the
 // cut before the explosive hat is by role (explosive_hat.cpp, whose head gives the range). Its
@@ -26,7 +26,7 @@
 #include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
-#include "functions/player_request.h"
+#include "functions/player_hurt.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/liquid_volume.h"

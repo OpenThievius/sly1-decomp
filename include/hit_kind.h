@@ -2,7 +2,7 @@
 // The kinds of hit an object hands another through its apply-hit method (ApplyHitToPlayer for the
 // player, ApplyHitToAgent for a guard, ...): the first word of a HitRequest (InitHitRequest).
 // Written for this project from what retail's code does; the player's answer to each is in
-// player_request.cpp. The senders named below are among those of the C. The level's scripts and
+// player_hurt.cpp. The senders named below are among those of the C. The level's scripts and
 // data set the kind of a guard's attack part (AddScriptAgentAttackPart), an overlap tracker
 // (ContactTrackerRecord::hitKind), a latched hit zone (LatchedSwitchCollider::hitKind) and a blast
 // (Explosive::hitKind), which is how kinds 4 and 6, which no C sends, reach the player.
