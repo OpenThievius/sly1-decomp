@@ -52,7 +52,7 @@ include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (
 include/pickup.h:Pickup.f344	no reader	250, 300 or 500 set by each subclass's Init (coin, lucky charm, treasure key, sprint hourglass, extra life); no code of US or PAL reads it, and the only property at offset 836 is the chest hunt manager's
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService before each bind; no code reads it (US, PAL)
 include/remote_call_client.h:RemoteCallClient.f18	no reader	HandleRemoteCallReply stores the bind reply's third word (0x2C) here; no code reads it. On the serving side that word is the service record's word 0x14 (AnswerServiceLookup, ServiceRecord.f14)
-include/remote_call_client.h:RemoteCallClient.fC	no reader	no code writes or reads it (the clients are .bss or zero-initialized; US, PAL)
+include/remote_call_client.h:RemoteCallClient.fC	no reader	no code of US or PAL writes or reads it, and no code copies or clears a client whole: the clients are .bss or zero-initialized .data (g_discNClient, g_discSClient). Kept, not a pad: a client's address goes to the IOP in each request's client word (RemoteCallPacket.client), which the reply gives back to HandleRemoteCallReply
 include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every screen element's table (class_descriptors.cpp), never called
 include/screen_element.h:SprintCaption.f270	no reader	cleared by InitSprintCaption (0x270 in US, 0x580 in PAL's layout); no code of US or PAL reads it
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
