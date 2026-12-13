@@ -147,6 +147,8 @@ struct HermiteScalarCurve;
 // allow; at the end, or near it within g_fireSlugHitRange of the player, it hits him and leaves.
 // Its hit burns in the level LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere.
 // Against a turret (Carmelita's gun in that level) it strikes the object the turret stands for.
+// The level data places the class in two levels: A Temporary Truce (object 1381, and a copy of
+// it) and A Hazardous Path (object 1489, in an object group), where it is never seen in play.
 struct FireSlug : PlayerFlaggedCollider {
     PathCurveObject* path;  // 0x6C0: the path object it follows (MoveFireSlug)
     StateGraph* stateGraph; // 0x6C4: loaded (g_fireSlugLinks)
