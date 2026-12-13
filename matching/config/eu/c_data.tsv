@@ -56,7 +56,7 @@ D_0024D92C	0024D92C	4	.rodata	src/game/point_graph.cpp
 D_0024D930	0024D930	4	.rodata	src/game/climbable.cpp
 D_0024D940	0024D940	1000	.rodata	src/game/pause_menu.cpp
 D_0024DD28	0024DD28	12	.rodata	src/game/swamp_skiff.cpp
-D_0024DD40	0024DD40	180	.rodata	src/game/object_gatherer.cpp
+D_0024DD40	0024DD40	180	.rodata	src/game/object_set.cpp
 D_0024DE00	0024DE00	144	.rodata	src/game/effect.cpp
 D_0024DE90	0024DE90	516	.rodata	src/game/chest_hunt.cpp
 D_0024E094	0024E094	4	.rodata	src/game/object_pool.cpp
@@ -202,7 +202,7 @@ D_0026AE18	0026AE18	12	.data	src/game/climbable.cpp
 D_0026AE30	0026AE30	280	.data	src/game/switched_collider.cpp
 D_0026AF48	0026AF48	3064	.data	src/game/pause_menu.cpp
 D_0026BB40	0026BB40	504	.data	src/game/swamp_skiff.cpp
-D_0026BD40	0026BD40	736	.data	src/game/object_gatherer.cpp
+D_0026BD40	0026BD40	736	.data	src/game/object_set.cpp
 D_0026C020	0026C020	2368	.data	src/game/group_marker.cpp
 D_0026C960	0026C960	584	.data	src/game/effect.cpp
 D_0026CBA8	0026CBA8	3176	.data	src/game/chest_hunt.cpp

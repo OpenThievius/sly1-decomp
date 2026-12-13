@@ -106,7 +106,7 @@ struct EffectKindMethods {
 // (InitCameraSpaceEffect), rows[16..19] the axis it spins about (DrawCameraSpaceEffect) and
 // rows[20..23] its size curve; then the function run with its owner (+0x134) when it arrives
 // (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth row
-// (+0x50) with one lq. So g_clueBottleEffectParams starts object_gatherer.cpp's .data on 16, 8
+// (+0x50) with one lq. So g_clueBottleEffectParams starts object_set.cpp's .data on 16, 8
 // bytes after swamp_skiff.cpp's ends (the linker's padding).
 struct __attribute__((aligned(16))) CollectFlightParams {
     f32 rows[24];                   // 0x00

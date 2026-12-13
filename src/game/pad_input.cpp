@@ -16,7 +16,7 @@
 #include "libm.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/on_off_object.h"
 #include "functions/chest_hunt.h"
 #include "functions/text_format.h"

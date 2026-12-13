@@ -43,7 +43,7 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/iop_file_client.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/point_graph.h"
 #include "functions/screen_element.h"
 #include "functions/text_format.h"

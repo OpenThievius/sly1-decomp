@@ -13,7 +13,7 @@
 // word; g_playerCharacterLinks: 151 and a word; g_hoverBlasterLinks: nine and a word; g_turretLinks: three and a word): the
 // next table's alignment on 8, so player.cpp defines g_playerCharacterLinks with its 151 entries,
 // tint_blend_collider.cpp g_hoverBlasterLinks with its nine and turret.cpp g_turretLinks with its three. g_vaultLinks ends with two zero words
-// that are not alignment (its 26 entries end on 8); object_gatherer.cpp defines it over its whole
+// that are not alignment (its 26 entries end on 8); object_set.cpp defines it over its whole
 // label, as a struct, so it is not declared here.
 #ifndef OBJECT_LINK_H
 #define OBJECT_LINK_H

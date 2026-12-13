@@ -23,7 +23,7 @@
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/placed_object.h"
 #include "functions/climbable.h"
 #include "functions/step_sequence.h"

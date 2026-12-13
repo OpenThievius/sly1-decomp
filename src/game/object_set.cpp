@@ -6,8 +6,8 @@
 // TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
 // ControlVaultDials, UpdateRat and SetRatState and the FLT_MAX literal of
 // InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialized. Its name
-// is ours, after its largest family under that class's former name, the object gatherer (class
-// 0x41, the rat); none of its families names the whole.
+// is ours, after its first family, the object sets and the classes built on them (the clue
+// bottles among them), about as much of its code as the rat's; none of its families names the whole.
 #include "common.h"
 #include "class_id.h"
 #include "flag_table.h"
@@ -58,7 +58,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/on_off_object.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"

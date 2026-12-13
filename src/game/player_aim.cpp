@@ -23,7 +23,7 @@
 #include "functions/blend_animation.h"
 #include "functions/collider_contact.h"
 #include "functions/matrix.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"

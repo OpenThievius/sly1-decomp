@@ -45,7 +45,7 @@
 #include "functions/mode_walker.h"
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/object_pool.h"
 #include "functions/panda_king_boss.h"
 #include "functions/screen_element_set.h"

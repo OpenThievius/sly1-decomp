@@ -34,7 +34,7 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/explosive_hat.h"

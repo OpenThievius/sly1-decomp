@@ -28,7 +28,7 @@
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/object_properties.h"
 #include "functions/oscillator.h"
 #include "functions/chest_hunt.h"

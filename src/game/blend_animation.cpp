@@ -372,7 +372,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
 // Makes the blend's rotation curve for this object compose the items' rotations instead of
 // averaging their Euler angles (BlendedRotationCurve::multiplyRotations, the rotation curve of the
 // object's combined track), if the blend has a track with a rotation for it. StartAimBlendGrid
-// (object_gatherer.cpp) does this for the object with id 0x36 under the grid's root object.
+// (object_set.cpp) does this for the object with id 0x36 under the grid's root object.
 void SetBlendRotationsComposed(Animation* blend, void* object)
 {
     BlendSourceEntry* entry = (BlendSourceEntry*)FindEntryByObjectId(blend, (BaseObject*)object);

@@ -109,7 +109,7 @@ src/game/object_pool.cpp	001A7FE8	001A98F8	0024CBC4	-	-	-
 src/game/panda_king_boss.cpp	001A98F8	001A9C68	-	-	-	-
 src/game/screen_element_set.cpp	001A9C68	001AA268	-	0026C3E0	-	-
 src/game/group_marker.cpp	0019D410	0019E040	-	0026ABF0	-	-
-src/game/object_gatherer.cpp	00198980	0019D410	0024C870	0026A910	-	-
+src/game/object_set.cpp	00198980	0019D410	0024C870	0026A910	-	-
 src/game/link_constraint.cpp	0016C470	0016CE00	0024A7DC	-	-	-
 src/game/player_state2.cpp	0017D248	0017FE00	0024B060	00263E50	-	-
 src/game/clockwerk_boss.cpp	001793C0	0017B998	0024AFF4	00263AC0	-	-

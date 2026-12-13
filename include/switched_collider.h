@@ -133,7 +133,7 @@ struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
         struct {
-            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
+            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_set.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
@@ -1190,7 +1190,7 @@ struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 struct Vault : SwitchedCollider {
     s32 stateGraph;         // 0x610: the graph of the walker
     StateWalker* stateWalker; // 0x614: a handle (CreateStateWalker)
-    BaseObject* useObject;  // 0x618: the object Sly uses the vault from (link 0x37C, object_gatherer.cpp; ChooseNearbyPlayerTarget)
+    BaseObject* useObject;  // 0x618: the object Sly uses the vault from (link 0x37C, object_set.cpp; ChooseNearbyPlayerTarget)
     VaultDial dials[3];     // 0x61C: StartVaultDial sets each up
     s32 combination;        // 0x640: the three-digit combination, hundreds first, the dials are compared with
     s32 extraId;            // 0x644: the link id of the extra object

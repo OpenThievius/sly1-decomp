@@ -28,7 +28,7 @@
 #include "functions/collider_contact.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
-#include "functions/object_gatherer.h"
+#include "functions/object_set.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
 #include "functions/path_curve.h"

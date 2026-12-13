@@ -28167,7 +28167,7 @@
    }
   },
   {
-   "name": "game/object_gatherer",
+   "name": "game/object_set",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "18912",
@@ -29043,7 +29043,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/object_gatherer.cpp"
+    "source_path": "src/game/object_set.cpp"
    }
   },
   {

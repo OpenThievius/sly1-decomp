@@ -24,7 +24,7 @@ address	size	align	before
 0024B5D8	8	16	src/game/model_part_collider.cpp .rodata
 0024B60C	4	16	src/game/seeking_agent.cpp .rodata
 0024B654	12	16	src/game/pause_menu.cpp .rodata
-0024C86C	4	16	src/game/object_gatherer.cpp .rodata
+0024C86C	4	16	src/game/object_set.cpp .rodata
 0024C924	12	16	src/game/effect.cpp .rodata
 0024CBC8	8	16	src/game/screen_element.cpp .rodata
 0024CFBB	5	16	src/game/timed_object.cpp .rodata
@@ -94,7 +94,7 @@ address	size	align	before
 00264A3C	4	8	src/game/memory_card.cpp .data
 002699AC	4	8	src/game/movie_player.cpp .data
 00269BB4	12	16	src/game/switched_collider.cpp .data
-0026A908	8	16	src/game/object_gatherer.cpp .data
+0026A908	8	16	src/game/object_set.cpp .data
 00274398	8	16	src/game/screen_element.cpp .data
 002744F4	4	8	src/game/anim_record.cpp .data
 00274994	4	8	src/game/trail_ribbon.cpp .data
