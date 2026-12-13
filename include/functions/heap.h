@@ -6,8 +6,18 @@
 
 #include "common.h"
 
-struct KeyId;
 struct LibraryState;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+void* AllocateRuntimeMemory(u32 size);
+void* AllocateSignalTable(struct LibraryState* state, s32 size);
+void FreeRuntimeMemory(void* p);
+#ifdef __cplusplus
+}
+
+struct KeyId;
 
 void ClearKeyId(KeyId* keyId);
 void InitHeap(void);
@@ -21,12 +31,10 @@ void PushBackMemoryMark(void);
 void* AllocateBackMemory(s32 size);
 void* AllocateZeroedBackMemory(s32 size);
 void PopBackMemoryMark(void);
-extern "C" void* AllocateRuntimeMemory(u32 size);
-extern "C" void* AllocateSignalTable(LibraryState* state, s32 size);
-extern "C" void FreeRuntimeMemory(void* p);
 void* AllocateObjectMemory(u32 size);
 void FreeObjectMemory(void* self);
 void CopyQuadwords(void* dst, void* src, s32 count);
 void CopyMemory(void* dst, void* src, u32 size);
+#endif
 
 #endif

@@ -6,9 +6,16 @@
 
 #include "common.h"
 
-extern "C" s32 DisableInterruptCause(s32 cause);
+#ifdef __cplusplus
+extern "C" {
+#endif
+s32 DisableInterruptCause(s32 cause);
+#ifdef __cplusplus
+}
+
 s32 EnableInterruptCause(s32 cause);
 s32 DisableDmaInterrupt(s32 channel);
 s32 EnableDmaInterrupt(s32 channel);
+#endif
 
 #endif

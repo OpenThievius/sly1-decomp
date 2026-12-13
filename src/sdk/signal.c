@@ -17,7 +17,7 @@ typedef void (*SignalHandler)(s32 sig);
 /* The error code for a bad argument (errno's EINVAL). */
 #define ERROR_INVALID_ARGUMENT 0x16
 
-void* AllocateSignalTable(LibraryState* state, s32 size);
+#include "functions/heap.h"
 s32 SendSignalFor(LibraryState* state, s32 pid, s32 sig);
 s32 GetProcessIdFor(LibraryState* state);
 

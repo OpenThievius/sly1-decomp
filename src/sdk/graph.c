@@ -101,12 +101,12 @@ typedef struct DisplayDoubleBuffer {
 } DisplayDoubleBuffer;
 typedef char check_DisplayDoubleBuffer[sizeof(DisplayDoubleBuffer) == 0x230 ? 1 : -1];
 
-s32 PrintFormatted(const char* fmt, ...);
+#include "functions/text_format.h"
 void SetVideoModeSyscall(s32 interlace, s32 mode, s32 field);
 void RemoveInterruptHandler(s32 cause, s32 id);
 s32 ReadGsInterruptMask(void);
 s32 WriteGsInterruptMask(u64 mask);
-s32 DisableInterruptCause(s32 cause);
+#include "functions/system_calls.h"
 VideoModeSettings* GetVideoModeSettings(void);
 void FillDisplayRegisterWords(DisplayRegisterWords* env, s16 psm, s16 w, s16 h, s16 dx, s16 dy);
 s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);

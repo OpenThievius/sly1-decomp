@@ -8,31 +8,37 @@
 
 struct type_info;
 
-extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
-extern "C" bool IsPointerType(const type_info* type);
-extern "C" void FillPointerTypeInfo(void* at, const char* name, const type_info* target);
-extern "C" void FillQualifiedTypeInfo(void* at, const char* name, int qualifiers, const type_info* target);
-extern "C" void FillFunctionTypeInfo(void* at, const char* name);
-extern "C" void FillMemberFunctionPointerTypeInfo(void* at, const char* name);
-extern "C" void FillMemberDataPointerTypeInfo(void* at, const char* name);
-extern "C" void FillArrayTypeInfo(void* at, const char* name);
-extern "C" void* __dynamic_cast(const type_info& (*from)(void), const type_info& (*to)(void), int publicOnly, void* address, const type_info& (*sub)(void), void* subObject);
-extern "C" const type_info& GetTypeInfoOfVoid(void);
-extern "C" const type_info& GetTypeInfoOfLongLong(void);
-extern "C" const type_info& GetTypeInfoOfLong(void);
-extern "C" const type_info& GetTypeInfoOfInt(void);
-extern "C" const type_info& GetTypeInfoOfShort(void);
-extern "C" const type_info& GetTypeInfoOfBool(void);
-extern "C" const type_info& GetTypeInfoOfChar(void);
-extern "C" const type_info& GetTypeInfoOfWideChar(void);
-extern "C" const type_info& GetTypeInfoOfLongDouble(void);
-extern "C" const type_info& GetTypeInfoOfDouble(void);
-extern "C" const type_info& GetTypeInfoOfFloat(void);
-extern "C" const type_info& GetTypeInfoOfUnsignedInt(void);
-extern "C" const type_info& GetTypeInfoOfUnsignedLong(void);
-extern "C" const type_info& GetTypeInfoOfUnsignedLongLong(void);
-extern "C" const type_info& GetTypeInfoOfUnsignedShort(void);
-extern "C" const type_info& GetTypeInfoOfUnsignedChar(void);
-extern "C" const type_info& GetTypeInfoOfSignedChar(void);
+#ifdef __cplusplus
+extern "C" {
+#endif
+void* MatchThrownType(const struct type_info* want, const struct type_info* have, void* object);
+bool IsPointerType(const struct type_info* type);
+void FillPointerTypeInfo(void* at, const char* name, const struct type_info* target);
+void FillQualifiedTypeInfo(void* at, const char* name, int qualifiers, const struct type_info* target);
+void FillFunctionTypeInfo(void* at, const char* name);
+void FillMemberFunctionPointerTypeInfo(void* at, const char* name);
+void FillMemberDataPointerTypeInfo(void* at, const char* name);
+void FillArrayTypeInfo(void* at, const char* name);
+void* __dynamic_cast(const type_info& (*from)(void), const type_info& (*to)(void), int publicOnly, void* address, const type_info& (*sub)(void), void* subObject);
+const type_info& GetTypeInfoOfVoid(void);
+const type_info& GetTypeInfoOfLongLong(void);
+const type_info& GetTypeInfoOfLong(void);
+const type_info& GetTypeInfoOfInt(void);
+const type_info& GetTypeInfoOfShort(void);
+const type_info& GetTypeInfoOfBool(void);
+const type_info& GetTypeInfoOfChar(void);
+const type_info& GetTypeInfoOfWideChar(void);
+const type_info& GetTypeInfoOfLongDouble(void);
+const type_info& GetTypeInfoOfDouble(void);
+const type_info& GetTypeInfoOfFloat(void);
+const type_info& GetTypeInfoOfUnsignedInt(void);
+const type_info& GetTypeInfoOfUnsignedLong(void);
+const type_info& GetTypeInfoOfUnsignedLongLong(void);
+const type_info& GetTypeInfoOfUnsignedShort(void);
+const type_info& GetTypeInfoOfUnsignedChar(void);
+const type_info& GetTypeInfoOfSignedChar(void);
+#ifdef __cplusplus
+}
+#endif
 
 #endif

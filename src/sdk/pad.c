@@ -122,7 +122,7 @@ typedef struct PadMaskRequest {
 } PadMaskRequest;
 
 /* Other files' functions. */
-s32 PrintFormatted(const char* fmt, ...);
+#include "functions/text_format.h"
 void* CopyBytes(void* dst, const void* src, s32 size);
 void* FillMemory(void* p, s32 value, s32 size);
 s32 GetIopDmaStatus(s32 id);

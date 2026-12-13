@@ -6,6 +6,13 @@
 
 #include "common.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFormatted);
+#ifdef __cplusplus
+}
+
 struct ReadHeadTail;
 
 s32 InitMemoryCardClient(void);
@@ -19,9 +26,9 @@ void WakeCardWaiter(s32 id, u16 time, s32 thread);
 void WaitCardTicks(u16 ticks);
 s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 void CopyCardInfoReply(u32 base);
-extern "C" s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFormatted);
 s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries);
 s32 RequestCardFormat(s32 port, s32 slot);
 s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path);
+#endif
 
 #endif

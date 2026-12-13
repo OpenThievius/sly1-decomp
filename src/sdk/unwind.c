@@ -120,9 +120,8 @@ static inline s32 LockFrameTables(s32* lock) { return 0; }
 static inline s32 UnlockFrameTables(s32* lock) { return 0; }
 
 s32 CompareStrings(const char* a, const char* b);
-s32 GetStringLength(const char* text);
-void* AllocateRuntimeMemory(u32 size);
-void FreeRuntimeMemory(void* block);
+#include "functions/text_format.h"
+#include "functions/heap.h"
 void AbortProgram(void) __attribute__((noreturn));
 void* FillMemory(void* p, s32 value, s32 size);
 FrameDesc* FindFrameDescription(void* pc);

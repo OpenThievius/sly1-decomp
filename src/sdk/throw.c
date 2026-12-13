@@ -76,7 +76,7 @@ UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
 void* FillMemory(void* p, s32 value, s32 size);
 void* CopyBytes(void* dst, const void* src, s32 n);
 s32 CompareStrings(void* self, s32 other);
-void* AllocateRuntimeMemory(u32 size);
+#include "functions/heap.h"
 void AbortProgram(void) __attribute__((noreturn));
 
 void AbortOnTerminate(void);

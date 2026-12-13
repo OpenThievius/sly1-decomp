@@ -7,14 +7,24 @@
 #include "common.h"
 #include <remote_call_client.h>
 
-struct IopCallPacket;
 struct RemoteCallClient;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+void InitRemoteCalls(s32 mode);
+s32 BindRemoteService(struct RemoteCallClient* self, u32 cmd, s32 mode);
+s32 CallRemoteService(struct RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize, RemoteCallEndFn callback, void* callbackArg);
+s32 IsRemoteCallPending(struct RemoteCallClient* self);
+#ifdef __cplusplus
+}
+
+struct IopCallPacket;
 struct RemoteCallPacket;
 struct RemoteCallState;
 struct ServerRequestPacket;
 struct ServiceRecord;
 
-extern "C" void InitRemoteCalls(s32 mode);
 void ShutDownRemoteCalls(void);
 RemoteCallPacket* TakeRequestPacket(RemoteCallState* self);
 void FreeRequestPacket(RemoteCallPacket* packet);
@@ -23,9 +33,7 @@ void HandleRemoteCallReply(RemoteCallPacket* reply);
 void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
 ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools);
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
-extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode);
 void QueueServerRequest(ServerRequestPacket* self);
-extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize, RemoteCallEndFn callback, void* callbackArg);
-extern "C" s32 IsRemoteCallPending(RemoteCallClient* self);
+#endif
 
 #endif

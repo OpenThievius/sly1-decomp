@@ -34,10 +34,8 @@ typedef struct SystemConfig {
     u32 rest[3];
 } SystemConfig;
 
-s32 OpenFile(const char* name, u32 flags, ...);
-s32 ReadFile(s32 fd, void* buf, s32 size);
-s32 CloseFile(s32 handle);
-s32 PrintFormatted(const char* fmt, ...);
+#include "functions/iop_file_client.h"
+#include "functions/text_format.h"
 void ReadSystemConfig(SystemConfig* out);
 
 /* The library's identification string. */

@@ -6,12 +6,19 @@
 
 #include "common.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+void InitKernelLibrary();
+#ifdef __cplusplus
+}
+
 s32 SendIopReset(char* text, void* option);
 s32 IsIopResetDone(void);
 s32 ResetIop(char* argument);
 void CreateLibrarySemaphores(void);
 s32* FindKernelWord(s32 value);
 s32 FindSystemCallTable(void);
-extern "C" void InitKernelLibrary();
+#endif
 
 #endif

@@ -6,6 +6,14 @@
 
 #include "common.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+s32 PrintFormatted(const char* fmt, ...);
+s32 GetStringLength(const char* s);
+#ifdef __cplusplus
+}
+
 struct FormatSpec;
 struct OutputBuffer;
 struct RecursiveLock;
@@ -20,12 +28,10 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value);
 void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength);
 s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args);
 s32 PrintFormattedVa(const char* fmt, void* ap);
-extern "C" s32 PrintFormatted(const char* fmt, ...);
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
 s32 FormatToString(char* dst, const char* fmt, ...);
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap);
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...);
-extern "C" s32 GetStringLength(const char* s);
 void* CopyString(void* dst, const char* src);
 void* AppendString(void* dst, const char* src);
 char* FindCharInString(const char* s, s32 ch);
@@ -46,6 +52,7 @@ u16* AppendStringToWide(u16* dst, const u8* src);
 s32 IsWideCharSpace(s32 wide);
 u32 IsWideCharDigit(s32 wide);
 void UppercaseByteString(u8* s);
+#endif
 #endif
 
 #endif

@@ -6,6 +6,13 @@
 
 #include "common.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+void RunMainLoop(s32 argumentCount, s32 arguments);
+#ifdef __cplusplus
+}
+
 struct AimAttachment;
 struct ConeVolume;
 struct Mat3;
@@ -21,10 +28,10 @@ void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
 void* ResolveAimTarget(AimAttachment* self);
 void SwitchAimByTargetDistance(AimAttachment* self);
 void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec);
-extern "C" void RunMainLoop(s32 argumentCount, s32 arguments);
 void LoadIopModules();
 void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();
 void RunStartupInitializers(void);
+#endif
 
 #endif

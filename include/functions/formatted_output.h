@@ -6,6 +6,13 @@
 
 #include "common.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+void PrintBuffered(const char* fmt, ...);
+#ifdef __cplusplus
+}
+
 s32 WriteSerialChar(s32 c);
 void BufferOutputChar(s32 c);
 void WriteConsoleChar(s32 c);
@@ -13,6 +20,6 @@ s32 RoundDoubleToInteger(double value);
 void FormatExponent(double value);
 void FormatOutput(const char* fmt, char* args);
 void PrintToOutputHook(const char* fmt, ...);
-extern "C" void PrintBuffered(const char* fmt, ...);
+#endif
 
 #endif

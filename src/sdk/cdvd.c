@@ -87,12 +87,11 @@ s32 PostSemaphore(s32 sema);
 s32 PostSemaphoreFromInterrupt(s32 sema);
 s32 AwaitSemaphore(s32 sema);
 s32 TrySemaphore(s32 sema);
-void PrintBuffered(const char* fmt, ...);
-void InitRemoteCalls(s32 mode);
+#include "functions/formatted_output.h"
+#include "functions/remote_call.h"
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
-void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
-void ClearCommandHandler(s32 cmd);
+#include "functions/command_channel.h"
 void WriteBackDataCacheRange(void* start, s32 size);
 
 void WakeDiscWaiter(s32 id, u16 time, s32 sema);

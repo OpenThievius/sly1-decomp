@@ -46,7 +46,7 @@ typedef struct DmaSettings {
     u32 ringSize;         /* D_RBSR: the ring buffer's size */
 } DmaSettings;
 
-s32 PrintFormatted(const char* fmt, ...);
+#include "functions/text_format.h"
 s32 SetDmaSettings(DmaSettings* settings);
 
 DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {

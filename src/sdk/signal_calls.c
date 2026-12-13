@@ -7,8 +7,7 @@
 
 extern s32 g_systemCallError;
 
-s32 SignalProcess(s32 mode, s32 status);
-s32 GetProcessId(void);
+#include "functions/command_channel.h"
 
 /* Sends signal sig to process pid through SignalProcess (which ends the program with the signal
  * as its status when pid is 1), clearing g_systemCallError first and copying it into state->error
