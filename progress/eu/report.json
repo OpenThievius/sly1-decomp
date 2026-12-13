@@ -28854,7 +28854,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "1690568",
-      "demangled_name": "ChooseRatHidingPlace"
+      "demangled_name": "ChooseRatHole"
      }
     },
     {
@@ -28884,7 +28884,7 @@
      "address": "14928",
      "metadata": {
       "virtual_address": "1691928",
-      "demangled_name": "RegisterHidingPlace"
+      "demangled_name": "RegisterRatHole"
      }
     },
     {
@@ -28894,7 +28894,7 @@
      "address": "14984",
      "metadata": {
       "virtual_address": "1691984",
-      "demangled_name": "UnregisterHidingPlace"
+      "demangled_name": "UnregisterRatHole"
      }
     },
     {

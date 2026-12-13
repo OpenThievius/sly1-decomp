@@ -36,11 +36,12 @@ struct MeshObject : TransformObject {
     FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
-// 0x7C (0xA0 bytes): a hiding place a rat runs to: its position in its parent's
-// frame (ChooseRatHidingPlace reads both) and its mesh, which TestPointAgainstObjectShape
-// tests the rat against. It registers itself in World::hidingPlaces (slots 6 and 7,
-// RegisterHidingPlace).
-struct HidingPlace : MeshObject {
+// 0x7C (0xA0 bytes): a rat hole, the place a rat (class 0x41) runs to and hides inside
+// [inference: a hiding place of the rats; retail names none]: its position in its parent's
+// frame (ChooseRatHole reads both) and its mesh, which TestPointAgainstObjectShape
+// tests the rat against. It registers itself in World::ratHoles (slots 6 and 7,
+// RegisterRatHole).
+struct RatHole : MeshObject {
     u8 pad90[0xA0 - 0x90];
 };
 
@@ -164,7 +165,7 @@ extern AimSpotList g_aimSpotList;      // aim_spot.cpp
 
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
-typedef char check_HidingPlace[sizeof(HidingPlace) == 0xA0 ? 1 : -1];
+typedef char check_RatHole[sizeof(RatHole) == 0xA0 ? 1 : -1];
 typedef char check_TransformSet[sizeof(TransformSet) == 0x100 ? 1 : -1];
 typedef char check_MemberObject[sizeof(MemberObject) == 0x90 ? 1 : -1];
 typedef char check_MemberGroup[sizeof(MemberGroup) == 0xC0 ? 1 : -1];

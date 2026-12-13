@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x41 (descriptor g_ratClass, 0x670 bytes), a rat: a small body that
 // idles and wanders about its home, and when the active collider comes within 300 (half a second
-// ahead) runs off with its neighbors to a hiding place (class 0x7C, the world's hidingPlaces),
+// ahead) runs off with its neighbors to a rat hole (class 0x7C, the world's ratHoles),
 // hides inside it for 3 to 15 seconds and comes out once the collider is 600 away. It hops when
 // stuck. Hit, it plays its catch sound, drops coins (DropRewardPickups) and leaves. It draws
 // itself as a flipbook: an idle object, then a cycle of frames (ids 0x269 to 0x278 wandering,
@@ -16,7 +16,7 @@
 
 #include "collider.h"
 
-struct HidingPlace;     // class 0x7C (transform_object.h)
+struct RatHole;         // class 0x7C (transform_object.h)
 struct MemberObject;    // class 0x77 (transform_object.h)
 
 // A list link (next and previous) as CopyRat (slot 9) keeps it across the copy, read as
@@ -30,9 +30,9 @@ enum RatState {
     RAT_STATE_NONE = -1,   // before the first state is set (StartRat)
     RAT_STATE_IDLE = 0,    // stands still for idleTimeMin..idleTimeMax seconds
     RAT_STATE_WANDER = 1,  // runs to a random point within wanderRadius of initialPos
-    RAT_STATE_FLEE = 2,    // runs to the hiding place chosen away from the active collider
+    RAT_STATE_FLEE = 2,    // runs to the rat hole chosen away from the active collider
     RAT_STATE_CAUGHT = 3,  // hit: drops its coins and leaves the world
-    RAT_STATE_HIDDEN = 4,  // inside the hiding place: suspended, not drawn
+    RAT_STATE_HIDDEN = 4,  // inside the rat hole: suspended, not drawn
 };
 
 struct Rat : Collider {
@@ -56,16 +56,16 @@ struct Rat : Collider {
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up
     f32 wanderRadius;       // 0x610: the radius about initialPos it picks its wander point within
     f32 wanderSpeed;        // 0x614: its speed wandering (UpdateRat)
-    f32 fleeSpeed;          // 0x618: its speed fleeing, less near the hiding place (g_ratApproachCurve)
+    f32 fleeSpeed;          // 0x618: its speed fleeing, less near the rat hole (g_ratApproachCurve)
     f32 currentSpeed;       // 0x61C: the speed set each update, which its floor contacts drive it at (ResolveRatContact)
     f32 upwardPush;         // 0x620: the upward speed of a hop when it is stuck
-    f32 neighborRadius;     // 0x624: how near another rat must be to flee with it; also how far a hiding place may be
+    f32 neighborRadius;     // 0x624: how near another rat must be to flee with it; also how far a rat hole may be
     u8 pad628[0x630 - 0x628];
     Vec4 heading;           // 0x630: the direction it heads in
     Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
     Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (slot 16 copies it first): once
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
-    HidingPlace* hidingPlace; // 0x660: the hiding place it flees to (ChooseRatHidingPlace), a class 0x7C object
+    RatHole* hole; // 0x660: the rat hole it flees to (ChooseRatHole), a class 0x7C object
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns
     u8 pad66C[0x670 - 0x66C];

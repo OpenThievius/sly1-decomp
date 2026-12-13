@@ -69,7 +69,7 @@ enum ClassId {
     CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (explosive.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
-    CLASS_RAT = 0x41,                               // g_ratClass: a rat [inference] that scurries to a hiding place (0x7C) when Sly nears and drops coins when hit (rat.h)
+    CLASS_RAT = 0x41,                               // g_ratClass: a rat [inference] that scurries to a rat hole (0x7C) when Sly nears and drops coins when hit (rat.h)
     CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)
     CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass
@@ -128,7 +128,7 @@ enum ClassId {
     CLASS_RECORD_MEMBER = 0x79,                     // g_recordMemberClass
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
     CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a signal repeater's trigger shape (signal_repeater.h)
-    CLASS_HIDING_PLACE = 0x7C,                      // g_hidingPlaceClass
+    CLASS_RAT_HOLE = 0x7C,                          // g_ratHoleClass: the hole a rat (0x41) hides in [inference] (transform_object.h)
     CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h

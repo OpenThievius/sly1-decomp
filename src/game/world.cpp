@@ -965,7 +965,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->objectCyclers, 0x5DC);
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
     SetListLinkOffset(&self->rats, 0x600);
-    SetListLinkOffset(&self->hidingPlaces, 0x90);
+    SetListLinkOffset(&self->ratHoles, 0x90);
     SetListLinkOffset(&self->pooledObjects, 0x56C);
     SetListLinkOffset(&self->spirePoints, 0x50);
     SetListLinkOffset(&self->rails, offsetof(Rail, link));

@@ -2,7 +2,7 @@
 // The source file from 0x198980 to 0x19D410, built whole (layout/us/files.tsv): one file between
 // two exact edges, which could be several. It holds the object sets (class 0x2C) and the
 // classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the rat
-// (class 0x41), its hiding places (class 0x7C) and class 0x8B with the VU0 helpers only it and
+// (class 0x41), its rat holes (class 0x7C) and class 0x8B with the VU0 helpers only it and
 // TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
 // ControlVaultDials, UpdateRat and SetRatState and the FLT_MAX literal of
 // InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialized. Its name
@@ -1404,15 +1404,15 @@ void CopyRat(Rat* self, Rat* src)
     self->ratLink = link;
 }
 
-// Where the rat's hiding place is in the world now.
-static inline void GetRatHidingPoint(Rat* self, Vec4* out)
+// Where the rat's hole is in the world now.
+static inline void GetRatHolePoint(Rat* self, Vec4* out)
 {
-    HidingPlace* place = self->hidingPlace;
+    RatHole* place = self->hole;
     TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, out);
 }
 
 // Physics step of the rat: after the collider step it turns, in the horizontal plane, toward
-// its wander point (wandering) or its hiding place (fleeing), and otherwise steers its rotation
+// its wander point (wandering) or its rat hole (fleeing), and otherwise steers its rotation
 // toward zero.
 void StepRat(Rat* self, f32 dt)
 {
@@ -1428,7 +1428,7 @@ void StepRat(Rat* self, f32 dt)
         TurnColliderTowardRotation(self, dt, &basis, g_ratTurnRamp);
         break;
     case RAT_STATE_FLEE:
-        GetRatHidingPoint(self, &goal);
+        GetRatHolePoint(self, &goal);
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &basis);
@@ -1452,7 +1452,7 @@ static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
 }
 
 // Slot 17 of the rat, each frame: its idle sound, its state's transitions (it and its
-// neighbors flee to a hiding place once the active collider comes within RAT_SCARE_RADIUS),
+// neighbors flee to a rat hole once the active collider comes within RAT_SCARE_RADIUS),
 // and its speed.
 void UpdateRat(Rat* self, f32 dt)
 {
@@ -1536,7 +1536,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hidingPlace != 0 && TestPointAgainstObjectShape((PlacedObject*)self->hidingPlace, &self->worldPos) != 0) {
+            if (self->hole != 0 && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos) != 0) {
                 state = RAT_STATE_HIDDEN;
             }
             break;
@@ -1571,7 +1571,7 @@ void UpdateRat(Rat* self, f32 dt)
         }
     }
     SetRatState(self, state);
-    // Wandering and fleeing run toward their point, slower near the hiding place (within 500, the
+    // Wandering and fleeing run toward their point, slower near the rat hole (within 500, the
     // quadratic g_ratApproachCurve) and while still turned away from it.
     switch (state) {
     case RAT_STATE_WANDER:
@@ -1582,9 +1582,9 @@ void UpdateRat(Rat* self, f32 dt)
             speed = self->wanderSpeed;
         } else {
             speed = self->fleeSpeed;
-            Vec4 hidingPoint;
-            GetRatHidingPoint(self, &hidingPoint);
-            u128 toPlace = Vu0::Sub(Vu0::Q(hidingPoint), Vu0::Q(self->worldPos));
+            Vec4 holePoint;
+            GetRatHolePoint(self, &holePoint);
+            u128 toPlace = Vu0::Sub(Vu0::Q(holePoint), Vu0::Q(self->worldPos));
             f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toPlace, toPlace)));
             if (dist < 500.0f) {
                 speed = self->fleeSpeed <? (g_ratApproachCurve[0] + dist * (g_ratApproachCurve[1] + dist * g_ratApproachCurve[2]));
@@ -1719,10 +1719,10 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     return 1;
 }
 
-// Picks the hiding place to flee to: of the world's hiding places within neighborRadius, the one
+// Picks the rat hole to flee to: of the world's rat holes within neighborRadius, the one
 // whose segment from the rat passes farthest from the active collider (among those whose
-// segment is nearest the collider at the rat's own end, the nearest place), kept in hidingPlace.
-void ChooseRatHidingPlace(Rat* self)
+// segment is nearest the collider at the rat's own end, the nearest place), kept in hole.
+void ChooseRatHole(Rat* self)
 {
     ListFrame frame;
     Vec4 point;
@@ -1731,15 +1731,15 @@ void ChooseRatHidingPlace(Rat* self)
     f32 bestDist;
     f32 bestAlong;
     f32 bestLen;
-    HidingPlace* best;
+    RatHole* best;
     if (GetActiveSwitchedCollider() == 0) {
         return;
     }
     best = 0;
     bestDist = 0.0f;
-    BeginListWalk::Of(&frame, &self->world->hidingPlaces);
-    HidingPlace* place;
-    while ((place = NextInList<HidingPlace>::Of(&frame)) != 0) {
+    BeginListWalk::Of(&frame, &self->world->ratHoles);
+    RatHole* place;
+    while ((place = NextInList<RatHole>::Of(&frame)) != 0) {
         TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
@@ -1757,13 +1757,13 @@ void ChooseRatHidingPlace(Rat* self)
             }
         }
     }
-    self->hidingPlace = best;
+    self->hole = best;
     g_activeListFrames = frame.prev;
 }
 
-// Hides the rat in its hiding place (suspend non-zero: it leaves the world's rats and its
+// Hides the rat in its rat hole (suspend non-zero: it leaves the world's rats and its
 // companion object is turned off) or brings it out (it rejoins the list, its companion is turned on
-// and it is placed clear of contacts at the hiding place). Its collider and all its parts are
+// and it is placed clear of contacts at the rat hole). Its collider and all its parts are
 // listed or unlisted accordingly, and its velocities zeroed.
 void SetRatHidden(Rat* self, s32 suspend)
 {
@@ -1771,11 +1771,11 @@ void SetRatHidden(Rat* self, s32 suspend)
         RemoveFromList(&self->world->rats, self);
         self->companionObject->desc->removeFromParent(self->companionObject);
     } else {
-        Quad4 hidingPoint;
+        Quad4 holePoint;
         AppendToList(&self->world->rats, self);
         self->companionObject->desc->addToParent(self->companionObject);
-        GetRatHidingPoint(self, (Vec4*)&hidingPoint);
-        PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
+        GetRatHolePoint(self, (Vec4*)&holePoint);
+        PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&holePoint, (Vec4*)&g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
     ListWalk parts(&self->parts);
@@ -1788,9 +1788,9 @@ void SetRatHidden(Rat* self, s32 suspend)
     self->desc02()->setSpin(self, &g_zeroVector);
 }
 
-// Switches the rat to a new state (nothing if unchanged): leaving the hiding place brings it
+// Switches the rat to a new state (nothing if unchanged): leaving the rat hole brings it
 // out; idle lasts a random time between idleTimeMin and idleTimeMax, wandering heads for a random
-// point within wanderRadius for 3 to 5 s, fleeing heads for a chosen hiding place for up to 10 s,
+// point within wanderRadius for 3 to 5 s, fleeing heads for a chosen rat hole for up to 10 s,
 // caught plays its sound and drops its coins (DropRewardPickups) before it leaves the world, and
 // hidden suspends it for 3 to 15 s.
 void SetRatState(Rat* self, s32 state)
@@ -1801,7 +1801,7 @@ void SetRatState(Rat* self, s32 state)
     }
     if (self->state == RAT_STATE_HIDDEN) {
         SetRatHidden(self, 0);
-        self->hidingPlace = 0;
+        self->hole = 0;
     }
     self->companionObject->visibilityMask = 14;
     self->stateEndTime = g_gameClock.time;
@@ -1821,7 +1821,7 @@ void SetRatState(Rat* self, s32 state)
         break;
     }
     case RAT_STATE_FLEE:
-        ChooseRatHidingPlace(self);
+        ChooseRatHole(self);
         self->stateEndTime = self->stateEndTime + 10.0f;
         self->frame = 0;
         break;
@@ -1839,18 +1839,18 @@ void SetRatState(Rat* self, s32 state)
     self->stateStartTime = g_gameClock.time;
 }
 
-// Registers the hiding place and appends it to the world's hiding places.
-void RegisterHidingPlace(BaseObject* self)
+// Registers the rat hole and appends it to the world's rat holes.
+void RegisterRatHole(BaseObject* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->hidingPlaces, self);
+    AppendToList(&self->world->ratHoles, self);
 }
 
-// Unregisters the hiding place and removes it from the world's hiding places.
-void UnregisterHidingPlace(BaseObject* self)
+// Unregisters the rat hole and removes it from the world's rat holes.
+void UnregisterRatHole(BaseObject* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->hidingPlaces, self);
+    RemoveFromList(&self->world->ratHoles, self);
 }
 
 // Initializes the object with both ids at 0x34 and 0x38 unset (-1).

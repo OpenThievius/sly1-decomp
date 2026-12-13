@@ -223,7 +223,7 @@
 #define g_stateWalkerObjectClass                          D_0021D038
 #define g_stateWalkerGroupClass                           D_0021D108
 #define g_vaultClass                                      D_0021D1D8
-#define g_hidingPlaceClass                                D_0021D338
+#define g_ratHoleClass                                    D_0021D338
 #define g_ratClass                                        D_0021D3B8
 #define g_chestHuntManagerClass                           D_0021D4E8
 #define g_submarineClass                                  D_0021D5B8
@@ -416,7 +416,7 @@
 #define g_recordMemberProperties                          D_00242FD0
 #define g_holdingMemberProperties                         D_00243130
 #define g_flagShapeObjectProperties                       D_00243418
-#define g_hidingPlaceProperties                           D_002434E8
+#define g_ratHoleProperties                               D_002434E8
 #define g_levelExitProperties                             D_002435B8
 #define g_pointObjectProperties                           D_002436C8
 #define g_targetPointProperties                           D_00243780
@@ -4768,11 +4768,11 @@
 #define ResolveRatContact                                 func_0019BB90
 #define ApplyRatTransform                                 func_0019BC40
 #define HandleRatObjectEvent                              func_0019BE08
-#define ChooseRatHidingPlace                              func_0019BE80
+#define ChooseRatHole                                     func_0019BE80
 #define SetRatHidden                                      func_0019C068
 #define SetRatState                                       func_0019C1C0
-#define RegisterHidingPlace                               func_0019C3D0
-#define UnregisterHidingPlace                             func_0019C408
+#define RegisterRatHole                                   func_0019C3D0
+#define UnregisterRatHole                                 func_0019C408
 #define InitAimBlendGrid                                  func_0019C440
 #define LoadAimBlendGrid                                  func_0019C470
 #define StartAimBlendGrid                                 func_0019C728

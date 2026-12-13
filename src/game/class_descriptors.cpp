@@ -1647,9 +1647,9 @@ extern const ClassDescriptor<84> g_vaultClass = { &g_switchedColliderClass, CLAS
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
-extern const ClassDescriptor<28> g_hidingPlaceClass = { &g_flagShapeObjectClass, CLASS_HIDING_PLACE, 0, 0xA0, {
+extern const ClassDescriptor<28> g_ratHoleClass = { &g_flagShapeObjectClass, CLASS_RAT_HOLE, 0, 0xA0, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterHidingPlace, (Fn_Table)UnregisterHidingPlace,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterRatHole, (Fn_Table)UnregisterRatHole,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
