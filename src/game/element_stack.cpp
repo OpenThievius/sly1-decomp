@@ -259,8 +259,8 @@ void DrawAllScreenElements(ElementStack* stack)
     DrawScreenElements();
 }
 
-// Lets each shown screen element queue its draw (slot 10); the main loop calls it before the world
-// is drawn.
+// Lets each shown screen element queue its draw (queueDraw); the main loop calls it before the
+// world is drawn.
 void QueueScreenElementDraws(ElementStack* stack)
 {
     QueueEachScreenElementDraw();

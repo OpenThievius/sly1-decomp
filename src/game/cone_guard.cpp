@@ -47,7 +47,7 @@
 #define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
 #define CONE_GUARD_ATTACK_ANGLE_LIMIT 1.04719755f   // 60 degrees
 
-// Slot 0 of the cone guard: initializes the agent with its sight cone (ranges 1000 and 1500,
+// The cone guard's init method: initializes the agent with its sight cone (ranges 1000 and 1500,
 // angles 180 and 45 degrees), a leash of 2000 by 300, an attack range up to 300 within 60 degrees,
 // and both zone ids unset.
 void InitConeGuard(ConeGuard* self)
@@ -66,8 +66,8 @@ void InitConeGuard(ConeGuard* self)
     self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
 }
 
-// Slot 16 of the cone guard: starts the agent, then resolves its zone and sight zone objects by id
-// (where the ids are set) and, if it has a patrol clip, gives each patrol stop the clip names
+// The cone guard's start method: starts the agent, then resolves its zone and sight zone objects by
+// id (where the ids are set) and, if it has a patrol clip, gives each patrol stop the clip names
 // (GatherAnimationEventObjects) a patrol stop group of its own with no owning squad (once), ahead
 // of the squad's grouping (GroupGuardSquadPatrolStops), which makes no group for them (though a
 // later member's stop with the same groupId still joins an earlier member's group). A grouped stop
@@ -99,7 +99,7 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
-// Slot 37 of the cone guard (class 0x0A): draws it as any agent.
+// The cone guard's draw method (class 0x0A): draws it as any agent.
 void DrawConeGuard(ConeGuard* self, void* camera, ScaledTransform* matrix)
 {
     DrawAgent(self, camera, matrix);

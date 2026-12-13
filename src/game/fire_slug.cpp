@@ -63,7 +63,7 @@ f32 g_fireSlugNearEndTime = 2.5f;
 f32 g_fireSlugHitRange = 300.0f;
 RampProfile g_fireSlugRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// Initializes a fire slug (class slot 0): the player-flagged collider's defaults, then
+// Initializes a fire slug (its init method): the player-flagged collider's defaults, then
 // a run of 10 seconds at time scale 1 and the speed ramp toward the path's end (top speed 1000,
 // end speed 0, ramp time 0.5, top acceleration 3000).
 void InitFireSlug(FireSlug* self)

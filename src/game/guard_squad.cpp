@@ -73,7 +73,7 @@ GuardSquad* CreateGuardSquad(void* world)
     return squad;
 }
 
-// Slot 0 of the squad: base init, and no patrol stop group waited for (waitingStopGroupId -1).
+// The squad's init method: base init, and no patrol stop group waited for (waitingStopGroupId -1).
 void InitGuardSquad(GuardSquad* self)
 {
     InitObject(self);
@@ -224,7 +224,7 @@ void QueueGuardSquadUpdate(GuardSquad* self)
     AppendQueuedCall(g_currentWorld, (void*)UpdateGuardSquad, self, -1, 0);
 }
 
-// The target (slot 98) of the squad's first member.
+// The target (selectTarget) of the squad's first member.
 void* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* first = self->members.found[0];

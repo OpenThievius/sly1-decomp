@@ -299,7 +299,7 @@ f32 EvaluateNotchedEdge(const NotchedEdge* edge, s32 step)
     return edge->notchTipValue;
 }
 
-// Slot 0 (init) of the Binocucom screen: the whole screen as its size, typing at 15 characters a
+// The Binocucom screen's init: the whole screen as its size, typing at 15 characters a
 // second in opaque white, then the screen element init.
 void InitBinocucomScreen(BinocucomScreen* self, s32 index)
 {
@@ -310,7 +310,7 @@ void InitBinocucomScreen(BinocucomScreen* self, s32 index)
     InitScreenElement(self, index);
 }
 
-// Empties the Binocucom screen: clears its text (slot 8), subject, target zoom and aim, and sets
+// Empties the Binocucom screen: clears its text (setText), subject, target zoom and aim, and sets
 // the compass scroll to 0.4.
 void ClearBinocucomScreen(BinocucomScreen* self)
 {
@@ -322,7 +322,7 @@ void ClearBinocucomScreen(BinocucomScreen* self)
     self->compassScroll = 0.4f;
 }
 
-// Slot 1 (setUp) of the Binocucom screen: its two fonts, the widest compass point, state 0, and
+// The Binocucom screen's setUp: its two fonts, the widest compass point, state 0, and
 // the GS packet of the lens mask, the darkened bands above and below the eyepieces.
 void SetupBinocucomScreen(BinocucomScreen* self)
 {
@@ -1536,7 +1536,7 @@ struct FrozenAnimations {
     }
 };
 
-// Slot 16 (setMode) of the Binocucom screen: as it leaves mode 0 (hidden) the world's frozen
+// The Binocucom screen's setMode: as it leaves mode 0 (hidden) the world's frozen
 // animations stop, and as it returns to mode 0 they run again.
 void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
 {
@@ -1819,7 +1819,7 @@ enum {
     AIM_REACH = 50,             // how far the aim goes from the screen's center each way
 };
 
-// Slot 4 (handlePad) of the Binocucom screen: in state 1 eases the reticle's aim toward where the
+// The Binocucom screen's handlePad: in state 1 eases the reticle's aim toward where the
 // sticks push it and scrolls the compass with the sideways push; in state 5 it holds the aim 50
 // below the center. Then it updates the markers.
 void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
@@ -1869,7 +1869,7 @@ enum {
     MAX_TEXT_POINTS = 0x100,
 };
 
-// Slot 3 (setTopOfStack) of the Binocucom screen: opens it as it becomes the top of the element
+// The Binocucom screen's setTopOfStack: opens it as it becomes the top of the element
 // stack and closes it as it stops being so (nothing when it is already so). Resumes or pauses the
 // voice of its running sequence and resets the reticle's colors. Opening shows it (mode 2),
 // brings the markers back as they were when it closed (when the episode's blueprints are usable)
@@ -1909,7 +1909,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     }
 }
 
-// Slot 5 (reset) of the Binocucom screen: resets the screen element and stops its sequence.
+// The Binocucom screen's reset: resets the screen element and stops its sequence.
 void ResetBinocucomScreen(BinocucomScreen* self)
 {
     ResetScreenElement(self);
@@ -1923,7 +1923,7 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 #define TEXT_WIDTH_CUTSCENE 380.0f
 #define TEXT_SCALE_CUTSCENE 0.8f
 
-// Slot 8 (setText) of the Binocucom screen: copies the text (empty when null or empty), wraps it
+// The Binocucom screen's setText: copies the text (empty when null or empty), wraps it
 // to the text box's width, records the character index of each line break in lineBreaks and
 // stamps the time the text was set (the typing starts there).
 #ifdef VERSION_EU
@@ -2018,7 +2018,7 @@ void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent)
     TargetZoomStore::Set(self, percent * 0.01f, 0.0f, 1.0f);
 }
 
-// Slot 11 (slideInTime) of the Binocucom screen: 0 in states 1, 2 and 5 (the view and the sight
+// The Binocucom screen's slideInTime: 0 in states 1, 2 and 5 (the view and the sight
 // appear at once), otherwise the element's usual slide-in time.
 f32 GetBinocucomSlideInTime(BinocucomScreen* self)
 {
@@ -2034,8 +2034,8 @@ f32 GetBinocucomSlideInTime(BinocucomScreen* self)
     }
 }
 
-// Slot 13 (slideOutTime), the slide-out twin of GetBinocucomSlideInTime: 0 in states 1, 2 and 5,
-// otherwise the element's usual slide-out time.
+// The Binocucom screen's slideOutTime, the slide-out twin of GetBinocucomSlideInTime: 0 in states
+// 1, 2 and 5, otherwise the element's usual slide-out time.
 f32 GetBinocucomSlideOutTime(BinocucomScreen* self)
 {
     switch (self->state) {
@@ -2096,7 +2096,7 @@ struct PlacedLayout {
 #define TEXT_BOX_GRAY 0xFF808080            // the layouts' color: gray, opaque
 #define TEXT_CURSOR "&.~ffffff|"            // a white bar, in the text's markup
 
-// Slot 9 (draw) of the Binocucom screen, called each frame while it is not hidden
+// The Binocucom screen's draw, called each frame while it is not hidden
 // (DrawScreenElements, after the letterbox and before the other elements, the portrait arcs among
 // them). Everything goes into g_gsPacketWriter: the view or the reticle by state, then the text
 // box, the text typed so far (a cursor blinking at its end) scrolled to the line being typed, and
@@ -2478,7 +2478,7 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y)
     *y = self->aimY + RETICLE_CENTER_Y;
 }
 
-// Slot 6 (pushed) of the Binocucom screen: with a step sequence, takes the state that shows the
+// The Binocucom screen's pushed method: with a step sequence, takes the state that shows the
 // sequence's text as its mode (step_sequence.h) asks and starts the sequence running; without one
 // Sly looks through the Binocucom.
 void StartBinocucomScreen(BinocucomScreen* self)
@@ -2501,7 +2501,7 @@ void StartBinocucomScreen(BinocucomScreen* self)
     }
 }
 
-// Slot 7 (popped) of the Binocucom screen, after StartBinocucomScreen: closes the sequence (whose
+// The Binocucom screen's popped method, after StartBinocucomScreen: closes the sequence (whose
 // end then turns the screen off), or turns the screen off when it has none.
 void EndBinocucomScreen(BinocucomScreen* self)
 {

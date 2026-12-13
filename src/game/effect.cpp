@@ -271,8 +271,8 @@ void CopyEffectOwnerMargin(EffectOwner* self, EffectSpawnerRecord* record)
     self->boundsMargin = record->boundsMargin;
 }
 
-// Slot 7 of the effect owner: removes every effect it holds, puts it back on the world's free
-// list (no longer the shared owner if it was) and unregisters its collider.
+// The effect owner's unregister method: removes every effect it holds, puts it back on the world's
+// free list (no longer the shared owner if it was) and unregisters its collider.
 void ReleaseEffectOwner(EffectOwner* self)
 {
     ListWalk walk(&self->effects);
@@ -289,7 +289,7 @@ void ReleaseEffectOwner(EffectOwner* self)
     UnregisterCollider(self);
 }
 
-// Slot 27 of the effect owner (table offset 0x7C), its move: moves every effect that has started
+// The effect owner's mover (table offset 0x7C): moves every effect that has started
 // (its kind's move with the frame time) and rebuilds the owner's bounds: the box of every effect's
 // current and previous point, grown by boundsMargin, the owner at its center and its radii reaching
 // a corner.
@@ -326,11 +326,11 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->extentRadius = radius;
 }
 
-// Slot 50 of the effect owner (class 0x1E, updateBounds): does nothing, so the bounds stay as
+// The effect owner's bounds method (class 0x1E, updateBounds): does nothing, so the bounds stay as
 // MoveEffectsAndBounds left them.
 void KeepEffectOwnerBounds(void) {}
 
-// Slot 17 of the effect owner, its per-frame update: runs each started effect's update (holding a
+// The effect owner's update method: runs each started effect's update (holding a
 // use of it so it may remove itself), then removes the owner from the world when it is done or has
 // no effects left, or else collides its effects.
 void UpdateEffectOwner(EffectOwner* self, f32 dt)
@@ -415,7 +415,7 @@ void CollideEffects(EffectOwner* self)
     }
 }
 
-// Slot 37 of the effect owner: draws every effect of its list whose start time has passed (each
+// The effect owner's draw method: draws every effect of its list whose start time has passed (each
 // kind's draw).
 void DrawEffects(EffectOwner* self, void* camera, void* matrix)
 {
@@ -489,7 +489,7 @@ Effect* CreateEffect(s32 kind, EffectOwner* owner)
     return effect;
 }
 
-// Slot 0 of every effect: starts it now with a life of 1, its scale, the target given, the
+// The init method of every effect: starts it now with a life of 1, its scale, the target given, the
 // default alpha curve, no rotation, at pos (also its previous point), and grows the owner's
 // radii to reach it.
 void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
@@ -548,7 +548,7 @@ void ReleaseEffect(Effect* self)
     PushFreeSlot(&self->owner->world->effectPool, self);
 }
 
-// Slot 6 (end) of the plain kinds: removes the effect when it has hit something.
+// The end method of the plain kinds: removes the effect when it has hit something.
 void EndEffect(Effect* self, s32 hit)
 {
     if (hit) RemoveEffect(self);
@@ -572,7 +572,7 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
 // The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
-// Slot 7 of most kinds, an effect's contact with a part (CollideEffects). Against a liquid volume
+// The contact handler (handleContact) of most kinds, an effect's contact with a part (CollideEffects). Against a liquid volume
 // (CLASS_FLAG_LIQUID_VOLUME) it blends half way to the liquid's flow at the contact, keeps the rest
 // as an acceleration over 0.5 s, cuts its life to that and leaves an impact effect there. Otherwise it
 // bounces as a solid ball of its radius (inverse inertia 2.5/r^2 for a unit mass), touching at its
@@ -686,7 +686,7 @@ struct EffectFrame {
     Vec4 r[4];
 };
 
-// Slot 3 (move) of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
+// The move method of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
 // over dt about its axis (when it is not negligible); then, when the effect moves or accelerates,
 // the velocity is carried through a step (drag and acceleration, BuildVelocityStepMatrix) and the position
 // moved along it. prevPos keeps last frame's point for the sweeps.
@@ -715,9 +715,9 @@ void MoveEffect(Effect* self, f32 dt)
     }
 }
 
-// Slot 4 (update) of most kinds, every frame: removes the effect when its life is over; otherwise,
-// in a shared owner (exclusive 0; an exclusive owner's effects get contacts instead), tells its end
-// slot whether it is now inside its attached target's collision tree.
+// The update method of most kinds, every frame: removes the effect when its life is over;
+// otherwise, in a shared owner (exclusive 0; an exclusive owner's effects get contacts instead),
+// tells its end slot whether it is now inside its attached target's collision tree.
 void UpdateEffect(Effect* self, f32 dt)
 {
     f32 age = g_gameTime - self->start;
@@ -746,9 +746,9 @@ void UpdateEffect(Effect* self, f32 dt)
 
 // Draws an effect as its object at pos with the rotation rot: its alpha and size are its two
 // quadratics of the fraction of life gone (the alpha clamped to 0..1); it is culled against the
-// camera's planes and faded by distance, then the object's model parts are queued (slot 38) with
-// the transform scaled by the size, its outer fade the alpha times the distance fade and its inner
-// fade 1. An object with a positive x/y scale also has the world's keyed object 17 queued
+// camera's planes and faded by distance, then the object's model parts are queued (queueModelParts)
+// with the transform scaled by the size, its outer fade the alpha times the distance fade and its
+// inner fade 1. An object with a positive x/y scale also has the world's keyed object 17 queued
 // (SubmitScaledPlacedObjectTransform) at that transform's position and fades, unrotated, scaled by
 // the x/y scale times the size and by the z scale. Gives 0 when the effect is over or too far away
 // (the caller removes it), else 1.
@@ -803,7 +803,7 @@ struct OscillatedPose {
     Vec4 rotation[3];
 };
 
-// Slot 5 (draw) of most kinds: draws the effect at its position and rotation (or, when the object
+// The draw method of most kinds: draws the effect at its position and rotation (or, when the object
 // it hit has an oscillator, at the pose the oscillator shakes it to); removes it when the draw
 // reports it is finished.
 void DrawEffect(Effect* self, void* camera)
@@ -844,7 +844,7 @@ void RemoveEffectCallback(Effect* effect, void* fn, void* payload)
     RemoveCallbackNode(g_currentWorld, &effect->hooks, fn, payload);
 }
 
-// Slot 0 (init) of the falling effect: lasts 5 s and falls with the world's gravity.
+// The init method of the falling effect: lasts 5 s and falls with the world's gravity.
 void InitFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -854,7 +854,7 @@ void InitFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->acceleration = world->gravity;
 }
 
-// Slot 6 (end) of the falling effect: when it has gone inside its target, leaves an impact effect
+// The end method of the falling effect: when it has gone inside its target, leaves an impact effect
 // (0.75 s) where its last step crossed the target's tree (or at its point when the target has no
 // tree), shaken with the target's oscillator, and removes itself.
 void EndEffectWithImpact(Effect* self, s32 inside)
@@ -878,7 +878,7 @@ void EndEffectWithImpact(Effect* self, s32 inside)
     }
 }
 
-// Slot 0 (init) of the rising effect: the falling effect's, at a third of the size, with drag -8
+// The init method of the rising effect: the falling effect's, at a third of the size, with drag -8
 // and a gentle rise (-0.2 times gravity).
 void InitRisingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
@@ -890,9 +890,9 @@ void InitRisingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->drag = -8.0f;
 }
 
-// Slot 3 (move) of a drifting effect: the plain MoveEffect, then, in about 3 frames of 10 while it
-// moves, a sideways push across its velocity in a random direction, at a random speed from 100 up
-// to a top of 100 to 400 units/s (the lower the roll that chose the frame, the higher the top).
+// The move method of a drifting effect: the plain MoveEffect, then, in about 3 frames of 10 while
+// it moves, a sideways push across its velocity in a random direction, at a random speed from 100
+// up to a top of 100 to 400 units/s (the lower the roll that chose the frame, the higher the top).
 void MoveDriftingEffect(Effect* self, f32 dt)
 {
     MoveEffect(self, dt);
@@ -932,8 +932,8 @@ void EndEffectWithImpactOnExit(Effect* self, u32 inside)
     EndEffectWithImpact(self, inside < 1);
 }
 
-// Slot 0 (init) of the impact effect: its size is the given one capped at 200, shrinking to 0.6 of
-// it per unit of life (the size curve's second term).
+// The init method of the impact effect: its size is the given one capped at 200, shrinking to 0.6
+// of it per unit of life (the size curve's second term).
 void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
@@ -944,7 +944,7 @@ void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
     self->scaleCurve[1] = capped * 0.6f;
 }
 
-// Slot 0 (init) of the growing effect: lasts 3 s, its size growing by 0.6 per unit of life.
+// The init method of the growing effect: lasts 3 s, its size growing by 0.6 per unit of life.
 void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -954,7 +954,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->object = object;
 }
 
-// Slot 0 (init) of the shrinking fall: lasts 2 s, falls with the world's gravity and shrinks
+// The init method of the shrinking fall: lasts 2 s, falls with the world's gravity and shrinks
 // faster and faster (the size curve's square term -1).
 void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
@@ -964,7 +964,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* targe
     self->scaleCurve[2] = -1.0f;
 }
 
-// Slot 0 (init) of the dropping effect: lasts 0.5 s.
+// The init method of the dropping effect: lasts 0.5 s.
 void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -973,7 +973,7 @@ void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->object = object;
 }
 
-// Slot 4 (update) of the dropping effect: while its target is detached it follows the target's
+// The update method of the dropping effect: while its target is detached it follows the target's
 // parent instead; 0.15 s after its start it falls gently (half the world's gravity, drag -8);
 // then the common UpdateEffect.
 void UpdateDroppingEffect(Effect* self, f32 dt)
@@ -990,8 +990,8 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
     UpdateEffect(self, dt);
 }
 
-// Slot 5 (draw) of the dropping effect: the plain DrawEffect, and when it moved more than 10 units
-// since the last frame a thin beam (width 0.1) along that step, as bright as its alpha curve.
+// The draw method of the dropping effect: the plain DrawEffect, and when it moved more than 10
+// units since the last frame a thin beam (width 0.1) along that step, as bright as its alpha curve.
 void DrawDroppingEffect(Effect* self, void* camera)
 {
     DrawEffect(self, camera);
@@ -1004,7 +1004,7 @@ void DrawDroppingEffect(Effect* self, void* camera)
     }
 }
 
-// Slot 6 (end) of the dropping effect: removes it once it is inside its target.
+// The end method of the dropping effect: removes it once it is inside its target.
 void EndDroppingEffect(Effect* self, void* inside)
 {
     if (inside != 0) {
@@ -1023,7 +1023,7 @@ static inline void ScaleCurveInto(Vec4* dst, f32 scale, void* curve)
     StoreQuadword((u128*)dst, ScaleQuadword(scaleValue, curveQuad));
 }
 
-// Slot 0 (init) of the streak effect: lasts 0.25 s at full alpha, its streak at most 0.05 s long.
+// The init method of the streak effect: lasts 0.25 s at full alpha, its streak at most 0.05 s long.
 void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -1033,9 +1033,9 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->tailTime = 0.05f;
 }
 
-// Slot 5 (draw) of the streak kinds: a beam from where the velocity had it a moment ago (its age or
-// tailTime back, whichever is shorter) to its point, as wide as its size curve and as bright as its
-// alpha curve now. The effect is removed when either reaches zero.
+// The draw method of the streak kinds: a beam from where the velocity had it a moment ago (its age
+// or tailTime back, whichever is shorter) to its point, as wide as its size curve and as bright as
+// its alpha curve now. The effect is removed when either reaches zero.
 void DrawStreakEffect(Effect* self, void* camera)
 {
     Vec4 tail;
@@ -1056,7 +1056,7 @@ void DrawStreakEffect(Effect* self, void* camera)
     }
 }
 
-// Slot 0 (init) of the scaled effect: lasts 0.5 s, with g_scaledEffectSizeCurve times the given
+// The init method of the scaled effect: lasts 0.5 s, with g_scaledEffectSizeCurve times the given
 // size as its size curve.
 void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
@@ -1066,7 +1066,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
     ScaleCurveInto(&self->scaleCurveQuad, size, &g_scaledEffectSizeCurve);
 }
 
-// Slot 0 (init) of a trail segment: lasts 0.35 s, drag -15, fading out (g_trailSegmentAlphaCurve)
+// The init method of a trail segment: lasts 0.35 s, drag -15, fading out (g_trailSegmentAlphaCurve)
 // and narrowing to nothing (g_trailSegmentSizeCurve times the given width).
 void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
 {
@@ -1081,7 +1081,7 @@ void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
     ScaleCurveInto(sizeCurve, width, curve);
 }
 
-// Slot 2 (release) of the trail segments: lets go of the anchor, so its end callback goes too.
+// The release method of the trail segments: lets go of the anchor, so its end callback goes too.
 void DetachTrailSegment(Effect* self)
 {
     SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, 0);
@@ -1184,7 +1184,7 @@ void SplitTrailSegment(Effect* self)
     }
 }
 
-// Slot 3 (move) of the trail segments: the velocity dragged and accelerated over dt and the near
+// The move method of the trail segments: the velocity dragged and accelerated over dt and the near
 // end moved by it (a fixed segment's far end too). An effect or object anchor then decides: one
 // slower than 200 units/s, or an object with inLiquid, is let go; one more than 25 units from the
 // segment's point lays down the next piece (SplitTrailSegment).
@@ -1226,7 +1226,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
     }
 }
 
-// Slot 5 (draw) of the trail segments: a beam from the segment's point to its far end (the
+// The draw method of the trail segments: a beam from the segment's point to its far end (the
 // anchor effect's or object's point, or its own fixed point), 100 times its size curve wide and as
 // bright as its alpha curve times the distance fade; nothing when its sphere is out of view or
 // too far. It is removed when either curve has faded, or when it has no object.

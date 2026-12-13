@@ -306,14 +306,14 @@ MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_logoMovieWatched;
 
-// Slot 0: initializes the explosive and marks it ready (to face its velocity).
+// The init method: initializes the explosive and marks it ready (to face its velocity).
 void InitContactListObject(ContactListObject* self)
 {
     InitExplosive(self);
     self->ready = 1;
 }
 
-// Slot 10: loads the explosive, resolves its links and sets flag bit 40, clearing
+// The load method: loads the explosive, resolves its links and sets flag bit 40, clearing
 // bit 41.
 void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 {
@@ -322,7 +322,7 @@ void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
-// Slot 7: unregisters the collider and stops its animation player.
+// The unregister method: unregisters the collider and stops its animation player.
 void UnregisterContactListObject(ContactListObject* self)
 {
     UnregisterCollider(self);
@@ -332,8 +332,8 @@ void UnregisterContactListObject(ContactListObject* self)
     }
 }
 
-// Slot 27: moves the collider with its position and orientation attachments set aside for the
-// move, after rebuilding its basis from its velocity when it is ready.
+// The mover (move): moves the collider with its position and orientation attachments set aside for
+// the move, after rebuilding its basis from its velocity when it is ready.
 void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt)
 {
     if (self->ready != 0) {
@@ -398,8 +398,8 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
     }
 }
 
-// Slot 56: whether the object ignores other: its allowedContact object, anything matching one
-// of its listed ids or kinds, or whatever the base collider test ignores.
+// The contact-ignore test: whether the object ignores other: its allowedContact object, anything
+// matching one of its listed ids or kinds, or whatever the base collider test ignores.
 s32 TestContactListIgnoresContact(ContactListObject* self, void* other)
 {
     if (other == self->allowedContact) {
@@ -438,7 +438,7 @@ void AddContactListKind(ContactListObject* self, s32 kind)
     }
 }
 
-// Slot 0 of class 0x3D: initializes the contact list object without gravity.
+// Class 0x3D's init method: initializes the contact list object without gravity.
 void InitContactListObjectWithoutGravity(ContactListObject* self)
 {
     InitContactListObject(self);
@@ -498,7 +498,7 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
     }
 }
 
-// Slot 27 of the timed glider: moves it one step of dt: until its arrival time it follows a
+// The timed glider's mover (move): moves it one step of dt: until its arrival time it follows a
 // Hermite curve to the anchor object's position a short time ahead, afterwards it coasts. Once
 // ready it faces its velocity with up from gravity; then it moves its flagged children and
 // recomputes its frame unless hold is set.

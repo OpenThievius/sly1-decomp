@@ -26,7 +26,7 @@
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
-// Small overrides of three classes (0x76's set-up and transform read, the slot 0xA4 of 0x35 and
+// Small overrides of three classes (0x76's set-up and transform read, the draw method of 0x35 and
 // of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0. Its .rodata is
 // InitHookSpot's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 

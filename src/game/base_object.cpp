@@ -66,8 +66,9 @@ extern u8 g_coneProgramMode23[];
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Tangent(f32 x);
 
-// Slot 0 (set-up) of class 0x01: applies the class's property defaults (slot 1), then puts the
-// object in its parent's list (slot 2), which attaches it when the parent is in the live tree.
+// Class 0x01's init method (set-up): applies the class's property defaults (applyClassDefaults),
+// then puts the object in its parent's list (addToParent), which attaches it when the parent is in
+// the live tree.
 void InitObject(BaseObject* self)
 {
     self->desc->applyClassDefaults(self);
@@ -173,13 +174,13 @@ void UnregisterObject(BaseObject* self)
 {
 }
 
-// Takes an object into its caller's keeping: when it is attached, runs its postLoad (slot 15, if
-// any) and start (slot 16) now, since the world's passes over the live tree will no longer reach
-// it, then takes it out of its parent's list (slot 3, which detaches it). The objects a keeper
-// holds are taken so, among them class 0x3B's debris, the object cycler's, rat's and
-// signal repeater's objects, an object set's, a masked collider's, an agent's clips, the world's
-// keyed slots (ReadSlotObjects) and the objects ResolveObjectLinks finds; a keeper puts one back
-// into the tree (slot 2, or slot 21 for a new parent) when it uses it.
+// Takes an object into its caller's keeping: when it is attached, runs its postLoad (if any) and
+// start now, since the world's passes over the live tree will no longer reach it, then takes it out
+// of its parent's list (removeFromParent, which detaches it). The objects a keeper holds are taken
+// so, among them class 0x3B's debris, the object cycler's, rat's and signal repeater's objects, an
+// object set's, a masked collider's, an agent's clips, the world's keyed slots (ReadSlotObjects)
+// and the objects ResolveObjectLinks finds; a keeper puts one back into the tree (addToParent, or
+// reparent for a new parent) when it uses it.
 void StartAndDetachObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {

@@ -62,8 +62,8 @@ f32 g_queuePathReachTolerance = 15.0f;
 f32 g_queueFallLeapDelay = 0.200000003f;
 f32 g_queueDoubleJumpLeapDelay = 0.5f;
 
-// Slot 0: initializes the object, allocates the entry buffer (0xA00 bytes, ENTRY_QUEUE_CAPACITY
-// entries) and has the queue take the pad select flags while bound.
+// The init method: initializes the object, allocates the entry buffer (0xA00 bytes,
+// ENTRY_QUEUE_CAPACITY entries) and has the queue take the pad select flags while bound.
 void InitEntryQueue(EntryQueue* self)
 {
     InitObject(self);

@@ -208,7 +208,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
     self->keptObject = 0;
 }
 
-// Activation (slot 0): takes the camera's current heading as the yaw (the pitch starts at
+// Activation (activate): takes the camera's current heading as the yaw (the pitch starts at
 // g_cameraStartPitch), stops the turn and zoom, sets the zoom range (the current zoom down to it
 // over maxMagnification), anchors the look at the target point and sets the close near distance (the
 // old one is kept).
@@ -603,8 +603,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
                   Blend(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 
-// Deactivation (slot 1): stops its two sounds (the second fades out), puts the camera at the eye
-// point looking at the target point, gives back the zoom and (unless something else changed it)
+// Deactivation (deactivate): stops its two sounds (the second fades out), puts the camera at the
+// eye point looking at the target point, gives back the zoom and (unless something else changed it)
 // the near distance, and drops the anchor.
 void DeactivateTargetCameraController(TargetCameraController* self)
 {
@@ -661,10 +661,10 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     UpdateOrbitCameraPlacement(cam, 1, &eye, &lookPoint, 0, blend * 100.0f + rest * 20.0f, blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
 }
 
-// Slot 0 of the value controller (activate): keeps the object that pushed it.
+// The value controller's activate: keeps the object that pushed it.
 void ActivateValueCameraController(ValueCameraController* self, void* target) { self->ptr = (PlacedObject*)target; }
 
-// Slot 1 of the value controller (deactivate): clears its value word.
+// The value controller's deactivate: clears its value word.
 void DeactivateValueCameraController(ValueCameraController* self) { self->value = 0; }
 
 // Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the

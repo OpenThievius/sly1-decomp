@@ -114,7 +114,7 @@ float g_agentHitVelocityBoost = 0.25f;
 float g_agentHitMinUpSpeed = 700.0f;
 float g_agentHitMaxSpeed = 1200.0f;
 
-// Slot 0 of the agent: set-up after the turning collider's. No state or path graph yet (-1), an
+// The agent's init method: set-up after the turning collider's. No state or path graph yet (-1), an
 // attack range up to 300 with a cooldown of 0.2 to 0.5 s and an aim limit of 10 degrees, no state
 // or secondary clip ids, its own flag table bit, gravity scale 1.5, and the taunt and lose-target
 // deadlines never.
@@ -161,7 +161,7 @@ void InitAgent(Agent* self)
     self->turnsToPush = 1;
 }
 
-// Slot 10 of the agent: loads the collider, resolves its links and then the state and secondary
+// The agent's load method: loads the collider, resolves its links and then the state and secondary
 // clips.
 void LoadAgent(Agent* self, void* stream)
 {
@@ -171,7 +171,7 @@ void LoadAgent(Agent* self, void* stream)
     ResolveAgentSecondaryClips(self);
 }
 
-// Slot 9 of the agent: copies as a switched collider but keeps its own flag index and squad,
+// The agent's copy method: copies as a switched collider but keeps its own flag index and squad,
 // and remembers the object it was copied from.
 void CopyAgent(Agent* self, void* src)
 {
@@ -183,7 +183,7 @@ void CopyAgent(Agent* self, void* src)
     self->copySource = (Agent*)src;
 }
 
-// Slot 15 of the agent: after loading, looks up the path graph, the secondary target and the member
+// The agent's post-load method: looks up the path graph, the secondary target and the member
 // group by their ids (or builds the group when none is given).
 void PostLoadAgent(Agent* self)
 {
@@ -203,14 +203,14 @@ void PostLoadAgent(Agent* self)
     }
 }
 
-// Takes the agent out of its parent's list (slot 3); StartAgent queues it for agents whose flag
-// table bit is set.
+// Takes the agent out of its parent's list (remove-from-parent); StartAgent queues it for agents
+// whose flag table bit is set.
 void RemoveAgentFromParent(Agent* self)
 {
     self->desc->removeFromParent(self);
 }
 
-// Slot 16 of the agent: resolves its links and clips, creates a squad (adding itself) when it
+// The agent's start method: resolves its links and clips, creates a squad (adding itself) when it
 // has none, takes the first secondary clip as its target shape, finds its attack parts and
 // projectile pool, enters AGENT_STATE_DECIDE and, if it was already defeated (its flag table bit is
 // set), queues its own removal from the world.
@@ -261,9 +261,9 @@ void StartAgent(Agent* self)
     }
 }
 
-// Slot 56 of the agent: whether it ignores other: when colliders do anyway, when other is one of
-// its own projectiles, or, once defeated, anything not tree-locked (it still rests on fixed
-// ground [inference]).
+// The agent's contact-ignore test: whether it ignores other: when colliders do anyway, when other
+// is one of its own projectiles, or, once defeated, anything not tree-locked (it still rests on
+// fixed ground [inference]).
 s32 TestAgentIgnoresContact(Agent* self, Collider* other)
 {
     if (TestCollidersIgnoreContact(self, other) != 0) {
@@ -282,7 +282,7 @@ s32 TestAgentIgnoresContact(Agent* self, Collider* other)
     return 0;
 }
 
-// Slot 6 of the agent: registers as a switched collider and joins its squad.
+// The agent's register method: registers as a switched collider and joins its squad.
 void RegisterAgent(Agent* self)
 {
     RegisterSwitchedCollider(self);
@@ -291,7 +291,7 @@ void RegisterAgent(Agent* self)
     }
 }
 
-// Slot 7 of the agent: ends its two animation players, leaves its squad and clears its
+// The agent's unregister method: ends its two animation players, leaves its squad and clears its
 // requests and deadlines (to the largest float).
 void UnregisterAgent(Agent* self)
 {
@@ -353,7 +353,7 @@ static inline void StoreScaledQuadword(Vec4* dst, f32 scale, PaddedQuadratic* ve
 // The agent's per-step motion: while following a clip's own motion it pushes along the clip's root
 // motion; with a pitch it steers by the turn blend; during a leap (until arrivalTime) it follows a
 // Hermite curve; when hurt it steers by the clip's progress; otherwise it takes the plain turning
-// collider step. Slot 28 of the agent.
+// collider step. The agent's step method (stepBeforeMove).
 void StepAgent(Agent* self, f32 dt)
 {
     // Clip motion: push toward where the state clip's root motion puts the agent this step.
@@ -450,7 +450,7 @@ void SetAgentFacingAngles(Agent* self, f32 heading, f32 pitch)
     }
 }
 
-// Changes state until the guard's choice (slot 89, ChooseAgentState) equals the current state,
+// Changes state until the guard's choice (chooseState, ChooseAgentState) equals the current state,
 // unless the state is locked or forced or the Stun power-up is on (Player::stunActive).
 void SettleAgentState(Agent* self)
 {
@@ -498,7 +498,7 @@ static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
     self->headingMatrix = product;
 }
 
-// Slot 17 of the agent, its per-frame update: the turning collider's, the secondary target and the decoy target
+// The agent's update method: the turning collider's, the secondary target and the decoy target
 // (the player's contact owner while the squad is not alerted [inference: the Decoy power-up's
 // decoy]). Then it applies pending changes, settles the state, takes the heading velocity from the
 // state clip's root motion, runs the state methods, delivers its attack hits and, with
@@ -533,7 +533,7 @@ void UpdateAgent(Agent* self, f32 dt)
     } else if (IsObjectAttached((Collider*)decoy) == 0 || self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
         SetAgentDecoyTarget(self, 0);
     }
-    // On landing while the loop-back is armed, restart the clip (slot 96, LandAgentLeap).
+    // On landing while the loop-back is armed, restart the clip (landLeap, LandAgentLeap).
     if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, 0) != 0) {
         self->desc08()->landLeap(self);
     }
@@ -1033,8 +1033,8 @@ void FaceAgentTowardGoalPoint(Agent* self)
     SetAgentFacingAngles(self, heading, pitch);
 }
 
-// Slot 94 of the agent: keeps its goal point for its state. Notice, taunt, chase, face-target and
-// attack aim at its target (slot 98, selectTarget); on entering a state (onEntry, from
+// The agent's updateGoal: keeps its goal point for its state. Notice, taunt, chase, face-target and
+// attack aim at its target (selectTarget); on entering a state (onEntry, from
 // EnterAgentState) return aims at the patrol route (or its starting point without a patrol clip)
 // and go-to-search at the squad's search spot.
 void UpdateAgentGoal(Agent* self, s32 onEntry)
@@ -1106,7 +1106,7 @@ void PlayAgentPatrolStopAnimation(Agent* self)
     }
 }
 
-// Slot 90 of the agent, its per-frame state work (from UpdateAgent): patrol and idle steer after
+// The agent's updateState, its per-frame state work (from UpdateAgent): patrol and idle steer after
 // the patrol clip's point when its attachments drive it (SteerAgentAlongPatrolClip), a patrol action
 // steers after its stop's animation and schedules the stop group's timeouts (UpdatePatrolStopGroup),
 // return, go-to-search and chase face along the path, and notice, taunt, face-target and attack
@@ -1147,9 +1147,9 @@ void UpdateAgentState(Agent* self)
     }
 }
 
-// Moves the agent to a new state: drops a pending change request, calls the leave and enter slots
-// (91 and 92) around storing the state and the time it began, and tells the script
-// (SCRIPT_EVENT_AGENT_STATE_CHANGED) the old and new state. context goes to both slots (a clip to play).
+// Moves the agent to a new state: drops a pending change request, calls leaveState and enterState
+// around storing the state and the time it began, and tells the script
+// (SCRIPT_EVENT_AGENT_STATE_CHANGED) the old and new state. context goes to both (a clip to play).
 void ChangeAgentState(Agent* self, s32 state, void* context)
 {
     self->requestBits &= ~AGENT_REQUEST_CHANGE_STATE;
@@ -1177,7 +1177,7 @@ void ForceAgentState(Agent* self, s32 state, void* context)
     }
 }
 
-// Slot 91 of the agent, run as it leaves its state for nextState: remembers the clip's phase,
+// The agent's leaveState, run as it leaves its state for nextState: remembers the clip's phase,
 // clears the clip-motion, facing, state-lock and loop-back flags and takes the attack parts out of
 // the world. Per state it then saves and stops the patrol, hands a patrol action's object back,
 // starts the attack cooldown, turns contacts back on after hurt (or a revival from defeat) or
@@ -1242,7 +1242,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
     }
 }
 
-// Slot 92 of the agent, run as it enters its new state from previousState: follows the state's
+// The agent's enterState, run as it enters its new state from previousState: follows the state's
 // secondary clip as the mesh, does the per-state work (the patrol clip resumed, the coin drop,
 // defeated flag and fade-out on defeat, one hit used up when hurt, the search, notice and taunt
 // deadlines cleared), then plays the state's clip (or clipOverride) on the state player at the
@@ -1422,11 +1422,11 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 // The state of the agent's squad (AGENT_SQUAD_STATE_EMPTY when it has none).
 s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return self->squad->state; }
 
-// Slot 45 of the agent, an object event on it: ignored while requests are blocked or when it comes
-// from its own projectile; otherwise the generic handler runs. When a damaging hit lands, the agent
-// turns with the push, is hurt (hitsLeft above 0, which uses one up) or defeated, has its member
-// group spawn its hit effects where it was hit, pushed away from the attacker, and sends itself
-// OBJECT_NOTIFY_HIT.
+// The agent's event handler, an object event on it: ignored while requests are blocked or when it
+// comes from its own projectile; otherwise the generic handler runs. When a damaging hit lands, the
+// agent turns with the push, is hurt (hitsLeft above 0, which uses one up) or defeated, has its
+// member group spawn its hit effects where it was hit, pushed away from the attacker, and sends
+// itself OBJECT_NOTIFY_HIT.
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 {
     SlotMessage msg;
@@ -1483,8 +1483,8 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     return handled;
 }
 
-// Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds an event from
-// the request (its source, an attack kind from the request's kind, the agent as target at its
+// The agent's applyHit: refuses (0) when isImmuneToHit refuses the kind; otherwise builds an event
+// from the request (its source, an attack kind from the request's kind, the agent as target at its
 // position) and returns whether an object takes it.
 s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 {
@@ -1509,7 +1509,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
     return DeliverObjectEvent(&event, 0, 0) != 0;
 }
 
-// Slot 75 of the agent: true while the agent's requests are blocked.
+// The agent's isImmuneToHit: true while the agent's requests are blocked.
 s32 IsAgentImmuneToHit(Agent* self, s32 kind) { return self->requestsBlocked != 0; }
 
 // Acts on the agent's request bits once per update: ending the state clip stops its player (a
@@ -1537,11 +1537,11 @@ void ApplyPendingAgentChanges(Agent* self)
     }
 }
 
-// Slot 97 of the agent, called at the take-off marker: starts a leap to the next path point (or the
-// last). The flight time is the horizontal distance over leapSpan, clamped to leapFractionRange,
-// times leapDuration; the launch velocity lands there under gravity. Sets the arrival time,
-// faces the direction of travel (reversed when leapSpan is negative) and keeps the end point and
-// end velocity as the Hermite curve StepAgent follows.
+// The agent's leapToPathPoint, called at the take-off marker: starts a leap to the next path point
+// (or the last). The flight time is the horizontal distance over leapSpan, clamped to
+// leapFractionRange, times leapDuration; the launch velocity lands there under gravity. Sets the
+// arrival time, faces the direction of travel (reversed when leapSpan is negative) and keeps the
+// end point and end velocity as the Hermite curve StepAgent follows.
 void LeapAgentToPathPoint(Agent* self)
 {
     s32 last = self->pathCount - 1;
@@ -1579,7 +1579,7 @@ void LeapAgentToPathPoint(Agent* self)
     }
 }
 
-// Slot 96 of the agent, run when a leap lands while the loop back is armed (a contact begins, or
+// The agent's landLeap, run when a leap lands while the loop back is armed (a contact begins, or
 // UpdateAgent finds the floor): disarms it, drops the path and the arrival time, and seeks the
 // state clip to its landing marker.
 void LandAgentLeap(Agent* self)
@@ -1852,7 +1852,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
     }
 }
 
-// Slot 0x170 of the agent: always AGENT_SEARCH_OVER_NOW, so a squad of plain agents ends its
+// The agent's answerSearchPoll: always AGENT_SEARCH_OVER_NOW, so a squad of plain agents ends its
 // search at once (subclasses override it).
 s32 AnswerAgentSearchPoll(void)
 {
@@ -1867,11 +1867,11 @@ static inline f32 Limit(f32 value, f32 lo, f32 hi)
     return value;
 }
 
-// Slot of the agent: whether it may attack its target now. It needs a target that is not in a hit
-// phase (only switched colliders have one), at a distance inside the attack range, with its
-// bearing (scaled by 0.005 per unit of distance, at most 1, so a close target may be further
-// off-axis) within attackAngleLimit, the cooldown over and, with a projectile pool, a projectile
-// to fire.
+// The agent's canAttackTarget: whether it may attack its target now. It needs a target that is not
+// in a hit phase (only switched colliders have one), at a distance inside the attack range, with
+// its bearing (scaled by 0.005 per unit of distance, at most 1, so a close target may be further
+// off-axis) within attackAngleLimit, the cooldown over and, with a projectile pool, a
+// projectile to fire.
 s32 CanAgentAttackTarget(Agent* self)
 {
     SwitchedCollider* target = (SwitchedCollider*)self->desc08()->selectTarget(self);
@@ -2065,7 +2065,7 @@ void SetAgentPathGraphId(Agent* self, s32 id)
     self->pathGraph = graph;
 }
 
-// Slot 98 of the agent: picks the target (the decoy, else the secondary target, else the active
+// The agent's selectTarget: picks the target (the decoy, else the secondary target, else the active
 // switched collider, the player, dropped while it is in hit phase 2), stops listening to the old
 // target and listens to the new one when it changes, and returns it.
 void* SelectAgentTarget(Agent* self)
@@ -2098,7 +2098,7 @@ void* SelectAgentTarget(Agent* self)
     return chosen;
 }
 
-// Writes the agent's current target (slot 98) to *out.
+// Writes the agent's current target (selectTarget) to *out.
 void StoreAgentTarget(Agent* self, s32* out)
 {
     *out = (s32)self->desc08()->selectTarget(self);
@@ -2158,9 +2158,9 @@ void SetAgentDecoyTarget(Agent* self, void* value)
     self->decoyTarget = (BaseObject*)value;
 }
 
-// Slot 0x100 of the agent: the friction and bounce of a contact: fixed constants while contacts are
-// disabled, else its contact value as friction when slot 86 says it is a ground contact, else
-// zeros.
+// The agent's computeContactValue: the friction and bounce of a contact: fixed constants while
+// contacts are disabled, else its contact value as friction when isGroundContact says it is a
+// ground contact, else zeros.
 void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
 {
     if (self->contactsDisabled != 0) {
@@ -2180,9 +2180,9 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
     }
 }
 
-// Slot 62 of the agent: the turning collider's limit, and with contacts disabled a contact with
-// both flag bits 0x02 and 0x10 whose surface normal points up (z above 0.7, under about 45
-// degrees from vertical) gets no limit.
+// The agent's contact-limit clamp: the turning collider's limit, and with contacts disabled a
+// contact with both flag bits 0x02 and 0x10 whose surface normal points up (z above 0.7, under
+// about 45 degrees from vertical) gets no limit.
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 {
     ClampTurningColliderContactLimit(self, flags, item);
@@ -2408,13 +2408,13 @@ void SetAgentPatrolClip(Agent* self, void* clip)
     }
 }
 
-// Slot 71 of the guard: a part of it that touches something deals the hit as built (1).
+// The guard's hit preparation: a part of it that touches something deals the hit as built (1).
 s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer)
 {
     return 1;
 }
 
-// Slot 0x16C of the agent: always 0 (subclasses override it).
+// The agent's canSeeTarget: always 0 (subclasses override it).
 s32 CanAgentSeeTarget(void)
 {
     return 0;

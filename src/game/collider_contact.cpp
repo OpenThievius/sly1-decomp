@@ -108,7 +108,8 @@ f32 GetSurfacePairBounce(s32* pair)
 // Makes one contact from the pool for two parts (the second may be none): stores the penetration
 // depth, point, normal and kind, the body and the point in each part's frame at both ends, the
 // surface-pair friction and bounce and the mesh feature at each end; lets each end's handler
-// (slot 60) see it, completes it (NotifyContactEnds) and links it to the front of the list *list.
+// (computeContactValue) see it, completes it (NotifyContactEnds) and links it to the front of the
+// list *list.
 BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* point, const Vec4* normal, f32 depth, s32 kind, void* featureEnd0, void* featureEnd1, BodyContact** list)
 {
     s32 surfaces[2];
@@ -156,8 +157,8 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     contact->bounce = GetSurfacePairBounce(surfaces);
     contact->featureEnd0.any = featureEnd0;
     contact->featureEnd1.any = featureEnd1;
-    // Each end's handler for slot 0x100 may adjust it; then the ends are told and it joins the
-    // list
+    // Each end's computeContactValue handler (0x100) may adjust it; then the ends are told and it
+    // joins the list
     for (side = 0; side < 2; side++) {
         Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_VALUE);
         if (obj != 0) {
@@ -213,8 +214,8 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
 }
 
 // For each contact of the list, works out the motion of each end's point and calls the part's
-// slot 59 for it, then each end's contact handler (slot 61, the one found by FindHandlerForSlot)
-// and stores the relative velocity of the ends (v B0).
+// addContactVertexBlendVelocity for it, then each end's contact handler (resolveContact, the one
+// found by FindHandlerForSlot) and stores the relative velocity of the ends (v B0).
 void NotifyContactEnds(World* world, s32 count, BodyContact** list)
 {
     for (s32 i = 0; i < count; i++) {
@@ -1103,7 +1104,7 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
     return 1;
 }
 
-// Class 0x03's contact method (slot 57): each part of this collider against a part of another
+// Class 0x03's contact method (collideParts): each part of this collider against a part of another
 // body. sweep is UpdateWorldContacts's pass: 0 for the pass before the objects' updates, 1 for
 // the one after, which also sweeps fast parts (kinds 8 and 9). faceList holds the faceCount nodes
 // of the cut BuildObjectPairContacts made of other's face tree at this body's bounding sphere,
@@ -1201,9 +1202,10 @@ struct BackMemoryScope {
 // radius is tested against each part of the other. A sphere part is handed on as it is; a part
 // with a face tree is first cut at the smaller body's bounding sphere (QueryPlaneTreePoint), and
 // only a part whose surface the sphere straddles (PLANE_TREE_CUT; a sphere wholly outside or
-// wholly inside gives nothing) goes on, with the cut's nodes. The smaller body's slots 57 and 58
-// make the contacts; then the larger body's slot 58 runs against each part of the smaller. The
-// slots link the contacts they make into one list, whose head it returns. sweep is the pass
+// wholly inside gives nothing) goes on, with the cut's nodes. The smaller body's collideParts and
+// collideWithObject make the contacts; then the larger body's collideWithObject runs against each
+// part of the smaller. The methods link the contacts they make into one list, whose head it
+// returns. sweep is the pass
 // (CollideColliderParts).
 BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
 {
@@ -1235,7 +1237,7 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
         FaceTreeNode* faceBuffer = (FaceTreeNode*)AllocateBackMemory(mostFaces * sizeof(FaceTreeNode));
         s32 faceCount;
         // Each part of the larger collider (a sphere, or a plane tree that holds the smaller's
-        // bounds) against the smaller collider (slots 57 and 58)
+        // bounds) against the smaller collider (collideParts and collideWithObject)
         for (part = (Collider*)ordered.second->parts.head; part; part = (Collider*)part->partLink.next) {
             if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
                 continue;
@@ -1259,7 +1261,7 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
                 ordered.first->desc03()->collideWithObject(ordered.first, part, faceCount, faceBuffer, faceCursor, &contactList);
             }
         }
-        // Then the larger collider's own test (slot 58) against each part of the smaller
+        // Then the larger collider's own test (collideWithObject) against each part of the smaller
         for (part = (Collider*)ordered.first->parts.head; part; part = (Collider*)part->partLink.next) {
             if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
                 continue;

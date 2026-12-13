@@ -90,7 +90,7 @@ struct AnchorPreset { const Vec4* quad; s32 value; };
 // The two counts CollectConnectedColliders fills, kept together.
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 
-// What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
+// What the update pass calls through the mover (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 
 // The box UpdateColliderBounds starts from (global_tables.cpp): every coordinate at the largest
@@ -227,7 +227,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
 
 // Applies the move and the spin queued in pendingLinear and pendingAngular to the position and rotation (rotating
 // by the axis-times-angle vector), clears them, settles the attachments and tells each child.
-// Calls the class's slot 18 when anything moved and quiet is 0.
+// Calls the class's frame recompute (recomputeFrame) when anything moved and quiet is 0.
 void ApplyColliderPendingMove(Collider* self, s32 quiet)
 {
     Mat3 turn;
@@ -489,8 +489,9 @@ void RecomputeColliderFrame(Collider* self)
     MarkSweepAxesUnsorted(self->world);
 }
 
-// Slot 56 of class 0x03: whether a ignores b (no contacts, left out of gathers): only when b is
-// tree-locked and a is too, or has COLLIDER_FLAG_IGNORES_LOCKED. Two fixed bodies never touch.
+// Class 0x03's contact-ignore test: whether a ignores b (no contacts, left out of gathers): only
+// when b is tree-locked and a is too, or has COLLIDER_FLAG_IGNORES_LOCKED. Two fixed bodies
+// never touch.
 s32 TestCollidersIgnoreContact(Collider* a, Collider* b)
 {
     if ((a->colliderFlags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_TREE_LOCKED)) != 0) {
@@ -502,8 +503,8 @@ s32 TestCollidersIgnoreContact(Collider* a, Collider* b)
 }
 
 // For every contact of the collider whose impulse from the last velocity solve is above 0.0001,
-// calls the contact handler (slot 65 of the class) of the object at each end, if it has one, and
-// clears the impulse.
+// calls the contact handler (the class's handleContact) of the object at each end, if it has one,
+// and clears the impulse.
 void NotifyContactHandlers(Collider* self)
 {
     for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
@@ -758,13 +759,13 @@ void StepCollider(Collider* self, f32 dt)
     }
 }
 
-// Slot 37 of class 0x03 (draw): draws the collider as a placed object.
+// Class 0x03's draw method: draws the collider as a placed object.
 void DrawCollider(Collider* self, void* camera, ScaledTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }
 
-// Slot 17 of class 0x03, every frame: updates the collider as a placed object.
+// Class 0x03's update method, every frame: updates the collider as a placed object.
 void UpdateCollider(Collider* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -1432,7 +1433,7 @@ void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 
 {
 }
 
-// Slot 10 of the collider class, its load at level load: reads the mesh and its face tree, mass, inertia and
+// The collider class's load method, at level load: reads the mesh and its face tree, mass, inertia and
 // offset, the groups and face references, a second mesh with its tree, then the placed object's
 // own part; lists the collider as a part and, for a body, adds its contact pair flags.
 void LoadCollider(Collider* self, BufferedStream* in)
@@ -1670,9 +1671,10 @@ void SetColliderKindContactsDropped(Collider* self, s32 value)
     DropColliderContacts(self, value != 0 ? 3 : 0);
 }
 
-// Works out which collider handles this one's contacts: itself when its class has a contact
-// method (slot 60, 61, 62 or 65), otherwise its parent's handler (none for a body); then does the
-// same for its collider children. Runs at set-up and on a change of parent.
+// Works out which collider handles this one's contacts: itself when its class has a contact method
+// (computeContactValue, resolveContact, clampContactLimit or handleContact), otherwise its parent's
+// handler (none for a body); then does the same for its collider children. Runs at set-up and on a
+// change of parent.
 void ResolveContactHandler(Collider* self)
 {
     ListFrame frame;
@@ -1873,8 +1875,8 @@ void UpdateTouchingParts(Collider* self)
     }
 }
 
-// Slot 71: asked to fill in the hit a contacted part of it deals, a plain collider deals none (0),
-// and the caller asks its parent next.
+// The hit preparation: asked to fill in the hit a contacted part of it deals, a plain collider
+// deals none (0), and the caller asks its parent next.
 s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer)
 {
     return 0;
@@ -1980,7 +1982,7 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
     }
 }
 
-// Slot 27 of the collider class (move), its motion: advances a deforming mesh first, then moves
+// The collider class's mover (move), its motion: advances a deforming mesh first, then moves
 // the placed object over dt.
 void MoveCollider(Collider* self, f32 dt, s32 flag)
 {
@@ -2168,7 +2170,7 @@ void GetColliderSkipsTargetMemo(Collider* self, u32* out)
     *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT) & 1;
 }
 
-// Slot 53 of the collider class: gives the collider the next part number (Collider::index),
+// The collider class's part numbering: gives the collider the next part number (Collider::index),
 // enters it in list at that number and does the same for its collider children, depth first.
 // SolveColliderGroupContacts numbers each body's parts so.
 void NumberColliderParts(Collider* self, s32* index, Collider** list)
@@ -2300,8 +2302,8 @@ static inline ActiveSetItem* ContactSolverItem(ActiveSetSolver* solver, s32 i)
     return (ActiveSetItem*)solver->items + i;
 }
 
-// Hands a contact's solver item to the contact handler of each end that limits items (slot 62,
-// ColliderDescriptor::clampContactLimit), with the pass's flags.
+// Hands a contact's solver item to the contact handler of each end that limits items
+// (ColliderDescriptor::clampContactLimit), with the pass's flags.
 static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
 {
     for (s32 e = 0; e < 2; e++) {
@@ -2316,11 +2318,11 @@ static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* ite
 #define MAX_BODY_PARTS 48
 
 // Solves a group of contacts for a set of bodies with the active-set solver (InitActiveSetSolver,
-// RunActiveSetSolver), in the passes flags asks for (SOLVE_*): SOLVE_DEPTH pushes the bodies
-// apart and moves them at once; SOLVE_HALF_STEP solves for the half-step integration (slot 49 of
-// the bodies) and keeps each contact's push; SOLVE_VELOCITY solves the velocities (slot 48) and
-// keeps each contact's impulse. Passes no contact needs are dropped first; friction is added.
-// ProcessColliderGroup and ApplyColliderImpulseEvent call it.
+// RunActiveSetSolver), in the passes flags asks for (SOLVE_*): SOLVE_DEPTH pushes the bodies apart
+// and moves them at once; SOLVE_HALF_STEP solves for the half-step integration (the bodies'
+// applyPendingImpulseHalfStep) and keeps each contact's push; SOLVE_VELOCITY solves the velocities
+// (applyPendingImpulse) and keeps each contact's impulse. Passes no contact needs are dropped
+// first; friction is added. ProcessColliderGroup and ApplyColliderImpulseEvent call it.
 void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 n, BodyContact** contacts, f32 dt, s32 flags)
 {
     ActiveSetSolver solver;
@@ -2706,7 +2708,7 @@ void ProcessColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s3
     }
 }
 
-// The world's collision solve, each frame: on a stepping pass (flags bit 0) first steps (slot 27)
+// The world's collision solve, each frame: on a stepping pass (flags bit 0) first steps (the mover)
 // the awake roots that are not colliders or are locked with all their parts, unless they have
 // settled; then for each group of connected bodies not yet seen, steps its bodies (skipping a
 // group that has all settled) and solves it (ProcessColliderGroup), and wakes the bodies still

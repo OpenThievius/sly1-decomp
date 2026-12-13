@@ -43,8 +43,8 @@ extern f32 g_timeScale;
 #define ITEM_COLUMN_MIN_HOLD (1.0f / 60.0f)
 #endif
 
-// Initializer of the item column (slot 0): the screen element SCREEN_ELEMENT_ITEM_COLUMN, owning
-// four items with the base table g_buttonHintElementMethods, each initialized in turn.
+// Initializer of the item column (its init method): the screen element SCREEN_ELEMENT_ITEM_COLUMN,
+// owning four items with the base table g_buttonHintElementMethods, each initialized in turn.
 void InitItemColumn(ItemColumn* self)
 {
     u32 i;
@@ -83,7 +83,7 @@ void SetupItemColumn(ItemColumn* self)
     }
 }
 
-// Gives the column and each of its four items the new clock (slot 17, setClock): the animation
+// Gives the column and each of its four items the new clock (setClock): the animation
 // that posts the lines runs them on its own time (ANIM_EVENT_RESIZE_CAPTIONS).
 void SetItemColumnClock(ItemColumn* self, f32* clock)
 {

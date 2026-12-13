@@ -68,7 +68,8 @@ void DropPlayerExplosiveHat(Player* self)
     }
 }
 
-// Slot 56: the explosive hat ignores the player; anything else the ordinary collider test decides.
+// The contact-ignore test: the explosive hat ignores the player; anything else the ordinary
+// collider test decides.
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value)
 {
     if (value == g_player) {

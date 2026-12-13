@@ -27,7 +27,7 @@
 
 void UpdateColliderBounds(Collider* self);
 
-// Slot 0 of the liquid volume: runs InitCollider, makes its own parts untouchable, turns its
+// The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
 // drag are their own factors times these) and anchors 3, 0, 3, 0 (it does not move by contacts),
 // and sets up the places the player is put back at, with the water hit as their hit kind.
@@ -44,8 +44,9 @@ void InitLiquidVolume(LiquidVolume* self)
     self->trackedNodes.hitKind = HIT_KIND_WATER;
 }
 
-// Slot 16 of the liquid volume: starts the placed object, fills the put-back places, allocates the
-// 0x80-byte item block of its group and, with an oscillator, grows its bounds by the waves' reach.
+// The liquid volume's start method: starts the placed object, fills the put-back places, allocates
+// the 0x80-byte item block of its group and, with an oscillator, grows its bounds by the
+// waves' reach.
 void StartLiquidVolume(LiquidVolume* self)
 {
     ListWalk walk(&self->children);
@@ -234,8 +235,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     }
 }
 
-// Slot 0xDC of the liquid volume, run for each floater with the step's time: the floater reacts to
-// the liquid through its slot 70 (ApplyColliderLiquidContact, or the player's and the skiff's own).
+// The liquid volume's attached step (stepAttached), run for each floater with the step's time: the
+// floater reacts to the liquid through its applyLiquidContact (ApplyColliderLiquidContact, or the
+// player's and the skiff's own).
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 {
     Collider* target = link->target;
@@ -386,8 +388,8 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
     }
 }
 
-// Slot 71 of the liquid volume: the hit it offers is its put-back places' (PrepareTrackedNodeHit,
-// HIT_KIND_WATER), which return the player to one of them; returns 1.
+// The liquid volume's hit preparation: the hit it offers is its put-back places'
+// (PrepareTrackedNodeHit, HIT_KIND_WATER), which return the player to one of them; returns 1.
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* offer)
 {
     PrepareTrackedNodeHit(&self->trackedNodes, source, offer);

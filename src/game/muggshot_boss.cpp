@@ -85,21 +85,21 @@ RingAnchor g_muggshotBossRingAnchors[MUGGSHOT_RING_ANCHOR_COUNT] = {
     { 0x3B, 80.0f, 0 }, { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }
 };
 
-// Slot 0 of Muggshot (class 0x0C, an agent): no stage waiting for his hurt state to end.
+// Muggshot's init method (class 0x0C, an agent): no stage waiting for his hurt state to end.
 void InitMuggshotBoss(MuggshotBoss* self)
 {
     InitAgent(self);
     self->pendingWalkerTarget = MUGGSHOT_NO_WALKER_TARGET;
 }
 
-// Slot 10 of Muggshot: loads him as an agent and resolves his two load links.
+// Muggshot's load method: loads him as an agent and resolves his two load links.
 void LoadMuggshotBoss(MuggshotBoss* self, void* reader)
 {
     LoadAgent(self, reader);
     ResolveObjectLinks(self, 2, g_muggshotBossLoadLinks);
 }
 
-// Slot 16 of Muggshot: becomes the world's active follower, resolves his links, creates his
+// Muggshot's start method: becomes the world's active follower, resolves his links, creates his
 // six-entry walk blend (his chase clip) and his stage walker (at MUGGSHOT_STAGE_START), looks up
 // the clip that ends each of his three fights, and copies the burn ring's anchors, finding each
 // one's object by its id.
@@ -157,7 +157,7 @@ f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 
-// Slot 37 of Muggshot: draws him as an agent and, while he burns, queues his burn ring as a
+// Muggshot's draw method: draws him as an agent and, while he burns, queues his burn ring as a
 // deferred request sorted by his depth along the camera's view direction (its first rotation row).
 void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform)
 {
@@ -250,9 +250,9 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end)
     return blocker != 0;
 }
 
-// Slot 93 of Muggshot: whether he may fire at his target: not before his next attack time, nor at
-// a target that is being hit. In the first two fights he needs a clear line to it, now or to where
-// it will be a moment ahead; in the third he fires without one. Any other stage gives 0.
+// Muggshot's canAttackTarget: whether he may fire at his target: not before his next attack time,
+// nor at a target that is being hit. In the first two fights he needs a clear line to it, now or to
+// where it will be a moment ahead; in the third he fires without one. Any other stage gives 0.
 s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 {
     Vec4 aheadPos;
@@ -299,7 +299,7 @@ ahead:
     return 0;
 }
 
-// Slot 87 of Muggshot: whether he goes for Sly: never while pad select is held, while disabled,
+// Muggshot's canSeeTarget: whether he goes for Sly: never while pad select is held, while disabled,
 // hurt or beaten, or without a target; and only during his three fights.
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
@@ -322,7 +322,7 @@ yes:
     return 1;
 }
 
-// Slot 92 of Muggshot: beaten, he is recorded as beaten and the game saves. Hurt, he undoes the
+// Muggshot's enterState: beaten, he is recorded as beaten and the game saves. Hurt, he undoes the
 // agent's hurt bookkeeping (contacts back on, the hit given back), so a hurt never uses up a hit;
 // with the level's hitsLeft above 0 [inference], only AdvanceMuggshotBossPhase's last call ends in
 // AGENT_STATE_DEFEATED.
@@ -341,8 +341,8 @@ void EnterMuggshotBossState(MuggshotBoss* self, s32 evt, Animation* arg)
     }
 }
 
-// Slot 89 of Muggshot: before the fight (MUGGSHOT_STAGE_START), back home with his squad calm, he
-// idles; otherwise the agent's choice.
+// Muggshot's chooseState: before the fight (MUGGSHOT_STAGE_START), back home with his squad calm,
+// he idles; otherwise the agent's choice.
 s32 ChooseMuggshotBossState(MuggshotBoss* self)
 {
     if (self->state == AGENT_STATE_RETURN) {
@@ -371,14 +371,14 @@ void AdvanceMuggshotBossPhase(MuggshotBoss* self)
     self->phase++;
 }
 
-// Slot 17 of Muggshot, his per-frame update: the agent's update.
+// Muggshot's update method: the agent's update.
 void UpdateMuggshotBoss(MuggshotBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
 }
 
-// Slot 46 of Muggshot: shows the shared gauge bar during his three fights while nothing else
-// covers the screen; hides it otherwise.
+// Muggshot's showScreenElements: shows the shared gauge bar during his three fights while nothing
+// else covers the screen; hides it otherwise.
 void ShowMuggshotBossBar(MuggshotBoss* self)
 {
     s32 stage;
@@ -399,7 +399,7 @@ void ShowMuggshotBossBar(MuggshotBoss* self)
         g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-// Slot 94 of Muggshot: sets his goal point each update. Returning, he heads for his return object
+// Muggshot's updateGoal: sets his goal point each update. Returning, he heads for his return object
 // when the level's script has set one, else stays where he is before the fight (start and waiting
 // stages) and goes for Sly after. Other states use the agent's goal.
 void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
@@ -438,7 +438,7 @@ static inline void PlayMuggshotFootfall()
     StartSoundEffect(MUGGSHOT_STEP_SOUND, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Slot 90 of Muggshot: his per-frame state update after the agent's. Chasing (his six-entry
+// Muggshot's updateState: his per-frame state update after the agent's. Chasing (his six-entry
 // blend), he sets the blend's walk-to-run amount [inference, as SetPlayerBlendWeights' two clips]
 // from the target's distance, mixed between the unassisted and the assisted pace curve by his
 // level factor and scaled down while his heading still turns, and takes a step (a footfall) each
@@ -521,7 +521,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
     }
 }
 
-// Slot 91 of Muggshot: when his hurt state ends, the retreat stage AdvanceMuggshotBossPhase kept
+// Muggshot's leaveState: when his hurt state ends, the retreat stage AdvanceMuggshotBossPhase kept
 // (if any) becomes the stage walker's target; the agent's leave runs first.
 void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
 {
@@ -534,10 +534,10 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
     }
 }
 
-// Slot 13 of Muggshot: his notifications. His state player's animation markers fire his guns (the
-// first or second pool's shot, aimed at the launch point: at his own height plus the shot height
-// in the first two fights, raised by the shot raise in the third) and start and stop his burn
-// ring. Everything else goes to the agent's handler.
+// Muggshot's notification handler: his notifications. His state player's animation markers fire his
+// guns (the first or second pool's shot, aimed at the launch point: at his own height plus the shot
+// height in the first two fights, raised by the shot raise in the third) and start and stop his
+// burn ring. Everything else goes to the agent's handler.
 void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectNotice* message)
 {
     if (messageKind == OBJECT_NOTIFY_ANIMATION_MARKER && message->player == self->statePlayer) {

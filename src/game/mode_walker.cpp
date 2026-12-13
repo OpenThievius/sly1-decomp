@@ -256,7 +256,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
 }
 
 // Per-frame update of the turret van: updates it as a path follower, then hands each part it
-// touched of part mode 1 or 4 a knockback, offered up that part's owner chain (slot 71, prepareHit)
+// touched of part mode 1 or 4 a knockback, offered up that part's owner chain (prepareHit)
 // until one takes it, and applies the request to itself. Then it eases the follow part's springs in
 // after a pulse and ends a pulse 2 s into its fade.
 void UpdateTurretVan(TurretVan* self, f32 dt)
@@ -425,9 +425,10 @@ void ThrowPlayerFromTurretVan(void* walker, void* playerObject)
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
-// The walker is hit (slot 76): refused when its slot 75 says so; starts the color pulse while
-// Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the player a
-// knockback whose callback launches him from the walker; then it tells its listeners of the hit.
+// The walker is hit (applyHit): refused when its isImmuneToHit says so; starts the color pulse
+// while Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the
+// player a knockback whose callback launches him from the walker; then it tells its listeners of
+// the hit.
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 {
     HitRequestOrNotice message;

@@ -928,7 +928,8 @@ void FlushCursors(void)
     g_lastPendingCursor = 0;
 }
 
-// Steps every cursor animator by dt (slot 2), each at most once per game tick (ClaimAnimatorStep).
+// Steps every cursor animator by dt (its step method), each at most once per game
+// tick (ClaimAnimatorStep).
 void StepAnimators(f32 dt)
 {
     for (s32 i = 0; i < g_cursorAnimatorCount; i++) {
@@ -982,7 +983,7 @@ void* GetAnimatorMethods(s32 type)
 
 // Reads an animator from the level stream (LoadScreenResources, for each animated image record):
 // its type (ANIMATOR_NONE for none), then an animator of that type's size with its method table,
-// which loads itself (slot 0) from the parameters that follow. Null for none.
+// which loads itself (its load method) from the parameters that follow. Null for none.
 CursorAnimator* ReadAnimator(void* stream)
 {
     s32 type = ReadBufferedU16((BufferedStream*)stream);
@@ -1000,8 +1001,8 @@ CursorAnimator* ReadAnimator(void* stream)
     return result;
 }
 
-// Slot 0's shared part: stores the record's key and makes the cursor a frame cursor (with the
-// stream's flag when the parameters set it).
+// The load method's shared part: stores the record's key and makes the cursor a frame cursor (with
+// the stream's flag when the parameters set it).
 void LoadAnimatorBase(CursorAnimator* self, const AnimatorParams* params)
 {
     s32 flags = self->cursor.flags;
@@ -1012,7 +1013,7 @@ void LoadAnimatorBase(CursorAnimator* self, const AnimatorParams* params)
     }
 }
 
-// Slot 1's shared part: looks up the animator's record by its key if it has none yet.
+// The bind method's shared part: looks up the animator's record by its key if it has none yet.
 void BindAnimatorRecord(CursorAnimator* self)
 {
     if (self->cursor.record == 0) {
@@ -1030,13 +1031,13 @@ s32 ClaimAnimatorStep(CursorAnimator* animator)
     return 0;
 }
 
-// Slot 3 of an animator without progress: always 0.
+// The getProgress method of an animator without progress: always 0.
 f32 GetAnimatorZeroProgress(void)
 {
     return 0.0f;
 }
 
-// Slot 5: the animator's cursor if it animates this record, else null.
+// The findCursor method: the animator's cursor if it animates this record, else null.
 AnimCursor* FindAnimatorCursor(CursorAnimator* self, const AnimRecord* record)
 {
     if (record->key == self->recordKey) {
@@ -1056,7 +1057,7 @@ static inline void ChooseFrameRun(FrameRunAnimator* animator)
     animator->wait = wait;
 }
 
-// Slot 0 of a frame run: the base, the run length and wait ranges and the starting frame.
+// The load method of a frame run: the base, the run length and wait ranges and the starting frame.
 void LoadFrameRunAnimator(FrameRunAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1067,7 +1068,7 @@ void LoadFrameRunAnimator(FrameRunAnimator* self, AnimatorParams* params)
     self->pos = (f32)params->startFrame;
 }
 
-// Slot 1 of a frame run: binds the record, then draws the first run.
+// The bind method of a frame run: binds the record, then draws the first run.
 void BindFrameRunAnimator(FrameRunAnimator* self)
 {
     BindAnimatorRecord(self);
@@ -1076,8 +1077,8 @@ void BindFrameRunAnimator(FrameRunAnimator* self)
     }
 }
 
-// Slot 2 of a frame run: plays the record's frames through in a loop. It waits out its wait,
-// advances the frame by the rate, draws the next run at the end of the frames, and shows the
+// The step method of a frame run: plays the record's frames through in a loop. It waits out its
+// wait, advances the frame by the rate, draws the next run at the end of the frames, and shows the
 // frame (wrapped).
 void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
 {
@@ -1100,8 +1101,8 @@ void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
     SetCursorFrame(&self->cursor, (s32)wrapped);
 }
 
-// Slot 3 of a frame run: how far through its run and wait it is, 0 to 1 (the time played over
-// the run's time plus the wait).
+// The getProgress method of a frame run: how far through its run and wait it is, 0 to 1 (the time
+// played over the run's time plus the wait).
 f32 GetFrameRunProgress(FrameRunAnimator* self)
 {
     return (self->pos / self->rate) / ((f32)self->cursor.record->count / self->rate + self->chosenWait);
@@ -1118,7 +1119,7 @@ static inline void ChoosePingPongRun(FramePingPongAnimator* animator)
     animator->wait = wait;
 }
 
-// Slot 0 of a ping-pong: the base, the run length and wait ranges and the starting frame.
+// The load method of a ping-pong: the base, the run length and wait ranges and the starting frame.
 void LoadFramePingPongAnimator(FramePingPongAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1129,7 +1130,7 @@ void LoadFramePingPongAnimator(FramePingPongAnimator* self, AnimatorParams* para
     self->pos = (f32)params->startFrame;
 }
 
-// Slot 1 of a ping-pong: binds the record, then draws the first run.
+// The bind method of a ping-pong: binds the record, then draws the first run.
 void BindFramePingPongAnimator(FramePingPongAnimator* self)
 {
     BindAnimatorRecord(self);
@@ -1138,9 +1139,9 @@ void BindFramePingPongAnimator(FramePingPongAnimator* self)
     }
 }
 
-// Slot 2 of a ping-pong: plays the record's frames forward and back. It waits out its wait,
-// advances the frame by the rate, turns back at the end of the frames, and back below the first
-// frame draws the next run; then it shows the frame.
+// The step method of a ping-pong: plays the record's frames forward and back. It waits out its
+// wait, advances the frame by the rate, turns back at the end of the frames, and back below the
+// first frame draws the next run; then it shows the frame.
 void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
@@ -1164,8 +1165,8 @@ void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
     SetCursorFrame(&self->cursor, (s32)self->pos);
 }
 
-// Slot 3 of a ping-pong: how far through its run and wait it is, 0 to 1 (on the way back the
-// frames played are counted from the end of the run).
+// The getProgress method of a ping-pong: how far through its run and wait it is, 0 to 1 (on the way
+// back the frames played are counted from the end of the run).
 f32 GetFramePingPongProgress(FramePingPongAnimator* self)
 {
     f32 speed = self->rate;
@@ -1179,7 +1180,7 @@ f32 GetFramePingPongProgress(FramePingPongAnimator* self)
     return (played / speed) / ((f32)(self->cursor.record->count << 1) / speed + self->chosenWait);
 }
 
-// Slot 0 of a random jump: the base and the shortest and longest wait.
+// The load method of a random jump: the base and the shortest and longest wait.
 void LoadRandomJumpAnimator(RandomJumpAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1187,9 +1188,9 @@ void LoadRandomJumpAnimator(RandomJumpAnimator* self, AnimatorParams* params)
     self->waitMax = params->jumpWaitMax;
 }
 
-// Slot 2 of a random jump: waits out its wait, then jumps the cursor forward by 1 to count - 1
-// frames (wrapping, so always to another frame) and draws the next wait. Does nothing with fewer
-// than two frames.
+// The step method of a random jump: waits out its wait, then jumps the cursor forward by 1 to count
+// - 1 frames (wrapping, so always to another frame) and draws the next wait. Does nothing with
+// fewer than two frames.
 void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
@@ -1208,8 +1209,8 @@ void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
     self->wait = RandomFloatInRange(self->waitMin, self->waitMax);
 }
 
-// Slot 0 of an angle frame: the base, the start phase (ANGLE_PHASE_RANDOM for a random one) and
-// the size of one sector, a full turn divided by the stream's sector count.
+// The load method of an angle frame: the base, the start phase (ANGLE_PHASE_RANDOM for a random
+// one) and the size of one sector, a full turn divided by the stream's sector count.
 void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1221,8 +1222,8 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
     }
 }
 
-// Slot 1 of an angle frame: binds the record and sets the angle of one frame, the sector divided
-// by the frames (with two frames or more).
+// The bind method of an angle frame: binds the record and sets the angle of one frame, the sector
+// divided by the frames (with two frames or more).
 void BindAngleFrameAnimator(AngleFrameAnimator* self)
 {
     BindAnimatorRecord(self);
@@ -1234,9 +1235,9 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
     }
 }
 
-// Slot 4 of an angle frame: for a part drawn by DrawModelPart, shows the frame of the angle it
-// faces (its own facing, or the camera's when it faces the camera): the angle from the start
-// phase, wrapped to one sector, divided by one frame's angle.
+// The followObject method of an angle frame: for a part drawn by DrawModelPart, shows the frame of
+// the angle it faces (its own facing, or the camera's when it faces the camera): the angle from the
+// start phase, wrapped to one sector, divided by one frame's angle.
 void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPartRequest* drawn)
 {
     if (self->cursor.record == 0) {
@@ -1260,8 +1261,8 @@ void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPart
     SetCursorFrame(&self->cursor, frame);
 }
 
-// Slot 0 of a scroll: the base, the two axes' velocities and wrap sizes, both scales 1, and the
-// cursor made a coordinates cursor.
+// The load method of a scroll: the base, the two axes' velocities and wrap sizes, both scales 1,
+// and the cursor made a coordinates cursor.
 void LoadScrollAnimator(ScrollAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1274,8 +1275,8 @@ void LoadScrollAnimator(ScrollAnimator* self, AnimatorParams* params)
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 
-// Slot 2 of a scroll: moves the cursor's texture coordinates by velocity times scale times dt,
-// wrapped.
+// The step method of a scroll: moves the cursor's texture coordinates by velocity times scale times
+// dt, wrapped.
 void StepScrollAnimator(ScrollAnimator* self, f32 dt)
 {
     if (self->cursor.record != 0) {
@@ -1285,8 +1286,8 @@ void StepScrollAnimator(ScrollAnimator* self, f32 dt)
     }
 }
 
-// Slot 3 of a scroll: how far it has gone, 0 to 1: the mean of the two axes' fractions of their
-// wrap (an axis with no velocity counts as half).
+// The getProgress method of a scroll: how far it has gone, 0 to 1: the mean of the two axes'
+// fractions of their wrap (an axis with no velocity counts as half).
 f32 GetScrollProgress(ScrollAnimator* self)
 {
     f32 result = 0.0f;
@@ -1308,8 +1309,8 @@ void SetScrollScale(ScrollAnimator* self, f32 scaleU, f32 scaleV)
     self->mulV = scaleV;
 }
 
-// Slot 0 of a circle: the base, the angular speed, radius and center, and the cursor made a
-// coordinates cursor.
+// The load method of a circle: the base, the angular speed, radius and center, and the cursor made
+// a coordinates cursor.
 void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1320,8 +1321,8 @@ void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 
-// Slot 2 of a circle: puts the cursor's texture coordinates on the circle, at the angle the game
-// time and the angular speed give.
+// The step method of a circle: puts the cursor's texture coordinates on the circle, at the angle
+// the game time and the angular speed give.
 void StepCircleAnimator(CircleAnimator* self)
 {
     if (self->cursor.record != 0) {
@@ -1334,15 +1335,15 @@ void StepCircleAnimator(CircleAnimator* self)
     }
 }
 
-// Slot 3 of a circle: how far round the circle it is, 0 to 1.
+// The getProgress method of a circle: how far round the circle it is, 0 to 1.
 f32 GetCircleProgress(CircleAnimator* self)
 {
     f32 angle = WrapModulo(g_gameTime * self->omega, TWO_PI);
     return angle * (1.0f / TWO_PI);
 }
 
-// Slot 0 of a triangle: the base, the coordinates' origin and their four limits (stored relative
-// to the origin), and the cursor made a coordinates cursor.
+// The load method of a triangle: the base, the coordinates' origin and their four limits (stored
+// relative to the origin), and the cursor made a coordinates cursor.
 void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
@@ -1355,8 +1356,8 @@ void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* params)
     self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 
-// Slot 6 of a triangle: the addresses of the strip's point count, points and coordinates, which the
-// caller fills in.
+// The getOutputs method of a triangle: the addresses of the strip's point count, points and
+// coordinates, which the caller fills in.
 void GetTriangleOutputs(TriangleAnimator* self, void** outputs)
 {
     outputs[0] = &self->count;

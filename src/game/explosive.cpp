@@ -87,10 +87,10 @@ f32 g_explosiveKnockbackLift = 800.0f;
 ExplosiveCurve g_explosiveApproachCurve = { { 1.0f, -1.0f, 0.0f }, 0.0f };
 ExplosiveCurve g_explosiveDistanceCurve = { { 2.0f, -1.5f, 0.0f }, 0.0f };
 
-// Slot 0, the constructor body of an explosive: no blast due, blast radius 200 for both other
-// objects and the player, any contact sets it off, push strength 800, objects up to 5000 heavy
-// pushed, and the mass range and the scatter speed and spin curves and ranges from the globals
-// (the mass range is the first half of a 16-aligned quad).
+// The init method, the constructor body of an explosive: no blast due, blast radius 200 for both
+// other objects and the player, any contact sets it off, push strength 800, objects up to 5000
+// heavy pushed, and the mass range and the scatter speed and spin curves and ranges from the
+// globals (the mass range is the first half of a 16-aligned quad).
 void InitExplosive(Explosive* self)
 {
     InitCollider(self);
@@ -110,14 +110,14 @@ void InitExplosive(Explosive* self)
     self->hitKind = HIT_KIND_KNOCKBACK;
 }
 
-// Slot 10: loads the collider from the stream, then finds or builds the member group.
+// The load method: loads the collider from the stream, then finds or builds the member group.
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
 }
 
-// Slot 9: copies the collider and gives this object its own copy (in front memory) of the
+// The copy method: copies the collider and gives this object its own copy (in front memory) of the
 // other's blast sound record, if it has one.
 void CopyExplosive(Explosive* self, Explosive* other)
 {
@@ -125,7 +125,7 @@ void CopyExplosive(Explosive* self, Explosive* other)
     if (other->blastSound) self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
 }
 
-// Slot 16, the start of an explosive: starts the placed object, then keeps its children of class
+// The start method of an explosive: starts the placed object, then keeps its children of class
 // 0x27 (TimedStateObject, at most 16) as its debris, resolving and starting each; an explosive that
 // tracks aim spots gets its table of them.
 void StartExplosive(Explosive* self)
@@ -147,7 +147,7 @@ void StartExplosive(Explosive* self)
     }
 }
 
-// Slot 13: handles the notification as a placed object does, then, when the explosive floated into
+// The notification handler: handles the notification as a placed object does, then, when the explosive floated into
 // a liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, UpdateLiquidVolume's notice naming it) while its
 // contact mode is EXPLOSIVE_CONTACT_ANY, starts its blast now (HandleExplosiveHatNotification builds
 // on it: the hat also stops drifting).
@@ -162,7 +162,7 @@ void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg)
     }
 }
 
-// Slot 17, the per-frame update: once the blast time has passed, or the explosive has slowed under
+// The update method: once the blast time has passed, or the explosive has slowed under
 // its settle speed, it blows (DetonateExplosive); otherwise it moves as a collider and,
 // when it tracks aim spots, records those it passed into.
 void UpdateExplosive(Explosive* self, f32 dt)
@@ -234,9 +234,9 @@ void RecordExplosiveAimSpotHits(Explosive* self)
     }
 }
 
-// Slot 58, the slot the class tables share with the other colliders: when the explosive tracks aim
-// spots and recorded one for the given object this frame, creates a pooled contact (a swept
-// sphere) with it from the recorded point, normal and depth.
+// The object collision (collideWithObject), the method the class tables share with the other
+// colliders: when the explosive tracks aim spots and recorded one for the given object this frame,
+// creates a pooled contact (a swept sphere) with it from the recorded point, normal and depth.
 void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result)
 {
     s32 i;
@@ -251,7 +251,7 @@ void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, v
     }
 }
 
-// Slot 60, called for a contact of the explosive with another collider (the explosive is side
+// The contact value method (computeContactValue), called for a contact of the explosive with another collider (the explosive is side
 // `which` of the contact): unless it was already hit, a contact its contact mode accepts records the
 // hit (with the contact's normal, turned to face the explosive) and starts the blast now.
 void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
@@ -376,7 +376,7 @@ void StartExplosiveCountdown(Explosive* self, f32 delta)
 // explosive (from the explosive to it, flat and unit length, or along X when they coincide; a
 // glider's (class 0x3D) own velocity instead), by g_explosiveKnockbackSpeed along it and
 // g_explosiveKnockbackLift upward, constrained by the object's parent anchor, through the object's
-// slot 36; Sly is knocked back.
+// transform method (applyTransform); Sly is knocked back.
 void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
@@ -400,10 +400,10 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 // The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
-// Slot 17's blast, once the explosive's time has come: from the state recorded when it was hit,
-// it takes the colliders touching the explosive (or those within the larger of its two blast radii)
-// and pushes each away, sets off the other explosives among them, puts itself back where it was
-// hit, announces the blast with its sound, scatters its debris and removes itself.
+// The update method's blast, once the explosive's time has come: from the state recorded when it
+// was hit, it takes the colliders touching the explosive (or those within the larger of its two
+// blast radii) and pushes each away, sets off the other explosives among them, puts itself back
+// where it was hit, announces the blast with its sound, scatters its debris and removes itself.
 void DetonateExplosive(Explosive* self)
 {
     Collider* player;

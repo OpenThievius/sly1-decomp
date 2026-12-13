@@ -347,7 +347,7 @@ void ReadCappedWordList(CappedWordList* self, s32 count, void* owner, void* stre
     }
 }
 
-// Load (slot 10): allocates and fills in a default spawn record, loads the placed
+// The load method: allocates and fills in a default spawn record, loads the placed
 // object, then an optional path curve (index byte, -1 for none), a mesh for a mesh shape and the
 // capped list of ids.
 void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
@@ -383,13 +383,14 @@ void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src)
     self->rec->uses++;
 }
 
-// Calls slot 15 with the record's target, which looks like making the spawner a child of it.
+// Calls the post-load method with the record's target, which looks like making the spawner a child
+// of it.
 void ReparentEffectSpawnerToSource(EffectSpawner* self)
 {
     self->desc->reparent(self, self->rec->target);
 }
 
-// Post-load (slot 15): finds the objects the spawner names by id (its target, the two ends, a
+// The post-load method: finds the objects the spawner names by id (its target, the two ends, a
 // kind 3 object, and an object to take the target and link count from), stores them in its own
 // record and queues ReparentEffectSpawnerToSource when it has a target; then resolves the record's
 // own targets.
@@ -425,7 +426,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     ResolveSpawnRecordTargets(self->rec, self);
 }
 
-// Start (slot 16): picks the spawn mode when it is unset, its first rate (a burst spawner may start held:
+// The start method: picks the spawn mode when it is unset, its first rate (a burst spawner may start held:
 // stopped when triggered, else held for a while by chance), the wrap margin and rate scale from
 // the record's box and, with a shared id, finds or makes the spawner of that id and joins its list.
 void StartEffectSpawner(EffectSpawner* self)
@@ -515,7 +516,8 @@ void StartEffectSpawner(EffectSpawner* self)
     }
 }
 
-// For notification kind 2 about one of the two held objects, tells it (slot 24) and forgets it.
+// For notification kind 2 about one of the two held objects, tells it (removeListener)
+// and forgets it.
 void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* other)
 {
     if (mode == 2) {
@@ -646,7 +648,7 @@ static inline void TakeFromRemaining(EffectSpawner* self, s32& n)
     }
 }
 
-// Update (slot 17), each frame: updates the placed object, then, when it is in camera
+// The update method, each frame: updates the placed object, then, when it is in camera
 // range (a shared spawner: one of its feeders is) and not held (IsEffectSpawnerHeld: a
 // spawner spawns only while that is false), spawns effects from its record by its mode. It draws
 // a new rate at its interval and wraps its particles into the box.
@@ -1777,7 +1779,8 @@ void SendEmptyMessage(MemberObject* self)
     self->desc->receiveMessage(self, &message);
 }
 
-// Sends a message carrying two words, two vectors and two floats through slot 27.
+// Sends a message carrying two words, two vectors and two floats through the
+// message receiver (receiveMessage).
 void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
 {
     SlotMessage message;
@@ -1790,7 +1793,7 @@ void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* first
     self->desc->receiveMessage(self, &message);
 }
 
-// Slot 27 of class 0x77 (receive a message): does nothing; classes 0x78 and 0x7A override it.
+// Class 0x77's message receiver (receiveMessage): does nothing; classes 0x78 and 0x7A override it.
 void SendMemberObjectMessage()
 {
 }
@@ -1798,7 +1801,7 @@ void SendMemberObjectMessage()
 // The most members a member group holds (MemberGroup::members).
 #define MEMBER_GROUP_CAPACITY 8
 
-// Slot 4 of class 0x78 (load): reads a group of objects from the stream: the transform, then for
+// Class 0x78's load method: reads a group of objects from the stream: the transform, then for
 // each member three ids that create it (by type) as a child of the group, and its own data. Where a
 // member is itself a group, up to 8 of its members are gathered and registered.
 void LoadGroupMembers(MemberGroup* self, void* src)
@@ -1865,7 +1868,7 @@ void CopyGroupMembers(MemberGroup* self, MemberGroup* src)
     }
 }
 
-// Calls slot 15 of each member that has one.
+// Calls the post-load method of each member that has one.
 void ResolveGroupMembers(MemberGroup* self)
 {
     for (s32 i = 0; i < self->count; i++) {
@@ -1877,7 +1880,7 @@ void ResolveGroupMembers(MemberGroup* self)
     }
 }
 
-// Sends the message to every member of the group through its slot-27 method.
+// Sends the message to every member of the group through its message receiver.
 void BroadcastMessageToMembers(MemberGroup* self, void* message)
 {
     for (s32 i = 0; i < self->count; i++) {
@@ -1894,7 +1897,7 @@ void InitRecordMember(RecordMember* self)
     self->memberTargetId = -1;
 }
 
-// Slot 4 of class 0x79 (load): allocates and initializes the member's spawn record, then reads the
+// Class 0x79's load method: allocates and initializes the member's spawn record, then reads the
 // transform, an optional path curve (index byte, -1 for none), a mesh for kind 4, and the list of
 // stream ids.
 void LoadRecordMember(RecordMember* self, void* stream)
@@ -1929,10 +1932,10 @@ void CopyRecordMember(RecordMember* self, RecordMember* src)
     self->rec->uses += 1;
 }
 
-// Slot 15 of class 0x79 (resolve after load): looks up the objects the member's two target ids name
-// and stores them in its own copy of the spawn record (the member target also supplies the link
-// count), then resolves the record's own targets. The copy is skipped when both ids are unset and
-// the record has nothing of its own to resolve.
+// Class 0x79's post-load method (resolve after load): looks up the objects the member's two target
+// ids name and stores them in its own copy of the spawn record (the member target also supplies the
+// link count), then resolves the record's own targets. The copy is skipped when both ids are unset
+// and the record has nothing of its own to resolve.
 void ResolveRecordMemberTargets(RecordMember* self)
 {
     EffectSpawnerRecord* owned;
@@ -1964,7 +1967,7 @@ resolve:
     ResolveSpawnRecordTargets(rec, self);
 }
 
-// Slot 27 of class 0x79 (receive a message): does nothing.
+// Class 0x79's message receiver (receiveMessage): does nothing.
 void SendRecordMemberMessage(void)
 {
 }
@@ -1994,7 +1997,7 @@ void InitHoldingMember(HoldingMember* self)
     self->thirdFoundId = -1;
 }
 
-// Slot 15 of class 0x7A (resolve after load): resolves the record member's targets, then the up to
+// Class 0x7A's post-load method (resolve after load): resolves the record member's targets, then the up to
 // three objects it holds (firstFoundId, secondFoundId and thirdFoundId, the last only if it is of class 3) into its own
 // spawn record's found array.
 void ResolveHoldingMemberTargets(HoldingMember* self)
@@ -2021,7 +2024,8 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     }
 }
 
-// For notification kind 2 about one of the two held objects, tells it (slot 24) and forgets it.
+// For notification kind 2 about one of the two held objects, tells it (removeListener)
+// and forgets it.
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 {
     if (kind == 2) {
@@ -2416,7 +2420,7 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 }
 
 // Per-frame step of a ramp of an object's level: adds rate times dt; it ends (and leaves the world)
-// when the level reaches 0 (the owner then gets its slot 3, removeFromParent, called), when it reaches 1, or when
+// when the level reaches 0 (the owner then gets its removeFromParent called), when it reaches 1, or when
 // the owner is no longer attached.
 void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
 {
@@ -2866,7 +2870,7 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
 
 LINKER_REMNANT(func_0015A8B0);
 
-// Slot 0 of the scaling volume (init): initializes the placed object with current and target scale
+// The scaling volume's init method: initializes the placed object with current and target scale
 // 1, and a scale ramp (the RampProfile's first three fields) of at most 1 a second, slowing to 0.2
 // over the last 0.1 seconds.
 void InitScalingVolume(ScalingVolume* self)

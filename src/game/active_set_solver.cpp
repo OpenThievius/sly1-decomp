@@ -196,7 +196,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 
 // Fills in what the solver needs of a constraint item the first time it is used (RunActiveSetSolver):
 // for each body of its contact the rows of that body's parts' response to a unit x of the item
-// (its descriptor's slots 54 and 55), then its responses: for
+// (its descriptor's computeImpulseResponse and addParentVelocityToChildRows), then its responses: for
 // each contact of the group, the change of that contact's relative velocity (end 0's less end
 // 1's) a unit x gives; and its row: each item j's axis dotted with the response at j's contact.
 // So row_i[j] = A[j][i], the change of item j's residual per unit x_i, the matrix of the linear

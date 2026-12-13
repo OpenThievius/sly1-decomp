@@ -458,7 +458,7 @@ s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
     return frozen;
 }
 
-// Class slot 20 (setFrozen) of the placed objects: freezing (frozen non-zero) saves the velocity
+// The placed objects' freeze method (setFrozen): freezing (frozen non-zero) saves the velocity
 // and spin, stops the object's sound, zeroes both and sets PLACED_FLAG_FROZEN; unfreezing clears
 // the flag, restores them and starts the sound again.
 void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)

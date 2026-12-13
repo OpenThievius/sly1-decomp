@@ -172,7 +172,7 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     return 1;
 }
 
-// Whether the guard sees its target (slot 0x16C of class 0x09): not while the scene hold is set
+// Whether the guard sees its target (class 0x09's canSeeTarget): not while the scene hold is set
 // (IsPadSelectFlagHeld) or the guard is blinded, hurt, defeated or without a beam. The point
 // looked at is the target's feet. It must be inside the beam's volume or within reachRadius
 // (horizontally) and reachHeight of the guard [inference: the close-range awareness that sees Sly
@@ -358,7 +358,7 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
 }
 
 // Attacks only what the agent's test allows (CanAgentAttackTarget) and the guard also sees
-// (slot 87, CanFlashlightGuardSeeTarget): it does not fire at Sly behind cover.
+// (canSeeTarget, CanFlashlightGuardSeeTarget): it does not fire at Sly behind cover.
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
     if (CanAgentAttackTarget(self) == 0) {

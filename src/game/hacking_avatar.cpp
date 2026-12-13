@@ -245,7 +245,7 @@ void ShowHackingAvatarCounters()
 }
 
 // Per-frame control while the player drives the collider (pad the frame's pad record): once the
-// state's clip has run out, a saved state ends (finishHit, slot 80) and a failed one shows the
+// state's clip has run out, a saved state ends (finishHit) and a failed one shows the
 // try-again page; outside the driving state it stands still, while driving the left stick steers
 // and sets the speed and the right stick aims.
 void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
@@ -345,7 +345,7 @@ s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
     return 0;
 }
 
-// Takes a hit (slot applyHit): refused when isImmuneToHit (slot 75) says so; a knockback request
+// Takes a hit (applyHit): refused when isImmuneToHit says so; a knockback request
 // gets its reply (the push away). While a hit is already being played out (saved, failed or try
 // again) or the accepted mark lasts, the hit is only reported taken; otherwise a lucky charm saves
 // the collider (the saved state and the accepted mark), or it fails, and it notifies itself.
