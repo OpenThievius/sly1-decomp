@@ -320,11 +320,11 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
     return reachable;
 }
 
-// Slot 16 of the warp page: starts the placed object, sets its flag bits 40-41 to 1, becomes the
-// map screen list's current page when an episode is under way (in an episode's level), and takes
-// its slot from its id in any level (0x1C7 to 1, 0x1C8 to 2, 0x1C9 to 3, 0x1C6 to 4, 0x1CA to 5;
-// the hideout's five pages need these ids, as HandleHideoutCaptionInput opens nodes[choice]; else
-// the current episode), registering itself there.
+// The warp page's start method: starts the placed object, sets its flag bits 40-41 to 1, becomes
+// the map screen list's current page when an episode is under way (in an episode's level), and
+// takes its slot from its id in any level (0x1C7 to 1, 0x1C8 to 2, 0x1C9 to 3, 0x1C6 to 4, 0x1CA to
+// 5; the hideout's five pages need these ids, as HandleHideoutCaptionInput opens nodes[choice];
+// else the current episode), registering itself there.
 void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
@@ -344,7 +344,7 @@ void StartWarpPage(WarpPage* self)
     g_mapScreenList.nodes[self->slot] = self;
 }
 
-// Slot 15 of the warp page, after loading: resolves its links, starts its child objects, gives each
+// The warp page's post-load method: resolves its links, starts its child objects, gives each
 // entry a random phase (0 to 2 pi) and speed (0.5 to 0.7) for its idle spin, clears its ring scales,
 // and selects no entry.
 void PostLoadWarpPage(WarpPage* self)
@@ -526,7 +526,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     }
 }
 
-// Slot 0xA0 of the warp page: builds the page's transform with the camera zoom forced to
+// The warp page's transform method: builds the page's transform with the camera zoom forced to
 // WARP_PAGE_ZOOM (1.0, so the page ignores the zoom; PAL's 0.975), applies it, then restores the
 // camera's zoom and zoom goal.
 void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
@@ -543,10 +543,10 @@ void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
     g_camera->fieldOfViewGoal = savedZoomGoal;
 }
 
-// Slot 13 of the warp page: base handling, then when an animation finishes (notification 5, msg
-// the player) the page moves on by mode: OPENING enters the mode it was opened for, WARPING lets
-// the screen fade start the load, and CLOSING, when the close player is the one that finished,
-// ends a fade that is fading in and closes the page.
+// The warp page's notification handler: base handling, then when an animation finishes
+// (notification 5, msg the player) the page moves on by mode: OPENING enters the mode it was opened
+// for, WARPING lets the screen fade start the load, and CLOSING, when the close player is the one
+// that finished, ends a fade that is fading in and closes the page.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -864,9 +864,9 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
 // US only: PAL's InitWarpMenu sets no hint text (matching/docs/VERSIONS.md).
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
 #endif
-// Slot 1 of the map screen list (g_mapScreenList): the hint text ("Back / Move / Warp") in the
-// warp text style, shown for good at 0.6 scale, with no map page yet. PAL sets neither the style
-// nor the hint.
+// The map screen list's set-up method (g_mapScreenList): the hint text ("Back / Move / Warp") in
+// the warp text style, shown for good at 0.6 scale, with no map page yet. PAL sets neither the
+// style nor the hint.
 void InitWarpMenu(WarpPageList* self)
 {
     SetupScreenElementText(self);
@@ -889,7 +889,7 @@ void InitWarpMenu(WarpPageList* self)
 // The buttons that leave the map.
 #define WARP_MENU_BACK_BUTTONS (PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
 
-// Slot 4 (handlePad): the map's input while it is open on a page that is BROWSING: Triangle, Select
+// Its pad handler: the map's input while it is open on a page that is BROWSING: Triangle, Select
 // or Start (or a missing pad, PAD_MODE_SEARCHING) closes it, the d-pad moves the cursor between
 // entries (MoveWarpCursor), Cross on an available entry other than the player's own marks the warp
 // chosen, closes the map and starts a map-style fade to that level (StartLevelFade, arrival -1: the
@@ -951,11 +951,11 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpMarkRampFromMenu, 0);
 }
 
-// Slot 3 (setTopOfStack): opening hides the other elements, puts the cursor on the player's level
-// (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops the game clock
-// (element stack state 7); closing, unless a warp was chosen, plays the page's close and resumes
-// play (state 3, which in the hideout stands for the hideout's state). The level music of A Deadly
-// Dance (0x308, episode 3, level 8) pauses meanwhile.
+// Its top-of-stack notice (setTopOfStack): opening hides the other elements, puts the cursor on the
+// player's level (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops
+// the game clock (element stack state 7); closing, unless a warp was chosen, plays the page's close
+// and resumes play (state 3, which in the hideout stands for the hideout's state). The level music
+// of A Deadly Dance (0x308, episode 3, level 8) pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -1048,7 +1048,7 @@ struct WarpColor {
     }
 };
 
-// Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
+// Its draw method: the map's cursor ring and its marker on the selected entry, then two counter-
 // spinning rings on each reachable entry (green on entries 0 and 2 to 7, gray on the rest) and,
 // on levels that have a treasure key (LEVEL_FLAG_KEY in g_levelInfos), a glyph of font 3: "k" once
 // the save has the key, else "l" [inference: a found and an empty key icon]. Vaults and sprints

@@ -1170,7 +1170,7 @@ void BuildPauseMenuPage(PauseMenu* self)
 }
 #endif
 
-// Slot 1 of the pause menu's methods (g_pauseMenuElement): installs the menu's box style when its
+// The pause menu's set-up method (g_pauseMenuElement): installs the menu's box style when its
 // font is loaded and starts with no page and no layer asking for one.
 void InitPauseMenu(PauseMenu* self)
 {
@@ -1241,9 +1241,10 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
     }
 }
 
-// Slot 3 (setTopOfStack): opening (1) slows the game to a pause, or stops it at once in A Deadly
-// Dance (whose level music pauses too), during a step sequence or when not playing, and shows the
-// menu; closing (0) resumes play, eased back in from the main page, and hides it.
+// Its top-of-stack notice (setTopOfStack): opening (1) slows the game to a pause, or stops it at
+// once in A Deadly Dance (whose level music pauses too), during a step sequence or when not
+// playing, and shows the menu; closing (0) resumes play, eased back in from the main page, and
+// hides it.
 void SetPauseMenuOpen(PauseMenu* self, s32 open)
 {
     if (self->open == open) return;
@@ -1337,7 +1338,7 @@ void StartPauseMenuExitFade(void)
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_QUICK);
 }
 
-// Slot 4 (handlePad): the menu's input each frame while it is on top of the element stack.
+// Its pad handler: the menu's input each frame while it is on top of the element stack.
 void UpdatePauseMenu(PauseMenu* self)
 {
     MenuPage* row = &g_pauseMenuPages[self->page];
@@ -1687,7 +1688,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
     }
 }
 
-// Slot 16 (setMode): rebuilds the main page when the menu starts to show, and once the slide out
+// Its mode setter: rebuilds the main page when the menu starts to show, and once the slide out
 // finishes switches to the queued page and slides it back in.
 void SetPauseMenuMode(PauseMenu* self, s32 mode)
 {
@@ -1712,14 +1713,14 @@ void SetPauseMenuMode(PauseMenu* self, s32 mode)
     SetScreenElementMode(self, nextMode);
 }
 
-// Slot 14 (show): ignored while a queued page waits for the slide out.
+// Its show method: ignored while a queued page waits for the slide out.
 void ShowPauseMenu(PauseMenu* self)
 {
     if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && self->queued != 0) return;
     ShowScreenElement(self);
 }
 
-// Slot 15 (hide): while a slide out waits to show a queued page, drops that page instead.
+// Its hide method: while a slide out waits to show a queued page, drops that page instead.
 void HidePauseMenu(PauseMenu* self)
 {
     if (self->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && self->queued != 0) {
@@ -1750,7 +1751,7 @@ struct PauseMenuLineHeight { template <class F> static f32 Of(F* font)
     return (f32)font->height * font->sy;
 } };
 
-// Slot 9 (draw): the box, grown from its center by the slide, the title, the items (the cursor's
+// Its draw method: the box, grown from its center by the slide, the title, the items (the cursor's
 // pulsing and slightly larger) and a rule under the title.
 #ifdef VERSION_EU
 // PAL: the title wrapped into the element's line record and the labels as 16-bit text, through

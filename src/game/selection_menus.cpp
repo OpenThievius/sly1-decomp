@@ -120,7 +120,7 @@ inline void FadeColorAlpha(void* rgba, f32 blend)
     ColorAlpha(rgba) = (u8)((f32)ColorAlpha(rgba) * blend);
 }
 
-// Slot 16 of the souvenir display (class 0x6A), after loading: starts the placed object and
+// The souvenir display's start method (class 0x6A), after loading: starts the placed object and
 // resolves its nine souvenir links. The displays 0x515 to 0x519 stand for episodes 1 to 5 in the
 // hideout: souvenir i of one is shown (added to its parent) when level i of the episode is done
 // (its key found, or for a level without a key, visited), and the ninth when the episode's boss
@@ -336,12 +336,12 @@ void SetupHideoutChoices(Hideout* self)
 }
 #endif
 
-// Slot 16 of the hideout (class 0x69), after loading: starts the placed object, sets the two-bit
-// field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning is not known),
-// records it in the hideout caption (g_hideoutCaptionHideout, HideoutCaption::hideout), puts the
-// element stack in its hideout state (also the state play resumes as, so warps count from the
-// hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of its
-// choices for after the level has started.
+// The hideout's start method (class 0x69), after loading: starts the placed object, sets the
+// two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning is not
+// known), records it in the hideout caption (g_hideoutCaptionHideout, HideoutCaption::hideout),
+// puts the element stack in its hideout state (also the state play resumes as, so warps count from
+// the hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of
+// its choices for after the level has started.
 void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
@@ -630,7 +630,7 @@ void RestoreHideoutCamera(HideoutCaption* self)
     }
 }
 
-// Slot 2 of the hideout caption's table, every frame: slides it on or off screen.
+// The hideout caption's updateSlide method, every frame: slides it on or off screen.
 void UpdateHideoutCaption(HideoutCaption* self)
 {
     UpdateScreenElementSlide(self);

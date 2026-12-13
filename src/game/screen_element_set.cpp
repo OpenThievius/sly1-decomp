@@ -162,7 +162,7 @@ SavingIconElement g_savingIconElement;
 CounterCaption g_completionPercentCaption;
 
 // Sets the method table of each screen element (captions, gauges, timer, prompts, menus,
-// letterbox, glyph elements), sets each of the 37 up (slot 0) with its index and resets the
+// letterbox, glyph elements), runs each of the 37's init method with its index and resets the
 // screen fade. Runs once at start-up.
 void InstallScreenElements()
 {
@@ -203,14 +203,14 @@ void InstallScreenElements()
     g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
     g_savingIconElement.vt = &g_savingIconElementMethods;
     g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
-    // Then each element's set-up (slot 0) with its index, last to first
+    // Then each element's init method with its index, last to first
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         g_screenElements[i]->vt->init(g_screenElements[i], i);
     }
     ResetScreenFade(&g_screenFade);
 }
 
-// Sets up every screen element for the level (slot 1, last to first).
+// Sets up every screen element for the level (their setUp methods, last to first).
 void InitScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -218,8 +218,8 @@ void InitScreenElements(void)
     }
 }
 
-// Updates every screen element (slot 2, its slide in and out, last to first), then the screen
-// fade with the live pad record or a blank one depending on the pad routing bit.
+// Updates every screen element (their updateSlide methods, the slide in and out, last to first),
+// then the screen fade with the live pad record or a blank one depending on the pad routing bit.
 void UpdateScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -236,7 +236,7 @@ void UpdateScreenElements(void)
     UpdateScreenFade(fade, pad);
 }
 
-// Hides every screen element (slot 16 with mode 0, last to first).
+// Hides every screen element (their setMode methods with mode 0, last to first).
 void HideScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -245,7 +245,7 @@ void HideScreenElements(void)
     }
 }
 
-// Resets every screen element (slot 5).
+// Resets every screen element (their reset methods).
 void ResetScreenElements(void)
 {
     for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
@@ -269,7 +269,7 @@ void QueueEachScreenElementDraw(void)
     }
 }
 
-// Draws every shown screen element (slot 9), then the screen fade and the saving icon
+// Draws every shown screen element (their draw methods), then the screen fade and the saving icon
 // over them.
 void DrawScreenElements(void)
 {

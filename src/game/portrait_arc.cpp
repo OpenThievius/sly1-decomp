@@ -881,7 +881,7 @@ void SetArcTarget(PortraitArc* self, void* target)
     if (target == self->target) return;
     if (self->target == 0) {
 #ifdef VERSION_EU
-        SetScreenElementByteText(&g_binocucomScreen, 0);    // PAL's own (func_eu_001AB238), where US calls slot 8
+        SetScreenElementByteText(&g_binocucomScreen, 0);    // PAL's own (func_eu_001AB238), where US calls its setText method
 #else
         g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
 #endif

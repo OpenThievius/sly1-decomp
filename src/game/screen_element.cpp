@@ -181,7 +181,7 @@ extern "C" f32 Cosine(f32 x);
 extern "C" f32 Sine(f32 x);
 
 // Gives a text element its defaults: the default font, scale 1.0, no tint and an empty text. It is
-// the base's set-up (slot 1), and the other elements' set-ups begin by calling it.
+// the base's setUp method, and the other elements' set-ups begin by calling it.
 void SetupScreenElementText(ScreenElement* self)
 {
     u32 color = TEXT_COLOR_NO_TINT;
@@ -212,11 +212,11 @@ static inline f32 ClampWithIfs(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// Per-frame slide of a screen element (slot 2). Sliding in, the blend rises from 0 to 1 over the
-// slide-in time (slot 11); shown, the element starts sliding out once its hold time (slot 12) has
-// passed; sliding out, the blend falls back to 0 over the slide-out time (slot 13). While the mode
-// stays, the element moves along the eased blend between its hidden and shown places. Ends by
-// setting the mode, new or not (slot 16).
+// Per-frame slide of a screen element (its updateSlide method). Sliding in, the blend rises from 0
+// to 1 over the slide-in time (slideInTime); shown, the element starts sliding out once its hold
+// time (holdTime) has passed; sliding out, the blend falls back to 0 over the slide-out time
+// (slideOutTime). While the mode stays, the element moves along the eased blend between its hidden
+// and shown places. Ends by setting the mode, new or not (setMode).
 void UpdateScreenElementSlide(ScreenElement* self)
 {
     f32 now = *self->clock;
@@ -269,8 +269,8 @@ void UpdateScreenElementSlide(ScreenElement* self)
 }
 
 #ifndef VERSION_EU
-// Sets the element's text (slot 8): copies it in (or clears the text for none or an empty one) and
-// sizes the element to the text measured at its scale.
+// Sets the element's text (its setText method): copies it in (or clears the text for none or an
+// empty one) and sizes the element to the text measured at its scale.
 void SetScreenElementText(ScreenElement* self, const char* text)
 {
     if (text && GetStringLength(text)) {
@@ -289,7 +289,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
 
 #ifdef VERSION_EU
 // Only in PAL: sets the element's text from an 8-bit string: a string that is set and not empty is
-// widened into the text at +0x8, otherwise the text is cleared; then the element's setText (slot 8)
+// widened into the text at +0x8, otherwise the text is cleared; then the element's setText method
 // is called with the 16-bit text.
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
@@ -422,8 +422,8 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
     self->scale = scale;
 }
 
-// Draws a text element (slot 9): its frame, if it has one, then its text at its place and size, in
-// its color and at its scale. An element with no text draws nothing.
+// Draws a text element (its draw method): its frame, if it has one, then its text at its place and
+// size, in its color and at its scale. An element with no text draws nothing.
 #ifdef VERSION_EU
 // PAL: the 16-bit text, drawn through PAL's reader into a layout linked to the element's line
 // record (0x408), with the layout's fourth word cleared (SetTextLayoutVerticalPlacement).
@@ -493,19 +493,19 @@ void DrawScreenElementText(ScreenElement* self)
 
 LINKER_REMNANT(func_001AA890);
 
-// The time the element takes to slide in (slot 11).
+// The time the element takes to slide in (its slideInTime method).
 f32 GetScreenElementSlideInTime(ScreenElement* self)
 {
     return self->inTime;
 }
 
-// The time the element stays shown before it slides out, 0 for ever (slot 12).
+// The time the element stays shown before it slides out, 0 for ever (its holdTime method).
 f32 GetScreenElementHoldTime(ScreenElement* self)
 {
     return self->holdTime;
 }
 
-// The time the element takes to slide out (slot 13).
+// The time the element takes to slide out (its slideOutTime method).
 f32 GetScreenElementSlideOutTime(ScreenElement* self)
 {
     return self->outTime;
@@ -529,14 +529,14 @@ void SetScreenElementSlideOutTime(ScreenElement* self, f32 seconds)
     self->outTime = seconds;
 }
 
-// Hides the element at once (slot 5).
+// Hides the element at once (its reset method).
 void ResetScreenElement(ScreenElement* self)
 {
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
 }
 
-// Shows the element (slot 14): a hidden or sliding-out element starts sliding in; a shown one
-// restarts its hold time.
+// Shows the element (its show method): a hidden or sliding-out element starts sliding in; a shown
+// one restarts its hold time.
 void ShowScreenElement(ScreenElement* self)
 {
     switch (self->mode) {
@@ -550,7 +550,7 @@ void ShowScreenElement(ScreenElement* self)
     }
 }
 
-// Hides the element (slot 15): one sliding in or shown starts sliding out.
+// Hides the element (its hide method): one sliding in or shown starts sliding out.
 void HideScreenElement(ScreenElement* self)
 {
     s32 mode = self->mode;
@@ -561,10 +561,10 @@ void HideScreenElement(ScreenElement* self)
     }
 }
 
-// Changes a screen element's mode (slot 16): a slide that starts part way (one that reverses)
-// keeps how far it had come, as time already gone; hidden and shown snap the element to their
-// place. Remembers when the mode began, and places the element again when it leaves or reaches a
-// resting mode.
+// Changes a screen element's mode (its setMode method): a slide that starts part way (one that
+// reverses) keeps how far it had come, as time already gone; hidden and shown snap the element to
+// their place. Remembers when the mode began, and places the element again when it leaves or
+// reaches a resting mode.
 void SetScreenElementMode(ScreenElement* self, s32 mode)
 {
     if (self->mode == mode) {
@@ -605,8 +605,9 @@ void SetScreenElementMode(ScreenElement* self, s32 mode)
     }
 }
 
-// Whether two elements are on the screen together (slot 18), for placing one against the other:
-// both sliding in or shown, both sliding out, or the other sliding out while this one is shown.
+// Whether two elements are on the screen together (its isOnScreenWith method), for placing one
+// against the other: both sliding in or shown, both sliding out, or the other sliding out while
+// this one is shown.
 s32 AreScreenElementsTogether(ScreenElement* self, ScreenElement* other)
 {
     s32 mode = self->mode;
@@ -728,8 +729,8 @@ void PlaceAnchoredScreenElements(ScreenElement* moved)
     }
 }
 
-// Chooses the clock the element reads its times from (slot 17; none means the elapsed-time
-// clock), restarting the current mode's time when the clock changes.
+// Chooses the clock the element reads its times from (its setClock method; none means the
+// elapsed-time clock), restarting the current mode's time when the clock changes.
 void SetScreenElementClock(ScreenElement* self, f32* clock)
 {
     if (self->clock != clock) {
@@ -1078,7 +1079,7 @@ void FormatCounterCaption(CounterCaption* self)
 }
 #endif
 
-// How long a caption stays before sliding out (its hold time, slot 12): 2.5 s while the game
+// How long a caption stays before sliding out (its holdTime method): 2.5 s while the game
 // clock runs, otherwise 0 (it stays until hidden).
 f32 GetCaptionHoldTime(void)
 {
@@ -2041,7 +2042,7 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 #ifdef VERSION_EU
 // Only in PAL (US SetElementTextFromEntry): looks up a level's record and name by its episode and
 // level, builds the 16-bit name followed by a space and the glyphs of its goals, if any, and
-// passes it to the element's setText (slot 8).
+// passes it to the element's setText method.
 // The two buffers the text is built in.
 struct LevelEntryText {
     u16 name[0x80];             // 0x00: the level's name, then the glyphs
@@ -2108,7 +2109,7 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 // Only in PAL: formats up to three counts of the episode's record (its keys, vaults and sprints, by
 // CountEpisodeLevelFlags) into an 8-bit buffer with US SetEpisodeSummaryText's three formats,
 // appends it to the episode's name from the text table widened to 16 bits, and hands that to the
-// element's setText (slot 8).
+// element's setText method.
 void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 {
     char counts[0x80];
@@ -2626,7 +2627,7 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
 #ifdef VERSION_EU
 // Only in PAL (US RebuildPromptText): builds the prompt's 16-bit text on the stack from PAL's text
 // table (a line, a separator, an optional third), sets the color at +0x518 (gray with a
-// controller, red without) and passes the text to the element's setText (slot 8).
+// controller, red without) and passes the text to the element's setText method.
 void RebuildPromptWideText(PromptElement* self)
 {
     u16 text[256];
