@@ -69,7 +69,6 @@ src/sdk/command_channel.cpp:CommandChannel.f24	no reader	word 0x24 of g_commandC
 src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	ControlFile clears it before each control request (FILE_REQUEST_CONTROL), which sends it to the IOP; no code reads it
 src/sdk/iop_file_client.cpp:FileControlRequest.f418	no reader	the same as f414
 src/sdk/iop_file_client.cpp:FileReadRequest.f18	no reader	word 0x18 of the read request (FILE_REQUEST_READ): ReadFile never sets it, so it goes to the IOP holding what an earlier request left in g_fileRequestBuffer; no code reads it
-src/sdk/iop_reset.cpp:SyscallEntry.f8	no reader	the third word of g_kernelWordSearchCall, 0 in its initializer; FindSystemCallTable reads only num and handler, and no other code reads the record (US, PAL)
 src/sdk/memory_card_client.cpp:CardFormatRequest.f0	no reader	word 0x00 of the format request (CARD_OP_FORMAT): RequestCardFormat sets only port and slot, so it goes to the IOP holding what an earlier request left in g_cardRequestBuffer (a read's, write's or close's descriptor); no code reads it
 src/sdk/memory_card_client.cpp:CardInfoRequest.f00	no reader	word 0x00 of the info request (CARD_OP_GET_INFO): GetCardInfo never sets it, so it goes to the IOP holding what an earlier request left in g_cardRequestBuffer (a descriptor); no code reads it
 src/sdk/memory_card_client.cpp:CardInfoRequest.f18	no reader	word 0x18 of the info request: GetCardInfo never sets it, so it goes to the IOP holding what an earlier request left (a read's buffer or a write's rest address); no code reads it
@@ -84,11 +83,6 @@ src/sdk/remote_call.cpp:IopCallPacket.f3C	no reader	the same as f30
 src/sdk/remote_call.cpp:RemoteCallPacket.f38	no reader	no code writes or reads it: 0 in every request BindRemoteService and CallRemoteService send (the pool is .bss)
 src/sdk/remote_call.cpp:RemoteCallPacket.f3C	no reader	the same as f38
 src/sdk/remote_call.cpp:RemoteCallState.f10	no reader	cleared by InitRemoteCalls; no code reads it (g_remoteCallState is static; its address goes only to this file's functions and to SetCommandHandler, which hands it back to the four handlers as their argument)
-src/sdk/remote_call.cpp:RemoteCallState.f2C	no reader	a word of g_remoteCallState after serviceGroups; no code writes or reads it
-src/sdk/remote_call.cpp:RemoteCallState.f30	no reader	the same as f2C
-src/sdk/remote_call.cpp:RemoteCallState.f34	no reader	the same as f2C
-src/sdk/remote_call.cpp:RemoteCallState.f38	no reader	the same as f2C
-src/sdk/remote_call.cpp:RemoteCallState.f3C	no reader	the same as f2C
 src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	the same as f10
 src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	word 0x10 of a service record: FindRemoteService, AnswerServiceLookup and QueueServerRequest, the only code that takes a record, neither write nor read it; no record exists in retail (nothing writes g_remoteCallState.serviceGroups)
 src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); QueueServerRequest does not touch it, nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)

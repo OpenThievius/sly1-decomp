@@ -69,7 +69,7 @@ struct SemaphoreParamsPair {
 struct SyscallEntry {
     s32 num;
     s32* (*handler)(s32 value);
-    s32 f8;
+    u8 pad08[4];
 };
 
 s32* FindKernelWord(s32 value);
@@ -83,7 +83,7 @@ void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
 extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
 
-SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord, 0 };
+SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord };
 s32 g_librarySemaphore0;
 s32 g_librarySemaphore1;
 

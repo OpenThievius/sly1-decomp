@@ -139,11 +139,7 @@ struct RemoteCallState {
     s32 thirdPoolCount;
     s32 replyCursor;
     ServiceGroup* serviceGroups;
-    s32 f2C;                // 0x2C to 0x3C: never written or read
-    s32 f30;
-    s32 f34;
-    s32 f38;
-    s32 f3C;
+    u8 pad2C[0x40 - 0x2C];  // 0x2C
 };
 
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service
