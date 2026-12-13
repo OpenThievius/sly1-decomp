@@ -15,7 +15,7 @@ s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 s
 void UpdatePatrolStop(PatrolStop* self, f32 dt);
 void SetPatrolStopState(PatrolStop* self, s32 state);
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg);
-void* CreatePatrolStopGroup(void);
+PatrolStopGroup* CreatePatrolStopGroup(void);
 void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* value);
 void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value);
 void UpdatePatrolStopGroup(PatrolStopGroup* group);

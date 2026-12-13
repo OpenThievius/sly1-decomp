@@ -118,10 +118,10 @@ void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
 }
 
 // Allocates a zeroed patrol stop group and installs its method table.
-void* CreatePatrolStopGroup(void)
+PatrolStopGroup* CreatePatrolStopGroup(void)
 {
     PatrolStopGroup* group = (PatrolStopGroup*)AllocateZeroedFrontMemory(sizeof(PatrolStopGroup));
-    group->vtbl = g_patrolStopGroupMethods;
+    group->methods = g_patrolStopGroupMethods;
     return group;
 }
 

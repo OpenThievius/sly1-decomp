@@ -189,7 +189,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
         for (j = 0; j < own->count; j++) {
             PatrolStop* node = own->items[j];
             if (node->group == 0) {
-                node->group = (PatrolStopGroup*)CreatePatrolStopGroup();
+                node->group = CreatePatrolStopGroup();
                 node->group->owner = self;
                 AddPatrolStopToGroup(node->group, node);
                 if (node->groupId != -1) {

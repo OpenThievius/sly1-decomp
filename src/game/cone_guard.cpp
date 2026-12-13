@@ -90,7 +90,7 @@ void StartConeGuard(ConeGuard* self)
         for (i = 0; i < gathered.count; i++) {
             PatrolStop* stop = gathered.items[i];
             if (stop->group == 0) {
-                PatrolStopGroup* group = (PatrolStopGroup*)CreatePatrolStopGroup();
+                PatrolStopGroup* group = CreatePatrolStopGroup();
                 stop->group = group;
                 AddPatrolStopToGroup(group, stop);
             }
