@@ -116,7 +116,7 @@ TYPE_LINE = re.compile(r"(?:struct|union|class|enum|typedef)\b")
 
 class Definition:
     """A DEFINITION match whose group(1) is the function's address name, whether the source wrote it
-    that way or by its readable name (tools/symbols.py); everything else is the match's."""
+    that way or by its readable name (matching/tools/symbols.py); everything else is the match's."""
 
     def __init__(self, match):
         self.match = match
@@ -144,7 +144,7 @@ def definitions(text, key=None):
             continue
         brace, semi = text.find("{", m.start()), text.find(";", m.start())
         # A class's own constructor or method (`Node::Node()`) is named by the compiler: a whole
-        # file's takes retail's name from layout/us/generated.tsv.
+        # file's takes retail's name from matching/layout/us/generated.tsv.
         member = text[:m.start(1)].endswith("::") and not address
         # An inline helper (static inline in a C file such as src/sdk/divide.c, inline in C++) is
         # compiled into its callers only.
@@ -153,7 +153,7 @@ def definitions(text, key=None):
         if line.startswith("template"):
             continue
         # An `extern "C"` routine under the name the compiler calls it by (__dynamic_cast) takes
-        # retail's name from layout/us/generated.tsv, as a member does.
+        # retail's name from matching/layout/us/generated.tsv, as a member does.
         runtime = m.group(0).startswith('extern "C" ') and not address
         if brace >= 0 and (semi < 0 or brace < semi) and not member and not helper and not runtime:
             yield d
@@ -211,7 +211,7 @@ MEMBER_SYMBOL = re.compile(r"^(\w*?)__(\d+)([A-Za-z_]\w*)$")
 
 
 def members():
-    """{function: (class, method)} of the functions layout/us/generated.tsv names by the compiler's
+    """{function: (class, method)} of the functions matching/layout/us/generated.tsv names by the compiler's
     symbol of a class's method or constructor (a constructor's method is its class)."""
     global _MEMBERS
     if _MEMBERS is None:
@@ -229,7 +229,7 @@ _MEMBERS = None
 
 
 def member_of(name):
-    """(class, method) of a function that layout/us/generated.tsv names by the compiler's symbol
+    """(class, method) of a function that matching/layout/us/generated.tsv names by the compiler's symbol
     of a class's method or constructor (a constructor's method is its class), or None."""
     return members().get(name)
 
@@ -266,7 +266,7 @@ def body_end(text, start):
 def definition_span(text, name, key=None):
     """(start, end) of the definition of `name` in a file's text: a function's first line to its
     closing brace, a global's (D_XXXXXXXX) to its `;`. A class's method or constructor, which the
-    compiler names (layout/us/generated.tsv), is found as `Class::Method(` at a line's start.
+    compiler names (matching/layout/us/generated.tsv), is found as `Class::Method(` at a line's start.
     With a version key, the definition the version compiles (active(): the offsets are the text's)."""
     text = view(text, key)
     if DATA_NAME.match(symbols.canonical(name)) or OWN_DATA.match(symbols.canonical(name)):
@@ -313,13 +313,13 @@ def unit_text(shared, key="eu", keep_data=False, lines_root=None, markers=False,
     (relative to it), so a compiler's messages point at its lines (tools/modern_check.py). The units
     the builds compile have none.
 
-    markers: keep the whole file's assembly markers (include/asm_func.h), for the matching build of
+    markers: keep the whole file's assembly markers (matching/include/asm_func.h), for the matching build of
     the version, which includes the version's own assembly (a linker's leftover only the version has
     is a marker the file writes under VERSION_<KEY>, where the version has it).
     """
     mark = '#line 1 "%s"\n' % Path(shared).relative_to(lines_root).as_posix() if lines_root else ""
     text = "#define VERSION_%s 1\n" % key.upper() + mark + (versions.source_text(shared) if text is None else text)
-    # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
+    # A whole file includes US assembly (matching/include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
     # sections it builds and is compared with the version's bytes like the C's own.
@@ -347,7 +347,7 @@ def own_inline(shared, key):
     """{name: shared file} of what a shared file writes for the version alone: each function or global
     the version compiles whose definition holds a line of a version conditional (the version's text,
     or the version's lines inside a shared body), by its address name. A class's method or
-    constructor (layout/us/generated.tsv) counts when one of its definitions in the version's view
+    constructor (matching/layout/us/generated.tsv) counts when one of its definitions in the version's view
     does (its overloads are not told apart). A function the two versions compile from the same
     text, whatever their types make of it, is not one."""
     shared = Path(shared).resolve()

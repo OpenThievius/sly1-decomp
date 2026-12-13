@@ -3,8 +3,8 @@
 
     python3 matching/tools/version_check.py [--check]
 
-Each file of src/ is compiled once, as PAL's unit for it (tools/version_units.py), and each
-function it defines is compared with PAL's at its counterpart (layout/eu/map.tsv), every address
+Each file of src/ is compiled once, as PAL's unit for it (matching/tools/version_units.py), and each
+function it defines is compared with PAL's at its counterpart (matching/layout/eu/map.tsv), every address
 translated as matching/tools/check.py does. A function written for PAL alone, under VERSION_EU in
 its shared file, is noted `version-specific`. A function only PAL has is noted `only in PAL`:
 defined in a shared file under VERSION_EU, or in a whole file only PAL links (src/eu/only/,
@@ -126,11 +126,11 @@ def run():
 
 
 def lacked_problems():
-    """A function PAL does not have (no row of layout/eu/map.tsv pairs it) that PAL's view of a
+    """A function PAL does not have (no row of matching/layout/eu/map.tsv pairs it) that PAL's view of a
     shared file it links still defines: the file writes it under `#ifndef VERSION_EU`, keeping its
     declaration outside where PAL's code still calls the function by that name (the function PAL
-    has in its place, layout/eu/names.tsv). A class's method or constructor counts by its symbol
-    (layout/us/generated.tsv)."""
+    has in its place, matching/layout/eu/names.tsv). A class's method or constructor counts by its symbol
+    (matching/layout/us/generated.tsv)."""
     import layout_tables
     address = version_units.version_layout("eu")
     us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")

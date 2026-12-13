@@ -6,7 +6,7 @@
 
 One row per unfinished function: name, address, size, its source file (the
 16 KiB window that holds it, in src/game/ for game code and src/sdk/ for the
-libraries, layout/us/layout.tsv) and tags read from its disassembly:
+libraries, matching/layout/us/layout.tsv) and tags read from its disassembly:
 
 - leaf: makes no calls;  calls: makes calls (jal)
 - data: refers to data by address (%hi/%lo);  rodata: refers into .rodata (literals, tables;
@@ -26,7 +26,7 @@ libraries, layout/us/layout.tsv) and tags read from its disassembly:
 
 What stops a function from being matched, the blocker column:
 
-- asm: original assembly, tracked in layout/us/original_asm.tsv (matching/tools/classify_asm.py): the
+- asm: original assembly, tracked in matching/layout/us/original_asm.tsv (matching/tools/classify_asm.py): the
   function was written as assembly, or is a run of words the linker left of a stripped
   function. It is not C waiting to be matched, and matching/tools/progress.py counts it as finished,
   apart from the exact C matches. A function of kind inline there is C with inline assembly:
@@ -41,7 +41,7 @@ What stops a function from being matched, the blocker column:
 - nonc: an instruction with no plain C form under the files' flags (none left: max.s and min.s
   are g++'s `>?` and `<?` operators, a bare sqrt.s is include/fpu.h's Fpu::Sqrt, AGENTS.md;
   `break 0, 7` after a division is the compiler's divide-by-zero trap, plain C, not system code)
-- helper: C with inline assembly (layout/us/original_asm.tsv, kind inline) that needs a shared
+- helper: C with inline assembly (matching/layout/us/original_asm.tsv, kind inline) that needs a shared
   helper header for its VU0, MMI or system instructions (AGENTS.md)
 - vu, system, handwritten: permanent for C: VU microcode, kernel instructions and
   hand-written library assembly (AGENTS.md: no inline asm)
@@ -85,7 +85,7 @@ MMI = re.compile(r"^(p[a-z]|qfsrv|mfhi1|mflo1|mthi1|mtlo1|mult1|multu1|div1|divu
 # Multimedia instructions the compiler is known to emit: six functions that contain one are
 # matched in C (por is the 128-bit |, which also moves a 128-bit value between registers), so
 # seeing it proves nothing. Add an instruction here only with such a function; a function in
-# layout/us/original_asm.tsv that src/ defines is an error (tests/test_tools.py). mult1 is the
+# matching/layout/us/original_asm.tsv that src/ defines is an error (tests/test_tools.py). mult1 is the
 # second of two multiplies the compiler issues together, to the EE's second pipeline (the 64-bit
 # product, src/sdk/multiply.c, and the pad library's slot readers, src/sdk/pad.c).
 COMPILER_EMITS = {"por", "pref", "mult1"}
@@ -96,7 +96,7 @@ def window_of(addr):
 
 
 def layout(key="us"):
-    """The version's layout.tsv (layout/us/ for US): [(kind, name, start, end, category, source
+    """The version's layout.tsv (matching/layout/us/ for US): [(kind, name, start, end, category, source
     folder)]."""
     return layout_tables.read_regions(paths.table(key, "layout.tsv"))
 
@@ -110,7 +110,7 @@ def code_range_of(addr, key="us"):
 
 
 def source_of(addr):
-    """The source file that holds a US function: a whole file of layout/us/files.tsv, or else
+    """The source file that holds a US function: a whole file of matching/layout/us/files.tsv, or else
     its code range's folder, its 16 KiB window."""
     for f, w in layout_tables.whole_files().items():
         if w["text"] <= addr < w["end"]:
@@ -120,8 +120,8 @@ def source_of(addr):
 
 def generated():
     """{function name: source file} of the US functions the compiler makes for a file, which
-    layout/us/generated.tsv names (tools/compile.py gives them those names). A function only one
-    version has (a PAL constructor) is that version's own definition's (tools/version_units.py)."""
+    matching/layout/us/generated.tsv names (tools/compile.py gives them those names). A function only one
+    version has (a PAL constructor) is that version's own definition's (matching/tools/version_units.py)."""
     return {func: ROOT / f for f, _sym, func in layout_tables.generated_rows()
             if (ROOT / f).exists() and not re.match(r"^func_[a-z]+_[0-9A-F]{8}$", func)}
 
@@ -137,7 +137,7 @@ def finished():
 
 
 def classified():
-    """{name: kind} of the functions layout/us/original_asm.tsv lists as original assembly."""
+    """{name: kind} of the functions matching/layout/us/original_asm.tsv lists as original assembly."""
     return layout_tables.original_asm()
 
 

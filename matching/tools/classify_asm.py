@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Which functions of game code are original assembly, not C waiting to be matched.
 
-    python3 matching/tools/classify_asm.py           # writes layout/us/original_asm.tsv and matching/config/eu/'s
+    python3 matching/tools/classify_asm.py           # writes matching/layout/us/original_asm.tsv and matching/config/eu/'s
     python3 matching/tools/classify_asm.py --check   # fails when a table is out of date
 
 Some retail code was written as assembly, and some words are what the linker left of a
@@ -29,7 +29,7 @@ Three kinds, over game code and Sony's libraries; a function matched in C is C a
   the start of the code, before the entry routine, though code takes their address.
 
 PAL's functions that US has are classified through their US counterpart (matching/tools/progress.py).
-The functions only PAL has (tools/version_units.py) go through the same rules over PAL's own
+The functions only PAL has (matching/tools/version_units.py) go through the same rules over PAL's own
 code, into matching/config/eu/original_asm.tsv.
 
 What these rules do not classify (kernel and cache instructions, max.s/min.s/sqrt.s,
@@ -55,7 +55,7 @@ ROOT = versions.ROOT
 TABLE = paths.table("us", "original_asm.tsv")
 EU_TABLE = paths.table("eu", "original_asm.tsv")  # the functions only PAL has
 HEADER = "name\taddress\tsize\tkind\twhy"
-CODE_START = 0x100000  # the first word of game code (layout/us/layout.tsv)
+CODE_START = 0x100000  # the first word of game code (matching/layout/us/layout.tsv)
 BRANCH = re.compile(r"^(j|jal|jr|jalr|b|bal|beq|bne|beqz|bnez|bgez|bgtz|blez|bltz|bgezal|bltzal|beql|bnel|"
                     r"beqzl|bnezl|bgezl|bgtzl|blezl|bltzl|bc[0-3][tf]l?)$")
 OWN_LINES = ("nonmatching", "glabel", "endlabel", "dlabel", "enddlabel")
@@ -336,7 +336,7 @@ def render(rows):
 
 
 def read_table(path=None):
-    """{name: kind} of layout/us/original_asm.tsv (or another version's table), or empty when the
+    """{name: kind} of matching/layout/us/original_asm.tsv (or another version's table), or empty when the
     table does not exist."""
     return layout_tables.read_original_asm(path or TABLE)
 

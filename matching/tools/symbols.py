@@ -2,7 +2,7 @@
 """Address names and readable names, one mapping for every tool (docs/NAMING.md).
 
 A symbol is written in source either by its address name (func_XXXXXXXX, D_XXXXXXXX) or by the
-readable name config/names/ gives it (include/names.h turns the second into the first before the
+readable name matching/config/names/ gives it (matching/include/names.h turns the second into the first before the
 compiler sees it). The tools that read source text, rather than objects, go through this module so
 that both forms work:
 
@@ -12,9 +12,9 @@ that both forms work:
 
 The markers INCLUDE_ASM, ASM_FUNC, LINKER_REMNANT, LINKER_REMNANT_AFTER_INIT, INCLUDE_RODATA and
 INCLUDE_DATA always take the address name: the matching build checks them against
-layout/us/original_asm.tsv, and they name the disassembly file they include.
+matching/layout/us/original_asm.tsv, and they name the disassembly file they include.
 
-The tables are read once per process. This module reads them without tools/names.py (which uses
+The tables are read once per process. This module reads them without matching/tools/names.py (which uses
 this module for its converter).
 """
 
@@ -35,7 +35,7 @@ MARKERS = ("INCLUDE_ASM", "ASM_FUNC", "LINKER_REMNANT", "LINKER_REMNANT_AFTER_IN
 
 
 def read_pairs(top=None):
-    """[(address name, readable name)] of every row of the tables under config/names/."""
+    """[(address name, readable name)] of every row of the tables under matching/config/names/."""
     top = Path(top) if top else TABLES
     out = []
     for path in sorted(top.rglob("*.tsv")) if top.exists() else []:

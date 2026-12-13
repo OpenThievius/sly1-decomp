@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: CC0-1.0
 """Every function of a version's .text, and the pairing of PAL's with the US's.
 
-    python3 matching/tools/inventory.py --version us     # writes layout/us/functions.tsv
-    python3 matching/tools/inventory.py --version eu     # writes layout/eu/functions.tsv and layout/eu/map.tsv
+    python3 matching/tools/inventory.py --version us     # writes matching/layout/us/functions.tsv
+    python3 matching/tools/inventory.py --version eu     # writes matching/layout/eu/functions.tsv and matching/layout/eu/map.tsv
     python3 matching/tools/inventory.py --check          # fails when a committed table is out of date
 
 functions.tsv has one row per function splat found: its name, address, size,

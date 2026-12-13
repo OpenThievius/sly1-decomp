@@ -225,7 +225,7 @@ detail of the hardware that retail's programs do not.
 
 The simulator alone was not enough: the first rewrite was equal to retail in it and drew garbage
 in PCSX2. The hazards above were learned by comparing, in PCSX2, builds that take one part of
-`.vutext` from retail's disassembly: `python3 tools/build.py --vu-source FILE` builds the game
+`.vutext` from retail's disassembly: `python3 matching/tools/build.py --vu-source FILE` builds the game
 with another section source, such as one including parts of `matching/build/us/vu/vutext.vsm`.
 
 ## Our programs against retail's

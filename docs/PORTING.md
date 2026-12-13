@@ -33,21 +33,21 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   `ScalarMoved` (conversions of a float to a vector), `SetTlbWired` and
   `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library). None
   changes what its function computes. The one register variable of the source (`index` in
-  func_001FAA00, src/sdk/tlb.cpp) is the same kind of exception.
+  SetUpTlbEntries, src/sdk/tlb.cpp) is the same kind of exception.
 
 ## The other PS2-specific parts
 
 | What | Where |
 | --- | --- |
 | VU microprograms (VU0 and VU1 microcode) | `src/vu/`, our own ([VU_MICROCODE.md](VU_MICROCODE.md) maps what each program reads, writes and draws); a port reimplements their work |
-| Functions retail wrote in assembly | marked `ASM_FUNC` in the source (include/asm_func.h) and listed in `layout/us/original_asm.tsv`; the build defines them in `src/asm/` ([BUILDING.md](BUILDING.md)), in C where C can say it. The linker's leftovers (`LINKER_REMNANT`) are dead code |
+| Functions retail wrote in assembly | defined in `src/asm/` ([BUILDING.md](BUILDING.md)), in C where C can say it, and declared for their callers in include/asm_functions.h |
 | Graphics: GS and VIF packet building, DMA chains | game code writes the packets with the packet writer (`g_vifPacketWriter`, include/globals.h; `AddDmaEndTag`, `SubmitPacketBuffer` in src/game) and the DMA helpers of src/sdk (`dma.c`, `graph.c`); the packets' contents are the PS2's GIF, VIF and DMA formats |
 | Sony libraries (kernel calls, IOP clients, memory card, pad, CD, IPU and MPEG, the C and C++ runtime) | `src/sdk/` (`system_calls.cpp`, `iop_*`, `memory_card_client.cpp`, `cdvd.c`, `pad.c`, `ipu_*`, `mpeg_*`, `exception.cpp`, `unwind.c`...), built with Sony's compiler; the IOP side's modules are on the disc and are not here |
 | The math library | `src/libm/`, the toolchain's own C library functions; a port uses its platform's |
 | Hardware registers and scratchpad | `volatile` accesses at fixed addresses (`*(volatile u32*)0x10002010`), DMA channel blocks, the scratchpad transfers (`StartToSprChain`, `StartFromSprChain`) |
 | Inline-assembly helpers other than vu0.h | include/system.h (system and MMI instructions), include/mul_wide.h (`MUL_WIDE`, the runtime's multiply with hi and lo), include/fpu.h |
-| A stand-in statement | `func_0020BB18` (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp): a test that is never true and produces no instruction, there only because retail's code needs what it leaves behind in the compiler; it is not the original's statement |
-| A local retail reads unset | `func_001B8540` (UpdateColliderBounds, src/game/collider.cpp): `radiusSquared` is compared before it is set when the first part it measures has no reach, as in retail, whose code an initializer would change; a port initializes it to 0 |
+| A stand-in statement | AllocatePictureBuffers (src/sdk/mpeg_decoder.cpp): a test that is never true and produces no instruction, there only because retail's code needs what it leaves behind in the compiler; it is not the original's statement |
+| A local retail reads unset | UpdateColliderBounds (src/game/collider.cpp): `radiusSquared` is compared before it is set when the first part it measures has no reach, as in retail, whose code an initializer would change; a port initializes it to 0 |
 
 ## Data and types a port meets
 
@@ -74,8 +74,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 - **128-bit values** are `u128` (`unsigned int` with `mode(TI)`, include/vu0.h): four 32-bit
   lanes in one register, with the 16-byte alignment `lqc2`, `sqc2`, `lq` and `sq` need. The
   structures that hold vectors are 16-aligned; a port keeps the alignment if it uses SIMD loads.
-- **Names** are macros from `config/names/` ([NAMING.md](NAMING.md)); the readable name and the
-  address name are the same symbol.
+- **Names** are the source's real symbols ([NAMING.md](NAMING.md)).
 - **Floats** follow the EE's and VU0's rules (rounding toward zero, no infinity or NaN,
   denormals as zero): see the top of include/vu0.h and `Fpu::Sqrt`. Where the game's behavior
   depends on them (saturating divisions, the square root of a negative), the "Computes:" lines

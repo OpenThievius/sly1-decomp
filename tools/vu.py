@@ -219,7 +219,7 @@ LOWER_SPECIAL = {
     0x7C: ("esin", ("p", "fs.f")), 0x7D: ("eatan", ("p", "fs.f")), 0x7E: ("eexp", ("p", "fs.f")),
 }
 # The instructions written with a .dest suffix. ESADD..ESUM carry their fixed field mask in the
-# dest bits (retail's words decide which values occur; the suffix keeps them).
+# dest bits (the game's microcode decides which values occur; the suffix keeps them).
 UPPER_DEST = {name for name, ops in list(UPPER.values()) + list(UPPER_SPECIAL.values())
               if name != "nop"}
 LOWER_DEST = {"lq", "sq", "ilw", "isw", "move", "mr32", "lqi", "sqi", "lqd", "sqd", "mfir",

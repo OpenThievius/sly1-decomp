@@ -59,7 +59,7 @@ release; all of those functions have matched since.
 |---|---|
 | `-fno-exceptions` | Without it, each file gets C++ exception frame records in `.data`. Retail has just four, all in library code. |
 | `-fno-rtti` | Retail's game vtables (method tables of its C++ classes) begin with a zero word, where RTTI would put the type descriptor. GCC 2.95 with RTTI fills that word and emits descriptors, so a whole file with classes stops matching. Matched game files build identically either way. The library's vtables (the runtime's `bad_alloc` and its exception classes) do fill the word; they use their own compiler and rows. |
-| `-fdata-sections` | Added where a tool compiles a file to check its functions one by one (matching/tools/check.py, a worker's attempt, a near miss), so that it can find each global the file defines by its section. The build compiles each whole file of `layout/us/files.tsv` without it, as the original was. No compile gets `-ffunction-sections`: functions share one `.text`, as in the original, and the tools find each by its symbol. |
+| `-fdata-sections` | Added where a tool compiles a file to check its functions one by one (matching/tools/check.py, a worker's attempt, a near miss), so that it can find each global the file defines by its section. The build compiles each whole file of `matching/layout/us/files.tsv` without it, as the original was. No compile gets `-ffunction-sections`: functions share one `.text`, as in the original, and the tools find each by its symbol. |
 | `-mvu0-use-vf0-vf15` | Opens the VU0 registers to the compiler; details below. |
 
 The preprocessor is `cpp.exe` from the toolchain. tools/compile.py passes it
@@ -143,7 +143,7 @@ walk at 0x153B18. A call or another branch inside the loop also prevents it.
 The rule therefore belongs to the assembler, and the project does not
 reimplement it.
 
-tools/short_loops.py keeps the assembler in charge but avoids the miscount:
+matching/tools/short_loops.py keeps the assembler in charge but avoids the miscount:
 
 1. Each loop of compiled code is assembled by itself, in its own section, so
    it starts a fresh fragment list.
@@ -158,7 +158,7 @@ and it is what let func_001BC0E0 be linked.
 ### Sony's library assembler
 
 Sony's libraries went through a different assembler, and
-tools/volatile_slots.py reproduces what it did for every file compiled with
+matching/tools/volatile_slots.py reproduces what it did for every file compiled with
 2.9-ee-991111. Each library function
 that matched before still matches with it.
 
@@ -272,6 +272,19 @@ func_0020BB18; the settings that do affect it break matched functions and move
 it away from retail. Its wall lies in the source ([sched1.md](sched1.md),
 "A block whose first cycle holds one insn"); it matched with one stand-in statement, a named
 exception in [matching/AGENTS.md](../../AGENTS.md).
+
+## The exceptions' uses in src/
+
+Every use of `ASSERT` (include/debug_assert.h) and every stand-in statement that
+[matching/AGENTS.md](../../AGENTS.md) allows, with the section that shows why retail's code needs
+it. The source's comments name no doc of `matching/`, so this list is where each use is
+recorded; a new use adds its row.
+
+| File | Function | What | Section |
+| --- | --- | --- | --- |
+| src/game/base_object.cpp | SuppressScriptEvent (func_00183668) | `ASSERT(0);` after the chain of returns in the queued-call walk | [cse.md](cse.md), "A reload after an if whose body returns" |
+| src/game/binocucom.cpp | DrawBinocucomScreen (func_001366A0), PAL's definition under `VERSION_EU` | `ASSERT(p->count <= 32);` before the walk over the copied line record | [gcse.md](gcse.md), "A frame address computed after a block move" |
+| src/sdk/mpeg_decoder.cpp | AllocatePictureBuffers (func_0020BB18) | the stand-in test `if ((u32)p3 & (w & 15)) handle->pictureWidth = 0;`, never true | [sched1.md](sched1.md), "A block whose first cycle holds one insn" |
 
 ## Index of the techniques that matched
 

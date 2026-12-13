@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Unit tests for tools/symbols.py (either name works in the tools) and `names.py apply`. The
+"""Unit tests for matching/tools/symbols.py (either name works in the tools) and `names.py apply`. The
 matching tools' search for a definition is tested in matching/tests/test_definitions.py."""
 import sys
 import tempfile

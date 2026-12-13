@@ -2,7 +2,7 @@
 
 Some retail code was not made from C, and some words are what the linker left of a function it
 stripped. Compiling C to match those bytes would misrepresent where they come from, and the
-build already keeps them from the disassembly. `layout/us/original_asm.tsv` lists them, and
+build already keeps them from the disassembly. `matching/layout/us/original_asm.tsv` lists them, and
 `matching/tools/progress.py` counts them as finished, apart from the exact C matches.
 
 The rules below are ours, from the evidence in this game's bytes.
@@ -19,7 +19,7 @@ A function is exact C when `src/` defines it and the build links it and still pr
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
 `src/` defines a listed function, and `matching/tests/test_matching_tools.py` checks the table.
 
-A PAL function is original assembly when its US counterpart (`layout/eu/map.tsv`) is: the
+A PAL function is original assembly when its US counterpart (`matching/layout/eu/map.tsv`) is: the
 same source, built for the other region.
 
 Data can be original assembly too. `matching/config/<version>/original_data.tsv` (by hand) lists the
@@ -36,7 +36,7 @@ exact C count is kept visible so that nothing is hidden by it.
 
 ## The table
 
-`layout/us/original_asm.tsv`, written by `python3 matching/tools/classify_asm.py` and checked with
+`matching/layout/us/original_asm.tsv`, written by `python3 matching/tools/classify_asm.py` and checked with
 `--check` (both need `matching/asm/us/`; CI only reads the committed table). Columns: name, address,
 size, kind, why.
 
@@ -49,7 +49,7 @@ has (matching/docs/VERSIONS.md) have no counterpart, so the same rules run over 
 (stray stack increments and lone words, like US's; the 2 `handwritten` of 2026-11-05, `max.s`
 and `min.s`, are plain C since the rule for those changed, below).
 `matching/tools/version_src.py todo` leaves them out. The library functions only PAL has (a `-` row of
-`layout/eu/map.tsv`; `version_src.only_here` lists game code only) go through the same rules
+`matching/layout/eu/map.tsv`; `version_src.only_here` lists game code only) go through the same rules
 after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68 bytes after PAL's
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208).
@@ -219,7 +219,7 @@ For C:
   itself. An author of assembly who wanted the shifted value would not get it this way;
 - a single helper, `mtc0 %z0, $6; sync.p` with the operand constraint `"dJ"`, gives both writes
   (`$zero` for 0, `$t9` for the count), also EXACT;
-- the file is one object (layout/us/files.tsv) whose other function, func_001FA9C0, is matched C,
+- the file is one object (matching/layout/us/files.tsv) whose other function, func_001FA9C0, is matched C,
   with a file-local copy of the 0x56 system call stub (func_001FA9B0) that only this function
   calls; the kernel library's C also uses inline COP0 helpers (system_calls.cpp's four wrappers,
   `ReadCop0Status`, matched in C).

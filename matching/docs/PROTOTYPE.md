@@ -3,7 +3,7 @@
 **PS2 - Sly E3 Build 5-19D For Preview Only**: a preview disc dated 2002-05-19, three months
 before the NTSC-U release (2002-08-24 on its disc). It is a raw CD dump (`MODE2/2352` `.img` with
 `.cue`, `.ccd` and `.sub`); the disc's SHA-1 and its executable's are in
-[`config/versions.json`](../config/versions.json) under `may19`. The project's disc setup recognizes it, says so, and extracts nothing from it.
+[`matching/config/versions.json`](../config/versions.json) under `may19`. The project's disc setup recognizes it, says so, and extracts nothing from it.
 
 Its executable (12,523,740 bytes, against retail's 1,712,328) was not stripped: it keeps a symbol
 table and debug information. That makes it tempting, and is why the rule below is strict.
@@ -30,6 +30,6 @@ retail's bytes alone.
 
 ## Why it is listed at all
 
-`config/versions.json` records its checksums so that the tools recognize the disc and never
+`matching/config/versions.json` records its checksums so that the tools recognize the disc and never
 mistake it for retail, and so that research notes can say which build they describe. Its role
 there is `reference`, and no build, check or report uses it.

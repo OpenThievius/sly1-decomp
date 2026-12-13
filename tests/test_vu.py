@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Tests of tools/vu.py: the encodings against GNU as, the assembler and the packet writer. The
-simulator and retail's microcode are the matching build's (matching/tests/test_vu_retail.py)."""
+"""Tests of tools/vu.py: the encodings against GNU as, the assembler and the packet writer."""
 
 import shutil
 import struct

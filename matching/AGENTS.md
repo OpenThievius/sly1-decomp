@@ -20,21 +20,47 @@ repository's root, as in AGENTS.md. Its tools import the shared modules of `tool
 their own paths from `matching/tools/paths.py`. Tools accept `--version us|eu|may19` wherever it
 applies.
 
+`src/` is the game's source as an ordinary program: its readable names are its symbols, and it
+holds no address and no assembly marker. This build compiles it through
+`matching/tools/mcompile.py`, which wraps `tools/compile.py` with what retail's layout needs
+(matching/README.md, "What this build adds to the source"):
+
+- `matching/include/names.h`, included before every unit, turns each readable name into its
+  address name, so that the objects name every symbol as the disassembly does. It is generated
+  from `matching/config/names/` by `python3 matching/tools/names.py header`; never edit it.
+- The markers (`ASM_FUNC(func_X);`, `LINKER_REMNANT(func_X);` and the others, "Assembly at file
+  scope" below) are in `matching/config/markers.tsv`, one row per run of markers with the code
+  line it follows and the one that follows it. `matching/tools/markers.py` puts them back into
+  the unit this build compiles (`matching/build/<version>/units/`). To add, move or remove a
+  marker, edit that table, never `src/`; `python3 matching/tools/markers.py check` checks that
+  every row still finds its place. When an edit to `src/` changes a row's anchor or the line
+  after it, update the row.
+- The files of retail that hold nothing but markers are under `matching/src/`, at their `src/`
+  paths, with their flags in `matching/config/cflags.tsv` (`config/cflags.tsv` gives the
+  others'). `matching/config/game_only.txt` lists the files of `src/` only the game links.
+
 | Path | Contents | Written by |
 | --- | --- | --- |
 | `matching/config/splat/<version>.yaml` | the splat configuration; its paths are relative to `matching/` | by hand |
 | `matching/config/<version>/symbol_addrs.txt` | names given to retail addresses | by hand |
-| `layout/us/functions.tsv`, `layout/eu/functions.tsv`, `layout/eu/map.tsv` | the list of all functions, and how PAL's pair with US's | `matching/tools/inventory.py` |
-| `layout/us/layout.tsv`, `layout/eu/layout.tsv` | the role of each region of the executable: game code, libraries, data sections | by hand |
+| `matching/layout/us/functions.tsv`, `matching/layout/eu/functions.tsv`, `matching/layout/eu/map.tsv` | the list of all functions, and how PAL's pair with US's | `matching/tools/inventory.py` |
+| `matching/layout/us/layout.tsv`, `matching/layout/eu/layout.tsv` | the role of each region of the executable: game code, libraries, data sections | by hand |
 | `matching/config/decls_expected.tsv` | declarations that disagree with their definition on purpose, because retail's code requires it (for example a by-value result that GCC 2.95 calls without reading `$v0`, or a pointer a script passes along as an integer); each row gives its reason. matching/tools/decls.py reports all other disagreements and fails when a row has stopped applying | by hand, rarely |
 | `matching/config/<version>/c_data.tsv` | all globals the version's build links from C, taken from its most recent full build that printed `MATCH`; they count as complete data | `matching/tools/verify.py` |
 | `matching/config/eu/c_status.tsv` | the result of checking each C function at its PAL counterpart | `matching/tools/version_check.py` |
 | `matching/config/eu/c_data_status.tsv` | the result of checking each global in `matching/config/us/c_data.tsv` at its PAL address | `matching/tools/version_check.py` (`matching/tools/data_check.py`) |
 | `matching/config/eu/data_map.tsv` | hand pairings, each with its evidence, of globals both versions have whose PAL address no paired code yields (matching/docs/VERSIONS.md) | by hand |
-| `layout/us/original_asm.tsv`, `matching/config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (matching/docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `matching/tools/classify_asm.py` |
+| `matching/layout/us/original_asm.tsv`, `matching/config/eu/original_asm.tsv` | game-code functions that are original assembly or linker leftovers; they count as finished, shown apart from exact C (matching/docs/ASM_CLASSIFICATION.md). The PAL table lists only functions that exist only in PAL | `matching/tools/classify_asm.py` |
 | `matching/config/<version>/padding.tsv` | zero bytes the linker puts between C data to align the next section; they count as matched data | `matching/tools/verify.py` (through `matching/tools/padding.py`) |
-| `matching/config/<version>/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence; the game's build, which moves the original assembly at their start to `src/asm/`, does not use it | by hand, rarely |
-| `layout/<version>/script.ld`, `symbols.tsv`, `labels.tsv`, `program.tsv`; and for PAL `names.tsv`, `files.tsv`, `libcalls.tsv`, `generated.tsv`, `checksums.tsv` | what the game's build needs of retail's layout, written from splat's output (and for PAL from the pairing of its code with US's) so that it builds from the repository alone (docs/BUILDING.md) | `matching/tools/layout.py [--version eu]` |
+| `matching/config/<version>/link_align.tsv` | sections retail starts further on than their object's own alignment asks, with the alignment they had and the evidence; the layout build (`matching/tools/build.py`), which moves the original assembly at their start to `src/asm/`, does not use it | by hand, rarely |
+| `matching/layout/<version>/script.ld`, `symbols.tsv`, `labels.tsv`, `program.tsv`; and for PAL `names.tsv`, `files.tsv`, `libcalls.tsv`, `generated.tsv`, `checksums.tsv` | retail's layout as the layout build (`matching/tools/build.py`), the compile (`matching/tools/mcompile.py`) and `matching/tools/address_check.py` read it, written from splat's output (and for PAL from the pairing of its code with US's) | `matching/tools/layout.py [--version eu]` |
+| `matching/layout/us/files.tsv`, `generated.tsv`, `statics.tsv`, `libcalls.tsv`, `checksums.tsv` | US's source files with their code range and the start of each data section (matching/docs/FILE_EDGES.md for the edges retail does not prove); retail's names for what the compiler makes and for function-local statics; the runtime's routines and vtables; the game's code checksums | by hand |
+| `matching/config/names/`, `matching/include/names.h` | readable names with their evidence, one table per source file and `data.tsv` for globals (docs/NAMING.md), and the header made from them | by hand; the header by `matching/tools/names.py header` |
+| `matching/config/unnamed.tsv` | the globals and fields still named by address or offset, each with the reason | by hand |
+| `matching/config/markers.tsv`, `matching/include/asm_func.h` | the assembly markers of the whole files and where each goes in `src/`, and their macros | by hand |
+| `matching/src/`, `matching/config/cflags.tsv`, `matching/config/game_only.txt` | the files of retail that hold only markers, with their flags; the files of `src/` only the game links | by hand |
+| `matching/config/versions.json` | each version's serial, role, and disc and executable checksums | by hand, rarely |
+| `matching/config/asm_files.tsv` | which shared file's original assembly functions each file of `src/asm/` defines, in link order | by hand |
 | `matching/config/eu/files_only.tsv`, `map_fixes.tsv` | the whole files only PAL links (`src/eu/only/`) with their sections' PAL addresses, and the pairings of PAL's functions with US's that position gets wrong, each with its evidence | by hand |
 | `matching/config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (matching/docs/ASM_CLASSIFICATION.md) | by hand |
 | `matching/config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `matching/tools/classes.py` |
@@ -58,7 +84,10 @@ writes the macros out for the functions a whole file includes.
 | `venv/bin/python matching/tools/setup_asm.py --version us` | runs splat to produce `matching/asm/us/`, `matching/assets/us/` and `matching/build/us/` |
 | `python3 matching/tools/rebuild.py [--version eu]` | builds what changed and links it with what is left of the disassembly, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: matching/build/us/SCUS_971.98` |
 | `python3 matching/tools/verify.py [--version eu]` | runs the rebuild, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `matching/config/<version>/c_data.tsv` and `matching/config/<version>/padding.tsv` |
-| `python3 matching/tools/rebuild.py --game --retail-asm FILE` | builds the game with the original assembly of FILE (a shared file, repeatable) taken from the disassembly instead of `src/asm/`, into `matching/build/game/SCUS_971.98`: to find which hand-written replacement a difference in behavior comes from (matching/README.md, "Checking the game's build against retail") |
+| `python3 matching/tools/rebuild.py --game --retail-asm FILE` | builds the game in retail's layout with the original assembly of FILE (a shared file, repeatable) taken from the disassembly instead of `src/asm/`, into `matching/build/game/SCUS_971.98`: to find which hand-written replacement a difference in behavior comes from (matching/README.md, "Checking the game's build against retail") |
+| `python3 matching/tools/build.py [--version eu] [--vu-source FILE]` | the layout build: the game's source and `src/asm/` linked in retail's layout (`matching/layout/<version>/`), into `matching/build/layout/<version>/`; `--vu-source` takes another section source for the VU microprograms |
+| `python3 matching/tools/markers.py check` | checks that every row of `matching/config/markers.tsv` still finds its place in `src/` |
+| `python3 matching/tools/names.py header\|check\|apply` | readable names: `header` turns `matching/config/names/` into `matching/include/names.h` (moving each row to its proper table), `check` checks the tables' rules, and `apply [--dry-run] [FILE ...]` puts the readable names into declarations and definitions (docs/NAMING.md) |
 | `python3 matching/tools/vu_retail.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
@@ -78,8 +107,9 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/nonmatching.py check` | scores the near misses in `matching/nonmatching/` again and writes the index (`--check` checks it is current) |
 | `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the progress table of matching/README.md |
 | `python3 matching/tools/padding.py [--check]` | alignment padding between C data, in `matching/config/<version>/padding.tsv` (`--check` requires the disc, `matching/asm/us/` and the latest rebuild) |
-| `python3 matching/tools/layout.py [--version eu] [--check]` | the game's build's layout facts, in `layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
-| `python3 matching/tools/address_check.py [--version eu] [--own]` | checks the game's build (`make`, `make VERSION=eu`) against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
+| `python3 matching/tools/layout.py [--version eu] [--check]` | retail's layout facts, in `matching/layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
+| `python3 matching/tools/address_check.py [--version eu] [--own]` | builds the game as the Makefile does, with `COMPILE` set to `matching/tools/exact_compile.py`, into `matching/build/game/<version>/`, and checks it against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
+| `make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us` | the game's build with retail's assemblers (the short-loop and volatile-slot rewrites alone), as `address_check.py` runs it |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
 | `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |
@@ -117,7 +147,7 @@ the compiler cannot produce. We use the same kind of helper.
   use `Fpu::Sqrt` from include/fpu.h.
 - `max.s` and `min.s` are not helpers. They come from g++'s own minimum and maximum operators,
   `a >? b` and `a <? b`, which are plain C++ for this compiler.
-- Functions that layout/us/original_asm.tsv classifies as `inline` (matching/docs/ASM_CLASSIFICATION.md:
+- Functions that matching/layout/us/original_asm.tsv classifies as `inline` (matching/docs/ASM_CLASSIFICATION.md:
   compiled C around VU0, MMI or system instructions) are matched with helpers of this kind.
 
 **VU0 microprogram interfaces.** This is the only place a helper may name a fixed register. The
@@ -140,26 +170,29 @@ $vf31 and the control registers $vi0 to $vi15.
 | func_00185150 (CollectLightsForSphere) | prepare each pass of its light test with `Vu0::NextLightGroup` (include/vu0.h) | Under the same 2026-11-12 decision. It is one asm statement of four instructions (`ctc2.i` to $vi3, `ctc2.ni` to $vi4, `cfc2.ni` from $vi2, `vnop`) whose output is the mask the function reads; retail's schedule and delay slots show it was one statement and not volatile (matching/docs/toolchain/vu0-helpers.md). Only this function writes $vi3 and $vi4. No other function may use it |
 | func_00125C90 (ApplyPlacedObjectTransform) | contain two dead stores | Its copy of the camera offset is assigned again, and never read, after each fade's transform is rebuilt. This makes the compiler keep the copy separate from its source, as in retail (matching/docs/toolchain/cse.md, "A copy that must outlive its source"). No live form was found. The maintainer allowed the two stores for this function on 2026-11-12. No other function may contain a dead store for this reason |
 | func_00191AC8 (FitStepToPointGraph) | use `Vu0::ScalarMovedReg` and `Vu0::ScalarMoved` (include/vu0.h), helpers for one function | Each is one `move` between GPRs that puts a float the compiler has placed in a GPR into a 128-bit value (the second also keeps its copy in a slot, like `Vu0::ScalarInGpr`'s). A scan of retail proved that only this function moves a float to a GPR once and copies it at every use (matching/docs/toolchain/loops.md, "An asm kept in its loop"). Allowed by name by the lead on 2026-11-13, under the maintainer's delegation. No other function may use them |
-| func_0020BB18 (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp, library) | contain one statement known not to be the original's: a test that reads a pointer variable before it is assigned, is never true and produces no instruction | Retail needs, at that point, a USE that combine leaves behind when it folds a test holding the last reference to a variable that later lives on the stack (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). The test stands in for an unknown statement of the original. Eight passes, an independent re-decompilation and a sweep of the build settings found no other form. A comment at the site says so. No other function may contain a stand-in |
+| func_0020BB18 (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp, library) | contain one statement known not to be the original's: a test that reads a pointer variable before it is assigned, is never true and produces no instruction | Retail needs, at that point, a USE that combine leaves behind when it folds a test holding the last reference to a variable that later lives on the stack (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). The test stands in for an unknown statement of the original. Eight passes, an independent re-decompilation and a sweep of the build settings found no other form. The comment at the site says the test is never true and has no effect; matching/docs/toolchain/README.md, "The exceptions' uses in src/", lists it. No other function may contain a stand-in |
 | the toolchain's runtime C | use `MUL_WIDE` (include/mul_wide.h): one `multu` whose halves are read from lo and hi | The runtime multiplied this way and no C product gives it. Only that runtime's C may use it |
 
-**The toolchain's runtime.** `libgcc` (layout/us/libcalls.tsv) was compiled as C. Its C is
+**The toolchain's runtime.** `libgcc` (matching/layout/us/libcalls.tsv) was compiled as C. Its C is
 therefore a `.c` file under `src/sdk/`, compiled by Sony's Linux `cc1`, with its own row in
 config/cflags.tsv (docs/TOOLCHAIN.md; matching/docs/toolchain/still-to-qualify.md, "The toolchain's runtime is C"). Its statement macros (`do { } while (0)`) are allowed, as in
 the math library: they are that runtime's helpers of that shape, and retail's code needs them.
 
-**Assembly at file scope.** A whole file (`layout/us/files.tsv`) keeps the original assembly
-functions in its range (`layout/us/original_asm.tsv`) at file scope, with bytes taken from the
-disassembly. This is not inline assembly inside a function. The markers:
+**Assembly at file scope.** A whole file (`matching/layout/us/files.tsv`) keeps the original
+assembly functions in its range (`matching/layout/us/original_asm.tsv`) at file scope, with bytes
+taken from the disassembly. This is not inline assembly inside a function. The markers, with
+their macros in matching/include/asm_func.h, are rows of `matching/config/markers.tsv`, never
+lines of `src/` ("Where things live"):
 
-- `ASM_FUNC(func_X);` marks hand-written assembly. Final source.
-- `LINKER_REMNANT(func_X);` marks a linker leftover (include/asm_func.h). Final source.
+- `ASM_FUNC(func_X);` marks hand-written assembly. Final.
+- `LINKER_REMNANT(func_X);` marks a linker leftover. Final.
 - `LINKER_REMNANT_AFTER_INIT(func_X);` goes after the file's last definition. It marks a leftover
   that retail has between GCC's generated static initializer and its `_GLOBAL_$I$`.
 - `INCLUDE_ASM(func_X);` marks a function of the range whose C does not match yet. It is never
-  counted as matched (it is not in `layout/us/original_asm.tsv` and not in the build's count of
-  functions from C). The exact C replaces the line once it matches.
-- The build fails if a marker disagrees with `layout/us/original_asm.tsv`.
+  counted as matched (it is not in `matching/layout/us/original_asm.tsv` and not in the build's
+  count of functions from C). Once the exact C matches, it goes into `src/` at that place and the
+  marker's row leaves the table.
+- The build fails if a marker disagrees with `matching/layout/us/original_asm.tsv`.
 
 **`volatile`.** It counts as a barrier wherever it only serves to stop the compiler. It is
 allowed where the original had it:
@@ -193,7 +226,9 @@ A volatile cast on an otherwise ordinary local is not allowed.
      dumps in matching/docs/toolchain/;
   2. the site is a plausible place for an assertion (an unreachable check after branches that all
      return, or a check of an argument or state);
-  3. a comment at the use names that docs section.
+  3. the use is listed, with its file and function, in matching/docs/toolchain/README.md, "The
+     exceptions' uses in src/", which points to that docs section. A comment in `src/` never
+     points into `matching/`.
 
   It is never tried as a variant across functions, and no statements go inside it: a
   run-once loop wrapped around statements is still a barrier.
@@ -258,7 +293,7 @@ statement: never a loop, block or `do`-`while`, and no `else` after a use), then
 written in each version's order. A function PAL defines for itself is declared by its file's
 header (`tools/headers.py`: only PAL's, or PAL's own signature, under `#ifdef VERSION_EU`), which
 its callers include, and a cast the folded types make a same-type cast is dropped as PAL's text
-moves. A conditional tests the macro alone, with an optional `#else` (`tools/version_units.py`
+moves. A conditional tests the macro alone, with an optional `#else` (`tools/units.py`
 refuses `#elif` and compound tests). Moving PAL's text into the shared file is the only
 restructuring allowed: a body is shared only where the US text, with the types and constants per
 version, is EXACT in PAL (`matching/tools/check.py FILE FUNC --version eu`), and the US text stays
@@ -269,16 +304,19 @@ of its own but a whole object only PAL links (`src/eu/only/`).
 
 ### Readable names
 
-Readable names (docs/NAMING.md) change no byte, and the matching tools accept them:
+Readable names (docs/NAMING.md) are the symbols of `src/`, and they change no byte here:
+`matching/include/names.h`, included first in every unit, turns each back into its address name.
+A new name is a row of its table in `matching/config/names/`, with its evidence, followed by
+`python3 matching/tools/names.py header`. The matching tools accept either name:
 `matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py` and `regdiff.py`
-take either name as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `version_src.py` read a
-definition written either way (through `tools/symbols.py`). Some names stay address names: the
-markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
-`LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`), which the build checks against
-`layout/us/original_asm.tsv`, and file names (`matching/nonmatching/func_X.cpp`).
-`tools/names.py apply` also rewrites the near misses in `matching/nonmatching/`. After any naming
-change, the full build must still print `MATCH` and `matching/tools/version_check.py` give the same
-counts.
+take either as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `version_src.py` read a
+definition written either way (through `matching/tools/symbols.py`). Some names stay address
+names: the markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
+`LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`) in `matching/config/markers.tsv`,
+which the build checks against `matching/layout/us/original_asm.tsv`, and file names
+(`matching/nonmatching/func_X.cpp`). `matching/tools/names.py apply` also rewrites the near
+misses in `matching/nonmatching/`. After any naming change, the full build must still print
+`MATCH` and `matching/tools/version_check.py` give the same counts.
 
 ### Shared headers
 

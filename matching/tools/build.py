@@ -1,23 +1,22 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Build the game: build/SCUS_971.98, or another version's executable.
+"""Build the game in the original's layout: matching/build/layout/<version>/<executable>.
 
-    make                    (or: python3 tools/build.py [-j N] [--vu-source FILE])
-    make VERSION=eu         (or: python3 tools/build.py --version eu): build/eu/SCES_509.17
+    python3 matching/tools/build.py [-j N] [--version eu] [--vu-source FILE]
 
 Compiles the C and C++ of src/ that changed, each file with its compiler and
-flags (config/cflags.tsv, tools/compile.py), builds the hand-written files of
-src/asm/ (matching/config/asm_files.tsv), assembles the VU microprograms of src/vu/
-(tools/vu.py), and links them in retail's layout (tools/c_layout.py, from the
-tables of layout/us/) into build/SCUS_971.98, the game's executable. It takes
-nothing from a disc: the repository and the compiler are all it needs
-(docs/BUILDING.md). Edited source builds too: whatever follows an edit moves
-along, the program header takes the new sizes, and the game's four code
-checksums are computed again, so the executable runs either way. It ends with
-`built: build/SCUS_971.98`.
+flags (matching/tools/mcompile.py), builds the hand-written files of src/asm/
+(matching/config/asm_files.tsv), assembles the VU microprograms of src/vu/
+(tools/vu.py), and links them at the original's addresses, with the runs of
+the disassembly it has no source for (matching/tools/c_layout.py, from the
+tables of matching/layout/us/). It takes nothing from a disc. Edited source
+builds too: whatever follows an edit moves along, the program header takes
+the new sizes, and the game's four code checksums are computed again. It ends
+with `built: matching/build/layout/us/SCUS_971.98`. The game's own build is
+`make` (docs/BUILDING.md); this one is the matching build's (matching/docs/LAYOUT.md).
 
 Another version (PAL, `eu`) builds the same source in its own units, with
-VERSION_EU defined (tools/version_units.py), and the whole files only it links
-(src/eu/only/), in its own layout (layout/eu/), into build/eu/
+VERSION_EU defined (matching/tools/version_units.py), and the whole files only
+it links (src/eu/only/), in its own layout (matching/layout/eu/)
 (c_layout.VersionFlow).
 
 Needs the compiler (python3 tools/toolchain.py finds it) and GNU binutils for
@@ -60,7 +59,7 @@ def run(cmd, cwd=None):
 
 
 def build_run(src):
-    """Assemble a run the layout wrote (tools/c_layout.py): code, data or the bytes between
+    """Assemble a run the layout wrote (matching/tools/c_layout.py): code, data or the bytes between
     exception tables. Assembled again when its source changed or its section's alignment is not
     the one c_layout.run_align gives it now."""
     import c_layout
@@ -99,8 +98,8 @@ def link(flow, ld_script, name, scripts=()):
 
 def build(jobs, vu_source=None, flow=None, key=None):
     """Builds the game. Returns (its path, the C functions placed, the C globals placed:
-    tools/c_layout.py's lists). vu_source: the section source of the VU microprograms (VU_SOURCE
-    by default); flow: the build's inputs and outputs (tools/c_layout.py Flow by default, VersionFlow
+    matching/tools/c_layout.py's lists). vu_source: the section source of the VU microprograms (VU_SOURCE
+    by default); flow: the build's inputs and outputs (matching/tools/c_layout.py Flow by default, VersionFlow
     for a version other than the primary); key: the version (the primary by default)."""
     import c_layout
     key = key or versions.primary()
@@ -141,7 +140,7 @@ def main(argv=None):
 
 
 def check_hand_written(objects, flow):
-    """The objects define every original assembly function (layout/us/original_asm.tsv, kind
+    """The objects define every original assembly function (matching/layout/us/original_asm.tsv, kind
     handwritten, Flow.original_asm) and every function named by address outside the disassembly's
     labels (layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
     The hand-written files of src/asm/ define them, or a shared file whose own object does
@@ -171,7 +170,7 @@ VU_SOURCE = ROOT / "src" / "vu" / "section.vsm"
 
 def assemble_vutext(key, flow, source):
     """Assembles the VU microprograms' section source for `key` into the flow's vu/vutext.s.o.
-    Each name the source exports goes by its address name (config/names/: g_flushBatchProgram is
+    Each name the source exports goes by its address name (matching/config/names/: g_flushBatchProgram is
     D_000018C0): its section labels mark the EE's addresses in the section, its image labels are
     absolute symbols, the VU addresses the EE passes to MSCAL. Returns (the object as the script
     names it, {address name: section label or absolute})."""
@@ -187,7 +186,7 @@ def assemble_vutext(key, flow, source):
     names = {n: flow.version_name(symbols.canonical(n)) for n in asm.exports}
     unnamed = sorted(n for n, a in names.items() if a is None or not c_layout.ADDRESS_NAME.match(a))
     if unnamed:
-        raise BuildError("%s exports %s, which config/names/ gives no address name" % (source, ", ".join(unnamed)))
+        raise BuildError("%s exports %s, which matching/config/names/ gives no address name" % (source, ", ".join(unnamed)))
     src = flow.out / "vu" / "vutext.s"
     src.parent.mkdir(parents=True, exist_ok=True)
     text = asm.gas(".vutext", names)

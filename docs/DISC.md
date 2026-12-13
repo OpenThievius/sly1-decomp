@@ -29,7 +29,7 @@ VAG sound header.
   by sector, through records the executable holds (below).
 - **The start sector is not a constant.** 12345 (`0x3039`) appears once in
   the code, as the increment of a random number generator in the libraries
-  (0x1F6728), so the base comes from the index or from data, not from an
+  (NextRandom), so the base comes from the index or from data, not from an
   immediate.
 - **Data only.** Measured over the whole data area: no MIPS function returns
   (`jr $ra`) at a rate above chance, where the executable's `.text` has about
@@ -49,31 +49,31 @@ hidden with XOR:
 | 2 ^ 6 | identifier: records are compared on it |
 | 3, 4 | never read |
 
-The records are grouped in tables (US addresses):
+The records are grouped in tables (US names):
 
 | Table | Entries | What | Format on the disc |
 | --- | ---: | --- | --- |
-| 0x247AF0 | 46 × 0x2C | levels: record, level code (world × 0x100 + level), name, goal flags | LZ-compressed |
-| 0x248490 | 17 × 0x20 | videos | MPEG program streams |
-| 0x244F40 | 7 × 0x20 | sound banks, loaded by the IOP sound driver | see Sound banks |
-| 0x248748 | 33 × 0x2C | music, by level code | VAG |
-| 0x2482D8, 0x2628B0 | 7, 6 × 0x20 | sounds | VAG |
-| 0x248470 | 1 | a file copied to the memory card | |
+| `g_levelInfos` | 46 × 0x2C | levels: record, level code (world × 0x100 + level), name, goal flags | LZ-compressed |
+| `g_logoMovieKey` | 17 × 0x20 | videos | MPEG program streams |
+| `g_soundBankKeys` | 7 × 0x20 | sound banks, loaded by the IOP sound driver | see Sound banks |
+| `g_levelEntries` | 33 × 0x2C | music, by level code | VAG |
+| `g_streamVoiceKeys`, `g_hideoutChoiceSounds` (from its second record) | 7, 6 × 0x20 | sounds | VAG |
+| `g_memoryCardIconKey` | 1 | a file copied to the memory card | |
 
-PAL has the same scheme at other addresses (see PAL).
+PAL has the same scheme in its own tables (see PAL).
 
 A level's goal flags (0, 2 or 0xE) say which goals it offers, each kept done or not in
 the bit of the same value in the level's save word, whose bit 0x1 says it has been
-entered: 0x4 a collection goal, set by the collection code (0x19AD68), 0x8 a best time
-(0x1E02C8), and 0x2 a further goal whose setter is not identified. The
+entered: 0x4 a collection goal, set by the collection code (OpenVault), 0x8 a best time
+(SetSprintCaptionState), and 0x2 a further goal whose setter is not identified. The
 completion percentage and the unlocks count these bits over every level that offers
-them (0x160B28, 0x1602A0).
+them (ComputeCompletionPercent, ComputeCompletedGoals).
 
-Reading goes through the CD library's sector read (0x203B18), called by a blocking retry
-wrapper (0x140CC8). Levels are read by a ring-buffered stream (0x137490) and decompressed
-as they arrive (0x1378A0): LZSS over an 8 KiB window, a flag byte for eight items, a
+Reading goes through the CD library's sector read (ReadDiscSectors), called by a blocking retry
+wrapper (StartLowLevelDiscReadUntilAccepted). Levels are read by a ring-buffered stream (RefillBufferedStreamFromSectors) and decompressed
+as they arrive (UnpackBufferedStream): LZSS over an 8 KiB window, a flag byte for eight items, a
 reference of two bytes (13-bit position, 3-bit length + 3). Videos have their own
-double-buffered stream (0x12FE70). Sound banks are loaded by the sound driver from a
+double-buffered stream (StartChunkRead). Sound banks are loaded by the sound driver from a
 sector the game sends it. After the tray has been opened, the game checks the disc by the
 CRC-32 of sector 1,368,303 (US).
 
@@ -83,20 +83,20 @@ These tables cover 60% of the unlisted sectors. The levels hold the rest of the 
 ## Levels
 
 A level is one LZ-compressed file. Decompressed, it is read front to back by the
-world's loader (0x1DCEA0, called from the level load at 0x1E4EA8) through a stream of
+world's loader (LoadWorld, called from the level load, RunPendingWorldLoad) through a stream of
 little-endian reads:
 
 | Part | Format | Reader |
 | --- | --- | --- |
-| header | s32 size of the texture data at the end; u32 time stamp | 0x1DB928 |
-| flags | u8 debug-data flag (0 on retail); s16 sound bank (index into 0x244F40); u32 count of debug blocks | 0x1DCEA0, 0x1DCCC0 |
-| script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs) | 0x1C1190, 0x11BA28 |
-| world properties | s16 field ids, ended by a negative one, each with its value | 0x11EC40 |
-| music | an optional disc record and name, overriding the music table; empty on US | 0x138550, 0x1384A0 |
-| level sound bank | a disc record, loaded by the sound driver | 0x138550, 0x1BEB10 |
-| textures | CLUTs, images, shaders and a short list, each counted by a u16 | 0x1B3040 |
-| objects | an s16 count, then per object its class, id and value index and the class's own data; objects hold their children the same way | 0x11ECB8 |
-| texture data | at the next multiple of 16: CLUT colors and pixels, addressed by offset from the texture tables | 0x1DBA38 |
+| header | s32 size of the texture data at the end; u32 time stamp | ReadLevelFileHeader |
+| flags | u8 debug-data flag (0 on retail); s16 sound bank (index into `g_soundBankKeys`); u32 count of debug blocks | LoadWorld, SkipBufferedBlocks |
+| script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs) | LoadScriptEntryTable, ReadScriptValueChain |
+| world properties | s16 field ids, ended by a negative one, each with its value | ReadPropertyRecords |
+| music | an optional disc record and name, overriding the music table; empty on US | ReadOptionalKeyRecord, ReadBufferedString |
+| level sound bank | a disc record, loaded by the sound driver | ReadOptionalKeyRecord, LoadLevelMusic |
+| textures | CLUTs, images, shaders and a short list, each counted by a u16 | LoadScreenResources |
+| objects | an s16 count, then per object its class, id and value index and the class's own data; objects hold their children the same way | ReadSlotObjects |
+| texture data | at the next multiple of 16: CLUT colors and pixels, addressed by offset from the texture tables | ReadLevelImageData |
 
 The texture data starts at the multiple of 16 after the objects; the file ends with 26 to
 747 bytes, a copy of the bytes 0x1FFF before them, that the game never reads. When a level
@@ -105,9 +105,9 @@ and the stream stops before it. Every byte of every US level is read by retail's
 (see Objects).
 
 The debug-data flag, when set, makes the loaders read and skip blocks the game never uses:
-count − 1 length-prefixed blocks after the flags (0x1DCCC0), three per script entry and
-the two counts' worth after the script entries (0x1C1190), and five u16 per script node
-(0x11BA28). It is 0 in every retail level, so none of these blocks is there and the count
+count − 1 length-prefixed blocks after the flags (SkipBufferedBlocks), three per script entry and
+the two counts' worth after the script entries (LoadScriptEntryTable), and five u16 per script node
+(ReadScriptValueChain). It is 0 in every retail level, so none of these blocks is there and the count
 is read and ignored.
 
 The time stamps read as Unix times on 25 August 2002, within 32 minutes; the code only
@@ -115,22 +115,22 @@ compares them.
 
 A level holds disc records of its own. The record after the music names the level's sound
 bank: these are the 45 files that start `01 00 00 00`, one per level except the splash
-screen. Three object classes read records: lists of steps (0x150570) and of events
-(0x12BC38) name 1,362 VAG sounds and 13 videos (see Events). With them, the records name
+screen. Three object classes read records: lists of steps (ReadSequenceSteps) and of events
+(ReadAnimationEvents) name 1,362 VAG sounds and 13 videos (see Events). With them, the records name
 every unlisted sector but 13 empty ones (the 64-sector VAG at 454,000 is named by the
-record at 0x26A118, which 0x1936A0 reads).
+record `g_pauseStreamKey`, which BuildPauseMenuPage reads).
 
 ### Textures
 
-The texture tables (0x1B3040) say what the texture data at the end of the level holds and
+The texture tables (LoadScreenResources) say what the texture data at the end of the level holds and
 how the GS draws it. Each table is counted by a u16:
 
 | Table | Format | Reader |
 | --- | --- | --- |
-| CLUTs | 12 bytes: u32 load class; u16 color count; u16 GS blocks; u32 offset in the data | 0x1B2B50 |
-| images | 20 bytes: u16 width, height; u32 load class; u8 PSM; u8 buffer width (TBW); u16 GS blocks; u32 byte size; u32 offset in the data | 0x1B2CA8 |
-| shaders | a u16 count of animated ones, then per shader 20 bytes (u8 type 0–10, u8 flags, s16 id, two RGBA colors, u32 load class, s16 id of the shader whose textures a type-0 shader's third pass takes, u8 never read, u8 set count), a texture animation (0x1B4A10) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | 0x1B3040, 0x1B2F00 |
-| fonts | 16 bytes: u16 image, u16 CLUT, u8 never read, u8 advance of a character the font lacks, u8 line height, u8 slot, f32 scale, u16 glyph count; per glyph u16 character, x, y, width | 0x15D8A8 |
+| CLUTs | 12 bytes: u32 load class; u16 color count; u16 GS blocks; u32 offset in the data | ReadImageRecordB |
+| images | 20 bytes: u16 width, height; u32 load class; u8 PSM; u8 buffer width (TBW); u16 GS blocks; u32 byte size; u32 offset in the data | ReadImageRecordA |
+| shaders | a u16 count of animated ones, then per shader 20 bytes (u8 type 0–10, u8 flags, s16 id, two RGBA colors, u32 load class, s16 id of the shader whose textures a type-0 shader's third pass takes, u8 never read, u8 set count), a texture animation (ReadAnimator) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | LoadScreenResources, ReadTextureTable |
+| fonts | 16 bytes: u16 image, u16 CLUT, u8 never read, u8 advance of a character the font lacks, u8 line height, u8 slot, f32 scale, u16 glyph count; per glyph u16 character, x, y, width | LoadFont |
 
 Images are 4-bit (PSMT4, 11,003), 8-bit (PSMT8, 2,570) or 32-bit (41), of powers of two
 from 8 to 1,024 texels, their pixels in GS rows, low nibble first. A CLUT holds RGBA
@@ -141,7 +141,7 @@ and a shader's pass ORs the image's TEX0 with its CLUT's. Type-0 shaders, most o
 draw one image three times with three CLUTs, the last two added.
 
 The load class chooses when a texture goes to GS memory: 0x10000000 at level load, from
-block 0x1E00; zone bits 0–27 on request (0x1B3488); five groups and 0x20000000 into a
+block 0x1E00; zone bits 0–27 on request (SwitchActiveImageMask); five groups and 0x20000000 into a
 swap area from 0x1400; 0x80000000 the fonts. The texture data holds every CLUT, then every
 image, in table order at multiples of 16, ending exactly at its size; it stays in memory
 and is sent in place, each texture as BITBLTBUF, TRXPOS, TRXREG and TRXDIR writes, an
@@ -154,24 +154,24 @@ its CLUT's colors, every offset and size within the data, every glyph within its
 ### Objects
 
 The objects are a tree. A list is an s16 count, then per object an s16 class (an index
-into the 149 entries at 0x247448, of which 0x01–0x91 are classes), an s16 id and an
+into the 149 entries of `g_classDescriptorTable`, of which 0x01–0x91 are classes), an s16 id and an
 s16 index into the value table (-1 for none); the object is created and its class's
 load method (descriptor + 0x38) reads the rest. 56 classes have their own load method;
-the others inherit their parent's. Most objects end with the common block (0x1289C0):
+the others inherit their parent's. Most objects end with the common block (LoadPlacedObject):
 
 | Part | Format |
 | --- | --- |
 | placement | 3×3 matrix, 3-float position |
 | view and fade | three u8 modes (whether the view mask follows the world's zones, per-part view masks, per-part fades); u32 view mask, the camera's bits the object is drawn in; f32 far and near fade distances (the largest float for the defaults, 10¹⁰ and 2,000); f32 a second radius, read by trigger volumes; f32 bounding radius |
 | properties | s16 field ids ended by a negative one, each with its value |
-| geometry | model entries and meshes (0x162890) |
-| options | u32 flags, then the matrices, references and values they select (0x128C10) |
-| value sets | u8 count of {s16 key, one f32 per morph channel}: a script selects one by key and its floats become the channels' weights (0x12B2F8) |
+| geometry | model entries and meshes (ReadPlacedObjectModel) |
+| options | u32 flags, then the matrices, references and values they select (LoadFollowRecord) |
+| value sets | u8 count of {s16 key, one f32 per morph channel}: a script selects one by key and its floats become the channels' weights (SelectValueEntryByKey) |
 | children | an object list, with this object as parent |
 
 Class 0x03 and the classes under it put collision meshes before the common block
-(0x1BAC30). The first object of every level is class 0x04 (the scenery, 39% of all
-object bytes) or 0x86. Classes 0x83 and 0x88 hold lists of events (0x12B8C8) and are
+(LoadCollider). The first object of every level is class 0x04 (the scenery, 39% of all
+object bytes) or 0x86. Classes 0x83 and 0x88 hold lists of events (LoadAnimation) and are
 another 21%.
 
 Running retail's own loaders over the 46 US levels reads every object byte: in each
@@ -181,7 +181,7 @@ before them and are never read.
 
 ### Geometry
 
-The geometry block (0x162890) is 52% of all level bytes. It holds a model as a list of
+The geometry block (ReadPlacedObjectModel) is 52% of all level bytes. It holds a model as a list of
 entries, each either an instance of an earlier entry or a set of meshes:
 
 | Part | Format |
@@ -213,7 +213,7 @@ A standalone parser written from this reads every geometry block of the 46 US le
 ### Collision
 
 Class 0x03 and the classes under it read a collision prefix before the common block
-(0x1BAC30): 22.6% of all level bytes.
+(LoadCollider): 22.6% of all level bytes.
 
 | Part | Format |
 | --- | --- |
@@ -231,7 +231,7 @@ tree over the faces' planes, rooted at node 0, its back child always the next no
 sphere goes to the front child when wholly in front of the plane, to the back child when
 wholly behind, to both otherwise. Node groups fade the scenery between the camera and the
 player: the camera's line to the followed object is run through the tree, and each node it
-crosses fades its run of geometry entries for 0.1 s (0x143BE0); face references are empty
+crosses fades its run of geometry entries for 0.1 s (FadeCameraObstructingParts); face references are empty
 on US. Objects with no collision mesh often carry a unit-density sphere's mass and inertia.
 
 A standalone parser written from this reads every prefix of the 46 US levels (4,637
@@ -240,7 +240,7 @@ objects) exactly as retail's loader does, read for read.
 ### Animations
 
 Classes 0x83 and 0x88 (20% of all level bytes) are animations. An animation (0x83,
-0x12B8C8) holds an s16 object id (its subject), its length (an s16 count of 1/60 s, the
+LoadAnimation) holds an s16 object id (its subject), its length (an s16 count of 1/60 s, the
 unit of every time below), a u16 count of target object ids, an s8 count of tracks, three
 event lists and a property list. A track is an s16 target and s8 flags selecting a
 position (0x1), a rotation in Euler angles (0x2), a scale (0x4), the twist of the target's
@@ -251,13 +251,13 @@ others, and the characters' movement reads it.
 
 | Curve | Reader | Format |
 | --- | --- | --- |
-| Hermite | 0x11EFC8 | u16 count; per key time, f32 value, s8 never read, s8 mode (5 holds the value to the next key), f32 in and out slopes |
-| Bézier | 0x11F210 | u16 count; per key time, f32 value, s8 never read, s8 mode (as Hermite), four f32 handle offsets |
-| linear | 0x11F568 | u16 count; per key time, f32 value |
-| per axis | 0x11F798 | u8 axis mask, 3-float constant, a u8 kind and a scalar curve per set bit |
-| vector | 0x11FA88 | u16 count; per key time, 3-float value, in and out tangents (Hermite) |
+| Hermite | ReadHermiteScalarCurve | u16 count; per key time, f32 value, s8 never read, s8 mode (5 holds the value to the next key), f32 in and out slopes |
+| Bézier | ReadBezierScalarCurve | u16 count; per key time, f32 value, s8 never read, s8 mode (as Hermite), four f32 handle offsets |
+| linear | ReadLinearScalarCurve | u16 count; per key time, f32 value |
+| per axis | ReadAxisCurves | u8 axis mask, 3-float constant, a u8 kind and a scalar curve per set bit |
+| vector | ReadVectorKeys | u16 count; per key time, 3-float value, in and out tangents (Hermite) |
 
-Vector keys are 73% of these bytes. A graph (0x88, 0x1B5F50) holds u8-counted states
+Vector keys are 73% of these bytes. A graph (0x88, LoadStateGraph) holds u8-counted states
 {s16 id, s16 next: the state to go on to on arriving, -1 none} and transitions {s8 has an
 animation, s16 from, s16 to, s32 flags (0x1 walked both ways, 0x2 cut short when the target
 changes), f32 weight in a random choice among equal routes}, a property list, an s16 never
@@ -266,7 +266,7 @@ and value index as in an object list); a transition without one is taken at once
 
 ### Events
 
-An animation's three event lists (0x12BC38) run when it starts, as its time passes
+An animation's three event lists (ReadAnimationEvents) run when it starts, as its time passes
 each event (the second list, the only one with times) and when it ends. A list is an s8
 count; an event an s8 kind (0x00–0x3B), its time in the timed list, and a payload of 0
 to 36 bytes chosen by the kind. Kind 0x00 plays a sound effect at an object, 0x2C a
@@ -275,7 +275,7 @@ and adjust animations, objects and the world. [OBJECTS.md](OBJECTS.md) lists eve
 payload and what it does, and every object class.
 
 Class 0x65, the step sequence (include/step_sequence.h: the game's conversations, captions and
-in-engine cutscenes; mostly created inline by 0x53) ends with a list of steps (0x150570): an s8
+in-engine cutscenes; mostly created inline by 0x53) ends with a list of steps (ReadSequenceSteps): an s8
 count of steps, each an s8 kind (0–7, `SequenceStepType` in src/game/step_sequence.cpp) and its
 payload; kind 0 plays a streamed sound and kind 7 queues a video from a disc record, kinds 1 and
 2 name the left and right speakers (two ids), kind 3 is a line (two floats, two bytes, four ids
@@ -318,46 +318,46 @@ distinct sample chunks among the 45.
 an offset per sequence, and the sequences, each a 0xDC-byte header starting `MID ` (its own
 index at +0x2A, 480 at +0x24) and a MIDI-form event stream: 369 sequences in all.
 
-**What the game sends.** A sound is a row of `g_soundEntries` (0x245020, 771 rows of
+**What the game sends.** A sound is a row of `g_soundEntries` (771 rows of
 {bank, record}), which names every record of the seven global banks once. Bank 0 is loaded at
-start (0x1BF130), the level's global bank (the level's s16, see Levels) on demand
-(0x1BE268); a load sends the start sector (0x11D140) and keeps the handle the driver
-returns, and the game then asks the driver (0x11D760, IOP command 0x1A) whether each of the
+start (InitSoundSystem), the level's global bank (the level's s16, see Levels) on demand
+(EnsureSoundBankLoaded); a load sends the start sector (LoadSoundBankAtLocation) and keeps the handle the driver
+returns, and the game then asks the driver (TestSoundLoops, IOP command 0x1A) whether each of the
 bank's sounds loops. The answer is the keepWhenFar of the sound's record: a sound that answers
 1 goes on until stopped, and the per-frame update restarts its voice whenever the driver
 reports it over. The answer is the global record's u16 at +6, set for exactly the records whose
 samples loop (118 of 119 in the seven global banks); answering 1 for every sound made the game
 restart each one-shot effect as it ended. A
 sound starts with the bank handle and record number, a volume word (1.0 is 0x400) and a pitch
-word (0x11D598, from 0x1BFCD8), and the driver returns a voice to adjust and stop. The level
-bank (0x1BEB10, 0x1BEC58) is started once, record 0 at volume 0x400; the game sends nothing
+word (StartSoundVoice, from StartSoundEffect), and the driver returns a voice to adjust and stop. The level
+bank (LoadLevelMusic, StartLevelMusic) is started once, record 0 at volume 0x400; the game sends nothing
 else about it.
 
 ## PAL
 
 PAL holds every level five times, once per language, and moves the localized sound into
-the levels. Its level table (0x2490F0) has 46 records of 0xAC bytes: five disc records, the
+the levels. Its level table (`g_levelInfos`) has 46 records of 0xAC bytes: five disc records, the
 level code at +0xA0, at +0xA4 the id of the level's name in the level's string table, and
-the flags at +0xA8. The copy read is chosen by a language slot (0x263710): at start-up from
-the system language (0x160538, an entry of the init table; values 1, 2, 4, 3, 5 give slots
+the flags at +0xA8. The copy read is chosen by a language slot (`g_languageIndex`): at start-up from
+the system language (RunResetGameSession, an entry of the init table; values 1, 2, 4, 3, 5 give slots
 0 to 4, anything else slot 0), later from the language menu, which reloads level 0x003. The
 copies' strings make the slots English, French, German, Spanish and Italian.
 
-Videos (0x24B0D0), sound banks (0x246440), the memory-card file and the disc check (sector
-1,427,630) are tables as on US. The music table (0x24B388, 33 × 0xC) keeps only the level
+Videos (`g_logoMovieKey`), sound banks (`g_soundBankKeys`), the memory-card file and the disc check (sector
+1,427,630) are tables as on US. The music table (`g_levelEntries`, 33 × 0xC) keeps only the level
 code, a float and the credits; the music is named by the level's own record. The sounds the
-US tables name (0x2482D8, 0x2628B0, 0x26A118) become indices into 14 voice records each
+US tables name (`g_streamVoiceKeys`, `g_hideoutChoiceSounds`, `g_pauseStreamKey`) become indices into 14 voice records each
 level holds.
 
 A PAL level is a US level with two more parts and three changed fields, read by PAL's world
-loader (0x1DDC68):
+loader (LoadWorld):
 
 | Part | Format | Reader |
 | --- | --- | --- |
-| strings | after the flags: u16 count; per string a u16 length and that many 16-bit characters (190 in every level, the same in all levels of a language) | 0x1DDA10, 0x1387C8 |
-| voices | after the level sound bank: 14 disc records | 0x1DDC68 |
-| event kind 0x36 | s16, s16 and a string id, where US has a string | 0x12BD58 |
-| step kind 3, class 0x82 | the name in 16-bit characters | 0x150820, 0x192CD8 |
+| strings | after the flags: u16 count; per string a u16 length and that many 16-bit characters (190 in every level, the same in all levels of a language) | LoadTextTable, ReadBufferedWideString |
+| voices | after the level sound bank: 14 disc records | LoadWorld |
+| event kind 0x36 | s16, s16 and a string id, where US has a string | ReadAnimationEvents |
+| step kind 3, class 0x82 | the name in 16-bit characters | ReadSequenceSteps, LoadTextPointObject |
 
 Everything else is read by the same code as on US. Running retail PAL's loaders over the
 230 level copies, the US parsers read every geometry block (119,740) and collision prefix

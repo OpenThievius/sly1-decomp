@@ -1320,7 +1320,7 @@ other 32 do not change.
   third use, preserve_subexpressions_p, returns 1 at -O2), never which vector registers are
   allocatable.
 - **One cut in address order is not enough: three are needed, and they fall inside two
-  files.** Taking the proved file edges (layout/us/files.tsv) as free cuts, every file but two
+  files.** Taking the proved file edges (matching/layout/us/files.tsv) as free cuts, every file but two
   has a common N: particle_system.cpp (23-30, with func_0013AD80's plain form) and every
   other file at 15. placed_object.cpp needs one cut between func_0012CD78 (at most 25) and
   func_00130C58 (29 or more); path_follower.cpp needs two, one between func_001D7778 (at most

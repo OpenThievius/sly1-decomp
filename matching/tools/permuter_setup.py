@@ -676,7 +676,7 @@ def main(argv=None):
     parser.add_argument("file")
     parser.add_argument("func")
     args = parser.parse_args(argv)
-    args.func = symbols.canonical(args.func)    # either name (tools/symbols.py)
+    args.func = symbols.canonical(args.func)    # either name (matching/tools/symbols.py)
     dest = OUT / args.func
     dest.mkdir(parents=True, exist_ok=True)
     target(args.func, dest)

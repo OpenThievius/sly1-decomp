@@ -6,10 +6,10 @@
 
 Assembles every .s splat wrote under matching/asm/<version>/, turns splat's
 binary units into objects, compiles the files of src/ that changed (for PAL,
-its unit of each, tools/version_units.py), with SLY1_MATCHING=<version>
-(include/asm_func.h: the original assembly at its place in each whole file,
+its unit of each, matching/tools/version_units.py), with SLY1_MATCHING=<version>
+(matching/include/asm_func.h: the original assembly at its place in each whole file,
 from the version's disassembly), and links them in retail's order with what is
-left of the disassembly (tools/c_layout.py). Edited source builds too, as the
+left of the disassembly (matching/tools/c_layout.py). Edited source builds too, as the
 build of the game does. It ends with `built: matching/build/us/SCUS_971.98`. Whether that is retail's
 executable is matching/tools/verify.py's question; it runs this first. Needs
 matching/tools/setup_asm.py run first, and GNU binutils for mips
@@ -188,7 +188,7 @@ def markers_table():
 class VersionDisassembly(FromDisc, c_layout.VersionFlow):
     """The matching build's rebuild of another version's executable (PAL): the version's unit of
     each shared file and its own whole files, as the build of the game composes them
-    (tools/c_layout.py VersionFlow), compiled with SLY1_MATCHING=<version> so that each assembly
+    (matching/tools/c_layout.py VersionFlow), compiled with SLY1_MATCHING=<version> so that each assembly
     marker includes the version's own function from its disassembly (a linker's leftover only the
     version has, matching/config/<version>/original_asm.tsv, is a marker its file writes under the
     version's macro). The objects are renamed to the version's addresses, and linked with what is
@@ -322,7 +322,7 @@ def flow_of(key):
 
 def rebuild(key, jobs):
     """Rebuilds the version's executable. Returns (its path, the C functions placed, the C globals
-    placed: tools/c_layout.py's lists)."""
+    placed: matching/tools/c_layout.py's lists)."""
     name = versions.get(key)["boot"]["name"]
     out_dir = paths.BUILD / key
     ld_script = out_dir / ("%s.splat.ld" % name)

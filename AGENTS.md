@@ -13,16 +13,16 @@ these: read [matching/AGENTS.md](matching/AGENTS.md) before that work.
   (matching/docs/PROTOTYPE.md).
 - The compiler: SN Systems' GCC 2.95.3 for the PS2, and Sony's 2.9-ee-991111 for the libraries
   (docs/TOOLCHAIN.md).
-- `make` (docs/BUILDING.md) builds `build/SCUS_971.98` from the repository and your compiler
-  alone, with no disc. It links the C and C++ of `src/`, the hand-written files of `src/asm/` and
-  the VU microprograms of `src/vu/` in retail's layout (`layout/us/`). Its linker script holds no
-  address but the program's base. `make VERSION=eu` builds PAL's `build/eu/SCES_509.17` from the
-  same source, with `VERSION_EU` defined (PAL's code is written in the shared files under that
-  macro) and the whole files only PAL links (`src/eu/only/`), in PAL's layout (`layout/eu/`).
-- `src/` is also the source of the matching build ([matching/README.md](matching/README.md)).
-  Every change to `src/`, except `src/asm/` and `src/vu/`, follows the matching rules
-  (matching/AGENTS.md). Nothing in the game's build reads `matching/`
-  (tests/test_separation.py checks this).
+- `make` (docs/BUILDING.md) builds `build/us/SCUS_971.98` from the repository and your compiler
+  alone, with no disc. It compiles the C and C++ of `src/`, the hand-written files of `src/asm/`
+  and the VU microprograms of `src/vu/`, and links the files `link/us.txt` lists, in that order,
+  with the linker scripts of `link/`. `make VERSION=eu` builds PAL's `build/eu/SCES_509.17` from
+  the same source, with `VERSION_EU` defined (PAL's code is written in the shared files under that
+  macro), linking `link/eu.txt`, which adds the whole files only PAL links (`src/eu/only/`).
+- `src/` is also the source of the matching build ([matching/README.md](matching/README.md)),
+  which rebuilds the retail executables byte for byte. Every change to `src/`, except `src/asm/`
+  and `src/vu/`, follows the matching rules (matching/AGENTS.md). Nothing in the game's build
+  reads `matching/` (tests/test_separation.py checks this).
 
 ### Where things live
 
@@ -31,50 +31,44 @@ Paths are relative to the repository's root.
 | Path | Contents | Written by |
 | --- | --- | --- |
 | `Makefile` | `make` (`VERSION=eu` for PAL), `make check`, `make clean` | by hand |
-| `config/versions.json` | each version's serial, role, and disc and executable checksums | by hand, rarely |
+| `link/us.txt`, `link/eu.txt` | the files each version links, in link order | by hand |
+| `link/sly1.ld`, `link/aliases.ld`, `link/us.ld`, `link/eu.ld` | the linker scripts: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), the names the compiler's runtime and static initializers go by (`aliases.ld`), and per version both of these plus names for places inside the source's own arrays (and PAL's own functions) | by hand |
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
-| `config/asm_files.tsv` | which shared file's original assembly functions each file of `src/asm/` defines, in link order | by hand |
-| `layout/us/` | what the build knows of retail's link layout, never retail's bytes (docs/BUILDING.md): the functions (`functions.tsv`), the source files and where their sections start (`files.tsv`), the regions of the executable (`layout.tsv`), the runtime routines and vtables the compiler names (`libcalls.tsv`), retail's names for compiler-made functions and function-local statics (`generated.tsv`, `statics.tsv`), the original assembly and linker leftovers (`original_asm.tsv`), the linker script's skeleton (`script.ld`), names for addresses outside every label (`symbols.tsv`), the data labels (`labels.tsv`), the game's code checksums (`checksums.tsv`) and the program entry's constants (`program.tsv`) | the matching build's tools (matching/AGENTS.md); `generated.tsv`, `statics.tsv`, `files.tsv` and `checksums.tsv` by hand |
-| `layout/eu/` | the same for PAL, at PAL's addresses, with its functions' pairing with US's (`map.tsv`) and PAL's address of every name the source gives by a US address (`names.tsv`); US's `statics.tsv` and `original_asm.tsv` apply (docs/BUILDING.md, "The PAL version") | the matching build's tools; `layout.tsv` by hand |
-| `config/names/`, `include/names.h` | readable names for functions and globals named by address, each with evidence: one table per source file, laid out as `src/` is (`config/names/game/agent.tsv`), one for globals (`data.tsv`), and the macros made from them (docs/NAMING.md) | by hand; `names.h` by `tools/names.py header` |
-| `config/unnamed.tsv` | the globals and fields still named by address or offset, each with the reason (docs/NAMING.md) | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |
 | `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition: those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Game files include these and do not declare other files' functions themselves (matching/docs/VERSIONS.md, rule 4) | `tools/headers.py write` |
 | `include/macro.inc` | label macros for assembly listings, for GNU as | by hand |
-| `src/game/<name>.cpp` | the game's C++, one file per source file found in retail; `layout/us/files.tsv` gives each file's code range and the start of its data | you |
+| `src/game/<name>.cpp` | the game's C++, one file per source file of the original game | you |
+| `src/game/common_globals.cpp` | the uninitialized globals, defined as commons | you |
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
 | `src/game/`, `src/sdk/` under `VERSION_EU` | PAL's code, in the shared file at the smallest unit that differs: a few lines of a body, a whole definition (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`), what only one version has (`#ifdef`/`#ifndef VERSION_EU` where that version has it); types and constants that differ are defined per version in their headers or at the file's top (matching/docs/VERSIONS.md, "PAL's own C") | you |
 | `src/eu/only/` | whole files only PAL links | you |
-| `src/asm/<file>.{c,cpp,s}` | the build's definitions of a file's original assembly functions, written from what they do (docs/BUILDING.md) | you |
+| `src/asm/<file>.{c,cpp,s}` | the build's definitions of the functions the original wrote in assembly, written from what they do (docs/BUILDING.md) | you |
 | `src/vu/*.vsm` | the build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
 | `tools/`, `tests/` | the build's tools, the checks of the source, and their unit tests | by hand |
-| `tools/symbols.py` | the common name map that lets source-reading tools use either name of a symbol | by hand |
 | `docs/` | building, porting, the game's structure and data, the VU microcode, naming, plans | by hand |
-| `matching/` | the matching build: its tools, tables, docs and near misses (matching/AGENTS.md) | |
+| `matching/` | the matching build: the original's layout, the names' evidence tables, its tools, docs and near misses (matching/AGENTS.md) | |
 | `build/`, `toolchain`, `wibo` | the build's output, and the links to your compiler and its runner | never committed |
-
-The build's tools take their paths from `tools/versions.py`.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `make` (or `python3 tools/build.py [-j N] [--vu-source FILE]`) | compiles what changed and links `build/SCUS_971.98`, edited or not: an edit moves what follows it, and the game's code checksums are computed again. Prints `built: build/SCUS_971.98` (docs/BUILDING.md) |
-| `make VERSION=eu` (or `python3 tools/build.py --version eu`) | the same for PAL: `build/eu/SCES_509.17` (docs/BUILDING.md, "The PAL version") |
+| `make` | compiles what changed and links `build/us/SCUS_971.98` (with `.elf` and `.map` beside it), then fills in the game's code checksums (`tools/checksums.py`). Prints `built: build/us/SCUS_971.98` (docs/BUILDING.md) |
+| `make VERSION=eu` | the same for PAL: `build/eu/SCES_509.17` |
 | `make check` | the fast checks of the source (`tools/headers.py check`, `tools/modern_check.py --check`), the unit tests and `tests/check_repository.py`; needs no disc and no compiler |
 | `make clean` | removes `build/` |
+| `python3 tools/compile.py SRC OUT [-D NAME]` | compiles one file with its flags from `config/cflags.tsv`, writing `OUT.d` beside it (the Makefile's `COMPILE`) |
 | `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
 | `python3 tools/vu.py asm SOURCE.vsm -o OUT.bin [--version us]` | assembles VU microcode in our source syntax (docs/VU_MICROCODE.md) |
 | `python3 tools/headers.py write\|check` | generates the headers in include/functions/ from the definitions, or checks that they agree (CI, through tests/test_headers.py) |
 | `python3 tools/modern_check.py [--check]` | syntax-only compile of the source with a modern Clang, finding code a port's compiler would refuse (CI holds this at zero; docs/PORTING.md lists what a port must still rewrite) |
-| `python3 tools/names.py header\|check\|apply` | readable names: `header` turns `config/names/` into `include/names.h` (moving each row to its proper table), `check` checks the tables' rules (a slow scan of every identifier; tests/test_names.py checks the tables in CI), and `apply [--dry-run] [FILE ...]` puts the readable names into declarations and definitions (docs/NAMING.md) |
 | `python3 -m unittest discover -s tests` | unit tests for the build's tools (CI) |
 | `python3 tools/proprietary.py` | searches everything git would commit for game data or proprietary material |
 | `python3 tests/check_repository.py` | runs `proprietary.py` and the license-header check (CI) |
 
-The matching build's commands are in matching/AGENTS.md.
+The matching build's commands, including the readable names' tables, are in matching/AGENTS.md.
 
 ## Matching rules
 
@@ -86,8 +80,8 @@ They are in [matching/AGENTS.md](matching/AGENTS.md). They bind every change to 
 Retail is stripped, so we choose every function, type, field and file name ourselves, from what
 retail's code does.
 
-- Functions and globals keep their address names. Readable names are macros from `config/names/`,
-  each with evidence; docs/NAMING.md describes the convention.
+- Functions and globals have readable names in the source; each name has its evidence in the
+  matching build's tables (docs/NAMING.md).
 - Never use an internal name you remember from the original game's source, its prototype or
   another project. A Hungarian prefix such as `psw`, `plo` or `grf` is a sign of one.
 - Names of the game's public content (characters, items, levels, moves and modes, as players know

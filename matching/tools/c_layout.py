@@ -16,7 +16,7 @@ asks where retail has them: Flow.link_aligns.) A name the script must define (a 
 function or a global, a runtime routine, a common symbol, an address past
 the image such as the stack) is set relative to what holds it. A label of
 retail's data that no C global covers is defined as zeros of its size
-(layout/us/labels.tsv); the build fails if one that holds anything else
+(matching/layout/us/labels.tsv); the build fails if one that holds anything else
 would need it.
 
 Source that no longer has retail's shape links the same way: a whole file's
@@ -57,7 +57,7 @@ class LayoutError(Exception):
 
 class Flow:
     """What a build reads and where it writes. This class is the build of the game: retail's
-    layout from layout/us/, every function from src/, nothing from a disc. base is the folder the
+    layout from matching/layout/us/, every function from src/, nothing from a disc. base is the folder the
     linker script's paths are relative to (the linker runs there); out is where the objects, the
     runs, the script and the executable go."""
 
@@ -95,7 +95,7 @@ class Flow:
 
     def compile(self, src, obj, **kw):
         """Compile a shared file. Nothing is defined for the preprocessor: ASM_FUNC and the
-        linker remnants' markers are empty (include/asm_func.h), src/asm/ defines the first."""
+        linker remnants' markers are empty (matching/include/asm_func.h), src/asm/ defines the first."""
         cc.compile_file(src, obj, **kw)
 
     def hand_written(self):
@@ -125,7 +125,7 @@ class Flow:
 
     def splat_names(self, ld_script, kind):
         """The names given to addresses outside every label, `NAME = 0xVALUE;`: kind "data" or
-        "func" (layout/us/symbols.tsv)."""
+        "func" (matching/layout/us/symbols.tsv)."""
         return layout_tables.symbols_text(kind)
 
     def image_end(self):
@@ -166,7 +166,7 @@ GLOBAL_SECTION = re.compile(r"^(\.(?:data|rodata|bss|sdata|sbss))\.(D_[0-9A-F]{8
 
 class VersionFlow(Flow):
     """The build of the game for a version other than the primary (layout/<key>/): the shared C,
-    each file in the version's unit (tools/version_units.py: the file with VERSION_<KEY> defined),
+    each file in the version's unit (matching/tools/version_units.py: the file with VERSION_<KEY> defined),
     the whole files only the version links (src/<key>/only/), and the hand-written files of
     src/asm/. The source names everything by its US address; each object is renamed to the
     version's addresses as it is built (names.tsv), so that the link places it in the version's
@@ -178,7 +178,7 @@ class VersionFlow(Flow):
         self._names = None
 
     def linked(self, src):
-        """Whether the version links a shared file (tools/version_units.py linked)."""
+        """Whether the version links a shared file (matching/tools/version_units.py linked)."""
         import version_units
         return version_units.linked(src, self.key)
 
@@ -296,7 +296,7 @@ def rename_to_address_names(obj):
 
 def compile_sources(jobs, flow):
     """{source: object path} for every src/ file, compiled where it changed. A file with code is
-    compiled whole (as the original was); one with data only (layout/us/files.tsv gives it no
+    compiled whole (as the original was); one with data only (matching/layout/us/files.tsv gives it no
     row) with -fdata-sections, so that each global is placed at its own label. The hand-written
     files of src/asm/ the flow links (Flow.hand_written) are built with them: a C or C++ file with
     its shared file's compiler and flags, a .s file by GNU as."""
@@ -430,7 +430,7 @@ def placements(objects, flow):
     placed, aliases, defined, data, texts, extras = [], {}, set(), [], [], []
     wholes = layout_tables.whole_files()
     libcalls = addresses.libcalls  # named by address in the script: no alias for them
-    # The functions layout/us/generated.tsv renames in the file that writes them out (a class's
+    # The functions matching/layout/us/generated.tsv renames in the file that writes them out (a class's
     # methods under #pragma implementation): other files call them by the compiler's name.
     generated = layout_tables.generated_functions()
     for src, path in objects.items():
@@ -440,7 +440,7 @@ def placements(objects, flow):
         code = [s for s in obj.sections if s["name"].startswith(".text") and s["size"]]
         if w is None and code:
             # A file of our own, not one of retail's: it goes after everything of each kind.
-            note("%s is no file of layout/us/files.tsv: its sections go after the last of their kind"
+            note("%s is no file of matching/layout/us/files.tsv: its sections go after the last of their kind"
                  % src.relative_to(ROOT))
             extras += [(str(rel), s["name"]) for s in obj.sections
                        if s["name"] in (".text", ".rodata", ".data", ".bss") and s["size"]]
@@ -499,7 +499,7 @@ def placements(objects, flow):
 
 
 def whole_placements(obj, w, rel, src, addresses, starts):
-    """The functions, data and extra sections of a whole file (layout/us/files.tsv). Its .text goes
+    """The functions, data and extra sections of a whole file (matching/layout/us/files.tsv). Its .text goes
     in one piece where retail's range starts; each function counts under its retail address, by
     its name (one with no address name, or none in the file's range, counts for none). Its .rodata,
     .data and .bss go in one piece each where retail's start; a section retail's file did not have
@@ -673,7 +673,7 @@ def data_entries(data_placed, script, kind, flow):
         held = [l.split(None, 1)[1] for l in body if l.startswith(RETAIL_DATA)]
         if held:
             raise LayoutError("the build would take %s from the disassembly: it holds retail's data "
-                              "(layout/us/labels.tsv), which a C global must define" % held[0])
+                              "(matching/layout/us/labels.tsv), which a C global must define" % held[0])
         write_if_changed(path, "\n".join(header + body) + "\n")
         runs.append(path)
         entries += script.place(start, flow.rel(path).with_suffix(".s.o"), "." + kind)
@@ -821,7 +821,7 @@ SECTION_FLAGS = {"rodata": "a", "data": "wa", "bss": "wa"}
 
 
 def label_data(kind):
-    """The labels of retail's .rodata, .data or .bss from layout/us/labels.tsv, as splat's listing
+    """The labels of retail's .rodata, .data or .bss from matching/layout/us/labels.tsv, as splat's listing
     would give them: the header lines and [(label, address, its lines)], each label as zeros of
     its size (.space) after the .align the disassembly gives it; a label that holds anything else
     gets a line saying so in place of its data, which data_entries refuses to write."""
@@ -866,7 +866,7 @@ def checksum_word(word):
 
 def layout(ld_script, objects, flow, vutext=None):
     """Write the runs and the linker script with the C placed. Returns (script, run sources,
-    functions placed, globals placed). ld_script: the skeleton (the build's layout/us/script.ld,
+    functions placed, globals placed). ld_script: the skeleton (the build's matching/layout/us/script.ld,
     or splat's script for the matching build); the script goes to the flow's output folder. Code
     only comes from the disassembly where the flow takes it (Flow.from_disc). vutext: the build's
     own .vutext (matching/tools/build.py assemble_vutext): (its object, {address name it defines: kind}),
@@ -1008,7 +1008,7 @@ def layout(ld_script, objects, flow, vutext=None):
                                                  for n in common_symbols({None: p})
                                                  if (str(flow.rel(p)), "COMMON") in extras})
     if missing:
-        raise LayoutError("%s is a common symbol, which layout/us/libcalls.tsv gives no address" % missing[0])
+        raise LayoutError("%s is a common symbol, which matching/layout/us/libcalls.tsv gives no address" % missing[0])
     # The game's checks of its own code (layout/<version>/checksums.tsv): matching/tools/build.py computes
     # the words again after the link, so a changed build still passes them; for retail's source
     # they are retail's words.
@@ -1070,7 +1070,7 @@ VUTEXT_ASSET = "assets/%(key)s/vutext.bin.o(.data);"
 
 
 def vutext_range():
-    """Retail's .vutext (layout/us/layout.tsv): (start, end)."""
+    """Retail's .vutext (matching/layout/us/layout.tsv): (start, end)."""
     return layout_tables.region("vutext")
 
 
@@ -1092,7 +1092,7 @@ EXCEPT_ASSET = "assets/%(key)s/gcc_except_table.bin.o(.data);"
 
 def except_entries(text, tables, script, flow):
     """The linker script with the whole files' .gcc_except_table sections in place of splat's
-    binary of that section (layout/us/layout.tsv), with the flow's bytes between them in runs
+    binary of that section (matching/layout/us/layout.tsv), with the flow's bytes between them in runs
     (Flow.except_run), the first on SECTION_ALIGN as retail's output section. Returns (script, run
     sources). The build's runs are zeros, and it ends with the section (the zeros after it align
     .sbss, which aligns itself)."""
@@ -1134,7 +1134,7 @@ SHN_COMMON = 0xFFF2
 def common_symbols(objects):
     """The common symbols the C objects define (a C++ class's type information, which GCC 2.95
     leaves to the linker as a common symbol). The linker script discards COMMON, so each is set to
-    its retail address from layout/us/libcalls.tsv, outright, as PROVIDE would not override it."""
+    its retail address from matching/layout/us/libcalls.tsv, outright, as PROVIDE would not override it."""
     out = set()
     for path in objects.values():
         for sym in elf.Elf(path.read_bytes()).symbols:

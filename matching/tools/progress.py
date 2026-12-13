@@ -15,15 +15,15 @@ what src/ defines (a US function is finished when src/ defines it and the build
 links it), and PAL's check of that C (matching/config/eu/c_status.tsv, from
 matching/tools/version_check.py), what each part of the executable is
 (layout/<version>/layout.tsv), and which functions are original assembly
-(layout/us/original_asm.tsv, matching/tools/classify_asm.py).
+(matching/layout/us/original_asm.tsv, matching/tools/classify_asm.py).
 
 A function that is original assembly counts as finished too: it was not made from C, so
 there is nothing to match, and the build keeps its bytes from the disassembly. The exact C
 matches are counted apart (exact_c() and the README table). A PAL function
-is original assembly when its US counterpart (layout/eu/map.tsv) is.
+is original assembly when its US counterpart (matching/layout/eu/map.tsv) is.
 
 Units follow that layout. Code units are the source files: each proved file of
-layout/us/files.tsv (game/player, lib/cdvd...), and a 16 KiB window
+matching/layout/us/files.tsv (game/player, lib/cdvd...), and a 16 KiB window
 (game/<window>, lib/<window>) for code no proved file holds yet; PAL's functions
 take their US counterpart's file. A unit is complete when every function in it is.
 Data units are the sections with bytes (data/<section>): they measure data, which comes from
@@ -55,7 +55,7 @@ import symbols  # noqa: E402
 
 
 def us_counterparts():
-    """PAL's functions by name, each to its US counterpart's (layout/eu/map.tsv)."""
+    """PAL's functions by name, each to its US counterpart's (matching/layout/eu/map.tsv)."""
     out = {}
     for line in (paths.table("eu", "map.tsv")).read_text().splitlines()[1:]:
         eu_name, _, _, us_name, _, _ = line.split("\t")
@@ -65,7 +65,7 @@ def us_counterparts():
 
 
 def function_metadata(name, address, counterparts=None):
-    """A function's metadata in the report: its address, and the readable name config/names/ gives
+    """A function's metadata in the report: its address, and the readable name matching/config/names/ gives
     it (docs/NAMING.md; a PAL function takes its US counterpart's) as the name to show. The
     function keeps its address name as its identity."""
     meta = {"virtual_address": str(address)}
@@ -98,7 +98,7 @@ def exact_c(key):
 
 
 def original_asm(key):
-    """Names of the version's functions that are original assembly: layout/us/original_asm.tsv, and
+    """Names of the version's functions that are original assembly: matching/layout/us/original_asm.tsv, and
     for PAL its counterparts of those and matching/config/eu/original_asm.tsv (the functions only PAL has)."""
     listed = classify_asm.read_table()
     if key == "us":
@@ -109,7 +109,7 @@ def original_asm(key):
 
 def inline_asm(key):
     """Names of the version's functions that are C with inline assembly (kind `inline` of
-    layout/us/original_asm.tsv, and for PAL its counterparts and matching/config/eu/original_asm.tsv's)."""
+    matching/layout/us/original_asm.tsv, and for PAL its counterparts and matching/config/eu/original_asm.tsv's)."""
     kinds = classify_asm.read_table()
     listed = {n for n, k in kinds.items() if k == "inline"}
     if key == "us":
@@ -122,7 +122,7 @@ def finished(key):
     """Names of the version's functions that count as matched: exact C, or original assembly."""
     both = set(version_check.defined_in_src()) & set(classify_asm.read_table())
     if both:
-        raise SystemExit("error: %s is in layout/us/original_asm.tsv and defined in src/; "
+        raise SystemExit("error: %s is in matching/layout/us/original_asm.tsv and defined in src/; "
                          "a function is one or the other" % ", ".join(sorted(both)))
     return exact_c(key) | (original_asm(key) - inline_asm(key))
 
@@ -230,7 +230,7 @@ CATEGORIES = {"game": "Game code", "lib": "Libraries", "data": "Data"}
 
 
 def proved_files():
-    """[(start, end, path)] of the proved source files (layout/us/files.tsv), by start address."""
+    """[(start, end, path)] of the proved source files (matching/layout/us/files.tsv), by start address."""
     path = paths.table("us", "files.tsv")
     rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l] if path.exists() else []
     return sorted((int(r[1], 16), int(r[2], 16), r[0]) for r in rows if int(r[2], 16) > int(r[1], 16))
@@ -238,7 +238,7 @@ def proved_files():
 
 def unit_of(key):
     """A function's unit: (start, source path) of the proved file that holds it, else its 16 KiB window
-    (start, None). PAL's functions take their US counterpart's file (layout/eu/map.tsv); one only
+    (start, None). PAL's functions take their US counterpart's file (matching/layout/eu/map.tsv); one only
     PAL has takes the file of the closest paired function before it, or the whole file only PAL links
     whose range holds it (matching/config/eu/files_only.tsv), placed after that function's file."""
     files = proved_files()
@@ -293,7 +293,7 @@ def report(key):
             units.append((category, m.pop("_fuzzy_code"), {"name": "data/%s" % name, "measures": m,
                                      "metadata": {"complete": False, "progress_categories": [category]}}))
             continue
-        # A unit is a proved source file (layout/us/files.tsv); code no file holds yet keeps its
+        # A unit is a proved source file (matching/layout/us/files.tsv); code no file holds yet keeps its
         # 16 KiB window.
         groups = {}
         for f in funcs:

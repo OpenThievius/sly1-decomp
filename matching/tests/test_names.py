@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Unit tests for tools/names.py: the table's rules and the header it generates."""
+"""Unit tests for matching/tools/names.py: the table's rules and the header it generates."""
 import sys
 import unittest
 from pathlib import Path
@@ -35,7 +35,7 @@ class NamesTest(unittest.TestCase):
         errs = names.problems(rows, FUNCS)
         self.assertTrue(any("names two symbols" in e for e in errs))
         self.assertTrue(any("named twice" in e for e in errs))
-        self.assertTrue(any("not in layout/us/functions.tsv" in e for e in errs))
+        self.assertTrue(any("not in matching/layout/us/functions.tsv" in e for e in errs))
 
     def test_every_name_needs_evidence(self):
         self.assertEqual(len(names.problems([row("func_0016F588", "RegisterButtonCodes", evidence=" ")], FUNCS)), 1)
@@ -85,7 +85,7 @@ class OwnFunctionsTest(unittest.TestCase):
     def test_it_must_be_a_function_only_that_version_has(self):
         errs = names.problems([row("func_eu_0016F700", "ReadWideButtonCode")], FUNCS)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("layout/eu/map.tsv", errs[0])
+        self.assertIn("matching/layout/eu/map.tsv", errs[0])
         errs = names.problems([row("func_EU_0016F600", "ReadWideButtonCode")], FUNCS)
         self.assertTrue(any("not an address name" in e for e in errs), errs)
 
@@ -163,7 +163,7 @@ class UseOrDefinitionTest(unittest.TestCase):
 
 
 class CommittedNamesTest(unittest.TestCase):
-    """The committed tables in config/names/ and include/names.h, which CI checks without a disc."""
+    """The committed tables in matching/config/names/ and matching/include/names.h, which CI checks without a disc."""
 
     def test_the_tables_are_well_formed_and_the_header_agrees(self):
         rows = names.read_tables()

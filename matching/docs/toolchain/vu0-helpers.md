@@ -126,7 +126,7 @@ What retail shows, and what the compiler does:
 - **A loop's alignment reaches later functions.** func_001579B0's C first broke its file's
   build: the assembler padded func_00158F80's copy loop with three nops, 12 bytes on. It was
   the assembler's fragment breaks, which a `.p2align` anywhere before moves (the short-loop
-  padding of "The assembler matters"); tools/short_loops.py removes the effect.
+  padding of "The assembler matters"); matching/tools/short_loops.py removes the effect.
 
 - **The time argument.** In EABI a float argument goes in $f12 wherever it
   is in the list, but its place sets the order of evaluation: retail's mov.s
@@ -333,7 +333,7 @@ What retail shows, and what the compiler does:
   holds in a saved FPR from a join block on is a local assigned in that block (func_001BC0E0);
   assigned at the top, the constant is propagated into each use. (6) With func_001BC0E0's C
   (EXACT alone), our assembler padded StartSoundEffect's copy loop with five nops in the whole
-  file's build; the cause was its fragment breaks, not the code, and tools/short_loops.py now
+  file's build; the cause was its fragment breaks, not the code, and matching/tools/short_loops.py now
   pads short loops as the original did (see "The assembler matters"): file_1B7968.cpp (now collider.cpp
   and sound_system.cpp) places.
 

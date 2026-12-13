@@ -9,10 +9,10 @@ one (matching/config/versions.json). It ends with one line:
     MATCH: matching/build/us/SCUS_971.98 sha1 57dc305db57932ad3f1122966cdb695d2e62a47a with N functions from C
 
 or DIFFER, with the first differing offset, and exits with 1. Notes before it
-say where the source no longer has retail's shape (tools/c_layout.py). PAL
+say where the source no longer has retail's shape (matching/tools/c_layout.py). PAL
 (--version eu) links PAL's units of the same C (matching/tools/rebuild.py).
 Before building, it checks that each whole file's assembly markers agree with
-layout/us/original_asm.tsv. On MATCH it records the C's globals
+matching/layout/us/original_asm.tsv. On MATCH it records the C's globals
 (matching/config/<version>/c_data.tsv) and the padding between them
 (matching/config/<version>/padding.tsv),
 which matching/tools/progress.py counts as matched data.
@@ -37,7 +37,7 @@ ROOT = versions.ROOT
 
 
 def included_asm():
-    """The functions the whole files (layout/us/files.tsv) include with INCLUDE_ASM."""
+    """The functions the whole files (matching/layout/us/files.tsv) include with INCLUDE_ASM."""
     names = set()
     for line in (paths.table("us", "files.tsv")).read_text().splitlines()[1:]:
         names |= set(asm_func.included(markers.text(ROOT / line.split("\t")[0])))
@@ -46,7 +46,7 @@ def included_asm():
 
 def asm_functions(key):
     """The functions of the whole files that are not C, under the version's names: the original
-    assembly (layout/us/original_asm.tsv, and the version's own) and those included with
+    assembly (matching/layout/us/original_asm.tsv, and the version's own) and those included with
     INCLUDE_ASM."""
     if key == versions.primary():
         return set(classify_asm.read_table()) | included_asm()
@@ -59,9 +59,9 @@ EXPECTED_MARKER = {"handwritten": "ASM_FUNC", "inline": "INCLUDE_ASM", "remnant"
 
 
 def marker_errors(files=None, table=None):
-    """The inclusions of the whole files whose marker disagrees with layout/us/original_asm.tsv:
+    """The inclusions of the whole files whose marker disagrees with matching/layout/us/original_asm.tsv:
     ASM_FUNC for hand-written assembly, LINKER_REMNANT for a linker's leftover, INCLUDE_ASM for a
-    function still to match (include/asm_func.h)."""
+    function still to match (matching/include/asm_func.h)."""
     table = classify_asm.read_table() if table is None else table
     if files is None:
         files = [(line.split("\t")[0], markers.text(ROOT / line.split("\t")[0]))
@@ -71,7 +71,7 @@ def marker_errors(files=None, table=None):
         for marker, name in asm_func.markers(text):
             want = EXPECTED_MARKER.get(table.get(name), "INCLUDE_ASM")
             if marker.replace("_AFTER_INIT", "") != want:
-                errors.append("%s: %s(%s) should be %s(%s) (layout/us/original_asm.tsv)"
+                errors.append("%s: %s(%s) should be %s(%s) (matching/layout/us/original_asm.tsv)"
                               % (path, marker, name, want, name))
     return errors
 
@@ -132,7 +132,7 @@ def main(argv=None):
     built = flat.read_bytes()
     sha1 = hashlib.sha1(built).hexdigest()
     rel = flat.relative_to(ROOT)
-    # A whole file also holds the assembly functions inside its range (include/asm_func.h): the
+    # A whole file also holds the assembly functions inside its range (matching/include/asm_func.h): the
     # original assembly, and the functions not matched yet. They are placed with it, but not C.
     asm = asm_functions(key)
     from_c = [p for p in placed if p[-1] not in asm]

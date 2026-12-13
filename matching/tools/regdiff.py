@@ -78,7 +78,7 @@ def attempt(path, func, key="us"):
 
 def near_misses():
     """(path, function) of every US near miss in matching/nonmatching/ whose function is not matched yet
-    or classed as original assembly (layout/us/original_asm.tsv)."""
+    or classed as original assembly (matching/layout/us/original_asm.tsv)."""
     import classify_asm
     import version_check
     done = set(version_check.defined_in_src()) | set(classify_asm.read_table())
@@ -102,7 +102,7 @@ def main(argv=None):
     parser.add_argument("--all", action="store_true", help="every US near miss in matching/nonmatching/")
     args = parser.parse_args(argv)
     if args.func:
-        args.func = symbols.canonical(args.func)    # either name (tools/symbols.py)
+        args.func = symbols.canonical(args.func)    # either name (matching/tools/symbols.py)
     if args.all:
         counts = collections.Counter(report(p, f) for p, f in near_misses())
         print("; ".join("%s %d" % kv for kv in sorted(counts.items())))

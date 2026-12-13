@@ -204,8 +204,8 @@ Measured on this compiler; add to this list when you learn something.
   global, or calls a function) makes the compiler write a static initializer
   (`__static_initialization_and_destruction_0`) and a constructor that calls it
   (`_GLOBAL_$I$`, named after the file's first public definition), which retail's constructor
-  list in `.data` calls. `layout/us/generated.tsv` gives them retail's names
-  (`_GLOBAL_$I$*` for whichever the constructor is); `tools/compile.py` renames them, and they
+  list in `.data` calls. `matching/layout/us/generated.tsv` gives them retail's names
+  (`_GLOBAL_$I$*` for whichever the constructor is); `matching/tools/mcompile.py` renames them, and they
   are checked and counted like any function of the file. The object's own `.ctors` entry is
   discarded: retail's list comes from the disassembly.
 - **A function-local static.** `static T x;` inside a function, where `T` has a constructor, is
@@ -214,15 +214,15 @@ Measured on this compiler; add to this list when you learn something.
   the function alone uses, filled in that branch. The compiler names them itself, the variable
   `x.N` and the guard `_$tmp_K.N` (in its own section `.data._$tmp_K` with
   `-fdata-sections`), and writes both out just ahead of the function's code;
-  `layout/us/statics.tsv` (file, function, variable, object, guard; `-` for no guard) gives
-  them retail's labels, read from the function's `%hi`/`%lo` pairs, and `tools/compile.py`
-  renames them as it does `layout/us/generated.tsv`'s functions, so that `matching/tools/check.py`
+  `matching/layout/us/statics.tsv` (file, function, variable, object, guard; `-` for no guard) gives
+  them retail's labels, read from the function's `%hi`/`%lo` pairs, and `matching/tools/mcompile.py`
+  renames them as it does `matching/layout/us/generated.tsv`'s functions, so that `matching/tools/check.py`
   resolves them and a whole file places them like any `D_XXXXXXXX` global or static. A row is
   written once the labels are known, matched or not: a function still in assembly is skipped,
   and in `src/` one defined without the static is an error. In a whole file the guard is
   emitted with its function, after every global defined above it, so retail's `.data` order
   shows where the function sits among the file's data; and the file's `.bss` column in
-  `layout/us/files.tsv` gives the records' start. The parameter blocks of
+  `matching/layout/us/files.tsv` gives the records' start. The parameter blocks of
   `DrawPlayerShockRing` and its kin (func_001D5FA8, func_001D60B0, func_001D61C8, whose
   three guards end player_hurt.cpp's `.data`, and func_0018A510, whose guard sits before
   muggshot_boss.cpp's later globals, so those are defined after the function) are the known
@@ -231,14 +231,16 @@ Measured on this compiler; add to this list when you learn something.
   matching/docs/toolchain/large-functions.md, "A brace initializer's union member is a CLOBBER").
 - **A real source file.** Every file of `src/` is one of the original files, as retail shows
   them (a static initializer ends a file; data used together sits together, in code order). Its
-  functions are in retail's order, and `layout/us/files.tsv` gives its code range and the
+  functions are in retail's order, and `matching/layout/us/files.tsv` gives its code range and the
   addresses of its `.rodata`, `.data` and `.bss`. Such a file is compiled whole, as the original
   was (no `-fdata-sections`), and each of its sections is linked in one piece: the full build's
   `MATCH` proves the boundary. Its globals with constructors bring the compiler's initializer
-  functions, named in `layout/us/generated.tsv`. Its original assembly stays at its place as
-  `ASM_FUNC(func_X);` or `LINKER_REMNANT(func_X);` (include/asm_func.h, matching/AGENTS.md), and a
-  function whose C does not match yet as `INCLUDE_ASM(func_X);`, which still counts as
-  unmatched until its C replaces the line.
+  functions, named in `matching/layout/us/generated.tsv`. Its original assembly stays at its
+  place as a marker, `ASM_FUNC(func_X);` or `LINKER_REMNANT(func_X);`, and a function whose C
+  does not match yet as `INCLUDE_ASM(func_X);`, which still counts as unmatched until its C
+  takes the marker's place. The markers are rows of `matching/config/markers.tsv`, which
+  `matching/tools/markers.py` puts back into the unit the matching build compiles; `src/` never
+  holds them (matching/AGENTS.md, "Assembly at file scope").
 - **Finding and proving a file.** Retail's constructor list (`D_0027B130`) names each file's
   `_GLOBAL_$I$` function, so it gives the exact end of every file with a static initializer. A
   file's start comes from its data: `.rodata`, `.data` and `.bss` are laid out in file order, in
@@ -251,8 +253,8 @@ Measured on this compiler; add to this list when you learn something.
   - The compiler writes an identical string literal once per file, and every function of the file
     that uses it reads that one copy; the linker merges no literals across files. So a literal two
     functions read puts them in one file. A scan of every `%hi`/`%lo` of `matching/asm/us/text.s`
-    (2026-12-10) found no unnamed `.rodata` label read from two files of `layout/us/files.tsv`
-    (only named tables and the runtime's vtables, `layout/us/libcalls.tsv`, cross files), and
+    (2026-12-10) found no unnamed `.rodata` label read from two files of `matching/layout/us/files.tsv`
+    (only named tables and the runtime's vtables, `matching/layout/us/libcalls.tsv`, cross files), and
     eleven read by several functions of one file. The empty string at 0x24CD68, read by
     StepTimer, func_001AD0D0 and SetEpisodeSummaryText, makes screen_element.cpp one file from
     0x1AB980 to 0x1AD1E8.
@@ -264,7 +266,8 @@ Measured on this compiler; add to this list when you learn something.
     func_0014B6A8's FLT_MAX at 0x249EF0, 12 bytes after func_00149760's last jump table, ends
     file_149398.cpp (now camera_controller.cpp) between the two (one file built whole came out
     12 bytes short).
-  - A cut the data bounds only to a range is a choice, said so in both files' heads. The
+  - A cut the data bounds only to a range is a choice, recorded with its range and evidence in
+    matching/docs/FILE_EDGES.md (a source file's head names no address of retail). The
     functions from 0x14A7B8 to 0x14B6A8 read no `.rodata` or `.data` of either side, code is
     on 8 in every file, and a file that holds only words aligns its `.bss` to 4 (`objdump -h`
     of file_149398.o: `.bss 2**2`), so the two statics D_0027C008 and D_0027C00C can be two
@@ -282,8 +285,8 @@ Measured on this compiler; add to this list when you learn something.
     func_00130C58, where the role changes inside the range the data allows.
     Its edges are where each data section separates with the fewest globals defined in one unit
     and read only in another, every section contiguous and on its unit's alignment (a unit with
-    a 16-aligned object starts its `.data` on 16); what crosses is declared `extern`, and the
-    heads say what is evidence and what is choice.
+    a 16-aligned object starts its `.data` on 16); what crosses is declared `extern`, and
+    matching/docs/FILE_EDGES.md says what is evidence and what is choice.
   - GCC 2.95 writes a file's vtables after everything else in its `.rodata`: a test unit built
     whole, a class with two virtuals and then a function with a jump table, puts the jump table
     first and the vtable (`.align 3`, 8 bytes per entry and 8 for the end) after it. So a GCC
@@ -302,7 +305,7 @@ Measured on this compiler; add to this list when you learn something.
     of them); only `-fdata-sections` splits it. So read-only data that lies apart from the
     `.rodata` of the files whose code reads it, in no order of those files, is the `.rodata` of
     a file with no code. Such a file gets an empty code range at its place in the link
-    (`text` = `end` in layout/us/files.tsv, as src/libm/infinity.c), and is linked whole like
+    (`text` = `end` in matching/layout/us/files.tsv, as src/libm/infinity.c), and is linked whole like
     any other.
   - The first stretch of `.rodata` (0x217380 to 0x248D80) is three such files, linked between
     entry.cpp and object_host_functions.cpp (an empty range at 0x1000C8): class_descriptors.cpp
@@ -396,7 +399,7 @@ For a register-allocation or scheduling tie that no reordering moves, use decomp
     python3 -m venv matching/tools/ext/venv && matching/tools/ext/venv/bin/pip install toml Levenshtein
 
 Then `python3 matching/tools/permuter_setup.py FILE FUNC` writes `matching/build/permuter/FUNC/` (retail's function
-assembled as `target.o`, the C as `base.c`, a `compile.sh` through `tools/compile.py` with the
+assembled as `target.o`, the C as `base.c`, a `compile.sh` through `matching/tools/mcompile.py` with the
 function's own compiler) and prints the command that runs the permuter on it. A score of 0 is a
 lead: copy the candidate back and check it with `matching/tools/check.py`. Its C must still follow every
 rule here (plain C++, no barriers).
@@ -469,7 +472,7 @@ function removes its staged file.
 A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 
 1. puts each EXACT function into its source file (the file of `src/game/`, `src/sdk/` or
-   `src/libm/` whose range in layout/us/files.tsv holds its address; `matching/tools/todo.py`
+   `src/libm/` whose range in matching/layout/us/files.tsv holds its address; `matching/tools/todo.py`
    names it), in address order, with the declarations it needs;
 2. runs `python3 matching/tools/verify.py`: it must print `MATCH ... with N functions from C`. A function
    that broke it goes back to `matching/nonmatching/`;

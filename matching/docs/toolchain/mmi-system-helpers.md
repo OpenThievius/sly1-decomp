@@ -54,7 +54,7 @@ shared helpers.
 - **The assembler and a macro in a delay slot.** A store to a constant address whose low half is
   negative (`sw $3,0x1000b000`, a macro of lui and sw) that the assembler moves into a `jal`'s
   delay slot came out with the lui's carry lost (`lui at, 0x1000`, where retail has 0x1001; the
-  same store outside a delay slot was right). The build corrects it: tools/volatile_slots.py, which
+  same store outside a delay slot was right). The build corrects it: matching/tools/volatile_slots.py, which
   already writes the `lui $at` / `jal` / `sw` of a volatile store into the call's slot, writes a
   constant address's high half itself, with the carry (`lui $1,4097`, `sw $3,-20480($1)`), instead
   of `%hi`/`%lo` of the bare constant, which this assembler takes without the carry. A symbol

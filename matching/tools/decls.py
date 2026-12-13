@@ -138,7 +138,7 @@ def signatures(text, types=None):
 def signatures_ex(text, types=None):
     """signatures() with a fifth item: classify()'s class of the return type."""
     out = []
-    text = symbols.normalize(text)      # a declaration may use the readable name (tools/symbols.py)
+    text = symbols.normalize(text)      # a declaration may use the readable name (matching/tools/symbols.py)
     for m in SIGNATURE.finditer(text):
         ret = m.group("ret")
         if ret.split()[0] in ("return", "else", "case", "goto", "new", "delete", "typedef", "using", "friend"):

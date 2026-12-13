@@ -199,9 +199,6 @@ def local_typedefs(path):
     return out
 
 
-# A function only one version has: func_eu_001374E0.
-
-
 def shape(sig):
     """A signature's return type and parameter types: its parameter names (type_names' rule),
     default arguments and spaces left out, so that two spellings of one function's types are equal."""

@@ -385,7 +385,7 @@ class VersionInlineTest(unittest.TestCase):
     def test_a_copy_of_a_pal_only_function_is_built_as_its_file(self):
         # A worker's copy (or a near miss) of a file is built with the flags, compiler and method
         # names of the src/ file that writes the PAL-only function: a free function of Sony's
-        # library code, and a constructor (layout/us/generated.tsv).
+        # library code, and a constructor (matching/layout/us/generated.tsv).
         root = versions.ROOT
         for rel, func in (("src/sdk/iop_file_client.cpp", "func_eu_001F9538"), ("src/game/font.cpp", "func_eu_0015DC58")):
             with tempfile.TemporaryDirectory() as tmp:
@@ -432,7 +432,7 @@ class VersionInlineTest(unittest.TestCase):
                 self.assertEqual(version_check.lacked_problems(), [])
 
     def test_a_method_or_constructor_pal_lacks_is_left_out_under_its_macro(self):
-        # members() reads the real layout/us/generated.tsv: Font::Width is func_0015CA60, the
+        # members() reads the real matching/layout/us/generated.tsv: Font::Width is func_0015CA60, the
         # WorldLoadRequest constructor func_001E4E38; PAL's map pairs neither here.
         import version_check
         text = ("s32 Font::Width(s32 key)\n{\n    return key;\n}\n"
@@ -577,7 +577,7 @@ class SystemEvidenceTest(unittest.TestCase):
 
 
 class OriginalAsmTableTest(unittest.TestCase):
-    """The committed layout/us/original_asm.tsv, which CI reads without a disc."""
+    """The committed matching/layout/us/original_asm.tsv, which CI reads without a disc."""
 
     def setUp(self):
         self.table = classify_asm.read_table()

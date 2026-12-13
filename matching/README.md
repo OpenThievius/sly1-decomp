@@ -14,24 +14,61 @@ the VU microprograms. This build takes them from the disassembly of your disc; t
 uses replacements written for this project (`src/asm/`, `src/vu/`) instead. Every change to `src/`
 outside `src/asm/` and `src/vu/` must still print `MATCH` here.
 
-Everything this build needs or makes is under `matching/`. It shares the source (PAL's own code
-under `VERSION_EU` and the whole files only PAL links, `src/eu/only/`, included), the headers,
-`config/` and `layout/` with the game's build, and imports the shared modules of `tools/`. The
-game's build never reads `matching/` (tests/test_separation.py checks that the modules
-tools/build.py imports never name it). Paths below are relative to the repository's root.
+Everything this build needs or makes is under `matching/`. It shares with the game's build the
+source (PAL's own code under `VERSION_EU` and the whole files only PAL links, `src/eu/only/`,
+included), the headers of `include/` and `config/cflags.tsv`, and imports the shared modules of
+`tools/` (the compile, `tools/compile.py`; the versions' link lists and units, `tools/units.py`).
+The game's build never reads `matching/`: tests/test_separation.py checks that the modules the
+Makefile's tools import never name it, and that the Makefile, the linker scripts and the link
+lists of `link/` name nothing under it. Paths below are relative to the repository's root.
 
 | Path | Contents |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | the matching rules, the tables and every command of this build |
-| `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables) and their unit tests |
-| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks |
+| `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables, the compile) and their unit tests |
+| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` (`cflags.tsv`) and the files of `src/` only the game links (`game_only.txt`) |
+| `layout/` | retail's link layout, one folder per version (`us`, `eu`): the functions, the source files and where their sections start, the regions of the executable, the runtime's names, the original assembly and linker leftovers, the linker script's skeleton, the labels, the code checksums, and for PAL its pairing with US's |
+| `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles |
+| `src/` | the files of retail that hold nothing but original assembly, at their `src/` paths |
+| `progress/` | the ByteMatch reports |
 | `nonmatching/` | near misses, never linked |
-| `docs/` | the matching method ([AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)), how the compiler builds retail's code ([toolchain/](docs/toolchain/README.md)), the original assembly ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)), the versions ([VERSIONS.md](docs/VERSIONS.md)), retail's VU microprograms and the simulator ([VU_RETAIL.md](docs/VU_RETAIL.md)) |
+| `docs/` | the matching method ([AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)), how the compiler builds retail's code ([toolchain/](docs/toolchain/README.md)), the original assembly ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)), the file edges retail does not prove ([FILE_EDGES.md](docs/FILE_EDGES.md)), the versions ([VERSIONS.md](docs/VERSIONS.md)), retail's VU microprograms and the simulator ([VU_RETAIL.md](docs/VU_RETAIL.md)), the May 2002 prototype ([PROTOTYPE.md](docs/PROTOTYPE.md)) |
 | `baserom/`, `asm/`, `assets/`, `build/` | your discs and what is made from them; git ignores them |
 
 > [!NOTE]
 > Nothing made from your disc is ever committed: not the executables, the disassembly, splat's
 > output or a build ([LEGAL.md](../LEGAL.md)).
+
+## What this build adds to the source
+
+The source in `src/` is written as an ordinary program: its readable names are its symbols, and
+it names no address of retail. This build compiles the same files through
+`matching/tools/mcompile.py`, which wraps `tools/compile.py` and adds what retail's layout needs:
+
+- **Address names.** `matching/include/names.h` turns each readable name back into its address
+  name (`func_XXXXXXXX`, `D_XXXXXXXX`), so that the objects name every symbol as the disassembly
+  does. It is generated from the tables of `matching/config/names/`
+  (`python3 matching/tools/names.py header`; [docs/NAMING.md](../docs/NAMING.md)) and included
+  before every unit, as `matching/include/asm_func.h` is.
+- **Markers.** A whole file of retail keeps its original assembly and the linker's leftovers
+  between its C functions. `src/` holds no marker for them: `matching/config/markers.tsv`
+  records each run of markers (`ASM_FUNC(func_X);`, `LINKER_REMNANT(func_X);`, ...) with the code
+  line it follows and the one that follows it, and `matching/tools/markers.py` puts them back
+  into the unit this build compiles (`matching/build/<version>/units/`). Adding, moving or
+  removing a marker means editing that table; `python3 matching/tools/markers.py check` checks
+  that every row still finds its place in `src/`. The files of retail that hold nothing but
+  markers (the entry, the memory and string routines, the movies' motion compensation) are under
+  `matching/src/`, at their `src/` paths, with their flags in `matching/config/cflags.tsv`.
+  `matching/config/game_only.txt` lists the files of `src/` only the game links
+  (`src/game/common_globals.cpp`).
+- **Retail's assemblers.** Retail's code went through assemblers that never padded a short loop
+  that needs no padding and, in Sony's libraries, moved a volatile store into the delay slot of
+  the call after it. `mcompile.py` rewrites the assembler's input the same way
+  (`matching/tools/short_loops.py`, `matching/tools/volatile_slots.py`), gives what the compiler
+  makes for a file retail's names (`matching/layout/us/generated.tsv`, `statics.tsv`), and places
+  each global of a file that is not yet whole at its own address (`-fdata-sections`).
+  `matching/tools/exact_compile.py` is `tools/compile.py` with the two assembler rewrites alone:
+  the game's own build, with retail's code.
 
 ## Progress
 
@@ -56,10 +93,10 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
   globals the C defines (`matching/config/<version>/c_data.tsv`), the alignment padding between
   them and the VU microprograms ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)).
 - **Original assembly**: the functions not made from C and the linker's leftovers, 266 in US
-  (`layout/us/original_asm.tsv`, plus PAL's own in `matching/config/eu/original_asm.tsv`).
+  (`matching/layout/us/original_asm.tsv`, plus PAL's own in `matching/config/eu/original_asm.tsv`).
 - **File boundaries**: every byte of code, 0x100000 to 0x211E0C, is in one of the 198 source
-  files of `layout/us/files.tsv`, each proved by building it whole. Where retail does not prove an
-  edge, the file's head says so and gives the range it could lie in.
+  files of `matching/layout/us/files.tsv`, each proved by building it whole. Where retail does not
+  prove an edge, [FILE_EDGES.md](docs/FILE_EDGES.md) gives the range it could lie in and why.
 - **Declarations** agree with their functions' definitions in parameters and return type
   (`matching/tools/params.py --summary` and `matching/tools/decls.py` report none that differ), so
   the source links with a normal linker.
@@ -95,27 +132,31 @@ python3 matching/tools/verify.py                 # MATCH: matching/build/us/SCUS
 python3 matching/tools/verify.py --version eu    # PAL only; MATCH: matching/build/eu/SCES_509.17 sha1 f23240fc... with N functions from C
 ```
 
-`verify.py` runs `matching/tools/rebuild.py`, which compiles the C of `src/` with `SLY1_MATCHING`
-defined, so that each `ASM_FUNC` marker includes that function's original assembly from the
-disassembly, and links it in retail's order with the rest of the disassembly. PAL's build
-compiles PAL's unit of each file, as `make VERSION=eu` does, and its markers include PAL's own
-assembly. Each function lands at its retail address by link order and alignment alone: the linker
-script holds no address but the program's base. `verify.py` then compares the output with the
-retail executable.
+`verify.py` runs `matching/tools/rebuild.py`, which compiles the C of `src/` and `matching/src/`
+through `mcompile.py`, with the markers back in place and `SLY1_MATCHING` defined, so that each
+marker includes that function's original assembly from the disassembly, and links it in retail's
+order with the rest of the disassembly. PAL's build compiles PAL's unit of each file, as
+`make VERSION=eu` does, and its markers include PAL's own assembly. Each function lands at its
+retail address by link order and alignment alone: the linker script holds no address but the
+program's base. `verify.py` then compares the output with the retail executable.
 
 - **The check** is `verify.py`'s last line: `MATCH` for retail's bytes, or `DIFFER` with the first
   offset that differs, and exit status 1. Notes before it name the files that no longer have
   retail's shape. Edited source still links: what follows an edit moves along, and the game's
   code checksums are computed again (for unchanged source they come out as retail's words).
-- **The tables.** Most of `matching/config/` and `layout/` is written from the disassembly by a
-  tool with a `--check` mode (`inventory.py`, `classify_asm.py`, `layout.py`, `classes.py`,
-  `tables.py`, `padding.py`, `data_check.py`, `version_check.py`, `progress.py`,
+- **The tables.** Most of `matching/config/` and `matching/layout/` is written from the
+  disassembly by a tool with a `--check` mode (`inventory.py`, `classify_asm.py`, `layout.py`,
+  `classes.py`, `tables.py`, `padding.py`, `data_check.py`, `version_check.py`, `progress.py`,
   `nonmatching.py`); `version_check.py` also checks every C function at its PAL counterpart.
   [AGENTS.md](AGENTS.md) lists them all. When splat's configuration changes, run
-  `python3 matching/tools/layout.py [--version eu]` after `setup_asm.py` to write `layout/` again
-  (for PAL from the pairing of its code with US's), and `--check` to see that it still agrees
-  with the disassembly. The program's own constants in `layout/` are kept by hand for US: the
-  game's code checksums (`checksums.tsv`, from the code that reads them).
+  `python3 matching/tools/layout.py [--version eu]` after `setup_asm.py` to write
+  `matching/layout/` again (for PAL from the pairing of its code with US's), and `--check` to see
+  that it still agrees with the disassembly. The program's own constants in `matching/layout/`
+  are kept by hand for US: the game's code checksums (`checksums.tsv`, from the code that reads
+  them).
+- **Markers and names**: `python3 matching/tools/markers.py check` (every marker still finds its
+  place in `src/`) and `python3 matching/tools/names.py check` (the name tables and
+  `matching/include/names.h` agree).
 - **Unit tests**: `python3 -m unittest discover -s matching/tests -t matching/tests` (no disc
   needed; a few also run on your disc's executable when it is there).
 
@@ -124,22 +165,28 @@ retail executable.
 If you change `src/` (other than `src/asm/` and `src/vu/`) or `matching/`, run these besides
 `make check`:
 
-- `python3 -m unittest discover -s matching/tests -t matching/tests`;
+- `python3 -m unittest discover -s matching/tests -t matching/tests`, and
+  `python3 matching/tools/markers.py check`;
+- after a change to a name table: `python3 matching/tools/names.py header`, then `check`;
 - with your disc, after a change to `src/`: `python3 matching/tools/verify.py` (and
-  `--version eu`), which must print `MATCH`, and `python3 matching/tools/version_check.py`,
+  `--version eu`), which must print `MATCH`; `python3 matching/tools/address_check.py` (and
+  `--version eu`), which must print `0 problems`; and `python3 matching/tools/version_check.py`,
   whose counts must not change;
 - after a change to what is matched or counted: `python3 matching/tools/progress.py`, and commit
   the reports it writes.
 
 ## Checking the game's build against retail
 
-`python3 matching/tools/address_check.py [--version eu]` checks a finished game build (`make`,
-`make VERSION=eu`) against retail's executable. It links the build's objects again with their
-relocations, maps each address the build uses (a call's target, a `%hi`/`%lo` pair, a pointer or
-jump table in the data) back to retail's through the names that spell a retail address, and
-compares it with what retail holds at the same place. Every other word of a function or of the
-data is compared as it is, and a word that holds the address of one of retail's functions as a
-plain number is reported: the build moves what it names. Functions of our own writing
+`python3 matching/tools/address_check.py [--version eu]` checks the game's build against retail's
+executable. It builds the game as the Makefile does, with `COMPILE` set to
+`matching/tools/exact_compile.py`, into `matching/build/game/<version>/`, so that the code of
+every function the source shares with retail is retail's words. It then links the build's objects
+again with their relocations, maps each address the build uses (a call's target, a `%hi`/`%lo`
+pair, a pointer or jump table in the data) back to retail's through the objects' symbols (the
+readable names through `matching/config/names/`, PAL's through `matching/layout/eu/names.tsv`),
+and compares it with what retail holds at the same place. Every other word of a function or of
+the data is compared as it is, and a word that holds the address of one of retail's functions as
+a plain number is reported: the build moves what it names. Functions of our own writing
 (`src/asm/`) have no retail place; `--own` lists what they use. It prints `0 problems` for both
 versions. It found why the first PAL build did not boot: PAL's table of the third kernel patch's
 handlers held retail's addresses as numbers (`0x1FBC30`, `0x1FC000`), as US's once did, so the
@@ -179,9 +226,11 @@ played a movie with the same picture, speed and sound.
 To find which replacement a difference in behavior comes from, build the game with a file's
 original assembly taken from the disassembly:
 `python3 matching/tools/rebuild.py --game --retail-asm src/sdk/pad.c` (repeatable), into
-`matching/build/game/SCUS_971.98`. For the microprograms, `python3 tools/build.py --vu-source FILE`
-builds with another section source, such as one including parts of retail's
-(`python3 matching/tools/vu_retail.py disasm`, never committed).
+`matching/build/game/SCUS_971.98`. For the microprograms, `python3 matching/tools/build.py
+--vu-source FILE` links the game's source in retail's layout (the tables of
+`matching/layout/<version>/`) with another section source, such as one including parts of
+retail's (`python3 matching/tools/vu_retail.py disasm`, never committed), into
+`matching/build/layout/<version>/`.
 
 ## The matching rules
 

@@ -16,7 +16,7 @@ tables are what it knows of retail to do so, and never retail's bytes:
 - checksums.tsv, program.tsv: the game's checks of its own code, and where the program entry
   clears and puts the main thread's stack.
 
-A version other than the primary has two more (layout/eu/): map.tsv, which pairs each of its
+A version other than the primary has two more (matching/layout/eu/): map.tsv, which pairs each of its
 functions with the primary's, and names.tsv, the version's address of every name the shared C uses
 that has one there (the build renames its objects with it).
 
@@ -102,7 +102,7 @@ def region(name):
 def read_whole_files(path):
     """{source path: {"text", "end", "rodata", "data", "bss", "except": address or None}} of a
     files.tsv: real source files, compiled and linked whole as the original's were
-    (tools/c_layout.py). "except" is where the file's .gcc_except_table goes (a C++ file with a
+    (matching/tools/c_layout.py). "except" is where the file's .gcc_except_table goes (a C++ file with a
     handler or an exception specification)."""
     if not path.exists():
         return {}

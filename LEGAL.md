@@ -26,7 +26,7 @@ decompiled source reconstructs how that program behaves. The contributors give
 up their own rights in that work. They grant no right at all to the original
 game, its code or its assets.
 
-`config/`, `layout/` and `matching/config/` hold facts about the retail
+`matching/layout/` and `matching/config/` hold facts about the retail
 executables. These are addresses, sizes, the layout of sections, checksums,
 and the names the project chose. No game code is in those tables.
 

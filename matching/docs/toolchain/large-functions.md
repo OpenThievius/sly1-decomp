@@ -485,7 +485,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   behind the guard, when T needs constructing or an element is not a constant (typeck2.c's
   store_init_value returns the initializer for a TYPE_NEEDS_CONSTRUCTING type, and an aggregate
   with a member that has a constructor is one). store_constructor then clears the whole record
-  with the compiler's own memset call (layout/us/libcalls.tsv: FillMemory) because a C++
+  with the compiler's own memset call (matching/layout/us/libcalls.tsv: FillMemory) because a C++
   constructor never lists as many elements as TYPE_FIELDS, stores the non-zero members in
   declaration order straight into the static, and skips a zero member (is_zeros_p) unless it is
   a constructor call: func_001D5FA8's and func_001D61C8's `sw zero,40(s0)` is row 0's color,
@@ -513,7 +513,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   initializer with a union member at the first offset of the second group.
 - **func_001930B8, the file-scope records (matched the same day).** switched_collider.cpp's
   static initializer is the compiler's own, made from `static EffectSpawnData D_00604700 = { ... };` and
-  `EffectSpawnData D_00269C10 = { ... };` (layout/us/generated.tsv names it and its `_GLOBAL_$I$`). A
+  `EffectSpawnData D_00269C10 = { ... };` (matching/layout/us/generated.tsv names it and its `_GLOBAL_$I$`). A
   vector member copied from a global (`*(Quad16*)&g_unitZVector`) is not safe to store straight
   into the target (expr.c's safe_from_p: an INDIRECT_REF against a MEM), so each record is built
   in a stack temporary and copied, as retail's are. Which members are unions was read off
@@ -558,4 +558,4 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   so a file's globals that retail has after the guard are defined after the function
   (muggshot_boss.cpp's D_002649B0 on, mz_ruby_boss.cpp's D_00275DB8 on, declared `extern` above for
   the functions that use them earlier), and the record's address is the file's `.bss` entry in
-  layout/us/files.tsv.
+  matching/layout/us/files.tsv.

@@ -285,7 +285,7 @@ class Namer:
 
 def hand_written_addresses(key):
     """The version's addresses of the original assembly functions written by hand
-    (layout/us/original_asm.tsv, through the version's map.tsv for another version)."""
+    (matching/layout/us/original_asm.tsv, through the version's map.tsv for another version)."""
     table = layout_tables.read_original_asm(layout_tables.layout_dir(versions.primary()) / "original_asm.tsv")
     us = layout_tables.read_functions(paths.table(versions.primary(), "functions.tsv"))
     names = {n for n, kind in table.items() if kind == "handwritten"}

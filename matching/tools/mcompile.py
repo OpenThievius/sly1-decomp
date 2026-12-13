@@ -41,7 +41,7 @@ linux_cc1plus, LINUX_COMPANION, run_step = _driver.linux_cc1plus, _driver.LINUX_
 
 def generated_names(source):
     """{compiler's symbol: function name} of what the compiler makes for `source`
-    (layout/us/generated.tsv: file, symbol, function)."""
+    (matching/layout/us/generated.tsv: file, symbol, function)."""
     path = versions.LAYOUT / "generated.tsv"
     if not path.exists():
         return {}
@@ -50,7 +50,7 @@ def generated_names(source):
     return {sym: func for f, sym, func in rows if f == rel}
 
 
-# A function only one version has (tools/version_units.py): the compiler makes it only in that
+# A function only one version has (matching/tools/version_units.py): the compiler makes it only in that
 # version's unit, from the version's own definition.
 VERSION_ONLY = re.compile(r"^func_[a-z]+_[0-9A-F]{8}$")
 
@@ -69,14 +69,14 @@ def rename_generated(asm, names, strict=True):
         if not pattern.search(asm):
             if not strict or VERSION_ONLY.match(func):
                 continue
-            raise CompileError("layout/us/generated.tsv names %s, which the compiler did not make" % sym)
+            raise CompileError("matching/layout/us/generated.tsv names %s, which the compiler did not make" % sym)
         asm = pattern.sub(func, asm)
     return asm
 
 
 def static_names(source):
     """[(function, variable, object label, guard label or None)] of the function-local statics
-    layout/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
+    matching/layout/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
     path = versions.LAYOUT / "statics.tsv"
     if not path.exists():
         return []
@@ -94,7 +94,7 @@ def rename_statics(asm, rows, strict=True):
     or .data), and the guard of one with a constructor (tested, and set once it is built) a
     temporary (`_$tmp_0.7`, in .data, its own section .data._$tmp_0 with -fdata-sections). Both
     are written out ahead of the function's code, the guard after its variable: a row names the
-    function, the variable and the labels retail has for them (layout/us/statics.tsv), and both
+    function, the variable and the labels retail has for them (matching/layout/us/statics.tsv), and both
     are looked for between the previous function's end and this one's start. Not strict, a
     function the file does not define in C (still INCLUDE_ASM, or a near miss's other functions)
     is skipped; one defined without the static is an error, except outside src/ (a near miss
@@ -109,13 +109,13 @@ def rename_statics(asm, rows, strict=True):
         if label is None:
             if not strict:
                 continue  # a near miss may write it another way
-            raise CompileError("layout/us/statics.tsv names %s's static %s, which the compiler did not make"
+            raise CompileError("matching/layout/us/statics.tsv names %s's static %s, which the compiler did not make"
                                % (func, var))
         names = [(label.group(1), obj)]
         if guard:
             tmp = STATIC_GUARD.search(chunk, label.end())
             if tmp is None:
-                raise CompileError("layout/us/statics.tsv gives %s's static %s a guard, which the compiler "
+                raise CompileError("matching/layout/us/statics.tsv gives %s's static %s a guard, which the compiler "
                                    "did not make (no constructor?)" % (func, var))
             # Its section (.data._$tmp_N, -fdata-sections) takes the label too.
             names += [(tmp.group(0)[:-1], guard), (".data." + tmp.group(1), ".data." + guard)]
@@ -134,7 +134,7 @@ CONSTRUCTOR = re.compile(r"^\t\.align\t\d+\n\t\.globl\t_GLOBAL_\$I\$", re.M)
 
 def place_remnants(asm):
     """Move the LINKER_REMNANT_AFTER_INIT blocks a file writes after its last function to just
-    before its _GLOBAL_$I$, where retail has them (include/asm_func.h). GCC emits a file-scope asm
+    before its _GLOBAL_$I$, where retail has them (matching/include/asm_func.h). GCC emits a file-scope asm
     where it reads it, and the static initializer and _GLOBAL_$I$ only at the end of the unit."""
     init, ctor = STATIC_INIT.search(asm), CONSTRUCTOR.search(asm)
     if not init or not ctor or ctor.start() < init.start():
@@ -154,7 +154,7 @@ def place_remnants(asm):
     return asm[:at] + moved + asm[at:]
 
 
-# An included assembly function, and an included .data label, as include/asm_func.h writes them.
+# An included assembly function, and an included .data label, as matching/include/asm_func.h writes them.
 INCLUDED_TEXT = re.compile(r'\.section \.text(\n\t\.set noat\n\t\.set noreorder\n\t\.include "[\w/]+/asm_func/(func_[0-9A-F]{8})\.s")')
 INCLUDED_FUNC = re.compile(r'\.include "[\w/]+/asm_func/func_[0-9A-F]{8}\.s"')
 INCLUDED_DATA = re.compile(r'\.section \.data(\n\t\.include "[\w/]+/asm_func/(D_[0-9A-F]{8})\.s")')
@@ -172,11 +172,11 @@ def included_sections(asm):
     asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1\n\t.section .text', asm)
     if n != len(INCLUDED_FUNC.findall(asm)):
         raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
-                           "keep tools/compile.py in step with include/asm_func.h")
+                           "keep tools/compile.py in step with matching/include/asm_func.h")
     asm, d = INCLUDED_DATA.subn(r'.section .data.\2,"aw",@progbits\1', asm)
     if d != len(INCLUDED_LABEL.findall(asm)) - len(INCLUDED_RODATA.findall(asm)):
         raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
-                           "not match: keep it in step with include/asm_func.h")
+                           "not match: keep it in step with matching/include/asm_func.h")
     return asm
 
 

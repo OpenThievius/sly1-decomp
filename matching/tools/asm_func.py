@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: CC0-1.0
 """One original-assembly function of the disassembly, as a file a C source can include.
 
-A whole file (layout/us/files.tsv) is built as one object, as the original was, so an original
+A whole file (matching/layout/us/files.tsv) is built as one object, as the original was, so an original
 assembly function inside its range has to be in that object too. `INCLUDE_ASM(func_X);`
-(include/asm_func.h, with SLY1_MATCHING=us) includes matching/build/us/asm_func/func_X.s, which
+(matching/include/asm_func.h, with SLY1_MATCHING=us) includes matching/build/us/asm_func/func_X.s, which
 compile_file() writes from matching/asm/us/text.s before compiling: the function's lines, from
 its label to its size, with the listing's macros written out (the toolchain's 1999 assembler does
 not read splat's) and its registers as numbers (that assembler rejects most of their names).
@@ -21,7 +21,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 
 ROOT = paths.ROOT
-# What the matching build compiles with: the markers of include/asm_func.h include the disassembly.
+# What the matching build compiles with: the markers of matching/include/asm_func.h include the disassembly.
 MATCHING = "-DSLY1_MATCHING=%s"
 
 
@@ -46,7 +46,7 @@ def unit_of(src, source=None, key="us"):
 
 def compile_file(src, out, *args, defines=(), source=None, **kw):
     """tools/compile.py's compile_file, for the matching build: the file with its markers back in
-    place (unit_of), the original assembly they include (include/asm_func.h) written from the
+    place (unit_of), the original assembly they include (matching/include/asm_func.h) written from the
     disassembly first, compiled with SLY1_MATCHING, so that its markers include it."""
     import mcompile as cc
     unit, text = unit_of(src, source)
@@ -250,7 +250,7 @@ def write_version(key, functions, name_of):
     """Write matching/build/<key>/asm_func/<name>.s for each function a version's unit includes,
     from that version's own listing: functions is {the name the unit's marker gives (a US name, or
     the version's func_eu_XXXXXXXX): the version's name of it}. The source names everything by its
-    US name and the build renames each object to the version's (tools/c_layout.py VersionFlow), so
+    US name and the build renames each object to the version's (matching/tools/c_layout.py VersionFlow), so
     the file does too: its label is the marker's name, and each function or global of the
     version's listing it names is written as name_of(kind, address) gives it. Returns the paths."""
     text = listing(paths.ASM / key / "text.s")

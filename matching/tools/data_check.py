@@ -25,7 +25,7 @@ different size, as PAL's larger screen elements make screen_element_set.cpp's
 .data).
 
 A whole file only PAL links (src/eu/only/, matching/config/eu/files_only.tsv:
-tools/version_units.py) has a row for each of its sections, named by its PAL
+matching/tools/version_units.py) has a row for each of its sections, named by its PAL
 start (D_eu_XXXXXXXX): the section its object builds, compared with PAL's bytes
 there. Its object is kept (version_src.only_object) for matching/tools/padding.py.
 
@@ -103,7 +103,7 @@ def section_target(obj, resolver, whole, rsym, addend):
     """The version's address a relocation of a data section reaches, or None.
 
     rsym: the relocation's symbol; addend: the word's own value. A section symbol of a whole file
-    (-fno-data-sections) is the file's section at its US address (layout/us/files.tsv); one of a
+    (-fno-data-sections) is the file's section at its US address (matching/layout/us/files.tsv); one of a
     file built with -fdata-sections is the global or function that section holds.
     """
     import elf

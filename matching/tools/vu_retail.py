@@ -1818,7 +1818,7 @@ BLOCKS = {"vu1_group": "g_groupMicroprogram", "vu1_alternate": "g_alternateMicro
 class Programs:
     """A .vutext section as the EE uses it, for the scenarios: retail's (from the disc) or one
     assembled from our source. The scenarios name each VU1 entry by retail's address; `entry`
-    gives this section's address of the same entry (by its name in config/names/data.tsv). VU0's
+    gives this section's address of the same entry (by its name in matching/config/names/data.tsv). VU0's
     entries are fixed (0x10, 0x60, 0x168). `covered` collects, per image, the byte addresses of
     the pairs executed."""
 
@@ -2781,7 +2781,7 @@ def roundtrip(version="us"):
 
 
 def entry_symbols():
-    """VU byte address -> readable name, from config/names/data.tsv (the D_0000XXXX rows)."""
+    """VU byte address -> readable name, from matching/config/names/data.tsv (the D_0000XXXX rows)."""
     out = {}
     path = ROOT / "matching" / "config" / "names" / "data.tsv"
     if path.exists():

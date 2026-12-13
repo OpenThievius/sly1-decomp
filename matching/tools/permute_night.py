@@ -151,7 +151,7 @@ def main(argv=None):
     parser.add_argument("--recheck", action="store_true",
                         help="only splice and check again the zeros already kept for each FUNC")
     args = parser.parse_args(argv)
-    args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (tools/symbols.py)
+    args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (matching/tools/symbols.py)
     if args.recheck:
         for func in args.funcs:
             print("%s: %s" % (func, recheck(func)))

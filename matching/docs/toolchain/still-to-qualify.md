@@ -38,11 +38,11 @@
    `-fno-exceptions`, which config/cflags.tsv no longer gives it. The object
    then carries frame (unwind) tables in `.data` (1,668 bytes) that no code
    refers to; retail's are in the disassembly's `.data`, and
-   tools/c_layout.py takes them out of the object (drop_frame_tables). The
+   matching/tools/c_layout.py takes them out of the object (drop_frame_tables). The
    throw functions name the runtime's helpers the compiler calls
    (`__eh_alloc`, `__cp_push_exception`, `__throw`, `__start_cp_handler`,
    `__uncatch_exception`, `__cp_pop_exception`, `terminate__Fv`) and their
-   classes' vtables and destructors in layout/us/libcalls.tsv; the file
+   classes' vtables and destructors in matching/layout/us/libcalls.tsv; the file
    starts with `#pragma interface`, so the compiler refers to those vtables
    by name rather than writing its own. All four match.
 
@@ -66,7 +66,7 @@
    **The math library builds with it** (2026-11-02). The library is
    0x204F68–0x2093F0 (PAL 0x2062A8–0x20A8B8): from the first function that
    pads `div.s` to the last one only the library calls, func_002093C0;
-   func_002093F0 after it is called from game code. layout/us/layout.tsv
+   func_002093F0 after it is called from game code. matching/layout/us/layout.tsv
    gives it its own folder, `src/libm/`, and config/cflags.tsv names
    `2.9-ee-991111-01` for its files. tools/compile.py runs that release's
    Linux `cc1plus` through its own loader (`lib/ld-2.3.6.so`), from
@@ -109,7 +109,7 @@
    them all 33 functions of the library match.
 
    **Its files** (2026-11-06). The library is 35 objects, proved whole in
-   layout/us/files.tsv as src/libm/file_*.c: one function each, and two
+   matching/layout/us/files.tsv as src/libm/file_*.c: one function each, and two
    with no code, only a constant in .rodata (the double infinity at
    0x24FF70 and the error mode at 0x24FF78). They are C, built by the
    Linux `cc1` with `-O2 -G0`. Each file's .rodata is its own in one
@@ -172,7 +172,7 @@ inline assembly matching/AGENTS.md allows. As with libc and libm, nothing is tak
 the kind of its source; the C is written from retail's code.
 
 **The runtime's files (2026-11-06).** From 0x1FAE38 to 0x1FFFD0 the runtime is proved file by file
-(layout/us/files.tsv), every file C built by the Linux cc1: the four division files, three
+(matching/layout/us/files.tsv), every file C built by the Linux cc1: the four division files, three
 conversions (src/sdk/double_to_u64.c, s64_to_double.c, s64_to_float.c), abstract_call.c, the double
 and single software floating point (soft_float.c, soft_float_single.c), the exception runtime
 (throw.c, with its frame tables in .data from -fexceptions), the 64-bit product (multiply.c) and
@@ -186,8 +186,8 @@ objects are proved too, each C++ built by the Linux cc1plus with exceptions on: 
 type_info_kinds.cpp (0x200750). Their classes take the names their type-name strings spell
 (docs/NAMING.md); `#pragma implementation` writes the inline members, vtables and
 type-information functions of include/exception.h, new.h and typeinfo.h where retail has them,
-layout/us/generated.tsv gives those functions retail's names, the common type-information
-objects take their addresses from layout/us/libcalls.tsv, and two of the files place their
-`.gcc_except_table` (layout/us/files.tsv's `except` column). cc1plus of 2.9-ee-991111 refuses
+matching/layout/us/generated.tsv gives those functions retail's names, the common type-information
+objects take their addresses from matching/layout/us/libcalls.tsv, and two of the files place their
+`.gcc_except_table` (matching/layout/us/files.tsv's `except` column). cc1plus of 2.9-ee-991111 refuses
 `#pragma implementation` after the preprocessor's line marker for the source, so tools/compile.py
 names the unit itself in those markers.

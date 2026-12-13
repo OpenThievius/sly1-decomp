@@ -24,7 +24,7 @@ ends at the fewest slots any of its children has: where its label runs on
 past that, the words after it are other data no code names (the `note`
 column), and the class has no more slots than that. The tool fails when a
 class holds an id other than its index or names a function
-layout/us/functions.tsv does not have.
+matching/layout/us/functions.tsv does not have.
 
 classes.tsv, one row per table entry: index, descriptor, kind (`class`;
 `root`, the empty entry every chain ends at; `head`, a parent and id with no
@@ -45,7 +45,7 @@ straight-line code and the ways into a local label; an id from data, a
 stream or an argument is not followed).
 
 Reads matching/asm/us/data/*.s and matching/asm/us/text.s, which matching/tools/setup_asm.py writes, and
-layout/us/functions.tsv; --check passes without matching/asm/us/. The tables hold
+matching/layout/us/functions.tsv; --check passes without matching/asm/us/. The tables hold
 indices, ids, flags, sizes and function names, no instructions or other data.
 """
 

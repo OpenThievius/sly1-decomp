@@ -14,13 +14,12 @@ executable: no code, names, maps or splits are taken from other projects or from
   stripped functions, which the build leaves out. PAL's own functions and data are written in the
   shared files under `VERSION_EU`.
 - **The VU microprograms are our own** (`src/vu/`, [VU_MICROCODE.md](VU_MICROCODE.md)).
-- **Source files.** The code and data are split into 198 source files named by role
-  (`layout/us/files.tsv`).
+- **Source files.** The code and data are split into 198 source files named by role, linked in
+  the order `link/us.txt` and `link/eu.txt` list.
 - **Declarations** agree with their functions' definitions in parameters and return type, so
   the source links with a normal linker.
-- **Names.** Every C function has a readable name, but the linker's leftovers, which have no role
-  and keep their address names. 6,878 functions and globals are named in `config/names/`
-  ([NAMING.md](NAMING.md)). Every global and field the source uses has been read for a role, the
+- **Names.** Every function and global the source defines goes by a readable name, its real
+  symbol ([NAMING.md](NAMING.md)). Every global and field the source uses has been read for a role, the
   libraries' per-function views of an object are one type per object, and class-id and size
   names are replaced by role names.
 - **The disc's data.** How the game finds its data, and the formats of a level's textures,
@@ -33,7 +32,7 @@ executable: no code, names, maps or splits are taken from other projects or from
 ## Next
 
 1. **Names and types.** Left:
-   - 33 globals still named by address, each with its reason in `config/unnamed.tsv`: 26 never
+   - 33 globals still without a role name, each with its reason in `matching/config/unnamed.tsv`: 26 never
      read and 7 whose role the code does not show (the descriptors and property lists of
      classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
    - 59 fields still named by offset, 32 of `include/` and 27 of the sources' local types,
@@ -55,6 +54,8 @@ executable: no code, names, maps or splits are taken from other projects or from
 3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'
    handles, the hardware layers (graphics, DMA, the IOP and its sound driver), and the
    structures' size checks, which assume 4-byte pointers.
+
+The matching build's progress is in [matching/README.md](../matching/README.md).
 
 ## Open decisions
 

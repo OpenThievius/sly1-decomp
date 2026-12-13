@@ -21,7 +21,7 @@ before it or the instruction before it was emitted under noreorder (a branch's s
 assembler did not swap, and retail keeps both of func_00202DA0's volatile loads before their
 calls. An assembler macro (`li`, `la`, `dli`) is left where it is (func_001F9AD8).
 
-    python3 tools/volatile_slots.py IN.s [OUT.s]    (rewrites IN.s in place without OUT.s)
+    python3 matching/tools/volatile_slots.py IN.s [OUT.s]    (rewrites IN.s in place without OUT.s)
 """
 import re
 import sys

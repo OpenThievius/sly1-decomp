@@ -9,7 +9,7 @@ The build takes no code or data from a disassembly, but its link still follows r
 which the matching build reads from splat's output. The facts it needs are written here from that
 output, never retail's bytes. For every version:
 
-- script.ld: splat's linker script, the skeleton tools/c_layout.py fills in: the output
+- script.ld: splat's linker script, the skeleton matching/tools/c_layout.py fills in: the output
   sections, their order and retail's addresses, and the objects it replaces.
 - symbols.tsv: the names splat gives addresses outside its labels (hardware registers, the VU
   microprograms' entries, the stack, a function inside another), with their values.
@@ -21,7 +21,7 @@ output, never retail's bytes. For every version:
   starts and its size (.stack), from retail's section headers.
 
 A version other than the primary builds the shared C, which names everything by its US address,
-in its own layout; for it this also writes, from the pairing of its code with US's (layout/eu/
+in its own layout; for it this also writes, from the pairing of its code with US's (matching/layout/eu/
 map.tsv, matching/tools/check.py's translation of addresses, the placement of each global
 matching/tools/data_check.py checks):
 
@@ -30,11 +30,11 @@ matching/tools/data_check.py checks):
   the build fails if its C uses one;
 - files.tsv: each whole file's code range and sections at the version's addresses, the whole files
   only the version links (matching/config/<version>/files_only.tsv) among them;
-- libcalls.tsv, generated.tsv, checksums.tsv: US's (layout/us/) with every function and global at
+- libcalls.tsv, generated.tsv, checksums.tsv: US's (matching/layout/us/) with every function and global at
   the version's address, under its address name there.
 
 Writing or checking needs the disc's disassembly (matching/tools/setup_asm.py); the build reads
-only these files (tools/layout_tables.py).
+only these files (matching/tools/layout_tables.py).
 """
 
 import argparse
@@ -284,10 +284,10 @@ def files_text(t):
 
 
 def translated_table(t, name, names, addresses=()):
-    """A table of layout/us/ with the address names of the columns `names` (by index), and the
+    """A table of matching/layout/us/ with the address names of the columns `names` (by index), and the
     addresses of the columns `addresses`, at the version's; a row with one the version does not
     have is left out. Its comments and header stay."""
-    out, header = ["# Written by matching/tools/layout.py: layout/us/%s at %s's addresses." % (name, t.key)], False
+    out, header = ["# Written by matching/tools/layout.py: matching/layout/us/%s at %s's addresses." % (name, t.key)], False
     for line in (layout_tables.layout_dir("us") / name).read_text().splitlines():
         if line.startswith("#") or not header:
             header = header or not line.startswith("#")

@@ -118,7 +118,7 @@ def only_definition(text, func):
         spans.append((brace, m.start() + end))
     for a, b in sorted(spans, reverse=True):
         text = text[:a] + ";" + text[b:]
-    # A whole file's assembly functions (include/asm_func.h) are code the object would hold too.
+    # A whole file's assembly functions (matching/include/asm_func.h) are code the object would hold too.
     return re.sub(r'^__asm__\("\.section \.text\\n.*$', "", text, flags=re.M)
 
 

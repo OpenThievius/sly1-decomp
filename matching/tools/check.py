@@ -5,7 +5,7 @@
 
 FUNC is the function's name in layout/<version>/functions.tsv or
 matching/config/us/symbol_addrs.txt (func_0011A338, or the name we gave it), or its readable name from
-config/names/ (the definition may be written either way: tools/symbols.py). The file
+matching/config/names/ (the definition may be written either way: matching/tools/symbols.py). The file
 is compiled with its flags (config/cflags.tsv), the function is found in the
 object (its C++ mangled name starts with FUNC), and every relocation in it is
 resolved to the address it has in the version: calls and data by name, a
@@ -16,8 +16,8 @@ padding.
 
 Prints EXACT, or DIFFER with both disassemblies side by side (--diff shows
 them for EXACT too). With --version eu the function is checked at its PAL
-counterpart (layout/eu/map.tsv), with every address translated to PAL's: a
-file of src/ is built as PAL's unit for it (tools/version_units.py: VERSION_EU
+counterpart (matching/layout/eu/map.tsv), with every address translated to PAL's: a
+file of src/ is built as PAL's unit for it (matching/tools/version_units.py: VERSION_EU
 defined, which selects what the file writes for PAL), and so is any other file
 (a worker's copy, a near miss) as a candidate of the file that holds the
 function. A whole file only PAL links (src/eu/only/) is checked in PAL too,
@@ -26,7 +26,7 @@ built as its own unit.
 A function that uses a .rodata literal of its own (a float or a string written in C) is EXACT here
 and marked `rodata`: the literal, for as many bytes as the instruction reaches (a string, up to its
 NUL), is compared with retail's; the build links it in its file's .rodata, where retail's is
-(tools/c_layout.py). A constant can also be read through an extern (extern f32 D_00219718[]): the
+(matching/tools/c_layout.py). A constant can also be read through an extern (extern f32 D_00219718[]): the
 object then has no .rodata, and the relocation reaches retail's address by name.
 """
 
@@ -67,7 +67,7 @@ def load_functions(key):
 
 def load_libcalls(key):
     """{name: address}: what the compiler refers to by a fixed name (the version's libcalls.tsv,
-    layout/us/ for US): the runtime routines it calls, and the vtables a class with
+    matching/layout/us/ for US): the runtime routines it calls, and the vtables a class with
     `#pragma interface` uses."""
     return layout_tables.read_libcalls(paths.table(key, "libcalls.tsv"), load_functions(key))
 
@@ -110,18 +110,18 @@ class Resolver:
             return self.functions[b][0]
         g = layout_tables.generated_functions().get(sym)
         if g and g in self.functions:
-            return self.functions[g][0]  # a class's method another file writes out (layout/us/generated.tsv)
+            return self.functions[g][0]  # a class's method another file writes out (matching/layout/us/generated.tsv)
         m = ADDR_NAME.match(sym)
         if m:
             return int(m.group(1), 16)
         return None
 
     def address(self, sym):
-        # A compiler's symbol layout/us/generated.tsv gives a function only one version has (a
+        # A compiler's symbol matching/layout/us/generated.tsv gives a function only one version has (a
         # PAL constructor another file calls) is that function.
         m = VERSION_NAME.match(layout_tables.generated_functions().get(sym, sym))
         if m:
-            # Code or data only one version has (tools/version_units.py): its own address, there alone.
+            # Code or data only one version has (matching/tools/version_units.py): its own address, there alone.
             return int(m.group(2), 16) if m.group(1) == self.key else None
         return self.translate(self.us_address(sym))
 
@@ -264,7 +264,7 @@ def source_for(path, name):
     """The file whose config/cflags.tsv row builds `path`: itself inside src/, or else (a worker's
     copy, a near miss) the src/ file that holds the function, so that Sony's library code is built
     with Sony's compiler wherever its C is kept, and a class's method is named as its file names it
-    (layout/us/generated.tsv). A function only one version has is held by the file that writes it
+    (matching/layout/us/generated.tsv). A function only one version has is held by the file that writes it
     for that version (version_units.own_inline, a method or constructor too), or a whole file only
     that version links, or, not written yet, by the file PAL has it among (version_src.own_files)."""
     path = Path(path).resolve()
@@ -299,7 +299,7 @@ def target_of(key, name):
     name = symbols.canonical(name)
     m = VERSION_NAME.match(name)
     if m:
-        # A function only that version has (tools/version_units.py): its address is in its name.
+        # A function only that version has (matching/tools/version_units.py): its address is in its name.
         if m.group(1) != key:
             raise KeyError("%s is only in the %s version" % (name, m.group(1)))
         addr = int(m.group(2), 16)
@@ -315,7 +315,7 @@ def target_of(key, name):
         addr = syms[name]
         size = next((s for a, s, _ in us.values() if a == addr), None)
     else:
-        raise KeyError("%s is not in layout/us/functions.tsv or matching/config/us/symbol_addrs.txt" % name)
+        raise KeyError("%s is not in matching/layout/us/functions.tsv or matching/config/us/symbol_addrs.txt" % name)
     if key == "us":
         return addr, size
     for line in (paths.table(key, "map.tsv")).read_text().splitlines()[1:]:
@@ -430,7 +430,7 @@ def check_function(obj, name, key, resolver, image):
                 base = resolver.address(secname.split(".", 2)[2])
                 return None if base is None else base + addend_bits
             if secname == ".bss":
-                # A file's static variables, each named D_XXXXXXXX at its offset (tools/c_layout.py).
+                # A file's static variables, each named D_XXXXXXXX at its offset (matching/tools/c_layout.py).
                 named = [s for s in obj.symbols if s["shndx"] == rsym["shndx"] and s["name"]]
                 base = resolver.address(named[0]["name"]) if named else None
                 return None if base is None else base - named[0]["value"] + addend_bits
@@ -579,7 +579,7 @@ def main(argv=None):
     parser.add_argument("--flags", help="override the file's flags (to explore only: matches count with its own)")
     parser.add_argument("--diff", action="store_true", help="show the disassembly for EXACT too")
     args = parser.parse_args(argv)
-    args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (tools/symbols.py)
+    args.funcs = [symbols.canonical(f) for f in args.funcs]     # either name (matching/tools/symbols.py)
 
     # A file that still includes the function's assembly holds retail's bytes under its name:
     # the C would be scored against itself and read EXACT whatever it is.

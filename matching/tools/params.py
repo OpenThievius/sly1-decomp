@@ -13,7 +13,7 @@ A port links normally, so there every declaration has to agree with the definiti
 the symbols of the objects of the last full build (matching/build/us/src/, `nm`; run matching/tools/verify.py after a
 change), so it sees the declarations a file uses (a call, an address taken); one nothing uses
 leaves no symbol and is not reported. With `--version eu` every file PAL links is compiled as
-PAL's unit (tools/version_units.py), as PAL's build compiles it.
+PAL's unit (matching/tools/version_units.py), as PAL's build compiles it.
 
 Each function is reported with its definition's parameters (or every spelling, when it has no C
 definition: original assembly) and each file whose spelling differs, with the kind of difference
@@ -249,7 +249,7 @@ def objects(version, tmp):
         if src is not None:
             out[src] = obj
     if version != "us":
-        # PAL's C is PAL's unit of every shared file it links (tools/version_units.py), compiled
+        # PAL's C is PAL's unit of every shared file it links (matching/tools/version_units.py), compiled
         # here: the matching build's objects of PAL are renamed to PAL's addresses.
         import concurrent.futures
         import version_src

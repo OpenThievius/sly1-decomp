@@ -52,18 +52,8 @@ the compiler leaves macro expansion and hazards to it:
 - it pads short loops for the R5900's short-loop erratum, putting nops before the backward
   branch until five instructions precede it.
 
-Two of tools/compile.py's steps correct for differences between this assembler and the ones that
-built retail:
-
-- **tools/short_loops.py**, on every compiled file. This assembler miscounts a loop's length where
-  its internal list of code fragments breaks (roughly every 4 KB of code) and then pads loops
-  that need no padding. The tool assembles each loop by itself, writes the nops it gets there
-  into the text, and points the branch at a forward alias of its label so that the assembler adds
-  none of its own.
-- **tools/volatile_slots.py**, on every file compiled with 2.9-ee-991111. Sony's libraries went
-  through an assembler that moved a volatile store or load (or the end of a 64-to-32-bit
-  truncation) into the delay slot of the next call or return; this assembler leaves a `nop`
-  there. The tool makes the same moves.
+The matching build adds two corrections for differences between this assembler and the ones
+that built retail (matching/docs/LAYOUT.md); the game's build does not need them.
 
 GNU objcopy then reorders the object's symbol table the way a modern linker expects; it does not
 touch the code.
@@ -101,7 +91,7 @@ python3 tools/toolchain.py      # finds the tools and compiles a test unit
 
 ## GNU binutils
 
-GNU binutils for MIPS assemble the files of `src/asm/` and the data runs and link the executable:
-`mips-linux-gnu-as`, `-ld`, `-objcopy` and `-objdump`, with `-march=r5900 -mabi=eabi`. Install
+GNU binutils for MIPS assemble the files of `src/asm/` and the VU section and link the executable:
+`mips-linux-gnu-as`, `-ld` and `-objcopy`, with `-march=r5900 -mabi=eabi`. Install
 them with `brew install mips-linux-gnu-binutils` or your distribution's
 `binutils-mips-linux-gnu`; `MIPS_PREFIX` sets another prefix.
