@@ -90,6 +90,7 @@ address	size	align	before
 00263E48	8	16	src/game/player_air.cpp .data
 00264094	4	8	src/game/colored_triangle_set.cpp .data
 002640A8	8	16	src/game/turret_van.cpp .data
+00264194	4	8	src/game/aim_reticle.cpp .data
 0026483C	4	8	src/game/collider_contact.cpp .data
 00264A3C	4	8	src/game/memory_card.cpp .data
 002699AC	4	8	src/game/movie_player.cpp .data

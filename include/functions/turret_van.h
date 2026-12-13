@@ -6,16 +6,11 @@
 
 #include "common.h"
 
-struct AimReticle;
 struct HitRequest;
 struct ObjectNotice;
 struct PadRecord;
-struct PerchCurve;
 struct TurretVan;
 
-void RegisterPerchCurve(PerchCurve* self);
-void UnregisterPerchCurve(PerchCurve* self);
-void CopyPerchCurve(PerchCurve* self, PerchCurve* src);
 void InitTurretVan(TurretVan* self);
 void StartTurretVan(TurretVan* self);
 void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt);
@@ -32,7 +27,5 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
 void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message);
 void ExtractTurretVanContacts(TurretVan* self);
 void SetTurretVanMode(TurretVan* self, s32 mode);
-void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);
-void DrawSpinningSpriteElement(AimReticle* self);
 
 #endif

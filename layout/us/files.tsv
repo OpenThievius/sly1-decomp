@@ -70,7 +70,9 @@ src/game/seeking_agent.cpp	0018FEF8	001907E0	0024B610	00269B60	-	-
 src/game/point_graph.cpp	001907E0	00191EC0	0024B64C	00269B78	-	-
 src/game/climbable.cpp	00191EC0	001921A8	0024B650	00269BA8	-	-
 src/game/switched_collider.cpp	001921A8	00193210	-	00269BC0	00604700	-
-src/game/turret_van.cpp	00180EB0	00182470	0024B164	002640B0	-	-
+src/game/perch_curve.cpp	00180EB0	00180F68	-	-	-	-
+src/game/turret_van.cpp	00180F68	00181ED0	0024B164	002640B0	-	-
+src/game/aim_reticle.cpp	00181ED0	00182470	0024B16C	00264198	-	-
 src/game/fire_slug.cpp	00182470	00182C18	-	00264230	-	-
 src/game/cone_guard.cpp	00167D68	00168130	-	-	-	-
 src/game/display.cpp	00168130	00168D00	-	00262480	002BE460	-

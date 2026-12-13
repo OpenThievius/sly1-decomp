@@ -1,7 +1,4 @@
 symbol	name	evidence
-func_00180EB0	RegisterPerchCurve	slot 6 of class 0x72 (the curves object cyclers perch on: FindObjectCyclerLandingPoint walks the list for the nearest point to land at): RegisterObject, then adds itself to the world's list at +0x1C9C
-func_00180EE8	UnregisterPerchCurve	slot 7 of class 0x72: UnregisterObject, then removes itself from the world's list at +0x1C9C
-func_00180F20	CopyPerchCurve	slot 9 of class 0x72: saves the kept 8 bytes, runs the base copy CopyObjectData and restores them
 func_00180F68	InitTurretVan	slot 0 of class 0x1A: base init InitPathFollower, then sets the time stamp at 0xBF4 to -10; the class is the Cooper Van's roof turret in A Hazardous Path [inference: a path follower (the race vehicles' class) Sly rides on a path, aiming a reticle under the Turrets invert option and firing with Square]
 func_00180F98	StartTurretVan	slot 16 of class 0x1A: resolves its links, creates the walker (CreateStateWalker) and sets mode 1
 func_00181078	ControlTurretVan	slot 0x134 of class 0x1A, the control slot ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its state walkers (SetStateWalkerTarget, TeleportStateWalker) and steers the walker's frame and the camera (SteerTurretVanReticle, BuildAxisAngleMatrix)
@@ -18,5 +15,3 @@ func_00181BC8	ApplyHitToTurretVan	slot 0x140 of class 0x1A: unless its slot 79 r
 func_00181D28	HandleTurretVanNotification	slot 13 of class 0x1A: on message 0x13 from the walker target's source sets the flag at 0xC00 for 0x15E and clears it for 0x15F, then the base handler
 func_00181D88	ExtractTurretVanContacts	slot 63 (collectContacts) of class 0x1A: ExtractContactsByPartMode on its sub-record at 0xC04
 func_00181DA8	SetTurretVanMode	changes the mode word at 0xBB0 and drives its walker with SetStateWalkerTarget (0x35E, 0x35F) or TeleportStateWalker (0x361, 0x362)
-func_00181ED0	SteerTurretVanReticle	eases the aim at +0x270 and the rates at +0x260 toward the pad stick, then scores each class 0x75 object of g_aimSpotList by its projected distance from the aim and keeps the best at +0x280; ControlTurretVan calls it with the pad
-func_001821B0	DrawSpinningSpriteElement	slot 9 of the element table g_spinningSpriteElementMethods (the element g_spinningSpriteElement): while +0x284 is set eases its blend +0x288 towards 1 when AreMenusAndFadeClear holds, and writes a GIF sprite rotated about z by an angle from the game time (BuildAxisAngleMatrix, AddGifStEntry, AddGifXyzfEntry)

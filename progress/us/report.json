@@ -14,8 +14,8 @@
   "complete_code_percent": 100.0,
   "complete_data": "431059",
   "complete_data_percent": 100.0,
-  "total_units": 222,
-  "complete_units": 222
+  "total_units": 224,
+  "complete_units": 224
  },
  "units": [
   {
@@ -23022,19 +23022,19 @@
    }
   },
   {
-   "name": "game/turret_van",
+   "name": "game/perch_curve",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "5524",
-    "matched_code": "5524",
+    "total_code": "176",
+    "matched_code": "176",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 21,
-    "matched_functions": 21,
+    "total_functions": 3,
+    "matched_functions": 3,
     "matched_functions_percent": 100.0,
-    "complete_code": "5524",
+    "complete_code": "176",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -23071,12 +23071,42 @@
       "virtual_address": "1576736",
       "demangled_name": "CopyPerchCurve"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/perch_curve.cpp"
+   }
+  },
+  {
+   "name": "game/turret_van",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "3908",
+    "matched_code": "3908",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 16,
+    "matched_functions": 16,
+    "matched_functions_percent": 100.0,
+    "complete_code": "3908",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00180F68",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "184",
+     "address": "0",
      "metadata": {
       "virtual_address": "1576808",
       "demangled_name": "InitTurretVan"
@@ -23086,7 +23116,7 @@
      "name": "func_00180F98",
      "size": "224",
      "fuzzy_match_percent": 100.0,
-     "address": "232",
+     "address": "48",
      "metadata": {
       "virtual_address": "1576856",
       "demangled_name": "StartTurretVan"
@@ -23096,7 +23126,7 @@
      "name": "func_00181078",
      "size": "972",
      "fuzzy_match_percent": 100.0,
-     "address": "456",
+     "address": "272",
      "metadata": {
       "virtual_address": "1577080",
       "demangled_name": "ControlTurretVan"
@@ -23106,7 +23136,7 @@
      "name": "func_00181448",
      "size": "524",
      "fuzzy_match_percent": 100.0,
-     "address": "1432",
+     "address": "1248",
      "metadata": {
       "virtual_address": "1578056",
       "demangled_name": "UpdateTurretVan"
@@ -23116,7 +23146,7 @@
      "name": "func_00181658",
      "size": "292",
      "fuzzy_match_percent": 100.0,
-     "address": "1960",
+     "address": "1776",
      "metadata": {
       "virtual_address": "1578584",
       "demangled_name": "RecomputeTurretVan"
@@ -23126,7 +23156,7 @@
      "name": "func_00181780",
      "size": "152",
      "fuzzy_match_percent": 100.0,
-     "address": "2256",
+     "address": "2072",
      "metadata": {
       "virtual_address": "1578880",
       "demangled_name": "HandleTurretVanActivation"
@@ -23136,7 +23166,7 @@
      "name": "func_00181818",
      "size": "576",
      "fuzzy_match_percent": 100.0,
-     "address": "2408",
+     "address": "2224",
      "metadata": {
       "virtual_address": "1579032",
       "demangled_name": "ApplyTurretVanTint"
@@ -23146,7 +23176,7 @@
      "name": "func_00181A58",
      "size": "60",
      "fuzzy_match_percent": 100.0,
-     "address": "2984",
+     "address": "2800",
      "metadata": {
       "virtual_address": "1579608",
       "demangled_name": "CaptureTurretVanTarget"
@@ -23156,7 +23186,7 @@
      "name": "func_00181A98",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "3048",
+     "address": "2864",
      "metadata": {
       "virtual_address": "1579672",
       "demangled_name": "IsTurretVanImmuneToHit"
@@ -23166,7 +23196,7 @@
      "name": "func_00181AE0",
      "size": "12",
      "fuzzy_match_percent": 100.0,
-     "address": "3120",
+     "address": "2936",
      "metadata": {
       "virtual_address": "1579744",
       "demangled_name": "HasTurretVanAcceptedHit"
@@ -23176,7 +23206,7 @@
      "name": "func_00181AF0",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "3136",
+     "address": "2952",
      "metadata": {
       "virtual_address": "1579760",
       "demangled_name": "FinishTurretVanHit"
@@ -23186,7 +23216,7 @@
      "name": "func_00181B20",
      "size": "168",
      "fuzzy_match_percent": 100.0,
-     "address": "3184",
+     "address": "3000",
      "metadata": {
       "virtual_address": "1579808",
       "demangled_name": "ThrowPlayerFromTurretVan"
@@ -23196,7 +23226,7 @@
      "name": "func_00181BC8",
      "size": "348",
      "fuzzy_match_percent": 100.0,
-     "address": "3352",
+     "address": "3168",
      "metadata": {
       "virtual_address": "1579976",
       "demangled_name": "ApplyHitToTurretVan"
@@ -23206,7 +23236,7 @@
      "name": "func_00181D28",
      "size": "96",
      "fuzzy_match_percent": 100.0,
-     "address": "3704",
+     "address": "3520",
      "metadata": {
       "virtual_address": "1580328",
       "demangled_name": "HandleTurretVanNotification"
@@ -23216,7 +23246,7 @@
      "name": "func_00181D88",
      "size": "28",
      "fuzzy_match_percent": 100.0,
-     "address": "3800",
+     "address": "3616",
      "metadata": {
       "virtual_address": "1580424",
       "demangled_name": "ExtractTurretVanContacts"
@@ -23226,17 +23256,47 @@
      "name": "func_00181DA8",
      "size": "292",
      "fuzzy_match_percent": 100.0,
-     "address": "3832",
+     "address": "3648",
      "metadata": {
       "virtual_address": "1580456",
       "demangled_name": "SetTurretVanMode"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/turret_van.cpp"
+   }
+  },
+  {
+   "name": "game/aim_reticle",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "1440",
+    "matched_code": "1440",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 2,
+    "matched_functions": 2,
+    "matched_functions_percent": 100.0,
+    "complete_code": "1440",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_00181ED0",
      "size": "736",
      "fuzzy_match_percent": 100.0,
-     "address": "4128",
+     "address": "0",
      "metadata": {
       "virtual_address": "1580752",
       "demangled_name": "SteerTurretVanReticle"
@@ -23246,7 +23306,7 @@
      "name": "func_001821B0",
      "size": "704",
      "fuzzy_match_percent": 100.0,
-     "address": "4864",
+     "address": "736",
      "metadata": {
       "virtual_address": "1581488",
       "demangled_name": "DrawSpinningSpriteElement"
@@ -23258,7 +23318,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/turret_van.cpp"
+    "source_path": "src/game/aim_reticle.cpp"
    }
   },
   {
@@ -54602,8 +54662,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 127,
-    "complete_units": 127
+    "total_units": 129,
+    "complete_units": 129
    }
   },
   {

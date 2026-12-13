@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x180EB0 to 0x182470 (its .rodata from 0x24B164, its .data from 0x2640B0): class
-// 0x72's three list methods (the perch curve), the turret van (class 0x1A: the Cooper Van with its roof turret in
-// A Hazardous Path [inference]; TurretVan in switched_collider.h gives the evidence) and its
-// spinning sprite element, the reticle. It
-// ends where the fire slug begins (fire_slug.cpp), a cut by role only, which
-// that file's head explains. One file between an exact edge and a chosen one; it could be
-// several (the perch curve's methods have no role in common with the van). Its name is ours, after
-// the turret van, which holds most of its code.
+// The turret van (class 0x1A: the Cooper Van with its roof turret in A Hazardous Path [inference];
+// TurretVan in switched_collider.h gives the evidence), 0x180F68 to 0x181ED0 (its .rodata from
+// 0x24B164, its .data from 0x2640B0 to 0x264194): its methods, its walker's modes and the throw that
+// ends a hit taken without a charm. Both edges are choices by role, between the perch curve before
+// it (perch_curve.cpp) and the reticle it aims with after it (aim_reticle.cpp); each of those
+// files' heads gives the range its cut could lie in. Its name is ours, after the class.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"
@@ -64,6 +62,7 @@
 #include "functions/switch.h"
 #include "functions/anim_record.h"
 #include "functions/heap.h"
+#include "functions/aim_reticle.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
@@ -89,23 +88,18 @@ enum TurretVanKey {
 #define TURRET_VAN_RECOVER_BUTTON PAD_BUTTON_CROSS
 #define TURRET_VAN_RETICLE_ICON 0x36A              // the reticle's animation record
 
-#define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
-#define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
-#define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 #define TURRET_VAN_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
 
 extern u8 g_turretVanScreenPoint[];
-extern f32 g_frameStep;
 
 void SetTurretVanMode(TurretVan* self, s32 n);
 void ThrowPlayerFromTurretVan(void* walker, void* player);
-void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
-// The file's .data, 0x2640B0 to 0x264230: the walker's links and tuning values. Objects of eight
-// bytes or more sit on 8, so the words after g_turretVanRecoverPressWindow, g_turretVanRotationSpring
-// and g_turretVanThrowApexHeight are padding, and the three vectors at 0x264160 are on 16 (Vec4).
+// The file's .data, 0x2640B0 to 0x264194: the walker's links and tuning values. Objects of eight
+// bytes or more sit on 8, so the words after g_turretVanRecoverPressWindow and
+// g_turretVanRotationSpring are padding, and the three vectors at 0x264160 are on 16 (Vec4).
 ObjectLink g_turretVanLinks[10] = {
     { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
     { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }
@@ -120,35 +114,6 @@ Vec4 g_turretVanTintFadeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
 Vec4 g_turretVanTintPulseCurve = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
 Vec4 g_turretVanThrowPoint = { -300.0f, 0.0f, 200.0f, 0.0f };
 f32 g_turretVanThrowApexHeight = 150.0f;
-f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
-f32 g_turretVanAimRateScale = 1.5f;
-f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.150000006f, 0.0f };
-f32 g_turretVanReticleAlphaRamp[3] = { 5.0f, 0.0f, 0.100000001f };
-f32 g_turretVanReticleSpinRate = 3.0f;
-f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
-
-// Registers the perch curve and appends it to the world's perch curves (+0x1C9C).
-void RegisterPerchCurve(PerchCurve* self)
-{
-    RegisterObject(self);
-    AppendToList(&self->world->perchCurves, self);
-}
-
-// Unregisters the perch curve and removes it from the world's perch curves.
-void UnregisterPerchCurve(PerchCurve* self)
-{
-    UnregisterObject(self);
-    RemoveFromList(&self->world->perchCurves, self);
-}
-
-// Copies the perch curve's data from src but keeps its own list link.
-void CopyPerchCurve(PerchCurve* self, PerchCurve* src)
-{
-    PathCurveObjectLink saved = self->link;
-    CopyObjectData(self, src);
-    self->link = saved;
-}
 
 // Initializes the path follower and sets the pulse start time to -10 s (long ago).
 void InitTurretVan(TurretVan* self)
@@ -538,96 +503,4 @@ void SetTurretVanMode(TurretVan* self, s32 mode)
     }
     self->walkerMode = mode;
     self->walkerModeTime = g_gameClock.time;
-}
-
-// Steers the reticle (each frame the walker is aimed, ControlTurretVan): of the aim spots at least
-// 100 in front of the camera it picks the one nearest the reticle on screen, less its apparent
-// radius (the current target counting half; a tie goes to the nearer), then moves the reticle by the
-// stick at eased rates and eases its depth toward the chosen spot's, at least 1000.
-void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
-{
-    Vec4 screen;
-    Vec4 best;
-    f32 bestScore = F32_MAX;
-    Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-    AimSpot* chosen = NULL;
-    // The aim spot in front of the camera nearest the reticle (the current one counts half)
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
-        GetObjectWorldPosition(spot, &screen);
-        ProjectPointToCamera(g_camera, &screen, (f32*)&screen);
-        if (screen.z < 100.0f) {
-            continue;
-        }
-        f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
-        u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
-        f32 minScore = 0.0001f;
-        f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
-        score = minScore >? score;
-        if (spot == self->target) {
-            score *= 0.5f;
-        }
-        if (score < bestScore || (score == bestScore && screen.z < best.z)) {
-            Vu0::Q(best) = Vu0::Q(screen);
-            bestScore = score;
-            chosen = spot;
-        }
-    }
-    // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
-    // to the chosen spot's, at least 1000
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
-    f32 stickY = pad->stickY;
-    if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
-        stickY = -stickY;
-    }
-    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_turretVanAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_turretVanAimRateScale, -1.0f, 1.0f);
-    f32 minDepth = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
-    self->target = chosen;
-}
-
-// Draws the reticle (each frame): its alpha eases toward 1 while menus and fades are clear and
-// toward 0 otherwise (at once when the camera snaps); while visible it sends the icon's texture
-// set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
-void DrawSpinningSpriteElement(AimReticle* self)
-{
-    Rgba4 color;
-    Mat3 spin;
-    Vec4 corner;
-    if (self->icon == NULL) {
-        return;
-    }
-    // Fade in and out with the menus
-    f32 targetAlpha = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
-    if (g_camera->snapping != 0) {
-        self->alphaScale = targetAlpha;
-    } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_frameStep, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
-    }
-    if (self->alphaScale == 0.0f) {
-        return;
-    }
-    // The icon's packet after its GIF tag quadword
-    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->ents->type - 1, self->icon->ents->data + 1);
-    // The icon's quad, spun by the clock, at the reticle's point on screen
-    BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
-    *(u32*)&color = RETICLE_OPAQUE_WHITE;
-    BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_turretVanReticleSpinRate, &spin);
-    BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
-    color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
-    for (u32 i = 0; i < 4; i++) {
-        f32 centerX = self->aim[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
-        f32 centerY = self->aim[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
-        Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_turretVanReticleCorners[i * 4]));
-        corner.x = corner.x + centerX;
-        corner.y = corner.y + centerY;
-        AddGifStEntry(&g_gsPacketWriter, g_turretVanReticleTexCoords[i * 2], g_turretVanReticleTexCoords[i * 2 + 1], 1.0f);
-        AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
-        f32 left = GS_FIELD_LEFT;
-        s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
-        s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
-        AddGifXyzfEntry(&g_gsPacketWriter, gsX, gsY, 0, 0);
-    }
 }

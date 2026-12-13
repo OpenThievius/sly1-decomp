@@ -43,6 +43,8 @@
 #include "functions/two_bone_chain.h"
 #include "functions/main_loop.h"
 #include "functions/turret_van.h"
+#include "functions/perch_curve.h"
+#include "functions/aim_reticle.h"
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
 #include "functions/object_set.h"

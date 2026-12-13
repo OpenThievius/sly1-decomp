@@ -1271,7 +1271,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00178678 | player.cpp | 9-20 |
 | func_0017D5D8 | player_air.cpp | 10-19 |
 | func_00180108 | colored_triangle_set.cpp | 8-25 |
-| func_001821B0 | turret_van.cpp | 11-31 |
+| func_001821B0 | aim_reticle.cpp | 11-31 |
 | func_00188B48 | matrix.cpp | 10-31 |
 | func_00192DD0 | switched_collider.cpp | **15**-17 |
 | func_001971B8 | swamp_skiff.cpp | 11-22 |
