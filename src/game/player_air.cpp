@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x17D248 to 0x17FE00: the player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
 // UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
-// Its name is ours, after the player's mode 2, which holds nearly all of its code.
+// Its name is ours, after the player in the air (mode 2), which holds nearly all of its code.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -35,7 +35,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/target_arc.h"
-#include "functions/player_state2.h"
+#include "functions/player_air.h"
 #include "functions/player_target.h"
 #include "functions/climbable.h"
 #include "functions/object_list.h"

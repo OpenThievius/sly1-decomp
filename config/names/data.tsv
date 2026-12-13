@@ -1145,11 +1145,11 @@ D_00263E8C	g_ledgeJumpRiseSpeed	800: ComputePlayerJumpVelocity's upward speed, t
 D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
 D_00263EB0	g_doubleJumpLeapDelay	{0.4}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]
-D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_state2.cpp 467)
+D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_air.cpp 467)
 D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
 D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_coinSearchRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
-D_0026402C	g_coinSearchRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_state2.cpp)
+D_0026402C	g_coinSearchRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_air.cpp)
 D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
 D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
 D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]
@@ -1550,7 +1550,7 @@ D_00274AA8	g_hackingAvatarTurnRamp	RampProfile TurnColliderTowardRotation and Ap
 D_00274AB4	g_hackingAvatarPushSpeed	speed of the velocity (unit direction from one collider to the other) given to the pushed object
 D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed PlaceHackingAvatarItem gives an item
 D_00274AC0	g_hackingAvatarItemSpinRange	range (-1..1) of the random spin PlaceHackingAvatarItem gives an item
-D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsTurningColliderGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_state2.cpp (defined in turning_collider.cpp)
+D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsTurningColliderGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in turning_collider.cpp)
 D_00274AD8	g_turningColliderLinks	the six-entry ObjectLink table StartTurningCollider passes to ResolveObjectLinks
 D_00274B20	g_turningColliderPushFactor	InitTurningCollider stores it in pushFactor
 D_00274B30	g_turningColliderHeadingWeightCurve	InitTurningCollider copies it into headingWeightCurve

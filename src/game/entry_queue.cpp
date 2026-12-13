@@ -38,7 +38,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_aim.h"
-#include "functions/player_state2.h"
+#include "functions/player_air.h"
 #include "functions/player_target.h"
 #include "functions/climbable.h"
 #include "functions/math_helpers.h"

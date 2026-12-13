@@ -16,7 +16,7 @@ address	size	align	before
 0024A7E8	8	16	src/game/target_follower.cpp .rodata
 0024AF94	12	16	src/game/target_arc.cpp .rodata
 0024AFF8	8	16	src/game/entry_queue.cpp .rodata
-0024B054	12	16	src/game/player_state2.cpp .rodata
+0024B054	12	16	src/game/player_air.cpp .rodata
 0024B255	3	4	src/game/collider_contact.cpp .rodata
 0024B25C	4	16	src/game/matrix.cpp .rodata
 0024B274	12	16	src/game/memory_card.cpp .rodata
@@ -87,7 +87,7 @@ address	size	align	before
 002629C4	4	8	src/game/target_follower.cpp .data
 00262E04	12	16	src/game/player.cpp .data
 002639BC	4	16	src/game/target_arc.cpp .data
-00263E48	8	16	src/game/player_state2.cpp .data
+00263E48	8	16	src/game/player_air.cpp .data
 00264094	4	8	src/game/colored_triangle_set.cpp .data
 002640A8	8	16	src/game/turret_van.cpp .data
 0026483C	4	8	src/game/collider_contact.cpp .data

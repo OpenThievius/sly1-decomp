@@ -100,7 +100,7 @@
 #include "functions/power_up.h"
 #include "functions/player_path.h"
 #include "functions/player_request.h"
-#include "functions/player_state2.h"
+#include "functions/player_air.h"
 #include "functions/player_target.h"
 #include "functions/climbable.h"
 #include "functions/step_sequence.h"

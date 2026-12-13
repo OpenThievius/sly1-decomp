@@ -57,7 +57,7 @@ src/game/player.cpp	0016FC58	00178920	0024CCA0	00264070	-	-
 src/game/target_arc.cpp	00178920	00179A20	0024D3E0	00264C20	-	-
 src/game/clockwerk_boss.cpp	00179A20	0017BFF8	0024D434	00264D20	-	-
 src/game/entry_queue.cpp	0017BFF8	0017D8A8	0024D440	00265094	002C7BF8	-
-src/game/player_state2.cpp	0017D8A8	00180460	0024D4A0	002650B0	-	-
+src/game/player_air.cpp	0017D8A8	00180460	0024D4A0	002650B0	-	-
 src/game/colored_triangle_set.cpp	00180460	00181510	-	002652F8	-	-
 src/game/turret_van.cpp	00181510	00182AD0	0024D5A4	00265310	-	-
 src/game/fire_slug.cpp	00182AD0	00183278	-	00265490	-	-

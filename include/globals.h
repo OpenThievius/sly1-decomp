@@ -47,7 +47,7 @@ extern ImageRecord* g_imageRecordsA;
 extern PaletteRecord* g_imageRecordsB;
 
 // List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_partList
-// in target_lists.cpp, g_pointObjects in player_state2.cpp): each label is 0xC bytes (g_deferredReleaseListC's and g_pointObjects's run to the next
+// in target_lists.cpp, g_pointObjects in player_air.cpp): each label is 0xC bytes (g_deferredReleaseListC's and g_pointObjects's run to the next
 // label with a word or a pad after them).
 extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;

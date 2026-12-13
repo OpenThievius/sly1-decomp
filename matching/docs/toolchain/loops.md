@@ -1269,7 +1269,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_0016C528 | link_constraint.cpp | 13-31 |
 | func_00177990 | player.cpp | **15**-31 |
 | func_00178678 | player.cpp | 9-20 |
-| func_0017D5D8 | player_state2.cpp | 10-19 |
+| func_0017D5D8 | player_air.cpp | 10-19 |
 | func_00180108 | colored_triangle_set.cpp | 8-25 |
 | func_001821B0 | turret_van.cpp | 11-31 |
 | func_00188B48 | matrix.cpp | 10-31 |
@@ -1383,7 +1383,7 @@ other 32 do not change.
     v1, a0). The matched form is EXACT at 13-18 only. The strongest candidate.
   - func_001C57C8 (turning_collider.cpp): two versions (907d7889, 9981717e) go from 86 lines to
     31 at N = 23-24 only, and back to 86 at 25. Weak.
-  - func_0017D5D8 (player_state2.cpp): ce5e76ad goes from 304 lines to 270 at 20-22. Weak.
+  - func_0017D5D8 (player_air.cpp): ce5e76ad goes from 304 lines to 270 at 20-22. Weak.
   The other 27 (and func_00177990, which has no history) show nothing. This does not show
   they were shaped to fit: a form plainer than the matched one that is EXACT elsewhere would.
 - **Where this leaves the vf30 row.** particle_system.cpp holds no matched function that
