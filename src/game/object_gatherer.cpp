@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x198980 to 0x19D410, built whole (layout/us/files.tsv): one file between
 // two exact edges, which could be several. It holds the object sets (class 0x2C) and the
-// classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the fleeing
-// critter (class 0x41), its hiding places (class 0x7C) and class 0x8B with the VU0 helpers only it and
+// classes built on them (0x2D, 0x2E), classes 0x5C and 0x5D, class 0x17, class 0x71, the rat
+// (class 0x41), its hiding places (class 0x7C) and class 0x8B with the VU0 helpers only it and
 // TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
-// ControlVaultDials, UpdateFleeingCritter and SetFleeingCritterState and the FLT_MAX literal of
+// ControlVaultDials, UpdateRat and SetRatState and the FLT_MAX literal of
 // InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialized. Its name
 // is ours, after its largest family under that class's former name, the object gatherer (class
-// 0x41, the fleeing critter); none of its families names the whole.
+// 0x41, the rat); none of its families names the whole.
 #include "common.h"
 #include "class_id.h"
 #include "flag_table.h"
@@ -16,7 +16,7 @@
 #include "player_state.h"
 #include "switched_collider.h"
 #include "object_set.h"
-#include "fleeing_critter.h"
+#include "rat.h"
 #include "transform_object.h"
 #include "mesh_collision.h"
 #include "path_curve_object.h"
@@ -154,8 +154,8 @@ extern s32 g_memoryChecksumFailed;
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The file's .data. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
-// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_critterTurnRamp and g_critterApproachCurve by StepFleeingCritter and
-// UpdateFleeingCritter.
+// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle, g_ratTurnRamp and g_ratApproachCurve by StepRat and
+// UpdateRat.
 f32 g_objectSetPushSpeed = 100.0f;
 f32 g_objectSetLiftSpeed = 0.0f;
 ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, 0x2D0 } };
@@ -183,10 +183,10 @@ s32 g_vaultRewardTable[28] = {
 struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
 VaultLinkTable g_vaultLinks = { {
     { 0, 0x376, 0x610 }, { 0, 0x37C, 0x618 }, { 4, 0x377, 0x61C }, { 4, 0x378, 0x628 }, { 4, 0x379, 0x634 }, { 6, 0x3A2, 0x768 }, { 6, 0x3A4, 0x76C }, { 6, 0x3A5, 0x770 }, { 6, 0x3A6, 0x774 }, { 6, 0x3A7, 0x77C }, { 6, 0x3A8, 0x780 }, { 6, 0x3A9, 0x784 }, { 6, 0x3AB, 0x788 }, { 6, 0x3AC, 0x78C }, { 6, 0x3AD, 0x790 }, { 6, 0x3AE, 0x794 }, { 6, 0x3AF, 0x798 }, { 6, 0x3B0, 0x79C }, { 6, 0x3B1, 0x7A0 }, { 6, 0x3B2, 0x7A4 }, { 6, 0x3B3, 0x7A8 }, { 6, 0x3B4, 0x7C4 }, { 6, 0x3B5, 0x7C8 }, { 6, 0x3B6, 0x7CC }, { 6, 0x3B7, 0x7D0 }, { 6, 0x3D8, 0x7D4 } }, { 0, 0 } };
-ObjectLink g_fleeingCritterLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
-ObjectLink g_fleeingCritterStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
-f32 g_critterTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
-f32 g_critterApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
+ObjectLink g_ratLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
+ObjectLink g_ratStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
+f32 g_ratTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
+f32 g_ratApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
 s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
 s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
 s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
@@ -1323,47 +1323,47 @@ void CopyRail(Rail* self, Rail* src)
     self->link = link;
 }
 
-// The critter's idle sound (UpdateFleeingCritter) and the sound of its catch (SetFleeingCritterState).
-#define CRITTER_SOUND_IDLE 0x3B
-#define CRITTER_SOUND_CAUGHT 0x3A
-// The ids of the frames it draws itself with (LoadFleeingCritter): the wandering cycle below
-// CRITTER_FLEE_FRAME_FIRST_ID, the fleeing cycle from it to CRITTER_FRAME_LAST_ID.
-#define CRITTER_FRAME_FIRST_ID 0x269
-#define CRITTER_FLEE_FRAME_FIRST_ID 0x279
-#define CRITTER_FRAME_LAST_ID 0x287
+// The rat's idle sound (UpdateRat) and the sound of its catch (SetRatState).
+#define RAT_SOUND_IDLE 0x3B
+#define RAT_SOUND_CAUGHT 0x3A
+// The ids of the frames it draws itself with (LoadRat): the wandering cycle below
+// RAT_FLEE_FRAME_FIRST_ID, the fleeing cycle from it to RAT_FRAME_LAST_ID.
+#define RAT_FRAME_FIRST_ID 0x269
+#define RAT_FLEE_FRAME_FIRST_ID 0x279
+#define RAT_FRAME_LAST_ID 0x287
 
 // The next idle sound: about three seconds from now (RandomGaussian around clock + 3, spread 1,
 // limited to 2.5 either side).
-static inline f32 NextCritterSoundTime()
+static inline f32 NextRatSoundTime()
 {
     return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
 }
 
 // Initializes the collider with idle times 0.5 to 1.0 s, the first idle sound about three seconds
 // ahead, and the assist controller's choice of coins to drop.
-void InitFleeingCritter(FleeingCritter* self)
+void InitRat(Rat* self)
 {
     InitCollider(self);
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
-    self->nextSoundTime = NextCritterSoundTime();
+    self->nextSoundTime = NextRatSoundTime();
     self->coinDropCount = COIN_DROP_ASSISTED;
 }
 
 // Loads the collider, joins its member group, resolves its links, and gathers its frames (ids
-// CRITTER_FRAME_FIRST_ID to CRITTER_FRAME_LAST_ID), started, into the wandering and the fleeing
+// RAT_FRAME_FIRST_ID to RAT_FRAME_LAST_ID), started, into the wandering and the fleeing
 // cycle.
-void LoadFleeingCritter(FleeingCritter* self, BufferedStream* stream)
+void LoadRat(Rat* self, BufferedStream* stream)
 {
-    s32 id = CRITTER_FRAME_FIRST_ID;
+    s32 id = RAT_FRAME_FIRST_ID;
     LoadCollider(self, stream);
     FindOrBuildMemberGroup((void**)&self->group, self);
-    ResolveObjectLinks(self, 1, g_fleeingCritterLoadLinks);
-    for (; id <= CRITTER_FRAME_LAST_ID; id++) {
+    ResolveObjectLinks(self, 1, g_ratLoadLinks);
+    for (; id <= RAT_FRAME_LAST_ID; id++) {
         void* frameObject = FindDescendantById(self->world, id, self);
         if (frameObject != 0) {
             StartAndDetachObject((BaseObject*)frameObject);
-            if (id < CRITTER_FLEE_FRAME_FIRST_ID) {
+            if (id < RAT_FLEE_FRAME_FIRST_ID) {
                 self->wanderFrames[self->wanderFrameCount++] = (PlacedObject*)frameObject;
             } else {
                 self->fleeFrames[self->fleeFrameCount++] = (PlacedObject*)frameObject;
@@ -1373,66 +1373,66 @@ void LoadFleeingCritter(FleeingCritter* self, BufferedStream* stream)
 }
 
 // Resolves its links and starts the placed object, then starts wandering, its frames counted from here.
-void StartFleeingCritter(FleeingCritter* self)
+void StartRat(Rat* self)
 {
-    ResolveObjectLinks(self, 1, g_fleeingCritterStartLinks);
+    ResolveObjectLinks(self, 1, g_ratStartLinks);
     StartPlacedObject(self);
-    self->state = CRITTER_STATE_NONE;
-    SetFleeingCritterState(self, CRITTER_STATE_WANDER);
+    self->state = RAT_STATE_NONE;
+    SetRatState(self, RAT_STATE_WANDER);
     self->frameAdvancePos = self->worldPos;
 }
 
-// Registers the collider and appends it to the world's critters.
-void AddFleeingCritter(FleeingCritter* self)
+// Registers the collider and appends it to the world's rats.
+void AddRat(Rat* self)
 {
     RegisterCollider(self);
-    AppendToList(&self->world->fleeingCritters, self);
+    AppendToList(&self->world->rats, self);
 }
 
-// Unregisters the collider and removes it from the world's critters.
-void RemoveFleeingCritter(FleeingCritter* self)
+// Unregisters the collider and removes it from the world's rats.
+void RemoveRat(Rat* self)
 {
     UnregisterCollider(self);
-    RemoveFromList(&self->world->fleeingCritters, self);
+    RemoveFromList(&self->world->rats, self);
 }
 
-// Copies the collider but keeps this critter's own link in the world's list of critters.
-void CopyFleeingCritter(FleeingCritter* self, FleeingCritter* src)
+// Copies the collider but keeps this rat's own link in the world's list of rats.
+void CopyRat(Rat* self, Rat* src)
 {
-    PackedS64 link = self->critterLink;
+    PackedS64 link = self->ratLink;
     CopyCollider(self, src);
-    self->critterLink = link;
+    self->ratLink = link;
 }
 
-// Where the critter's hiding place is in the world now.
-static inline void GetCritterHidingPoint(FleeingCritter* self, Vec4* out)
+// Where the rat's hiding place is in the world now.
+static inline void GetRatHidingPoint(Rat* self, Vec4* out)
 {
     HidingPlace* place = self->hidingPlace;
     TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, out);
 }
 
-// Physics step of the critter: after the collider step it turns, in the horizontal plane, toward
+// Physics step of the rat: after the collider step it turns, in the horizontal plane, toward
 // its wander point (wandering) or its hiding place (fleeing), and otherwise steers its rotation
 // toward zero.
-void StepFleeingCritter(FleeingCritter* self, f32 dt)
+void StepRat(Rat* self, f32 dt)
 {
     Vec4 toGoal;
     Mat3 basis;
     Vec4 goal;
     StepCollider(self, dt);
     switch (self->state) {
-    case CRITTER_STATE_WANDER:
+    case RAT_STATE_WANDER:
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &basis);
-        TurnColliderTowardRotation(self, dt, &basis, g_critterTurnRamp);
+        TurnColliderTowardRotation(self, dt, &basis, g_ratTurnRamp);
         break;
-    case CRITTER_STATE_FLEE:
-        GetCritterHidingPoint(self, &goal);
+    case RAT_STATE_FLEE:
+        GetRatHidingPoint(self, &goal);
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &basis);
-        TurnColliderTowardRotation(self, dt, &basis, g_critterTurnRamp);
+        TurnColliderTowardRotation(self, dt, &basis, g_ratTurnRamp);
         break;
     default:
         SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, self->rotationSpring->gains, dt);
@@ -1440,21 +1440,21 @@ void StepFleeingCritter(FleeingCritter* self, f32 dt)
     }
 }
 
-// How near the active collider (half a second ahead) scares an idle or wandering critter, and
+// How near the active collider (half a second ahead) scares an idle or wandering rat, and
 // how far it must be before a hidden one comes out.
-#define CRITTER_SCARE_RADIUS 300.0f
-#define CRITTER_SAFE_RADIUS 600.0f
+#define RAT_SCARE_RADIUS 300.0f
+#define RAT_SAFE_RADIUS 600.0f
 
 // The squared distance between two points.
-static inline f32 CritterDistanceSquared(Vec4& a, Vec4& b)
+static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
 {
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
-// Slot 17 of the critter, each frame: its idle sound, its state's transitions (it and its
-// neighbors flee to a hiding place once the active collider comes within CRITTER_SCARE_RADIUS),
+// Slot 17 of the rat, each frame: its idle sound, its state's transitions (it and its
+// neighbors flee to a hiding place once the active collider comes within RAT_SCARE_RADIUS),
 // and its speed.
-void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
+void UpdateRat(Rat* self, f32 dt)
 {
     Vec4 dir;
     Vec4 threatPos;
@@ -1467,40 +1467,40 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
         Vu0::Q(threatPos) = Vu0::MulAddX(pos, Vu0::Q(threat->velocity), Vu0::Scalar(0.5f));
     }
     // The idle sound, every three seconds or so while not caught or hidden.
-    if (state < CRITTER_STATE_CAUGHT) {
-        if (state >= CRITTER_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
-            StartSoundEffect(CRITTER_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            self->nextSoundTime = NextCritterSoundTime();
+    if (state < RAT_STATE_CAUGHT) {
+        if (state >= RAT_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
+            StartSoundEffect(RAT_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            self->nextSoundTime = NextRatSoundTime();
         }
     }
-    // The collider comes near an idle or wandering critter: it and those near it flee.
-    if (threat != 0 && (u32)state <= CRITTER_STATE_WANDER && CritterDistanceSquared(threatPos, self->worldPos) < CRITTER_SCARE_RADIUS * CRITTER_SCARE_RADIUS) {
+    // The collider comes near an idle or wandering rat: it and those near it flee.
+    if (threat != 0 && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
-        BeginListWalk::Of(&frame, &self->world->fleeingCritters);
-        FleeingCritter* other;
-        while ((other = NextInList<FleeingCritter>::Of(&frame)) != 0) {
+        BeginListWalk::Of(&frame, &self->world->rats);
+        Rat* other;
+        while ((other = NextInList<Rat>::Of(&frame)) != 0) {
             if (self != other) {
-                s32 near = CritterDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
+                s32 near = RatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
-                    SetFleeingCritterState(other, CRITTER_STATE_FLEE);
+                    SetRatState(other, RAT_STATE_FLEE);
                 }
             }
         }
-        state = CRITTER_STATE_FLEE;
+        state = RAT_STATE_FLEE;
         g_activeListFrames = frame.prev;
     } else {
         s32 side;
         s32 stuck;
         switch (state) {
         // Idle: wander once the time is up.
-        case CRITTER_STATE_IDLE:
+        case RAT_STATE_IDLE:
             if (self->stateEndTime < g_gameClock.time) {
-                state = CRITTER_STATE_WANDER;
+                state = RAT_STATE_WANDER;
             }
             break;
         // Wandering: hop forward when stuck on the ground; rest when the time is up or the point is
         // reached (within 20 horizontally).
-        case CRITTER_STATE_WANDER: {
+        case RAT_STATE_WANDER: {
             stuck = 0;
             if (self->frame == 0 && self->stateStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != 0;
@@ -1512,16 +1512,16 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
                 break;
             }
             if (self->stateEndTime < g_gameClock.time) {
-                state = CRITTER_STATE_IDLE;
+                state = RAT_STATE_IDLE;
                 break;
             }
             if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)))) < 20.0f * 20.0f) {
-                state = CRITTER_STATE_IDLE;
+                state = RAT_STATE_IDLE;
             }
             break;
         }
         // Fleeing: hop when stuck; wander again when the time is up; hide once inside the place.
-        case CRITTER_STATE_FLEE: {
+        case RAT_STATE_FLEE: {
             stuck = 0;
             if (self->frame == 0 && self->stateStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != 0;
@@ -1533,26 +1533,26 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
                 break;
             }
             if (self->stateEndTime < g_gameClock.time) {
-                state = CRITTER_STATE_WANDER;
+                state = RAT_STATE_WANDER;
                 break;
             }
             if (self->hidingPlace != 0 && TestPointAgainstObjectShape((PlacedObject*)self->hidingPlace, &self->worldPos) != 0) {
-                state = CRITTER_STATE_HIDDEN;
+                state = RAT_STATE_HIDDEN;
             }
             break;
         }
-        case CRITTER_STATE_CAUGHT:
+        case RAT_STATE_CAUGHT:
             break;
         // Hidden: come out and wander after the time once the collider is farther than
-        // CRITTER_SAFE_RADIUS (the walk over the critters tests this critter's own distance,
+        // RAT_SAFE_RADIUS (the walk over the rats tests this rat's own distance,
         // under the scare radius, which then always fails); else stay still.
-        case CRITTER_STATE_HIDDEN:
-            if (self->stateEndTime < g_gameClock.time && threat != 0 && CRITTER_SAFE_RADIUS * CRITTER_SAFE_RADIUS < CritterDistanceSquared(self->worldPos, threat->worldPos)) {
+        case RAT_STATE_HIDDEN:
+            if (self->stateEndTime < g_gameClock.time && threat != 0 && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
                 s32 anyScared = 0;
-                BeginListWalk::Of(&frame, &self->world->fleeingCritters);
-                while (NextInList<FleeingCritter>::Of(&frame) != 0) {
-                    if (CritterDistanceSquared(self->worldPos, threat->worldPos) < CRITTER_SCARE_RADIUS * CRITTER_SCARE_RADIUS) {
+                BeginListWalk::Of(&frame, &self->world->rats);
+                while (NextInList<Rat>::Of(&frame) != 0) {
+                    if (RatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
                     }
@@ -1560,7 +1560,7 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
                 if (anyScared != 0) {
                     self->stateEndTime = g_gameClock.time + RandomFloatInRange(0.2f, 3.0f);
                 } else {
-                    state = CRITTER_STATE_WANDER;
+                    state = RAT_STATE_WANDER;
                 }
                 g_activeListFrames = frame.prev;
             } else {
@@ -1570,24 +1570,24 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
             break;
         }
     }
-    SetFleeingCritterState(self, state);
+    SetRatState(self, state);
     // Wandering and fleeing run toward their point, slower near the hiding place (within 500, the
-    // quadratic g_critterApproachCurve) and while still turned away from it.
+    // quadratic g_ratApproachCurve) and while still turned away from it.
     switch (state) {
-    case CRITTER_STATE_WANDER:
-    case CRITTER_STATE_FLEE: {
+    case RAT_STATE_WANDER:
+    case RAT_STATE_FLEE: {
         f32 speed;
-        if (state == CRITTER_STATE_WANDER) {
+        if (state == RAT_STATE_WANDER) {
             Vu0::Q(self->heading) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
             speed = self->wanderSpeed;
         } else {
             speed = self->fleeSpeed;
             Vec4 hidingPoint;
-            GetCritterHidingPoint(self, &hidingPoint);
+            GetRatHidingPoint(self, &hidingPoint);
             u128 toPlace = Vu0::Sub(Vu0::Q(hidingPoint), Vu0::Q(self->worldPos));
             f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toPlace, toPlace)));
             if (dist < 500.0f) {
-                speed = self->fleeSpeed <? (g_critterApproachCurve[0] + dist * (g_critterApproachCurve[1] + dist * g_critterApproachCurve[2]));
+                speed = self->fleeSpeed <? (g_ratApproachCurve[0] + dist * (g_ratApproachCurve[1] + dist * g_ratApproachCurve[2]));
             }
             Vu0::Q(self->heading) = toPlace;
         }
@@ -1606,20 +1606,20 @@ void UpdateFleeingCritter(FleeingCritter* self, f32 dt)
         ResetRootRestFrames(self);
         return;
     }
-    case CRITTER_STATE_IDLE:
-    case CRITTER_STATE_CAUGHT:
-    case CRITTER_STATE_HIDDEN:
+    case RAT_STATE_IDLE:
+    case RAT_STATE_CAUGHT:
+    case RAT_STATE_HIDDEN:
         self->currentSpeed = 0.0f;
         return;
     }
 }
 
 // Slot 60: a contact whose normal points mostly up (z over 0.7) gets friction 3 while the
-// critter wanders, 5 otherwise, and bounce 0.1.
-void ComputeFleeingCritterContactValues(FleeingCritter* self, BodyContact* contact)
+// rat wanders, 5 otherwise, and bounce 0.1.
+void ComputeRatContactValues(Rat* self, BodyContact* contact)
 {
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
-        if (self->state == CRITTER_STATE_WANDER) {
+        if (self->state == RAT_STATE_WANDER) {
             contact->friction = 3.0f;
         } else {
             contact->friction = 5.0f;
@@ -1631,9 +1631,9 @@ void ComputeFleeingCritterContactValues(FleeingCritter* self, BodyContact* conta
 extern f32 g_contactSideSigns[];
 
 // Slot 61: on a contact that is floor under this end (its signed normal's z at least 0.7), while
-// the critter moves, adds to the end's velocity its heading times minus its speed, kept level
+// the rat moves, adds to the end's velocity its heading times minus its speed, kept level
 // (the part along its up axis removed).
-void ResolveFleeingCritterContact(FleeingCritter* self, BodyContact* contact, s32 index)
+void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 {
     ContactEnd* end = &contact->end[index];
     if (contact->normal.z * g_contactSideSigns[index] < 0.7f) {
@@ -1650,17 +1650,17 @@ void ResolveFleeingCritterContact(FleeingCritter* self, BodyContact* contact, s3
 // Object flag bit 32: the object is not drawn [inference: the draw slots that test it return].
 #define OBJECT_FLAG_HIDE_DRAW 0x100000000ULL
 
-// Slot 0xA0 of the critter (the placement transform): hands its transform to the object that
+// Slot 0xA0 of the rat (the placement transform): hands its transform to the object that
 // shows its state: its idle object while idle, the wandering cycle's current frame while wandering
-// and the fleeing cycle's while fleeing (the frame advancing each time the critter has moved
+// and the fleeing cycle's while fleeing (the frame advancing each time the rat has moved
 // farther than the state's frame step since the last change: a flipbook run cycle); nothing while
 // hidden or when flag bit 32 is set.
-void ApplyFleeingCritterTransform(FleeingCritter* self, void* cam, void* xf)
+void ApplyRatTransform(Rat* self, void* cam, void* xf)
 {
     Vec4 transform[4];
     ListFrame frame;
     PlacedObject* obj;
-    if (self->state == CRITTER_STATE_HIDDEN) {
+    if (self->state == RAT_STATE_HIDDEN) {
         return;
     }
     if (self->flags & OBJECT_FLAG_HIDE_DRAW) {
@@ -1668,11 +1668,11 @@ void ApplyFleeingCritterTransform(FleeingCritter* self, void* cam, void* xf)
     }
     BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
     switch (self->state) {
-    case CRITTER_STATE_IDLE:
+    case RAT_STATE_IDLE:
         obj = self->idleObject;
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
-    case CRITTER_STATE_WANDER: {
+    case RAT_STATE_WANDER: {
         f32 stepSquared = self->wanderFrameStep * self->wanderFrameStep;
         u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
         s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
@@ -1684,7 +1684,7 @@ void ApplyFleeingCritterTransform(FleeingCritter* self, void* cam, void* xf)
         obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
-    case CRITTER_STATE_FLEE: {
+    case RAT_STATE_FLEE: {
         f32 stepSquared = self->fleeFrameStep * self->fleeFrameStep;
         u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
         s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
@@ -1701,13 +1701,13 @@ void ApplyFleeingCritterTransform(FleeingCritter* self, void* cam, void* xf)
     }
 }
 
-// Object event slot of the critter (it is hit): the first time, it is caught and sends kind 6,
+// Object event slot of the rat (it is hit): the first time, it is caught and sends kind 6,
 // with the event's position and velocity, to its group's object; always returns 1 (handled).
-s32 HandleFleeingCritterObjectEvent(FleeingCritter* self, ObjectEvent* event)
+s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
 {
     SlotMessage message;
-    if (self->state != CRITTER_STATE_CAUGHT) {
-        SetFleeingCritterState(self, CRITTER_STATE_CAUGHT);
+    if (self->state != RAT_STATE_CAUGHT) {
+        SetRatState(self, RAT_STATE_CAUGHT);
         BaseObject* groupObject = self->group;
         if (groupObject != 0) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
@@ -1720,9 +1720,9 @@ s32 HandleFleeingCritterObjectEvent(FleeingCritter* self, ObjectEvent* event)
 }
 
 // Picks the hiding place to flee to: of the world's hiding places within neighborRadius, the one
-// whose segment from the critter passes farthest from the active collider (among those whose
-// segment is nearest the collider at the critter's own end, the nearest place), kept in hidingPlace.
-void ChooseFleeingCritterHidingPlace(FleeingCritter* self)
+// whose segment from the rat passes farthest from the active collider (among those whose
+// segment is nearest the collider at the rat's own end, the nearest place), kept in hidingPlace.
+void ChooseRatHidingPlace(Rat* self)
 {
     ListFrame frame;
     Vec4 point;
@@ -1746,7 +1746,7 @@ void ChooseFleeingCritterHidingPlace(FleeingCritter* self)
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
         s32 far = reachSquared < Vu0::ToFloatMoved(Vu0::Dot(offset, offset));
         if (!far) {
-            // How far the collider is from the segment critter -> place, and where along it.
+            // How far the collider is from the segment rat -> place, and where along it.
             MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &along, &dist);
             f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
             if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
@@ -1761,57 +1761,57 @@ void ChooseFleeingCritterHidingPlace(FleeingCritter* self)
     g_activeListFrames = frame.prev;
 }
 
-// Hides the critter in its hiding place (suspend non-zero: it leaves the world's critters and its
+// Hides the rat in its hiding place (suspend non-zero: it leaves the world's rats and its
 // companion object is turned off) or brings it out (it rejoins the list, its companion is turned on
 // and it is placed clear of contacts at the hiding place). Its collider and all its parts are
 // listed or unlisted accordingly, and its velocities zeroed.
-void SetFleeingCritterHidden(FleeingCritter* self, s32 suspend)
+void SetRatHidden(Rat* self, s32 suspend)
 {
     if (suspend != 0) {
-        RemoveFromList(&self->world->fleeingCritters, self);
+        RemoveFromList(&self->world->rats, self);
         self->companionObject->desc->removeFromParent(self->companionObject);
     } else {
         Quad4 hidingPoint;
-        AppendToList(&self->world->fleeingCritters, self);
+        AppendToList(&self->world->rats, self);
         self->companionObject->desc->addToParent(self->companionObject);
-        GetCritterHidingPoint(self, (Vec4*)&hidingPoint);
+        GetRatHidingPoint(self, (Vec4*)&hidingPoint);
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&hidingPoint, (Vec4*)&g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
     ListWalk parts(&self->parts);
     void* part = parts.Next();
     while (part != 0) {
-        SetColliderPartListed((FleeingCritter*)part, suspend == 0);
+        SetColliderPartListed((Rat*)part, suspend == 0);
         part = parts.Next();
     }
     self->desc02()->setVelocity(self, &g_zeroVector);
     self->desc02()->setSpin(self, &g_zeroVector);
 }
 
-// Switches the critter to a new state (nothing if unchanged): leaving the hiding place brings it
+// Switches the rat to a new state (nothing if unchanged): leaving the hiding place brings it
 // out; idle lasts a random time between idleTimeMin and idleTimeMax, wandering heads for a random
 // point within wanderRadius for 3 to 5 s, fleeing heads for a chosen hiding place for up to 10 s,
 // caught plays its sound and drops its coins (DropRewardPickups) before it leaves the world, and
 // hidden suspends it for 3 to 15 s.
-void SetFleeingCritterState(FleeingCritter* self, s32 state)
+void SetRatState(Rat* self, s32 state)
 {
     Vec4 offset;
     if (self->state == state) {
         return;
     }
-    if (self->state == CRITTER_STATE_HIDDEN) {
-        SetFleeingCritterHidden(self, 0);
+    if (self->state == RAT_STATE_HIDDEN) {
+        SetRatHidden(self, 0);
         self->hidingPlace = 0;
     }
     self->companionObject->visibilityMask = 14;
     self->stateEndTime = g_gameClock.time;
     switch (state) {
-    case CRITTER_STATE_IDLE:
+    case RAT_STATE_IDLE:
         self->stateEndTime = self->stateEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
         self->frame = 0;
         Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         break;
-    case CRITTER_STATE_WANDER: {
+    case RAT_STATE_WANDER: {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
@@ -1820,18 +1820,18 @@ void SetFleeingCritterState(FleeingCritter* self, s32 state)
         self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 5.0f);
         break;
     }
-    case CRITTER_STATE_FLEE:
-        ChooseFleeingCritterHidingPlace(self);
+    case RAT_STATE_FLEE:
+        ChooseRatHidingPlace(self);
         self->stateEndTime = self->stateEndTime + 10.0f;
         self->frame = 0;
         break;
-    case CRITTER_STATE_CAUGHT:
-        StartSoundEffect(CRITTER_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    case RAT_STATE_CAUGHT:
+        StartSoundEffect(RAT_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->removeFromParent(self);
         break;
-    case CRITTER_STATE_HIDDEN:
-        SetFleeingCritterHidden(self, 1);
+    case RAT_STATE_HIDDEN:
+        SetRatHidden(self, 1);
         self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 15.0f);
         break;
     }

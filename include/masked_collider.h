@@ -20,7 +20,7 @@ struct MaskedCollider;
 struct Alarm;
 struct SwitchedCollider;
 struct PooledObject;
-struct FleeingCritter;  // fleeing_critter.h
+struct Rat;  // rat.h
 
 // MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
 // and of it when the collider breaks open (HandleMaskedColliderActivation).
@@ -128,7 +128,7 @@ struct PooledHolder : PlayerFlaggedCollider {
     s32 itemIdCount;        // 0x744
     s32 itemIds[8];         // 0x748: object ids
     s32 itemCount;          // 0x768
-    FleeingCritter* items[8]; // 0x76C: the objects of itemIds that are fleeing critters (PostLoadPooledHolder); RecordCollectedItem collects those it touches
+    Rat* items[8]; // 0x76C: the objects of itemIds that are rats (PostLoadPooledHolder); RecordCollectedItem collects those it touches
     s32 collectedCount;     // 0x78C
     PooledObject* collected[8]; // 0x790
     s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)

@@ -69,7 +69,7 @@ enum ClassId {
     CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (explosive.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
-    CLASS_FLEEING_CRITTER = 0x41,                   // g_fleeingCritterClass: the items a pooled holder aims at once Sly collects them
+    CLASS_RAT = 0x41,                               // g_ratClass: a rat [inference] that scurries to a hiding place (0x7C) when Sly nears and drops coins when hit (rat.h)
     CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)
     CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass

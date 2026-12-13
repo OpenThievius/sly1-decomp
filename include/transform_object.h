@@ -36,9 +36,9 @@ struct MeshObject : TransformObject {
     FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
-// 0x7C (0xA0 bytes): a hiding place a fleeing critter runs to: its position in its parent's
-// frame (ChooseFleeingCritterHidingPlace reads both) and its mesh, which TestPointAgainstObjectShape
-// tests the critter against. It registers itself in World::hidingPlaces (slots 6 and 7,
+// 0x7C (0xA0 bytes): a hiding place a rat runs to: its position in its parent's
+// frame (ChooseRatHidingPlace reads both) and its mesh, which TestPointAgainstObjectShape
+// tests the rat against. It registers itself in World::hidingPlaces (slots 6 and 7,
 // RegisterHidingPlace).
 struct HidingPlace : MeshObject {
     u8 pad90[0xA0 - 0x90];

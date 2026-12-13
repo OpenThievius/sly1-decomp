@@ -53,7 +53,7 @@
 #include "world.h"
 #include "tiki_torch.h"
 #include "point_object.h"
-#include "fleeing_critter.h"
+#include "rat.h"
 #include "effect_spawner.h"
 #include "object_link.h"
 #include "attachment.h"

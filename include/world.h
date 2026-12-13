@@ -136,7 +136,7 @@ struct World : BaseObject {
     ObjectList objectGroups; // 0x1C3C: class 0x53's objects
     ObjectList objectCyclers; // 0x1C48: class 0x40's objects (offset 0x5DC)
     ObjectList pickupList;  // 0x1C54: the pickups (include/pickup.h)
-    ObjectList fleeingCritters; // 0x1C60: class 0x41's objects (offset 0x600)
+    ObjectList rats; // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList hidingPlaces; // 0x1C6C: class 0x7C's objects (RegisterHidingPlace, UnregisterHidingPlace)
     ObjectList pooledObjects; // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList spirePoints; // 0x1C84: class 0x81's objects

@@ -2848,7 +2848,7 @@ extern const PropertyEntry g_objectCyclerProperties[167] = {
     PROP(0x3DE, 957), PROP(0x3DF, 958), PROP(0x3E0, 959), PROP(0x3E1, 960),
     PROP(0x3E2, 961), PROP(0x3E3, 962), PROP(0x3E4, 963),
 };
-extern const PropertyEntry g_fleeingCritterProperties[160] = {
+extern const PropertyEntry g_ratProperties[160] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4889,7 +4889,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
     { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_explosiveProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },
-    { 167, g_objectCyclerProperties }, { 160, g_fleeingCritterProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
+    { 167, g_objectCyclerProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },

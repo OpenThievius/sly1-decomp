@@ -850,7 +850,7 @@ s32 HasAgentReachedPathEnd(Agent* self)
 // Filter of BuildAgentPath's floor search (GatherCollidersInBox): refuses an untouchable part
 // (COLLIDER_FLAG_PART_UNTOUCHABLE, such as an attack volume) unless it is a liquid volume with a
 // nonzero push factor, and anything under a switched collider (the guards among them), object
-// cycler or fleeing critter, and accepts the rest as floor to land on.
+// cycler or rat, and accepts the rest as floor to land on.
 s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
     // An untouchable part counts only when it is a liquid volume that pushes (pushFactor not 0).
@@ -860,9 +860,9 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
         if (candidate->pushFactor == 0.0f)
             return 0;
     }
-    // Guards and the other switched colliders, object cyclers and fleeing critters are not ground.
+    // Guards and the other switched colliders, object cyclers and rats are not ground.
     if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, CLASS_OBJECT_CYCLER) != 0
-        || IsObjectOfKind(candidate->root, CLASS_FLEEING_CRITTER) != 0)
+        || IsObjectOfKind(candidate->root, CLASS_RAT) != 0)
         return 0;
     return 1;
 }

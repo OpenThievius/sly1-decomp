@@ -7,7 +7,7 @@
 #include "list_iter.h"
 #include "signal_repeater.h"
 #include "transform_object.h"
-#include "fleeing_critter.h"
+#include "rat.h"
 #include "world.h"
 #include "object_event.h"
 #include "screen_fade.h"

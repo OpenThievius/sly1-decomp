@@ -307,7 +307,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 
-UpdateFleeingCritter's near miss had a frame 0x10 too large, its locals in other slots, and
+UpdateRat's near miss had a frame 0x10 too large, its locals in other slots, and
 nine versions of the scopes had not moved them. assign_stack_temp_for_type (function.c) explains
 retail's layout once its rules are applied:
 

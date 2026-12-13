@@ -354,14 +354,14 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
     }
 }
 
-// After loading: looks up each stored item id and keeps the fleeing critters (class 0x41) found.
+// After loading: looks up each stored item id and keeps the rats (class 0x41) found.
 void PostLoadPooledHolder(PooledHolder* self)
 {
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
         BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != 0 && IsObjectOfKind(item, CLASS_FLEEING_CRITTER) != 0) {
-            self->items[self->itemCount++] = (FleeingCritter*)item;
+        if (item != 0 && IsObjectOfKind(item, CLASS_RAT) != 0) {
+            self->items[self->itemCount++] = (Rat*)item;
         }
     }
 }
@@ -689,7 +689,7 @@ void RecordCollectedItem(PooledHolder* self, void* object)
         self->playerTouched = 1;
         return;
     }
-    if (!IsObjectOfKind((BaseObject*)object, CLASS_FLEEING_CRITTER)) {
+    if (!IsObjectOfKind((BaseObject*)object, CLASS_RAT)) {
         return;
     }
     s32 found = 0;

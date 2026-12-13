@@ -67,7 +67,7 @@ struct SoundStateObject; // sound_state_object.h
 struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
 struct IdLinkedObject;   // id_linked_object.h
-struct FleeingCritter;   // fleeing_critter.h
+struct Rat;   // rat.h
 struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
@@ -828,7 +828,7 @@ struct Agent : TurningCollider {
     const AgentDescriptor* desc08() const { return (const AgentDescriptor*)desc; }
 };
 
-struct FleeingCritter;
+struct Rat;
 // 0x09, the flashlight guard [inference: from its beam]: it sees only what its beam (a class 0x60
 // volume it aims, AimFlashlightBeam) takes in, or what comes close to it.
 struct FlashlightGuard : Agent {

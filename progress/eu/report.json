@@ -28734,7 +28734,7 @@
      "address": "9912",
      "metadata": {
       "virtual_address": "1686912",
-      "demangled_name": "InitFleeingCritter"
+      "demangled_name": "InitRat"
      }
     },
     {
@@ -28744,7 +28744,7 @@
      "address": "10016",
      "metadata": {
       "virtual_address": "1687016",
-      "demangled_name": "LoadFleeingCritter"
+      "demangled_name": "LoadRat"
      }
     },
     {
@@ -28754,7 +28754,7 @@
      "address": "10248",
      "metadata": {
       "virtual_address": "1687248",
-      "demangled_name": "StartFleeingCritter"
+      "demangled_name": "StartRat"
      }
     },
     {
@@ -28764,7 +28764,7 @@
      "address": "10336",
      "metadata": {
       "virtual_address": "1687336",
-      "demangled_name": "AddFleeingCritter"
+      "demangled_name": "AddRat"
      }
     },
     {
@@ -28774,7 +28774,7 @@
      "address": "10392",
      "metadata": {
       "virtual_address": "1687392",
-      "demangled_name": "RemoveFleeingCritter"
+      "demangled_name": "RemoveRat"
      }
     },
     {
@@ -28784,7 +28784,7 @@
      "address": "10448",
      "metadata": {
       "virtual_address": "1687448",
-      "demangled_name": "CopyFleeingCritter"
+      "demangled_name": "CopyRat"
      }
     },
     {
@@ -28794,7 +28794,7 @@
      "address": "10520",
      "metadata": {
       "virtual_address": "1687520",
-      "demangled_name": "StepFleeingCritter"
+      "demangled_name": "StepRat"
      }
     },
     {
@@ -28804,7 +28804,7 @@
      "address": "10744",
      "metadata": {
       "virtual_address": "1687744",
-      "demangled_name": "UpdateFleeingCritter"
+      "demangled_name": "UpdateRat"
      }
     },
     {
@@ -28814,7 +28814,7 @@
      "address": "12688",
      "metadata": {
       "virtual_address": "1689688",
-      "demangled_name": "ComputeFleeingCritterContactValues"
+      "demangled_name": "ComputeRatContactValues"
      }
     },
     {
@@ -28824,7 +28824,7 @@
      "address": "12816",
      "metadata": {
       "virtual_address": "1689816",
-      "demangled_name": "ResolveFleeingCritterContact"
+      "demangled_name": "ResolveRatContact"
      }
     },
     {
@@ -28834,7 +28834,7 @@
      "address": "12992",
      "metadata": {
       "virtual_address": "1689992",
-      "demangled_name": "ApplyFleeingCritterTransform"
+      "demangled_name": "ApplyRatTransform"
      }
     },
     {
@@ -28844,7 +28844,7 @@
      "address": "13448",
      "metadata": {
       "virtual_address": "1690448",
-      "demangled_name": "HandleFleeingCritterObjectEvent"
+      "demangled_name": "HandleRatObjectEvent"
      }
     },
     {
@@ -28854,7 +28854,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "1690568",
-      "demangled_name": "ChooseFleeingCritterHidingPlace"
+      "demangled_name": "ChooseRatHidingPlace"
      }
     },
     {
@@ -28864,7 +28864,7 @@
      "address": "14056",
      "metadata": {
       "virtual_address": "1691056",
-      "demangled_name": "SetFleeingCritterHidden"
+      "demangled_name": "SetRatHidden"
      }
     },
     {
@@ -28874,7 +28874,7 @@
      "address": "14400",
      "metadata": {
       "virtual_address": "1691400",
-      "demangled_name": "SetFleeingCritterState"
+      "demangled_name": "SetRatState"
      }
     },
     {

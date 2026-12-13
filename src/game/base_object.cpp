@@ -176,7 +176,7 @@ void UnregisterObject(BaseObject* self)
 // Takes an object into its caller's keeping: when it is attached, runs its postLoad (slot 15, if
 // any) and start (slot 16) now, since the world's passes over the live tree will no longer reach
 // it, then takes it out of its parent's list (slot 3, which detaches it). The objects a keeper
-// holds are taken so, among them class 0x3B's debris, the object cycler's, fleeing critter's and
+// holds are taken so, among them class 0x3B's debris, the object cycler's, rat's and
 // signal repeater's objects, an object set's, a masked collider's, an agent's clips, the world's
 // keyed slots (ReadSlotObjects) and the objects ResolveObjectLinks finds; a keeper puts one back
 // into the tree (slot 2, or slot 21 for a new parent) when it uses it.
