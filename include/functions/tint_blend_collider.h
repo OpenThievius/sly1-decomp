@@ -10,7 +10,7 @@ struct BodyContact;
 struct ChainLink;
 struct HitRequest;
 struct HoverBlaster;
-struct MessageBody;
+struct ObjectNotice;
 struct PadRecord;
 struct PlacedObject;
 
@@ -32,7 +32,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other);
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req);
 void CollectHoverBlasterContacts(HoverBlaster* self);
 void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end);
-void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, MessageBody* rec);
+void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* rec);
 s32 GetHoverBlasterHitPhase(HoverBlaster* self);
 void SetHoverBlasterState(HoverBlaster* self, s32 state);
 

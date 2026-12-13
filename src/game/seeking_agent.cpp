@@ -13,7 +13,7 @@
 // methods end (matching/config/us/methods.tsv). Its name is ours, after the class. Written for
 // this project from what retail's code does.
 #include "common.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "class_id.h"
 #include "hit_kind.h"
 #include "button_code.h"
@@ -385,11 +385,11 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
 
 // Slot 13 of the seeking agent: the agent's handling, then a SEEK_MARKER_LOSE_LIFE marker of its
 // state clip costs the player a life (LoseLife).
-void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, MessageBody* req)
+void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, ObjectNotice* req)
 {
-    HandleAgentNotification(self, code, (AgentNotification*)req);
+    HandleAgentNotification(self, code, req);
     if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        if (req->sourceId == (s32)self->statePlayer) {
+        if (req->player == self->statePlayer) {
             if (req->code == SEEK_MARKER_LOSE_LIFE) {
                 LoseLife();
             }

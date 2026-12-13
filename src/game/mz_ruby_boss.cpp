@@ -37,6 +37,7 @@
 #include "object_finder.h"
 #include "font_frame.h"
 #include "music_param.h"
+#include "object_message.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -708,7 +709,7 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
 // pool toward the dodge collider's target for it, with a speed that arrives as Sly's answer is
 // judged; an ended player is dropped from her beat-synced list; a stage change picks the music's
 // section (0 to 10) for the level music's parameter 0. Then the agent's own handling runs.
-void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification* rec)
+void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
 {
     Vec4 launchPos;
     Mat3 launchRot;
@@ -720,7 +721,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
     switch (kind) {
     // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
     case OBJECT_NOTIFY_ANIMATION_MARKER:
-        if (rec->source == self->statePlayer && rec->code == ANIMATION_MARKER_FIRE_PROJECTILE) {
+        if (rec->player == self->statePlayer && rec->code == ANIMATION_MARKER_FIRE_PROJECTILE) {
             ObjectPool* pool = self->notePools[self->castNote];
             ChooseObjectPoolItem(pool);
             ObjectPoolLaunch* launch = &pool->launch;

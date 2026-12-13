@@ -8,7 +8,7 @@
 
 struct AimReticle;
 struct HitRequest;
-struct MessageBody;
+struct ObjectNotice;
 struct PadRecord;
 struct PerchCurve;
 struct TurretVan;
@@ -29,7 +29,7 @@ s32 HasTurretVanAcceptedHit(TurretVan* self);
 void FinishTurretVanHit(TurretVan* self);
 void ThrowPlayerFromTurretVan(void* walker, void* playerObject);
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
-void HandleTurretVanNotification(TurretVan* self, s32 kind, MessageBody* message);
+void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message);
 void ExtractTurretVanContacts(TurretVan* self);
 void SetTurretVanMode(TurretVan* self, s32 mode);
 void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);

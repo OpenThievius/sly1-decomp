@@ -13,7 +13,6 @@
 #include "minigame_stage.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
-#include "message_body.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -118,7 +117,7 @@ void StartPiranha(Piranha* self);
 s32 ChoosePiranhaState(Piranha* self);
 void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, MessageBody* req);
+void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* req);
 void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
@@ -879,7 +878,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         self->liquid = 0;
         return;
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        self->liquid = (LiquidVolume*)((MessageBody*)rec)->source;
+        self->liquid = (LiquidVolume*)((ObjectNotice*)rec)->source;
         return;
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
@@ -1074,9 +1073,9 @@ void UpdatePiranhaState(Piranha* self)
 
 // Handles the agent notification and tracks the liquid volume it is in [inference: the lake's
 // water]: entering stores the volume, leaving clears it.
-void HandlePiranhaNotification(Piranha* self, s32 code, MessageBody* req)
+void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* req)
 {
-    HandleAgentNotification(self, code, (AgentNotification*)req);
+    HandleAgentNotification(self, code, req);
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
         if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->object == self) {
             self->liquid = 0;

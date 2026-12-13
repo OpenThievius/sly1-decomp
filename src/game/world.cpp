@@ -45,7 +45,6 @@
 #include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"
-#include "message_body.h"
 #include "path_curve_object.h"
 #include "pickup.h"
 #include "fpu.h"

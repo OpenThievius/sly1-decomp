@@ -61,7 +61,6 @@
 #include "pad_record.h"
 #include "animation.h"
 #include "attachment.h"
-#include "message_body.h"
 #include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"
@@ -590,7 +589,7 @@ static inline void StartSubmarineSpawner(Submarine* self, EffectSpawner** spawne
 // Handles notifications after the switched collider's handler: the state animation player's end
 // marks it as done (ControlSubmarine drops it), and each of the two spawner messages resumes one of
 // its effect spawners with a sound.
-void HandleSubmarineNotification(Submarine* self, s32 code, MessageBody* rec)
+void HandleSubmarineNotification(Submarine* self, s32 code, ObjectNotice* rec)
 {
     HandleSwitchedColliderNotification(self, code, rec);
     if (code != OBJECT_NOTIFY_ANIMATION_ENDED) {

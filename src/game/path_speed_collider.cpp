@@ -18,7 +18,7 @@
 #include "world.h"
 #include "masked_collider.h"
 #include "object_link.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "shapes.h"
 #include "game_progress.h"
 #include "globals.h"

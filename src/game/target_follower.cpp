@@ -23,6 +23,7 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "class_id.h"
+#include "object_message.h"
 #include "functions/collider.h"
 #include "functions/matrix.h"
 #include "functions/object_pool.h"
@@ -480,7 +481,7 @@ void PlayPendingFollowerSound(TargetFollower* self)
 
 // On an animation marker, acts on the marker's code: launches a pool item at the look target,
 // may start a random voice line, goes back to attacking, or leaps at the followed object.
-void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, FollowerNotification* packet)
+void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, ObjectNotice* packet)
 {
     HandlePlacedObjectNotification(self, kind, packet);
     if (kind != OBJECT_NOTIFY_ANIMATION_MARKER) {

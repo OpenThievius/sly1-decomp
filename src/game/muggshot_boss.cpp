@@ -13,7 +13,7 @@
 #include "game_progress.h"
 #include "screen_element.h"
 #include "object_link.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "shapes.h"
 #include "deferred_request.h"
 #include "vu0.h"
@@ -538,9 +538,9 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
 // first or second pool's shot, aimed at the launch point: at his own height plus the shot height
 // in the first two fights, raised by the shot raise in the third) and start and stop his burn
 // ring. Everything else goes to the agent's handler.
-void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* message)
+void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectNotice* message)
 {
-    if (messageKind == OBJECT_NOTIFY_ANIMATION_MARKER && message->sourceId == (s32)self->statePlayer) {
+    if (messageKind == OBJECT_NOTIFY_ANIMATION_MARKER && message->player == self->statePlayer) {
         switch (message->code) {
         case MUGGSHOT_MARKER_FIRE_FIRST:
         case MUGGSHOT_MARKER_FIRE_SECOND: {
@@ -574,7 +574,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, Message
             break;
         }
     }
-    HandleAgentNotification(self, messageKind, (AgentNotification*)message);
+    HandleAgentNotification(self, messageKind, message);
 }
 
 // Muggshot's level factor in his first two fights: the level's assist level times 1.3 less 0.3,

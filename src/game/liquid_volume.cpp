@@ -221,9 +221,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         u64 f = c->colliderFlags;
         if (((f >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
             c->inLiquid = (f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1;
-            ObjectMessage m;
+            ObjectNotice m;
             m.source = self;
-            m.target = c;
+            m.object = c;
             c->desc->sendNotification(c, (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN, &m);
             changed = 1;
         }
@@ -283,16 +283,16 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
                     }
                 }
             }
-            ObjectMessage m;
+            ObjectNotice m;
             m.source = self;
-            m.target = n->target;
+            m.object = n->target;
             if (n != 0) {
                 n->nextOwn = 0;
                 flag = 1;
                 RemoveColliderAttachment(n->target, n);
                 ReleaseAttachRecords(self->world, n);
             }
-            m.target->desc->sendNotification(m.target, OBJECT_NOTIFY_CONTACT_ENDED, &m);
+            m.object->desc->sendNotification(m.object, OBJECT_NOTIFY_CONTACT_ENDED, &m);
         }
     }
     if (flag != 0) {

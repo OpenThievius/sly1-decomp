@@ -10,14 +10,14 @@ struct BodyContact;
 struct Collider;
 struct ExplosiveHat;
 struct HitRequest;
-struct ObjectMessage;
+struct ObjectNotice;
 struct Player;
 
 void DropPlayerExplosiveHat(Player* self);
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);
-void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message);
+void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* message);
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
 
 #endif

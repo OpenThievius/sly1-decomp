@@ -175,18 +175,18 @@ enum ObjectNotification {
     OBJECT_NOTIFY_ANIMATION_LOOPED = 7, // an animation player wrapped around in loop mode
     OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (msg: the sound)
     OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
-    OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // an object got on or touched it
-    OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the object got off or left it
+    OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // a collider got into a liquid volume (an ObjectNotice: the volume and the collider)
+    OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the collider got out of it (an ObjectNotice, as for CONTACT_BEGAN)
     OBJECT_NOTIFY_ZONE_ACTIVATED = 0xC, // a zone record activated (msg: the record)
     OBJECT_NOTIFY_ZONE_DEACTIVATED = 0xD, // a zone record deactivated (msg: the record)
     OBJECT_NOTIFY_MASKED_BROKEN = 0xE,  // a masked collider broke open (msg: itself)
-    OBJECT_NOTIFY_MASKED_RELEASED = 0xF, // an object was released from a masked collider (msg->target)
+    OBJECT_NOTIFY_MASKED_RELEASED = 0xF, // an object was released from a masked collider (an ObjectNotice: the collider and the object)
     OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
-    OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (the player and the value)
-    OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (the player, the time and the marker's code)
+    OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (an ObjectNotice: the player and the value)
+    OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (an ObjectNotice: the player, the time and the marker's code)
     OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (msg: the walker)
-    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK)
-    OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (a StateChangeMsg)
+    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK; an ObjectNotice: the player, the object, the time)
+    OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (an ObjectNotice: the stop, its old and new state)
     OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)
 };
 

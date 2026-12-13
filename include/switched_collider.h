@@ -46,7 +46,6 @@ struct TargetMemo {
 
 struct Player;
 struct Attachment;      // attachment.h
-struct ObjectMessage;   // object_message.h
 struct MzRubyDodgeCollider;
 struct Agent;
 struct CameraZone;        // an object of class 0x63 (on_off_object.h)
@@ -713,20 +712,6 @@ struct Player : TurningCollider {
     Pickup* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
     Pickup* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
     u8 pad2BEC[0x2BF0 - 0x2BEC];
-};
-
-// What an agent's notification handler (HandleAgentNotification, slot 13, and its overrides:
-// HandleMzRubyBossNotification) is handed with a notification: the sender first, then a time or
-// an object, then an event code (kind 0x13: an animation marker's, such as 0x1A5).
-struct AgentNotification {
-    void* source;           // 0x00: the sender, of the kind the notification gives: an animation player (a clip's end, marker or
-                            //        object callback), a patrol stop (its state change), a collider (a hit)
-    union {
-        f32 time;           // 0x04
-        void* obj;          // 0x04: an object of the kind the notification gives: the patrol stop a clip's callback names, the
-                            //        collider of a contact, the other side of a hit
-    };
-    s32 code;               // 0x08
 };
 
 // Class 0x08: a character the AI drives (state machine, path, targets, attacks). The base of the

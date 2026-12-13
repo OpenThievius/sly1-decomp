@@ -15,19 +15,13 @@
 #include "patrol_stop.h"
 #include "guard_squad.h"
 #include "attachment.h"
+#include "object_message.h"
 #include "asm_func.h"
 #include "functions/heap.h"
 #include "functions/zone_collider.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/patrol_stop.h"
-
-// The message (kind 0x16) SetPatrolStopState sends with a state change: the old and new states.
-struct StateChangeMsg {
-    void* self;
-    s32 old;
-    s32 cur;
-};
 
 extern void* g_patrolStopGroupMethods[6];   // global_tables.cpp
 
@@ -95,10 +89,10 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
             if (self->state == PATROL_STOP_ON)
                 SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
         }
-        StateChangeMsg change;
-        change.old = self->state;
-        change.self = self;
-        change.cur = state;
+        ObjectNotice change;
+        change.oldState = self->state;
+        change.stop = self;
+        change.state = state;
         self->state = state;
         self->stateTime = g_gameClock.time;
         self->desc->sendNotification(self, OBJECT_NOTIFY_STATE_CHANGED, &change);

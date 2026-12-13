@@ -22,7 +22,7 @@
 #include "globals.h"
 #include "game_progress.h"
 #include "level_entry.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "hit_request.h"
 #include "shapes.h"
 #include "state_walker.h"
@@ -802,21 +802,21 @@ void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s
 // Slot 13: the walker player's markers arm (ANIMATION_MARKER_PRESS_ARM) and disarm the press that lets
 // the second stick end the hit state (ControlHoverBlaster); on the walker's arrival its keys
 // are read and not used. Then the switched collider's handling.
-void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, MessageBody* rec)
+void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* rec)
 {
     s32 keys[2];
 
     if (code != OBJECT_NOTIFY_ANIMATION_MARKER) {
         if (code == OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
-            if (rec == (MessageBody*)self->walker) {
+            if (rec == (ObjectNotice*)self->walker) {
                 GetStateWalkerCurrentKey((StateWalker*)rec, &keys[0]);
                 GetStateWalkerTargetKey(self->walker, &keys[1]);
             }
         }
     } else {
         StateWalker* walker = self->walker;
-        s32 source = rec->sourceId;
-        if (walker != 0 && source == (s32)walker->player) {
+        AnimationPlayer* source = rec->player;
+        if (walker != 0 && source == walker->player) {
             s32 marker = rec->code;
             if (marker != ANIMATION_MARKER_PRESS_ARM) {
                 if (marker == ANIMATION_MARKER_PRESS_DISARM) {

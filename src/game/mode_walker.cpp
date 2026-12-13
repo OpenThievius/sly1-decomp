@@ -24,7 +24,7 @@
 #include "world.h"
 #include "masked_collider.h"
 #include "object_link.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "shapes.h"
 #include "game_progress.h"
 #include "gs_registers.h"
@@ -466,12 +466,12 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 
 // Notification handler: an event of its state walker's animation player opens or closes the window
 // for Cross to recover from a hit (pressArmed); then the path follower's handler runs.
-void HandleTurretVanNotification(TurretVan* self, s32 kind, MessageBody* message)
+void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
-        s32 sender = message->sourceId;
-        if (walker != 0 && sender == (s32)walker->player) {
+        AnimationPlayer* sender = message->player;
+        if (walker != 0 && sender == walker->player) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;

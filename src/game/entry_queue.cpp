@@ -10,7 +10,7 @@
 #include "entry_queue.h"
 #include "globals.h"
 #include "object_link.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "object_event.h"
 #include "shapes.h"
 #include "screen_element.h"

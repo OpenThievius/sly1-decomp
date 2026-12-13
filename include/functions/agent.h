@@ -8,7 +8,6 @@
 
 struct ActiveSetItem;
 struct Agent;
-struct AgentNotification;
 struct Alarm;
 struct Animation;
 struct BodyContact;
@@ -16,6 +15,7 @@ struct Collider;
 struct FaceTreeNode;
 struct HitRequest;
 struct ObjectEvent;
+struct ObjectNotice;
 struct PlacedObject;
 struct ScaledTransform;
 struct Vec4;
@@ -58,7 +58,7 @@ void ApplyPendingAgentChanges(Agent* self);
 void LeapAgentToPathPoint(Agent* self);
 void LandAgentLeap(Agent* self);
 s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other);
-void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
+void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg);
 s32 AnswerAgentSearchPoll(void);
 s32 CanAgentAttackTarget(Agent* self);
 void DrawAgent(Agent* self, void* camera, ScaledTransform* matrix);

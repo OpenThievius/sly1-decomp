@@ -151,11 +151,11 @@ void StartExplosive(Explosive* self)
 // a liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, UpdateLiquidVolume's notice naming it) while its
 // contact mode is EXPLOSIVE_CONTACT_ANY, starts its blast now (HandleExplosiveHatNotification builds
 // on it: the hat also stops drifting).
-void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectMessage* msg)
+void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        Explosive* target = (Explosive*)msg->target;
+        Explosive* target = (Explosive*)msg->object;
         if (target == self && target->contactMode == EXPLOSIVE_CONTACT_ANY) {
             StartExplosiveCountdown(target, 0.0f);
         }

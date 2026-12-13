@@ -14,6 +14,7 @@
 #include "sound_level.h"
 struct BufferedStream;
 struct ObjectPool;      // object_pool.h
+struct ObjectNotice;    // object_message.h
 struct StateEntry;      // state_graph.h
 
 struct FollowableObject;
@@ -40,12 +41,6 @@ struct FollowerStateGraph {
     StateEntry* states;     // 0x38: StateGraph::states, the state table GetStateEntryKey reads through the graph
     s32 count;              // 0x3C
     FollowerStateEdge* items; // 0x40
-};
-
-// A message (type 0x13) carries a code: 0x2FD, 0x2FE, 0x2FF and 0x300 start the player's steps.
-struct FollowerNotification {
-    u8 pad00[8];
-    s32 code;               // 0x08
 };
 
 // The spin limits slot 28 turns the follower toward its heading with (TurnColliderTowardRotation's
@@ -111,7 +106,7 @@ typedef char check_TargetFollower[sizeof(TargetFollower) == 0x5E0 ? 1 : -1];
 
 void InitTargetFollower(TargetFollower* self);                          // slot 0
 void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream); // slot 10
-void HandleTargetFollowerNotification(TargetFollower* self, s32 type, FollowerNotification* packet); // slot 13
+void HandleTargetFollowerNotification(TargetFollower* self, s32 type, ObjectNotice* packet); // slot 13
 void ResolveTargetFollowerLinks(TargetFollower* self);                  // slot 16
 void StepTargetFollower(TargetFollower* self, f32 t);                   // slot 28
 

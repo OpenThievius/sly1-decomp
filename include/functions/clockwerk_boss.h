@@ -10,8 +10,8 @@ struct ClockwerkBoss;
 struct ClockwerkHead;
 struct HitRequest;
 struct Jetpack;
-struct MessageBody;
 struct ObjectEvent;
+struct ObjectNotice;
 struct PadRecord;
 struct Vec4;
 
@@ -27,7 +27,7 @@ void HandleJetpackActivation(Jetpack* self, void* active);
 void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform);
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind);
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request);
-void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* message);
+void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message);
 s32 HasJetpackAcceptedHit(Jetpack* self);
 void SetJetpackMode(Jetpack* self, s32 mode);
 void PlaceJetpackAtAnchor(Jetpack* self);

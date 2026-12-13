@@ -46,7 +46,6 @@
 #include "pad_record.h"
 #include "animation.h"
 #include "attachment.h"
-#include "message_body.h"
 #include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"

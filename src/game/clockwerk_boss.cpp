@@ -24,7 +24,7 @@
 #include "clockwerk_head.h"
 #include "globals.h"
 #include "object_link.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "object_event.h"
 #include "shapes.h"
 #include "screen_element.h"
@@ -678,9 +678,9 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
 
 // Notification handler (class slot handleNotification): marks the events of its mode clip (ControlJetpack and
 // UpdateJetpack act on them), then runs the switched collider's own handler.
-void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* message)
+void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message)
 {
-    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && (AnimationPlayer*)message->sourceId == self->modeAnimPlayer) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && message->player == self->modeAnimPlayer) {
         switch (message->code) {
         case ANIMATION_MARKER_PRESS_ARM:
             self->pressArmed = 1;

@@ -490,11 +490,11 @@ void ComputeDecoyWorldFrame(Decoy* self)
 }
 
 // Slot 13 of the decoy: placed object handling, and on kind 10 it records a contact with
-// the message's object in its contact chain.
-void HandleDecoyNotification(Decoy* self, s32 kind, ObjectMessage* msg)
+// the liquid volume it got into (the notice's source) in its contact chain.
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, (Collider*)msg->kind, &self->worldPos, &g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
+        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
     }
 }

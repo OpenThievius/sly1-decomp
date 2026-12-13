@@ -133,11 +133,11 @@ void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind)
 
 // Handles the explosive notification (which sets off the blast at once when it is aimed at the
 // hat and contactMode allows it) and, for message 10 aimed at this hat, stops its run.
-void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectMessage* message)
+void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* message)
 {
     HandleExplosiveNotification(self, kind, message);
-    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->target == self) {
-        ((ExplosiveHat*)message->target)->running = 0;
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->object == self) {
+        ((ExplosiveHat*)message->object)->running = 0;
     }
 }
 

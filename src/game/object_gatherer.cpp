@@ -31,6 +31,7 @@
 #include "globals.h"
 #include "game_progress.h"
 #include "object_message.h"
+#include "attachment.h"
 #include "object_event.h"
 #include "object_link.h"
 #include "camera.h"
@@ -335,12 +336,12 @@ void AddObjectSetKey(ObjectSet* self, s32 key)
 // Passes the notification on. When an animation ends it marks the members the message names, and
 // when the message is the player's state animation player it stops listening to the player
 // (slot 24) and notes that it ended.
-void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* message)
+void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message)
 {
     HandlePlacedObjectNotification(self, msg, message);
     if (msg == OBJECT_NOTIFY_ANIMATION_ENDED) {
         for (s32 i = 0; i < self->foundCount; i++) {
-            if (message->key == (s32)self->found[i]) {
+            if (((AnimationPlayer*)message)->anim == self->found[i]) {
                 self->memberAnimationEnded[i] = 1;
             }
         }

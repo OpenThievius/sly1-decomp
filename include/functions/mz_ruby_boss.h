@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct AgentNotification;
 struct Animation;
 struct AnimationPlayer;
 struct BufferedStream;
@@ -16,6 +15,7 @@ struct Mat3;
 struct MzRubyBoss;
 struct MzRubyDodgeCollider;
 struct MzRubyTimeline;
+struct ObjectNotice;
 struct PadRecord;
 struct PlacedObject;
 struct Player;
@@ -50,7 +50,7 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode);
 void DecrementMzRubyBossGauge(MzRubyBoss* self);
 void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip);
 void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e);
-void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification* rec);
+void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec);
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self);
 void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt);
 void ShowMzRubyBossGauge(MzRubyBoss* self);

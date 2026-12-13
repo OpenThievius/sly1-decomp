@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The payload of a message sent to an object: the third parameter of class 0x02's slot 13 (HandlePlacedObjectNotification, placed_object.h)
-// and its overrides (HandleExplosiveNotification, HandleTimedStateNotification, HandleObjectSetNotification, HandleDecoyNotification, HandleExplosiveHatNotification).
-// Its senders build it on their stacks, so it is named by the function that takes it. Its
-// shape depends on the message: a kind and an object, or a key at 0x08. Written for this
-// project from what retail's code does.
+// What an object is told about another object (ObjectNotice, the third parameter of slot 13,
+// BaseObjectDescriptor::handleNotification, for the kinds listed there), and the messages of its
+// slot 27 (SlotMessage). Both are built on the senders' stacks. Written for this project from what
+// retail's code does.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 
@@ -11,15 +10,45 @@
 #include "shapes.h"
 #include "placed_object.h"
 
-struct SpawnFrame;     // effect_spawner.h
+struct SpawnFrame;      // effect_spawner.h
+struct Collider;        // collider.h
+struct AnimationPlayer; // attachment.h
+struct PatrolStop;      // patrol_stop.h
 
-struct ObjectMessage {
+// The three words of the notifications that name a sender and a second object or a value: the
+// third parameter of slot 13 (HandlePlacedObjectNotification, HandleSwitchedColliderNotification,
+// HandleAgentNotification and their overrides) for these kinds, with what each word holds:
+//   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume (source) and the collider that got in
+//     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);
+//   OBJECT_NOTIFY_MASKED_RELEASED: the masked collider (source) and the object it released
+//     (object) (HandleMaskedColliderActivation);
+//   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player (player) and the event's value
+//     (secondArg) at 0x04 (RunAnimationEvent, ANIM_EVENT_NOTIFY_OBJECT);
+//   OBJECT_NOTIFY_ANIMATION_MARKER: the animation player (player), the marker's time in its clip
+//     (time) and its code (code) (RunAnimationEvent, ANIM_EVENT_MARKER);
+//   OBJECT_NOTIFY_ANIMATION_OBJECT: the animation player (player), the object the clip reached
+//     (reached) and the event's time at 0x08 (RunAnimationEvent, ANIM_EVENT_OBJECT_CALLBACK);
+//   OBJECT_NOTIFY_STATE_CHANGED: the patrol stop (stop), its old state (oldState) and its new
+//     one (state) (SetPatrolStopState).
+// The other kinds hand the object itself (a player, a walker, an effect), a zone record, or a record
+// of their own (MoveNotice, HitNotice).
+struct ObjectNotice {
     union {
-        s32 kind;           // 0x00: source as a word; HandleDecoyNotification casts it back to the collider it touched
-        Collider* source;   // 0x00: the object the message comes from: the liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: UpdateLiquidVolume, HandleLiquidVolumeNotification), the masked collider (OBJECT_NOTIFY_MASKED_RELEASED, HandleMaskedColliderActivation)
+        AnimationPlayer* player; // 0x00: an animation's notifications
+        Collider* source;   // 0x00: the liquid volume or the masked collider
+        PatrolStop* stop;   // 0x00: OBJECT_NOTIFY_STATE_CHANGED
     };
-    Collider* target;       // 0x04: an object (Explosive in HandleExplosiveNotification, TimedStateObject in HandleTimedStateNotification, ExplosiveHat in HandleExplosiveHatNotification)
-    s32 key;                // 0x08: HandleObjectSetNotification
+    union {
+        Collider* object;   // 0x04: the collider in or out of the liquid, the object released
+        PlacedObject* reached; // 0x04: OBJECT_NOTIFY_ANIMATION_OBJECT: the object the clip reached
+                            //       (FindFirstObjectById; a patrol stop for an agent's patrol clip)
+        f32 time;           // 0x04: OBJECT_NOTIFY_ANIMATION_MARKER
+        s32 oldState;       // 0x04: OBJECT_NOTIFY_STATE_CHANGED
+    };
+    union {
+        s32 code;           // 0x08: the marker's code (OBJECT_NOTIFY_ANIMATION_MARKER)
+        s32 state;          // 0x08: OBJECT_NOTIFY_STATE_CHANGED
+    };
 };
 
 // A message an object receives through its slot 27 (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local:

@@ -388,7 +388,7 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 // OBJECT_NOTIFY_ANIMATION_LOOPED) counts in searchLoopCount.
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
-    HandleAgentNotification(self, code, (AgentNotification*)req);
+    HandleAgentNotification(self, code, (ObjectNotice*)req);
     if (code == OBJECT_NOTIFY_ANIMATION_LOOPED) {
         if (req == self->statePlayer) {
             self->searchLoopCount++;

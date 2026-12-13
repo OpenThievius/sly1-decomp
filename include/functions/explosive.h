@@ -11,14 +11,14 @@ struct BufferedStream;
 struct Collider;
 struct Explosive;
 struct ObjectEvent;
-struct ObjectMessage;
+struct ObjectNotice;
 struct Vec4;
 
 void InitExplosive(Explosive* self);
 void LoadExplosive(Explosive* self, BufferedStream* stream);
 void CopyExplosive(Explosive* self, Explosive* other);
 void StartExplosive(Explosive* self);
-void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectMessage* msg);
+void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg);
 void UpdateExplosive(Explosive* self, f32 dt);
 void RecordExplosiveAimSpotHits(Explosive* self);
 void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);

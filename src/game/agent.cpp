@@ -1630,7 +1630,7 @@ no:
 // it on a timeout; markers of the state clip drive root motion, leaps, locks, hit immunity and
 // projectiles; a contact while a leap's loop back is armed lands it; and a hit on the target sets
 // the taunt time by how many guards are nearer.
-void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
+void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
@@ -1648,10 +1648,10 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // stop of its group ready and turns them on (a stop whose group no squad owns stays ready); any
     // other stop goes on (2) at once.
     case OBJECT_NOTIFY_ANIMATION_OBJECT: {
-        if (msg->source != self->patrolPlayer) {
+        if (msg->player != self->patrolPlayer) {
             break;
         }
-        PatrolStop* reachedStop = (PatrolStop*)msg->obj;
+        PatrolStop* reachedStop = (PatrolStop*)msg->reached;
         self->patrolStop = reachedStop;
         reachedStop->desc->addListener(reachedStop, self);
         self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
@@ -1676,10 +1676,10 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // (OBJECT_NOTIFY_ANIMATION_ENDED above, which stops the player and its callbacks), and the stop
     // is handed back off only in LeaveAgentState, after the guard stopped listening.
     case OBJECT_NOTIFY_STATE_CHANGED:
-        if (msg->source != self->patrolStop) {
+        if (msg->stop != self->patrolStop) {
             break;
         }
-        switch (msg->code) {
+        switch (msg->state) {
         case 2:
             if (self->state == AGENT_STATE_PATROL_ACTION) {
                 PlayAgentPatrolStopAnimation(self);
@@ -1693,7 +1693,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         break;
     // A marker of the state clip.
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        AnimationPlayer* player = (AnimationPlayer*)msg->source;
+        AnimationPlayer* player = msg->player;
         Animation* anim = player->anim;
         if (player != self->statePlayer) {
             break;
@@ -1808,7 +1808,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     }
     // A contact began while the loop back is armed: the leap has landed, restart the clip.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        if (msg->obj == self && self->loopBackArmed != 0) {
+        if (msg->object == self && self->loopBackArmed != 0) {
             self->desc08()->landLeap(self);
         }
         break;
@@ -1816,8 +1816,9 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // after tauntDelayRange.lo, the others spread up to tauntDelayRange.hi. Only colliders count as either
     // side.
     case OBJECT_NOTIFY_HIT: {
-        Collider* mine = (((Collider*)msg->source)->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)msg->source : 0;
-        Collider* other = (((Collider*)msg->obj)->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)msg->obj : 0;
+        HitNotice* notice = (HitNotice*)msg;
+        Collider* mine = (notice->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? notice->receiver : 0;
+        Collider* other = (notice->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)notice->source : 0;
         if (TestAgentTargetContact(self, (s32)mine, other) == 0) {
             break;
         }

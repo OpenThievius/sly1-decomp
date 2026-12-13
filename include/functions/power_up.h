@@ -8,7 +8,7 @@
 
 struct Decoy;
 struct ObjectEvent;
-struct ObjectMessage;
+struct ObjectNotice;
 struct PadRecord;
 struct Player;
 
@@ -23,6 +23,6 @@ void StepDecoy(Decoy* self, f32 dt);
 void CollectDecoyContacts(Decoy* self);
 s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev);
 void ComputeDecoyWorldFrame(Decoy* self);
-void HandleDecoyNotification(Decoy* self, s32 kind, ObjectMessage* msg);
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
 
 #endif

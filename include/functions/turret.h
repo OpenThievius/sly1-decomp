@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct Collider;
-struct MessageBody;
+struct ObjectNotice;
 struct PlacedObject;
 struct Turret;
 
@@ -20,7 +20,7 @@ void HandleTurretActivation(Turret* self, u8* on);
 s32 IsTurretSightCandidate(Turret* self, Collider* node);
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
-void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message);
+void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message);
 s32 TestTurretIgnoresContact(Turret* self, void* other);
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other);
 void GetTurretInteractFlags(Turret* self, void* other, s32* out);

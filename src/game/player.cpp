@@ -25,7 +25,6 @@
 #include "clockwerk_head.h"
 #include "entry_queue.h"
 #include "object_link.h"
-#include "message_body.h"
 #include "object_event.h"
 #include "shapes.h"
 #include "screen_element.h"
@@ -955,7 +954,7 @@ static inline s32 MinOfCounts(s32 a, s32 b)
 // half, a clip's markers set the spin rate, the focus hold, root motion, the key scene's effects
 // and flags, entering or leaving a collider sets or clears the containing collider, and the
 // object Sly holds going away drops him.
-void HandlePlayerNotification(Player* self, s32 kind, MessageBody* msg)
+void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
 {
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
@@ -1025,7 +1024,7 @@ void HandlePlayerNotification(Player* self, s32 kind, MessageBody* msg)
         break;
     // An animation marker of one of Sly's clips.
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        AnimationPlayer* animPlayer = (AnimationPlayer*)msg->source;
+        AnimationPlayer* animPlayer = msg->player;
         if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer) {
             StateWalker* walker = self->stateWalker;
             if (walker == 0 || animPlayer != (void*)walker->player) {
@@ -1072,7 +1071,7 @@ void HandlePlayerNotification(Player* self, s32 kind, MessageBody* msg)
             break;
         // Key scene: send an effect (0x1A) from Sly to each key collected so far.
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
-            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->markerTime;
+            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = self->walkerHost->objectCount;
@@ -1188,7 +1187,7 @@ void HandlePlayerNotification(Player* self, s32 kind, MessageBody* msg)
     // Entered or left a containing collider.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->object == self) {
-            self->containingCollider = (Collider*)msg->source;
+            self->containingCollider = msg->source;
             for (u32 slot = 0; slot < 8; slot++) {
                 self->hitStamps[slot].time = 0;
             }

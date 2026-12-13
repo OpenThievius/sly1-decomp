@@ -22,7 +22,7 @@ struct ObjectSet : Collider {
     s32 keys[4];            // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
     s32 foundCount;         // 0x570: how many objects were found
     BaseObject* found[4];   // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
-                            //        a message's key with each)
+                            //        each with the anim of an animation player that ended)
     MemberObject* memberGroup; // 0x584: the member (class 0x77) or member group (0x78) among its
                             //        children that LoadObjectSet finds (FindOrBuildMemberGroup); slot 74
                             //        (NotifyObjectSetTarget) sends it a message

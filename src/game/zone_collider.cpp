@@ -320,7 +320,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
         for (i = 0; i < self->slotCount; i++) {
             MaskedQueueEntry* slot = &self->slots[i];
             MaskedCollider* node;
-            ObjectMessage msg;
+            ObjectNotice msg;
             if (slot->kind == MASKED_SLOT_IGNORED) {
                 continue;
             }
@@ -382,7 +382,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 }
             }
             msg.source = self;
-            msg.target = node;
+            msg.object = node;
             node->desc->sendNotification(node, OBJECT_NOTIFY_MASKED_RELEASED, &msg);
         }
         // The first break: the blast, the coin drop and the sound.
@@ -602,11 +602,11 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
 
 // Slot 13: after the base handling, the object's own release from a masked collider
 // (HandleMaskedColliderActivation) starts state 1.
-void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg)
+void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_MASKED_RELEASED) {
-        if ((TimedStateObject*)msg->target == self) {
+        if ((TimedStateObject*)msg->object == self) {
             SetTimedState(self, 1);
         }
     }

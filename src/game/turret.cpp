@@ -16,7 +16,7 @@
 #include "world.h"
 #include "switched_collider.h"
 #include "screen_element.h"
-#include "message_body.h"
+#include "object_message.h"
 #include "camera.h"
 #include "state_walker.h"
 #include "object_pool.h"
@@ -341,17 +341,17 @@ void FireTurret(Turret* self)
 // Class slot handleNotification: passes it to the switched collider and, for an animation marker,
 // launches the pool's chosen object on the walker animation's LAUNCH marker, or sets and clears
 // pressArmed on the agent animation's ARM and DISARM markers.
-void HandleTurretNotification(Turret* self, s32 kind, MessageBody* message)
+void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
 {
     HandleSwitchedColliderNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
-        s32 source = message->sourceId;
-        if (source == (s32)walker->player) {
+        AnimationPlayer* source = message->player;
+        if (source == walker->player) {
             if (message->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
-        } else if (self->agent != 0 && source == (s32)(self->agent)->statePlayer) {
+        } else if (self->agent != 0 && source == self->agent->statePlayer) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
