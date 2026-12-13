@@ -78,7 +78,7 @@
 #include "functions/switched_collider.h"
 #include "functions/target_follower.h"
 #include "functions/timed_object.h"
-#include "functions/tint_blend_collider.h"
+#include "functions/hover_blaster.h"
 #include "functions/turning_collider.h"
 #include "functions/mz_ruby_boss.h"
 #include "functions/liquid_volume.h"

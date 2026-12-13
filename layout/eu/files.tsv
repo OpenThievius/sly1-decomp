@@ -109,7 +109,7 @@ src/game/output_buffer.cpp	001D7DE8	001D8090	0024EFE0	-	-	-
 src/game/path_follower.cpp	001D8090	001D9B28	0024EFE4	0027E920	-	-
 src/game/path_follower_helpers.cpp	001D9B28	001DA7B0	-	0027EC50	-	-
 src/game/world.cpp	001DA7B0	001DEB10	0024EFE8	0027ED50	-	-
-src/game/tint_blend_collider.cpp	001DEB10	001E0B78	0024EFF8	0027EEE0	-	-
+src/game/hover_blaster.cpp	001DEB10	001E0B78	0024EFF8	0027EEE0	-	-
 src/game/aim_spot.cpp	001E0B78	001E0CB0	-	0027F080	-	-
 src/game/commentary_best_time.cpp	001E0CB0	001E1720	0024F000	0027F090	-	-
 src/game/text_format.cpp	001E1720	001E3448	0024F4B0	0027F0B8	-	-

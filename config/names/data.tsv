@@ -1791,11 +1791,11 @@ D_00275724	g_levelImageDataKey	the level file's second word (ReadLevelFileHeader
 D_00275728	g_levelImageTailBytes	the stream's bytesToRead when ReadLevelImageData begins: the packed bytes the refills had not yet handed over then (the file from about the image data on; a refill takes a whole block of up to 0x8000 off it when it hands the block over); when the same level loads again ReadLevelFileHeader takes them off the sector stream's bytes to request (ReduceBufferedStreamBytesLeft) and off bytesToRead
 D_00275730	g_chainLinkDefaultTipOffset	InitChainLink copies it into ChainLink::tipOffset: (100, 0, 0, 0), where the last link's segment ends in its frame
 D_00275740	g_hoverBlasterHeadingWeightCurve	InitHoverBlaster copies it into headingWeightCurve
-D_00275750	g_hoverBlasterLinks	the nine ObjectLink entries StartHoverBlaster resolves with ResolveObjectLinks (tint_blend_collider.cpp)
+D_00275750	g_hoverBlasterLinks	the nine ObjectLink entries StartHoverBlaster resolves with ResolveObjectLinks (hover_blaster.cpp)
 D_002757C0	g_hoverBlasterSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs
 D_002757D0	g_hoverBlasterPositionSpringScale	multiplies the spring curve value in SetScaledPositionSpring
 D_002757D4	g_hoverBlasterRotationSpringScale	multiplies the spring curve value in SetScaledRotationSpring
-D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by g_hoverBlasterReachRange to give the reach (tint_blend_collider.cpp 573)
+D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by g_hoverBlasterReachRange to give the reach (hover_blaster.cpp 573)
 D_002757F0	g_hoverBlasterReachRange	the ValueRange (0, 800) that clamps the reach curve's result (573)
 D_00275800	g_hoverBlasterLeanCurve	Quadratic coefficients of pad->f48 whose limited result is the lean (577, 595)
 D_00275810	g_hoverBlasterLeanTiltFactor	its first float multiplies the lean to give the angle BuildAxisAngleMatrix tilts by (578)

@@ -105,7 +105,7 @@ change:
 - **g++ 2.95's named return values**, `T F(args) return r { ... }`: nine matrix functions
   (`Vu0::Transpose` in include/vu0.h, `MultiplyMatrices` and `MultiplyByTransposedMatrix3x3` in
   src/game/matrix.cpp, and small inline helpers in link_constraint.cpp, player_aim.cpp,
-  collider.cpp and tint_blend_collider.cpp) need them to keep retail's code. A port declares `r`
+  collider.cpp and hover_blaster.cpp) need them to keep retail's code. A port declares `r`
   at the top of the body and returns it.
 - **g++'s minimum and maximum operators**, `a <? b`, `a >? b`, `a >?= b`: a port writes them as
   `a < b ? a : b` and the like.

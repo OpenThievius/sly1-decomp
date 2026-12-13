@@ -1462,7 +1462,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
 // CRC-32: a word on each pass of StepMovieFrame's wait for the decode thread, starting over
 // with each movie (InitMoviePlayback); when the whole range has been read within one movie and
 // the result is not zero, the code was changed: it sets g_movieChecksumFailed, which slows the
-// vehicles (ControlPathFollower) and keeps the hover blaster from aiming (tint_blend_collider.cpp).
+// vehicles (ControlPathFollower) and keeps the hover blaster from aiming (hover_blaster.cpp).
 void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->checksumRemaining > 0) {

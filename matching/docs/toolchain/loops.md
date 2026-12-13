@@ -1293,8 +1293,8 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001D8E40 | path_follower.cpp | 12-31 |
 | func_001D9488* | path_follower.cpp | 30-31 |
 | func_001D9AC8 | path_follower.cpp | 9-24 |
-| func_001DDE90 | tint_blend_collider.cpp | 9-**15** |
-| func_001DF520 | tint_blend_collider.cpp | 10-31 |
+| func_001DDE90 | hover_blaster.cpp | 9-**15** |
+| func_001DF520 | hover_blaster.cpp | 10-31 |
 | func_001F2840 | oscillator.cpp | 9-24 |
 | func_001F2EF0 | oscillator.cpp | 9-20 |
 

@@ -79,7 +79,7 @@ D_0024DBD0	0024DBD0	188	.rodata	src/game/player_request.cpp
 D_0024DC90	0024DC90	3	.rodata	src/game/output_buffer.cpp
 D_0024DC94	0024DC94	4	.rodata	src/game/path_follower.cpp
 D_0024DC98	0024DC98	16	.rodata	src/game/world.cpp
-D_0024DCA8	0024DCA8	4	.rodata	src/game/tint_blend_collider.cpp
+D_0024DCA8	0024DCA8	4	.rodata	src/game/hover_blaster.cpp
 D_0024DCB0	0024DCB0	1287	.rodata	src/game/commentary_best_time.cpp
 D_0024E1C0	0024E1C0	1072	.rodata	src/game/text_format.cpp
 D_0024E5F0	0024E5F0	4	.rodata	src/game/on_off_object.cpp
@@ -231,7 +231,7 @@ D_00275188	00275188	72	.data	src/game/explosive_hat.cpp
 D_002751D0	002751D0	812	.data	src/game/path_follower.cpp
 D_00275500	00275500	252	.data	src/game/path_follower_helpers.cpp
 D_00275600	00275600	300	.data	src/game/world.cpp
-D_00275730	00275730	416	.data	src/game/tint_blend_collider.cpp
+D_00275730	00275730	416	.data	src/game/hover_blaster.cpp
 D_002758D0	002758D0	16	.data	src/game/aim_spot.cpp
 D_002758E0	002758E0	96	.data	src/game/commentary_best_time.cpp
 D_00275940	00275940	40	.data	src/game/text_format.cpp

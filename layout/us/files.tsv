@@ -95,7 +95,7 @@ src/game/chicken_hunt.cpp	0014B6A8	0014D0A8	00249EF0	00261C90	0027C00C	-
 src/game/pose_source.cpp	0011E560	001233C0	00249870	00260E60	-	-
 src/game/placed_object.cpp	001233C0	00130168	002499F0	00260E70	-	-
 src/game/curve_segment.cpp	00130168	00130F48	00249C90	-	-	-
-src/game/tint_blend_collider.cpp	001DDCE0	001DFD48	0024DCA8	00275730	-	-
+src/game/hover_blaster.cpp	001DDCE0	001DFD48	0024DCA8	00275730	-	-
 src/game/player_contact.cpp	001D62E0	001D6CB0	-	00275140	-	-
 src/game/explosive_hat.cpp	001D6CB0	001D7100	-	00275188	-	-
 src/game/output_buffer.cpp	001D7100	001D73A8	0024DC90	-	-	-

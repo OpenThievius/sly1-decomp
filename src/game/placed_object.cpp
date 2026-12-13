@@ -1776,7 +1776,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from,
 
 // Tints the object and its placed-object descendants: stores the RGBA color value in each one's
 // recordValue and sets recordFlags bit 2 (a tint is set). The tinting colliders call it every frame
-// (ApplyPulsingColorToObjectTree, clockwerk_boss.cpp, tint_blend_collider.cpp ...).
+// (ApplyPulsingColorToObjectTree, clockwerk_boss.cpp, hover_blaster.cpp ...).
 void SetObjectTreeRecordValue(PlacedObject* object, u32 value)
 {
     ListFrame frame;
@@ -2526,7 +2526,7 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, void* p
 }
 
 // Works out where an object steers to follow its attachments' pose (agent.cpp, player.cpp and
-// tint_blend_collider.cpp call it every frame): the heading, pitch (null: a flat follow) and speed
+// hover_blaster.cpp call it every frame): the heading, pitch (null: a flat follow) and speed
 // toward the target, a speed that grows with the distance by the curve (a quadratic, clamped to
 // limits; both default to g_steeringHeadingCurve and g_steeringHeadingLimits), plus the target's
 // own velocity. Once arrived it takes the target's orientation, or keeps currentHeading. dt is

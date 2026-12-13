@@ -2,7 +2,7 @@
 // Class 0x5E (ChainLink), a chain of links that swing under gravity, and class 0x14
 // (HoverBlaster), the hover blaster Sly steers with both sticks, which blends red when hit
 // [inference: A Ghastly Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives
-// the evidence]. The file keeps the class's former name, TintBlendCollider.
+// the evidence]. Its name is ours, after the hover blaster, about two thirds of its code.
 #include "common.h"
 #include "animation_marker.h"
 #include "class_id.h"
@@ -43,7 +43,7 @@
 #include "functions/player.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
-#include "functions/tint_blend_collider.h"
+#include "functions/hover_blaster.h"
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"

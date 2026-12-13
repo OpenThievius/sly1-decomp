@@ -105,7 +105,7 @@ address	size	align	before
 0027513C	4	8	src/game/player_contact.cpp .data
 002754FC	4	16	src/game/path_follower_helpers.cpp .data
 002755FC	4	16	src/game/world.cpp .data
-0027572C	4	16	src/game/tint_blend_collider.cpp .data
+0027572C	4	16	src/game/hover_blaster.cpp .data
 00275968	8	16	src/game/on_off_object.cpp .data
 00275B24	4	8	src/game/turret.cpp .data
 00275B4C	4	8	src/game/portrait_arc.cpp .data

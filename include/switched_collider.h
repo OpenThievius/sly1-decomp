@@ -1061,7 +1061,7 @@ enum HoverBlasterKey {
     HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
 };
 
-// Class 0x14 (tint_blend_collider.cpp), the hover blaster Sly drives in A Ghastly Voyage and
+// Class 0x14 (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
 // Rapid Fire Assault [inference: Sly rides inside it (playerFrameObject) and steers it with both
 // sticks, the left moving it (up to 800 units a second, headingVelocity) and the right turning
 // it to face the stick and, once it faces within 0.5 radians, sending its walker to

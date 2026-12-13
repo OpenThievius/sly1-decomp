@@ -85,7 +85,7 @@
 #include "functions/target_lists.h"
 #include "functions/binocucom.h"
 #include "functions/timed_object.h"
-#include "functions/tint_blend_collider.h"
+#include "functions/hover_blaster.h"
 #include "functions/turning_collider.h"
 #include "functions/raleigh_boss.h"
 #include "functions/world_update.h"
