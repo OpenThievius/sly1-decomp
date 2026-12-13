@@ -105,8 +105,8 @@ extern PackedFloatPair g_cyclerMessageIntervalRange;
 extern f32 g_cyclerRotationRamp[6];
 extern f32 g_cyclerFallPositionSteer[4];
 extern f32 g_cyclerFallRotationSteer[4];
-extern f32 g_cyclerShrinkCurve[4];
-extern f32 g_cyclerGrowCurve[4];
+extern f32 g_cyclerFadeOutCurve[4];
+extern f32 g_cyclerFadeInCurve[4];
 
 // Starts the loop it flies with, at the cycler, keeping its handle.
 static inline void StartObjectCyclerLoopSound(ObjectCycler* self)
@@ -377,34 +377,34 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
 }
 
 // The curve's quadratic of the fraction of the state gone by, limited to the unit range: the
-// scale DrawObjectCycler shrinks or grows the drawn object by.
+// fade DrawObjectCycler multiplies the drawn object's alpha (outerFade) by.
 static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* curve)
 {
     f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
-    f32 scale = curve[0] + fraction * (curve[1] + fraction * curve[2]);
+    f32 fade = curve[0] + fraction * (curve[1] + fraction * curve[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;
-    if (scale < lo) scale = lo;
-    else if (hi < scale) scale = hi;
-    return scale;
+    if (fade < lo) fade = lo;
+    else if (hi < fade) fade = hi;
+    return fade;
 }
 
 // The draw method: draws the cycler as one of its objects, with its own placed transform. Struck it
-// draws struckObject shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
-// g_cyclerGrowCurve, perched the shown perched object; otherwise the shown object, or, in perch
-// mode in the last swapTail of the state, the swap kind's object.
+// draws struckObject fading out along g_cyclerFadeOutCurve, appearing the shown object fading in
+// along g_cyclerFadeInCurve, perched the shown perched object; otherwise the shown object, or, in
+// perch mode in the last swapTail of the state, the swap kind's object.
 void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
 {
     ScaledTransform params;
     BuildPlacedObjectTransform(self, (Quad16*)quads, &params);
     switch (self->state) {
     case OBJECT_CYCLER_STATE_STRUCK: {
-        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerShrinkCurve);
+        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerFadeOutCurve);
         self->struckObject->desc02()->applyTransform(self->struckObject, camera, &params);
         break;
     }
     case OBJECT_CYCLER_STATE_APPEAR: {
-        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerGrowCurve);
+        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerFadeInCurve);
         self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], camera, &params);
         break;
     }
@@ -706,5 +706,5 @@ ObjectLink g_objectCyclerStartLinks[2] = { { 4, 0x258, offsetof(ObjectCycler, ma
 f32 g_cyclerRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };
 f32 g_cyclerFallPositionSteer[4] = { 0.0f, 0.25f, 0.000250000012f, 0.0f };
 f32 g_cyclerFallRotationSteer[4] = { 0.0f, 0.25f, 0.0250000004f, 0.0f };
-f32 g_cyclerShrinkCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
-f32 g_cyclerGrowCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_cyclerFadeOutCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
+f32 g_cyclerFadeInCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };

@@ -915,8 +915,8 @@
 #define g_cyclerRotationRamp                              D_002621F8
 #define g_cyclerFallPositionSteer                         D_00262210
 #define g_cyclerFallRotationSteer                         D_00262220
-#define g_cyclerShrinkCurve                               D_00262230
-#define g_cyclerGrowCurve                                 D_00262240
+#define g_cyclerFadeOutCurve                              D_00262230
+#define g_cyclerFadeInCurve                               D_00262240
 #define g_fontEscapeKeys                                  D_00262250
 #define g_glyphUOffset                                    D_00262258
 #define g_glyphVOffset                                    D_0026225C

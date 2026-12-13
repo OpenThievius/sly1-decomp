@@ -36,9 +36,9 @@ enum ObjectCyclerMode {
 enum ObjectCyclerState {
     OBJECT_CYCLER_STATE_NONE = -1,   // at set-up, and between two flights
     OBJECT_CYCLER_STATE_FLY = 0,     // flies a Hermite arc to a random point about its home
-    OBJECT_CYCLER_STATE_STRUCK = 1,  // hit: falls, shrinks and drops its coins for 2 s
+    OBJECT_CYCLER_STATE_STRUCK = 1,  // hit: falls, fades out and drops its coins for 2 s
     OBJECT_CYCLER_STATE_GONE = 2,    // taken out of its parent after being struck
-    OBJECT_CYCLER_STATE_APPEAR = 3,  // flies as in FLY while it grows to full size
+    OBJECT_CYCLER_STATE_APPEAR = 3,  // flies as in FLY while it fades in
     OBJECT_CYCLER_STATE_LAND = 5,    // flies to the landing point FindObjectCyclerLandingPoint found
     OBJECT_CYCLER_STATE_PERCH = 6,   // sits upright and still, showing its perched objects
 };
@@ -56,7 +56,7 @@ struct ObjectCycler : Collider {
     PlacedObject* objs[16]; // 0x56C: found by kind 0x23C + i (LoadObjectCycler)
     s32 altCount;           // 0x5AC: how many in altObjects
     PlacedObject* altObjects[8]; // 0x5B0: mode 1 only: found by kind 0x24D + i
-    PlacedObject* struckObject; // 0x5D0: link 0x256 (g_objectCyclerLoadLinks); drawn shrinking while the cycler is struck (DrawObjectCycler)
+    PlacedObject* struckObject; // 0x5D0: link 0x256 (g_objectCyclerLoadLinks); drawn fading out while the cycler is struck (DrawObjectCycler)
     MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by the load method)
     PlacedObject* maskedObject; // 0x5D8: an object whose visibility mask it sets
     PackedFloatPair cyclerLink; // 0x5DC: its link in the world's list of cyclers (World::objectCyclers' link offset)

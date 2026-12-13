@@ -907,8 +907,8 @@ D_002621E0	g_objectCyclerStartLinks	two-entry link table StartObjectCycler insta
 D_002621F8	g_cyclerRotationRamp	ramp profile (7, 1, 0.25, 0, 0, 0) StepObjectCycler passes to ApproachRotationWithRamp when turning toward the Hermite move's basis
 D_00262210	g_cyclerFallPositionSteer	vector (0, 0.25, 0.00025, 0) StepObjectCycler passes as the turn of SteerColliderTowardPosition in the falling state (state 1)
 D_00262220	g_cyclerFallRotationSteer	vector (0, 0.25, 0.025, 0) StepObjectCycler passes as the turn of SteerColliderTowardRotation in the falling state (state 1)
-D_00262230	g_cyclerShrinkCurve	quadratic curve (1, 1.5, -2.5) DrawObjectCycler evaluates at the state's time fraction in state 1, clamps to g_unitRange and multiplies the drawn scale (it falls from 1 to 0)
-D_00262240	g_cyclerGrowCurve	quadratic curve (0, 2, 0) DrawObjectCycler evaluates at the state's time fraction in state 3, clamps to g_unitRange and multiplies the drawn scale (it rises from 0 to 1)
+D_00262230	g_cyclerFadeOutCurve	quadratic curve (1, 1.5, -2.5) DrawObjectCycler evaluates at the state's time fraction in state 1, clamps to g_unitRange and multiplies the drawn transform's outerFade, the strips' alpha (it stays 1 until 0.6, then falls to 0)
+D_00262240	g_cyclerFadeInCurve	quadratic curve (0, 2, 0) DrawObjectCycler evaluates at the state's time fraction in state 3, clamps to g_unitRange and multiplies the drawn transform's outerFade, the strips' alpha (it rises from 0 to 1 by 0.5)
 D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': FindFontByKeyChar maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
