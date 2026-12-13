@@ -272,7 +272,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*collectContacts)(Collider* self); // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt)
     void (*releaseContacts)(Collider* self); // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same)
     ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
-    void* m42;                              // 0x118: slot 66, 0 in every class and never called
+    void (*updateBody)(Collider* self, f32 dt); // 0x118: slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down (classes.tsv)
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out); // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)

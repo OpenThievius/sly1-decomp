@@ -41,7 +41,6 @@ include/attachment.h:AttachmentMethods.m9	no reader	slot 9: 0 in all eight attac
 include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/camera_controller.h:CameraControllerVt.m05	no reader	slot 5: 0 in all five tables (g_cameraControllerMethods to g_followCameraControllerMethods), never called
-include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (matching/config/us/classes.tsv) and never called
 include/contact_tracker.h:ContactTrackerRecord.f08	role not shown	150.0 set by InitTrackedNodes; a float property of the contact and overlap trackers (0x558) and of the liquid volume (0x598, LiquidVolume::trackedNodes) that levels load and scripts read and write; no code of US or PAL reads it
 include/cursor_animator.h:CursorAnimatorMethods.m07	no reader	slot 7: 0 in every animator's table (class_descriptors.cpp), never called
 include/font.h:FontBase.f00	no reader	byte 4 of a font's header (FontHeader.b4), stored by LoadFont and copied by CopyFontMetrics; no other code of US or PAL (PAL's text readers included) reads a font's 0x00

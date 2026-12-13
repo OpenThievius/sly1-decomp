@@ -308,7 +308,7 @@ struct AgentDescriptor : TurningColliderDescriptor {
     void (*landLeap)(Agent* self);          // 0x190: slot 96, a leap has landed (LandAgentLeap, LandRaleighBossLeap)
     void (*leapToPathPoint)(Agent* self);   // 0x194: slot 97, launch a leap at the next path point (LeapAgentToPathPoint)
     void* (*selectTarget)(Agent* self);     // 0x198: slot 98, choose the target (SelectAgentTarget)
-    void* m63;                              // 0x19C: slot 99, 0 in every class and never called
+    void* m63;                              // 0x19C: slot 99, 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called
 };
 
 struct SwitchedCollider : Collider {

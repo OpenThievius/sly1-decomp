@@ -185,7 +185,7 @@ struct CursorAnimatorMethods {
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec); // 0x14: the cursor of a record, or 0
     void (*getOutputs)(CursorAnimator* self, void** out); // 0x18: type 8: pointers to its outputs (GetTriangleOutputs);
                             // the model reader calls it as AnimatorBindFn, with three more arguments
-    void* m07;              // 0x1C: 0 in every animator's table; no code calls it
+    void* m07;              // 0x1C: 0 in all eight animators' tables; no code calls it
 };
 
 // The types of the table's slots, to define a table with.

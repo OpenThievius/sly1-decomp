@@ -59,11 +59,14 @@ struct __attribute__((packed)) U32P {
     u32 v;                  // 0x00
 };
 
-// A pointer read and written with lwl/lwr, as U32P reads a word (a caption's child:
-// SetChestHuntState, StartWarpPage).
+// A pointer stored with swl/swr, as U32P does a word: the view a site casts a pointer field to
+// so the store is unaligned. Generic by design: each site writes a field of its own type through
+// it, and the field keeps that type (MemoryCard::saveSlot's CardSlot* in ResetGameSession,
+// CounterCaption::target's s32* in StartHackingAvatar, BinocucomScreen::sequence in
+// SetChestHuntState and ShowSequenceOnBinocucomScreen, WarpPageList::current's WarpPage* in
+// StartWarpPage).
 struct __attribute__((packed)) PtrP {
-    void* v;                // 0x00: any pointer: each site writes a field of its own type through it
-                            // (CardSlot*, s32*, StepSequence*, WarpPage*)
+    void* v;                // 0x00: the pointer, of the type of the field the site casts
 };
 
 // A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetConeVolumeRange).

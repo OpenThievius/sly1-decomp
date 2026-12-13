@@ -24,13 +24,11 @@ struct QueuedCall;     // an entry of the callback list at 0x1EC8 (queued_call.h
 
 struct UpdatedObject;
 
-// The methods slots 0x118 and 0x11C of an object that the world updates every frame.
+// The class descriptor as IsObjectTreeAtRest reads it: the flags (UpdateWorld calls the updated
+// bodies' slots 66 and 67 through ColliderDescriptor).
 struct ActorVtbl6C {
     u8 pad0[0x8];
     s32 classFlags;         // 0x8: the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
-    u8 padC[0x118 - 0xC];
-    void (*update)(UpdatedObject* self, f32 dt);   // 0x118
-    void (*post)(UpdatedObject* self);             // 0x11C
 };
 
 // An object in one of the world's lists (UpdateWorld).
@@ -42,8 +40,6 @@ struct UpdatedObject {
     UpdatedObject* firstChild; // 0x34: the first child
     u8 pad38[0x228 - 0x38];
     s32 restFrames;         // 0x228: a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames)
-    u8 pad22C[0x30C];
-    u64 flags;              // 0x538: bit 63 asks for UpdateTouchingParts
 };
 
 // A list head typed for the objects it holds: the first element, the last, and the offset of the link in an element.

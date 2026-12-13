@@ -224,9 +224,9 @@ void UpdateWorld(World* self, f32 dt)
         ProcessColliderGroups(self, 1, g_gameClock.dt);
         // Each object's update, then the contacts it causes.
         BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
-            if (obj->vtable->update != 0) {
-                obj->vtable->update(obj, g_gameClock.dt);
+        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != 0;) {
+            if (obj->desc03()->updateBody != 0) {
+                obj->desc03()->updateBody(obj, g_gameClock.dt);
             }
         }
         g_activeListFrames = walk.prev;
@@ -246,10 +246,10 @@ void UpdateWorld(World* self, f32 dt)
         g_activeListFrames = walk.prev;
         // Each object's post-update, and its touching parts when it tracks them (top flag bit).
         BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
-        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
-            obj->vtable->post(obj);
-            if (obj->flags & COLLIDER_FLAG_TRACKS_TOUCHING) {
-                UpdateTouchingParts((Collider*)obj);
+        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != 0;) {
+            obj->desc03()->notifyContactHandlers(obj);
+            if (obj->colliderFlags & COLLIDER_FLAG_TRACKS_TOUCHING) {
+                UpdateTouchingParts(obj);
             }
         }
         g_activeListFrames = walk.prev;

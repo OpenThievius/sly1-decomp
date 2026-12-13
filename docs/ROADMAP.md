@@ -36,8 +36,8 @@ executable: no code, names, maps or splits are taken from other projects or from
    - 33 globals still named by address, each with its reason in `config/unnamed.tsv`: 26 never
      read and 7 whose role the code does not show (the descriptors and property lists of
      classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
-   - 75 fields still named by offset, 34 of `include/` and 41 of the sources' local types,
-     listed the same way: 71 never read and 4 whose role the code does not show;
+   - 74 fields still named by offset, 33 of `include/` and 41 of the sources' local types,
+     listed the same way: 70 never read and 4 whose role the code does not show;
    - 374 types still defined locally in a source file (269 in game code, 102 in the libraries,
      3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
      type is used by its file alone, or is a view whose shared form changes the code (a stack

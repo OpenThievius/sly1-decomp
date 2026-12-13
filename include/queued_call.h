@@ -3,8 +3,11 @@
 // The 0x14-byte entries of the lists at World+0x1EC8 and World+0x1ECC: TakeCallRecord takes one from
 // the world's pool at +0x1B14 (TakePoolSlot; InitWorldPools makes the pool of 0x400 entries of
 // 0x14 bytes) and clears its 0x14 bytes; AppendQueuedCallOnce, AppendQueuedCall, RemoveQueuedCalls,
-// RunQueuedCalls (world.cpp) and CollectScriptPools (script_machine.cpp) walk them. Written for this
-// project from what retail's code does.
+// RunQueuedCalls (world.cpp) and CollectScriptPools (script_machine.cpp) walk them. Generic by
+// design: twenty functions are queued, and each chooses the type of its argument
+// (UpdatePatrolStopGroup a PatrolStopGroup, SpawnObjectPoolCopies an object pool,
+// UpdateCameraZoneState a CameraZone, RunScriptEventHandler an object, ...), so `code` and `arg`
+// stay untyped. Written for this project from what retail's code does.
 #ifndef QUEUED_CALL_H
 #define QUEUED_CALL_H
 

@@ -17,8 +17,11 @@ struct World;     // the world, class 0x6C (include/world.h): the level every ob
 
 // A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
 // first and the last element, and the offset inside an element of its link, the element's
-// next and previous ones. The list serves elements of every kind (objects, attachments, pool
-// records, ...), so its ends stay `void*`; each owner's comment names what its list holds.
+// next and previous ones. Generic by design: one set of functions (object_list.cpp, the walk
+// frames of list_iter.h) serves every list through the offset it is given at run time, and the
+// lists hold elements of more than thirty kinds (objects, colliders, attachments, active-set
+// items, aim spots, pool records, ...), so its ends stay `void*`; each owner's comment names what
+// its list holds, and a walk takes its elements as that type (NextInList<T>, list_walk.h).
 struct ObjectList {
     void* head;     // 0x00: the first element, of whatever kind the list holds
     void* tail;     // 0x04: the last
@@ -26,17 +29,20 @@ struct ObjectList {
 };
 
 // An item's link in an ObjectList (ObjectList::offset bytes into the item): the next and the
-// previous item (ClearListLinks, GetListLinks).
+// previous item (ClearListLinks, GetListLinks), of the kind the list holds. Generic as the list
+// is; an element that keeps its link across a copy declares it as a typed or word view of its own
+// (AttachmentListLink, ObjectListLink, AgentListLink).
 struct ListLink {
-    void* next;     // 0x00
-    void* prev;     // 0x04
+    void* next;     // 0x00: the next item, of whatever kind the list holds
+    void* prev;     // 0x04: the previous one
 };
 
 // An entry of an object's callback list (+0x28): slot 23 (AddObjectListener) adds one that calls
 // the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
+// A function and its context, whose types the function chooses: the context stays `void*`.
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
-    void* ctx;                                     // 0x04: fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), or the context AddObjectCallback and AddEffectCallback are given (the trail, for OnTrailAnchorEnded)
+    void* ctx;                                     // 0x04: fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), the trail segment, an Effect (OnTrailAnchorEnded, through AddObjectCallback and AddEffectCallback), or on an animation player's list (AddAnimationPlayerCallback, AddAnimationPlayerRecordCallback) or a state walker's StateWalker::calls (AddStateWalkerListener) a state walker or a PlacedObject** slot
     u8 pad08[0x10 - 0x08];
     ObjectCallback* next;                               // 0x10
 };
@@ -72,8 +78,8 @@ struct BaseObjectDescriptor {
     void (*cloneFrom)(BaseObject* self, BaseObject* src); // 0x30: slot 8, copy src through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it
     void (*copyFrom)(BaseObject* self, BaseObject* src); // 0x34: slot 9, copy src's data (CopyObjectData, CopyPlacedObject and 39 overrides)
     void (*load)(BaseObject* self, void* stream);   // 0x38: slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
-    void* m0B;                                      // 0x3C: slot 11, 0 in every class; nothing calls it
-    void* m0C;                                      // 0x40: slot 12, 0 in every class; nothing calls it
+    void* m0B;                                      // 0x3C: slot 11, 0 in all 145 classes (classes.tsv); nothing calls it
+    void* m0C;                                      // 0x40: slot 12, 0 in all 145 classes (classes.tsv); nothing calls it
     void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed
     void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // 0x48: slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
     void (*postLoad)(BaseObject* self);             // 0x4C: slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
