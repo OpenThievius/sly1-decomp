@@ -1902,13 +1902,13 @@ D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count f
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
-D_00275FC0	g_warpMenuUnavailableScale	0.5, the scale HandleWarpMenuInput eases the warp menu to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise)
+D_00275FC0	g_warpMenuUnavailableScale	0.5, the target HandleWarpMenuInput eases WarpPageList::scale to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise); nothing reads that field, DrawWarpMenu included
 D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeRecord::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
 D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, marks and anchors
 D_00276250	g_pendingWarpEntry	SetPendingWarpEntry stores its second argument (the entry whose animation UpdateWarpPage played for a warp), AnnouncePendingWarpEntry indexes the page's entries with it and resets it to -1
 D_00276258	g_warpPointRamp	ramp for the smoothPoint approaching targetPoint
 D_00276268	g_warpRingScaleRamp	the ramp UpdateWarpPage eases each entry's ringScale toward ringScaleTarget with
-D_00276278	g_warpMarkRampFromMenu	the ramp UpdateWarpPage eases the entries' available and cursor marks with when the page was opened from the menu (WARP_OPEN_FROM_MENU); HandleWarpMenuInput eases the menu's scale with it too
+D_00276278	g_warpMarkRampFromMenu	the ramp UpdateWarpPage eases the entries' available and cursor marks with when the page was opened from the menu (WARP_OPEN_FROM_MENU); HandleWarpMenuInput eases WarpPageList::scale (which nothing reads) with it too
 D_00276288	g_warpMarkRamp	the same marks' ramp when a fade opened the page (WARP_OPEN_FROM_FADE)
 D_00276298	g_warpCursorTable1	slot 1 of g_warpCursorTables
 D_00276348	g_warpCursorTable2	slot 2 of g_warpCursorTables

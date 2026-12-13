@@ -53,7 +53,8 @@ struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern "C" f32 Sine(f32 x);
 
-// The warp menu's scale over an entry that cannot be warped to (1 over one that can; HandleWarpMenuInput).
+// The target HandleWarpMenuInput eases WarpPageList::scale to over an entry that cannot be warped to
+// (1 over one that can). Nothing reads that field, so it changes nothing on screen.
 f32 g_warpMenuUnavailableScale = 0.5f;
 // By slot (episode), the episode flag that makes WARP_ENTRY_HUB_GATE available: a key lock sets its
 // own flag on the episode when all its keys are found (player.cpp); episode 5 has none. Then the
@@ -898,8 +899,8 @@ void InitWarpMenu(WarpPageList* self)
 // entries (MoveWarpCursor), Cross on an available entry other than the player's own marks the warp
 // chosen, closes the map and starts a map-style fade to that level (StartLevelFade, arrival -1: the
 // level's map arrival point, FindArrivalPoint), on an unavailable one gives the refusal sound, and
-// on the player's own entry only closes the map; the menu shrinks to g_warpMenuUnavailableScale
-// over an entry that cannot be warped to.
+// on the player's own entry only closes the map. Each call also eases its scale toward
+// g_warpMenuUnavailableScale over an entry that cannot be warped to (1 otherwise); nothing reads it.
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 {
     s32 place[2];   // the cursor entry's episode and level

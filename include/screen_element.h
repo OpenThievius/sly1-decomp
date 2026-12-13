@@ -562,8 +562,9 @@ struct PauseMenu : ScreenElement {
 struct WarpPageList : ScreenElement {
     WarpPage* current;          // 0x260: the object it shows
     WarpPage* nodes[6];         // 0x264: the warp pages, by their slot (StartWarpPage enters them)
-    f32 scale;                  // 0x27C: eased toward `scaleTarget` (HandleWarpMenuInput)
-    f32 scaleTarget;            // 0x280
+    f32 scale;                  // 0x27C: eased toward `scaleTarget` (HandleWarpMenuInput), set to 1 on open
+                                //        (SetWarpMenuOpen); nothing reads it, DrawWarpMenu included
+    f32 scaleTarget;            // 0x280: 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
 };
 
 // g_hideoutCaptionMethods (g_hideoutCaption): the hideout's caption, which runs its episode choice from the pad.
