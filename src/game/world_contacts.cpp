@@ -285,8 +285,9 @@ struct ContactCursor
 // when either body's contacts are out of date (BuildObjectPairContacts, with pass as its sweep
 // flag, clearing the bodies' roots' rest counts when the pair gains or loses contacts), else
 // notifies the ends of its contacts again (their velocities refreshed). Then every body whose
-// parts are out of date has them release their contacts (slot 64), every touched body has them
-// collect theirs (slot 63), and all bodies are settled again.
+// parts are out of date has them release their contacts (their releaseContacts method), every
+// touched body has them collect theirs (their collectContacts
+// method), and all bodies are settled again.
 void UpdateWorldContacts(World* w, s32 pass)
 {
     ContactBody* pair[2];
@@ -393,7 +394,7 @@ void UpdateWorldContacts(World* w, s32 pass)
 
 // Sets a body's pair flags against every other body with a contact table in use (a body joining
 // the world): clears its state bits, then sets CONTACT_PAIR_NOT_EXCLUDED when neither class's
-// ignoresContact (slot 56) ignores the other and clears it otherwise.
+// ignoresContact method ignores the other and clears it otherwise.
 void InitContactPairFlags(World* self, Collider* obj)
 {
     obj->stateBits = 0;

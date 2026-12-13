@@ -63,7 +63,7 @@ struct ModelPacket {
 };
 
 
-// An animator's slot 6 (CursorAnimatorMethods::getOutputs) as the model reader calls it: with the
+// An animator's getOutputs method as the model reader calls it: with the
 // model, the part and the strip after the outputs.
 typedef void (*AnimatorBindFn)(CursorAnimator* self, s32** outs, AttachmentCopy* model, ModelPart* part, ModelStrip* strip);
 
@@ -73,7 +73,7 @@ struct StripPacket : ModelPacket {
     StripPacket() { InitPacketWriter((PacketWriter*)this); }
 };
 
-// The three output pointers an animator's slot 6 fills (AnimatorBindFn), cleared first.
+// The three output pointers an animator's getOutputs method fills (AnimatorBindFn), cleared first.
 struct StripOutputs {
     s32* p[3];
     StripOutputs() { FillMemory(this, 0, sizeof(*this)); }
@@ -1314,8 +1314,8 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
 }
 
 // Per-frame update of an object's animators: steps every animator in the object's list that the
-// frame claims (its slot 2, with the frame time), then evaluates the oscillator of each step on
-// the owner's list from firstStep.
+// frame claims (its step method, with the frame time), then evaluates the oscillator of each step
+// on the owner's list from firstStep.
 void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime)
 {
     AnimatorStep* step;

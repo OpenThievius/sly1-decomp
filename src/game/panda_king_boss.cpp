@@ -27,7 +27,7 @@
 
 #define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]
 
-// Slot 16 of the Panda King (the boss of episode 4): starts the agent and makes himself the
+// The Panda King's start method (the boss of episode 4): starts the agent and makes himself the
 // world's active follower.
 void StartPandaKingBoss(PandaKingBoss* self)
 {
@@ -44,8 +44,8 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
     return self->seesTarget;
 }
 
-// Slot 94 of the Panda King: the agent's goal and, while hurt (state 16), the position of the
-// target his slot 98 (AgentDescriptor::selectTarget) picks, so that he faces it
+// The Panda King's goal update: the agent's goal and, while hurt (state 16), the position of the
+// target his selectTarget method picks, so that he faces it
 // (UpdatePandaKingBossState).
 void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
 {
@@ -57,8 +57,8 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
     }
 }
 
-// Slot 90 of the Panda King: the agent's state update and, while hurt (state 16), turning toward
-// the goal point.
+// The Panda King's state update: the agent's state update and, while hurt (state 16), turning
+// toward the goal point.
 void UpdatePandaKingBossState(PandaKingBoss* self)
 {
     UpdateAgentState(self);
@@ -66,8 +66,8 @@ void UpdatePandaKingBossState(PandaKingBoss* self)
         FaceAgentTowardGoalPoint(self);
 }
 
-// Slot 92 of the Panda King: enters the agent state; on his defeat it marks the boss of episode 4
-// beaten (MarkBossBeaten(4)) and saves the game.
+// The Panda King's enter-state method: enters the agent state; on his defeat it marks the boss of
+// episode 4 beaten (MarkBossBeaten(4)) and saves the game.
 void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 {
     EnterAgentState(self, evt, anim);
@@ -77,7 +77,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
     }
 }
 
-// Slot 17 of the Panda King: updates the agent, then stops and forgets the player of his hit
+// The Panda King's update method: updates the agent, then stops and forgets the player of his hit
 // animation once its rate has fallen to 0.
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
@@ -88,8 +88,8 @@ void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
     }
 }
 
-// Slot 46 of the Panda King: shows his health gauge (g_gaugeBarElement) while no menu or fade is
-// up, otherwise hides it.
+// The Panda King's screen-element method: shows his health gauge (g_gaugeBarElement) while no menu
+// or fade is up, otherwise hides it.
 void ShowPandaKingBossBar(void)
 {
     if (AreMenusAndFadeClear()) {

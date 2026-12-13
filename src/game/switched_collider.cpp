@@ -131,8 +131,9 @@ void CopySwitchedCollider(SwitchedCollider* self, SwitchedCollider* src)
     SetSwitchedColliderEnabled(self, 0);
 }
 
-// Slot 13: after the placed object's handling, being left stops the collider's playing sound, and
-// an object it listens to going away is taken out of its effect list (its slot is cleared).
+// The notification handler: after the placed object's handling, being left stops the collider's
+// playing sound, and an object it listens to going away is taken out of its effect list (its slot
+// is cleared).
 void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -153,9 +154,9 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
     }
 }
 
-// Slot 72: made the active collider (activator set) it remembers its position as the focus point
-// and pushes the camera's follow controller (CAMERA_KEY_FOLLOW) for itself; no longer active, it
-// removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
+// The activation handler: made the active collider (activator set) it remembers its position as the
+// focus point and pushes the camera's follow controller (CAMERA_KEY_FOLLOW) for itself; no longer
+// active, it removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 {
     if (activator != 0) {
@@ -216,16 +217,16 @@ s32 HasSwitchedColliderAcceptedRequest(void)
     return 0;
 }
 
-// Stores the collider's hit phase (slot 77, getHitPhase, called with out) in *out.
+// Stores the collider's hit phase (its getHitPhase method, called with out) in *out.
 void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out)
 {
     *out = ((s32 (*)(SwitchedCollider*, s32*))self->desc05()->getHitPhase)(self, out);
 }
 
-// Slot 78: starts the collider's key effect for a mode. In mode 0 (with a key animation) it creates
-// the key effect at the other object, listens to it, gives it the animation's marker time as its
-// life, the first trail source, the other's world gravity and the other as its source, and goes to
-// mode 1; mode 1 goes to mode 2.
+// The startEffect method: starts the collider's key effect for a mode. In mode 0 (with a key
+// animation) it creates the key effect at the other object, listens to it, gives it the animation's
+// marker time as its life, the first trail source, the other's world gravity and the other as its
+// source, and goes to mode 1; mode 1 goes to mode 2.
 void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other)
 {
     switch (mode) {
@@ -253,7 +254,8 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
     }
 }
 
-// Slot 79: sets the key scene's mode; entering mode 1 or 3 clears the key trail's last point.
+// The setMode method: sets the key scene's mode; entering
+// mode 1 or 3 clears the key trail's last point.
 void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode)
 {
     if (self->keySceneMode != mode) {
@@ -344,7 +346,7 @@ void UnregisterSwitchedCollider(SwitchedCollider* self)
 }
 
 // Makes the switched collider with this index the active one (-1 for none): the old one loses
-// COLLIDER_FLAG_ACTIVE_SWITCHED and has its handleActivation (slot 72) called with 0, and the new
+// COLLIDER_FLAG_ACTIVE_SWITCHED and has its activation handler called with 0, and the new
 // one gets the flag and the call with 1, each told the other.
 void ActivateSwitchedColliderIndex(s32 index)
 {
@@ -433,8 +435,8 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
 }
 
 // Per-frame update of a switched collider: updates it as a collider, then shows the charm display
-// for the save's lucky charm count (0 to 2; slot 2, addToParent) unless the collider is hidden, and
-// takes the others away (slot 3, removeFromParent); in key scene modes 1 and 3 it emits trail
+// for the save's lucky charm count (0 to 2; addToParent) unless the collider is hidden, and
+// takes the others away (removeFromParent); in key scene modes 1 and 3 it emits trail
 // points.
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
@@ -460,8 +462,8 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
     }
 }
 
-// Slot 80: recovers from a hit. Takes one lucky charm (not below 0) unless the Infinite Lucky
-// Charms code is on, then, when it has a charm-loss object, drops that object at the charm
+// The hit recovery: recovers from a hit. Takes one lucky charm (not below 0) unless the Infinite
+// Lucky Charms code is on, then, when it has a charm-loss object, drops that object at the charm
 // anchor's frame, still, and plays its charm-loss animation; otherwise spawns an effect at the
 // anchor carrying the second charm display.
 void FinishSwitchedCollider(SwitchedCollider* self)
@@ -569,7 +571,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     }
 }
 
-// Slot 83: the collider stands for itself.
+// The target method: the collider stands for itself.
 void* GetSwitchedColliderTarget(SwitchedCollider* self)
 {
     return self;

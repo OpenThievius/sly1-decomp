@@ -117,8 +117,8 @@ static inline void StartObjectCyclerLoopSound(ObjectCycler* self)
     StartSoundEffect(CYCLER_SOUND_LOOP, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Slot 0 of class 0x40: initializes the collider part, sets no state, points the cycler's random
-// ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
+// Class 0x40's init method: initializes the collider part, sets no state, points the cycler's
+// random ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
 // intervals) at their default tables, sets no swap kind, indexStep 1 and assisted coin drops, and
 // adds itself to the world's list of cyclers.
 void InitObjectCycler(ObjectCycler* self)
@@ -140,9 +140,9 @@ void InitObjectCycler(ObjectCycler* self)
     AppendToList(&self->world->objectCyclers, self);
 }
 
-// Slot 10: loads the collider, resolves its links and group, then finds its flying objects (ids
-// 0x23C to 0x24B), starting each and adding it to objs (remembering, in perch mode, the index of
-// the swap kind). In perch mode it also gathers its eight perched objects (ids 0x24D to 0x254);
+// The load method: loads the collider, resolves its links and group, then finds its flying objects
+// (ids 0x23C to 0x24B), starting each and adding it to objs (remembering, in perch mode, the index
+// of the swap kind). In perch mode it also gathers its eight perched objects (ids 0x24D to 0x254);
 // in any mode but loop it leaves the world's list of cyclers.
 void LoadObjectCycler(ObjectCycler* self, void* stream)
 {
@@ -177,7 +177,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
     }
 }
 
-// Slot 9, the copy: copies the collider, keeping the cycler's own link in the world's list of
+// The copy method: copies the collider, keeping the cycler's own link in the world's list of
 // cyclers, then restarts its loop sound in loop mode or, in other modes, leaves that list.
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
 {
@@ -193,7 +193,8 @@ void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
     }
 }
 
-// Slot 20: in loop mode, stops the cycler's loop sound when stop is set and starts it otherwise.
+// The freeze method: in loop mode, stops the cycler's loop
+// sound when stop is set and starts it otherwise.
 void SetObjectCyclerHandle(ObjectCycler* self, s32 stop)
 {
     if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
@@ -205,9 +206,9 @@ void SetObjectCyclerHandle(ObjectCycler* self, s32 stop)
     }
 }
 
-// Slot 16: resolves the cycler's links; in perch mode draws its first ground check and message
-// times from their random ranges; enters its start state, starts it as a placed object and sets
-// searchRadius to twice its radius.
+// The start method: resolves the cycler's links; in perch mode draws its first ground check and
+// message times from their random ranges; enters its start state, starts it as a placed object and
+// sets searchRadius to twice its radius.
 void StartObjectCycler(ObjectCycler* self)
 {
     ResolveObjectLinks(self, 2, g_objectCyclerStartLinks);
@@ -260,12 +261,12 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
     }
 }
 
-// Slot 17, each frame. When the state's time is up it moves on (struck to gone, landing to the
-// state ChooseObjectCyclerNextState picks, perched to flying, a flight to a new flight). Flying,
-// loop mode keeps its sound going and shows its objects in turn each frame, perch mode now and
-// then looks for a place to land and steps its objects back and forth; a contact once the flight
-// is 0.15 s old ends it. Perched, it flies off when its support goes or the active collider comes
-// near, and otherwise steps through its perched objects on random delays. In perch mode a
+// The update method, each frame. When the state's time is up it moves on (struck to gone, landing
+// to the state ChooseObjectCyclerNextState picks, perched to flying, a flight to a new flight).
+// Flying, loop mode keeps its sound going and shows its objects in turn each frame, perch mode now
+// and then looks for a place to land and steps its objects back and forth; a contact once the
+// flight is 0.15 s old ends it. Perched, it flies off when its support goes or the active collider
+// comes near, and otherwise steps through its perched objects on random delays. In perch mode a
 // flight sends its messages.
 void UpdateObjectCycler(ObjectCycler* self, f32 dt)
 {
@@ -391,8 +392,8 @@ static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* 
     return scale;
 }
 
-// Slot 37: draws the cycler as one of its objects, with its own placed transform. Struck it draws
-// struckObject shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
+// The draw method: draws the cycler as one of its objects, with its own placed transform. Struck it
+// draws struckObject shrinking along g_cyclerShrinkCurve, appearing the shown object growing along
 // g_cyclerGrowCurve, perched the shown perched object; otherwise the shown object, or, in perch
 // mode in the last swapTail of the state, the swap kind's object.
 void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
@@ -426,9 +427,9 @@ void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
     }
 }
 
-// Slot 45, when it is hit: unless already struck, it is struck, pushed by the event's impulse when
-// the event knocks, and tells its group where and how hard (a point message with the event's
-// position and velocity). Always returns 1.
+// The event handler, when it is hit: unless already struck, it is struck, pushed by the event's
+// impulse when the event knocks, and tells its group where and how hard (a point message with the
+// event's position and velocity). Always returns 1.
 s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* event)
 {
     if (self->state != OBJECT_CYCLER_STATE_STRUCK) {
@@ -572,7 +573,7 @@ void SendObjectCyclerMessage(ObjectCycler* self)
 }
 
 // Finds a landing place: the nearest point on the world's perch curves (each asked
-// through its class's slot 10, in its own frame), then the ground within 500 below it; gives 1
+// through its class's load method, in its own frame), then the ground within 500 below it; gives 1
 // and the point, or 0.
 s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
 {

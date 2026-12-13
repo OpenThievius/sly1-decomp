@@ -42,7 +42,7 @@ struct MoveItemsDown {
 #endif
 s32 g_patrolStopLinks[PATROL_STOP_LINKS_WORDS] = { 2, 0x2EB, 0x2DC };
 
-// Slot 0 of the patrol stop: base init, and its state and groupId set to -1.
+// The patrol stop's init method: base init, and its state and groupId set to -1.
 void InitPatrolStop(PatrolStop* self)
 {
     InitPlacedObject(self);
@@ -50,7 +50,7 @@ void InitPatrolStop(PatrolStop* self)
     self->groupId = -1;
 }
 
-// Slot 16 of the patrol stop: starts the placed object, resolves its link, sets state 0 and
+// The patrol stop's start method: starts the placed object, resolves its link, sets state 0 and
 // takes itself out of its parent's list.
 void StartPatrolStop(PatrolStop* self)
 {
@@ -99,8 +99,8 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
     }
 }
 
-// Slot 13 of the patrol stop: base handling, then a player of its animation reaching its end
-// (OBJECT_NOTIFY_ANIMATION_ENDED, whose message is the player) switches it OFF.
+// The patrol stop's notification handler: base handling, then a player of its animation reaching
+// its end (OBJECT_NOTIFY_ANIMATION_ENDED, whose message is the player) switches it OFF.
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);

@@ -304,7 +304,7 @@ struct TrackAttachmentBits {
     u8 pad2[0x28 - 0x20]; s32 index;
 };
 
-// Slot 72 (handleActivation) of an alarm box (class 0x22), when it breaks: unless it is held,
+// The activation handler of an alarm box (class 0x22), when it breaks: unless it is held,
 // counts one more broken box for its alarm, then breaks open like any breakable
 // (HandleMaskedColliderActivation).
 void BreakAlarmBox(AlarmBox* object)
@@ -320,7 +320,7 @@ void SetAlarmBoxAlarm(AlarmBox* object, Alarm* alarm)
     object->alarm = alarm;
 }
 
-// Slot 0 (set-up) of an alarm: a collider with no state yet (-1) and its own bit of the flag
+// The init method of an alarm: a collider with no state yet (-1) and its own bit of the flag
 // table, which remembers that it was disabled.
 void InitAlarm(Alarm* self)
 {
@@ -329,7 +329,7 @@ void InitAlarm(Alarm* self)
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
 }
 
-// Slot 16 (start) of an alarm: queues ResolveAlarmObjects for once every object is started,
+// The start method of an alarm: queues ResolveAlarmObjects for once every object is started,
 // starts it as a placed object, and makes its first child of the state graph class its state
 // graph, which gets a walker and is started.
 void StartAlarm(Alarm* self)
@@ -353,7 +353,7 @@ void StartAlarm(Alarm* self)
     g_activeListFrames = it.prev;
 }
 
-// Slot 9 (copy) of an alarm: copies the collider but keeps its own flag-table bit.
+// The copy method of an alarm: copies the collider but keeps its own flag-table bit.
 void CopyAlarm(Alarm* self, Alarm* src)
 {
     s32 flagIndex = self->flagIndex;
@@ -361,10 +361,10 @@ void CopyAlarm(Alarm* self, Alarm* src)
     self->flagIndex = flagIndex;
 }
 
-// Slot 17 (per-frame update) of an alarm: a sounding alarm with a reset delay goes back to idle
+// The per-frame update of an alarm: a sounding alarm with a reset delay goes back to idle
 // once it has passed; once every alarm box is broken it is disabled for good; and while it
 // sounds and Sly is in a key scene (a treasure key collected or a key door unlocked), every alarm
-// box breaks (its slot 72), which disables it.
+// box breaks (its activation handler), which disables it.
 void UpdateAlarm(Alarm* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -397,7 +397,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
 
 // The call StartAlarm queues: finds the objects of the alarm's three id lists, keeping the alarm
 // boxes found (each told its alarm), the security devices as its devices (each told its alarm,
-// slot 76) and telling each guard's squad; then starts disabled when its flag-table bit says it
+// setAlarm) and telling each guard's squad; then starts disabled when its flag-table bit says it
 // was disabled before, else idle.
 void ResolveAlarmObjects(Alarm* self)
 {
@@ -530,7 +530,7 @@ void ResetAlarmDevices(Alarm* self)
     }
 }
 
-// Disabled: shuts each device down (its slot 74, when it has one).
+// Disabled: shuts each device down (its shutDown method, when it has one).
 void ShutDownAlarmDevices(Alarm* self)
 {
     s32 i;
@@ -543,7 +543,7 @@ void ShutDownAlarmDevices(Alarm* self)
     }
 }
 
-// Sounding: switches each device to alarm mode (its slot 75, when it has one).
+// Sounding: switches each device to alarm mode (its switchToAlarm method, when it has one).
 void SwitchAlarmDevicesToAlarm(Alarm* self)
 {
     s32 i;
@@ -630,7 +630,7 @@ s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
     return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*acceleration))) < 0.05f * 0.05f;
 }
 
-// Slot 0 (set-up) of a placed object: its lists linked through their members' own links, the
+// The init method of a placed object: its lists linked through their members' own links, the
 // culling modes of a root or a child, no fade, every visibility bit, the default springs and ramps
 // and identity rotations.
 void InitPlacedObject(PlacedObject* self)
@@ -664,8 +664,8 @@ void InitPlacedObject(PlacedObject* self)
     SetListLinkOffset(&self->attachments, offsetof(Attachment, link));
 }
 
-// Slot 4 (attach) of a placed object, when it enters the live tree: registers it in the world
-// (slot 6), attaches each child and tells its listeners it is attached.
+// The attach method of a placed object, when it enters the live tree: registers it in the world
+// (its register method), attaches each child and tells its listeners it is attached.
 void AttachPlacedObject(PlacedObject* self)
 {
     ListFrame it;
@@ -679,7 +679,7 @@ void AttachPlacedObject(PlacedObject* self)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-// Slot 6 (register in the world) of a placed object, run by AttachPlacedObject. A root goes in the
+// The register method of a placed object, run by AttachPlacedObject. A root goes in the
 // world's lists (one of its own for an object with a frame-step clock) and heads its link list; a
 // child shares its parent's root and is frozen with it. Then the pose is seeded from the position
 // and orientation attachments, the camera and range record take it, its world frame is computed
@@ -731,8 +731,8 @@ void RegisterPlacedObject(PlacedObject* self)
     ResetRootRestFrames(self);
 }
 
-// Slot 5 (detach) of a placed object, when it leaves the live tree: unregisters it from the world
-// (slot 7), detaches each child and tells its listeners it is detached.
+// The detach method of a placed object, when it leaves the live tree: unregisters it from the world
+// (its unregister method), detaches each child and tells its listeners it is detached.
 void DetachPlacedObject(PlacedObject* self)
 {
     ListFrame it;
@@ -746,7 +746,7 @@ void DetachPlacedObject(PlacedObject* self)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-// Slot 7 (unregister from the world) of a placed object, run by DetachPlacedObject: undoes
+// The unregister method of a placed object, run by DetachPlacedObject: undoes
 // RegisterPlacedObject. A root leaves the world's lists and gives its link list back; the camera
 // and range record drop it, it is unfrozen, and the script hears it is unregistered.
 void UnregisterPlacedObject(PlacedObject* self)
@@ -896,9 +896,9 @@ void ReframePlacedObject(PlacedObject* self, BaseObject* frame)
     self->initialRot.r[2] = self->rot.r[2];
 }
 
-// Slot 15 (after loading) of a placed object: resolves its follow record, saves its initial frame,
+// The post-load method of a placed object: resolves its follow record, saves its initial frame,
 // finds its aim attachment's target by id, binds its attachments' targets and runs each child's
-// own slot 15.
+// own post-load method.
 void PostLoadPlacedObject(PlacedObject* self)
 {
     ListFrame unused;
@@ -920,7 +920,7 @@ void PostLoadPlacedObject(PlacedObject* self)
     }
 }
 
-// Slot 16 (start) of a placed object, once its world is loaded: starts it as an object, queues the
+// The start method of a placed object, once its world is loaded: starts it as an object, queues the
 // start of its animation, starts its attachments, sets its range record up (its ranges from the
 // bounding radius when unset, its texture object), starts its sound, allocates its indexed
 // attachment slots, starts and takes out of the tree the objects its start-removal list names, and
@@ -1051,7 +1051,7 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
     } while (left != 0);
 }
 
-// Slot 17 (per-frame update) of an object and, while it stays attached, of each child of a
+// The per-frame update of an object and, while it stays attached, of each child of a
 // placed-object class, down the tree (the world's update of its root objects).
 void UpdateObjectTree(void* object, f32 dt)
 {
@@ -1074,7 +1074,7 @@ void UpdateObjectTree(void* object, f32 dt)
     g_activeListFrames = it.prev;
 }
 
-// Slot 17 (per-frame update) of a placed object: steps its attachments' animators and its range
+// The per-frame update of a placed object: steps its attachments' animators and its range
 // record, pulses its color, runs each attachment's own update, and gives the script the frame
 // time (script event 1).
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
@@ -1110,8 +1110,8 @@ void ClearObjectRecordValues(PlacedObject* self)
     }
 }
 
-// Slot 18 (after the pose changes) of a placed object: recomputes its world frame (its slot 19,
-// when it has one).
+// The recompute-frame method of a placed object, after the pose changes: recomputes its world frame
+// (its world-frame method, when it has one).
 void RecomputePlacedObjectFrame(PlacedObject* self)
 {
     void (*computeWorldFrame)(BaseObject* self) = self->desc->computeWorldFrame;
@@ -1143,7 +1143,7 @@ static inline void MulRotationIntoWorld(PlacedObject* self, const Mat3& a, const
     self->worldRot = r;
 }
 
-// Slot 19 (compute the world frame) of a placed object, after its pose or its parent's changed:
+// The world-frame method of a placed object, after its pose or its parent's changed:
 // its world position and rotation from its local pose in its parent's frame (or the followed
 // object's, as its link record says). Then a root's visibility mask, its range record's position
 // (and direction, for a directed one), its children's world frames, and a due mark on both ends
@@ -1206,7 +1206,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     }
 }
 
-// Slot 32 (begin a move) of a placed object: nothing to do; classes that keep state per move
+// The step-before-move method of a placed object: nothing to do; classes that keep state per move
 // override it.
 void BeginPlacedObjectMove(PlacedObject* self)
 {
@@ -1397,10 +1397,11 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
     }
 }
 
-// PlacedObject's slot 36 (0xA0), the base draw: the culling by the camera's planes and the
+// PlacedObject's transform method, the base draw: the culling by the camera's planes and the
 // distance fades (into the transform's two scales), the world node's level, the parent's
-// unscaling, the attachment's matrix, slot 37, then each child drawn with its transform. The
-// child's matrix is MultiplyMatrices by value, nested where the child is relative to its parent.
+// unscaling, the attachment's matrix, the draw method, then each child drawn with its transform.
+// The child's matrix is MultiplyMatrices by value, nested
+// where the child is relative to its parent.
 //
 // The offset from the camera is in two variables, offset and its copy q. Retail spills offset (the vsub's
 // output reload, 0x1C0, read again for the second fade call) and holds q in $vf6 for the plane
@@ -3953,7 +3954,7 @@ void GetDiveLandingEventFlags(PlacedObject* self, s32* out)
     *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING];
 }
 
-// Slot 45 of class 0x02: takes an event that has any flags.
+// Class 0x02's event handler: takes an event that has any flags.
 s32 HasObjectEventFlags(PlacedObject* self, ObjectEvent* event)
 {
     return event->eventFlags != 0;
@@ -4451,7 +4452,7 @@ void CopyAnimation(Animation* self, Animation* src)
     CopyObjectData(self, src);
 }
 
-// The start method of an animation (class 0x83 slot 16): starts the object, then works out the
+// The start method of an animation (class 0x83): starts the object, then works out the
 // speed factor of its players for the level's assist level a (LevelRecord::assistLevel, raised as
 // the player fails): assistSpeed = c0 + a (c1 + a c2), clamped to assistSpeedMin..assistSpeedMax.
 // An animation marked autoStart then queues StartLinkedObjectAnimation, which plays it.
@@ -5087,7 +5088,7 @@ LINKER_REMNANT(func_0012D5C8);
 // player while a streamed voice is pending (time = event time, event cursor stepped back); 43 stops
 // the streamed voice; 44 starts a voice line (a key record); 45 selects a value entry by key; 46 /
 // 47 create / destroy a state walker between two objects; 48 starts a request on an object (anchored to an
-// owner or a world position, with optional extra object and scale, slot 27, receiveMessage); 49 / 50 show /
+// owner or a world position, with optional extra object and scale, through its receiveMessage); 49 / 50 show /
 // hide the letterbox bars (ShowLetterbox); 51 queues a movie; 52 to 54 resize, clear, or post to the
 // item column (g_itemColumn); 55 / 56 set the element stack state 0 / 1; 57 / 58 set the world's value
 // with / without its target; 59 binds an entry queue to the player.
@@ -6246,9 +6247,9 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
     }
 }
 
-// Slot 56: whether the filter ignores key: always when colliders do (TestCollidersIgnoreContact),
-// else when key is listed (by object id or by class id), or, for a filter whose acceptsListed is
-// 0, when it is not.
+// The contact filter: whether the filter ignores key: always when colliders do
+// (TestCollidersIgnoreContact), else when key is listed (by object id or by class id), or, for a
+// filter whose acceptsListed is 0, when it is not.
 s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key)
 {
     s32 listed;

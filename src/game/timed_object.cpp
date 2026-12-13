@@ -92,17 +92,18 @@ void InitSecurityDevice(SecurityDevice* self)
     self->state = SECURITY_DEVICE_STATE_NONE;
 }
 
-// Slot 76: sets the alarm the security device sets sounding when it trips (ResolveAlarmObjects).
+// The setAlarm method: sets the alarm the security device
+// sets sounding when it trips (ResolveAlarmObjects).
 void SetSecurityDeviceAlarm(SecurityDevice* self, void* alarm)
 {
     self->alarm = (Alarm*)alarm;
 }
 
-// Slot 77 of class 0x30, the end of every subclass's: sets the state and the time it was
+// Class 0x30's enterState method, the end of every subclass's: sets the state and the time it was
 // entered. Tripping (armed to tripped) first sets the device's alarm sounding. The sounding alarm
-// at once switches every one of its devices, this one too, to alarm mode (slot 75), which may
-// already have moved this device to another state: that state is kept. Then the script hears
-// that the device tripped.
+// at once switches every one of its devices, this one too, to alarm mode (its switchToAlarm
+// method), which may already have moved this device to another state: that state is kept. Then the
+// script hears that the device tripped.
 void EnterSecurityDeviceState(SecurityDevice* self, s32 state)
 {
     if (self->state == state) return;
@@ -248,8 +249,8 @@ void LoadLaser(Laser* self, BufferedStream* stream)
     ResolveObjectLinks(self, 2, g_laserLinks);
 }
 
-// Slot 15 of class 0x31, after loading: sorts the laser's children. Each path curve of kind 0
-// becomes a beam (up to 16), its length the beam's full length; each effect spawner becomes a
+// Class 0x31's post-load method, after loading: sorts the laser's children. Each path curve of kind
+// 0 becomes a beam (up to 16), its length the beam's full length; each effect spawner becomes a
 // cut effect of the first beam (up to four), stopped until a beam is cut. The laser's reach then
 // widens to cover every beam point, and its parents' to cover it.
 void PostLoadLaser(Laser* self)
@@ -315,7 +316,7 @@ void PostLoadLaser(Laser* self)
     g_activeListFrames = frame.prev;
 }
 
-// Slot 16 of class 0x31, at start: takes each beam's path curve out of the children and gives
+// Class 0x31's start method, at start: takes each beam's path curve out of the children and gives
 // every beam but the first its own copies of the first beam's cut effects (created, loaded and
 // started like the originals). Then records whether the laser traces its beams against the
 // player alone and enters the initial state.
@@ -374,7 +375,8 @@ void StaggerLaserSteps()
     g_laserStaggerDirty = 0;
 }
 
-// Lets the device's class change the state the update picked (slot 72, when it has one).
+// Lets the device's class change the state the update
+// picked (its next-state chooser, when it has one).
 static inline void ChooseNextDeviceState(SecurityDevice* self, s32* state)
 {
     if (self->desc30()->chooseNextState) {
@@ -394,8 +396,8 @@ static inline f32 ClampRange(f32 value, f32 lo, f32 hi)
     return value;
 }
 
-// Slot 17 of class 0x31, every frame: moves the fade by its rate (within 0..1), re-staggers the
-// lasers when asked, and steps the state machine: begin turns armed after beginDuration,
+// Class 0x31's update method, every frame: moves the fade by its rate (within 0..1), re-staggers
+// the lasers when asked, and steps the state machine: begin turns armed after beginDuration,
 // tripped turns ending at once, ending turns off (or, once the alarm switched the laser to alarm
 // mode, alarm-begin) after endDuration, and alarm-ending turns off after alarmEndDuration. In
 // every state but off (and those two endings' time-outs) TraceLaserBeams may change the result,
@@ -455,8 +457,8 @@ void UpdateLaser(Laser* self, f32 dt)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 20: freezes or unfreezes a laser's collider and keeps it on the world's list of lasers
-// that trace their beams (off the list while frozen); the stagger is recomputed next time.
+// The freeze method: freezes or unfreezes a laser's collider and keeps it on the world's list of
+// lasers that trace their beams (off the list while frozen); the stagger is recomputed next time.
 void SetLaserFrozen(Laser* self, s32 frozen)
 {
     SetColliderFrozen(self, frozen);
@@ -472,7 +474,7 @@ void SetLaserFrozen(Laser* self, s32 frozen)
     g_laserStaggerDirty = 1;
 }
 
-// Slot 37 of class 0x31, when drawn: the collider, then (unless off) each beam: its path in the
+// Class 0x31's draw method, when drawn: the collider, then (unless off) each beam: its path in the
 // world, cut where an object cut it, drawn segment by segment with the beam object up to the
 // beam's reach (ComputeLaserBeamReach). The begin, armed and tripped states record the length
 // drawn (drawnLength), from which the ending states shrink the beam. The beam object is the
@@ -563,7 +565,7 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
     return ((s32)highFlags & 1) == 0;
 }
 
-// Slot 72 of class 0x31, from UpdateLaser: once per trace interval (staggered across the
+// Class 0x31's next-state chooser, from UpdateLaser: once per trace interval (staggered across the
 // lasers), walks each beam's path in the world segment by segment up to the beam's reach and
 // looks for the nearest object crossing each segment. A laser after the player alone tests him
 // on the segments in view (invisible Sly with a usable invisibility reward slips through), and tests
@@ -685,7 +687,8 @@ void TraceLaserBeams(Laser* self, s32* state)
     PopBackMemoryMark();
 }
 
-// Slot 73 of class 0x31: sets the laser's alarm mode and arms it (alarm-armed in alarm mode).
+// Class 0x31's setAlarmMode method: sets the laser's alarm
+// mode and arms it (alarm-armed in alarm mode).
 void SetLaserAlarmMode(Laser* self, s32 alarmMode)
 {
     s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
@@ -696,8 +699,8 @@ void SetLaserAlarmMode(Laser* self, s32 alarmMode)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 74 of class 0x31: a laser that is not off goes out (alarm-ending in alarm mode); once off
-// it leaves the level (EnterLaserState).
+// Class 0x31's shutDown method: a laser that is not off goes out (alarm-ending in alarm mode); once
+// off it leaves the level (EnterLaserState).
 void ShutDownLaser(Laser* self)
 {
     if (self->state == SECURITY_DEVICE_STATE_OFF) {
@@ -710,8 +713,8 @@ void ShutDownLaser(Laser* self)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 75 of class 0x31, when its alarm sounds: a laser in its idle run (begin, armed or tripped)
-// goes out, to come back in alarm mode (UpdateLaser); from now on it is in alarm mode.
+// Class 0x31's switchToAlarm method, when its alarm sounds: a laser in its idle run (begin, armed
+// or tripped) goes out, to come back in alarm mode (UpdateLaser); from now on it is in alarm mode.
 void SwitchLaserToAlarm(Laser* self)
 {
     if (self->state < SECURITY_DEVICE_STATE_ENDING) {
@@ -722,8 +725,8 @@ void SwitchLaserToAlarm(Laser* self)
     self->alarmMode = 1;
 }
 
-// Slot 77 of class 0x31: a laser coming on (from no state or off) starts its hum; the ending
-// states stop every beam's cut effects; turning off fades the hum out over the end duration,
+// Class 0x31's enterState method: a laser coming on (from no state or off) starts its hum; the
+// ending states stop every beam's cut effects; turning off fades the hum out over the end duration,
 // takes the laser out of its parent (out of the level) and re-staggers the lasers. Then the
 // common state change.
 void EnterLaserState(Laser* self, s32 state)
@@ -815,7 +818,7 @@ void InitSearchlight(Searchlight* self)
     self->zapStep = SEARCHLIGHT_ZAP_STEP_NONE;
 }
 
-// Slot 16 of class 0x32, at start: resolves its two links, draws itself in alarm mode unless an
+// Class 0x32's start method, at start: resolves its two links, draws itself in alarm mode unless an
 // alarm model was named and its zap beam with the world's default unless one was, clears its aim
 // attachment's key, leaves its parts out of collider queries (the light is not solid), holds
 // still (both anchors locked) and enters its initial state.
@@ -837,7 +840,7 @@ void StartSearchlight(Searchlight* self)
     self->desc30()->enterState(self, self->initialState);
 }
 
-// Slot 17 of class 0x32, every frame: steps the state machine. Begin turns armed after
+// Class 0x32's update method, every frame: steps the state machine. Begin turns armed after
 // beginDuration, tripped turns ending at once, the endings turn off after endDuration; the
 // armed states look for the player (SpotPlayerInSearchlight); off begins again (in the current
 // mode) unless the alarm's disabling keeps it off. Alarm-tripped runs the zap: the light
@@ -914,7 +917,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 37 of class 0x32, when drawn (not when off): the searchlight, or in alarm mode its alarm
+// Class 0x32's draw method, when drawn (not when off): the searchlight, or in alarm mode its alarm
 // model, drawn at its place with its cross-section (y and z) scaled by state: growing from 0
 // over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In the
 // zap it shrinks to its thinnest, sends its beam out to the player over beamDuration while
@@ -1016,7 +1019,7 @@ void DrawSearchlight(Searchlight* self, void* camera, Quad16* transform)
     }
 }
 
-// Slot 56 of class 0x32: a searchlight's light touches nothing.
+// Class 0x32's contact filter: a searchlight's light touches nothing.
 s32 TestSearchlightIgnoresContact() { return 1; }
 
 // The filter of a searchlight's box query: whether a collider stands between it and the player.
@@ -1031,9 +1034,9 @@ s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
     return ((s32)highFlags & 1) == 0;
 }
 
-// Slot 72 of class 0x32, from the armed states: trips the searchlight when the player stands
-// inside its light with nothing between them. A player immune to burns is ignored; invisible Sly
-// is never seen, a sneaking one (pressed to a wall) only when he faces the light, and one in a
+// Class 0x32's next-state chooser, from the armed states: trips the searchlight when the player
+// stands inside its light with nothing between them. A player immune to burns is ignored; invisible
+// Sly is never seen, a sneaking one (pressed to a wall) only when he faces the light, and one in a
 // barrel only while it moves.
 void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
 {
@@ -1085,7 +1088,8 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     PopBackMemoryMark();
 }
 
-// Slot 73 of class 0x32: sets the searchlight's alarm mode and arms it (alarm-armed in alarm mode).
+// Class 0x32's setAlarmMode method: sets the searchlight's alarm mode and arms it (alarm-armed in
+// alarm mode).
 void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
 {
     s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
@@ -1096,8 +1100,9 @@ void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
     self->desc30()->enterState(self, state);
 }
 
-// Slot 74 of class 0x32: a searchlight that is not off goes out (alarm-ending in alarm mode). When
-// its alarm was disabled (alarm state 1) just now, it is kept off: it does not come on again.
+// Class 0x32's shutDown method: a searchlight that is not off goes out (alarm-ending in alarm
+// mode). When its alarm was disabled (alarm state 1) just
+// now, it is kept off: it does not come on again.
 void ShutDownSearchlight(Searchlight* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
@@ -1113,8 +1118,8 @@ void ShutDownSearchlight(Searchlight* self)
     }
 }
 
-// Slot 75 of class 0x32, when its alarm sounds: the first time, the searchlight goes out (unless
-// off), to come back in alarm mode.
+// Class 0x32's switchToAlarm method, when its alarm sounds: the first time, the searchlight goes
+// out (unless off), to come back in alarm mode.
 void SwitchSearchlightToAlarm(Searchlight* self)
 {
     if (self->alarmMode == 0) {
@@ -1125,7 +1130,7 @@ void SwitchSearchlightToAlarm(Searchlight* self)
     }
 }
 
-// Slot 77 of class 0x32: leaving alarm-tripped ends the zap, leaving off clears keptOff,
+// Class 0x32's enterState method: leaving alarm-tripped ends the zap, leaving off clears keptOff,
 // entering alarm-tripped starts the zap's shrink; then the common state change.
 void EnterSearchlightState(Searchlight* self, s32 state)
 {
@@ -1205,7 +1210,7 @@ void InitFloorSensor(FloorSensor* self)
     self->blinkFrame = -1;
 }
 
-// Slot 16 of class 0x33, at start: takes the first of its animators that runs through frames
+// Class 0x33's start method, at start: takes the first of its animators that runs through frames
 // (with its record bound) as the one that shows its frames, and enters its initial state.
 void StartFloorSensor(FloorSensor* self)
 {
@@ -1220,7 +1225,7 @@ void StartFloorSensor(FloorSensor* self)
     self->desc30()->enterState(self, self->initialState);
 }
 
-// Slot 17 of class 0x33, every frame: steps the state machine and shows the state's frame.
+// Class 0x33's update method, every frame: steps the state machine and shows the state's frame.
 // Begin turns armed after beginDuration; armed turns ending (where it blinks) after
 // armedDuration unless that is negative, and looks for a touch otherwise
 // (DetectFloorSensorTouch); ending turns off after endDuration; off begins again (in the current
@@ -1300,10 +1305,10 @@ inline void InitTouchEvent(ObjectEvent* const ev, FloorSensor* sensor, Collider*
     ev->velocity = *velocity;
 }
 
-// Slot 72 of class 0x33, from the armed states: for each contact of the sensor's body in which
-// this sensor is the touched part and the other body is one it accepts, trips the sensor (unless
-// it already did: it stays armed, EnterFloorSensorState) and, in alarm mode, shocks the player
-// (HIT_KIND_SHOCK, stopping the track the sensor rides) or sends any other toucher an event.
+// Class 0x33's next-state chooser, from the armed states: for each contact of the sensor's body in
+// which this sensor is the touched part and the other body is one it accepts, trips the sensor
+// (unless it already did: it stays armed, EnterFloorSensorState) and, in alarm mode, shocks the
+// player (HIT_KIND_SHOCK, stopping the track the sensor rides) or sends any other toucher an event.
 void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 {
     HitRequest shock;
@@ -1344,14 +1349,15 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
     }
 }
 
-// Slot 73 of class 0x33: sets the floor sensor's alarm mode and arms it (alarm-armed in alarm mode).
+// Class 0x33's setAlarmMode method: sets the floor sensor's alarm mode and arms it (alarm-armed in
+// alarm mode).
 void SetFloorSensorAlarmMode(FloorSensor* self, s32 alarmMode)
 {
     self->alarmMode = alarmMode;
     self->desc30()->enterState(self, alarmMode == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
-// Slot 74 of class 0x33: the same as ShutDownSearchlight, for a floor sensor.
+// Class 0x33's shutDown method: the same as ShutDownSearchlight, for a floor sensor.
 void ShutDownFloorSensor(FloorSensor* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
@@ -1367,9 +1373,9 @@ void ShutDownFloorSensor(FloorSensor* self)
     }
 }
 
-// Slot 75 of class 0x33, when its alarm sounds: the sensor turns to alarm mode; one without an
-// armed time of its own (a negative armedDuration) now leaves its armed state for the ending,
-// tripping again once it comes back on.
+// Class 0x33's switchToAlarm method, when its alarm sounds: the sensor turns to alarm mode; one
+// without an armed time of its own (a negative armedDuration) now leaves its armed state for the
+// ending, tripping again once it comes back on.
 void SwitchFloorSensorToAlarm(FloorSensor* self)
 {
     self->alarmMode = 1;
@@ -1386,7 +1392,7 @@ void SwitchFloorSensorToAlarm(FloorSensor* self)
     }
 }
 
-// Slot 77 of class 0x33: leaving an armed state stops its sound and keeps its start time;
+// Class 0x33's enterState method: leaving an armed state stops its sound and keeps its start time;
 // leaving off clears keptOff and the trip. The armed states start their sound (15 idle, 27 in
 // alarm mode). A trip marks the sensor as tripped and then puts it straight back into the armed
 // state it came from, with that state's start time, so that its timing goes on.

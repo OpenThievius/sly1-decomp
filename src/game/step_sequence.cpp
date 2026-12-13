@@ -76,9 +76,9 @@ void RunStepSequence(StepSequence* self);
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
 void TriggerStepSequence(StepSequence* self);
 
-// Class 0x65 slot 0: sets up the placed object, sets its flag bit 32 (as SetArcSpecialObject does
-// for an arc's object [inference: what it means is not known]) and has neither a camera anchor nor
-// a played-slot index yet.
+// Class 0x65's init method: sets up the placed object, sets its flag bit 32 (as SetArcSpecialObject
+// does for an arc's object [inference: what it means is not known]) and has neither a camera anchor
+// nor a played-slot index yet.
 void InitStepSequence(StepSequence* self)
 {
     InitPlacedObject(self);
@@ -87,7 +87,7 @@ void InitStepSequence(StepSequence* self)
     self->playedSlotIndex = -1;
 }
 
-// Class 0x65 slot 10: loads the placed object, then its steps.
+// Class 0x65's load method: loads the placed object, then its steps.
 void LoadStepSequence(StepSequence* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
@@ -137,8 +137,8 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
     }
 }
 
-// Class 0x65 slot 16: finds the word that records the sequence as played: the level's slot for
-// playedSlotIndex (by default the sequence's id), else the sequence's own word.
+// Class 0x65's start method: finds the word that records the sequence as played: the level's slot
+// for playedSlotIndex (by default the sequence's id), else the sequence's own word.
 void StartStepSequence(StepSequence* self)
 {
     StartPlacedObject(self);
@@ -281,10 +281,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     self->stateTime = g_gameClock.time;
 }
 
-// Class 0x65 slot 17, every frame: moves the sequence through its states by what Sly (the active
-// switched collider) allows, then runs its steps while it is running. A Master Thief Sprint under
-// way (the sprint caption's state 2 or more, or its press), a locked voice or a fade-out sends a
-// waiting sequence or an offered replay back to idle.
+// Class 0x65's update method, every frame: moves the sequence through its states by what Sly (the
+// active switched collider) allows, then runs its steps while it is running. A Master Thief Sprint
+// under way (the sprint caption's state 2 or more, or its press), a locked voice or a fade-out
+// sends a waiting sequence or an offered replay back to idle.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
@@ -583,8 +583,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
     }
 }
 
-// Slot 13 of class 0x65: passes the notification on and forgets the line's animation player when
-// that player reports it has stopped.
+// Class 0x65's notification handler: passes the notification on and forgets the line's animation
+// player when that player reports it has stopped.
 void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
 {
     HandlePlacedObjectNotification(self, kind, value);

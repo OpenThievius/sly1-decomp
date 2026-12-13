@@ -364,8 +364,8 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
     }
 }
 
-// Slot 56 (ignoresContact): what the ordinary collider test ignores, and also any object of its
-// pool (what it launches).
+// The contact filter (ignoresContact): what the ordinary collider test ignores, and also any object
+// of its pool (what it launches).
 s32 TestTurretIgnoresContact(Turret* self, void* other)
 {
     if (TestCollidersIgnoreContact(self, (Collider*)other)) {

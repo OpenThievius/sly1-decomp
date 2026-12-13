@@ -675,7 +675,7 @@ void UpdatePathFollowerBounds(PathFollower* self)
 }
 
 // Class 0x19's effect start: handed to its partner (its patrol clip cleared first, then the partner's
-// own slot 82), or with no partner started as a switched collider's.
+// own startEffect method), or with no partner started as a switched collider's.
 void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != 0) {
@@ -1672,14 +1672,14 @@ void FillPickupDropPool(World* self)
     }
 }
 
-// Loads a level's world from its stream and brings it to a running state (slot 10 of the world's
-// class; RunPendingWorldLoad calls it once ReadLevelFileHeader has read the file's first two
+// Loads a level's world from its stream and brings it to a running state (the world class's load
+// method; RunPendingWorldLoad calls it once ReadLevelFileHeader has read the file's first two
 // words). In order:
 //  1. resets the assist controller and the script value pools; reads the script stream extras
 //     byte and the world's sound bank id, then a count of extra blocks (SkipBufferedBlocks skips
 //     all but one of them, and only when the extras byte is set);
 //  2. creates the camera (CLASS_CAMERA) and the pools of 10 effect owners and 0x28 world-listed
-//     objects, taking each pooled one out of its parent's list (slot 3);
+//     objects, taking each pooled one out of its parent's list (removeFromParent);
 //  3. reads the script entry table, the property records, the optional commentary record, the
 //     credits text, the optional level music, the screen resources (LoadScreenResources: the
 //     palette and image records first) and the tree of objects (ReadSlotObjects), then the image
@@ -2182,7 +2182,7 @@ void SetWorldActiveFollower(World* self, void* follower)
     self->activeFollower = (PlacedObject*)follower;
 }
 
-// Calls the active follower's slot 46 (showScreenElements), if there is a follower and a method.
+// Calls the active follower's showScreenElements method, if there is a follower and a method.
 void NotifyWorldActiveFollower(World* self)
 {
     PlacedObject* follower = self->activeFollower;

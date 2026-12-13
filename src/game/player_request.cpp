@@ -689,10 +689,10 @@ void RunPlayerCallback(Player* self)
     }
 }
 
-// The player is hit (slot 76, a message of kind 0 to 6 from a guard or a hazard): refused when
-// IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the barrel];
-// otherwise it remembers the hit and by its kind enters a sub-state of PLAYER_STATE_HURT, a
-// survival one when Water Safety, Defy Gravity or a Lucky Charm saves him, a death one when not,
+// The player is hit (its hit handler, a message of kind 0 to 6 from a guard or a hazard): refused
+// when IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the
+// barrel]; otherwise it remembers the hit and by its kind enters a sub-state of PLAYER_STATE_HURT,
+// a survival one when Water Safety, Defy Gravity or a Lucky Charm saves him, a death one when not,
 // with a callback to continue. Gives back whether the hit counts (hitCounted) and then sends
 // event 0x17, on which the guards taunt.
 s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
@@ -883,8 +883,8 @@ void ContinueAfterPlayerKnockdown(Player* self)
     SetPlayerCallback(self, RecoverPlayerOrDie);
 }
 
-// The callback of PLAYER_SUBSTATE_KNOCKED_DOWN: Sly recovers (slot 0x50, RecoverPlayerFromHit) when a Lucky Charm
-// takes the hit, else he dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
+// The callback of PLAYER_SUBSTATE_KNOCKED_DOWN: Sly recovers (RecoverPlayerFromHit, its hit recovery) when a
+// Lucky Charm takes the hit, else he dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
 void RecoverPlayerOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
@@ -894,8 +894,9 @@ void RecoverPlayerOrDie(Player* self)
     }
 }
 
-// Gives the player back the velocity and spin held during a shock or burn (slots 0x20 and 0x21),
-// then recovers (slot 0x50) when a Lucky Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
+// Gives the player back the velocity and spin held during a shock or burn (its setVelocity and
+// setSpin methods), then recovers (its hit recovery) when a Lucky
+// Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
 void RestorePlayerMotionAfterHold(Player* self)
 {
     self->desc02()->setVelocity(self, &self->savedVelocity);

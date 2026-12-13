@@ -115,14 +115,14 @@ f32 g_hoverBlasterBodySpinSpeed = 5.0f;
 f32 g_hoverBlasterGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
-// Slot 0: initializes the placed object and sets its tip offset (100 along x).
+// The init method: initializes the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)
 {
     InitPlacedObject(self);
     self->tipOffset = g_chainLinkDefaultTipOffset;
 }
 
-// Slot 16, the start method of a chain link: starts the placed object and, unless its parent is a
+// The start method of a chain link: starts the placed object and, unless its parent is a
 // link (the head of a chain starts the whole chain), counts the links down the chain, allocates a
 // ChainStep for each (its object, position, length and the next link's offset) and one more for
 // the tip; with fewer than two links and headSwings clear the chain is dropped.
@@ -376,9 +376,9 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
     CopyPlacedObjectFrame(self, other);
 }
 
-// Slot 0: initializes the turning collider, takes its heading from its rotation's first row,
-// builds the heading matrix, sets no state (-1), a hit time far in the past (-10) and the heading
-// weight curve.
+// The init method: initializes the turning collider, takes its heading from its rotation's first
+// row, builds the heading matrix, sets no state (-1), a hit time far in the past (-10) and the
+// heading weight curve.
 void InitHoverBlaster(HoverBlaster* self)
 {
     f32 heading;
@@ -392,7 +392,7 @@ void InitHoverBlaster(HoverBlaster* self)
     self->headingWeightCurve = g_hoverBlasterHeadingWeightCurve;
 }
 
-// Slot 16, the start method: starts the turning collider, resolves its nine links and copies its
+// The start method: starts the turning collider, resolves its nine links and copies its
 // target shape, gives its two parts matrix attachments (the primary one taking both position and
 // rotation from it, the secondary one the rotation) and lets them choose their attachments again,
 // makes its state walker, parks it when it is parkable and Sly is in the level (else Sly steers it),
@@ -422,11 +422,11 @@ void StartHoverBlaster(HoverBlaster* self)
     self->data.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
 
-// Slot 17, the per-frame update: the turning collider's; resets its orientation when an
+// The per-frame update: the turning collider's; resets its orientation when an
 // attachment drives it; turns each contact it held this frame into a knockback hit on itself
-// (the contacted part's first owner of part mode 1 or 4 up the parents fills the hit in, slot 71,
-// and slot 76 takes it) and frees them; sets its primary part's springs from a curve of the time
-// since the hit; and ends the tint two seconds after the hit state ended.
+// (the contacted part's first owner of part mode 1 or 4 up the parents fills the hit in, its hit
+// preparation, and the hit handler takes it) and frees them; sets its primary part's springs from a
+// curve of the time since the hit; and ends the tint two seconds after the hit state ended.
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
     HitRequest hit;
@@ -495,7 +495,8 @@ void ResetHoverBlasterOrientation(HoverBlaster* self)
     Vu0::Q(self->headingVelocity) = Vu0::FromFloats(-speed, 0.0f, 0.0f);
 }
 
-// Slot 80: recovers from a hit as a switched collider (a lucky charm lost) and is steered again.
+// The hit recovery: recovers from a hit as a switched
+// collider (a lucky charm lost) and is steered again.
 void FinishHoverBlasterHit(HoverBlaster* self)
 {
     FinishSwitchedCollider(self);
@@ -521,9 +522,9 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
     out.r[2] = t.r[2];
 }
 
-// Slot 73, control while it is the active collider: in the hit state with a charm, recovers
-// (slot 80) once the walker stands again, or at once, back to standing, on an armed press of the
-// second stick. While standing or moving: the step skip buttons; the second stick past
+// The control method, while it is the active collider: in the hit state with a charm, recovers
+// (the hit recovery) once the walker stands again, or at once, back to standing, on an armed press
+// of the second stick. While standing or moving: the step skip buttons; the second stick past
 // HOVER_BLASTER_AIM_STICK_THRESHOLD turns its heading the way it points through the camera, and moves it when
 // that is within 0.5 of where it faces (stand otherwise). The left stick then reaches its heading
 // velocity out behind the stick and leans its heading matrix and its parts by the stick's
@@ -616,7 +617,8 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
 }
 
-// Slot 72: the switched collider's activation, and no longer active it stops being tinted.
+// The activation handler: the switched collider's activation,
+// and no longer active it stops being tinted.
 void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
 {
     HandleSwitchedColliderActivation(self, activator);
@@ -625,7 +627,7 @@ void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
     }
 }
 
-// Slot 36, applyTransform: unless hidden, sets its tree record's color and
+// The transform method: unless hidden, sets its tree record's color and
 // applies the placed object's transform. While tinted the model color is blended toward
 // HOVER_BLASTER_HIT_COLOR by the product of two curves: one of the time since the hit state ended
 // (held at its start while still in it), the other of a cosine pulsing from the hit (10 radians
@@ -678,8 +680,8 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
     ApplyColliderPendingImpulse(self, moved);
 }
 
-// Slot 75: a hit leaves it alone when it is a fall into a pit, it is not being steered, it is
-// still tinted, or the pad-select flag is held.
+// The hit-immunity test: a hit leaves it alone when it is a fall into a pit, it is not being
+// steered, it is still tinted, or the pad-select flag is held.
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
 {
     if (kind == HIT_KIND_PIT || self->state == HOVER_BLASTER_STATE_HIT || self->state == HOVER_BLASTER_STATE_PARKED
@@ -707,12 +709,12 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other)
     SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
-// Slot 76, taking a hit: refused (0) when it is immune (slot 75). Otherwise it is tinted while Sly
-// has a lucky charm, takes the hit time and clears its root's state bits; a knockback with a reply
-// calls the reply and throws it along its horizontal heading (faster with a charm) and its
-// primary part along and down, spinning. With a charm (or no Sly) it goes to the hit state; without
-// one Sly is put back in the world at playerFrameObject, made the active collider and knocked
-// away (ThrowPlayerFromHoverBlaster). Either way it tells itself of the hit.
+// The hit handler, taking a hit: refused (0) when it is immune (its hit-immunity test). Otherwise
+// it is tinted while Sly has a lucky charm, takes the hit time and clears its root's state bits; a
+// knockback with a reply calls the reply and throws it along its horizontal heading (faster with a
+// charm) and its primary part along and down, spinning. With a charm (or no Sly) it goes to the hit
+// state; without one Sly is put back in the world at playerFrameObject, made the active collider
+// and knocked away (ThrowPlayerFromHoverBlaster). Either way it tells itself of the hit.
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
 {
     if (self->desc05()->isImmuneToHit(self, req->kind)) {
@@ -783,8 +785,9 @@ void CollectHoverBlasterContacts(HoverBlaster* self)
     CollectTurningColliderContacts(self);
 }
 
-// Slot 60: a contact's friction. On ground it stands on (slot 86), a curve of the time since the
-// hit clamped to the unit range, times g_hoverBlasterGripScale (1.5); otherwise 0. The bounce is cleared.
+// The contact-value method: a contact's friction. On ground it stands on (isGroundContact), a curve
+// of the time since the hit clamped to the unit range, times g_hoverBlasterGripScale (1.5);
+// otherwise 0. The bounce is cleared.
 void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end)
 {
     if (self->desc06()->isGroundContact(self, contact, end)) {
@@ -799,9 +802,9 @@ void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s
     }
 }
 
-// Slot 13: the walker player's markers arm (ANIMATION_MARKER_PRESS_ARM) and disarm the press that lets
-// the second stick end the hit state (ControlHoverBlaster); on the walker's arrival its keys
-// are read and not used. Then the switched collider's handling.
+// The notification handler: the walker player's markers arm (ANIMATION_MARKER_PRESS_ARM) and disarm
+// the press that lets the second stick end the hit state (ControlHoverBlaster); on the walker's
+// arrival its keys are read and not used. Then the switched collider's handling.
 void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* rec)
 {
     s32 keys[2];
@@ -830,7 +833,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
     HandleSwitchedColliderNotification(self, code, rec);
 }
 
-// Slot 77: hit (1) while it is tinted, else not (0).
+// The hit-phase method: hit (1) while it is tinted, else not (0).
 s32 GetHoverBlasterHitPhase(HoverBlaster* self)
 {
     return self->tinted != 0;

@@ -168,7 +168,7 @@ void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* o
     }
 }
 
-// The class's init method (slot 0): sets a camera zone's defaults: copies the default camera
+// The class's init method: sets a camera zone's defaults: copies the default camera
 // block, 2-second ramp times and speeds of 1 for the limit and hold drifts, the two-bit field at
 // flags bit 40 to 1, the turn axis and forced state to none and the look-at lead's curve and range.
 void InitCameraZone(CameraZone* self)

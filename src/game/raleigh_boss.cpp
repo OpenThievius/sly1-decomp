@@ -52,8 +52,8 @@ enum {
 };
 #define RALEIGH_HOME_RADIUS 300.0f
 
-// Slot 0 of Sir Raleigh: a cone guard that sees all around (a full turn as the near angle) as far
-// as the arena reaches, starting in RALEIGH_PHASE_1.
+// Sir Raleigh's init method: a cone guard that sees all around (a full turn as the near angle) as
+// far as the arena reaches, starting in RALEIGH_PHASE_1.
 void InitRaleighBoss(RaleighBoss* self)
 {
     InitConeGuard(self);
@@ -69,9 +69,9 @@ void InitRaleighBoss(RaleighBoss* self)
 // The file's first read-only data, for FindNearestRaleighPlatform.
 extern const f32 g_platformSearchStartDistance[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 
-// Slot 16 of Sir Raleigh: resolves his links, makes himself the world's active follower, creates
-// his phase walker, sets four phases left (the four hits of his power meter) with a flag table
-// index each, and starts the cone guard.
+// Sir Raleigh's start method: resolves his links, makes himself the world's active follower,
+// creates his phase walker, sets four phases left (the four hits of his power meter) with a flag
+// table index each, and starts the cone guard.
 void StartRaleighBoss(RaleighBoss* self)
 {
     ResolveObjectLinks(self, sizeof(g_raleighBossLinks) / sizeof(g_raleighBossLinks[0]), g_raleighBossLinks);
@@ -103,12 +103,12 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     return nearest;
 }
 
-// Slot 92 of Sir Raleigh: he enters a state. Patrolling (each new chase) sends his walker to his
-// phase, raises or sinks the six platforms by the phase (in phases 2 and 4 all but the one nearest
-// Sly sink) and sets his bounces (outside phase 3, 8 when he starts within RALEIGH_HOME_RADIUS of
-// where he was placed; else 5). A hit moves to the next phase, sets its flag bit and lowers his
-// power meter; defeat raises every platform, empties the meter, marks the boss beaten and saves. A
-// taunt or an attack ends the bounces.
+// Sir Raleigh's enter-state method: he enters a state. Patrolling (each new chase) sends his walker
+// to his phase, raises or sinks the six platforms by the phase (in phases 2 and 4 all but the one
+// nearest Sly sink) and sets his bounces (outside phase 3, 8 when he starts within
+// RALEIGH_HOME_RADIUS of where he was placed; else 5). A hit moves to the next phase, sets its flag
+// bit and lowers his power meter; defeat raises every platform, empties the meter, marks the boss
+// beaten and saves. A taunt or an attack ends the bounces.
 void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
 {
     PlacedObject* spared;
@@ -217,8 +217,8 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
     EnterAgentState(self, evt, clipOverride);
 }
 
-// Slot 89 of Sir Raleigh: with no bounces left he does not taunt; a taunt lasts while its clip plays
-// and then gives the chase up, any other state is chosen by ChooseAgentState.
+// Sir Raleigh's state chooser: with no bounces left he does not taunt; a taunt lasts while its clip
+// plays and then gives the chase up, any other state is chosen by ChooseAgentState.
 s32 ChooseRaleighBossState(RaleighBoss* self)
 {
     s32 state;
@@ -234,14 +234,14 @@ s32 ChooseRaleighBossState(RaleighBoss* self)
     return state;
 }
 
-// Slot 87 of Sir Raleigh: he sees Sly while he has bounces left, unless disabled.
+// Sir Raleigh's sight test: he sees Sly while he has bounces left, unless disabled.
 s32 CanRaleighBossSeeTarget(RaleighBoss* self)
 {
     if (self->disabled != 0) return 0;
     return self->bouncesLeft != 0;
 }
 
-// Slot 93 of Sir Raleigh: he attacks (his tongue spin) only in RALEIGH_PHASE_4, and not with
+// Sir Raleigh's attack test: he attacks (his tongue spin) only in RALEIGH_PHASE_4, and not with
 // exactly RALEIGH_BOUNCES or no bounces left.
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
@@ -255,8 +255,8 @@ s32 CanRaleighBossAttackTarget(RaleighBoss* self)
     }
 }
 
-// Slot 97 of Sir Raleigh: outside RALEIGH_PHASE_3 each leap to the next path point is a bounce (not
-// below 0); then he leaps as every agent does.
+// Sir Raleigh's leap method: outside RALEIGH_PHASE_3 each leap to the next path point is a bounce
+// (not below 0); then he leaps as every agent does.
 void LeapRaleighBossToPathPoint(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_PHASE_3) {
@@ -267,8 +267,8 @@ void LeapRaleighBossToPathPoint(RaleighBoss* self)
     LeapAgentToPathPoint(self);
 }
 
-// Slot 96 of Sir Raleigh: in RALEIGH_PHASE_3, chasing and landed, a landing on a new platform is a
-// bounce and starts that platform sinking; then the leap lands as every agent's does.
+// Sir Raleigh's leap-landing method: in RALEIGH_PHASE_3, chasing and landed, a landing on a new
+// platform is a bounce and starts that platform sinking; then the leap lands as every agent's does.
 void LandRaleighBossLeap(RaleighBoss* self)
 {
     if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, 0) != 0) {
@@ -287,8 +287,8 @@ void LandRaleighBossLeap(RaleighBoss* self)
     LandAgentLeap(self);
 }
 
-// Slot 94 of Sir Raleigh: returning, he heads to where he was placed (initialPos) when disabled or
-// else to his return object [inference: his dais]; giving the chase up, he heads to his target;
+// Sir Raleigh's goal update: returning, he heads to where he was placed (initialPos) when disabled
+// or else to his return object [inference: his dais]; giving the chase up, he heads to his target;
 // otherwise the agent's usual goal.
 void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
 {
@@ -313,7 +313,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
     }
 }
 
-// Slot 90 of Sir Raleigh: giving the chase up, he stands and turns toward his goal point (Sly)
+// Sir Raleigh's state update: giving the chase up, he stands and turns toward his goal point (Sly)
 // [inference: deflated, the moment the cane can hit him]; otherwise the agent's usual state update.
 void UpdateRaleighBossState(RaleighBoss* self)
 {
@@ -324,8 +324,8 @@ void UpdateRaleighBossState(RaleighBoss* self)
     }
 }
 
-// Slot 46 of Sir Raleigh: his power meter, the gauge bar, shows while nothing covers the game, else
-// it hides.
+// Sir Raleigh's screen-element method: his power meter, the gauge bar, shows while nothing covers
+// the game, else it hides.
 void ShowRaleighBossBar(void)
 {
     if (AreMenusAndFadeClear()) {
@@ -335,8 +335,8 @@ void ShowRaleighBossBar(void)
     }
 }
 
-// Slot 56 of Sir Raleigh: 0 (never ignored) when the probe belongs to one of his six platforms,
-// else the agent's usual test (TestAgentIgnoresContact).
+// Sir Raleigh's contact filter: 0 (never ignored) when the probe belongs to one of his six
+// platforms, else the agent's usual test (TestAgentIgnoresContact).
 s32 TestRaleighBossIgnoresContactExceptPlatforms(RaleighBoss* self, Collider* probe)
 {
     PlacedObject* probeRoot = probe->root;

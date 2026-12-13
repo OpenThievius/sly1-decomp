@@ -92,8 +92,8 @@ MeshFace* g_planeTreeEmptyBelow[4] = { &g_planeTreeBelowBounds, 0, 0, 0 };
 FaceTreeNode g_planeTreeEmptyAbove = { &g_planeTreeAboveBounds, 0, 0 };
 s32 g_discSectorCheckState = 0;
 
-// Slot 0: a masked collider breaks between 0.8 and 1.2 times its spread, after one hit, with
-// every attack but the hook counting as a strike, a new flag-table index and no receiver key.
+// The init method: a masked collider breaks between 0.8 and 1.2 times its spread, after one hit,
+// with every attack but the hook counting as a strike, a new flag-table index and no receiver key.
 void InitMaskedCollider(MaskedCollider* self)
 {
     InitCollider(self);
@@ -110,7 +110,7 @@ void InitMaskedCollider(MaskedCollider* self)
     self->receiverKey = -1;
 }
 
-// Slot 10: loads the collider, then finds the receiver of its blast by the receiver key and
+// The load method: loads the collider, then finds the receiver of its blast by the receiver key and
 // starts it, or, with no key, builds the member group as the receiver.
 void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 {
@@ -126,8 +126,8 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
     }
 }
 
-// Slot 9: copies the collider but keeps its own flag-table index, and gives the copy its own
-// copy of the sound parameters.
+// The copy method: copies the collider but keeps its own flag-table index, and gives the copy its
+// own copy of the sound parameters.
 void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
 {
     s32 ownFlagIndex = self->flagIndex;
@@ -137,8 +137,8 @@ void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
         self->soundParams = (SoundRecord*)CopyToFrontMemory(MASKED_SOUND_PARAMS_SIZE, other->soundParams);
 }
 
-// Slot 16: starts the placed object and queues AttachMaskedColliderChildren, so the children are
-// taken once the whole level has started.
+// The start method: starts the placed object and queues AttachMaskedColliderChildren, so the
+// children are taken once the whole level has started.
 void StartMaskedCollider(MaskedCollider* self)
 {
     StartPlacedObject(self);
@@ -221,8 +221,8 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     *(s32*)&g_activeListFrames = frame.prev;
 }
 
-// Slot 17: updates the collider; a collider marked busy (already broken when its children were
-// taken) breaks open now, through slot handleActivation.
+// The update method: updates the collider; a collider marked busy (already broken when its children
+// were taken) breaks open now, through slot handleActivation.
 void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -232,7 +232,7 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
     }
 }
 
-// Slot 45 (handleEvent): an attack on the collider. Once broken it takes every event without
+// The event handler: an attack on the collider. Once broken it takes every event without
 // effect. Otherwise it reacts only to a collider of one of its event kinds or one it accepts
 // (IsObjectAccepted), and takes an absorbed event without effect. A knock pushes it; a strike
 // rumbles the pad when Sly did it (not with a projectile), raises the hit script event and
@@ -301,7 +301,7 @@ static inline bool IsReleasedAtRest(s32 kind)
     return (u32)(kind - MASKED_SLOT_HIDDEN_AT_REST) < 2;
 }
 
-// Slot 72 (handleActivation): the collider breaks open, once. Each object it holds is put back
+// The activation handler: the collider breaks open, once. Each object it holds is put back
 // into the world (MASKED_SLOT_* says how; clue bottles and pickups are set upright) and told
 // it was released. The first time (its flag-table bit not yet set) it also blasts its receiver
 // (or the world's listener) with its radius, drops its coins at its scatter point and plays its
@@ -582,8 +582,8 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     return 0;
 }
 
-// Slot 17: updates the collider; a released object (state 1) times out to state 2 once it has
-// been at rest two frames or its time limit has passed.
+// The update method: updates the collider; a released object (state 1) times out to state 2 once it
+// has been at rest two frames or its time limit has passed.
 void UpdateTimedState(TimedStateObject* self, f32 dt)
 {
     s32 next;
@@ -600,8 +600,8 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
     SetTimedState(self, next);
 }
 
-// Slot 13: after the base handling, the object's own release from a masked collider
-// (HandleMaskedColliderActivation) starts state 1.
+// The notification handler: after the base handling, the object's own release from a masked
+// collider (HandleMaskedColliderActivation) starts state 1.
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -612,7 +612,7 @@ void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectNotice
     }
 }
 
-// Slot 56: whether the object ignores another collider: never one flagged
+// The contact filter: whether the object ignores another collider: never one flagged
 // COLLIDER_FLAG_TREE_LOCKED; otherwise always, except another timed state object while acceptAll
 // is clear and the masked collider that held it (if any) has allowsTimedStateContacts clear.
 s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* src)
@@ -638,7 +638,7 @@ void SetTimedState(TimedStateObject* self, s32 state)
     }
 }
 
-// Slot 0: a masked collider that Sly and explosives set off, dropping the assisted coin
+// The init method: a masked collider that Sly and explosives set off, dropping the assisted coin
 // count.
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
 {
@@ -647,7 +647,8 @@ void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
     self->coinDropCount = -1;
 }
 
-// Slot 0: a masked collider only Sly sets off, with its mass unscaled and no anchor presets.
+// The init method: a masked collider only Sly sets off,
+// with its mass unscaled and no anchor presets.
 void InitMassScalingCollider(MassScalingCollider* self)
 {
     InitMaskedCollider(self);
@@ -691,8 +692,8 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
     }
 }
 
-// Slot 17: updates the masked collider; a latched switched collider that is still the active
-// one (Sly) is hit with the collider's hit kind, then forgotten.
+// The update method: updates the masked collider; a latched switched collider that is still the
+// active one (Sly) is hit with the collider's hit kind, then forgotten.
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
 {
     HitRequest request;
@@ -1002,8 +1003,8 @@ void InitZoneRecord(TriggerZoneRecord* self)
     self->sequenceId = -1;
 }
 
-// Slot 10's part for a zone: records the collider as the record's owner and queues the clips
-// (animations) among its children on the activation side, except the ones either side lists.
+// The load method's part for a zone: records the collider as the record's owner and queues the
+// clips (animations) among its children on the activation side, except the ones either side lists.
 void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 {
     ListFrame it;
@@ -1022,8 +1023,9 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-// Slot 16's part for a zone: no mode yet, the objects both sides list found and queued, and a
-// persistent record already activated in the flag table (on a reload) queued to activate again.
+// The start method's part for a zone: no mode yet, the objects both sides list found and queued,
+// and a persistent record already activated in the flag
+// table (on a reload) queued to activate again.
 void StartZoneRecord(TriggerZoneRecord* self)
 {
     s32 side;
@@ -1240,14 +1242,14 @@ void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
     owner->desc->sendNotification(owner, OBJECT_NOTIFY_ZONE_DEACTIVATED, self);
 }
 
-// Slot 0 of the switch: initializes the collider and its zone record.
+// The switch's init method: initializes the collider and its zone record.
 void InitSwitch(Switch* self)
 {
     InitCollider(self);
     InitZoneRecord(&self->zone);
 }
 
-// Slot 10 of the switch: loads the collider and collects the clips its zone record plays.
+// The switch's load method: loads the collider and collects the clips its zone record plays.
 void LoadSwitch(Switch* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -1300,7 +1302,7 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
     return &matrix->r[i];
 }
 
-// Slot 16: starts the placed object and its zone record, off. A slider takes the positions
+// The start method: starts the placed object and its zone record, off. A slider takes the positions
 // of its point markers, a lever the rotations of its rotation markers (which leave the
 // world), and the hook among its children is kept. A slider's points are then held to its
 // slide axis and its two limits face along the line of points; a lever's limit planes are
@@ -1397,8 +1399,8 @@ void StartSwitch(Switch* self)
     }
 }
 
-// Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
-// owner at itself.
+// The copy method: copies the collider but keeps the zone's own flag-table index and points the
+// zone's owner at itself.
 void CopySwitch(Switch* self, Switch* src)
 {
     s32 ownFlagIndex = self->zone.flagIndex;
@@ -1516,7 +1518,7 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
     return bestIndex;
 }
 
-// Slot 28: the collider's step, then a slider or lever springs toward its chosen point or
+// The step method: the collider's step, then a slider or lever springs toward its chosen point or
 // rotation, or back to the first (off) one while resetting.
 void StepSwitch(Switch* self, f32 dt)
 {
@@ -1603,10 +1605,10 @@ void RebuildSwitchLimitContacts(Switch* self)
     }
 }
 
-// Slot 17: after the collider's update, works out the switch's mode. Done times out to resetting
-// (the clock held while Sly swings on its hook); resetting goes back to on or off by the switch's
-// kind and where it stands. While off or on: a hook switch is on while Sly swings on its hook, a
-// pressure plate while an object that passes its filters touches it, and a slider or lever
+// The update method: after the collider's update, works out the switch's mode. Done times out to
+// resetting (the clock held while Sly swings on its hook); resetting goes back to on or off by the
+// switch's kind and where it stands. While off or on: a hook switch is on while Sly swings on its
+// hook, a pressure plate while an object that passes its filters touches it, and a slider or lever
 // switches when it reaches the other end (SWITCH_POINT_NEAR, SWITCH_ANGLE_NEAR),
 // choosing the nearest end as the one it springs toward.
 void UpdateSwitch(Switch* self, f32 dt)
@@ -1702,7 +1704,7 @@ void UpdateSwitch(Switch* self, f32 dt)
     }
 }
 
-// Slot 45 (handleEvent): after the base event handling, an event that counts and is not absorbed
+// The event handler: after the base event handling, an event that counts and is not absorbed
 // turns a struck switch on.
 s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev)
 {
@@ -1713,7 +1715,7 @@ s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev)
     return handled;
 }
 
-// Slot 0 of the trigger volume: initializes the collider and its zone record; the volume is a
+// The trigger volume's init method: initializes the collider and its zone record; the volume is a
 // part queries leave out (it is not solid) and both its anchors use preset 3.
 void InitTriggerVolume(TriggerVolume* self)
 {
@@ -1723,7 +1725,7 @@ void InitTriggerVolume(TriggerVolume* self)
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-// Slot 10: loads the collider and collects its zone's clips; a collider that reports who is
+// The load method: loads the collider and collects its zone's clips; a collider that reports who is
 // inside keeps its zone on.
 void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream)
 {
@@ -1734,8 +1736,8 @@ void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream)
     }
 }
 
-// Slot 16: starts the placed object and its zone record, off, and finds the objects of the ids
-// it watches; with no ids it watches Sly.
+// The start method: starts the placed object and its zone record, off, and finds the objects of the
+// ids it watches; with no ids it watches Sly.
 void StartTriggerVolume(TriggerVolume* self)
 {
     StartPlacedObject(self);
@@ -1754,8 +1756,8 @@ void StartTriggerVolume(TriggerVolume* self)
     }
 }
 
-// Slot 9: copies the collider but keeps the zone's own flag-table index and points the zone's
-// owner at itself.
+// The copy method: copies the collider but keeps the zone's own flag-table index and points the
+// zone's owner at itself.
 void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src)
 {
     s32 ownFlagIndex = self->zone.flagIndex;
@@ -1770,10 +1772,10 @@ void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
     SetZoneMode(&self->zone, mode);
 }
 
-// Slot 17: after the collider's update, done times out to on or off (timedModeNext). While off
-// or on the zone is on when any object it watches (or the active switched collider) is inside its sphere or its plane
-// tree; a zone that reports who is inside keeps the attached ones and raises the script event
-// when they change.
+// The update method: after the collider's update, done times out to on or off (timedModeNext).
+// While off or on the zone is on when any object it watches (or the active switched collider) is
+// inside its sphere or its plane tree; a zone that reports who is inside keeps the attached ones
+// and raises the script event when they change.
 void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 {
     PlacedObject* found[8];

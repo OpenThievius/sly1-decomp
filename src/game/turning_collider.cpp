@@ -220,7 +220,7 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
     }
 }
 
-// Slot 37 (draw) of class 0x06: draws it as a plain collider.
+// Class 0x06's draw method: draws it as a plain collider.
 void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform)
 {
     DrawCollider(self, camera, transform);
@@ -346,12 +346,12 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
     TrackTargetShapeVertexVelocities(self);
 }
 
-// Slot 85 of class 0x06: the angular anchor mode its contacts' impulse response uses, 3
+// Class 0x06's contact-mode method: the angular anchor mode its contacts' impulse response uses, 3
 // (ANCHOR_LOCKED: no spin from contacts).
 s32 GetTurningColliderContactMode(void) { return 3; }
 
 // Computes the collider's impulse response with its angular anchor's mode temporarily set to the
-// one the class's slot 85 (getContactMode) gives: ANCHOR_LOCKED (3) for class 0x06, so that its
+// one the class's getContactMode method gives: ANCHOR_LOCKED (3) for class 0x06, so that its
 // contacts push it but never spin it; the player overrides it (GetPlayerContactMode).
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
@@ -493,8 +493,8 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
     }
 }
 
-// Slot 0x108 of class 0x06: the base collider's limit, which is none; the player and the agents
-// override it.
+// Class 0x06's clampContactLimit method: the base collider's limit, which is none; the player and
+// the agents override it.
 void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item)
 {
     ClampColliderContactLimit(self, flags, item);

@@ -71,8 +71,8 @@
 #define PICKUP_MAX_NITROS 99
 
 // The frame of a pickup's message handler (HandleCoinPickupNotification, HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the
-// message it sends the world's object (World::keyedObjects[30], its slot 27: kind 1 and itself),
-// and the code GetStateWalkerCurrentKey gives it at 0x50.
+// message it sends the world's object (World::keyedObjects[30], its receiveMessage method: kind 1
+// and itself), and the code GetStateWalkerCurrentKey gives it at 0x50.
 struct NotifyFrame {
     SlotMessage note;       // 0x00
     s32 code;               // 0x50
@@ -777,7 +777,7 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
-// The pickup's state setter (slot 47; the subclasses' setters end in it): leaving a state that has
+// The pickup's state setter (the subclasses' setters end in it): leaving a state that has
 // no motion of its own (none, gone, orbiting, arriving) takes up the object's position and
 // velocity; then it sets the new state's motion, puts its aim spot in or out of the world, hides
 // it when gone (back to the pool when dropped) and starts or stops the state walker on the state's
@@ -1123,8 +1123,8 @@ void InitTreasureKey(TreasureKey* self)
 
 // The treasure key's state setter: collected, it records the level's key and counts it in the
 // episode (once; not when the running code checksum failed, g_memoryChecksumFailed, which PAL does
-// not test), shows the key counter, tells the player (slot 78, startEffect), sends script event 2,
-// resets the assist level and extra-life meter and saves the game.
+// not test), shows the key counter, tells the player (its startEffect method), sends script event
+// 2, resets the assist level and extra-life meter and saves the game.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) return;

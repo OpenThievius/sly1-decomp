@@ -367,8 +367,9 @@ void SetStunActive(Player* self, s32 active)
     self->stunTime = g_gameClock.time;
 }
 
-// Slot 16 of the decoy: starts the placed object, resolves its link (spentListener) and takes it
-// out of its parent's list (slot 3): it waits out of the world until the decoy clip sets it out.
+// The decoy's start method: starts the placed object, resolves its link (spentListener) and takes
+// it out of its parent's list (removeFromParent): it waits out of the world until the decoy clip
+// sets it out.
 void StartDecoy(Decoy* self)
 {
     StartPlacedObject(self);
@@ -379,7 +380,7 @@ void StartDecoy(Decoy* self)
 // The decoy takes a hit: unless forced it sends notice OBJECT_NOTIFY_HIT and counts one off,
 // returning while hits are left; spent or forced (Sly's own hit, a new decoy, another power-up,
 // Sly too far away) it tells spentListener, plays its sound, raises script event 2 and takes the
-// decoy out of the world (slot 3).
+// decoy out of the world (removeFromParent).
 void TakeDecoyHit(Decoy* self, void* hitter, s32 forced)
 {
     if (forced == 0) {
@@ -418,7 +419,7 @@ void UpdateDecoy(Decoy* self, f32 dt)
     self->contacts = 0;
 }
 
-// Slot 28 of the decoy: steps the collider and, once set out (no parent), steers it back toward
+// The decoy's step method: steps the collider and, once set out (no parent), steers it back toward
 // upright, so the cutout stands up again after a knock.
 void StepDecoy(Decoy* self, f32 dt)
 {
@@ -430,14 +431,14 @@ void StepDecoy(Decoy* self, f32 dt)
     }
 }
 
-// Slot 63 (collectContacts) of the decoy: sorts its body's contacts by the other part's
+// The decoy's contact collector: sorts its body's contacts by the other part's
 // mode into its contact chain (ExtractContactsByPartMode).
 void CollectDecoyContacts(Decoy* self)
 {
     ExtractContactsByPartMode(self, &self->contacts);
 }
 
-// Slot 45 of the decoy: handles the object event and, when it does damage
+// The decoy's event handler: handles the object event and, when it does damage
 // (OBJECT_EVENT_FLAG_DAMAGE), takes a hit from its source (forced, so the decoy goes at once, when
 // the source's root is the player) and frees its contact chain.
 s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
@@ -459,7 +460,7 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
     return handled;
 }
 
-// Slot 19 of the decoy: with a matrix attachment, rotates the attached frame by its own
+// The decoy's world-frame method: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.
 void ComputeDecoyWorldFrame(Decoy* self)
 {
@@ -489,8 +490,8 @@ void ComputeDecoyWorldFrame(Decoy* self)
     }
 }
 
-// Slot 13 of the decoy: placed object handling, and on kind 10 it records a contact with
-// the liquid volume it got into (the notice's source) in its contact chain.
+// The decoy's notification handler: placed object handling, and on kind 10 it records a contact
+// with the liquid volume it got into (the notice's source) in its contact chain.
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);

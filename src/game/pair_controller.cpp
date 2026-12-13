@@ -294,7 +294,7 @@ PadPattern g_padPatterns[11] = {
 
 s32 g_padPatternSetting = 0;
 
-// Slot 0 of the submarine: sets up the switched collider, leaves the state and sub-state
+// The submarine's init method: sets up the switched collider, leaves the state and sub-state
 // unset (-1) and sets the speed scale the stick's length is multiplied by.
 void InitSubmarine(Submarine* self)
 {
@@ -304,7 +304,7 @@ void InitSubmarine(Submarine* self)
     self->aimState = -1;
 }
 
-// Slot 10 of the submarine: loads the collider and resolves its two object links.
+// The submarine's load method: loads the collider and resolves its two object links.
 void LoadSubmarine(Submarine* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -610,7 +610,7 @@ void HandleSubmarineNotification(Submarine* self, s32 code, ObjectNotice* rec)
     }
 }
 
-// Slot 0x80 of the submarine: steps the collider and turns it toward its heading with the
+// The submarine's step method: steps the collider and turns it toward its heading with the
 // walker's turn ramp.
 void StepSubmarine(Submarine* self, f32 dt)
 {
@@ -620,7 +620,7 @@ void StepSubmarine(Submarine* self, f32 dt)
     TurnColliderTowardRotation(self, g_frameDt, &headingRot, g_submarineTurnRamp);
 }
 
-// Slot 0x104 of the submarine (resolveContact): unless an animation drives it, takes from its end's
+// The submarine's contact resolver: unless an animation drives it, takes from its end's
 // touching-point velocity the drive (the move offset) without the part along the contact normal:
 // velocity -= moveOffset - (moveOffset . normal) normal.
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
@@ -635,8 +635,8 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
     }
 }
 
-// Slot 0x100 of the submarine: unless an animation drives it, a contact whose normal points
-// up (z above 0.7, floor-like) gets friction 20.
+// The submarine's contact-value method: unless an animation drives it, a contact whose normal
+// points up (z above 0.7, floor-like) gets friction 20.
 void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
 {
     if (HasAnimationDrivenAttachment(self) != 0) {
@@ -668,7 +668,7 @@ void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* con
     self->linearAnchorModeQuad = savedAnchorMode;
 }
 
-// Slot 0x138 of the submarine: its camera is never free.
+// The submarine's camera-free test: its camera is never free.
 s32 IsSubmarineCameraFree(void)
 {
     return 0;
@@ -689,9 +689,9 @@ extern const ChestHuntPose g_chestHuntPoseTable = { {
     { 0.0f, 1.0f, 0.0f, 0.0f }
 } };
 
-// Slot 0 of the chest hunt manager: sets up its seven lists with the link offset of the objects each
-// holds, leaves its ids, entry variant and state unset (-1), allows 40 spawns, copies the default
-// pose table into both poses and sets the spawn area (radii, y stretch, height).
+// The chest hunt manager's init method: sets up its seven lists with the link offset of the objects
+// each holds, leaves its ids, entry variant and state unset (-1), allows 40 spawns, copies the
+// default pose table into both poses and sets the spawn area (radii, y stretch, height).
 void InitChestHuntManager(ChestHuntManager* self)
 {
     ChestHuntPose poseTable;
@@ -907,8 +907,8 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
     }
 }
 
-// Slot 0xC8 of the chest hunt manager: shows the count caption while playing and the menus and fade
-// are clear, and hides it otherwise.
+// The chest hunt manager's screen-element method: shows the count caption while playing and the
+// menus and fade are clear, and hides it otherwise.
 void ShowChestHuntCount(ChestHuntManager* self)
 {
     s32 visible = 0;
@@ -1527,7 +1527,7 @@ void* GetChestHuntManagerPose(void* self)
     return &controller->poseA[controller->poseIndex * 48];
 }
 
-// Slot 0 of the crab: collider set-up, no state yet (-1), a new roaming point every 1 to
+// The crab's init method: collider set-up, no state yet (-1), a new roaming point every 1 to
 // 2.5 seconds, and anchors that keep it upright (it turns about z only).
 void InitCrab(Crab* self)
 {
@@ -1538,7 +1538,7 @@ void InitCrab(Crab* self)
     SetColliderAnchors(self, 1, (Vec4*)&g_unitZVector, 2, (Vec4*)&g_unitZVector);
 }
 
-// Slot 10 of the crab: loads the collider, resolves its six object links and sets up its
+// The crab's load method: loads the collider, resolves its six object links and sets up its
 // notify group.
 void LoadCrab(Crab* self, BufferedStream* stream)
 {
@@ -1547,7 +1547,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// Slot 9 of the crab: copies as a collider but keeps its own 8 bytes at +0x5B0.
+// The crab's copy method: copies as a collider but keeps its own 8 bytes at +0x5B0.
 void CopyCrab(Crab* self, Crab* src)
 {
     PackedWord8 kept = self->keptBytes;
@@ -1555,7 +1555,7 @@ void CopyCrab(Crab* self, Crab* src)
     self->keptBytes = kept;
 }
 
-// Slot 16 of the crab: starts the placed object, parks it and takes it out of the world
+// The crab's start method: starts the placed object, parks it and takes it out of the world
 // until the controller sends it out.
 void StartCrab(Crab* self)
 {
@@ -1564,7 +1564,8 @@ void StartCrab(Crab* self)
     self->desc->removeFromParent(self);
 }
 
-// Slot 17, each frame: settles the state the object should be in, then steers as that state wants.
+// The update method, each frame: settles the state the object should be in, then steers as that
+// state wants.
 void UpdateCrab(Crab* self, f32 dt)
 {
     Vec4 anchor;
@@ -1874,8 +1875,8 @@ void* FindTouchedTreasureChest(Collider* self)
     return 0;
 }
 
-// Slot 0 of the treasure chest: collider set-up, anchors that let it move along z only, no state yet
-// (-1), 8 hits to break, one level recovered a second, hits at most every 0.2 seconds, and a
+// The treasure chest's init method: collider set-up, anchors that let it move along z only, no state
+// yet (-1), 8 hits to break, one level recovered a second, hits at most every 0.2 seconds, and a
 // spawner scale of a constant 1.
 void InitTreasureChest(TreasureChest* self)
 {
@@ -1891,8 +1892,8 @@ void InitTreasureChest(TreasureChest* self)
     scale->z = 0.0f;
 }
 
-// Slot 10 of the treasure chest: loads the collider, resolves its object link and sets up its notify
-// group.
+// The treasure chest's load method: loads the collider, resolves its object link and sets up its
+// notify group.
 void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -1900,7 +1901,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// Slot 9 of the treasure chest: copies as a collider but keeps its own 8 bytes at +0x5A0.
+// The treasure chest's copy method: copies as a collider but keeps its own 8 bytes at +0x5A0.
 void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 {
     PackedWord8 kept = self->keptBytes;
@@ -1908,7 +1909,7 @@ void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
     self->keptBytes = kept;
 }
 
-// Slot 16 of the treasure chest: starts the placed object, resolves its link, keeps its effect
+// The treasure chest's start method: starts the placed object, resolves its link, keeps its effect
 // spawner's interval range (UpdateTreasureChest scales it), starts its sound walker, and takes it out
 // of the world untouched until the controller places it.
 void StartTreasureChest(TreasureChest* self)
@@ -1925,8 +1926,8 @@ void StartTreasureChest(TreasureChest* self)
     self->desc->removeFromParent(self);
 }
 
-// Slot 17 of the treasure chest, each frame: settles its state, then drives its effect spawner from
-// how fast it falls: while falling the spawner runs with its interval range scaled by the
+// The treasure chest's update method, each frame: settles its state, then drives its effect spawner
+// from how fast it falls: while falling the spawner runs with its interval range scaled by the
 // quadratic scalePoly of the fall speed (clamped to g_unitRange); otherwise it is held.
 void UpdateTreasureChest(TreasureChest* self, f32 dt)
 {
@@ -1962,7 +1963,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
     }
 }
 
-// Slot 0x80 of the treasure chest: steps the collider and, unless a crab holds it, rights it
+// The treasure chest's step method: steps the collider and, unless a crab holds it, rights it
 // with the treasure chest's turn ramp.
 void StepTreasureChest(TreasureChest* self, f32 dt)
 {
@@ -1974,7 +1975,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
     }
 }
 
-// Slot 0x100 of the treasure chest: its contacts bounce at 0.6 of the usual.
+// The treasure chest's contact-value method: its contacts bounce at 0.6 of the usual.
 void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 {
     contact->bounce = contact->bounce * 0.6f;
@@ -2064,21 +2065,22 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
 // The tube (sound-state object, class 0x44) is where crabs start from and deliver
 // their partners to; its sound walker follows its state.
 
-// Slot 0 of the sound-state object: collider set-up, no state yet (-1).
+// The sound-state object's init method: collider set-up, no state yet (-1).
 void InitSoundStateObject(SoundStateObject* self)
 {
     InitCollider(self);
     self->state = -1;
 }
 
-// Slot 10 of the sound-state object: loads the collider and resolves its object link.
+// The sound-state object's load method: loads the collider and resolves its object link.
 void LoadSoundStateObject(SoundStateObject* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_soundStateObjectLinks);
 }
 
-// Slot 9 of the sound-state object: copies as a collider but keeps its own 8 bytes of kept data.
+// The sound-state object's copy method: copies as a
+// collider but keeps its own 8 bytes of kept data.
 void CopySoundStateObject(SoundStateObject* self, SoundStateObject* src)
 {
     PackedWord8 kept = self->keptBytes;
@@ -2086,8 +2088,8 @@ void CopySoundStateObject(SoundStateObject* self, SoundStateObject* src)
     self->keptBytes = kept;
 }
 
-// Slot 16 of the sound-state object: starts the placed object, starts its sound walker, finds its
-// anchor (its first child of class 0x7E: the point crabs leave by and come back to) and
+// The sound-state object's start method: starts the placed object, starts its sound walker, finds
+// its anchor (its first child of class 0x7E: the point crabs leave by and come back to) and
 // makes it idle.
 void StartSoundStateObject(SoundStateObject* self)
 {
@@ -2107,7 +2109,7 @@ void StartSoundStateObject(SoundStateObject* self)
     SetSoundStateObjectState(self, TUBE_IDLE);
 }
 
-// Slot 17 of the sound-state object: updates the collider, then settles its state.
+// The sound-state object's update method: updates the collider, then settles its state.
 void UpdateSoundStateObject(SoundStateObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -2135,7 +2137,7 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 state)
     else SetStateWalkerTarget(walker, sound);
 }
 
-// Slot 0 of the object creator: collider set-up, no state yet (-1), pinned in place.
+// The object creator's init method: collider set-up, no state yet (-1), pinned in place.
 void InitObjectCreator(ObjectCreator* self)
 {
     InitCollider(self);
@@ -2143,7 +2145,7 @@ void InitObjectCreator(ObjectCreator* self)
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-// Slot 10 of the object creator: loads the collider, resolves its object link and sets up its
+// The object creator's load method: loads the collider, resolves its object link and sets up its
 // notify group.
 void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
 {
@@ -2152,7 +2154,7 @@ void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// Slot 16 of the object creator: starts the placed object; without a controller to fly to it
+// The object creator's start method: starts the placed object; without a controller to fly to it
 // leaves the world, otherwise it finds the key among its children and waits.
 void StartObjectCreator(ObjectCreator* self)
 {
@@ -2177,7 +2179,7 @@ static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
     }
 }
 
-// Slot 17 of the creator, each frame: settles its state; while flying, the key heads for the
+// The creator's update method, each frame: settles its state; while flying, the key heads for the
 // controller's watched object, speeding up along a ramp to 3000 and facing where it goes.
 void UpdateObjectCreator(ObjectCreator* self, f32 dt)
 {

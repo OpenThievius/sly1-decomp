@@ -68,14 +68,14 @@
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 
-// The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) is told what was asked.
+// The owner's adjustAttachedPosition method is told what was asked.
 typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* values, f32* slopes);
 
 // What FindCurveSegment gives back: the segment's length and the time into it,
 // and the segment's first key.
 struct CurveSegment { f32 diff; f32 delta; u8* ptr; };
 
-// The owner's slot 41 (PlacedObjectDescriptor::applyFrameOffsetToPose) is told the rotation and
+// The owner's applyFrameOffsetToPose method is told the rotation and
 // spin a rotation curve gave.
 typedef void (*RotationToldFn)(PlacedObject* self, void* rotation, void* rate);
 
@@ -105,14 +105,15 @@ typedef void (*PropertyIntSetter)(void* target, s32 value);
 typedef void (*PropertyFloatSetter)(void* target, f32 value);
 typedef void (*PropertyPointerSetter)(void* target, void* value);
 
-// Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
+// Gives the owner the position and the orientation this attachment gives (its setPosition,
+// setRotation, setVelocity and setSpin methods).
 struct PoseLocals {
     Vec4 pos;
     Vec4 vec;
     Mat3 rot;
 };
 
-// The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) and 41 (applyFrameOffsetToPose) are told what was asked.
+// The owner's adjustAttachedPosition and applyFrameOffsetToPose methods are told what was asked.
 typedef void (*PositionToldFn)(PlacedObject* self, Vec4* position, Vec4* velocity);
 
 typedef void (*OrientationToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
@@ -873,7 +874,7 @@ void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes
     }
 }
 
-// Evaluates the three per-axis curves, then tells the owner through its slot 40 (adjustAttachedPosition) if it has
+// Evaluates the three per-axis curves, then tells the owner through its adjustAttachedPosition method if it has
 // one.
 void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
 {
@@ -912,7 +913,7 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
     GatherAxisCurveTimes(self->axis, outCount, outTimes);
 }
 
-// Evaluates the key curve, then tells the owner through its slot 40 (adjustAttachedPosition) if it has one.
+// Evaluates the key curve, then tells the owner through its adjustAttachedPosition method if it has one.
 void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
 {
     EvaluateVectorKeyCurve(self->count, self->keys, flags, outValues, outSlopes, key, scale);
@@ -941,7 +942,7 @@ void GetVectorKeyPositionCurveTimes(VectorKeyPositionCurve* self, s32* outCount,
 
 // Evaluates an axis rotation curve (kind 0, its eval method): the three per-axis curves give Euler
 // angles and their rates, from which the rotation matrix and the spin are built; then the owner's
-// slot 41 (applyFrameOffsetToPose) is told them.
+// applyFrameOffsetToPose method is told them.
 void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32 flags, void* outRotation, void* outRate, f32 key, f32 scale)
 {
     AngleSample sample;
@@ -992,8 +993,8 @@ void GetAxisRotationCurveKeyTimes(AxisRotationCurve* self, s32* outCount, f32** 
 }
 
 // Evaluates a keyed rotation curve (kind 1, its eval method): the vector keys give Euler angles and
-// their rates, from which the rotation matrix and the spin are built; then the owner's slot 41
-// (applyFrameOffsetToPose) is told them.
+// their rates, from which the rotation matrix and the spin are built; then the owner's
+// applyFrameOffsetToPose method is told them.
 void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s32 flags,
                    void* outRotation, void* outRate, f32 key, f32 scale)
 {
@@ -1104,8 +1105,8 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
 // Evaluates a weighted blend of position curves (kind 2, its eval method) at the blend's time:
 // outPosition gets the weighted sum of the items' positions (in the target object's parent frame,
 // as every track gives) and outVelocity of their velocities, per second of game time (each item's
-// rate times scale, the player's speed); either may be null. Then the owner's slot 40
-// (adjustAttachedPosition) sees them.
+// rate times scale, the player's speed); either may be null. Then the owner's
+// adjustAttachedPosition method sees them.
 // The weights are the items' own, used as they are (nothing here divides by their sum). A missing
 // target stands in with the owner's initialPos. Each item's curve is played at its own time:
 // without a key sequence, at the same fraction u = time / L of its own length L_i (t_i = u L_i,
@@ -1208,7 +1209,7 @@ static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
 // Evaluates a weighted blend of rotation curves (kind 2, its eval method) at the blend's time,
 // each item's curve played at its own time as in EvaluateBlendedPositionCurve: a rotation matrix
 // (the target object's orientation in its parent's frame) to outRotation and a spin to outSpin
-// (either may be null); then the owner's slot 41 (applyFrameOffsetToPose) is told them. Items of
+// (either may be null); then the owner's applyFrameOffsetToPose method is told them. Items of
 // weight 0 are skipped and a missing curve stands in with the owner's initialAngles.
 // Two mixes: by default the items' Euler angles are summed by weight (a = sum w_i a_i) and turned
 // into the matrix once, which is right only while the angles stay close; with multiplyRotations
@@ -1648,8 +1649,8 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     PushFreeSlot(&owner->world->attachmentPool, self);
 }
 
-// Gives the owner's position and a zero velocity, then lets the owner adjust the position (descriptor
-// slot 40, adjustAttachedPosition) if it has that method.
+// Gives the owner's position and a zero velocity, then lets the owner adjust the position (its
+// adjustAttachedPosition method) if it has that method.
 void GetOwnerPosition(Attachment* self, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->owner->initialPos;
@@ -1659,8 +1660,8 @@ void GetOwnerPosition(Attachment* self, Vec4* outPosition, Vec4* outVelocity)
     }
 }
 
-// Gives the owner's orientation and a zero spin, then lets the owner adjust them (descriptor slot 41,
-// applyFrameOffsetToPose).
+// Gives the owner's orientation and a zero spin, then lets the owner adjust them (its
+// applyFrameOffsetToPose method).
 void GetOwnerRotation(Attachment* self, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->owner->initialRot;
@@ -2175,8 +2176,8 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
     self->values = owner->defaultValues;
 }
 
-// Gives the snapshot position and velocity, then lets the owner adjust them (descriptor slot 40,
-// adjustAttachedPosition) if it has that method.
+// Gives the snapshot position and velocity, then lets the owner adjust them (its
+// adjustAttachedPosition method) if it has that method.
 void GetSnapshotPosition(OwnerSnapshotAttachment* self, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->pos;
@@ -2188,8 +2189,8 @@ void GetSnapshotPosition(OwnerSnapshotAttachment* self, Vec4* outPosition, Vec4*
     }
 }
 
-// Gives the snapshot orientation and spin, then lets the owner adjust them (descriptor slot 41,
-// applyFrameOffsetToPose).
+// Gives the snapshot orientation and spin, then lets the owner adjust them (its
+// applyFrameOffsetToPose method).
 void GetSnapshotRotation(OwnerSnapshotAttachment* self, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->rot;
@@ -2240,7 +2241,7 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     self->ident = (Mat3*)&g_identityMatrix;
 }
 
-// Gives the linked position and velocity, then calls the owner's slot 40 (adjustAttachedPosition)
+// Gives the linked position and velocity, then calls the owner's adjustAttachedPosition method
 // if it has one.
 void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* outPosition, Vec4* outVelocity)
 {
@@ -2251,8 +2252,8 @@ void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* outPosition, Vec4* ou
         callback(self->owner);
 }
 
-// Gives the linked orientation and spin, then lets the owner adjust them (descriptor slot 41,
-// applyFrameOffsetToPose).
+// Gives the linked orientation and spin, then lets the owner adjust them (its
+// applyFrameOffsetToPose method).
 void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = *self->rot;

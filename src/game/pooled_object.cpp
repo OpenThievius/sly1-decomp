@@ -79,14 +79,14 @@ void ThrowHeldPooledObject(PooledHolder* self);
 void SelectEarliestPooledObject(PooledHolder* self);
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
 
-// Class 0x46 slot 0: sets up the collider with no state yet.
+// Class 0x46's init method: sets up the collider with no state yet.
 void InitPooledObject(PooledObject* self)
 {
     InitCollider(self);
     SetPooledObjectState(self, POOLED_STATE_NONE);
 }
 
-// Class 0x46 slot 6 (addToParent): takes the object out of the world's free queue as it enters a
+// Class 0x46's register method: takes the object out of the world's free queue as it enters a
 // parent, registers it as a collider and marks whether it rests on a catcher.
 void RemoveFromWorldQueue(PooledObject* self)
 {
@@ -99,7 +99,8 @@ void RemoveFromWorldQueue(PooledObject* self)
     }
 }
 
-// Class 0x46 slot 3 (removeFromParent): leaves its parent and goes back to the world's free queue.
+// Class 0x46's remove-from-parent method: leaves its
+// parent and goes back to the world's free queue.
 void AddToWorldQueue(PooledObject* self)
 {
     RemoveObjectFromParentList(self);
@@ -107,7 +108,7 @@ void AddToWorldQueue(PooledObject* self)
     SetPooledObjectState(self, POOLED_STATE_FREE);
 }
 
-// Class 0x46 slot 9: copies the collider from other but keeps this object's own eight bytes
+// Class 0x46's copy method: copies the collider from other but keeps this object's own eight bytes
 // (ownWords).
 void CopyPooledObject(PooledObject* self, Collider* other)
 {
@@ -116,14 +117,15 @@ void CopyPooledObject(PooledObject* self, Collider* other)
     self->ownWords = kept;
 }
 
-// Class 0x46 slot 10: loads the collider, then finds or builds the group it reports landings to.
+// Class 0x46's load method: loads the collider, then
+// finds or builds the group it reports landings to.
 void LoadPooledObject(PooledObject* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
 }
 
-// Class 0x46 slot 13: when its landing clip's player ends, the object has settled.
+// Class 0x46's notification handler: when its landing clip's player ends, the object has settled.
 void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -135,15 +137,15 @@ void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg)
     }
 }
 
-// Class 0x46 slot 16: starts the placed object and resolves its links (g_pooledObjectLinks).
+// Class 0x46's start method: starts the placed object and resolves its links (g_pooledObjectLinks).
 void StartPooledObject(PooledObject* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, g_pooledObjectLinks);
 }
 
-// Class 0x46 slot 17, every frame: a thrown object flies on; a landed one starts fading once its
-// delay is over, unless Sly is carrying the catcher it rests on.
+// Class 0x46's update method, every frame: a thrown object flies on; a landed one starts fading
+// once its delay is over, unless Sly is carrying the catcher it rests on.
 void UpdatePooledObject(PooledObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -320,7 +322,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
     self->desc02()->setRotation(self, &facing);
 }
 
-// Class 0x23 slot 0: sets up the collider with no template object yet.
+// Class 0x23's init method: sets up the collider with no template object yet.
 void InitPooledHolder(PooledHolder* self)
 {
     InitPlayerFlaggedCollider(self);
@@ -374,10 +376,11 @@ void SyncPooledHolderWithPlayer(PooledHolder* self)
     }
 }
 
-// Class 0x23 slot 16: fills the world's free queue with the holder's pooled objects: the template
-// object (templateId) gives the pose they are taken at and their parent, and is copied until there
-// are objectCount objects in all, each started and sent to the queue, the template last. Then waits for Sly
-// (SyncPooledHolderWithPlayer) and starts the state walker at HOLDER_KEY_IDLE.
+// Class 0x23's start method: fills the world's free queue with the holder's pooled objects: the
+// template object (templateId) gives the pose they are taken at and their parent, and is copied
+// until there are objectCount objects in all, each started and sent to the queue, the template
+// last. Then waits for Sly (SyncPooledHolderWithPlayer)
+// and starts the state walker at HOLDER_KEY_IDLE.
 void StartPooledHolder(PooledHolder* self)
 {
     StartMaskedCollider(self);
@@ -401,9 +404,9 @@ void StartPooledHolder(PooledHolder* self)
     self->walker = CreateStateWalker(self->stateGraph, self, HOLDER_KEY_IDLE, 1);
 }
 
-// Class 0x23 slot 17, every frame: while it is not on hold and knows Sly, and its walker rests at
-// a key, picks the next key: Sly near beats items in range, which beat idling; while aiming it
-// takes an object and throws it (the throw keys go back to the aim they came from).
+// Class 0x23's update method, every frame: while it is not on hold and knows Sly, and its walker
+// rests at a key, picks the next key: Sly near beats items in range, which beat idling; while
+// aiming it takes an object and throws it (the throw keys go back to the aim they came from).
 void UpdatePooledHolder(PooledHolder* self, f32 dt)
 {
     s32 keys[2]; // the walker's current key, then the one to go to
@@ -445,7 +448,8 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
     }
 }
 
-// Slot 56: the holder ignores a pooled object it took; anything else the colliders' test decides.
+// The contact filter: the holder ignores a pooled object
+// it took; anything else the colliders' test decides.
 s32 TestPooledHolderIgnoresContact(PooledHolder* self, Collider* other)
 {
     if (IsObjectOfKind(other, CLASS_POOLED_OBJECT) != 0) {
@@ -456,9 +460,9 @@ s32 TestPooledHolderIgnoresContact(PooledHolder* self, Collider* other)
     return TestCollidersIgnoreContact(self, other);
 }
 
-// Class 0x23 slot 72 (handleActivation): sends the object it holds back to the free queue, snaps
-// the walker to HOLDER_KEY_IDLE and drops it once there, and tells the aim attachment (slot 2,
-// with 7) before the masked collider's own activation.
+// Class 0x23's activation handler: sends the object it holds back to the free queue, snaps
+// the walker to HOLDER_KEY_IDLE and drops it once there, and tells the aim attachment (its release
+// method, with 7) before the masked collider's own activation.
 void ReleasePooledHolder(PooledHolder* self)
 {
     s32 currentKey;

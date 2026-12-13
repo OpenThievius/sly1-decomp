@@ -187,7 +187,7 @@ void DetachParticleChunk(ParticleChunk* record)
 
 // Takes the world's first free particle system (of the 0x28 LoadWorld makes) into use: no spawner,
 // no particles, never faded, culled by area and by fade distance (both cull modes 2), and adds it to
-// its parent (slot 2). Returns it, or 0 when none is free.
+// its parent (addToParent). Returns it, or 0 when none is free.
 ParticleSystem* AcquireParticleSystem(World* self)
 {
     ParticleSystem* object = (ParticleSystem*)self->freeParticleSystems.head;
@@ -202,9 +202,9 @@ ParticleSystem* AcquireParticleSystem(World* self)
     return object;
 }
 
-// Slot 0 of the particle system: puts itself on the world's free list, sets up as a placed object,
-// links its chunks through ParticleChunk::next, and is never faded: fade cull mode 2 and the 2-bit
-// field at flag bit 40 set to 1 [inference: an unnamed placed-object mode].
+// The particle system's init method: puts itself on the world's free list, sets up as a placed
+// object, links its chunks through ParticleChunk::next, and is never faded: fade cull mode 2 and
+// the 2-bit field at flag bit 40 set to 1 [inference: an unnamed placed-object mode].
 void InitParticleSystem(ParticleSystem* self)
 {
     AppendToList(&self->world->freeParticleSystems, self);
@@ -220,7 +220,7 @@ void InitParticleSystem(ParticleSystem* self)
     self->flags = flags;
 }
 
-// Slot 6 (registerInWorld) of the particle system: moves itself from the world's free list to the
+// The particle system's register method: moves itself from the world's free list to the
 // list in use (the one UnregisterParticleSystem takes it out of) and registers the placed object.
 void RegisterParticleSystem(ParticleSystem* self)
 {
@@ -229,7 +229,7 @@ void RegisterParticleSystem(ParticleSystem* self)
     RegisterPlacedObject(self);
 }
 
-// Slot 7 (unregisterFromWorld) of the particle system: detaches every chunk, moves itself from the
+// The particle system's unregister method: detaches every chunk, moves itself from the
 // world's list in use to the deferred release list (back on the free list once the frame that drew
 // it is done, ReleaseFrameNodes) and unregisters it.
 void UnregisterParticleSystem(ParticleSystem* self)
@@ -370,8 +370,8 @@ void ApplySpawnRecordLook(ParticleSystem* self, LookSource* src)
     }
 }
 
-// Slot 17 of the particle system: the placed-object update, then it takes itself out of its
-// parent (slot 3) when its texture record is not drawn in the camera's areas.
+// The particle system's update method: the placed-object update, then it takes itself out of its
+// parent (removeFromParent) when its texture record is not drawn in the camera's areas.
 void UpdateParticleSystem(ParticleSystem* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -385,7 +385,7 @@ void UpdateParticleSystem(ParticleSystem* self, f32 dt)
         self->desc->removeFromParent(self);
 }
 
-// Slot 23 (addListener) of the particle system: src hears its notices (an effect spawner lets go
+// The particle system's add-listener method: src hears its notices (an effect spawner lets go
 // of it when it ends, ReleaseEffectSpawnerHeld) and, when src is an effect spawner, becomes its
 // spawner, whose fade distance it takes; a shared spawner (one with feeders, each drawing the same
 // particles at its own frame, WriteParticlePacket) turns off the area and fade culling.
@@ -451,8 +451,8 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
 // chunk's are sent while this one's are filtered), FilterParticleVerticesVu0 drops the expired
 // particles and moves the rest (velocity through the system's velocity step, then position plus
 // velocity times dt) into the chunk's other bank with the bounds updated, and an emptied chunk is
-// detached. With no particle left the system ends itself (slot 3); otherwise its center and
-// radius are set from the bounds.
+// detached. With no particle left the system ends itself (removeFromParent); otherwise its center
+// and radius are set from the bounds.
 void StepMovingParticles(ParticleSystem* self, f32 dt)
 {
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
@@ -589,7 +589,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     }
 }
 
-// Slot 37 (draw) of the particle system: queues the deferred request that draws its particles in
+// The particle system's draw method: queues the deferred request that draws its particles in
 // draw group 15 (WriteParticlePacket), with the fade the caller gives (1.0 without one).
 void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledTransform* src)
 {

@@ -825,7 +825,7 @@ ScriptValue AddScriptAlarmWalkerTarget(Alarm* obj, s32 count, ScriptValue* args)
 }
 
 // Script function: sets the security device's alarm mode (0 idle, 1 alarm) and arms it, through
-// its class's slot 73 when the class has it.
+// its class's setAlarmMode method when the class has it.
 ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -841,8 +841,8 @@ ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, Scr
     return result;
 }
 
-// Script function: shuts the security device down through its class's slot 74, when the class
-// has it.
+// Script function: shuts the security device down through its class's shutDown method, when the
+// class has it.
 ScriptValue ShutDownScriptSecurityDevice(SecurityDevice* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -944,8 +944,8 @@ ScriptValue AddScriptRecordMemberRangeEntry(RecordMember* obj, s32 count, Script
     return result;
 }
 
-// Script function: sends an empty (cleared 0x50 byte) message to the object through its class
-// slot 27 (receiveMessage); used for a class 0x7A object.
+// Script function: sends an empty (cleared 0x50 byte) message to the object through its class's
+// receiveMessage method; used for a class 0x7A object.
 ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -975,8 +975,8 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
     return result;
 }
 
-// Script function: sends an empty (cleared 0x50 byte) message to the object through its class
-// slot 27 (receiveMessage); used for a class 0x78 object.
+// Script function: sends an empty (cleared 0x50 byte) message to the object through its class's
+// receiveMessage method; used for a class 0x78 object.
 ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;

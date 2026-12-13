@@ -17,14 +17,14 @@
 #include "functions/buffered_stream.h"
 #include "functions/value_list_object.h"
 
-// Slot 4 of the value-list object: base init and registers itself as the world's value list.
+// The value-list object's init method: base init and registers itself as the world's value list.
 void InitValueListObject(ValueListObject* self)
 {
     InitObject(self);
     self->world->valueListObject = self;
 }
 
-// Slot 10 of the value-list object: reads the tree of nodes, a 16-bit count and that many 32-bit
+// The value-list object's load method: reads the tree of nodes, a 16-bit count and that many 32-bit
 // values, then the property records.
 void LoadValueList(ValueListObject* self, BufferedStream* stream)
 {

@@ -1515,7 +1515,7 @@ void InitIdLinkedObject(IdLinkedObject* self)
 }
 
 // Start of class 0x66: the placed object's start, then the link by id, then the descriptor's
-// removeFromParent (slot 3).
+// removeFromParent method.
 void StartIdLinkedObject(IdLinkedObject* self)
 {
     StartPlacedObject(self);

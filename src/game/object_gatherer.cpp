@@ -293,8 +293,9 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
 }
 
-// Collects an object set: calls slot 7, starts each member's seeked animation (last first),
-// notifies the member group and sends script event SCRIPT_EVENT_ACTIVATED.
+// Collects an object set: calls its removeFromParent method (descriptor word 7), starts each
+// member's seeked animation (last first), notifies the member
+// group and sends script event SCRIPT_EVENT_ACTIVATED.
 void CollectObjectSet(ObjectSet* self)
 {
     ((SlotFn*)self->desc)[7](self);
@@ -306,7 +307,8 @@ void CollectObjectSet(ObjectSet* self)
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
-// Slot 78: tells the set's member group (message kind 1, naming the set) that it was collected.
+// The object set's notify-target method: tells the set's member group (message kind 1, naming the
+// set) that it was collected.
 void NotifyObjectSetTarget(ObjectSet* self)
 {
     BaseObject* group = self->memberGroup;
@@ -318,7 +320,8 @@ void NotifyObjectSetTarget(ObjectSet* self)
     }
 }
 
-// Slot 76: OBJECT_SET_DETACHED when the set is not attached, else ACTIVE or INACTIVE.
+// The object set's activation-state method: OBJECT_SET_DETACHED when the set is not attached, else
+// ACTIVE or INACTIVE.
 s32 GetObjectSetActivationState(ObjectSet* self)
 {
     if (IsObjectAttached(self)) {
@@ -335,7 +338,7 @@ void AddObjectSetKey(ObjectSet* self, s32 key)
 
 // Passes the notification on. When an animation ends it marks the members the message names, and
 // when the message is the player's state animation player it stops listening to the player
-// (slot 24) and notes that it ended.
+// (its removeListener method) and notes that it ended.
 void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message)
 {
     HandlePlacedObjectNotification(self, msg, message);
@@ -355,7 +358,7 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message
     }
 }
 
-// Slot 56: an object set ignores agents and explosives, and nothing else.
+// The contact filter: an object set ignores agents and explosives, and nothing else.
 s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other)
 {
     if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_EXPLOSIVE) != 0) {
@@ -557,9 +560,10 @@ void StartClueBottle(ClueBottle* self)
     }
 }
 
-// Slot 17 of the clue bottle: the object set's update, and with VAULT_REWARD_CLUE_BOTTLE_MAGNET (a
-// reward no code gives) a bottle within g_clueBottleReachRadius of the pickup reach is collected
-// unless it is moving away from the reacher faster than 50, as Coin Magnet takes coins.
+// The clue bottle's update method: the object set's update, and with
+// VAULT_REWARD_CLUE_BOTTLE_MAGNET (a reward no code gives) a bottle within g_clueBottleReachRadius
+// of the pickup reach is collected unless it is moving away from the reacher faster than 50, as
+// Coin Magnet takes coins.
 void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
     Vec4 targetMotion;
@@ -633,10 +637,10 @@ void RecordClueBottleFound(ClueBottle* self)
     }
 }
 
-// Slot 73 (descriptor word OBJECT_SET_SLOT_COLLECT): collects a clue bottle: shows the bottle
-// counter and starts the collect effect at the bottle's anchor (with its sound for the level's last
-// bottle), which ends in RecordClueBottleFound, or records it at once when no effect is free; then
-// collects the set.
+// The clue bottle's collect method (descriptor word OBJECT_SET_SLOT_COLLECT): collects a clue
+// bottle: shows the bottle counter and starts the collect effect at the bottle's anchor (with its
+// sound for the level's last bottle), which ends in RecordClueBottleFound, or records it at once
+// when no effect is free; then collects the set.
 void CollectClueBottle(ClueBottle* self)
 {
     Quad16 effectPos;
@@ -657,7 +661,7 @@ void CollectClueBottle(ClueBottle* self)
     CollectObjectSet(self);
 }
 
-// Collects the clue bottle through its slot 73 (a script function).
+// Collects the clue bottle through its collect slot, 73 (a script function).
 void CallCollectClueBottle(ClueBottle* self)
 {
     ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
@@ -696,14 +700,15 @@ void GetClueBottleFound(ClueBottle* self, s32* found)
     *found = (bits & mask) != 0;
 }
 
-// Slot 48 of the clue bottle: the collider's pending impulse.
+// The clue bottle's pending-impulse method: the collider's pending impulse.
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
 {
     ApplyColliderPendingImpulse(self, moved);
 }
 
-// A knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose: slot 25 and the collider anchors
-// reset; then the event is handled, and a strike (OBJECT_EVENT_FLAG_STRIKE) collects it.
+// A knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose: its reparent method, with no new
+// parent, and the collider anchors reset; then the event is handled, and a strike
+// (OBJECT_EVENT_FLAG_STRIKE) collects it.
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
@@ -737,8 +742,8 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
     *out = product;
 }
 
-// Slot 36 of the clue bottle: its transform for the frame. The bottle turns about the vertical
-// by its spin (kept upright when it has a parent), and bobs by stepping forward then back
+// The clue bottle's transform method: its transform for the frame. The bottle turns about the
+// vertical by its spin (kept upright when it has a parent), and bobs by stepping forward then back
 // through its keyframe objects over each cycle of twice halfCycle.
 void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
 {
@@ -1451,7 +1456,7 @@ static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
-// Slot 17 of the rat, each frame: its idle sound, its state's transitions (it and its
+// The rat's update method, each frame: its idle sound, its state's transitions (it and its
 // neighbors flee to a rat hole once the active collider comes within RAT_SCARE_RADIUS),
 // and its speed.
 void UpdateRat(Rat* self, f32 dt)
@@ -1614,8 +1619,8 @@ void UpdateRat(Rat* self, f32 dt)
     }
 }
 
-// Slot 60: a contact whose normal points mostly up (z over 0.7) gets friction 3 while the
-// rat wanders, 5 otherwise, and bounce 0.1.
+// The contact value method: a contact whose normal points mostly up (z over 0.7) gets friction 3
+// while the rat wanders, 5 otherwise, and bounce 0.1.
 void ComputeRatContactValues(Rat* self, BodyContact* contact)
 {
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
@@ -1630,9 +1635,9 @@ void ComputeRatContactValues(Rat* self, BodyContact* contact)
 
 extern f32 g_contactSideSigns[];
 
-// Slot 61: on a contact that is floor under this end (its signed normal's z at least 0.7), while
-// the rat moves, adds to the end's velocity its heading times minus its speed, kept level
-// (the part along its up axis removed).
+// The contact resolver: on a contact that is floor under this end (its signed normal's z at least
+// 0.7), while the rat moves, adds to the end's velocity its heading times minus its speed, kept
+// level (the part along its up axis removed).
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 {
     ContactEnd* end = &contact->end[index];
@@ -1650,7 +1655,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 // Object flag bit 32: the object is not drawn [inference: the draw slots that test it return].
 #define OBJECT_FLAG_HIDE_DRAW 0x100000000ULL
 
-// Slot 0xA0 of the rat (the placement transform): hands its transform to the object that
+// The rat's transform method (the placement transform): hands its transform to the object that
 // shows its state: its idle object while idle, the wandering cycle's current frame while wandering
 // and the fleeing cycle's while fleeing (the frame advancing each time the rat has moved
 // farther than the state's frame step since the last change: a flipbook run cycle); nothing while
@@ -1861,7 +1866,7 @@ void InitAimBlendGrid(AimBlendGrid* obj)
     obj->rootObjectId = -1;
 }
 
-// Slot 10 of the aim blend grid (class 0x8B).
+// The aim blend grid's load method (class 0x8B).
 // Loads an aim blend grid from the stream: the 24 slot ids, the resolution, the mesh, the per-point
 // records (computing each one's 24 blend weights from its grid coordinates), the cells (four
 // corner indices each), and the plane tree of nodes with its child links (a positive number n is
@@ -1924,7 +1929,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
-// Slot 16 of the aim blend grid.
+// The aim blend grid's start method.
 // Starts the grid: finds its root and sampled objects and the 24 slot objects, builds the combined
 // blend animation from them and samples it at the grid's blend point (and at a second point if
 // there is a second vector, otherwise both are the same), keeping the sample time and the two

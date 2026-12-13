@@ -134,9 +134,9 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
 }
 
 // Once a frame, after UpdateWorldDeltaLists: every part of every updated object saves its position
-// as its previous one (descriptor slot 17), except a part whose swept contact hit last frame
-// (collider flag bit 53, set by the contact sweep), which keeps the position it was swept from;
-// the bit is cleared either way.
+// as its previous one (its savePreviousPosition method), except a part whose swept contact hit last
+// frame (collider flag bit 53, set by the contact sweep), which keeps the position it was swept
+// from; the bit is cleared either way.
 void UpdateUnflaggedParts(World* self)
 {
     ListFrame unused;

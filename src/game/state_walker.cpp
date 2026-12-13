@@ -115,9 +115,9 @@ static inline f32 ClampBetween(f32 value, f32 low, f32 high)
     return value;
 }
 
-// Slot 4 of the triangle animator (g_triangleAnimatorMethods): where the segment between the
-// objects at LinkRecord::second and followed crosses the strip, the strip's coordinates there, offset,
-// clamped and eased into the cursor.
+// The triangle animator's followObject method (g_triangleAnimatorMethods): where the segment
+// between the objects at LinkRecord::second and followed crosses the strip, the strip's coordinates
+// there, offset, clamped and eased into the cursor.
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
     if (self->cursor.record == 0 || drawn->fn != DrawModelPart) {

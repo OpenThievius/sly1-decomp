@@ -142,7 +142,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     PopBackMemoryMark();
 }
 
-// Slot 37 of class 0x61, when the world is drawn: once BuildTexturePackets has a range to draw
+// Class 0x61's draw method, when the world is drawn: once BuildTexturePackets has a range to draw
 // into, updates the object's attachment frames and queues a deferred request that draws its parts
 // (DrawPlacedObjectParts, which sends the two packets) with a transform built from the given matrix.
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix)

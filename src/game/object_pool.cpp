@@ -61,7 +61,7 @@ void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
 // upper clamp on the lead time, the heading record), a 5 s lifetime, and queues
-// SpawnObjectPoolCopies. Slot 0.
+// SpawnObjectPoolCopies. Its init method.
 void InitObjectPool(ObjectPool* self)
 {
     InitObject(self);
@@ -87,7 +87,7 @@ void InitObjectPool(ObjectPool* self)
     AppendQueuedCall(self->world, (void*)SpawnObjectPoolCopies, self, 0, 0);
 }
 
-// Slot 7 of the object pool: unregisters the object and clears the chosen item.
+// The object pool's unregister method: unregisters the object and clears the chosen item.
 void UnregisterObjectPool(ObjectPool* self)
 {
     UnregisterObject(self);
@@ -204,7 +204,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
     }
 }
 
-// Slot 9 of the object pool: copies the object data, then either shares the source's objects (a
+// The object pool's copy method: copies the object data, then either shares the source's objects (a
 // share record of its own, linked into the source's list of sharers, the source becoming the
 // owner) or duplicates the source's entry array.
 void CopyObjectPool(ObjectPool* self, ObjectPool* other)
@@ -225,8 +225,8 @@ void CopyObjectPool(ObjectPool* self, ObjectPool* other)
     }
 }
 
-// Slot 16 of the object pool: starts it and, the first time, finds the objects its four ids name
-// and files each by its class in the matching record.
+// The object pool's start method: starts it and, the first time, finds the objects its four ids
+// name and files each by its class in the matching record.
 void StartObjectPool(ObjectPool* self)
 {
     StartObject(self);
@@ -275,7 +275,7 @@ void StartObjectPool(ObjectPool* self)
     }
 }
 
-// Slot 20 of the object pool: clears the chosen item when the flag is set.
+// The object pool's freeze method: clears the chosen item when the flag is set.
 void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag)
 {
     if (flag) {

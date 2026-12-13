@@ -1278,8 +1278,8 @@ static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
     return value;
 }
 
-// The direction of a path curve at t (its slot 2, when it has one) turned from the curve's frame
-// into the world.
+// The direction of a path curve at t (its sampleAtLength method, when it has one) turned from the
+// curve's frame into the world.
 static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f32 t, Vec4* dir)
 {
     if (curve->vt->sampleAtLength != 0)
@@ -2318,7 +2318,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
     return 0;
 }
 
-// Slot 73 of class 0x07: the player's control for a frame. Without control (an activation queued, the
+// The player's control method (class 0x07), for a frame. Without control (an activation queued, the
 // entry queue running) the pad is a cleared record. It works out a jump (Cross near a floor), a
 // double jump, a walk off an edge and a caption skip, then changes state until the state it
 // chooses is the one it is in, and runs the state's own control. A Cross press that cannot jump
@@ -4563,8 +4563,8 @@ void SetPlayerProbeContactsDisabled(Player* self, s32 value)
 // Delivers an event to the object it hit: starts at the event's target (or its parent, when the
 // target's class lacks flag 1) and walks up the parent chain, giving 0 if an object of the
 // excluded list (excludedCount long) is met. Each object gives the event its flags from its byte for the event's
-// kind of attack and is asked (slot 45) to take it; the first that does is returned, null when
-// the chain ends.
+// kind of attack and is asked (its event handler) to take it; the first that does is returned, null
+// when the chain ends.
 PlacedObject* DeliverObjectEvent(ObjectEvent* event, s32 excludedCount, PlacedObject** excluded)
 {
     PlacedObject* node;

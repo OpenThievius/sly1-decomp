@@ -53,9 +53,9 @@
 #include "dma_chain_block.h"
 #include "math_constants.h"
 
-// What FindTargetCurveLengthNearCollider asks the curve (slot 10): a point in the curve's
-// parent's frame, the constraint that drops the part along the up axis from the difference, and
-// the arc length it answers.
+// What FindTargetCurveLengthNearCollider asks the curve (its findNearestPoint method): a point in
+// the curve's parent's frame, the constraint that drops the part along the up axis from the
+// difference, and the arc length it answers.
 struct CurveProbe {
     Vec4 pos;
     VectorConstraint anchor;
@@ -359,8 +359,8 @@ void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src)
     self->listLink = link;
 }
 
-// Slot 56 of a listed collision part: it ignores the player that is holding it; otherwise the
-// common test.
+// The contact filter of a listed collision part: it ignores the player that is holding it;
+// otherwise the common test.
 s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other)
 {
     if ((void*)other == g_player && (void*)self == ((Player*)other)->heldObject) {

@@ -110,7 +110,7 @@ extern s32 g_copiedTextCaptionMode;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// Initializer of the oscillator (class slot 0): no frame id waiting for a second wave, no entry
+// Initializer of the oscillator: no frame id waiting for a second wave, no entry
 // current and no time evaluated yet.
 void InitOscillator(Oscillator* self)
 {
@@ -636,7 +636,7 @@ void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 
     AppendNoiseOctave(&entry->tiltNoise, weight, frequency, offset, damping);
 }
 
-// Initializer of the transform object (class 0x73 slot 0): the identity rotation.
+// Initializer of the transform object (class 0x73): the identity rotation.
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
@@ -644,7 +644,7 @@ void InitTransformObject(TransformObject* self)
     *rotation = g_identityMatrix;
 }
 
-// Reads a transform object from the level data (slot 10): a rotation, a position, then the
+// Reads a transform object from the level data: a rotation, a position, then the
 // property records.
 void ReadTransformObject(TransformObject* self, void* stream)
 {
@@ -737,7 +737,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     return found;
 }
 
-// Reads an arrival point from the level data (class 0x74 slot 10): rotation, position, its
+// Reads an arrival point from the level data (class 0x74): rotation, position, its
 // property records, the animations it plays (each created from a class, an id and a script entry, then loaded)
 // and the ids of the objects it starts.
 void LoadArrivalPoint(TransformSet* self, void* stream)
@@ -763,7 +763,7 @@ void LoadArrivalPoint(TransformSet* self, void* stream)
     }
 }
 
-// Copies an arrival point (slot 9): the object's data, then a copy of its own of each object it
+// Copies an arrival point: the object's data, then a copy of its own of each object it
 // holds.
 void CopyArrivalPoint(TransformSet* self, TransformSet* source)
 {
@@ -774,7 +774,7 @@ void CopyArrivalPoint(TransformSet* self, TransformSet* source)
     }
 }
 
-// Starts an arrival point (slot 16): the object itself, then each object it holds, under the
+// Starts an arrival point: the object itself, then each object it holds, under the
 // point's parent.
 void StartArrivalPoint(TransformSet* self)
 {
@@ -791,7 +791,7 @@ void StartArrivalPoint(TransformSet* self)
 
 // Puts the player at an arrival point (a level's start, a fade's arrival, a script's move): sets
 // him down at the point, turned as it is, with its velocity and no spin; plays its animations,
-// sets its walker targets and takes the objects it names out of their parents' lists (slot 3);
+// sets its walker targets and takes the objects it names out of their parents' lists;
 // sends every exit not finished back to its first state; snaps the camera behind him (to the
 // point's heading when it has one) and sends the point's activated event. Without a player only
 // the camera goes there.
@@ -928,7 +928,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     }
 }
 
-// Reads an exit (level exit, class 0x7D slot 10) from the level data: the level entry it
+// Reads an exit (level exit, class 0x7D) from the level data: the level entry it
 // leads to and its alternative, rotation and position, its zone's mesh tables and its property
 // records, then creates and loads each of its animations, outside any parent until it plays.
 void LoadLevelExit(LevelExit* self, BufferedStream* stream)
@@ -958,7 +958,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     }
 }
 
-// Starts an exit (slot 16): each of its animations (their post-load and start slots); an exit
+// Starts an exit: each of its animations (their post-load and start slots); an exit
 // that needs the level's treasure key takes its whole tree out of play while the key is not found.
 void StartLevelExit(LevelExit* self)
 {
@@ -1089,7 +1089,7 @@ void StartLevelExitFade(LevelExit* self)
 // PlaneSigns' result when the sphere is inside all four planes of the view (camera.cpp's).
 #define CAMERA_ALL_PLANES_INSIDE 0xF0
 
-// Per-frame update of an exit (slot 17): a leaving exit starts its fade when its time comes; an
+// Per-frame update of an exit: a leaving exit starts its fade when its time comes; an
 // announcing one shows its destination's caption unless a text box is in the way. Then, from where
 // the player stands (inside its zone, or near it), it moves through its states: out of the zone
 // after starting inside, armed after a while out, announcing when near and in view, and finished
@@ -1196,10 +1196,10 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     }
 }
 
-// Initializer of the lookup object (class 0x4E slot 0): no id yet.
+// Initializer of the lookup object (class 0x4E): no id yet.
 void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
 
-// Starts the lookup object (slot 16): finds the object its id names and keeps it as what the
+// Starts the lookup object: finds the object its id names and keeps it as what the
 // camera looks at: a placed object, or a point (class 0x7E).
 void StartLookupObject(LookupObject* self)
 {
@@ -1228,7 +1228,7 @@ void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) 
 #define PART_MODE_COPY 1
 #define PART_MODE_MOVE 4
 
-// Initializer of the contact tracker (class 0x36 slot 0): a collider whose tracked-node record
+// Initializer of the contact tracker (class 0x36): a collider whose tracked-node record
 // points back to it, handing out copies of its contacts.
 void InitContactTracker(ContactTracker* self)
 {
@@ -1238,10 +1238,10 @@ void InitContactTracker(ContactTracker* self)
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
 }
 
-// Starts the contact tracker (slot 16): fills its list of nodes (FillTrackedNodes).
+// Starts the contact tracker: fills its list of nodes (FillTrackedNodes).
 void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
-// Per-frame update of a contact tracker (slot 17): holds the rats (class 0x41) its body
+// Per-frame update of a contact tracker: holds the rats (class 0x41) its body
 // touches with it or its children (the contact's point and normal), then sends each an event.
 void CollectTouchingObjects(ContactTracker* self, f32 dt)
 {
@@ -1276,14 +1276,14 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
     }
 }
 
-// Copies a contact tracker (slot 9): the collider, with the tracked-node record pointing at the
+// Copies a contact tracker: the collider, with the tracked-node record pointing at the
 // copy.
 void CopyContactTracker(ContactTracker* self, ContactTracker* source) { CopyCollider(self, source); self->rec.owner = self; }
 
-// The contact tracker's transform (slot 36): the placed object's.
+// The contact tracker's transform: the placed object's.
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
 
-// Prepares the tracker's hit (slot 71): its tracked nodes' (PrepareTrackedNodeHit), giving 1.
+// Prepares the tracker's hit: its tracked nodes' (PrepareTrackedNodeHit), giving 1.
 int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer) { PrepareTrackedNodeHit(&self->rec, source, offer); return 1; }
 
 // The tracker's tracked-node record.
@@ -1295,7 +1295,7 @@ void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 // The anchor mode both of an overlap tracker's anchors take (SetColliderAnchors).
 #define OVERLAP_TRACKER_ANCHOR_MODE 3
 
-// Initializer of the overlap tracker (class 0x37 slot 0): the contact tracker's, left out of the
+// Initializer of the overlap tracker (class 0x37): the contact tracker's, left out of the
 // world's unfiltered queries, with both anchors in mode 3.
 void InitOverlapTracker(OverlapTracker* self)
 {
@@ -1313,7 +1313,7 @@ struct TrackerHit {
     u8 pad88[0x18];
 };
 
-// Per-frame update of the overlap tracker (slot 17): hits the player (the switched collider in
+// Per-frame update of the overlap tracker: hits the player (the switched collider in
 // play) with its kind when he overlaps it and is not immune. A pit takes him only when he is
 // falling or at rest and wholly inside it; another kind when his center is inside, or a contact
 // between the two exists (sphere and sphere, sphere and mesh, or mesh and mesh).
