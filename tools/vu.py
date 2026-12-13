@@ -6,14 +6,11 @@ VIF/DMA packet writer for the `.vutext` section, which the build assembles from 
     python3 tools/vu.py asm SOURCE.vsm -o OUT.bin [--version us] [-D NAME=EXPR] [--gas OUT.s]
                                                   [--symbols OUT.sym]
 
-The matching build's vu_retail.py builds on it: a disassembler of retail's section and a
-simulator of VU0 and VU1 that runs retail's microprograms and ours side by side.
-
-Everything here is derived from public sources and from retail's own bytes (docs/VU_MICROCODE.md,
+Everything here is derived from public sources and from the game's own bytes (docs/VU_MICROCODE.md,
 "Where the encodings come from"): the encodings the VU shares with the EE's VU0 macro
 instructions are the ones GNU as (-march=r5900) emits for those (tests/test_vu.py checks every one
 against it when the assembler is installed); the flag bits and the pipeline latencies are
-ps2tek's; the rest of the lower instructions' encodings were read from retail's microcode, whose
+ps2tek's; the rest of the lower instructions' encodings were read from the game's microcode, whose
 every pair decodes and re-encodes to its own 64 bits.
 
 ## Source syntax
@@ -1114,11 +1111,11 @@ ENTRY_IMAGES = {
 
 def version_defines(key):
     """The symbols that tell a source which version it is built for: VERSION_<KEY> is 1 for
-    `key` and 0 for every other version (config/versions.json)."""
-    import versions
-    if key not in versions.versions():
+    `key` and 0 for every other version (tools/units.py)."""
+    import units
+    if key not in units.VERSIONS:
         raise AsmError("no version %r" % key)
-    return {"VERSION_%s" % k.upper(): int(k == key) for k in versions.versions()}
+    return {"VERSION_%s" % k.upper(): int(k == key) for k in units.VERSIONS}
 
 
 def _defines(args):

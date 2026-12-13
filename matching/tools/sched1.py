@@ -370,7 +370,7 @@ def replay_function(sched, comb, live=None, n_sets=None, prio=None):
 
 
 def compile_dumps(path, func, keep):
-    import compile as cc
+    import mcompile as cc
     import check as chk
     path = Path(path)
     source = chk.source_for(path, func)

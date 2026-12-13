@@ -3461,7 +3461,7 @@ class Scorer:
 
     def __init__(self, func, path, key="us", work=None):
         import check
-        import compile as cc
+        import mcompile as cc
         self.check, self.cc = check, cc
         self.func, self.key = func, key
         self.source = check.source_for(path, func)

@@ -35,15 +35,15 @@ struct StartFrame { ThreadParams ctx; SemaphoreParams init; };
 extern u8 g_globalPointer[];
 
 extern "C" s32 AwaitSemaphore(s32 sema);
-void RotateReadyThreads(s32 operand);
-void WakeThread(s32 thread);
-void PauseThread(s32 thread);
+extern "C" void RotateReadyThreads(s32 operand);
+extern "C" void WakeThread(s32 thread);
+extern "C" void PauseThread(s32 thread);
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
-s32 MakeThread(ThreadParams* params);
+extern "C" s32 MakeThread(ThreadParams* params);
 extern "C" s32 FreeSemaphore(s32 sema);
 extern "C" s32 GetCurrentThreadId(void);
-void SetThreadPriority(s32 thread, s32 priority);
-s32 WakeThreadFromInterrupt(s32 tid);
+extern "C" void SetThreadPriority(s32 thread, s32 priority);
+extern "C" s32 WakeThreadFromInterrupt(s32 tid);
 extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
 
 static u8 g_requestThreadStack[0x400];

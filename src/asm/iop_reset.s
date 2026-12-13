@@ -19,10 +19,10 @@
 # interrupt is taken at the same moment; retail's loop exists only for that]. The loop's branch
 # keeps a nop in its delay slot, the safe form of a short loop on the R5900 (the short-loop
 # erratum GNU binutils' -mfix-r5900 works around).
-	.globl	func_001F9D60
-	.type	func_001F9D60, @function
+	.globl	DisableInterrupts
+	.type	DisableInterrupts, @function
 	.align	3
-func_001F9D60:
+DisableInterrupts:
 	mfc0	$v1, $12
 	li	$v0, STATUS_EIE
 	and	$v1, $v1, $v0
@@ -38,45 +38,45 @@ func_001F9D60:
 	li	$v0, 1			# they were enabled
 2:	jr	$ra
 	nop
-	.size	func_001F9D60, . - func_001F9D60
+	.size	DisableInterrupts, . - DisableInterrupts
 
 # s32 EnableInterrupts(void): enables interrupts and returns 1 if they already were enabled,
 # 0 if they were not (Status.EIE read just before the ei).
-	.globl	func_001F9DA8
-	.type	func_001F9DA8, @function
+	.globl	EnableInterrupts
+	.type	EnableInterrupts, @function
 	.align	3
-func_001F9DA8:
+EnableInterrupts:
 	mfc0	$v0, $12
 	li	$v1, STATUS_EIE
 	and	$v0, $v0, $v1
 	ei
 	jr	$ra
 	sltu	$v0, $zero, $v0		# (delay slot) EIE was set -> 1, else 0
-	.size	func_001F9DA8, . - func_001F9DA8
+	.size	EnableInterrupts, . - EnableInterrupts
 
 # The file's two kernel call stubs: the call number into $v1, syscall, return with the kernel's
 # result in $v0 (see src/asm/system_calls.s). C cannot issue syscall.
 #
 # RunKernelWordSearchSyscall(finder): system call 0x83, the word search FindSystemCallTable
 # installs (g_kernelWordSearchCall's number).
-	.globl	func_001F9E40
-	.type	func_001F9E40, @function
+	.globl	RunKernelWordSearchSyscall
+	.type	RunKernelWordSearchSyscall, @function
 	.align	3
-func_001F9E40:
+RunKernelWordSearchSyscall:
 	li	$v1, 0x83
 	syscall
 	jr	$ra
 	nop
-	.size	func_001F9E40, . - func_001F9E40
+	.size	RunKernelWordSearchSyscall, . - RunKernelWordSearchSyscall
 
 # SetSystemCallHandlerForWordSearch(number, handler): system call 0x74, which sets the handler
 # of a system call.
-	.globl	func_001F9E90
-	.type	func_001F9E90, @function
+	.globl	SetSystemCallHandlerForWordSearch
+	.type	SetSystemCallHandlerForWordSearch, @function
 	.align	3
-func_001F9E90:
+SetSystemCallHandlerForWordSearch:
 	li	$v1, 0x74
 	syscall
 	jr	$ra
 	nop
-	.size	func_001F9E90, . - func_001F9E90
+	.size	SetSystemCallHandlerForWordSearch, . - SetSystemCallHandlerForWordSearch

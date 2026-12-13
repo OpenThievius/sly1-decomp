@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: CC0-1.0
 """The build of the game reads nothing of the matching build (matching/README.md).
 
-`make` runs tools/build.py. Every module it imports, directly or through another, must be one of
-tools/, and none may name a path under matching/ (its tools, tables, discs or output) or put its
-tools on the import path. The matching build builds on these modules, never the other way round.
-`make VERSION=eu` builds the same way: every file it compiles, its own definitions among them, is
-in src/, and its layout in layout/eu/.
+`make` runs the tools of tools/ its Makefile names. Every module they import, directly or through
+another, must be one of tools/, and none may name a path under matching/ (its tools, tables,
+discs or output) or put its tools on the import path. The matching build builds on these modules,
+never the other way round. The Makefile, the linker scripts and the link lists name nothing under
+matching/ either, and every file a version links is one of src/.
 """
 import ast
 import os
@@ -60,36 +60,35 @@ def closure(start):
     return found
 
 
+def make_tools():
+    """The modules of tools/ the Makefile runs."""
+    return sorted(set(re.findall(r"tools/(\w+)\.py", (ROOT / "Makefile").read_text())))
+
+
 class SeparationTest(unittest.TestCase):
     def test_the_build_imports_only_the_shared_tools(self):
-        missing = sorted(name for name, path in closure("build").items() if not path.exists())
-        self.assertEqual(missing, [], "tools/build.py imports modules that are not in tools/")
+        self.assertIn("compile", make_tools())
+        for tool in make_tools():
+            missing = sorted(name for name, path in closure(tool).items() if not path.exists())
+            self.assertEqual(missing, [], "tools/%s.py imports modules that are not in tools/" % tool)
 
     def test_the_build_never_names_the_matching_flow(self):
-        for name, path in sorted(closure("build").items()):
-            text = path.read_text()
-            self.assertIsNone(re.search(r"matching/|[\"']matching[\"']", text),
-                              "tools/%s.py names a path of the matching build" % name)
+        files = [ROOT / "Makefile"] + sorted((ROOT / "link").iterdir())
+        for tool in make_tools():
+            files += [path for _, path in sorted(closure(tool).items())]
+        for path in files:
+            self.assertIsNone(re.search(r"matching/|[\"']matching[\"']", path.read_text()),
+                              "%s names a path of the matching build" % path.relative_to(ROOT))
 
-
-    def test_another_version_builds_from_src_and_its_layout(self):
+    def test_each_version_links_only_files_of_src(self):
         sys.path.insert(0, str(TOOLS))
-        import c_layout
-        import layout_tables
-        import versions
-        keys = [k for k in versions.versions() if k != versions.primary() and (ROOT / "layout" / k / "script.ld").exists()]
-        self.assertIn("eu", keys)
-        try:
-            for key in keys:
-                layout_tables.select(key)
-                flow = c_layout.VersionFlow(key)
-                files = list(flow.sources()) + [f for row in flow.hand_written() for f in row]
-                files += [layout_tables.LAYOUT / name for name in ("script.ld", "files.tsv", "names.tsv", "map.tsv")]
-                outside = sorted(str(f) for f in files if ROOT / "matching" in Path(f).resolve().parents)
-                self.assertEqual(outside, [], "the %s build reads files of matching/" % key)
-                self.assertTrue(all(f.exists() for f in files))
-        finally:
-            layout_tables.select(versions.primary())
+        import units
+        for key in units.VERSIONS:
+            files = units.link_list(key)
+            self.assertTrue(files, key)
+            for f in files:
+                self.assertTrue(f.exists(), "link/%s.txt: %s does not exist" % (key, f))
+                self.assertIn(ROOT / "src", f.parents, "link/%s.txt: %s is not in src/" % (key, f))
 
 
 if __name__ == "__main__":

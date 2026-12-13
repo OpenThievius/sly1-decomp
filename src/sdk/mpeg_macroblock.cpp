@@ -15,25 +15,25 @@
 
 // The hand-written prediction routines (src/sdk/mpeg_motion_compensation.cpp), by kind of motion:
 // whole pixel and half pixel.
-void FetchLumaBlock(MpegBlockPart*);
-void FetchChromaBlock(MpegBlockPart*);
-void FetchLumaBlockHalfVertical(MpegBlockPart*);
-void FetchChromaBlockHalfVertical(MpegBlockPart*);
-void FetchLumaBlockHalfHorizontal(MpegBlockPart*);
-void FetchChromaBlockHalfHorizontal(MpegBlockPart*);
-void FetchLumaBlockHalfBoth(MpegBlockPart*);
-void FetchChromaBlockHalfBoth(MpegBlockPart*);
-void BlendLumaBlock(MpegBlockPart*);
-void BlendChromaBlock(MpegBlockPart*);
-void BlendLumaBlockHalfVertical(MpegBlockPart*);
-void BlendChromaBlockHalfVertical(MpegBlockPart*);
-void BlendLumaBlockHalfHorizontal(MpegBlockPart*);
-void BlendChromaBlockHalfHorizontal(MpegBlockPart*);
-void BlendLumaBlockHalfBoth(MpegBlockPart*);
-void BlendChromaBlockHalfBoth(MpegBlockPart*);
+extern "C" void FetchLumaBlock(MpegBlockPart*);
+extern "C" void FetchChromaBlock(MpegBlockPart*);
+extern "C" void FetchLumaBlockHalfVertical(MpegBlockPart*);
+extern "C" void FetchChromaBlockHalfVertical(MpegBlockPart*);
+extern "C" void FetchLumaBlockHalfHorizontal(MpegBlockPart*);
+extern "C" void FetchChromaBlockHalfHorizontal(MpegBlockPart*);
+extern "C" void FetchLumaBlockHalfBoth(MpegBlockPart*);
+extern "C" void FetchChromaBlockHalfBoth(MpegBlockPart*);
+extern "C" void BlendLumaBlock(MpegBlockPart*);
+extern "C" void BlendChromaBlock(MpegBlockPart*);
+extern "C" void BlendLumaBlockHalfVertical(MpegBlockPart*);
+extern "C" void BlendChromaBlockHalfVertical(MpegBlockPart*);
+extern "C" void BlendLumaBlockHalfHorizontal(MpegBlockPart*);
+extern "C" void BlendChromaBlockHalfHorizontal(MpegBlockPart*);
+extern "C" void BlendLumaBlockHalfBoth(MpegBlockPart*);
+extern "C" void BlendChromaBlockHalfBoth(MpegBlockPart*);
 // The hand-written residual routines of the same file.
-void ClampMacroblock(s32 destination, u32 buffer);
-void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
+extern "C" void ClampMacroblock(s32 destination, u32 buffer);
+extern "C" void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
 
 // This file's functions, called before their definitions.
 void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);

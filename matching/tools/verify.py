@@ -4,7 +4,7 @@
     python3 matching/tools/verify.py [--version us] [-j N]
 
 Rebuilds it (matching/tools/rebuild.py) and compares the executable with your retail
-one (config/versions.json). It ends with one line:
+one (matching/config/versions.json). It ends with one line:
 
     MATCH: matching/build/us/SCUS_971.98 sha1 57dc305db57932ad3f1122966cdb695d2e62a47a with N functions from C
 

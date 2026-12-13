@@ -31,7 +31,7 @@ def main(argv=None):
         return 2
     func, src, _, out = argv
     import check
-    import compile as cc
+    import mcompile as cc
     work = paths.BUILD / "permuter" / "cc"
     work.mkdir(parents=True, exist_ok=True)
     copy = work / ("%s_%d.cpp" % (func, os.getpid()))

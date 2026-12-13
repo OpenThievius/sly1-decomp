@@ -21,9 +21,9 @@ struct Jetpack;
 
 
 // The library's memory, string and thread functions.
-s32 CompareMemory(const void* a, const void* b, s32 n);
-void* MoveMemory(void* dst, void* src, s32 size);
-void RunThread(s32 thread, void* arg);
-char* CopyStringBounded(char* dst, const char* src, s32 max);
+extern "C" s32 CompareMemory(const void* a, const void* b, s32 n);
+extern "C" void* MoveMemory(void* dst, void* src, s32 size);
+extern "C" void RunThread(s32 thread, void* arg);
+extern "C" char* CopyStringBounded(char* dst, const char* src, s32 max);
 
 #endif

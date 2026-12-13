@@ -71,7 +71,7 @@
 #include "fn_table.h"
 #ifdef VERSION_EU
 extern char g_emptyText[];
-u32 GetSystemLanguage(void);
+extern "C" u32 GetSystemLanguage(void);
 void SelectLanguageFromSystem(s32 key);
 #endif
 

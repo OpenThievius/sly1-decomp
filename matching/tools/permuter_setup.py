@@ -649,7 +649,7 @@ def readable_by_permuter(base_c, func):
 
 def base(path, dest, func):
     """FILE preprocessed, with a typedef for each struct, as dest/base.c."""
-    import compile as cc
+    import mcompile as cc
     run, cpp, _cc1plus, _as = cc.tools()
     ii = dest / "base.ii"
     proc = subprocess.run(run + [str(cpp)] + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),

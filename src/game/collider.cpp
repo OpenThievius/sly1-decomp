@@ -95,7 +95,7 @@ typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 // The box UpdateColliderBounds starts from (global_tables.cpp): every coordinate at the largest
 // float for its minimum, at the lowest for its maximum.
 extern const f32 g_colliderBoundsStartMin[4];
-extern const u32 g_colliderBoundsStartMax[8];
+extern const u32 g_colliderBoundsStartMax[4];
 extern "C" f32 Arccosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);

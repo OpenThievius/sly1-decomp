@@ -15,7 +15,6 @@
 // All of it is original assembly (layout/us/original_asm.tsv), with the two words of padding
 // before the entry (func_00100000). No .rodata or .data of its own. Named after what it holds:
 // the program's entry.
-#include "asm_func.h"
 
 LINKER_REMNANT(func_00100000);
 

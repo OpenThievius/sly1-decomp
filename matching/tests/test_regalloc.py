@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "tools"), str(Path(__file__).resolve().parents[2] / "tools")]
-import compile as cc  # noqa: E402
+import mcompile as cc  # noqa: E402
 import regalloc  # noqa: E402
 
 # One block: a0 is copied into r117, r118 is loaded through it, r119 = 4, then a compare and

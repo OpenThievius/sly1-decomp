@@ -65,13 +65,8 @@ src/libm/scale_by_power_of_two.c	-O2 -G0	2.9-ee-991111-01
 src/libm/copy_sign.c	-O2 -G0	2.9-ee-991111-01
 src/libm/infinity.c	-O2 -G0	2.9-ee-991111-01
 src/libm/error_mode.c	-O2 -G0	2.9-ee-991111-01
-src/sdk/memory_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/memory_copy.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/memory_move.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/memory_set.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/sort.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/random.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/string_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/substring.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/tlb.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/patch_installer_3.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
@@ -83,7 +78,6 @@ src/sdk/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/eu/only/sdk/system_configuration.c	-O2 -G0	2.9-ee-991111
 src/sdk/memory_card_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/mpeg_demultiplexer.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/mpeg_motion_compensation.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/mpeg_decoder.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/mpeg_macroblock.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/mpeg_ipu_decode.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
@@ -96,7 +90,6 @@ src/sdk/char_class_table.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/library_state.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/signal.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/signal_calls.c	-O2 -G0	2.9-ee-991111-01
-src/sdk/strncpy.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/pad.c	-O2 -G0	2.9-ee-991111
 src/sdk/graph.c	-O2 -G0	2.9-ee-991111
 src/sdk/dma.c	-O2 -G0	2.9-ee-991111
@@ -108,3 +101,15 @@ src/sdk/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_file_client.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/graph.c	-O2 -G0	2.9-ee-991111
+src/asm/memory_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/memory_copy.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/memory_move.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/memory_set.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/mpeg_motion_compensation.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/pad.c	-O2 -G0	2.9-ee-991111
+src/asm/string_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/strncpy.c	-O2 -G0	2.9-ee-991111-01
+src/game/common_globals.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space

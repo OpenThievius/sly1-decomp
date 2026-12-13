@@ -3,6 +3,5 @@
 // 0x1F687C, padded to 0x1F6880 where the next object starts on 8 (layout/us/files.tsv): one
 // original assembly function (layout/us/original_asm.tsv), word for word a member of the
 // toolchain's libc.a assembled from a .S source. No data of its own.
-#include "asm_func.h"
 
 ASM_FUNC(func_001F6738);

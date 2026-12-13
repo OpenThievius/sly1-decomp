@@ -16,6 +16,7 @@ extern "C" void FillFunctionTypeInfo(void* at, const char* name);
 extern "C" void FillMemberFunctionPointerTypeInfo(void* at, const char* name);
 extern "C" void FillMemberDataPointerTypeInfo(void* at, const char* name);
 extern "C" void FillArrayTypeInfo(void* at, const char* name);
+extern "C" void* __dynamic_cast(const type_info& (*from)(void), const type_info& (*to)(void), int publicOnly, void* address, const type_info& (*sub)(void), void* subObject);
 extern "C" const type_info& GetTypeInfoOfVoid(void);
 extern "C" const type_info& GetTypeInfoOfLongLong(void);
 extern "C" const type_info& GetTypeInfoOfLong(void);

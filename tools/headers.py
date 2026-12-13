@@ -3,7 +3,6 @@
 
     python3 tools/headers.py write     # (re)write include/functions/*.h from the definitions
     python3 tools/headers.py check     # the headers agree with the definitions (CI)
-    python3 tools/headers.py apply     # replace the files' own declarations by the headers
 
 Each C++ file of src/game/ and src/sdk/ that defines functions gets include/functions/<file>.h:
 the prototype of every free function it defines, as the definition spells it, in the file's
@@ -13,16 +12,6 @@ prototype there too, under `#ifdef VERSION_EU`; a function both have whose PAL d
 other types has PAL's prototype under `#ifdef VERSION_EU` and US's under `#else`. A file that
 calls another file's functions includes that file's header instead of declaring them itself, so
 a signature is written once, where it is defined.
-
-`apply` (a one-time conversion of src/game/, kept for files that still declare their own)
-removes a file's own declaration of a function only where it agrees with the definition: the
-same return type, the same parameter types in the object's symbol (matching/tools/params.py, which
-reads the last full build), a single line, no default argument, one spelling in the file. A
-declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
-the file then does not include that function's header, whose declaration would conflict; nor
-a header that forward-declares a name the file typedefs. The libraries keep their own
-declarations: Sony's compiler, which builds them, does not take the game's headers. The build
-must print the same MATCH after, and matching/tools/version_check.py the same counts.
 """
 
 import argparse
@@ -31,9 +20,11 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import units  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "include" / "functions"
-NAMES = ROOT / "include" / "names.h"
 SOURCES = ("src/game", "src/sdk")
 
 KEYWORDS = set("""auto bool break case char class const continue default delete do double else enum
@@ -44,16 +35,8 @@ BUILTIN = set("s8 u8 s16 u16 s32 u64 s64 u32 f32 sptr uptr".split())
 SKIP_START = ("#", "//", "/*", " ", "\t", "}", "{", "static ", "typedef ", "struct ", "class ",
               "union ", "enum ", "namespace ", "template ", "return ", "inline ", "using ")
 IDENT = re.compile(r"[A-Za-z_]\w*")
-
-
-def names():
-    """{readable name: address name} from include/names.h."""
-    out = {}
-    for line in NAMES.read_text().splitlines():
-        m = re.match(r"#define (\w+)\s+(func_\w+)\s*$", line)
-        if m:
-            out[m.group(1)] = m.group(2)
-    return out
+# The most lines a signature takes.
+MAX_SIGNATURE_LINES = 12
 
 
 def sources():
@@ -75,10 +58,8 @@ def items(path, key=None):
     """[(kind 'def' or 'decl', name, signature text, first line, last line, linkage C)] of the
     file-scope functions declared or defined in the first column, as the version compiles the file
     (US by default: code written for another version alone, under its macro, is not read;
-    tools/version_units.py)."""
-    import version_units
-    import versions
-    lines = version_units.view(path.read_text(errors="replace"), key or versions.primary()).split("\n")
+    tools/units.py)."""
+    lines = units.view(path.read_text(errors="replace"), key or units.PRIMARY).split("\n")
     out = []
     c_block = 0
     i = 0
@@ -104,12 +85,12 @@ def items(path, key=None):
         j = i
         open_at = text.find("(")
         end = close_of(text, open_at)
-        while end < 0 and j + 1 < len(lines):
+        while end < 0 and j + 1 < len(lines) and j - i < MAX_SIGNATURE_LINES:
             j += 1
             text += " " + strip_comments(lines[j]).strip()
             end = close_of(text, open_at)
         if end < 0:
-            i = j + 1
+            i += 1      # not a signature: an expression that goes on, or a parenthesis in a string
             continue
         text = text.rstrip()
         rest = text[end + 1:].strip()
@@ -219,7 +200,6 @@ def local_typedefs(path):
 
 
 # A function only one version has: func_eu_001374E0.
-VERSION_ONLY = re.compile(r"^func_([a-z]+)_[0-9A-F]{8}$")
 
 
 def shape(sig):
@@ -235,37 +215,38 @@ def shape(sig):
     return returns(sig), tuple(p for p in params if p != "void")
 
 
-def definitions(readable):
-    """{source: [(symbol, signature, linkage)]} for the free functions each file defines for US;
-    {source: {version: ([rows], {symbol: row})}} for what a file defines for another version under
+def definitions():
+    """{source: [(name, signature, linkage)]} for the free functions each file defines for NTSC-U;
+    {source: {version: ([rows], {name: row})}} for what a file defines for another version under
     its macro (VERSION_EU): the functions only that version has, and the version's definitions of
-    functions both have that take other types there; and {symbol: source}."""
-    import version_units
+    functions both have that take other types there; and {name: source}."""
     defs, own, where = collections.OrderedDict(), {}, {}
     for src in sources():
         rows = []
         for kind, name, sig, _, _, linkage in items(src):
-            if kind != "def":
+            if kind != "def" or name in where:
                 continue
-            sym = readable.get(name, name if name.startswith("func_") else None)
-            if sym is None or sym in where:
-                continue
-            rows.append((sym, sig, linkage))
-            where[sym] = src
+            rows.append((name, sig, linkage))
+            where[name] = src
         if rows:
             defs[src] = rows
-        shapes = {sym: shape(sig) for sym, sig, _ in rows}
-        for key in version_units.built_keys():
+    primary = set(where)
+    for src in sources():
+        if "VERSION_" not in src.read_text():
+            continue
+        shapes = {name: shape(sig) for name, sig, _ in defs.get(src, [])}
+        for key in units.VERSIONS:
+            if key == units.PRIMARY:
+                continue
             mine, other = [], {}
-            for kind, name, sig, _, _, linkage in items(src, key) if "VERSION_" in src.read_text() else ():
-                sym = readable.get(name, name if name.startswith("func_") else None)
-                if kind != "def" or sym is None:
+            for kind, name, sig, _, _, linkage in items(src, key):
+                if kind != "def":
                     continue
-                if VERSION_ONLY.match(sym) and sym not in where:
-                    mine.append((sym, sig, linkage))
-                    where[sym] = src
-                elif sym in shapes and shape(sig) != shapes[sym] and sym not in other:
-                    other[sym] = (sym, sig, linkage)
+                if name not in primary and name not in where:
+                    mine.append((name, sig, linkage))
+                    where[name] = src
+                elif name in shapes and shape(sig) != shapes[name] and name not in other:
+                    other[name] = (name, sig, linkage)
             if mine or other:
                 own.setdefault(src, {})[key] = (mine, other)
     return defs, own, where
@@ -339,9 +320,8 @@ def header_text(src, rows, fwd, includes, own=()):
 
 
 def generate():
-    readable = names()
     inc = include_types()
-    defs, own, where = definitions(readable)
+    defs, own, where = definitions()
     texts, exported = {}, {}
     generate.forward = {}
     for src in list(defs) + [s for s in own if s not in defs]:
@@ -360,11 +340,11 @@ def generate():
         generate.forward[header_of(src)] = {n for _, n in fwd} | {n for v in versions_own for _, n in v[3]}
         for sym, _, _ in ok:
             exported[sym] = src
-    return texts, exported, readable
+    return texts, exported
 
 
 def cmd_write(_):
-    texts, _, _ = generate()
+    texts, _ = generate()
     OUT.mkdir(exist_ok=True)
     for p in OUT.glob("*.h"):
         if p not in texts:
@@ -376,7 +356,7 @@ def cmd_write(_):
 
 
 def cmd_check(_):
-    texts, _, _ = generate()
+    texts, _ = generate()
     bad = [p for p, t in texts.items() if not p.exists() or p.read_text() != t]
     bad += [p for p in OUT.glob("*.h") if p not in texts]
     for p in bad:
@@ -393,87 +373,13 @@ def returns(sig):
     return re.sub(r"\b(static|inline|extern)\b|\s", "", head)
 
 
-def cmd_apply(args):
-    sys.path.insert(0, str(ROOT / "matching" / "tools"))
-    import params
-    texts, exported, readable = generate()
-    defs, _, _ = definitions(readable)
-    defret = {sym: returns(sig) for rows in defs.values() for sym, sig, _ in rows}
-    spell = params.spellings()
-    # {symbol: definition params}; {(symbol, file): set of params spelled there}
-    defp, filep = {}, collections.defaultdict(set)
-    for sym, lists in spell.items():
-        for p, uses in lists.items():
-            for f, d in uses:
-                if d:
-                    defp[sym] = p
-                else:
-                    filep[(sym, f)].add(p)
-    only = set(args.files) if args.files else None
-    removed_total = kept_total = 0
-    for src in sources():
-        rel = src.relative_to(ROOT / "src").as_posix()
-        # The libraries are built by Sony's compiler, which does not take the game's class
-        # headers: they keep their own declarations.
-        if not rel.startswith("game/"):
-            continue
-        if only and str(src.relative_to(ROOT)) not in only:
-            continue
-        lines = src.read_text().split("\n")
-        drop = {}
-        own_types = local_typedefs(src)
-        blocked = set()
-        for kind, name, sig, a, b, linkage in items(src):
-            if kind != "decl":
-                continue
-            sym = readable.get(name, name if name.startswith("func_") else None)
-            if sym is None or sym not in exported:
-                continue
-            header = header_of(exported[sym])
-            spelled = filep.get((sym, rel), set())
-            if returns(sig) != defret.get(sym):
-                blocked.add(header)     # the same parameters with another return type: the
-                kept_total += 1         # header's declaration would conflict with this one
-                continue
-            if a != b or "=" in sig.split("(", 1)[1] or len(spelled) > 1 or \
-                    (spelled and spelled != {defp.get(sym)}):
-                kept_total += 1
-                continue
-            if generate.forward.get(header, set()) & own_types:
-                blocked.add(header)     # the header would forward-declare a name this file typedefs
-                kept_total += 1
-                continue
-            drop[a] = header
-        need = {h for a, h in drop.items() if h not in blocked}
-        drop = {a for a, h in drop.items() if h not in blocked}
-        if not drop:
-            continue
-        removed_total += len(drop)
-        out = [l for k, l in enumerate(lines) if k not in drop]
-        # Include the headers after the file's first block of includes.
-        last = next((k for k, l in enumerate(out) if l.startswith("#include")), None)
-        while last is not None and last + 1 < len(out) and out[last + 1].startswith("#include"):
-            last += 1
-        incs = ['#include "functions/%s"' % h.name for h in sorted(need)
-                if '#include "functions/%s"' % h.name not in out]
-        if last is None:
-            first = next(k for k, l in enumerate(out) if l and not l.startswith("//"))
-            out[first:first] = incs + [""]
-        else:
-            out[last + 1:last + 1] = incs
-        src.write_text("\n".join(out))
-    print("removed %d declarations, kept %d that differ" % (removed_total, kept_total))
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("write")
     sub.add_parser("check")
-    a = sub.add_parser("apply")
-    a.add_argument("files", nargs="*")
     args = ap.parse_args(argv)
-    {"write": cmd_write, "check": cmd_check, "apply": cmd_apply}[args.cmd](args)
+    {"write": cmd_write, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":

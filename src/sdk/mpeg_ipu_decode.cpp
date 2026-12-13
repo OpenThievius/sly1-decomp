@@ -74,8 +74,8 @@ struct PendingInput { u32 size; u32 addr; };
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 extern "C" s64 MultiplySigned64(s64 u, s64 v);
-s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
-s32 RemoveDmaHandler(s32 channel, s32 id);
+extern "C" s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
+extern "C" s32 RemoveDmaHandler(s32 channel, s32 id);
 
 // This file's functions, called before their definitions.
 s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count);

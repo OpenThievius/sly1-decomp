@@ -167,8 +167,8 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
 // The IOP's registers, and this file's handlers, which InitRemoteCalls installs.
-s32 ReadIopRegister(u32 reg);
-u32 WriteIopRegister(u32 reg, u32 value);
+extern "C" s32 ReadIopRegister(u32 reg);
+extern "C" u32 WriteIopRegister(u32 reg, u32 value);
 void HandleRemoteCallReply(RemoteCallPacket* reply);
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
 void QueueServerRequest(ServerRequestPacket* self);

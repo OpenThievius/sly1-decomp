@@ -56,31 +56,31 @@ class ItemsTest(unittest.TestCase):
 class VersionPrototypeTest(unittest.TestCase):
     def test_what_pal_defines_differently_is_declared_under_its_macro(self):
         text = ('#include "common.h"\n'
-                "s32 func_00100010(s32 a) { return a; }\n"
+                "s32 Echo(s32 a) { return a; }\n"
                 "#ifdef VERSION_EU\n"
-                "void func_00100018(u8* text)\n{\n}\n"
+                "void PrintText(u8* text)\n{\n}\n"
                 "#else\n"
-                "void func_00100018(const char* s)\n{\n}\n"
+                "void PrintText(const char* s)\n{\n}\n"
                 "#endif\n"
                 "#ifdef VERSION_EU\n"
-                "void func_eu_00100020(Reader* reader)\n{\n}\n"
+                "void ReadPalChar(Reader* reader)\n{\n}\n"
                 "#endif\n")
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "unit.cpp"
             src.write_text(text)
             with mock.patch.object(headers, "sources", return_value=[src]):
-                defs, own, where = headers.definitions({})
-            self.assertEqual(defs, {src: [("func_00100010", "s32 func_00100010(s32 a)", False),
-                                          ("func_00100018", "void func_00100018(const char* s)", False)]})
-            mine = [("func_eu_00100020", "void func_eu_00100020(Reader* reader)", False)]
-            other = {"func_00100018": ("func_00100018", "void func_00100018(u8* text)", False)}
+                defs, own, where = headers.definitions()
+            self.assertEqual(defs, {src: [("Echo", "s32 Echo(s32 a)", False),
+                                          ("PrintText", "void PrintText(const char* s)", False)]})
+            mine = [("ReadPalChar", "void ReadPalChar(Reader* reader)", False)]
+            other = {"PrintText": ("PrintText", "void PrintText(u8* text)", False)}
             self.assertEqual(own, {src: {"eu": (mine, other)}})
             header = headers.header_text(headers.ROOT / "src" / "game" / "unit.cpp", defs[src], set(), set(),
                                          [("eu", mine, other, {("struct", "Reader")}, set())])
-        self.assertIn("#ifdef VERSION_EU\nstruct Reader;\n#endif\n\ns32 func_00100010(s32 a);\n"
-                      "#ifdef VERSION_EU\nvoid func_00100018(u8* text);\n#else\n"
-                      "void func_00100018(const char* s);\n#endif\n\n"
-                      "#ifdef VERSION_EU\nvoid func_eu_00100020(Reader* reader);\n#endif\n", header)
+        self.assertIn("#ifdef VERSION_EU\nstruct Reader;\n#endif\n\ns32 Echo(s32 a);\n"
+                      "#ifdef VERSION_EU\nvoid PrintText(u8* text);\n#else\n"
+                      "void PrintText(const char* s);\n#endif\n\n"
+                      "#ifdef VERSION_EU\nvoid ReadPalChar(Reader* reader);\n#endif\n", header)
 
     def test_a_parameter_name_alone_is_no_other_signature(self):
         self.assertEqual(headers.shape("f32 F(Font* self, const char* s = 0)"), headers.shape("f32 F(Font*, const char* text)"))
@@ -91,7 +91,7 @@ class VersionPrototypeTest(unittest.TestCase):
 
 class CommittedHeadersTest(unittest.TestCase):
     def test_the_headers_agree_with_the_definitions(self):
-        texts, _, _ = headers.generate()
+        texts, _ = headers.generate()
         stale = [p.name for p, t in texts.items() if not p.exists() or p.read_text() != t]
         self.assertEqual(stale, [], "run python3 tools/headers.py write")
 

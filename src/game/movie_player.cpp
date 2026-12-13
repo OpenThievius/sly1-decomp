@@ -186,7 +186,7 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
 extern "C" void* FillMemory(void* dest, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-s32 MakeThread(ThreadParams* params);
+extern "C" s32 MakeThread(ThreadParams* params);
 
 // This file's functions.
 void LaunchContactListObject(ContactListObject* self);

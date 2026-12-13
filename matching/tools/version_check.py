@@ -54,7 +54,7 @@ def defined_in_src():
     import todo
     out = dict(todo.generated())
     for path in versions.sources():
-        for m in version_units.definitions(path.read_text(), versions.primary()):
+        for m in version_units.definitions(versions.source_text(path), versions.primary()):
             out[m.group(1)] = path
     return out
 
@@ -78,7 +78,7 @@ def only_eu():
 
 def run():
     import check
-    import compile as cc
+    import mcompile as cc
     import elf
     defined = defined_in_src()
     names = eu_names()
@@ -136,7 +136,7 @@ def lacked_problems():
     us = layout_tables.read_functions(layout_tables.layout_dir(versions.primary()) / "functions.tsv")
     problems = []
     for path in version_units.linked_sources("eu"):
-        seen = version_units.view(path.read_text(), "eu")
+        seen = version_units.view(versions.source_text(path), "eu")
         names = {m.group(1) for m in version_units.definitions(seen)}
         # a method or constructor with one definition here: overloads of one name are not told apart
         names |= {n for n, member in version_units.members().items()

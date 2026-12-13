@@ -60,7 +60,7 @@ def only_definitions(key):
     for f in only_files(key):
         path = ROOT / f
         if path.exists():
-            out.update({m.group(1): path for m in version_units.definitions(path.read_text())})
+            out.update({m.group(1): path for m in version_units.definitions(versions.source_text(path))})
     return out
 
 

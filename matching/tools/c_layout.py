@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: CC0-1.0
 """Lay out a build of a version's executable: the C of src/, in retail's order.
 
-tools/build.py calls this for the build of the game (Flow, or VersionFlow for a version other
+matching/tools/build.py calls this for the build of the game (Flow, or VersionFlow for a version other
 than the primary). Every C and C++
 file of src/game/, src/sdk/ and src/libm/ is compiled with its flags
 (tools/compile.py) into build/src/, and the hand-written files of src/asm/
-(config/asm_files.tsv) into build/asm/. Each file's sections go into the
+(matching/config/asm_files.tsv) into build/asm/. Each file's sections go into the
 linker script's skeleton (layout/<version>/script.ld) in retail's order, and the
 linker places them as the original link did: each section where the one
 before it ends, rounded up to its own alignment. No address is written into
@@ -39,8 +39,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import compile as cc  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
+import mcompile as cc  # noqa: E402
 import elf  # noqa: E402
 import layout_tables  # noqa: E402
 import versions  # noqa: E402
@@ -64,7 +64,7 @@ class Flow:
     # Whether code and data may come from the disassembly of a disc (the matching build's).
     from_disc = False
 
-    def __init__(self, base=ROOT, out=ROOT / "build"):
+    def __init__(self, base=ROOT, out=ROOT / "matching" / "build" / "layout" / "us"):
         self.base, self.out = Path(base), Path(out)
 
     def sources(self):
@@ -99,7 +99,7 @@ class Flow:
         cc.compile_file(src, obj, **kw)
 
     def hand_written(self):
-        """[(file, shared file)] of src/asm/ to link (config/asm_files.tsv)."""
+        """[(file, shared file)] of src/asm/ to link (matching/config/asm_files.tsv)."""
         try:
             return versions.asm_files()
         except ValueError as e:
@@ -173,7 +173,7 @@ class VersionFlow(Flow):
     layout as the primary's build places its own. It builds into build/<key>/."""
 
     def __init__(self, key):
-        super().__init__(ROOT, ROOT / "build" / key)
+        super().__init__(ROOT, ROOT / "matching" / "build" / "layout" / key)
         self.key = key
         self._names = None
 
@@ -274,6 +274,26 @@ class VersionFlow(Flow):
         return {self.version_name(n): kind for n, kind in table.items() if self.version_name(n)}
 
 
+def rename_to_address_names(obj):
+    """Gives the global symbols of an object of src/asm/ the address names the layout and the rest
+    of the matching build use (matching/config/names/): its assembly spells readable names, which
+    matching/include/names.h reaches in C but not in an assembler's source or an asm() string."""
+    import build
+    import symbols
+    syms = [s for s in elf.Elf(obj.read_bytes()).symbols if s["name"] and s["bind"] in (1, 2)]
+    pairs = sorted({(s["name"], symbols.canonical(s["name"])) for s in syms})
+    pairs = [(n, a) for n, a in pairs if a and a != n]
+    # Its data (g_programArguments) the layout places from the disassembly: the object's own copy
+    # gives way to it.
+    data = sorted({symbols.canonical(s["name"]) or s["name"] for s in syms
+                   if s["type"] == 1 and s["shndx"] not in (elf.SHN_UNDEF, 0xFFF1)})
+    if pairs or data:
+        table = obj.with_suffix(".names")
+        table.write_text("".join("%s %s\n" % p for p in pairs))
+        build.run([build.tool("objcopy"), "--redefine-syms", str(table)]
+                  + ["--weaken-symbol=%s" % n for n in data] + [str(obj)])
+
+
 def compile_sources(jobs, flow):
     """{source: object path} for every src/ file, compiled where it changed. A file with code is
     compiled whole (as the original was); one with data only (layout/us/files.tsv gives it no
@@ -281,7 +301,7 @@ def compile_sources(jobs, flow):
     files of src/asm/ the flow links (Flow.hand_written) are built with them: a C or C++ file with
     its shared file's compiler and flags, a .s file by GNU as."""
     out = {}
-    headers = sorted((ROOT / "include").rglob("*.h"))
+    headers = sorted((ROOT / "include").rglob("*.h")) + sorted((ROOT / "matching" / "include").glob("*.h"))
     wholes = layout_tables.whole_files()
 
     def stale(obj, deps):
@@ -290,7 +310,7 @@ def compile_sources(jobs, flow):
     def one(src):
         obj = flow.object_of(src)
         obj.parent.mkdir(parents=True, exist_ok=True)
-        deps = [src, ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)
+        deps = [versions.source_file(src), ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)
         whole = str(src.relative_to(ROOT)) in wholes
         deps.append(layout_tables.LAYOUT / "files.tsv")
         if stale(obj, deps):
@@ -312,6 +332,7 @@ def compile_sources(jobs, flow):
                         build.run([build.tool("as")] + build.AS_FLAGS + [str(src), "-o", str(obj)])
                     else:
                         cc.compile_file(src, obj, source=shared, whole=True)
+                    rename_to_address_names(obj)
                     flow.finish(src, obj)
             except (cc.CompileError, RuntimeError) as e:
                 raise LayoutError("%s does not build:\n%s" % (src.relative_to(ROOT), e))
@@ -675,7 +696,7 @@ RUN_KINDS = ("text", "data", "rodata", "bss")
 
 
 def run_align(start, section):
-    """The alignment a run of the disassembly is given (tools/build.py assembles it after the
+    """The alignment a run of the disassembly is given (matching/tools/build.py assembles it after the
     script is written): 8 or 4 for code; for data, the largest power of two its start has, up to
     SECTION_ALIGN. data_plan starts a new run at every label whose address is aligned further, so
     that a buffer anywhere in a run keeps the alignment retail gave it however the build moved
@@ -848,7 +869,7 @@ def layout(ld_script, objects, flow, vutext=None):
     functions placed, globals placed). ld_script: the skeleton (the build's layout/us/script.ld,
     or splat's script for the matching build); the script goes to the flow's output folder. Code
     only comes from the disassembly where the flow takes it (Flow.from_disc). vutext: the build's
-    own .vutext (tools/build.py assemble_vutext): (its object, {address name it defines: kind}),
+    own .vutext (matching/tools/build.py assemble_vutext): (its object, {address name it defines: kind}),
     placed where splat's binary of the section was."""
     placed, aliases, data_placed, texts, extras = placements(objects, flow)
     aliases.update(absolute_aliases(flow.splat_names(ld_script, "data")))
@@ -988,7 +1009,7 @@ def layout(ld_script, objects, flow, vutext=None):
                                                  if (str(flow.rel(p)), "COMMON") in extras})
     if missing:
         raise LayoutError("%s is a common symbol, which layout/us/libcalls.tsv gives no address" % missing[0])
-    # The game's checks of its own code (layout/<version>/checksums.tsv): tools/build.py computes
+    # The game's checks of its own code (layout/<version>/checksums.tsv): matching/tools/build.py computes
     # the words again after the link, so a changed build still passes them; for retail's source
     # they are retail's words.
     checksums = layout_tables.checksums()

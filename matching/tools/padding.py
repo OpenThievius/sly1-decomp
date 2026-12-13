@@ -95,7 +95,7 @@ def pieces_of(row, listings, key="us"):
     label = "%s %s" % (source, section)
     if section not in (".rodata", ".data"):
         return [(addr, addr + size, align, label)]
-    text = (ROOT / source).read_text()
+    text = versions.source_text(ROOT / source)
     included = asm_func.included_rodata(text) if section == ".rodata" else asm_func.included_data(text)
     if not included:
         return [(addr, addr + size, align, label)]

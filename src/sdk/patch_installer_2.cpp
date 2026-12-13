@@ -16,12 +16,12 @@
 // record does not give.
 struct ConfigWord { u32 value; };
 
-void ReadSystemConfig(ConfigWord* word);
-void WriteSystemConfig(ConfigWord* word);
-void SetSystemCallHandlerSecondPatch(s32 number, s32 handler);
-void CopyKernelWordsSyscallSecondPatch(s32 dst, void* src, s32 bytes);
+extern "C" void ReadSystemConfig(ConfigWord* word);
+extern "C" void WriteSystemConfig(ConfigWord* word);
+extern "C" void SetSystemCallHandlerSecondPatch(s32 number, s32 handler);
+extern "C" void CopyKernelWordsSyscallSecondPatch(s32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 mode);
-s32 FindPatchedHandlerSecondPatch(s32 key);
+extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the second patch installer installs it as
 // system call 0x5A and copies its code through it.

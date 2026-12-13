@@ -24,7 +24,7 @@ NONMATCHING = MATCHING / "nonmatching"
 def table(key, name):
     """A version's table: the link layout's (layout/<key>/, which the build reads too) when it is
     there, else the matching build's own (matching/config/<key>/)."""
-    shared = ROOT / "layout" / key / name
+    shared = MATCHING / "layout" / key / name
     return shared if shared.exists() else CONFIG / key / name
 
 

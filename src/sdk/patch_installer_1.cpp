@@ -16,10 +16,10 @@
 #define KERNEL_PATCH_SKIP_REGISTER 0x10001810
 #define KERNEL_PATCH_SKIP_BIT 0x100
 
-void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
-void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
+extern "C" void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
+extern "C" void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 mode);
-s32 FindPatchedHandlerFirstPatch(s32 key);
+extern "C" s32 FindPatchedHandlerFirstPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the first patch installer installs it as
 // system call 0x5A and copies its code into the kernel through it.

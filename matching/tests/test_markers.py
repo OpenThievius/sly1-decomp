@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "tools"), str(Path(__file__).resolve().parents[2] / "tools")]
 import asm_func  # noqa: E402
 import verify  # noqa: E402
-import compile  # noqa: E402
+import mcompile as compile  # noqa: E402
 
 UNIT = """\t.ent\tfunc_00100000
 func_00100000:

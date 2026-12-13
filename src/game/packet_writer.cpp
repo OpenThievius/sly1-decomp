@@ -30,7 +30,7 @@ extern "C" s32 ResetDmaController(s32 mode);
 extern "C" DmaChannel* GetDmaChannel(u32 index);
 extern "C" void SyncDataCache(s32 unused);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern void ResetGsPaths();
+extern "C" void ResetGsPaths();
 
 // This file's functions, called before their definitions.
 void ClearPacketBuffer(PacketWriter* self);

@@ -1018,7 +1018,7 @@ class CompilerTagTest(unittest.TestCase):
         self.assertEqual(todo.blocker({"compiler", "vu"}), "vu")
 
     def test_the_library_files_name_sonys_compiler(self):
-        import compile as cc
+        import mcompile as cc
         # Sony's release, in its Windows build or (the toolchain's runtime) its Linux build.
         for path in sorted((versions.ROOT / "src" / "sdk").glob("*.cpp")):
             self.assertIn(cc.row_for(path)[1], ("2.9-ee-991111", "2.9-ee-991111-01"), path.name)

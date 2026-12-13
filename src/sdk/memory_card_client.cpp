@@ -146,7 +146,7 @@ extern "C" void WriteBackDataCacheRange(void* a, s32 b);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 GetCurrentThreadId(void);
 extern "C" void ScheduleAlarm(s32 id, void (*cb)(s32 id, u16 time, s32 thread), s32 ctx);
-void SleepCurrentThread(void);
+extern "C" void SleepCurrentThread(void);
 s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 
 // The library's identification string, 16 characters without a terminator.
@@ -447,7 +447,7 @@ void CopyCardInfoReply(u32 base)
 // Sends the card server the information request for a port and slot with three pointers for its
 // results, the card's type, its free blocks and its formatted flag (PollMemoryCard and
 // GetMemoryCardFreeBytes call it); CopyCardInfoReply stores them. A null pointer asks for none.
-s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFormatted)
+extern "C" s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFormatted)
 {
     if (TrySemaphore(g_cardSemaphore) < 0) {
         return CARD_ERROR_BUSY;

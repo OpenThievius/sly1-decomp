@@ -79,7 +79,7 @@ def groups(lines, auto, within=None):
 class Scorer:
     def __init__(self, func, key, source_path):
         import check
-        import compile as cc
+        import mcompile as cc
         self.check, self.cc = check, cc
         self.func, self.key = func, key
         self.source = check.source_for(source_path, func)

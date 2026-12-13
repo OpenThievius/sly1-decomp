@@ -148,7 +148,7 @@ extern "C" s32 PostSemaphore(s32 sema);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
+extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void BlendPreviousFrame(void);
 void ReleaseFrameNodes(RenderFrame* self);
 

@@ -17,7 +17,7 @@ A whole object only one version links (a library the other does not) is a source
     src/<version>/only/<path>.c (or .cpp)
 
 built as its own unit (only_text). Both builds read this module: the build of the game composes
-each unit of a version from it (tools/build.py --version), and the matching build checks each
+each unit of a version from it (matching/tools/build.py --version), and the matching build checks each
 definition against that version's retail executable.
 """
 
@@ -26,6 +26,7 @@ from pathlib import Path
 
 import layout_tables
 import symbols
+import units
 import versions
 
 ROOT = versions.ROOT
@@ -88,98 +89,20 @@ def only_text(path, key, markers=False, text=None):
     place) with VERSION_<KEY> defined and its markers left out (as unit_text leaves them out: the
     version's assembly is not linked with the C), or kept (markers: the matching build's unit,
     which includes them)."""
-    text = Path(path).read_text() if text is None else text
+    text = versions.source_text(path) if text is None else text
     return "#define VERSION_%s 1\n" % key.upper() + (text if markers else MARKER.sub("", text))
 
 
-# A preprocessor conditional, and the macro a version's code is written under (VERSION_EU).
-DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(ifdef|ifndef|if|elif|else|endif)\b([^\n]*)")
-VERSION_MACRO = re.compile(r"^VERSION_[A-Z0-9_]+$")
-
-
-def version_condition(kind, rest):
-    """(macro, whether the branch is taken when it is defined) of a directive that tests a version's
-    macro alone (`#ifdef VERSION_EU`, `#ifndef VERSION_EU`, `#if defined(VERSION_EU)`, `#if
-    !defined VERSION_EU`), or None for any other."""
-    rest = re.sub(r"//.*|/\*.*?\*/", "", rest).strip()
-    if kind in ("ifdef", "ifndef"):
-        return (rest, kind == "ifdef") if VERSION_MACRO.match(rest) else None
-    m = re.match(r"^(!?)\s*defined\s*(?:\(\s*(\w+)\s*\)|(\w+))$", rest)
-    if kind == "if" and m and VERSION_MACRO.match(m.group(2) or m.group(3)):
-        return m.group(2) or m.group(3), not m.group(1)
-    return None
-
-
-def comment_after(line, inside):
-    """Whether a `/* */` comment is open at the end of `line`, given whether one was at its start
-    (strings, characters and `//` comments skipped)."""
-    i = 0
-    while i < len(line):
-        if inside:
-            end = line.find("*/", i)
-            if end < 0:
-                return True
-            inside, i = False, end + 2
-        elif line.startswith("//", i):
-            return False
-        elif line.startswith("/*", i):
-            inside, i = True, i + 2
-        elif line[i] in "\"'":
-            j = i + 1
-            while j < len(line) and line[j] not in (line[i], "\n"):
-                j += 2 if line[j] == "\\" else 1
-            i = j + 1
-        else:
-            i += 1
-    return inside
+# The text of a file as a version's compiler sees it (tools/units.py).
+from units import DIRECTIVE, VERSION_MACRO, comment_after, version_condition  # noqa: E402,F401
 
 
 def active(text, key):
-    """The text as the version's compiler sees it, at the same offsets: every line of a branch a
-    version conditional leaves out for the version, and the conditional's own directives, are
-    blanked (each character but the newline turned to a space). The version's macro is defined in
-    every version but the primary (VERSION_EU in PAL's units). Any other conditional is kept with
-    both its branches, and a line inside a `/* */` comment is no directive. A version conditional
-    is written with #ifdef, #ifndef or #if defined() of the macro alone, on one line, and an
-    optional #else; anything else naming a version's macro is an error."""
-    defined = None if key == versions.primary() else "VERSION_%s" % key.upper()
-    out, stack, live, inside = [], [], True, False
-    lines = text.splitlines(True)
-    for number, line in enumerate(lines, 1):
-        m = None if inside else DIRECTIVE.match(line)
-        inside = comment_after(line, inside)
-        keep = live
-        if m:
-            kind, rest = m.groups()
-            whole, at = line.rstrip("\n"), number
-            while whole.endswith("\\") and at < len(lines):
-                whole, at = whole[:-1] + lines[at].rstrip("\n"), at + 1
-            if at != number and "VERSION_" in whole:
-                raise VersionSourceError("line %d: write a version conditional on one line, without a "
-                                         "backslash: %s" % (number, line.strip()))
-            cond = version_condition(kind, rest) if kind in ("if", "ifdef", "ifndef") else None
-            if cond is None and "VERSION_" in re.sub(r"//.*|/\*.*?\*/", "", rest):
-                raise VersionSourceError("line %d: test a version's macro alone, with #ifdef, #ifndef or "
-                                         "#if defined(), and #else: %s" % (number, line.strip()))
-            if kind in ("if", "ifdef", "ifndef"):
-                stack.append((cond, live))
-                if cond:
-                    live = live and (cond[0] == defined) == cond[1]
-            elif not stack:
-                raise VersionSourceError("line %d: #%s without #if" % (number, kind))
-            elif kind == "endif":
-                cond, live = stack.pop()
-            elif stack[-1][0]:
-                if kind == "elif":
-                    raise VersionSourceError("line %d: a version conditional takes #else, not #elif" % number)
-                cond, outer = stack[-1]
-                live = outer and (cond[0] == defined) != cond[1]
-            if cond:
-                keep = False
-        out.append(line if keep else re.sub(r"[^\n]", " ", line))
-    if stack:
-        raise VersionSourceError("an #if without #endif")
-    return "".join(out)
+    """tools/units.py's active(): the version's view of a file, at the same offsets."""
+    try:
+        return units.active(text, None if key == versions.primary() else key)
+    except units.VersionSourceError as e:
+        raise VersionSourceError(str(e))
 
 
 def view(text, key):
@@ -395,7 +318,7 @@ def unit_text(shared, key="eu", keep_data=False, lines_root=None, markers=False,
     is a marker the file writes under VERSION_<KEY>, where the version has it).
     """
     mark = '#line 1 "%s"\n' % Path(shared).relative_to(lines_root).as_posix() if lines_root else ""
-    text = "#define VERSION_%s 1\n" % key.upper() + mark + (Path(shared).read_text() if text is None else text)
+    text = "#define VERSION_%s 1\n" % key.upper() + mark + (versions.source_text(shared) if text is None else text)
     # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
@@ -428,7 +351,7 @@ def own_inline(shared, key):
     does (its overloads are not told apart). A function the two versions compile from the same
     text, whatever their types make of it, is not one."""
     shared = Path(shared).resolve()
-    text = shared.read_text()
+    text = versions.source_text(shared)
     if "VERSION_" not in text:
         return {}
     seen, primary = active(text, key), active(text, versions.primary())

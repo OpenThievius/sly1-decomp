@@ -24,71 +24,71 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB func_001F6900, 0x00   # Syscall00
-	SYSCALL_STUB func_001F6910, 0x02   # SetVideoModeSyscall
-	SYSCALL_STUB func_001F6920, 0x04   # ExitProgramSyscall
-	SYSCALL_STUB func_001F6930, 0x08   # Syscall08
-	SYSCALL_STUB func_001F6940, 0x0C   # Syscall0C
-	SYSCALL_STUB func_001F6950, 0x10   # AddInterruptHandler
-	SYSCALL_STUB func_001F6960, 0x11   # RemoveInterruptHandler
-	SYSCALL_STUB func_001F6970, 0x12   # AddDmaHandler
-	SYSCALL_STUB func_001F6980, 0x12   # AddDmaHandlerAlt
-	SYSCALL_STUB func_001F6990, 0x13   # RemoveDmaHandler
-	SYSCALL_STUB func_001F69A0, 0x14   # EnableInterruptCauseSyscall
-	SYSCALL_STUB func_001F69B0, 0x15   # DisableInterruptCauseSyscall
-	SYSCALL_STUB func_001F69C0, 0x16   # EnableDmaInterruptSyscall
-	SYSCALL_STUB func_001F69D0, 0x17   # DisableDmaInterruptSyscall
-	SYSCALL_STUB func_001F69E0, 0xFC   # ScheduleAlarm
-	SYSCALL_STUB func_001F69F0, -0x1A  # SyscallFromInterrupt1A
-	SYSCALL_STUB func_001F6A00, -0xFE  # SyscallFromInterruptFE
-	SYSCALL_STUB func_001F6A10, 0x20   # MakeThread
-	SYSCALL_STUB func_001F6A20, 0x22   # RunThread
-	SYSCALL_STUB func_001F6A30, 0x24   # EndOwnThread
-	SYSCALL_STUB func_001F6A40, -0x26  # SyscallFromInterrupt26
-	SYSCALL_STUB func_001F6A50, 0x29   # SetThreadPriority
-	SYSCALL_STUB func_001F6A60, -0x2A  # SyscallFromInterrupt2A
-	SYSCALL_STUB func_001F6A70, 0x2B   # RotateReadyThreads
-	SYSCALL_STUB func_001F6A80, -0x2E  # SyscallFromInterrupt2E
-	SYSCALL_STUB func_001F6A90, 0x2F   # GetCurrentThreadId
-	SYSCALL_STUB func_001F6AA0, 0x30   # QueryThreadStatus
-	SYSCALL_STUB func_001F6AB0, 0x32   # SleepCurrentThread
-	SYSCALL_STUB func_001F6AC0, 0x33   # WakeThread
-	SYSCALL_STUB func_001F6AD0, -0x34  # WakeThreadFromInterrupt
-	SYSCALL_STUB func_001F6AE0, -0x36  # SyscallFromInterrupt36
-	SYSCALL_STUB func_001F6AF0, 0x37   # PauseThread
-	SYSCALL_STUB func_001F6B00, -0x3A  # SyscallFromInterrupt3A
-	SYSCALL_STUB func_001F6B10, 0x3E   # Syscall3E
-	SYSCALL_STUB func_001F6B20, 0x40   # NewSemaphore
-	SYSCALL_STUB func_001F6B30, 0x41   # FreeSemaphore
-	SYSCALL_STUB func_001F6B40, 0x42   # PostSemaphore
-	SYSCALL_STUB func_001F6B50, -0x43  # PostSemaphoreFromInterrupt
-	SYSCALL_STUB func_001F6B60, 0x44   # AwaitSemaphore
-	SYSCALL_STUB func_001F6B70, 0x45   # TrySemaphore
-	SYSCALL_STUB func_001F6B80, -0x46  # SyscallFromInterrupt46
-	SYSCALL_STUB func_001F6B90, 0x4A   # WriteSystemConfig
-	SYSCALL_STUB func_001F6BA0, 0x4B   # ReadSystemConfig
-	SYSCALL_STUB func_001F6BB0, 0x4E   # Syscall4E
-	SYSCALL_STUB func_001F6BC0, 0x52   # Syscall52
-	SYSCALL_STUB func_001F6BD0, 0x56   # WriteTlbEntrySyscall
-	SYSCALL_STUB func_001F6BE0, -0x5A  # SyscallFromInterrupt5A
-	SYSCALL_STUB func_001F6BF0, 0x5D   # Syscall5D
-	SYSCALL_STUB func_001F6C00, 0x5F   # Syscall5F
-	SYSCALL_STUB func_001F6C10, 0x62   # Syscall62
-	SYSCALL_STUB func_001F6C20, 0x64   # SyncDataCache
-	SYSCALL_STUB func_001F6C30, -0x67  # SyscallFromInterrupt67
-	SYSCALL_STUB func_001F6C40, 0x6B   # StopIopDma
-	SYSCALL_STUB func_001F6C50, 0x6C   # Syscall6C
-	SYSCALL_STUB func_001F6C60, 0x70   # ReadGsInterruptMask
-	SYSCALL_STUB func_001F6C70, 0x71   # WriteGsInterruptMask
-	SYSCALL_STUB func_001F6C80, 0x72   # Syscall72
-	SYSCALL_STUB func_001F6C90, 0x76   # GetIopDmaStatus
-	SYSCALL_STUB func_001F6CA0, 0x77   # StartIopDma
-	SYSCALL_STUB func_001F6CB0, -0x77  # StartIopDmaFromInterrupt
-	SYSCALL_STUB func_001F6CC0, 0x78   # ArmIopDmaChain
-	SYSCALL_STUB func_001F6CD0, -0x78  # ArmIopDmaChainFromInterrupt
-	SYSCALL_STUB func_001F6CE0, 0x79   # WriteIopRegister
-	SYSCALL_STUB func_001F6CF0, 0x7A   # ReadIopRegister
-	SYSCALL_STUB func_001F6D00, 0x7B   # Syscall7B
-	SYSCALL_STUB func_001F6D10, 0x7C   # CallDebugService
-	SYSCALL_STUB func_001F6D20, 0x7F   # QueryMemorySize
-	SYSCALL_STUB func_001F6D30, 0x82   # SetUpTlbSyscall
+	SYSCALL_STUB Syscall00, 0x00
+	SYSCALL_STUB SetVideoModeSyscall, 0x02
+	SYSCALL_STUB ExitProgramSyscall, 0x04
+	SYSCALL_STUB Syscall08, 0x08
+	SYSCALL_STUB Syscall0C, 0x0C
+	SYSCALL_STUB AddInterruptHandler, 0x10
+	SYSCALL_STUB RemoveInterruptHandler, 0x11
+	SYSCALL_STUB AddDmaHandler, 0x12
+	SYSCALL_STUB AddDmaHandlerAlt, 0x12
+	SYSCALL_STUB RemoveDmaHandler, 0x13
+	SYSCALL_STUB EnableInterruptCauseSyscall, 0x14
+	SYSCALL_STUB DisableInterruptCauseSyscall, 0x15
+	SYSCALL_STUB EnableDmaInterruptSyscall, 0x16
+	SYSCALL_STUB DisableDmaInterruptSyscall, 0x17
+	SYSCALL_STUB ScheduleAlarm, 0xFC
+	SYSCALL_STUB SyscallFromInterrupt1A, -0x1A
+	SYSCALL_STUB SyscallFromInterruptFE, -0xFE
+	SYSCALL_STUB MakeThread, 0x20
+	SYSCALL_STUB RunThread, 0x22
+	SYSCALL_STUB EndOwnThread, 0x24
+	SYSCALL_STUB SyscallFromInterrupt26, -0x26
+	SYSCALL_STUB SetThreadPriority, 0x29
+	SYSCALL_STUB SyscallFromInterrupt2A, -0x2A
+	SYSCALL_STUB RotateReadyThreads, 0x2B
+	SYSCALL_STUB SyscallFromInterrupt2E, -0x2E
+	SYSCALL_STUB GetCurrentThreadId, 0x2F
+	SYSCALL_STUB QueryThreadStatus, 0x30
+	SYSCALL_STUB SleepCurrentThread, 0x32
+	SYSCALL_STUB WakeThread, 0x33
+	SYSCALL_STUB WakeThreadFromInterrupt, -0x34
+	SYSCALL_STUB SyscallFromInterrupt36, -0x36
+	SYSCALL_STUB PauseThread, 0x37
+	SYSCALL_STUB SyscallFromInterrupt3A, -0x3A
+	SYSCALL_STUB Syscall3E, 0x3E
+	SYSCALL_STUB NewSemaphore, 0x40
+	SYSCALL_STUB FreeSemaphore, 0x41
+	SYSCALL_STUB PostSemaphore, 0x42
+	SYSCALL_STUB PostSemaphoreFromInterrupt, -0x43
+	SYSCALL_STUB AwaitSemaphore, 0x44
+	SYSCALL_STUB TrySemaphore, 0x45
+	SYSCALL_STUB SyscallFromInterrupt46, -0x46
+	SYSCALL_STUB WriteSystemConfig, 0x4A
+	SYSCALL_STUB ReadSystemConfig, 0x4B
+	SYSCALL_STUB Syscall4E, 0x4E
+	SYSCALL_STUB Syscall52, 0x52
+	SYSCALL_STUB WriteTlbEntrySyscall, 0x56
+	SYSCALL_STUB SyscallFromInterrupt5A, -0x5A
+	SYSCALL_STUB Syscall5D, 0x5D
+	SYSCALL_STUB Syscall5F, 0x5F
+	SYSCALL_STUB Syscall62, 0x62
+	SYSCALL_STUB SyncDataCache, 0x64
+	SYSCALL_STUB SyscallFromInterrupt67, -0x67
+	SYSCALL_STUB StopIopDma, 0x6B
+	SYSCALL_STUB Syscall6C, 0x6C
+	SYSCALL_STUB ReadGsInterruptMask, 0x70
+	SYSCALL_STUB WriteGsInterruptMask, 0x71
+	SYSCALL_STUB Syscall72, 0x72
+	SYSCALL_STUB GetIopDmaStatus, 0x76
+	SYSCALL_STUB StartIopDma, 0x77
+	SYSCALL_STUB StartIopDmaFromInterrupt, -0x77
+	SYSCALL_STUB ArmIopDmaChain, 0x78
+	SYSCALL_STUB ArmIopDmaChainFromInterrupt, -0x78
+	SYSCALL_STUB WriteIopRegister, 0x79
+	SYSCALL_STUB ReadIopRegister, 0x7A
+	SYSCALL_STUB Syscall7B, 0x7B
+	SYSCALL_STUB CallDebugService, 0x7C
+	SYSCALL_STUB QueryMemorySize, 0x7F
+	SYSCALL_STUB SetUpTlbSyscall, 0x82

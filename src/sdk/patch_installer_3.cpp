@@ -8,9 +8,9 @@
 #include "common.h"
 
 // The file's system call stubs (original assembly, below), and the cache flush it calls.
-void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
-u32 FindPatchedHandlerThirdPatch(u32 call);
-void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
+extern "C" void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
+extern "C" u32 FindPatchedHandlerThirdPatch(u32 call);
+extern "C" void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
 extern "C" void SyncDataCache(s32 mode);
 // Original assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
 // system call 0x54.

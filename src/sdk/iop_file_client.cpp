@@ -461,7 +461,7 @@ struct FileOpenRequest {
 // without their top bits, the mode, the name up to 0x400 bytes) and waits for the reply; the
 // handle's id and flags are set under the table's lock (g_fileHandleTableSemaphore, the one
 // ClaimFreeFileHandle takes). Returns the handle's index, or a negative error.
-s32 OpenFile(const char* name, u32 flags, ...)
+extern "C" s32 OpenFile(const char* name, u32 flags, ...)
 {
     FileOpenRequest* request = (FileOpenRequest*)&g_fileRequestBuffer;
     FileHandleEntry* entry;
@@ -541,7 +541,7 @@ static inline s32 MinS32(s32 a, s32 b) { return a < b ? a : b; }
 
 // Sends the close request for a handle and waits for its reply (CloseStreamReader and
 // CloseBufferedStream call it).
-s32 CloseFile(s32 fd)
+extern "C" s32 CloseFile(s32 fd)
 {
     FileCloseRequest* request = &g_fileRequestBuffer.close;
     FileHandleEntry* entry;
@@ -590,7 +590,7 @@ s32 CloseFile(s32 fd)
 
 // Sends a read request for a handle into a buffer and waits for its reply (StartChunkRead and
 // RefillBufferedStreamFromFile call it).
-s32 ReadFile(s32 fd, void* buf, s32 size)
+extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
 {
     FileReadRequest* request = &g_fileRequestBuffer.read;
     FileHandleEntry* entry;

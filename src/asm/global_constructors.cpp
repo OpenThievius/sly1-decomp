@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The build's original-assembly function of src/sdk/global_constructors.cpp:
-// ResumeFromSavedContext (func_001FAC00), and func_001FAD68, the second entry retail's
+// ResumeFromSavedContext (ResumeFromSavedContext), and RunConstructorList, the second entry retail's
 // assembly holds, which RunConstructorsOnce calls to run the constructor list.
 //
-// func_001FAD68 is ordinary code and is written in C below. ResumeFromSavedContext returns from
+// RunConstructorList is ordinary code and is written in C below. ResumeFromSavedContext returns from
 // the kernel into a saved register context with eret; it writes COP0 registers, the 128-bit
 // general registers and the R5900's special registers (HI1, LO1, SA), none of which C can
 // express, so its code is a file-scope assembly block, generated from the C layout of the
@@ -127,17 +127,17 @@ __asm__(
     "\t.text\n"
     "\t.set noreorder\n"
     "\t.set noat\n"
-    "\t.globl func_001FAC00\n"
-    "\t.type func_001FAC00, @function\n"
+    "\t.globl ResumeFromSavedContext\n"
+    "\t.type ResumeFromSavedContext, @function\n"
     "\t.align 3\n"
-    "func_001FAC00:\n"
+    "ResumeFromSavedContext:\n"
     "\tli $29, 0x1000\n"                  // the stack's top
     "\tlw $25, 0($0)\n"                   // the function to call: the word at address 0
     "\tjalr $25\n"
     "\tnop\n"
     "\tli $3, -0x54\n"
     "\tsyscall\n"                         // reaches the restore below as its handler
-    "\t.fill (0x40 - (. - func_001FAC00)) / 4, 4, 0\n"
+    "\t.fill (0x40 - (. - ResumeFromSavedContext)) / 4, 4, 0\n"
     "resume_restore:\n"
     "\tmfc0 $26, $12\n"                   // 1. kernel mode, interrupts off
     "\tli $27, ~(" STRINGIFY(STATUS_IE | STATUS_EXL | STATUS_KSU) ")\n"
@@ -160,6 +160,6 @@ __asm__(
     "\tmtc0 $26, $12\n"
     "\tsync.p\n"
     "\teret\n"
-    "\t.size func_001FAC00, . - func_001FAC00\n"
+    "\t.size ResumeFromSavedContext, . - ResumeFromSavedContext\n"
     "\t.set at\n"
     "\t.set reorder\n");

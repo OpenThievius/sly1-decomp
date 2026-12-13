@@ -268,9 +268,9 @@ extern u8 g_cardDirectoryPath[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
-s32 EndOwnThread();
-s32 MakeThread(ThreadParams* param);
-void SetThreadPriority(s32 thread, s32 priority);
+extern "C" s32 EndOwnThread();
+extern "C" s32 MakeThread(ThreadParams* param);
+extern "C" void SetThreadPriority(s32 thread, s32 priority);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page);
 
 void InitBackgroundJob(BackgroundJob* self);

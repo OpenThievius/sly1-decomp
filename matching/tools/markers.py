@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
+import versions  # noqa: E402
 
 ROOT = paths.ROOT
 TABLE = paths.CONFIG / "markers.tsv"
@@ -138,7 +139,7 @@ def text(path):
     """A file's text as the matching build compiles it: with its markers."""
     path = Path(path)
     rel = rel_of(path)
-    raw = path.read_text(errors="replace")
+    raw = versions.source_file(path).read_text(errors="replace")
     return restore(rel, raw) if rel in rows() else raw
 
 

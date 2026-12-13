@@ -132,8 +132,8 @@ char* FindCharInString(const char* s, s32 ch);
 void* CopyString(void* dst, const char* src);
 void UppercaseString(char* text);
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
-void SetThreadPriority(s32 thread, s32 priority);
-s32 MakeThread(ThreadParams* params);
+extern "C" void SetThreadPriority(s32 thread, s32 priority);
+extern "C" s32 MakeThread(ThreadParams* params);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 GetStringLength(const char* s);

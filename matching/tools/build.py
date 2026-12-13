@@ -6,7 +6,7 @@
 
 Compiles the C and C++ of src/ that changed, each file with its compiler and
 flags (config/cflags.tsv, tools/compile.py), builds the hand-written files of
-src/asm/ (config/asm_files.tsv), assembles the VU microprograms of src/vu/
+src/asm/ (matching/config/asm_files.tsv), assembles the VU microprograms of src/vu/
 (tools/vu.py), and links them in retail's layout (tools/c_layout.py, from the
 tables of layout/us/) into build/SCUS_971.98, the game's executable. It takes
 nothing from a disc: the repository and the compiler are all it needs
@@ -35,7 +35,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import elf as elf_file  # noqa: E402
 import layout_tables  # noqa: E402
 import versions  # noqa: E402

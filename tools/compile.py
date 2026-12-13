@@ -1,38 +1,26 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Compile one C++ file (or C file) to an object the way the game was built.
+"""Compile one C++ or C file of the game to an object.
 
-    python3 tools/compile.py FILE.cpp OUT.o [--flags "-O2 ..."]
+    python3 tools/compile.py FILE.cpp OUT.o [-D NAME[=VALUE] ...] [--flags "-O2 ..."] [--asm OUT.s]
 
-The pipeline is the compiler driver's, run step by step: the toolchain's
-cpp.exe with the driver's predefined macros, the release's cc1plus.exe
-(docs/TOOLCHAIN.md), then ee/bin/as.exe (GNU as 2.9-ee-991111b) with the
-options the driver gives it (-G and -O from the file's flags). Retail's
-assembler matters: it expands `move` to `daddu`, where a modern GNU as writes
-`or`. A file's flags and compiler come from config/cflags.tsv: its own row
-(`file<TAB>flags<TAB>compiler`, the compiler optional), or the `default` row
-and the `compiler` row. The game is SN GCC 2.95.3; Sony's libraries are Sony's
-own 2.9-ee-991111. A file that is not yet a whole file of layout/us/files.tsv
-also gets -fdata-sections, so that each global it defines can be found and
-placed at its address (tools/c_layout.py, the matching build's check.py); its functions share
-one .text, as in the original, and the tools find each by its symbol. The
-functions the compiler makes for a file (a static initializer, the constructor
-that calls it) take retail's names from layout/us/generated.tsv, and a
-function's local static variables (and the guard of one with a constructor)
-take retail's labels from layout/us/statics.tsv.
+The compiler driver's steps, run one by one: the toolchain's cpp.exe with the driver's predefined
+macros, the release's cc1plus.exe (cc1.exe for a `.c` file), then the driver's assembler,
+ee/bin/as.exe (GNU as 2.9-ee-991111b), with the options the driver gives it (-G and -O from the
+file's flags). The assembler matters: it expands `move` to `daddu`, puts no `nop` after `mtc1`
+and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md).
 
-A `.c` file is C, built by the release's cc1 (cc1.exe, or a Linux build's cc1) with the
-driver's C predefines: the toolchain's own runtime (libgcc, compiled from C) has C that only
-the C front end gives, such as __builtin_eh_return, which cc1plus lacks.
+A file's compiler and flags come from config/cflags.tsv: its own row (`file<TAB>flags<TAB>compiler`,
+the compiler optional), or the `default` row and the `compiler` row. The game is built with SN
+Systems' GCC 2.95.3; Sony's libraries with Sony's 2.9-ee-991111, and the math library and the
+compiler's runtime with its Linux build, 2.9-ee-991111-01, which runs as its own 32-bit Linux
+program with its own loader, from a folder of the toolchain directory, inside an i386 Linux
+container where the machine is not x86 Linux. Its preprocessor and assembler are the Windows ones
+of the same release.
 
-A compiler that only exists as Sony's Linux build (2.9-ee-991111-01, the math
-library's) runs as its own 32-bit Linux
-cc1plus with its own loader, from a folder of the toolchain directory, inside an
-i386 Linux container where the machine is not x86 Linux. Its preprocessor and
-assembler are the Windows ones of the same release.
+Next to the object, OUT.d lists the files the unit included, for make.
 """
 
 import argparse
-import difflib
 import os
 import platform
 import re
@@ -45,11 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolchain  # noqa: E402
-import versions  # noqa: E402
-import volatile_slots  # noqa: E402
-import short_loops  # noqa: E402
 
-ROOT = versions.ROOT
+ROOT = Path(__file__).resolve().parent.parent
 CFLAGS = ROOT / "config" / "cflags.tsv"
 # What ee-gcc passes cpp for a C++ unit: the specs' predefines and cpp specs, and GCC's own.
 CPP_DEFINES = ["-lang-c++", "-undef", "-D__GNUC__=2", "-D__GNUC_MINOR__=9", "-D__GNUG__=2", "-D__cplusplus",
@@ -60,8 +45,6 @@ CPP_DEFINES = ["-lang-c++", "-undef", "-D__GNUC__=2", "-D__GNUC_MINOR__=9", "-D_
                "-I", "include", "-I", "src"]
 # What it passes for a C unit: the same, without the C++ ones.
 C_DEFINES = [d for d in CPP_DEFINES if d not in ("-lang-c++", "-D__GNUG__=2", "-D__cplusplus")]
-LAYOUT_FLAGS = ["-fdata-sections"]
-NAMES = ROOT / "include" / "names.h"
 # A compile takes a second or two; a run under the Windows runner can hang for good (seen with
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
@@ -70,91 +53,8 @@ TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
 LINUX_TREES = ("ee-gcc-2.9-991111-01", "ee-gcc-2.9-dtls13010")
 LINUX_COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}
 LINUX_IMAGE = "i386/busybox:1.36"
-
-
-def generated_names(source):
-    """{compiler's symbol: function name} of what the compiler makes for `source`
-    (layout/us/generated.tsv: file, symbol, function)."""
-    path = versions.LAYOUT / "generated.tsv"
-    if not path.exists():
-        return {}
-    rel = os.path.relpath(source, ROOT)
-    rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l]
-    return {sym: func for f, sym, func in rows if f == rel}
-
-
-# A function only one version has (tools/version_units.py): the compiler makes it only in that
-# version's unit, from the version's own definition.
-VERSION_ONLY = re.compile(r"^func_[a-z]+_[0-9A-F]{8}$")
-
-
-def rename_generated(asm, names, strict=True):
-    """The assembly with each compiler-made symbol under its function name. A name ending in `*`
-    stands for any rest: `_GLOBAL_$I$*` is the file's constructor, which GCC names after the
-    file's first public definition. Not strict, a symbol the compiler did not make is skipped:
-    a near miss holds one function of its file, not the file's static initializer. A function
-    only one version has (a PAL constructor) is skipped too where the compiler did not make it:
-    only that version's unit defines it."""
-    for sym, func in names.items():
-        rest = r"[\w$.]*" if sym.endswith("*") else ""
-        # Every mention takes the name: its label, calls, a section named after it.
-        pattern = re.compile(r"(?<![\w$])%s%s(?![\w$.])" % (re.escape(sym.rstrip("*")), rest))
-        if not pattern.search(asm):
-            if not strict or VERSION_ONLY.match(func):
-                continue
-            raise CompileError("layout/us/generated.tsv names %s, which the compiler did not make" % sym)
-        asm = pattern.sub(func, asm)
-    return asm
-
-
-def static_names(source):
-    """[(function, variable, object label, guard label or None)] of the function-local statics
-    layout/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
-    path = versions.LAYOUT / "statics.tsv"
-    if not path.exists():
-        return []
-    rel = os.path.relpath(source, ROOT)
-    rows = [l.split("\t") for l in path.read_text().splitlines()[1:] if l and not l.startswith("#")]
-    return [(func, var, obj, None if guard == "-" else guard) for f, func, var, obj, guard in rows if f == rel]
-
-
-STATIC_GUARD = re.compile(r"^(_\$tmp_\d+)\.(\d+):", re.M)
-
-
-def rename_statics(asm, rows, strict=True):
-    """The assembly with each function-local static under its retail label. GCC 2.95 gives a
-    function's `static` variable a local symbol of its name and a label number (`cfg.6`, in .bss
-    or .data), and the guard of one with a constructor (tested, and set once it is built) a
-    temporary (`_$tmp_0.7`, in .data, its own section .data._$tmp_0 with -fdata-sections). Both
-    are written out ahead of the function's code, the guard after its variable: a row names the
-    function, the variable and the labels retail has for them (layout/us/statics.tsv), and both
-    are looked for between the previous function's end and this one's start. Not strict, a
-    function the file does not define in C (still INCLUDE_ASM, or a near miss's other functions)
-    is skipped; one defined without the static is an error, except outside src/ (a near miss
-    may try another form)."""
-    for func, var, obj, guard in rows:
-        ent = re.search(r"^\s*\.ent\s+%s(?:__\w*)?\s*$" % re.escape(func), asm, re.M)
-        if ent is None:
-            continue  # not matched yet: its assembly holds retail's labels already
-        ends = [m.end() for m in re.finditer(r"^\s*\.end\s+\S+\s*$", asm[:ent.start()], re.M)]
-        chunk = asm[ends[-1] if ends else 0:ent.start()]
-        label = re.search(r"^(%s\.\d+):" % re.escape(var), chunk, re.M)
-        if label is None:
-            if not strict:
-                continue  # a near miss may write it another way
-            raise CompileError("layout/us/statics.tsv names %s's static %s, which the compiler did not make"
-                               % (func, var))
-        names = [(label.group(1), obj)]
-        if guard:
-            tmp = STATIC_GUARD.search(chunk, label.end())
-            if tmp is None:
-                raise CompileError("layout/us/statics.tsv gives %s's static %s a guard, which the compiler "
-                                   "did not make (no constructor?)" % (func, var))
-            # Its section (.data._$tmp_N, -fdata-sections) takes the label too.
-            names += [(tmp.group(0)[:-1], guard), (".data." + tmp.group(1), ".data." + guard)]
-        for old, new in names:
-            asm = re.sub(r"(?<![\w$.])%s(?![\w$.])" % re.escape(old), new, asm)
-    return asm
+# A line marker of the preprocessed unit: # LINE "FILE" FLAGS.
+LINE_MARKER = re.compile(r'^# \d+ "([^"]+)"', re.M)
 
 
 class CompileError(Exception):
@@ -218,7 +118,7 @@ def tools(release=None):
         raise CompileError("no runner for the Windows tools: install wibo or wine, or set SLY1_RUNNER")
     # ee/bin/as.exe, the assembler the compiler driver runs: GNU as 2.9-ee-991111b as SN ships it.
     # Unlike bin/ee-as.exe of the same release, it puts no nop between mtc1 and the instruction
-    # that uses the register, as retail has none (the R5900 interlocks there).
+    # that uses the register (the R5900 interlocks there).
     ee_as = root / "ee" / "bin" / "as.exe"
     if not ee_as.exists():
         raise CompileError("no ee/bin/as.exe in %s" % root)
@@ -289,102 +189,6 @@ def run_step(cmd, **kw):
         return subprocess.CompletedProcess(cmd, proc.returncode, out.read(), err.read())
 
 
-REMNANT_BLOCK = re.compile(r" #APP\n\s*# linker remnant\n.*?\n #NO_APP\n", re.S)
-# The same block when GCC wrote it in one #APP run with the file-scope asm before it (an ASM_FUNC
-# just before the remnant): only its own lines move.
-REMNANT_LINES = re.compile(r"^\t# linker remnant\n.*?^\t\.set at\n", re.S | re.M)
-STATIC_INIT = re.compile(r"^\t\.ent\t__static_initialization_and_destruction_0$", re.M)
-CONSTRUCTOR = re.compile(r"^\t\.align\t\d+\n\t\.globl\t_GLOBAL_\$I\$", re.M)
-
-
-def place_remnants(asm):
-    """Move the LINKER_REMNANT_AFTER_INIT blocks a file writes after its last function to just
-    before its _GLOBAL_$I$, where retail has them (include/asm_func.h). GCC emits a file-scope asm
-    where it reads it, and the static initializer and _GLOBAL_$I$ only at the end of the unit."""
-    init, ctor = STATIC_INIT.search(asm), CONSTRUCTOR.search(asm)
-    if not init or not ctor or ctor.start() < init.start():
-        return asm
-    last_end = asm.rfind("\t.end\t", 0, init.start())
-    blocks = [m for m in REMNANT_BLOCK.finditer(asm) if last_end < m.start() < init.start()]
-    if blocks:
-        moved = "".join(m.group(0) for m in blocks)
-    else:
-        blocks = [m for m in REMNANT_LINES.finditer(asm) if last_end < m.start() < init.start()]
-        if not blocks:
-            return asm
-        moved = "".join(" #APP\n" + m.group(0) + " #NO_APP\n" for m in blocks)
-    for m in reversed(blocks):
-        asm = asm[:m.start()] + asm[m.end():]
-    at = CONSTRUCTOR.search(asm).start()
-    return asm[:at] + moved + asm[at:]
-
-
-# An included assembly function, and an included .data label, as include/asm_func.h writes them.
-INCLUDED_TEXT = re.compile(r'\.section \.text(\n\t\.set noat\n\t\.set noreorder\n\t\.include "[\w/]+/asm_func/(func_[0-9A-F]{8})\.s")')
-INCLUDED_FUNC = re.compile(r'\.include "[\w/]+/asm_func/func_[0-9A-F]{8}\.s"')
-INCLUDED_DATA = re.compile(r'\.section \.data(\n\t\.include "[\w/]+/asm_func/(D_[0-9A-F]{8})\.s")')
-INCLUDED_LABEL = re.compile(r'\.include "[\w/]+/asm_func/D_[0-9A-F]{8}\.s"')
-INCLUDED_RODATA = re.compile(r'\.section \.rodata\n\t\.include "[\w/]+/asm_func/D_[0-9A-F]{8}\.s"')
-
-
-def included_sections(asm):
-    """`asm` with each included assembly function and each included .data label in a section of its
-    own, as -fdata-sections gives each C global: packed in the one .text or .data, a reference past
-    one's end (func_X + 8) would resolve to the next one (the matching build's check.py). A branch from one
-    included function to a label of another would then cross sections; none does. After the
-    function, .text is current again, as the macro leaves it: the compiler goes on writing the
-    file's functions there."""
-    asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1\n\t.section .text', asm)
-    if n != len(INCLUDED_FUNC.findall(asm)):
-        raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
-                           "keep tools/compile.py in step with include/asm_func.h")
-    asm, d = INCLUDED_DATA.subn(r'.section .data.\2,"aw",@progbits\1', asm)
-    if d != len(INCLUDED_LABEL.findall(asm)) - len(INCLUDED_RODATA.findall(asm)):
-        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
-                           "not match: keep it in step with include/asm_func.h")
-    return asm
-
-
-FUNC_START = re.compile(r"^\t\.ent\t(\S+)$")
-
-
-def only_functions(asm, keep):
-    """`asm` without the code of every function whose name `keep` refuses: from the `.align` and
-    `.globl` before its `.ent` to its `.end` (its jump tables and literals are in between)."""
-    lines, out, i = asm.split("\n"), [], 0
-    while i < len(lines):
-        m = FUNC_START.match(lines[i])
-        if not m or keep(m.group(1)):
-            out.append(lines[i])
-            i += 1
-            continue
-        while out and (out[-1] == "\t.globl\t" + m.group(1) or re.match(r"^\t\.align\t\d+$", out[-1])):
-            out.pop()
-        end = "\t.end\t" + m.group(1)
-        while lines[i] != end:
-            i += 1
-        i += 1
-    return "\n".join(out)
-
-
-INSN_MARK = re.compile(r"[ \t]+#[ \t]+\d+[ \t]+\S+[ \t]+\[length = \d+\]$", re.M)
-
-
-def restore_marks(asm, marked):
-    """The -dp marks of `marked` put back on the lines of `asm` (the same text, the marks taken off
-    and then moved or rewritten by the steps of compile_file) that are unchanged: a line those
-    steps moved goes without its mark."""
-    old = marked.split("\n")
-    plain = [INSN_MARK.sub("", line) for line in old]
-    new = asm.split("\n")
-    out = list(new)
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, plain, new, autojunk=False).get_opcodes():
-        if tag == "equal":
-            for k in range(i2 - i1):
-                out[j1 + k] = old[i1 + k]
-    return "\n".join(out)
-
-
 def implementation_marker(ii):
     """Name the preprocessed unit's main file as the compiler is given it. cc1plus of 2.9-ee-991111
     takes a line marker that names the source for an included file, and then refuses
@@ -398,28 +202,49 @@ def implementation_marker(ii):
         ii.write_text(text)
 
 
-def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None, keep=None,
-                 defines=(), strict=None):
-    """Compile `src` to the object `out`. Returns the cc1plus assembly text.
+def included_files(ii_text):
+    """The files a preprocessed unit read, as its line markers name them, in order."""
+    seen = []
+    for name in LINE_MARKER.findall(ii_text):
+        if name not in seen and not name.startswith("<") and (ROOT / name).is_file():
+            seen.append(name)
+    return seen
 
-    source: the file whose config/cflags.tsv row applies (a version's unit takes its shared file's).
-    whole: compile it as the original was, without -fdata-sections (a whole file of
-    layout/us/files.tsv, linked as one object).
-    keep: a test of a function's name; the other functions' code is left out of the object (for
-    a tool that scores one function by the object's whole .text).
-    keep_dumps: a folder to copy the compiler's RTL dumps into (unit.ii.lreg and the others the
-    flags ask for with -d, the matching build's regalloc.py), with the final assembly as unit.s.
-    defines: preprocessor options added to the file's (the matching build's SLY1_MATCHING).
-    strict: whether every compiler-made symbol and static the tables name must be made (by
-    default, for a file of src/).
+
+def write_depfile(out, src, deps):
+    """OUT.d for make: the object depends on its source and every file it included; each of those
+    is also a target of its own, so that a header that is gone does not stop the build."""
+    rel = [os.path.relpath(src, ROOT)] + [d for d in deps if d != os.path.relpath(src, ROOT)]
+    text = "%s: %s\n" % (out, " \\\n  ".join(rel)) + "".join("%s:\n" % d for d in rel[1:])
+    Path(out).with_suffix(".d").write_text(text)
+
+
+class Unit:
+    """What a `rewrite` step of compile_file is given: the file compiled, the file whose
+    config/cflags.tsv row applies, the compiler release, the flags, and `assemble(text)`, which
+    returns the object the assembler makes of a source."""
+
+    def __init__(self, src, source, release, flags, assemble):
+        self.src, self.source, self.release, self.flags, self.assemble = src, source, release, flags, assemble
+
+
+def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, keep_asm=None, keep_dumps=None,
+                 depfile=False, release=None):
+    """Compile `src` to the object `out`. Returns the compiler's assembly text, after `rewrite`.
+
+    source: the file whose config/cflags.tsv row applies (by default `src`).
+    defines: preprocessor options added to the driver's (-DNAME, -include FILE).
+    rewrite: a function (assembly, Unit) -> assembly run before the assembler.
+    keep_asm: a path to write the final assembly to.
+    keep_dumps: a folder to copy the compiler's RTL dumps into (the -d flags), with the final
+    assembly as unit.s.
+    depfile: write OUT.d for make.
+    release: the compiler release (by default config/cflags.tsv's for `source`).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
-    if strict is None:
-        strict = (ROOT / "src") in src.parents
-    release = compiler_for(source)
-    # Without the Linux build, its Windows companion builds the file: the
-    # build still works, but what only the Linux build gives cannot match.
+    release = release or compiler_for(source)
+    # Without the Linux build, its Windows companion builds the file: the build still works.
     is_c = src.suffix == ".c"
     linux = linux_cc1plus(release, "cc1" if is_c else "cc1plus") if release in LINUX_COMPANION else None
     run, cpp, cc1plus, ee_as = tools(LINUX_COMPANION.get(release, release))
@@ -429,7 +254,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             raise CompileError("no %s" % cc1plus)
     flags = flags if flags is not None else flags_for(source)
     text = src.read_text()
-    defines = list(defines)
+    as_flags = [f for f in flags if f.startswith(("-G", "-O"))] + os.environ.get("SLY1_ASFLAGS", "").split()
     with tempfile.TemporaryDirectory(prefix="sly1-cc-") as tmp:
         ii, s = Path(tmp).resolve() / "unit.ii", Path(tmp).resolve() / "unit.s"
         if linux:
@@ -438,55 +263,30 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         else:
             compiler = run + [str(cc1plus)]
         # The Windows tools get paths relative to the repository root, where they run.
-        if NAMES.exists():
-            defines = ["-include", os.path.relpath(NAMES, ROOT)] + defines
-        for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + defines + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
-                          (compiler + ["-quiet"] + flags + ([] if whole else LAYOUT_FLAGS) + [str(ii), "-o", str(s)], "cc1plus")):
+        for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + list(defines)
+                           + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
+                          (compiler + ["-quiet"] + flags + [str(ii), "-o", str(s)], "cc1plus")):
             proc = run_step(cmd, cwd=ROOT)
             if proc.returncode or (proc.stderr.strip() and not s.exists() and cmd[-1] == str(s)):
                 raise CompileError(((proc.stderr or proc.stdout).strip() or "%s failed" % name)
                                    + exit_note(proc.returncode))
-            if name == "cpp" and "#pragma implementation" in text:
-                implementation_marker(ii)
+            if name == "cpp":
+                deps = included_files(ii.read_text(errors="replace"))
+                if "#pragma implementation" in text:
+                    implementation_marker(ii)
         asm = s.read_text()
-        # -dp (the matching build's regalloc.py) marks each instruction with its insn; the steps below read
-        # instruction lines without comments, so the marks come off first and go back after them.
-        marked, asm = asm, INSN_MARK.sub("", asm)
-        placed = place_remnants(asm)
-        if placed != asm:
-            asm = placed
-            s.write_text(asm)
-        if not whole:   # a whole file's object keeps its one .text, as retail's
-            asm = included_sections(asm)
-        names = generated_names(source)
-        if names:
-            asm = rename_generated(asm, names, strict=strict)
-        statics = static_names(source)
-        if statics:
-            asm = rename_statics(asm, statics, strict=strict)
-        if keep:
-            asm = only_functions(asm, keep)
-        if release == "2.9-ee-991111":
-            # The assembler that built Sony's libraries put a volatile store into the slot of
-            # the call after it; ours leaves the slot empty (tools/volatile_slots.py).
-            asm = volatile_slots.fill(asm)
-        as_flags = [f for f in flags if f.startswith(("-G", "-O"))] + os.environ.get("SLY1_ASFLAGS", "").split()
-        # Ours pads a short loop wrongly where its fragment list breaks near the loop's label, the
-        # original never did (tools/short_loops.py). Each loop is assembled
-        # on its own first, and the text then carries the padding it got there.
-        loops = short_loops.oracle(asm)
-        pads = {}
-        if loops:
-            probe = Path(tmp) / "loops.s"
-            probe.write_text(loops)
+
+        def assemble(source_text):
+            probe = Path(tmp) / "probe.s"
+            probe.write_text(source_text)
             proc = run_step(run + [str(ee_as)] + as_flags + [str(probe), "-o", str(probe.with_suffix(".o"))], cwd=ROOT)
             if proc.returncode:
-                raise CompileError("short loops: " + proc.stderr.strip())
-            pads = short_loops.padding(probe.with_suffix(".o").read_bytes())
-        asm = short_loops.rewrite(asm, pads)
-        if marked != asm and INSN_MARK.search(marked):
-            asm = restore_marks(asm, marked)
-        s.write_text(asm)
+                raise CompileError(proc.stderr.strip())
+            return probe.with_suffix(".o").read_bytes()
+
+        if rewrite:
+            asm = rewrite(asm, Unit(src, source, release, flags, assemble))
+            s.write_text(asm)
         if keep_asm:
             Path(keep_asm).write_text(asm)
         if keep_dumps:
@@ -501,6 +301,8 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             proc = subprocess.run([objcopy(), str(Path(tmp) / "unit.o"), str(out)], capture_output=True, text=True)
         if proc.returncode:
             raise CompileError(proc.stderr.strip())
+    if depfile:
+        write_depfile(out, src, deps)
     return asm
 
 
@@ -508,13 +310,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("src")
     parser.add_argument("out")
+    parser.add_argument("-D", dest="defines", action="append", default=[], metavar="NAME[=VALUE]",
+                        help="define a macro, as the compiler driver's -D")
     parser.add_argument("--flags", help="override config/cflags.tsv")
-    parser.add_argument("--asm", help="also write cc1plus's assembly here")
+    parser.add_argument("--asm", help="also write the compiler's assembly here")
     args = parser.parse_args(argv)
     try:
-        compile_file(args.src, args.out, args.flags.split() if args.flags else None, args.asm)
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        compile_file(args.src, args.out, args.flags.split() if args.flags else None,
+                     defines=["-D" + d for d in args.defines], keep_asm=args.asm, depfile=True)
     except CompileError as e:
-        print("error: %s" % e, file=sys.stderr)
+        print("error: %s: %s" % (args.src, e), file=sys.stderr)
+        Path(args.out).unlink(missing_ok=True)
         return 1
     return 0
 

@@ -26,23 +26,6 @@
 #define DISC_CHECK_EXPECTED_CRC 0x2E774159
 #endif
 
-// The words that bring the game's four code checksums to 0, one at the end of each checked range
-// (layout/<version>/checksums.tsv): VerifyCodeChecksum's from 0x100000, the movie player's
-// (AdvanceCodeChecksum) from 0x100010, the CodeChecksum object's (UpdateCodeChecksum) from 0x100018
-// and StepMemoryChecksum's from 0x100004. Each version's code gives its own; tools/build.py
-// computes them again after the link, so an edited build still passes the checks.
-#ifdef VERSION_EU
-#define CHECKSUM_ZERO_WORD_VERIFY 0xA196756C
-#define CHECKSUM_ZERO_WORD_MOVIE 0xDFA468EA
-#define CHECKSUM_ZERO_WORD_OBJECT 0x8551AE03
-#define CHECKSUM_ZERO_WORD_MEMORY 0xE26B43AA
-#else
-#define CHECKSUM_ZERO_WORD_VERIFY 0x53DE6B03
-#define CHECKSUM_ZERO_WORD_MOVIE 0xF1409707
-#define CHECKSUM_ZERO_WORD_OBJECT 0x45DE6074
-#define CHECKSUM_ZERO_WORD_MEMORY 0xD41837D9
-#endif
-
 extern const ClassHead g_classRoot;
 extern const ClassDescriptor<28> g_objectClass;
 extern const ClassDescriptor<48> g_placedObjectClass;
@@ -1175,10 +1158,11 @@ extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
 extern const f32 g_colliderBoundsStartMin[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
-// The first four words are read only by UpdateColliderBounds. The last four are the words that
-// bring the game's four code checksums to 0 (CHECKSUM_ZERO_WORD_*).
-extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, CHECKSUM_ZERO_WORD_VERIFY,
-                                                 CHECKSUM_ZERO_WORD_MOVIE, CHECKSUM_ZERO_WORD_OBJECT, CHECKSUM_ZERO_WORD_MEMORY };
+extern const u32 g_colliderBoundsStartMax[4] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0 };
+// The words that bring the game's four code checks to zero, one each, in the order of the
+// checks' ends: VerifyCodeChecksum's, the movie player's, the CodeChecksum object's and
+// StepMemoryChecksum's (link/sly1.ld). The build writes them after the link (tools/checksums.py).
+extern const u32 g_codeChecksumWords[4] = { 0, 0, 0, 0 };
 // The file's .data.
 u8 g_unusedLeadingData[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.

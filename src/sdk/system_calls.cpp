@@ -14,10 +14,10 @@
 
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-s32 DisableInterruptCauseSyscall(s32 cause);
-s32 EnableInterruptCauseSyscall(s32 cause);
-s32 DisableDmaInterruptSyscall(s32 channel);
-s32 EnableDmaInterruptSyscall(s32 channel);
+extern "C" s32 DisableInterruptCauseSyscall(s32 cause);
+extern "C" s32 EnableInterruptCauseSyscall(s32 cause);
+extern "C" s32 DisableDmaInterruptSyscall(s32 channel);
+extern "C" s32 EnableDmaInterruptSyscall(s32 channel);
 
 // Calls a system call with interrupts held off while it runs, if they were on (the Status
 // register's EIE bit), then turns them back on; the four wrappers below are this around their call.

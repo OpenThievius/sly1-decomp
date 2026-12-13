@@ -43,7 +43,7 @@ import paths  # noqa: E402
 import layout_tables  # noqa: E402
 import asm_func  # noqa: E402
 import check  # noqa: E402
-import compile as cc  # noqa: E402
+import mcompile as cc  # noqa: E402
 import elf  # noqa: E402
 import regdiff  # noqa: E402
 import symbols  # noqa: E402

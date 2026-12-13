@@ -21,15 +21,15 @@ void UnlockFileRequests();
 void RunFileClientCallback(void* packet, FileCommandCall* call);
 s32 OpenFileClient(void);
 s32 ForgetFileClient(void);
-s32 CloseFile(s32 fd);
-s32 ReadFile(s32 fd, void* buf, s32 size);
+extern "C" s32 CloseFile(s32 fd);
+extern "C" s32 ReadFile(s32 fd, void* buf, s32 size);
 s32 WriteFile(s32 fd, void* buf, s32 size);
 s32 ControlFile(s32 fd, s32 mode, u32* out);
 
 #ifdef VERSION_EU
 FileHandleEntry* ClaimFreeFileHandle(void);
 s32 IsFileServiceVersionUnknown(void);
-s32 OpenFile(const char* name, u32 flags, ...);
+extern "C" s32 OpenFile(const char* name, u32 flags, ...);
 #endif
 
 #endif

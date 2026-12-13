@@ -36,7 +36,7 @@ SCRIPT = LAYOUT / "script.ld"
 
 def layout_dir(key):
     """A version's tables: layout/<key>/."""
-    return versions.ROOT / "layout" / key
+    return versions.MATCHING / "layout" / key
 
 
 def select(key):
@@ -181,9 +181,11 @@ class Addresses:
     function by its name or its base name (functions.tsv), a function the compiler makes under
     another name (generated.tsv), or the address an address name spells."""
 
-    def __init__(self):
+    def __init__(self, key=None):
         self.functions = functions()
         self.libcalls = read_libcalls(LAYOUT / "libcalls.tsv", self.functions)
+        # A readable name's US address name, at the version's address (names.tsv).
+        self.translate = names() if (key or KEY) != versions.primary() else None
 
     def of(self, sym):
         for name in (sym, base_name(sym)):
@@ -195,6 +197,18 @@ class Addresses:
         if g and g in self.functions:
             return self.functions[g][0]
         m = ADDR_NAME.match(sym)
+        if m:
+            return int(m.group(1), 16)
+        import symbols
+        address_name = symbols.canonical(base_name(sym))
+        if address_name == base_name(sym):
+            return None
+        own = re.match(r"^(?:func|D)_[a-z]+_([0-9A-F]{8})$", address_name)
+        if own:
+            return int(own.group(1), 16)    # a name only the version has, by its own address
+        if self.translate is not None:
+            return self.translate.get(address_name)
+        m = ADDR_NAME.match(address_name)
         return int(m.group(1), 16) if m else None
 
 

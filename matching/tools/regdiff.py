@@ -28,7 +28,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 import asm_func  # noqa: E402
 import check  # noqa: E402
-import compile as cc  # noqa: E402
+import mcompile as cc  # noqa: E402
 import elf  # noqa: E402
 import symbols  # noqa: E402
 import versions  # noqa: E402

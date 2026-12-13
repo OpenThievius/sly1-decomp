@@ -5,7 +5,7 @@
     python3 tools/modern_check.py --check     # fail if a file has more port errors than the baseline
     python3 tools/modern_check.py --baseline  # rewrite config/modern_baseline.tsv
 
-The matching build uses the 1999 compiler, which accepts things a current one does not. This tool
+The game is built with a 1999 compiler, which accepts things a current one does not. This tool
 compiles every C and C++ unit of src/ the way the game is built (32-bit little-endian MIPS, C++98
 or C89 with GNU extensions, the build's include paths) with Clang, without generating code, and
 sorts each error:
@@ -20,16 +20,16 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-Every file another version links is checked a second time in that version's unit for it
-(VERSION_EU defined, matching/docs/VERSIONS.md); a `#line` directive points each error at its file.
+Every file another version links is checked a second time with that version's macro defined
+(VERSION_EU).
 
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
-`a >? b`, and `a >?= b`), and named return values (`T F(args) return r { ... }`, which retail's matrix
-functions need, docs/TOOLCHAIN.md), listed in the report as changes a port must make. The report
-also lists the functions a file defines `inline` and other units call (retail has g++ 2.95 write
-them out after the file's static initializer); a syntax-only compile cannot see that standard C++
-needs their definition in every unit that uses them. config/modern_baseline.tsv records each file's port errors; `--check`
+`a >? b`, and `a >?= b`), and named return values (`T F(args) return r { ... }`, which the matrix
+functions use, docs/TOOLCHAIN.md), listed in the report as changes a port must make. The report
+also lists the functions a file defines `inline` and other units call (g++ 2.95 writes them out
+after the file's static initializer); a syntax-only compile cannot see that standard C++ needs
+their definition in every unit that uses them. config/modern_baseline.tsv records each file's port errors; `--check`
 fails when a file has more than its baseline, so a change cannot add new ones. Needs `clang`
 (or $CLANG); without it, `--check` says so and passes.
 """
@@ -44,6 +44,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import units as units_
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "config" / "modern_baseline.tsv"
@@ -69,21 +71,15 @@ def units():
     return out
 
 
-def own_units(tmp):
-    """The units each version builds for the shared files it links (every one, as its build does:
-    a header's types and constants may differ), written from the mirror in tmp under
-    versions/<key>/, as paths relative to tmp."""
-    import version_units
+def own_units():
+    """[(unit, defines)] of the shared files each other version links, compiled with its macros (a
+    header's types and constants may differ)."""
     out = []
-    for key in version_units.built_keys():
-        for unit in units():
-            if not version_units.linked(ROOT / unit, key):
-                continue
-            text = version_units.unit_text(Path(tmp) / unit, key, lines_root=Path(tmp))
-            dst = Path("versions") / key / unit
-            (Path(tmp) / dst).parent.mkdir(parents=True, exist_ok=True)
-            (Path(tmp) / dst).write_text(text)
-            out.append(str(dst))
+    for key, version in units_.VERSIONS.items():
+        if key == units_.PRIMARY:
+            continue
+        linked = {p.relative_to(ROOT).as_posix() for p in units_.sources(key)}
+        out += [(u, ["-D%s=1" % d for d in version["defines"]]) for u in units() if u in linked]
     return out
 
 
@@ -156,21 +152,17 @@ def standard_returns(text):
 
 # A function defined `inline` at the top level of a source file: `inline T F(` or `inline T C::F(`.
 FILE_INLINE = re.compile(r"^inline\b[^;{(]*?\b(?:(?P<cls>\w+)::)?(?P<name>\w+)\s*\(", re.M)
-DEFINE = re.compile(r"^#define\s+(\w+)\s+(\w+)\s*$", re.M)
 
 
 def shared_inlines():
     """[(path, line, name)] of the functions a file of src/ defines `inline` at its top level that
     another unit calls: a member of a class a header of include/ declares, or a function another
-    unit names (by its readable or its address name, include/names.h)."""
+    unit names."""
     src = ROOT / "src"
     texts = {p.relative_to(src): p.read_text(errors="replace")
              for p in src.rglob("*") if p.suffix in (".c", ".cpp")}
     headers = [p.read_text(errors="replace") for p in (ROOT / "include").rglob("*.h")
-               if p.name != "names.h" and p.parent.name != "functions"]
-    alias = {}
-    for readable, address in DEFINE.findall((ROOT / "include" / "names.h").read_text()):
-        alias[readable], alias[address] = address, readable
+               if p.parent.name != "functions"]
     found = []
     for rel, text in sorted(texts.items()):
         for m in FILE_INLINE.finditer(text):
@@ -179,7 +171,7 @@ def shared_inlines():
                 declared = re.compile(r"\b(?:struct|class)\s+%s\b" % cls)
                 used = any(declared.search(h) for h in headers)
             else:
-                word = re.compile(r"\b(?:%s)\b" % "|".join(filter(None, (name, alias.get(name)))))
+                word = re.compile(r"\b%s\b" % name)
                 used = any(r != rel and word.search(t) for r, t in texts.items())
             if used:
                 found.append(("src/" + rel.as_posix(), text.count("\n", 0, m.start()) + 1,
@@ -201,9 +193,9 @@ def mirror(tmp):
     return named
 
 
-def compile_unit(clang, tmp, unit):
+def compile_unit(clang, tmp, unit, defines=()):
     lang = ["-x", "c", "-std=gnu89"] if unit.endswith(".c") else ["-x", "c++", "-std=gnu++98"]
-    r = subprocess.run([clang] + FLAGS + lang + [unit], capture_output=True, text=True, cwd=tmp)
+    r = subprocess.run([clang] + FLAGS + list(defines) + lang + [unit], capture_output=True, text=True, cwd=tmp)
     errors = []
     for m in ERROR.finditer(r.stderr):
         f = m.group("file")
@@ -221,9 +213,9 @@ def compile_unit(clang, tmp, unit):
 def run(clang):
     with tempfile.TemporaryDirectory(prefix="sly1-modern-") as tmp:
         run.named = mirror(tmp)
-        all_units = units() + own_units(tmp)
+        all_units = [(u, []) for u in units()] + own_units()
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
-            results = list(ex.map(lambda u: compile_unit(clang, tmp, u), all_units))
+            results = list(ex.map(lambda u: compile_unit(clang, tmp, *u), all_units))
     # An error in a header shows once per unit that includes it: count it once.
     seen, out = set(), []
     for errs in results:

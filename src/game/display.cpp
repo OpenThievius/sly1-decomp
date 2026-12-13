@@ -73,14 +73,14 @@ extern "C" s32 FlipDisplayDoubleBuffer(void* self, s32 field);
 void SendGsPacketAndWait(DmaChannel* channel, void* chain);
 extern "C" void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
 void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
-void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
+extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void ResetDisplayBuffers(void);
 s32 HandleVblankStart(s32 cause);
 s32 HandleGsFinish(s32 cause);
 extern "C" s32 SendDrawRegisterWrites(void* self);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-s32 WaitGsPaths(s32 unused0, s32 unused1); // src/asm/graph.c's definition takes no arguments
+extern "C" s32 WaitGsPaths(s32 unused0, s32 unused1); // src/asm/graph.c's definition takes no arguments
 void FlipDisplayFrame(void);
 extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);

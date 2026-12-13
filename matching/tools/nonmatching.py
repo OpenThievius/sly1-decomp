@@ -82,7 +82,7 @@ def share(path):
 def score(path, key, func):
     """(status, matching bytes, our size, retail's size) of an attempt, compiled as it would land."""
     import check
-    import compile as cc
+    import mcompile as cc
     import elf
     import version_units
     with tempfile.TemporaryDirectory(prefix="sly1-nm-") as tmp:

@@ -1,0 +1,2 @@
+# The files of src/ only the game's build compiles: retail has no file for them (matching/tools/versions.py).
+src/game/common_globals.cpp

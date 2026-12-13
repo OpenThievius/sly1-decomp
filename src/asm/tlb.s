@@ -23,4 +23,4 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB func_001FA9B0, 0x56   # WriteTlbEntryForSetUp
+	SYSCALL_STUB WriteTlbEntryForSetUp, 0x56

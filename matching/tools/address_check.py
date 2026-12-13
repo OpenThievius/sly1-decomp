@@ -3,34 +3,37 @@
 
     python3 matching/tools/address_check.py [--version eu] [--own] [--limit N]
 
-The game's build (tools/build.py, `make` or `make VERSION=eu`) links the C and src/asm/ in
-retail's layout by order and alignment, not at retail's addresses: its code and data move.
-Each place of the build that holds an address (a relocation: `jal`/`j` targets, `%hi`/`%lo`
-pairs, `$gp`-relative offsets, pointers in data and jump tables) must hold, once mapped back to
-retail, the address retail holds at the same place. This links the build's objects once more
-with the relocations kept (build/<version>/<executable>.relocs.elf, from the build's own
-linker script), maps each address of the build to retail's through the symbols of the objects
-that name a retail address (`func_XXXXXXXX`, `D_XXXXXXXX`, the runtime's names of
-libcalls.tsv), the script's `__layout_XXXXXXXX` and the program's `_stack` and `_end`, plus the
-offset from the nearest one, and compares with retail's word at the mapped place. The names the
-script defines otherwise (aliases, names relative to others) place nothing: they say where
-retail has something, not where the build put it. Every other word of a function or of the data
-is compared as it is, and one that holds the address of one of retail's functions as a plain
-number, or code that builds one without a relocation, is reported: it stays retail's address
-where the build moved the function.
+The game's build (`make` or `make VERSION=eu`) links the C and src/asm/ in retail's file order,
+not at retail's addresses: its code and data move. Each place of the build that holds an address
+(a relocation: `jal`/`j` targets, `%hi`/`%lo` pairs, `$gp`-relative offsets, pointers in data and
+jump tables) must hold, once mapped back to retail, the address retail holds at the same place.
+This builds the game with matching/tools/exact_compile.py (the compile the matching build gives
+each unit, so its code is retail's) into matching/build/game/<version>/, links its objects once
+more with the relocations kept (relocs.elf, from link/<version>.ld), maps each address of the
+build to retail's through the symbols of the objects (readable names through
+matching/config/names/, PAL's through matching/layout/eu/names.tsv), each file's data sections
+(files.tsv), and the program's `_stack` and `_end`, plus the offset from the nearest one, and
+compares with retail's word at the mapped place. The names the scripts define otherwise
+(aliases, names relative to others) place nothing: they say where retail has something, not
+where the build put it. Every other word of a function or of the data is compared as it is, and
+one that holds the address of one of retail's functions as a plain number, or code that builds
+one without a relocation, is reported: it stays retail's address where the build moved the
+function.
 
 A function of our own (src/asm/) has no retail place to compare with: one with no retail name,
 one whose size is not retail's, and an original-assembly one written again whose code is not
 retail's word for word. `--own` lists the addresses they use. The check passes when it reports
-nothing (`0 problems`); run it on the primary version first, whose build runs.
+nothing (`0 problems`).
 
-Needs the version's disc (matching/baserom/) and a finished build of the version.
+Needs the version's disc (matching/baserom/) and the compiler.
 """
 
 import argparse
 import bisect
+import os
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -55,35 +58,77 @@ NUMBERS = {
         0x277E74: "g_tlbDefaultEntries: an EntryHi, the virtual address 0x200000",
     },
 }
-SCRIPT_NAME = re.compile(r"^\s*(?:PROVIDE\()?([A-Za-z_][\w$.]*)\s*=", re.M)
+SCRIPT_NAME = re.compile(r"^\s*(?:PROVIDE\()?\"?([A-Za-z_][\w$.]*)\"?\s*=", re.M)
+# A script's name for a compiler's symbol (`Name = "_GLOBAL_$I$x";`), and the compiler's name for
+# a function of the source (`PROVIDE(memset = FillMemory);`).
+ALIAS = re.compile(r'^(\w+) = "([^"]+)";', re.M)
+PROVIDE_ALIAS = re.compile(r"^PROVIDE\((\S+) = (\S+)\);", re.M)
+# The sections of the image: code, the VU microprograms and the data.
+SECTIONS = (".text", ".vutext", ".rodata", ".data", ".gcc_except_table")
 
 
 def sext16(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
+# The game's build with the assemblers that built retail (matching/tools/exact_compile.py).
+EXACT_COMPILE = "%s matching/tools/exact_compile.py" % sys.executable
+
+
 class Build:
-    """The build's executable linked again with its relocations."""
+    """The game's build (`make`), with retail's assemblers, linked again with its relocations."""
 
     def __init__(self, key):
-        name = versions.get(key)["boot"]["name"]
-        out = ROOT / "build" / (key if key != versions.primary() else "")
-        script = out / ("%s.ld" % name)
-        if not script.exists():
-            raise SystemExit("error: %s is missing; build the version first" % script.relative_to(ROOT))
-        self.path = out / ("%s.relocs.elf" % name)
-        build.run([build.tool("ld"), "-EL", "-q", "-o", str(self.path), "--no-check-sections", "-T", str(script)], cwd=ROOT)
+        import units
+        out = paths.BUILD / "game" / key
+        proc = subprocess.run(["make", "-j%d" % (os.cpu_count() or 4), "VERSION=%s" % key,
+                               "BUILD=%s" % out.relative_to(ROOT), "COMPILE=%s" % EXACT_COMPILE],
+                              cwd=ROOT, capture_output=True, text=True)
+        if proc.returncode:
+            raise SystemExit("error: the build failed:\n%s" % (proc.stderr or proc.stdout)[-4000:])
+        objects = [str((out / ("%s.o" % p.relative_to(ROOT))).relative_to(ROOT)) for p in units.link_list(key)]
+        self.path = out / "relocs.elf"
+        self.map = out / "relocs.map"
+        build.run([build.tool("ld"), "-EL", "-q", "-L", "link", "-T", "link/%s.ld" % key, "-Map", str(self.map),
+                   "-o", str(self.path)] + objects, cwd=ROOT)
+        self.out = out
         self.elf = elf.Elf(self.path.read_bytes())
-        self.flat = (out / name).read_bytes()
+        self.loaded = [s for s in self.elf.sections if s["addr"] and s["type"] != elf.SHT_NOBITS and s["flags"] & 2]
         self.syms = {s["name"]: s for s in self.elf.symbols if s["name"]}
-        # The names the script gives (aliases, names relative to others, the splat names): they
-        # say where retail has something, not where the build put it, so they place nothing.
-        self.script_names = set(SCRIPT_NAME.findall(script.read_text()))
+        # The names the scripts give (aliases, names relative to others): they say where something
+        # is, they place nothing of their own; and the names they give the compiler's own symbols
+        # ({compiler's symbol: the source's name}).
+        self.script_names, self.aliases = set(), {}
+        for script in (ROOT / "link" / name for name in ("sly1.ld", "aliases.ld", "%s.ld" % key)):
+            text = script.read_text()
+            self.script_names |= set(SCRIPT_NAME.findall(text))
+            self.aliases.update({b: a for a, b in ALIAS.findall(text)})
+            self.aliases.update({a: b for a, b in PROVIDE_ALIAS.findall(text)})
 
     def word(self, addr):
-        at = addr - 0x100000 + 0x1000
-        # The flat image ends before the zeros at the end of the loaded part.
-        return struct.unpack_from("<I", self.flat, at)[0] if at + 4 <= len(self.flat) else 0
+        for s in self.loaded:
+            if s["addr"] <= addr < s["addr"] + s["size"]:
+                return struct.unpack_from("<I", self.elf.data, s["offset"] + addr - s["addr"])[0]
+        return 0
+
+
+STATIC_LOCAL = re.compile(r"^(\w+)\.\d+$")
+# An object's data section in the link map: section, address, size, object.
+MAP_LINE = re.compile(r"^ (\.rodata|\.data|\.bss|\.gcc_except_table)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S+\.o)$", re.M)
+
+
+def function_statics(key):
+    """{(the source file's base name, variable): [retail address of each, in the file's order]} of
+    the functions' statics retail names (statics.tsv), at the version's addresses."""
+    us = layout_tables.layout_dir(versions.primary())
+    rows = layout_tables.rows(us / "statics.tsv")
+    translate = layout_tables.names() if key != versions.primary() else None
+    out = {}
+    for f, _function, variable, obj, _guard in sorted(rows, key=lambda r: r[3]):
+        addr = int(obj[2:], 16) if translate is None else translate.get(obj)
+        if addr is not None:
+            out.setdefault((Path(f).name, variable), []).append(addr)
+    return out
 
 
 class Mapping:
@@ -91,32 +136,67 @@ class Mapping:
 
     def __init__(self, key, ours):
         layout_tables.select(key)
-        addresses = layout_tables.Addresses()
+        addresses = layout_tables.Addresses(key)
         program = layout_tables.program()
         anchors = {}     # our address -> {retail address: size of what names it}
         self.own = []    # (start, end, name) of what our build has and retail does not name
+        # Each file's data sections where the version's retail has them (files.tsv): within one,
+        # the build's object is retail's (the matching build's MATCH).
+        files = layout_tables.whole_files()
+        column = {".rodata": "rodata", ".data": "data", ".bss": "bss", ".gcc_except_table": "except"}
+        self.file_ranges = []
+        for sec, addr, size, obj in MAP_LINE.findall(ours.map.read_text()):
+            rel = Path(obj).resolve().relative_to(ours.out.resolve()).as_posix()[:-2]
+            retail = files.get(rel, {}).get(column[sec])
+            if retail is not None and int(size, 16):
+                anchors.setdefault(int(addr, 16), {})[retail] = int(size, 16)
+                self.file_ranges.append((int(addr, 16), int(addr, 16) + int(size, 16)))
+        self.file_ranges.sort()
+        self.primary = key == versions.primary()
+        statics = function_statics(key)
+        # What the compiler makes for each file, by retail's name of it (generated.tsv).
+        generated = {(Path(f).name, sym): func for f, sym, func in layout_tables.generated_rows()}
+        source, seen = None, {}
         for s in ours.elf.symbols:
             name = s["name"]
-            if not name or s["type"] in (elf.STT_SECTION, 4):  # STT_FILE
+            if s["type"] == 4:  # STT_FILE: the locals after it are that object's (x.cpp.o)
+                source, seen = Path(name[:-2] if name.endswith(".o") else name).name, {}
+                continue
+            if not name or s["type"] == elf.STT_SECTION:
                 continue
             if name in ours.script_names and not name.startswith("__layout_"):
                 continue
+            if not self.by_name(s):
+                continue    # placed by its file's section
             m = RETAIL_NAME.match(name)
+            static = STATIC_LOCAL.match(name) if s["bind"] == 0 else None
             if m:
                 retail = int(m.group(1), 16)
-            elif s["shndx"] != 0xFFF1 and s["size"]:
-                retail = addresses.of(name)
+            elif static:
+                # A function's static (`params.447`): the file's statics of that name, in order.
+                n = seen.get(static.group(1), 0)
+                seen[static.group(1)] = n + 1
+                found = statics.get((source, static.group(1)), [])
+                if n >= len(found):
+                    continue
+                retail = found[n]
+            elif s["shndx"] != 0xFFF1:
+                made = generated.get((source, name)) or next(
+                    (f for (src, sym), f in generated.items()
+                     if src == source and sym.endswith("*") and name.startswith(sym[:-1])), None)
+                retail = addresses.of(made or ours.aliases.get(name, name))
                 if retail is None:
                     # A function of our own; a global of no retail name lies in what the
                     # nearest name before it places.
-                    if s["type"] == elf.STT_FUNC:
+                    if s["type"] == elf.STT_FUNC and s["size"]:
                         self.own.append((s["value"], s["value"] + s["size"], name))
                     continue
             else:
                 continue
             anchors.setdefault(s["value"], {})
             anchors[s["value"]][retail] = max(anchors[s["value"]].get(retail, 0), s["size"])
-        for name, retail in (("_stack", program["stack"]), ("_end", program["stack"] + program["stack_size"])):
+        for name, retail in (("_stack", program["stack"]), ("_end", program["stack"] + program["stack_size"]),
+                             ("g_globalPointer", program["bss_start"] + 0x7FF0)):
             anchors.setdefault(ours.syms[name]["value"], {})[retail] = 0
         self.end = ours.syms["_end"]["value"]
         self.retail_end = program["stack"] + program["stack_size"]
@@ -124,6 +204,15 @@ class Mapping:
         self.anchors = anchors
         self.own.sort()
         self.own_starts = [o[0] for o in self.own]
+
+    def by_name(self, sym):
+        """Whether a symbol's retail address comes from its name: always for the primary; for
+        another version, whose globals of a file only that file's section places (names.tsv
+        estimates those no code pairs), all but the globals inside a file's data."""
+        if self.primary or sym["type"] != 1:
+            return True
+        i = bisect.bisect_right(self.file_ranges, (sym["value"], 1 << 32)) - 1
+        return not (i >= 0 and self.file_ranges[i][0] <= sym["value"] < self.file_ranges[i][1])
 
     def own_of(self, addr):
         i = bisect.bisect_right(self.own_starts, addr) - 1
@@ -208,6 +297,7 @@ def hand_written_addresses(key):
 def check(key, limit, show_own=False):
     ours = Build(key)
     mapping = Mapping(key, ours)
+    addresses = layout_tables.Addresses(key)
     retail = Retail(key)
     namer = Namer(key)
     functions = layout_tables.read_functions(paths.table(key, "functions.tsv"))
@@ -224,8 +314,24 @@ def check(key, limit, show_own=False):
     starts = [s[0] for s in sym_at]
     retail_funcs = {a: size for a, size, _k in functions.values()}
     hand_written = hand_written_addresses(key)
-    text_relocs = {o for o, _t, _s in ours.elf.relocations(".text")}
+    # The bits of a relocated word the relocation does not write: the opcode and registers.
+    text_relocs = {o: {R_MIPS_26: 0xFC000000, R_MIPS_HI16: 0xFFFF0000, R_MIPS_LO16: 0xFFFF0000,
+                       R_MIPS_GPREL16: 0xFFFF0000}.get(t, 0) for o, t, _s in ours.elf.relocations(".text")}
     rewritten_cache = {}
+    differs = set()
+
+    def r_size_match(m, size):
+        return any(retail_funcs.get(r) == size for r in m) and not any(r in hand_written for r in m)
+
+    # The data the build's objects define, by its symbols: the words between them are the
+    # alignment of the next, which differs where the build's addresses do.
+    data_at = sorted((s["value"], s["value"] + s["size"]) for s in ours.elf.symbols
+                     if s["type"] == 1 and s["size"] and s["shndx"] not in (0, 0xFFF1))
+    data_starts = [d[0] for d in data_at]
+
+    def in_data(addr):
+        i = bisect.bisect_right(data_starts, addr) - 1
+        return i >= 0 and data_at[i][0] <= addr < data_at[i][1]
 
     def rewritten(addr):
         i = bisect.bisect_right(starts, addr) - 1
@@ -235,9 +341,13 @@ def check(key, limit, show_own=False):
             start, end, name = sym_at[i]
             m = mapping(start)
             same = [r for r in m or () if retail_funcs.get(r) == end - start]
-            if same and same[0] in hand_written:
-                same = [r for r in same if all(
-                    p in text_relocs or ours.word(p) == retail.word(r + p - start) for p in range(start, end, 4))]
+            # Compiled to other code than retail's (src/asm/, or the compiler's own choice of
+            # registers for another spelling of a name): not retail's words, the relocations aside.
+            same = [r for r in same if all(
+                (ours.word(p) ^ retail.word(r + p - start)) & text_relocs.get(p, 0xFFFFFFFF) == 0
+                for p in range(start, end, 4))]
+            if not same and m and r_size_match(m, end - start):
+                differs.add(name)
             rewritten_cache[i] = None if same else name
         return rewritten_cache[i]
 
@@ -269,6 +379,9 @@ def check(key, limit, show_own=False):
                 return (hp, hw, rp, None if rp is None else retail.word(rp))
         return None
 
+    def function_of(addr):
+        return bisect.bisect_right(starts, addr) - 1
+
     def sym_key(sym):
         return sym["name"], sym["shndx"], sym["value"], sym["type"]
 
@@ -276,8 +389,11 @@ def check(key, limit, show_own=False):
         problems.append((at, what, ours_value, retail_value))
 
     covered = set()
-    lengths = {c[1] for c in layout_tables.checksums()}
-    for secname in (".text", ".vutext", ".main"):
+    import checksums
+    lengths = set(checksums.LENGTHS)
+    for secname in SECTIONS:
+        if ours.elf.section(secname) is None:
+            continue
         relocs = ours.elf.relocations(secname)
         # The relocations are in the objects' order: the assembler puts each %hi just before a
         # %lo of the same symbol and offset (the two halves of one address). A %lo whose %hi the
@@ -292,7 +408,10 @@ def check(key, limit, show_own=False):
                 hits = [h for h, k in pending if k == sym_key(sym)]
                 if hits:
                     paired_hi[offset] = hits[-1]
-                    twins.setdefault((sym_key(sym), ours.word(offset) & 0xFFFF), hits[-1])
+                    # A %lo that shares this %hi has the same symbol and low half, in the same
+                    # function (a section's symbol is every object's, so not across functions).
+                    twins.setdefault((function_of(offset), sym_key(sym), ours.word(offset) & 0xFFFF), hits[-1])
+                    twins.setdefault((None, sym_key(sym), ours.word(offset) & 0xFFFF), hits[-1])
             pending = []
         his_by_addr = sorted((o, ours.word(o)) for o, t, _s in relocs if t == R_MIPS_HI16)
 
@@ -316,9 +435,17 @@ def check(key, limit, show_own=False):
             elif typ == R_MIPS_HI16:
                 continue    # checked with its %lo
             elif typ == R_MIPS_LO16:
-                hp = paired_hi.get(p) or twins.get((sym_key(sym), w & 0xFFFF))
+                hp = paired_hi.get(p) or twins.get((function_of(p), sym_key(sym), w & 0xFFFF))
+                hi = None
+                if hp is None and sym["type"] == elf.STT_SECTION:
+                    # A section's symbol is every object's: the `lui` of the register it adds to.
+                    hi = lui_of(his_by_addr, p, w)
+                if hp is None and hi is None:
+                    hp = twins.get((None, sym_key(sym), w & 0xFFFF))
                 if hp is not None:
                     hi = hi_entry(hp)
+                elif hi is not None:
+                    pass
                 else:
                     # No pair to go by: the `lui` of the register it adds to in its function,
                     # else (of a name) the address of its low half nearest the name. Only the
@@ -335,7 +462,9 @@ def check(key, limit, show_own=False):
                     hp, hw, hrp, hrw = hi
                     target = ((hw & 0xFFFF) << 16) + sext16(w & 0xFFFF)
                     rtarget = None if rw is None or hrw is None else ((hrw & 0xFFFF) << 16) + sext16(rw & 0xFFFF)
-                    bad = rw is not None and (rw >> 16 != w >> 16 or hrw is None or hrw >> 16 != hw >> 16)
+                    # The %hi's own opcode and register are compared with its function's words
+                    # (rewritten), whichever %lo the pairing gives it.
+                    bad = rw is not None and (rw >> 16 != w >> 16 or hrw is None)
                     pairs = [(target & 0xFFFFFFFF, rtarget if rtarget is None else rtarget & 0xFFFFFFFF, bad)]
             elif typ == R_MIPS_32:
                 pairs = [(w, rw, False)]
@@ -347,17 +476,25 @@ def check(key, limit, show_own=False):
             else:
                 report(p, "relocation type %d" % typ, w, rw)
                 continue
+            symbol_retail = None
+            if sym["name"] and sym["shndx"] not in (0, 0xFFF1):
+                symbol_retail = addresses.of(ours.aliases.get(sym["name"], sym["name"])) if mapping.by_name(sym) \
+                    else (mapping(sym["value"]) or [None])[0]
             for target, rtarget, bad in pairs:
                 if sym["name"] in lengths:
-                    # A checksum's length, which the build computes (tools/build.py): no address.
+                    # A checksum's length, which the build computes (tools/checksums.py): no address.
                     continue
                 m = mapping(target)
+                if m is not None and symbol_retail is not None:
+                    # By the symbol the relocation names: an address past a global's ends (an
+                    # array indexed from a base before it) lies where the symbol's own does.
+                    m = [symbol_retail + target - sym["value"]] + [r for r in m if r != symbol_retail + target - sym["value"]]
                 if m is not None and not IMAGE[0] <= target < IMAGE[1]:
                     # An address outside the image by a retail name (the VU microprograms' own
                     # memory): the name's address plus the same offset.
-                    named = RETAIL_NAME.match(sym["name"])
-                    if named and sym["shndx"] != 0:
-                        m = [int(named.group(1), 16) + target - sym["value"]]
+                    named = layout_tables.Addresses(key).of(sym["name"]) if sym["name"] else None
+                    if named is not None and sym["shndx"] != 0:
+                        m = [named + target - sym["value"]]
                 if own:
                     stats["own"] += 1
                     if show_own:
@@ -380,11 +517,11 @@ def check(key, limit, show_own=False):
     # A word that matches retail's but holds, as a plain number, the address of a function of
     # retail's, or code that builds one with `lui` and an `addiu`/`ori` that no
     # relocation covers, stays retail's address where the build moved what it names.
-    for secname in (".text", ".main"):
+    for secname in (".text", ".rodata", ".data", ".gcc_except_table"):
         sec = ours.elf.section(secname)
-        if sec["type"] == elf.SHT_NOBITS:
+        if sec is None or sec["type"] == elf.SHT_NOBITS:
             continue
-        checks = {c[2] for c in layout_tables.checksums()} if secname == ".main" else set()
+        checks = {c[2] for c in layout_tables.checksums()} if secname != ".text" else set()
         upper, func = {}, None
         for p in range(sec["addr"], sec["addr"] + sec["size"] - 3, 4):
             if p in covered:
@@ -394,6 +531,8 @@ def check(key, limit, show_own=False):
             if rewritten(p) or (secname == ".text" and where(p).startswith("0x")):
                 # A function of our own, or the zeros that align the next function.
                 continue
+            if secname != ".text" and not in_data(p):
+                continue    # the alignment before the next global
             m = mapping(p)
             if m is None:
                 continue
@@ -405,8 +544,8 @@ def check(key, limit, show_own=False):
             if rw is not None and w != rw:
                 report(p, "word differs (retail %s)" % namer(rp), w, rw)
                 continue
-            if secname == ".main":
-                if namer.function(w) and w not in (mapping(w) or ()) and rp not in NUMBERS.get(key, {}):
+            if secname != ".text":
+                if namer.function(w) and w != IMAGE[0] and w not in (mapping(w) or ()) and rp not in NUMBERS.get(key, {}):
                     report(p, "holds retail's address of %s as a number" % namer(w), w, rw)
                 continue
             name = where(p).split("+")[0]
@@ -417,11 +556,13 @@ def check(key, limit, show_own=False):
                 upper[rt] = (w & 0xFFFF) << 16
             elif rs in upper and (op == 0x0D or op == 0x09 or op in OPCODE_LOADSTORE):
                 value = (upper[rs] | (w & 0xFFFF)) if op == 0x0D else (upper[rs] + sext16(w & 0xFFFF)) & 0xFFFFFFFF
-                if namer.function(value) and value not in (mapping(value) or ()):
+                if namer.function(value) and value != IMAGE[0] and value not in (mapping(value) or ()):
                     report(p, "builds retail's address of %s as a number" % namer(value), value, None)
 
     for k, v in stats.items():
         print("%s: %d" % (k, v))
+    if differs:
+        print("compiled to other code than retail's: %d functions (%s)" % (len(differs), ", ".join(sorted(differs))))
     print("%d problems" % len(problems))
     for n, (at, what, w, rw) in enumerate(sorted(problems)):
         if limit and n >= limit:

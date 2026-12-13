@@ -1,0 +1,9 @@
+# The compiler and flags of the files only the matching build compiles (matching/src/), as
+# config/cflags.tsv gives the others.
+src/sdk/memory_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_copy.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_move.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/memory_set.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/mpeg_motion_compensation.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/string_compare.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/strncpy.c	-O2 -G0	2.9-ee-991111-01

@@ -5,7 +5,7 @@
     python3 matching/tools/setup.py PATH [PATH ...]    # these images, or every image in these folders
 
 Each image is recognized by the executable its SYSTEM.CNF boots and that
-executable's SHA-1 (config/versions.json), so file names do not matter. The
+executable's SHA-1 (matching/config/versions.json), so file names do not matter. The
 executable is written to matching/baserom/<version>/<name>, which git ignores. A file
 already there is checked, never overwritten. A reference disc (the May 2002
 prototype) is recognized and reported, and nothing is extracted from it.
@@ -48,7 +48,7 @@ def setup_image(image):
     sha1 = hashlib.sha1(data).hexdigest()
     key = paths.identify_boot(name, sha1)
     if key is None:
-        print("unknown: %s boots %s (sha1 %s), which no version in config/versions.json has" % (image, name, sha1))
+        print("unknown: %s boots %s (sha1 %s), which no version in matching/config/versions.json has" % (image, name, sha1))
         return None
     if versions.get(key)["role"] == "reference":
         print("skip: %-6s %s: a reference disc; nothing is taken from it (matching/docs/PROTOTYPE.md)" % (key, image.name))

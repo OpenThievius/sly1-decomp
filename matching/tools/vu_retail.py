@@ -2783,7 +2783,7 @@ def roundtrip(version="us"):
 def entry_symbols():
     """VU byte address -> readable name, from config/names/data.tsv (the D_0000XXXX rows)."""
     out = {}
-    path = ROOT / "config" / "names" / "data.tsv"
+    path = ROOT / "matching" / "config" / "names" / "data.tsv"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             parts = line.split("\t")

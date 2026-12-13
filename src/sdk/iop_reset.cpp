@@ -73,13 +73,13 @@ struct SyscallEntry {
 
 s32* FindKernelWord(s32 value);
 
-void StopIopDma(char* text, void* option);
-s32 ReadIopRegister(u32 reg);
-u32 WriteIopRegister(u32 reg, u32 value);
+extern "C" void StopIopDma(char* text, void* option);
+extern "C" s32 ReadIopRegister(u32 reg);
+extern "C" u32 WriteIopRegister(u32 reg, u32 value);
 extern "C" s32 StartIopDma(IopDmaTransfer* span, s32 n);
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
-void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
-s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
+extern "C" void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
+extern "C" s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
 extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
 
 SyscallEntry g_kernelWordSearchCall = { 0x83, FindKernelWord };

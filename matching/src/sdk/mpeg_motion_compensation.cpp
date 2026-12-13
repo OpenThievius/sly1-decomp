@@ -8,7 +8,6 @@
 // bytes clamped to 0..255: AddAndClampMacroblock after adding the decoded residual to the
 // prediction, ClampMacroblock for an intra or skipped macroblock. Their clamp constant is kept in
 // .text after them.
-#include "asm_func.h"
 
 ASM_FUNC(func_0020D138);   // FetchLumaBlock
 

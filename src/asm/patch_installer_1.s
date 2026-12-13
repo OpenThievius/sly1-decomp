@@ -25,6 +25,6 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB func_001F6EE0, 0x74   # SetSystemCallHandlerFirstPatch
-	SYSCALL_STUB func_001F6EF0, 0x5A   # CopyKernelWordsSyscallFirstPatch
-	SYSCALL_STUB func_001F6F38, 0x5B   # FindPatchedHandlerFirstPatch
+	SYSCALL_STUB SetSystemCallHandlerFirstPatch, 0x74
+	SYSCALL_STUB CopyKernelWordsSyscallFirstPatch, 0x5A
+	SYSCALL_STUB FindPatchedHandlerFirstPatch, 0x5B

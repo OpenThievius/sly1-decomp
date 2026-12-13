@@ -25,6 +25,6 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB func_001FA890, 0x5A   # CopyKernelWordsSyscallThirdPatch
-	SYSCALL_STUB func_001FA8D8, 0x5B   # FindPatchedHandlerThirdPatch
-	SYSCALL_STUB func_001FA8E8, 0x74   # SetSystemCallHandlerThirdPatch
+	SYSCALL_STUB CopyKernelWordsSyscallThirdPatch, 0x5A
+	SYSCALL_STUB FindPatchedHandlerThirdPatch, 0x5B
+	SYSCALL_STUB SetSystemCallHandlerThirdPatch, 0x74

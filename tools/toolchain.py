@@ -21,20 +21,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import versions  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
 
 COMPILER_VERSION = "2.9-ee-991111"
 EXPECTED_BANNER = "2.9-ee-991111b"
-# Placeholder until the flags are qualified against retail (docs/TOOLCHAIN.md).
-DEFAULT_FLAGS = ["-O2", "-G0"]
+# The flags of the test unit.
+TEST_FLAGS = ["-O2", "-G0"]
 
 TEST_UNIT = "class Counter { public: int value; int Above(char limit); };\nint Counter::Above(char limit) { return value > limit; }\n"
 
 
 def toolchain_dir():
     env = os.environ.get("SLY1_TOOLCHAIN")
-    path = Path(env).expanduser() if env else versions.ROOT / "toolchain"
+    path = Path(env).expanduser() if env else ROOT / "toolchain"
     return path if path.exists() else None
 
 
@@ -52,7 +51,7 @@ def runner(tool):
     env = os.environ.get("SLY1_RUNNER")
     if env:
         return [env]
-    local = versions.ROOT / "wibo"
+    local = ROOT / "wibo"
     if local.exists():
         return [str(local)]
     for name in ("wibo", "wine"):
@@ -83,7 +82,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         src, out = Path(tmp) / "test.cpp", Path(tmp) / "test.s"
         src.write_text(TEST_UNIT)
-        proc = subprocess.run(run + [str(tool), "-version", "-quiet"] + DEFAULT_FLAGS + [str(src), "-o", str(out)],
+        proc = subprocess.run(run + [str(tool), "-version", "-quiet"] + TEST_FLAGS + [str(src), "-o", str(out)],
                               capture_output=True, text=True)
         banner = (proc.stderr or proc.stdout).strip().splitlines()[:1]
         print("version:   %s" % (banner[0] if banner else "(none)"))

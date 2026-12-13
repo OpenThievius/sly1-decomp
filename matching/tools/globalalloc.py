@@ -1139,7 +1139,7 @@ def replay(m, verify=False):
 
 
 def compile_dumps(path, func, keep):
-    import compile as cc
+    import mcompile as cc
     import check as chk
     path = Path(path)
     source = chk.source_for(path, func)

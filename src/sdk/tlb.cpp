@@ -40,10 +40,10 @@ extern TlbSetup g_tlbSetup;
 extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
 extern u8 g_destructorFunctions[];
 
-s32 QueryMemorySize(void);
-s32 SetUpTlbSyscall(void);
+extern "C" s32 QueryMemorySize(void);
+extern "C" s32 SetUpTlbSyscall(void);
 s32 SetUpTlbEntries(void);
-void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
+extern "C" void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
 
 // The EE's TLB has 48 entries; each maps an even/odd pair of pages.
 #define TLB_ENTRY_COUNT 48

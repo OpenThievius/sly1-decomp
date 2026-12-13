@@ -50,12 +50,15 @@ extern "C" u8 _end[];
 extern u8 g_globalPointer[];
 
 // The block the kernel writes the program's arguments into when it makes the main thread: their
-// count, then the words RunMainLoop takes (an address of them, as RunMainLoop declares it).
+// count, then the words RunMainLoop takes (an address of them, as RunMainLoop declares it), with
+// room for the 0x148 bytes the kernel may write.
 struct ProgramArguments {
     s32 count;
-    s32 words[1];
+    s32 words[81];
 };
-extern "C" ProgramArguments g_programArguments;
+extern "C" {
+ProgramArguments g_programArguments __attribute__((aligned(128)));
+}
 
 extern "C" s32 EnableInterrupts(void);
 extern "C" void SyncDataCache(s32 mode);
@@ -86,18 +89,18 @@ __asm__(
     "\t.text\n"
     "\t.set noreorder\n"
     // EnterProgram (see the top of the file).
-    "\t.globl func_00100008\n"
-    "\t.type func_00100008, @function\n"
+    "\t.globl EnterProgram\n"
+    "\t.type EnterProgram, @function\n"
     "\t.align 3\n"
-    "func_00100008:\n"
-    "\tla $28, D_002832F0\n"                            // $gp: g_globalPointer
+    "EnterProgram:\n"
+    "\tla $28, g_globalPointer\n"                            // $gp: g_globalPointer
     "\tla $29, _end + " STRINGIFY(BOOT_STACK_SIZE) "\n" // $sp: the boot stack
     "\tjal SetUpMainThread\n"
     "\tnop\n"
     "\tmove $29, $2\n"                                  // $sp: the main thread's
     "\tj RunProgram\n"
     "\tnop\n"
-    "\t.size func_00100008, . - func_00100008\n"
+    "\t.size EnterProgram, . - EnterProgram\n"
     KERNEL_CALL(KernelSetUpMainThread, 0x3C)
     KERNEL_CALL(KernelSetUpHeap, 0x3D)
     KERNEL_CALL(KernelEndThread, 0x23)

@@ -15,7 +15,7 @@ executable is matching/tools/verify.py's question; it runs this first. Needs
 matching/tools/setup_asm.py run first, and GNU binutils for mips
 (MIPS_PREFIX, default mips-linux-gnu-).
 
---game builds the game (tools/build.py) with the original assembly of the
+--game builds the game (matching/tools/build.py) with the original assembly of the
 shared files given with --retail-asm taken from the disassembly, in place of
 their files of src/asm/, into matching/build/game/SCUS_971.98: to find which
 hand-written replacement a difference in behavior comes from
@@ -223,7 +223,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         return self.us_names().get((kind, addr)) or "%s_%s_%08X" % (kind, self.key, addr)
 
     def compile(self, src, obj, **kw):
-        import compile as cc
+        import mcompile as cc
         import markers
         import version_units
         if version_units.only_of(src):
@@ -246,7 +246,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         asm_func.write_version(self.key, included, self.name_of)
         unit = self.out / "units" / src.relative_to(ROOT / "src")
         c_layout.write_if_changed(unit, text)
-        cc.compile_file(unit, obj, source=src, defines=asm_func.ASM_FUNC_H + [asm_func.MATCHING % self.key], **kw)
+        cc.compile_file(unit, obj, source=src, defines=[asm_func.MATCHING % self.key], **kw)
 
     def original_asm(self):
         """The primary's original assembly the version has (its map.tsv pairs it) and the

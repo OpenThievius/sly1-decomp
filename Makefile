@@ -1,24 +1,63 @@
 # SPDX-License-Identifier: CC0-1.0
-# Build the game from the repository and your compiler (README.md, docs/BUILDING.md).
+# Build the game from this repository and your compiler (README.md, docs/BUILDING.md).
 #
-#   make                build/SCUS_971.98: compiles what changed, links it in retail's layout
-#   make VERSION=eu     build/eu/SCES_509.17, the PAL version, the same way
-#   make check          the source checks and the unit tests; no disc and no compiler needed
+#   make                build/us/SCUS_971.98, the NTSC-U version
+#   make VERSION=eu     build/eu/SCES_509.17, the PAL version
+#   make check          the source checks and the unit tests; no compiler needed
 #   make clean          removes build/
 #
 # The build needs the compiler linked as `toolchain` (and `wibo`, or another runner) at the
-# root, GNU binutils for mips (MIPS_PREFIX, default mips-linux-gnu-) and Python 3. tools/build.py
-# decides what to compile again, so `make` always runs it. The matching build, which rebuilds
-# retail's executable byte for byte from your disc, is separate: matching/README.md.
+# root, GNU binutils for mips (MIPS_PREFIX, default mips-linux-gnu-) and Python 3.
 
 PYTHON ?= python3
-JOBS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+COMPILE ?= $(PYTHON) tools/compile.py
+MIPS_PREFIX ?= mips-linux-gnu-
+AS := $(MIPS_PREFIX)as
+LD := $(MIPS_PREFIX)ld
 VERSION ?= us
 
-.PHONY: all check clean
+ifeq ($(VERSION),us)
+TARGET := SCUS_971.98
+DEFINES :=
+else ifeq ($(VERSION),eu)
+TARGET := SCES_509.17
+DEFINES := -D VERSION_EU
+else
+$(error VERSION is us or eu)
+endif
 
-all:
-	$(PYTHON) tools/build.py -j $(JOBS) --version $(VERSION)
+BUILD ?= build/$(VERSION)
+SOURCES := $(shell sed '/^[#]/d' link/$(VERSION).txt)
+OBJECTS := $(SOURCES:%=$(BUILD)/%.o)
+ASFLAGS := -EL -march=r5900 -mabi=eabi -G0 -no-pad-sections -I include
+
+.PHONY: all check clean
+.SUFFIXES:
+.DELETE_ON_ERROR:
+
+all: $(BUILD)/$(TARGET)
+	@echo "built: $<"
+
+$(BUILD)/%.cpp.o: %.cpp config/cflags.tsv
+	$(COMPILE) $< $@ $(DEFINES)
+
+$(BUILD)/%.c.o: %.c config/cflags.tsv
+	$(COMPILE) $< $@ $(DEFINES)
+
+$(BUILD)/%.s.o: %.s
+	@mkdir -p $(@D)
+	$(AS) $(ASFLAGS) $< -o $@
+
+$(BUILD)/src/vu/section.vsm.o: $(wildcard src/vu/*.vsm)
+	@mkdir -p $(@D)
+	$(PYTHON) tools/vu.py asm src/vu/section.vsm --version $(VERSION) -o $(@:.o=.bin) --gas $(@:.o=.s)
+	$(AS) $(ASFLAGS) $(@:.o=.s) -o $@
+
+$(BUILD)/$(TARGET).elf: $(OBJECTS) link/$(VERSION).txt $(wildcard link/*.ld)
+	$(LD) -EL -L link -T link/$(VERSION).ld -Map $(BUILD)/$(TARGET).map -o $@ $(OBJECTS)
+
+$(BUILD)/$(TARGET): $(BUILD)/$(TARGET).elf tools/checksums.py
+	$(PYTHON) tools/checksums.py $< $@
 
 check:
 	$(PYTHON) tools/headers.py check
@@ -28,3 +67,5 @@ check:
 
 clean:
 	rm -rf build
+
+-include $(OBJECTS:.o=.d)
