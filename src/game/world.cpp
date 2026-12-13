@@ -98,7 +98,7 @@
 #include "attachment.h"
 #include "playing_sound.h"
 #include "range_record.h"
-#include "timed_object.h"
+#include "security_device.h"
 #include "particle_system.h"
 #include "state_walker.h"
 #include "key_record.h"

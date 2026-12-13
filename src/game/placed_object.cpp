@@ -22,7 +22,7 @@
 #include "placed_object.h"
 #include "object_event.h"
 #include "state_trigger.h"
-#include "timed_object.h"
+#include "security_device.h"
 #include "transform_object.h"
 #include "state_walker.h"
 #include "screen_element.h"

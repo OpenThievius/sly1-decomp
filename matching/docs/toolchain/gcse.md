@@ -863,7 +863,7 @@ emulation of pre_lcm over the `-dG` dump (matching/build/swarm/w15-17E088/lcm.py
   0, sizeof(*this)); }` (ObjectEvent::Clear, object_event.h): `this` is substituted as a
   constant and set straight into `$a0`, which gcse never records, so the event's `&ev` is the
   only occurrence. A free inline function does the same only if its pointer parameter is
-  `const` (`ObjectEvent* const ev`, timed_object.cpp's InitTouchEvent); a plain parameter is
+  `const` (`ObjectEvent* const ev`, security_device.cpp's InitTouchEvent); a plain parameter is
   copied into a pseudo.
 
 ### A weight's slot store before a load keeps PRE off that load (func_00187260)

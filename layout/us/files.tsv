@@ -209,7 +209,7 @@ src/sdk/command_channel.cpp	001FA068	001FA890	-	002779B0	006292C0	-
 src/sdk/iop_file_client.cpp	001F84D8	001F9690	0024EB10	00277138	00627840	-
 src/sdk/iop_module_loader.cpp	001F9690	001F9AD8	0024EB80	002771CC	00628C00	-
 src/sdk/iop_reset.cpp	001F9AD8	001F9EE8	0024EB90	002771D8	00628E40	-
-src/game/timed_object.cpp	001AECB0	001B1AC8	0024CFC0	002744B8	-	-
+src/game/security_device.cpp	001AECB0	001B1AC8	0024CFC0	002744B8	-	-
 src/game/trail_ribbon.cpp	001C29E8	001C3390	-	00274998	-	-
 src/game/turning_collider.cpp	001C4458	001C5F18	0024D588	00274AD0	-	-
 src/game/agent.cpp	001C6F48	001CB5B8	0024D650	00274C20	-	-

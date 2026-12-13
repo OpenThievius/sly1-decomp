@@ -84,7 +84,7 @@
 #include "functions/target_follower.h"
 #include "functions/target_lists.h"
 #include "functions/binocucom.h"
-#include "functions/timed_object.h"
+#include "functions/security_device.h"
 #include "functions/hover_blaster.h"
 #include "functions/turning_collider.h"
 #include "functions/raleigh_boss.h"

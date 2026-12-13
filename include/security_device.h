@@ -6,7 +6,7 @@
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
 // (g_floorSensorClass, 0x620 bytes), the floor sensor [inference], three frame ranges and a blink.
 // Written for this project from what retail's code does (matching/config/us/classes.tsv;
-// src/game/timed_object.cpp).
+// src/game/security_device.cpp).
 //
 // A device runs in one of two modes. In idle mode (states 0 to 3) touching it is harmless: an
 // accepted object (Sly) trips it, which sets its alarm sounding. The alarm then switches every
@@ -18,8 +18,8 @@
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.
-#ifndef TIMED_OBJECT_H
-#define TIMED_OBJECT_H
+#ifndef SECURITY_DEVICE_H
+#define SECURITY_DEVICE_H
 
 #include "collider.h"
 struct BufferedStream;

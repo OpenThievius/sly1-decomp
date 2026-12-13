@@ -52,10 +52,10 @@ enum ClassId {
     CLASS_FLAGGED_OBJECT_SET = 0x2D,                // g_flaggedObjectSetClass
     CLASS_CLUE_BOTTLE = 0x2E,                       // g_clueBottleClass
     CLASS_ALARM = 0x2F,                             // g_alarmClass: state_trigger.h
-    CLASS_SECURITY_DEVICE = 0x30,                   // g_securityDeviceClass: the base of the devices an alarm drives (timed_object.h)
-    CLASS_LASER = 0x31,                             // g_laserClass: timed_object.h
-    CLASS_SEARCHLIGHT = 0x32,                       // g_searchlightClass: timed_object.h
-    CLASS_FLOOR_SENSOR = 0x33,                      // g_floorSensorClass: [inference] (timed_object.h)
+    CLASS_SECURITY_DEVICE = 0x30,                   // g_securityDeviceClass: the base of the devices an alarm drives (security_device.h)
+    CLASS_LASER = 0x31,                             // g_laserClass: security_device.h
+    CLASS_SEARCHLIGHT = 0x32,                       // g_searchlightClass: security_device.h
+    CLASS_FLOOR_SENSOR = 0x33,                      // g_floorSensorClass: [inference] (security_device.h)
     CLASS_ID_FILTER_OBJECT = 0x34,                  // g_idFilterObjectClass
     CLASS_DRAW_FORWARDING_COLLIDER = 0x35,          // g_drawForwardingColliderClass: draw_forwarding_collider.h
     CLASS_CONTACT_TRACKER = 0x36,                   // g_contactTrackerClass

@@ -32538,7 +32538,7 @@
    }
   },
   {
-   "name": "game/timed_object",
+   "name": "game/security_device",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "11716",
@@ -33064,7 +33064,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/timed_object.cpp"
+    "source_path": "src/game/security_device.cpp"
    }
   },
   {

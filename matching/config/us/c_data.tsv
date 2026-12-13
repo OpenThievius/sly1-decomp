@@ -61,7 +61,7 @@ D_0024C930	0024C930	144	.rodata	src/game/effect.cpp
 D_0024C9C0	0024C9C0	516	.rodata	src/game/chest_hunt.cpp
 D_0024CBC4	0024CBC4	4	.rodata	src/game/object_pool.cpp
 D_0024CBD0	0024CBD0	1003	.rodata	src/game/screen_element.cpp
-D_0024CFC0	0024CFC0	420	.rodata	src/game/timed_object.cpp
+D_0024CFC0	0024CFC0	420	.rodata	src/game/security_device.cpp
 D_0024D164	0024D164	8	.rodata	src/game/range_record.cpp
 D_0024D170	0024D170	244	.rodata	src/game/anim_record.cpp
 D_0024D268	0024D268	24	.rodata	src/game/state_walker.cpp
@@ -207,7 +207,7 @@ D_0026B530	0026B530	584	.data	src/game/effect.cpp
 D_0026B778	0026B778	3176	.data	src/game/chest_hunt.cpp
 D_0026C3E0	0026C3E0	32696	.data	src/game/screen_element_set.cpp
 D_002743A0	002743A0	280	.data	src/game/screen_element.cpp
-D_002744B8	002744B8	56	.data	src/game/timed_object.cpp
+D_002744B8	002744B8	56	.data	src/game/security_device.cpp
 D_002744F0	002744F0	4	.data	src/game/range_record.cpp
 D_002744F8	002744F8	80	.data	src/game/anim_record.cpp
 D_00274548	00274548	216	.data	src/game/state_walker.cpp

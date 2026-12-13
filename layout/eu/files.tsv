@@ -84,7 +84,7 @@ src/game/object_pool.cpp	001A8D30	001AA640	0024E094	-	-	-
 src/game/panda_king_boss.cpp	001AA640	001AA9B0	-	-	-	-
 src/game/screen_element_set.cpp	001AA9B0	001AAFB0	-	0026D810	-	-
 src/game/screen_element.cpp	001AAFB0	001AF9A0	0024E0A0	0027DAF0	-	-
-src/game/timed_object.cpp	001AF9A0	001B27B8	0024E380	0027DC08	-	-
+src/game/security_device.cpp	001AF9A0	001B27B8	0024E380	0027DC08	-	-
 src/game/range_record.cpp	001B27B8	001B3678	0024E524	0027DC40	-	-
 src/game/anim_record.cpp	001B3678	001B6278	0024E530	0027DC48	-	-
 src/game/state_walker.cpp	001B6278	001B7BB8	0024E628	0027DC98	-	-

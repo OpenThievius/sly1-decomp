@@ -27,7 +27,7 @@ address	size	align	before
 0024DD34	12	16	src/game/object_set.cpp .rodata
 0024DDF4	12	16	src/game/effect.cpp .rodata
 0024E098	8	16	src/game/screen_element.cpp .rodata
-0024E37B	5	16	src/game/timed_object.cpp .rodata
+0024E37B	5	16	src/game/security_device.cpp .rodata
 0024E52C	4	16	src/game/anim_record.cpp .rodata
 0024E624	4	8	src/game/state_walker.cpp .rodata
 0024E664	4	8	src/game/sound_system.cpp .rodata

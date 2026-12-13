@@ -2,7 +2,7 @@
 // Class 0x2F (descriptor g_alarmClass, 0x6C0 bytes), the alarm: idle, sounding or disabled.
 // It keeps three lists of object ids: its alarm boxes (class 0x22, AlarmBox in
 // masked_collider.h), breakable objects that disable it for good once all are broken; its
-// security devices (class 0x30, timed_object.h: lasers, searchlights, floor sensors), any of
+// security devices (class 0x30, security_device.h: lasers, searchlights, floor sensors), any of
 // which sets it sounding when tripped and which it switches to alarm mode when it sounds (and,
 // for those whose initialState is -1, arms in idle mode when it goes idle); and
 // guards (class 8), whose squad sets it sounding while alerted, idle once calm and disabled once
@@ -17,7 +17,7 @@
 #include "walker_target_entry.h"
 struct StateGraph;      // state_graph.h
 
-struct SecurityDevice;     // class 0x30 (timed_object.h)
+struct SecurityDevice;     // class 0x30 (security_device.h)
 struct PlayingSound;
 struct SoundLevelEntry;
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
