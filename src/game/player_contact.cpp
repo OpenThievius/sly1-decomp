@@ -73,7 +73,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
         FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->rotation)));
         draw.group = 0xD;
-        draw.arg = self;
+        draw.player = self;
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL:
             draw.callback = DrawPlayerElectricRollRing;

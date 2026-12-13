@@ -510,7 +510,7 @@ static inline void StoreScaledQuadword(void* dst, f32 scale, void* src)
 // request's callback while she is hurt, the agent the request's argument.
 void DrawMzRubyBossBurnRing(DeferredRequest* request)
 {
-    MzRubyBoss* agent = (MzRubyBoss*)request->arg;
+    MzRubyBoss* agent = request->mzRuby;
     static RingParams defaults = {
         1, 10.0f, 0.25f,
         {
@@ -560,7 +560,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix)
         f32 depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
         request.group = 0xD;
         request.depth = depth;
-        request.arg = self;
+        request.mzRuby = self;
         request.callback = DrawMzRubyBossBurnRing;
         QueueDeferredRequest(&request);
     }

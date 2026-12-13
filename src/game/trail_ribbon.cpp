@@ -191,7 +191,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
         request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
         // The transform block's outer fade (its word at 0x50 of the request) is 1: DrawTrailRibbon scales each point's alpha by it.
         request.block.outerFade = 1.0f;
-        request.arg = self;
+        request.trail = self;
         QueueDeferredRequest(&request);
     }
 }
@@ -205,7 +205,7 @@ void DrawTrailRibbon(DeferredRequest* self)
     VertexBatch batch;
     Rgba4 color;
     Rgba4 vertexColor;
-    TrailRing* ring = (TrailRing*)self->arg;
+    TrailRing* ring = self->trail;
     s32 firstVisible = -1;
     u32 stride = sizeof(TrailPoint);
     u32 index;

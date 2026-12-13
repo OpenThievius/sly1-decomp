@@ -603,7 +603,7 @@ void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledTransfor
     } else {
         request.block.outerFade = 1.0f;
     }
-    request.arg = owner;
+    request.particles = owner;
     QueueDeferredRequest(&request);
 }
 
@@ -623,7 +623,7 @@ void WriteParticlePacket(DeferredRequest* request)
     ViewedFrame* frames;
     s32 count;
     PushBackMemoryMark();
-    ParticleSystem* owner = (ParticleSystem*)request->arg;
+    ParticleSystem* owner = request->particles;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
     if (owner->spawner != 0 && IsListEmpty(&owner->spawner->feeders) == 0) {

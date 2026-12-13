@@ -733,7 +733,7 @@ void QueueArcDraw(PortraitArc* self)
         ClearDeferredRequest(&request);
         request.group = ARC_DRAW_GROUP;
         request.callback = DrawArcOutlinePacket;
-        request.arg = self;
+        request.arc = self;
         QueueDeferredRequest(&request);
     }
     self->current->flags &= ~PLACED_FLAG_HIDDEN;
@@ -745,7 +745,7 @@ void QueueArcDraw(PortraitArc* self)
         ClearDeferredRequest(&request);
         request.group = ARC_DRAW_GROUP;
         request.callback = EndArcMaskPacket;
-        request.arg = self;
+        request.arc = self;
         QueueDeferredRequest(&request);
     }
 done:
@@ -764,7 +764,7 @@ void DrawArcOutlinePacket(DeferredRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PortraitArc* self = (PortraitArc*)request->arg;
+    PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
@@ -828,7 +828,7 @@ void EndArcMaskPacket(DeferredRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    PortraitArc* self = (PortraitArc*)request->arg;
+    PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;

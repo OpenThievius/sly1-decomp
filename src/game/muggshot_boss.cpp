@@ -130,7 +130,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
 // with the agent as the request's argument.
 void DrawMuggshotBossBurnRing(DeferredRequest* request)
 {
-    MuggshotBoss* agent = (MuggshotBoss*)request->arg;
+    MuggshotBoss* agent = request->muggshot;
     static RingParams params = {
         1, 5.0f, 0.5f,
         {
@@ -167,7 +167,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* trans
         FillMemory(&request, 0, sizeof(request));
         request.group = MUGGSHOT_RING_REQUEST_GROUP;
         request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
-        request.arg = self;
+        request.muggshot = self;
         request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
     }

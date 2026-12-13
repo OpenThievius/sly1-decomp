@@ -114,7 +114,7 @@ Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0
 void DrawPlacedObjectParts(DeferredRequest* self)
 {
     PartDrawFrame frame;
-    TextureRenderObject* object = (TextureRenderObject*)self->arg;
+    TextureRenderObject* object = self->textureObject;
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
     FillMemory(&frame.request, 0, sizeof(frame.request));
     frame.request.kind = PART_DRAW_FRAME_KIND;

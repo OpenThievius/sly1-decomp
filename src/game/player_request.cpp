@@ -1189,7 +1189,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
 // The shock ring: the electric texture in the second strip only, around the player's ring anchors.
 void DrawPlayerShockRing(DeferredRequest* request)
 {
-    Player* player = (Player*)request->arg;
+    Player* player = request->player;
     static RingParams params = {
         0, 5.0f, 1.0f,
         {
@@ -1207,7 +1207,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
 // around the player's ring anchors.
 void DrawPlayerBurnRing(DeferredRequest* request)
 {
-    Player* player = (Player*)request->arg;
+    Player* player = request->player;
     static RingParams params = {
         1, 5.0f, 0.5f,
         {
@@ -1226,7 +1226,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
 // 60, outlined by 17 points).
 void DrawPlayerElectricRollRing(DeferredRequest* request)
 {
-    Player* player = (Player*)request->arg;
+    Player* player = request->player;
     static RingParams params = {
         0, 5.0f, 1.0f,
         {

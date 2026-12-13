@@ -7,6 +7,14 @@
 #include "shapes.h"
 #include "scaled_transform.h"
 
+struct TextureRenderObject; // texture_render_object.h
+struct Player;              // player.h
+struct MuggshotBoss;        // muggshot_boss.h
+struct MzRubyBoss;          // mz_ruby_boss.h
+struct ParticleSystem;      // particle_system.h
+struct PortraitArc;         // portrait_arc.h
+struct TrailRing;           // trail_ring.h
+
 struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
                             // DrawPlacedObjectParts, DrawScreenFill (UpdateColorFade), DrawTrailRibbon, the bosses' and
@@ -19,9 +27,16 @@ struct __attribute__((aligned(16))) DeferredRequest {
     ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)
-    union {
-        Rgba4 col;          // 0x60: UpdateColorFade
-        void* arg;          // 0x60: the object the callback draws, of the kind it takes: a TextureRenderObject (DrawPlacedObjectParts), a boss or the player (the ring draws), a trail (DrawTrailRibbon), a particle system (WriteParticlePacket)
+    union {                 // 0x60: what the callback works on, the one its queuer stores:
+        Rgba4 col;          //       the fill's color (UpdateColorFade, DrawScreenFill)
+        TextureRenderObject* textureObject; // QueuePlacedObjectDraw, DrawPlacedObjectParts
+        Player* player;     //       QueuePlayerEffectRingDraw: DrawPlayerShockRing, DrawPlayerBurnRing,
+                            //       DrawPlayerElectricRollRing
+        MuggshotBoss* muggshot; //   DrawMuggshotBoss, DrawMuggshotBossBurnRing
+        MzRubyBoss* mzRuby; //       DrawMzRubyBoss, DrawMzRubyBossBurnRing
+        ParticleSystem* particles; // QueueParticleSystemDraw, WriteParticlePacket
+        PortraitArc* arc;   //       QueueArcDraw: DrawArcOutlinePacket, EndArcMaskPacket
+        TrailRing* trail;   //       QueueTrailRibbonDraw, DrawTrailRibbon
     };
     u8 pad64[0x80 - 0x64];
 };
