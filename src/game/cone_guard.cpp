@@ -29,7 +29,7 @@
 #include "functions/world.h"
 #include "functions/placed_object.h"
 
-#include "gathered_event_object.h"
+#include "gathered_objects.h"
 #include "patrol_stop.h"
 #include "agent_state.h"
 #include "switched_collider.h"

@@ -49,7 +49,7 @@
 #include "functions/vector_math.h"
 #include "gs_display.h"
 #include "texture_upload_packet.h"
-#include "gathered_event_object.h"
+#include "gathered_objects.h"
 #include "dma_chain_block.h"
 #include "math_constants.h"
 
