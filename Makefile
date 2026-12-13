@@ -62,7 +62,7 @@ $(BUILD)/constructors.o: $(BUILD)/constructors.s
 	$(AS) $(ASFLAGS) $< -o $@
 
 $(BUILD)/$(TARGET).elf: $(OBJECTS) $(BUILD)/constructors.o link/$(VERSION).txt $(wildcard link/*.ld)
-	$(LD) -EL -L link -T link/$(VERSION).ld -Map $(BUILD)/$(TARGET).map -o $@ $(OBJECTS) $(BUILD)/constructors.o
+	$(LD) -EL -L link -T link/sly1.ld -Map $(BUILD)/$(TARGET).map -o $@ $(OBJECTS) $(BUILD)/constructors.o
 
 $(BUILD)/$(TARGET): $(BUILD)/$(TARGET).elf tools/checksums.py
 	$(PYTHON) tools/checksums.py $< $@

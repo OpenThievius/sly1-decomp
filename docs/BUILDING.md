@@ -58,13 +58,13 @@ The Makefile's variables:
   ([VU_MICROCODE.md](VU_MICROCODE.md)): the two DMA chains sent at startup and the two blocks the
   draws send, around our own microprograms, which it includes from the files beside it. The C
   refers to the section's parts and the VU1 entries by the labels the source exports.
-- **Linking.** `link/us.ld` and `link/eu.ld` include `link/sly1.ld`, which lays out one load
+- **Linking.** Both versions link with `link/sly1.ld`, which lays out one load
   segment from the program's base address: `.text`, `.vutext`, `.rodata`, `.data`,
   `.gcc_except_table` and `.bss`, each object's sections in the list's order. Nothing else has a
   fixed address. The script sets the names the program entry uses (`_bss_start`, `_stack`,
   `_stack_size`, `_end`), the heap's start and `_gp`'s value. `link/aliases.ld` gives the names
-  the compiler's runtime goes by, and each version's script names three fields that some
-  functions read as variables of their own.
+  the compiler's runtime goes by and three fields that some functions read as variables of their
+  own.
 - **Start-up lists.** The compiler emits no `.ctors` section: a file with static objects gets a
   static initializer (`_GLOBAL_$I$...`), one with exception handlers its frame information.
   `tools/constructors.py` writes the lists the start-up code walks (`g_constructorList`, the

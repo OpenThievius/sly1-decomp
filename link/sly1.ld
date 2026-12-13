@@ -2,7 +2,9 @@
 /* The game's executable, from the program's base address: the code, the VU microprograms
    (src/vu/), the read-only data, the data, the C++ exception tables and .bss, one after another,
    each object's sections in the order link/<version>.txt gives. Above .bss lies the main
-   thread's stack; the heap starts where the stack ends. us.ld and eu.ld include this script. */
+   thread's stack; the heap starts where the stack ends. Both versions link with this script. */
+
+INCLUDE aliases.ld
 
 ENTRY(EnterProgram)
 

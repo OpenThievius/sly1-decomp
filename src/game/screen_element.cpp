@@ -119,7 +119,7 @@ extern s8 g_fontEscapeKeys[];
 extern const u8 g_charClassTable[];
 extern s32 g_pathFollowerTallyGoal;
 // The pad record's connection mode and the memory card's newest slot (MemoryCard::newestSlot) as
-// variables of their own, names the linker script gives (link/us.ld): InitPromptElement reads them
+// variables of their own, names the linker script gives (link/aliases.ld): InitPromptElement reads them
 // so. The title prompt offers Resume Game while that slot's image has time played.
 extern s32 g_padConnectionMode;
 extern CardSlot* g_memoryCardNewestSlot;

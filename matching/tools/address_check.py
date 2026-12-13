@@ -9,7 +9,7 @@ not at retail's addresses: its code and data move. Each place of the build that 
 jump tables) must hold, once mapped back to retail, the address retail holds at the same place.
 This builds the game with matching/tools/exact_compile.py (the compile the matching build gives
 each unit, so its code is retail's) into matching/build/game/<version>/, links its objects once
-more with the relocations kept (relocs.elf, from link/<version>.ld), maps each address of the
+more with the relocations kept (relocs.elf, from link/sly1.ld), maps each address of the
 build to retail's through the symbols of the objects (readable names through
 matching/config/names/, PAL's through matching/layout/eu/names.tsv), each file's data sections
 (files.tsv), and the program's `_stack` and `_end`, plus the offset from the nearest one, and
@@ -90,7 +90,7 @@ class Build:
         objects.append(str((out / "constructors.o").relative_to(ROOT)))     # tools/constructors.py's lists
         self.path = out / "relocs.elf"
         self.map = out / "relocs.map"
-        build.run([build.tool("ld"), "-EL", "-q", "-L", "link", "-T", "link/%s.ld" % key, "-Map", str(self.map),
+        build.run([build.tool("ld"), "-EL", "-q", "-L", "link", "-T", "link/sly1.ld", "-Map", str(self.map),
                    "-o", str(self.path)] + objects, cwd=ROOT)
         self.out = out
         self.elf = elf.Elf(self.path.read_bytes())
@@ -100,7 +100,7 @@ class Build:
         # is, they place nothing of their own; and the names they give the compiler's own symbols
         # ({compiler's symbol: the source's name}).
         self.script_names, self.aliases = set(), {}
-        for script in (ROOT / "link" / name for name in ("sly1.ld", "aliases.ld", "%s.ld" % key)):
+        for script in (ROOT / "link" / name for name in ("sly1.ld", "aliases.ld")):
             text = script.read_text()
             self.script_names |= set(SCRIPT_NAME.findall(text))
             self.aliases.update({b: a for a, b in ALIAS.findall(text)})

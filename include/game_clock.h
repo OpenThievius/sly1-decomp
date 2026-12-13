@@ -27,7 +27,7 @@ struct GameClock {
 extern GameClock g_gameClock;
 
 // The clock's time (g_gameClock.time) read as a variable of its own, a name the linker script
-// gives (link/us.ld): code that reads it so is scheduled as for a plain variable.
+// gives (link/aliases.ld): code that reads it so is scheduled as for a plain variable.
 extern f32 g_gameTime;
 
 #endif
