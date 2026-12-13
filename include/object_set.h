@@ -16,25 +16,25 @@ struct MemberObject;    // transform_object.h
 
 struct ObjectSet : Collider {
     f32 reachBonus;         // 0x550: added to the active collider's reach (UpdateObjectSet)
-    s32 activated;          // 0x554: slot 0 (InitObjectSet) sets 1; GetObjectSetActivationState (slot 72) tests it
-    s32 hasScreenFadeMember; // 0x558: StartObjectSet (slot 16) sets 1 when a member's animation has a screen fade
+    s32 activated;          // 0x554: the init method (InitObjectSet) sets 1; GetObjectSetActivationState (slot 72) tests it
+    s32 hasScreenFadeMember; // 0x558: StartObjectSet (the start method) sets 1 when a member's animation has a screen fade
     s32 keyCount;           // 0x55C: how many ids follow; AddObjectSetKey appends at keys[keyCount++]
-    s32 keys[4];            // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
+    s32 keys[4];            // 0x560: the ids PostLoadObjectSet (the post-load method) looks up in the world
     s32 foundCount;         // 0x570: how many objects were found
-    BaseObject* found[4];   // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
+    BaseObject* found[4];   // 0x574: the found objects (the post-load and start methods, the collect method, the notification handler: HandleObjectSetNotification compares
                             //        each with the anim of an animation player that ended)
     MemberObject* memberGroup; // 0x584: the member (class 0x77) or member group (0x78) among its
-                            //        children that LoadObjectSet finds (FindOrBuildMemberGroup); slot 74
-                            //        (NotifyObjectSetTarget) sends it a message
-    s32 memberAnimationEnded[4]; // 0x588: HandleObjectSetNotification (slot 13) marks the members whose animation ended
+                            //        children that LoadObjectSet finds (FindOrBuildMemberGroup);
+                            //        NotifyObjectSetTarget sends it a message
+    s32 memberAnimationEnded[4]; // 0x588: HandleObjectSetNotification (the notification handler) marks the members whose animation ended
     s32 playerAnimationEnded; // 0x598: set when the player's state animation player ended
-    s32 contactLatched;     // 0x59C: LatchObjectSetContact (slot 60)
+    s32 contactLatched;     // 0x59C: LatchObjectSetContact (the contact-value method)
 };
 
 typedef char check_ObjectSet[sizeof(ObjectSet) == 0x5A0 ? 1 : -1];
 
 struct FlaggedObjectSet : ObjectSet {
-    s32 flagIndex;          // 0x5A0: slot 0 (InitFlaggedObjectSet) stores a table entry; the others pass it as an index
+    s32 flagIndex;          // 0x5A0: the init method (InitFlaggedObjectSet) stores a table entry; the others pass it as an index
     u8 pad5A4[0x5B0 - 0x5A4];
 };
 
@@ -42,14 +42,14 @@ typedef char check_FlaggedObjectSet[sizeof(FlaggedObjectSet) == 0x5B0 ? 1 : -1];
 
 struct ClueBottle : ObjectSet {
     s32 bottleNumber;       // 0x5A0: its bit in the level's clueBottleBits (InitClueBottle numbers the bottles)
-    f32 cycleTime;          // 0x5A4: StartClueBottle (slot 16)
+    f32 cycleTime;          // 0x5A4: StartClueBottle (the start method)
     f32 halfCycle;          // 0x5A8: half the length of the cycle
     s32 keyframeCount;      // 0x5AC: LoadClueBottle counts the keyframe objects it finds ...
     BaseObject** keyframes; // 0x5B0: ... in this 0x80-byte array (FindFirstObjectById); the bob reads
                             //        each as a TransformObject (pos at 0x40, rot at 0x50)
     f32 spinSpeed;          // 0x5B4: StartClueBottle
     f32 spinAngle;          // 0x5B8: the angle round the z axis
-    u8* anchorObject;       // 0x5BC: the object CollectClueBottle (slot 73) was made for
+    u8* anchorObject;       // 0x5BC: the object CollectClueBottle (the collect method) was made for
 };
 
 typedef char check_NumberedItem[sizeof(ClueBottle) == 0x5C0 ? 1 : -1];

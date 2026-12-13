@@ -45,8 +45,8 @@ struct IdLinkedObject : PlacedObject {
 typedef char check_IdLinkedObject[sizeof(IdLinkedObject) == 0x340 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitIdLinkedObject(IdLinkedObject* self);                        // 0x66 slot 0
-void StartIdLinkedObject(IdLinkedObject* self);                       // 0x66 slot 16
-void SetObjectLinkId(IdLinkedObject* self, s32 id);                   // sets linkId (called by slot 16)
+void InitIdLinkedObject(IdLinkedObject* self);                        // class 0x66's init method
+void StartIdLinkedObject(IdLinkedObject* self);                       // class 0x66's start method
+void SetObjectLinkId(IdLinkedObject* self, s32 id);                   // sets linkId (called by the start method)
 
 #endif

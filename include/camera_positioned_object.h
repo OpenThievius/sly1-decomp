@@ -19,7 +19,7 @@ struct CameraPositionedObject : PlacedObject {
 typedef char check_CameraPositionedObject[sizeof(CameraPositionedObject) == 0x2E0 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void StartCameraPositionedObject(CameraPositionedObject* self);   // 0x54 slot 16
-void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);    // 0x54 slot 17
+void StartCameraPositionedObject(CameraPositionedObject* self);   // class 0x54's start method
+void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);    // class 0x54's update method
 
 #endif

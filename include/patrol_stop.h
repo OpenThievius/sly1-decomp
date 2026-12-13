@@ -48,9 +48,9 @@ struct PatrolStopGroup {
 typedef char check_PatrolStopGroup[sizeof(PatrolStopGroup) == 0x30 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitPatrolStop(PatrolStop* self);                       // 0x62 slot 0
-void HandlePatrolStopNotification(PatrolStop* self, s32 kind, BaseObject* msg); // 0x62 slot 13
-void StartPatrolStop(PatrolStop* self);                      // 0x62 slot 16
-void UpdatePatrolStop(void);                                       // 0x62 slot 17 (empty)
+void InitPatrolStop(PatrolStop* self);                       // class 0x62's init method
+void HandlePatrolStopNotification(PatrolStop* self, s32 kind, BaseObject* msg); // class 0x62's notification handler
+void StartPatrolStop(PatrolStop* self);                      // class 0x62's start method
+void UpdatePatrolStop(void);                                       // class 0x62's update method (empty)
 
 #endif

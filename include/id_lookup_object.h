@@ -19,8 +19,8 @@ struct FoundList {
     };
 };
 
-// 0x87: eight item ids (count at 0x34); ResolveLookupIds (slot 16) looks each up in the level
-// object (+0x14) and keeps the hits in its own list.
+// 0x87: eight item ids (count at 0x34); ResolveLookupIds (its start method) looks each up in the
+// level object (+0x14) and keeps the hits in its own list.
 struct IdLookupObject : BaseObject {
     s32 idCount;            // 0x34
     s32 ids[8];             // 0x38
@@ -29,6 +29,6 @@ struct IdLookupObject : BaseObject {
 
 typedef char check_IdLookupObject[sizeof(IdLookupObject) == 0x68 ? 1 : -1];
 
-void ResolveLookupIds(IdLookupObject* self);   // slot 16
+void ResolveLookupIds(IdLookupObject* self);   // start method
 
 #endif

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
 // no class under it. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv). Its own methods are InitObjectPool (slot 0), UnregisterObjectPool (7),
-// CopyObjectPool (9), StartObjectPool (16) and ClearObjectPoolChoiceIfFlag (20); the functions
+// (matching/config/us/classes.tsv). Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
+// CopyObjectPool (copy), StartObjectPool (start) and ClearObjectPoolChoiceIfFlag (freeze); the functions
 // LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
 // and nodes of other classes) and are not this class's.
 //
@@ -176,10 +176,10 @@ struct ObjectPool : BaseObject {
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];
 
-void InitObjectPool(ObjectPool* self);                  // slot 0
-void UnregisterObjectPool(ObjectPool* self);            // slot 7
-void CopyObjectPool(ObjectPool* self, ObjectPool* other); // slot 9
-void StartObjectPool(ObjectPool* self);                 // slot 16
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // slot 20
+void InitObjectPool(ObjectPool* self);                  // init method
+void UnregisterObjectPool(ObjectPool* self);            // unregister method
+void CopyObjectPool(ObjectPool* self, ObjectPool* other); // copy method
+void StartObjectPool(ObjectPool* self);                 // start method
+void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // freeze method
 
 #endif

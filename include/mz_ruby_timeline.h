@@ -33,7 +33,7 @@ struct MzRubyTimeline : BaseObject {
 
 typedef char check_MzRubyTimeline[sizeof(MzRubyTimeline) == 0x48 ? 1 : -1];
 
-void InitMzRubyTimeline(MzRubyTimeline* self);  // slot 0
-void StartMzRubyTimeline(MzRubyTimeline* self); // slot 16
+void InitMzRubyTimeline(MzRubyTimeline* self);  // init method
+void StartMzRubyTimeline(MzRubyTimeline* self); // start method
 
 #endif

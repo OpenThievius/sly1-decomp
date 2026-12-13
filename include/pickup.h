@@ -32,8 +32,8 @@ enum PickupWalkerKey {
     PICKUP_KEY_VANISHING = 0x263,
 };
 
-// The 0x50-byte message a pickup sends its listener's slot 31 (SetCoinPickupState, SetSprintHourglassState,
-// SetExtraLifePickupState): the new state and the sender, or 0x81 and the whole units counted while
+// The 0x50-byte message a pickup sends its listener's message receiver (receiveMessage: SetCoinPickupState,
+// SetSprintHourglassState, SetExtraLifePickupState): the new state and the sender, or 0x81 and the whole units counted while
 // pulled (UpdatePickup).
 struct PickupListenerMessage {
     s32 state;              // 0x00
@@ -44,15 +44,16 @@ struct PickupListenerMessage {
 };
 
 // What a pickup tells when it is collected (collectListener) or counts (countListener): an object
-// that takes a message in its class's slot 31 (0x10 + 4 * 31 = 0x8C).
+// that takes a message in its class's message receiver (receiveMessage, word 31 of the descriptor:
+// 4 * 31 = 0x7C).
 struct PickupListener {
     void (**vtbl)(PickupListener* self, void* message);
 };
 
 struct Pickup;
 
-// The states of a pickup (Pickup::state), set through its class's slot 47 (SetPickupState and the
-// subclasses' setters, which act on PICKUP_STATE_COLLECTED and move on).
+// The states of a pickup (Pickup::state), set through its class's set-state method (SetPickupState
+// and the subclasses' setters, which act on PICKUP_STATE_COLLECTED and move on).
 enum PickupState {
     PICKUP_STATE_NONE = -1,         // after InitPickup
     PICKUP_STATE_IDLE = 0,          // at rest; a dropped coin or life counts its life down
@@ -62,7 +63,7 @@ enum PickupState {
     PICKUP_STATE_ORBITING = 4,      // an awarded lucky charm circling Sly
     PICKUP_STATE_ARRIVING = 5,      // the charm flying into Sly; counted on arrival
     PICKUP_STATE_VANISHING = 6,     // its vanish animation (walker key PICKUP_KEY_VANISHING), still collectible
-    PICKUP_STATE_PULLED = 7,        // closing in on the cane's tip, counted at countRate; no code sets it, a level script can (the state property sets through slot 47)
+    PICKUP_STATE_PULLED = 7,        // closing in on the cane's tip, counted at countRate; no code sets it, a level script can (the state property sets through the set-state method)
 };
 
 // 0x55: the base pickup.
@@ -135,14 +136,14 @@ typedef char check_SprintHourglass[sizeof(SprintHourglass) == 0x390 ? 1 : -1];
 typedef char check_NitroPickup[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitPickup(Pickup* self);                               // 0x55 slot 0
-void LoadPickup(Pickup* self, void* stream);                 // 0x55 slot 10
-void CopyPickup(Pickup* self, void* other);                  // 0x55 slot 9
-void StartPickup(Pickup* self);                              // 0x55 slot 16
-s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // 0x55 slot 45
-void UpdatePickup(Pickup* self, f32 dt);                     // 0x55 slot 17
-void SetPickupState(Pickup* self, s32 state);                // 0x55 slot 47
-void InitCoinPickup(CoinPickup* self);                       // 0x58 slot 0
+void InitPickup(Pickup* self);                               // class 0x55's init method
+void LoadPickup(Pickup* self, void* stream);                 // class 0x55's load method
+void CopyPickup(Pickup* self, void* other);                  // class 0x55's copy method
+void StartPickup(Pickup* self);                              // class 0x55's start method
+s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // class 0x55's event handler
+void UpdatePickup(Pickup* self, f32 dt);                     // class 0x55's update method
+void SetPickupState(Pickup* self, s32 state);                // class 0x55's set-state method
+void InitCoinPickup(CoinPickup* self);                       // class 0x58's init method
 void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target);
 void UpdateCoinPickup(CoinPickup* self, f32 dt);
 void SetCoinPickupState(CoinPickup* self, s32 mode);

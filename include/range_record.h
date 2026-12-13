@@ -4,7 +4,8 @@
 // World::rangeRecords. Written for this project from what retail's code does.
 //
 // The size is the pool's: InitWorldPools sets rangeRecordPool up with InitSlotPool(pool, 0x2E0, 0x20).
-// Its readers are StartPlacedObject (PlacedObject slot 16), SetRangeRecordCode, BuildTexturePackets and the functions
+// Its readers are StartPlacedObject (PlacedObject's start method), SetRangeRecordCode,
+// BuildTexturePackets and the functions
 // PrepareRangeRecord..ScaleRangeRecordByAngle of src/game/range_record.cpp.
 #ifndef RANGE_RECORD_H
 #define RANGE_RECORD_H

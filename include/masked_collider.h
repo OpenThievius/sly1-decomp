@@ -58,15 +58,15 @@ struct MaskedCollider : Collider {
     s32 slotCount;          // 0x550: entries of slots
     MaskedQueueEntry slots[16]; // 0x554: AddMaskedColliderKeyKind0 to AddMaskedColliderKeyKind3 append (kind 0, 1, 2, 3)
     s32 receiverKey;        // 0x614: a key for FindFirstObjectById, -1 at set-up
-    BaseObject* receiver;   // 0x618: the object it found (slot 10, FindOrBuildMemberGroup when receiverKey is -1)
-    s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 sphereRadius or extentRadius, 1 outerRadius or boundRadius)
-    f32 releaseScale;       // 0x620: the scale of the kind-9 message slot 72 sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
+    BaseObject* receiver;   // 0x618: the object it found (the load method, FindOrBuildMemberGroup when receiverKey is -1)
+    s32 radiusKind;         // 0x61C: which radius the activation handler sends (0 sphereRadius or extentRadius, 1 outerRadius or boundRadius)
+    f32 releaseScale;       // 0x620: the scale of the kind-9 message the activation handler sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
     f32 impulseScale;       // 0x624: 1.0 at set-up
     f32 scaleMin;           // 0x628: 0.8 at set-up
     f32 scaleMax;           // 0x62C: 1.2 at set-up
-    f32 spread;             // 0x630: the random speed slot 72 gives each released object
+    f32 spread;             // 0x630: the random speed the activation handler gives each released object
     f32 spin;               // 0x634: the random spin it gives them
-    s32 matchKey;           // 0x638: the id key slot 72 checks each with (MatchesObjectId)
+    s32 matchKey;           // 0x638: the id key the activation handler checks each with (MatchesObjectId)
     s32 mask;               // 0x63C: MaskedAcceptBit bits, which objects IsObjectAccepted accepts (0: any)
     s32 acceptedIdCount;    // 0x640
     s32 acceptedIds[4];     // 0x644: object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
@@ -74,19 +74,19 @@ struct MaskedCollider : Collider {
     s32 acceptedKinds[4];   // 0x658: the accepted object kinds (AddAcceptedKind appends)
     s32 eventKindCount;     // 0x668
     s32 eventKinds[3];      // 0x66C: class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
-    s32 busy;               // 0x678: busy; slot 17 clears it and calls slot 72
-    s32 keep;               // 0x67C: set, slot 72 leaves it in its parent's list
+    s32 busy;               // 0x678: busy; the update method clears it and calls the activation handler
+    s32 keep;               // 0x67C: set, the activation handler leaves it in its parent's list
     s32 hold;               // 0x680: SetObjectHold (an id of the table at g_flagTable is kept at 0x688)
-    s32 quiet;              // 0x684: set, slot 72 only marks it done
-    s32 flagIndex;          // 0x688: TakeFlagTableIndex at set-up; slot 9 keeps it
+    s32 quiet;              // 0x684: set, the activation handler only marks it done
+    s32 flagIndex;          // 0x688: TakeFlagTableIndex at set-up; the copy method keeps it
     s32 hitLimit;           // 0x68C: 1 at set-up
-    s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against hitLimit)
+    s32 hitCount;           // 0x690: the hits that reached the script (the apply-pending-impulse method counts it up against hitLimit)
     u8 pad694[0x698 - 0x694];
     s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
     u8 pad69C[0x6A0 - 0x69C];
-    Vec4 scatterPoint;      // 0x6A0: where slot 72 scatters, in its own frame
+    Vec4 scatterPoint;      // 0x6A0: where the activation handler scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
-    SoundRecord* soundParams; // 0x6B4: the sound it plays when it breaks (slot 9 copies it; GetMaskedColliderSoundParams makes it)
+    SoundRecord* soundParams; // 0x6B4: the sound it plays when it breaks (the copy method copies it; GetMaskedColliderSoundParams makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
 
     const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
@@ -108,9 +108,9 @@ struct AlarmBox : PlayerFlaggedCollider {
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
 struct PooledHolder : PlayerFlaggedCollider {
-    s32 templateId;         // 0x6C0: -1 at set-up; the kind of object slot 16 looks up
+    s32 templateId;         // 0x6C0: -1 at set-up; the kind of object the start method looks up
     s32 objectCount;        // 0x6C4: how many pooled objects StartPooledHolder makes, the template included
-    BaseObject* heldObject; // 0x6C8: slot 72 lets go of it
+    BaseObject* heldObject; // 0x6C8: the activation handler lets go of it
     PooledObject* reservedObject; // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
     f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
     f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldPooledObject)

@@ -43,7 +43,7 @@ struct GuardSquad : BaseObject {
 typedef char check_GuardGroup[sizeof(GuardGroup) == 0x88 ? 1 : -1];
 typedef char check_GuardSquad[sizeof(GuardSquad) == 0x190 ? 1 : -1];
 
-void InitGuardSquad(GuardSquad* self);          // 0x89 slot 0
-void ResolveGuardSquadIds(GuardSquad* self);    // 0x89 slot 15
+void InitGuardSquad(GuardSquad* self);          // class 0x89's init method
+void ResolveGuardSquadIds(GuardSquad* self);    // class 0x89's post-load method
 
 #endif

@@ -12,12 +12,12 @@
 #include "ramp_profile.h"
 
 // The record of the target in action (Camera::placement, 0x50 bytes), which the top controller's
-// update gets each frame: the target's slot 73 (+0x124, TargetCaptureFn) captures the pose
-// (UpdateCamera, GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's
+// update gets each frame: the target's capture-pose method (+0x124, TargetCaptureFn) captures the
+// pose (UpdateCamera, GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's
 // sprung look-ahead offset to its position. ComputeTargetLookAheadOffset reads pose.heading (the
 // heading pointing back from the target's facing) and pose.lookAheadDistance.
 struct CameraPlacement {
-    ColliderPose pose;      // 0x00: what the target's slot 73 captures
+    ColliderPose pose;      // 0x00: what the target's capture-pose method captures
     Vec4 lookAheadPosition; // 0x40: pose.position plus the camera's look-ahead offset
 };
 
@@ -50,7 +50,7 @@ enum CameraControllerKey {
                                     // (PushObjectCameraController)
 };
 
-// InitCamera (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
+// InitCamera (the init method) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
 // then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
 //
 // The camera's frame: rotation's rows are its axes in world space, forward (the view
@@ -168,6 +168,6 @@ typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];
 // The camera, class 0x6D. camera.cpp defines it (= 0).
 extern Camera* g_camera;
 
-void InitCamera(Camera* self);   // slot 0
+void InitCamera(Camera* self);   // init method
 
 #endif

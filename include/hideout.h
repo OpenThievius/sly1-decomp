@@ -29,7 +29,7 @@ struct ChoiceSequence {
     s32* playedSlot;        // 0x304: StepSequence::playedSlot
 };
 
-// 0x69: after loading (slot 16) it sets two bits of the parent's doubleword at 0x2C8, sets
+// 0x69: after loading (its start method) it sets two bits of the parent's doubleword at 0x2C8, sets
 // 0x2D0 to -1 and has its level call SetupHideoutChoices on it (AppendQueuedCall). It is the level
 // hideout's episode choice: SetHideoutChoice sets the choice, MoveHideoutChoice moves it, ConfirmHideoutChoice
 // confirms it, HandleHideoutCaptionInput runs it from the pad.
@@ -63,6 +63,6 @@ struct Hideout : PlacedObject {
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void StartHideout(Hideout* self);                       // 0x69 slot 16
+void StartHideout(Hideout* self);                       // class 0x69's start method
 
 #endif

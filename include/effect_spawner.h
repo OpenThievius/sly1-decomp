@@ -5,8 +5,8 @@
 // (UpdateEffectSpawner), and resolves the objects its ids name after loading. Written for this
 // project from what retail's code does (matching/config/us/classes.tsv).
 //
-// Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset. Class 0x4D's slot 23 also copies class 0x02's float at 0x80
+// Fields follow the parent's and end at the size the descriptor gives; the pads keep every field at
+// its retail offset. Class 0x4D's add-listener method also copies class 0x02's float at 0x80
 // (include/placed_object.h) from it.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H
@@ -142,11 +142,11 @@ enum SpawnerMode {
     SPAWNER_BURST_RATE      // rate (60 times a value of rateRange) * dt a frame: that value a frame at 60 frames a second, until a hold or a stop
 };
 
-// The flags of a spawn message (the first word of the message a member object's slot 27 takes,
-// HandleSpawnMessage): which of its fields replace the spawner's record. Senders outside
-// effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp,
-// path_follower_helpers.cpp, object_cycler.cpp, pair_controller.cpp and effect.cpp (the last
-// four still write the flags as numbers).
+// The flags of a spawn message (the first word of the message a member object's receive-message
+// method takes, HandleSpawnMessage): which of its fields replace the spawner's record. Senders
+// outside effect_spawner.cpp: agent.cpp, object_gatherer.cpp, panda_king_boss.cpp,
+// path_follower_helpers.cpp, object_cycler.cpp, pair_controller.cpp and effect.cpp (the last four
+// still write the flags as numbers).
 enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
     SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
@@ -293,17 +293,17 @@ struct EffectSpawner : PlacedObject {
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 heldUntil;          // 0x340: the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup
-    BaseObject* effectOwner; // 0x344: the effect owner (class 0x1E) its effects go to, which it listens to; let go when it ends (slot 13)
+    BaseObject* effectOwner; // 0x344: the effect owner (class 0x1E) its effects go to, which it listens to; let go when it ends (the notification handler)
     BaseObject* particleOwner; // 0x348: the particle system (class 0x4D) its particles go to, likewise
     s32 changed;            // 0x34C: set when its record or settings change; the next update hands the record's look to its owners and redraws the rate (RandomizeEffectSpawnerRate)
 };
 
 typedef char check_EffectSpawner[sizeof(EffectSpawner) == 0x350 ? 1 : -1];
 
-void InitEffectSpawner(EffectSpawner* self);                       // slot 0
-void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);   // slot 9
-void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream); // slot 10
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p); // slot 13
-void ResolveEffectSpawnerLinks(EffectSpawner* self);               // slot 15
+void InitEffectSpawner(EffectSpawner* self);                       // init method
+void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);   // copy method
+void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream); // load method
+void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p); // notification handler
+void ResolveEffectSpawnerLinks(EffectSpawner* self);               // post-load method
 
 #endif

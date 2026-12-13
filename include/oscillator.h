@@ -106,7 +106,7 @@ struct OscPart {
 // EvaluateOscillator writes each entry's frame rows from the clock. The objects that float or
 // stand on such a surface ask where its waves put a point (ComputeOscillatorDisplacement), so
 // colliders, effects and the swamp skiff move with the drawn surface. It moves no object itself.
-// InitOscillator (slot 0) sets the pending id, the current entry and the last time to -1.
+// InitOscillator (the init method) sets the pending id, the current entry and the last time to -1.
 struct Oscillator : BaseObject {
     f32 lastTime;           // 0x34: the clock time EvaluateOscillator last ran at (-1.0 at set-up)
     s32 entryCount;         // 0x38: the entries
@@ -127,6 +127,6 @@ struct Oscillator : BaseObject {
 
 typedef char check_Oscillator[sizeof(Oscillator) == 0x8F0 ? 1 : -1];
 
-void InitOscillator(Oscillator* self);   // slot 0
+void InitOscillator(Oscillator* self);   // init method
 
 #endif

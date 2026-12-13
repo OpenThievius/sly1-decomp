@@ -29,11 +29,11 @@ struct ScalarCurve;
 // Bezier keys, linear keys, and the two blends. They are a track's chain twist and morph weights,
 // and each axis of the axis kinds of the position, rotation and scale curves.
 
-// Slot 0 evaluates at `key`, a time in seconds of the clip (the value and its slope, either may be
-// 0; `scale` multiplies the slope, the player's speed, so it comes out per second of game time),
-// slot 1 reads the curve from the stream (0 for the blends), slot 2 gives the key times (a count
-// and a new array, which may be 0). The floats come right after the owner: retail's callers set
-// $f12 and $f13 before $a2 (EvaluateAxisCurves).
+// The eval method evaluates at `key`, a time in seconds of the clip (the value and its slope,
+// either may be 0; `scale` multiplies the slope, the player's speed, so it comes out per second of
+// game time), the read method reads the curve from the stream (0 for the blends), the times method
+// gives the key times (a count and a new array, which may be 0). The floats come right after the
+// owner: retail's callers set $f12 and $f13 before $a2 (EvaluateAxisCurves).
 typedef void (*ScalarCurveEval)(ScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
 typedef void (*ScalarCurveRead)(ScalarCurve* self, BufferedStream* stream);
 typedef void (*ScalarCurveTimes)(ScalarCurve* self, s32* outCount, f32** outTimes);
@@ -148,11 +148,12 @@ struct ValueBlendScalarCurve : AngleBlendScalarCurve {
 // ---------------------------------------------------------------------------------------------
 // The position curves: a vector over time. CreatePositionCurve makes them, by kind 0..2.
 
-// Slot 0 evaluates (owner, key, scale, mode, out value, out slope), then tells the owner
-// (its slot 40, adjustAttachedPosition); slot 1 reads the curve; slot 2 gives the key times. The order is the weight
-// curves' (ScalarCurveEval): retail's callers set $f12 and $f13 before $a3 (ReadAxisPositionCurve),
-// and $f12 or $f13 before the mode's $a2 where nothing else orders them (RefineNearestAnimationPathTime,
-// HandleAgentNotification; matching/docs/toolchain/alias-classes.md, "A prototype's parameter order").
+// The eval method evaluates (owner, key, scale, mode, out value, out slope), then tells the owner (its
+// adjust-attached-position method); the read method reads the curve; the times method gives the key
+// times. The order is the weight curves' (ScalarCurveEval): retail's callers set $f12 and $f13 before
+// $a3 (ReadAxisPositionCurve), and $f12 or $f13 before the mode's $a2 where nothing else orders them
+// (RefineNearestAnimationPathTime, HandleAgentNotification; matching/docs/toolchain/alias-classes.md, "A
+// prototype's parameter order").
 typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
 typedef void (*PositionCurveRead)(PositionCurve* self, BufferedStream* stream);
 typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
@@ -208,11 +209,11 @@ struct BlendedPositionCurve : PositionCurve {
 
 // ---------------------------------------------------------------------------------------------
 // The rotation curves: an orientation over time. CreateRotationCurve makes them, by kind 0..2.
-// Slot 0 evaluates the matrix (slot 1 of kind 0 gives the orientation), slot 3 gives the key
-// times (kind 0 and 1), and slot 2 reads the curve from the stream.
+// The eval method evaluates the matrix (kind 0's get method gives the orientation), the times
+// method gives the key times (kind 0 and 1), and the read method reads the curve from the stream.
 typedef void (*RotationCurveEval)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outRot, void* outVec, f32 key, f32 scale);
-// Slot 1 gives the angles (and the state vector) of the same evaluation, without the matrix:
-// the kind 2 blend (EvaluateBlendedRotationCurve) mixes its targets' angles by it.
+// The get method gives the angles (and the state vector) of the same evaluation, without the
+// matrix: the kind 2 blend (EvaluateBlendedRotationCurve) mixes its targets' angles by it.
 typedef void (*RotationCurveGet)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale);
 typedef void (*RotationCurveRead)(RotationCurve* self, BufferedStream* stream);
 typedef void (*RotationCurveTimes)(RotationCurve* self, s32* outCount, f32** outTimes);

@@ -11,10 +11,10 @@
 #include "collider.h"
 struct BufferedStream;
 
-// 0x3A: slot 6 appends it to the list (AppendToList), slot 7 removes it (RemoveFromList),
-// slot 9 keeps the link across the copy.
+// 0x3A: its register method appends it to the list (AppendToList), its unregister method removes
+// it (RemoveFromList), its copy method keeps the link across the copy.
 struct ListedCollisionPart : Collider {
-    s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetPartHeldByPlayer); slot 28 (StepListedCollisionPart) steers it upright only while 0
+    s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetPartHeldByPlayer); its step method (StepListedCollisionPart) steers it upright only while 0
     f32 holdTime;           // 0x554: the clock when heldByPlayer last changed
     ObjectListLink listLink; // 0x558: the link in the list (SetListLinkOffset gets the offset)
     f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
@@ -27,12 +27,12 @@ struct ListedCollisionPart : Collider {
 typedef char check_ListedCollisionPart[sizeof(ListedCollisionPart) == 0x570 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitListedCollisionPart(ListedCollisionPart* self);                       // 0x3A slot 0
-void AddToPartList(ListedCollisionPart* self);                                 // 0x3A slot 6
-void RemoveFromPartList(ListedCollisionPart* self);                            // 0x3A slot 7
-void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src); // 0x3A slot 9
-void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream); // 0x3A slot 10
-void StepListedCollisionPart(ListedCollisionPart* self, f32 t);                // 0x3A slot 28
-s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other);    // 0x3A slot 56
+void InitListedCollisionPart(ListedCollisionPart* self);                       // class 0x3A's init method
+void AddToPartList(ListedCollisionPart* self);                                 // class 0x3A's register method
+void RemoveFromPartList(ListedCollisionPart* self);                            // class 0x3A's unregister method
+void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src); // class 0x3A's copy method
+void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream); // class 0x3A's load method
+void StepListedCollisionPart(ListedCollisionPart* self, f32 t);                // class 0x3A's step method
+s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other);    // class 0x3A's ignores-contact test
 
 #endif

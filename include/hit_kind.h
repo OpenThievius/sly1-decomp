@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kinds of hit an object hands another through its slot 76 (ApplyHitToPlayer for the player,
-// ApplyHitToAgent for a guard, ...): the first word of a HitRequest (InitHitRequest). Written for
-// this project from what retail's code does; the player's answer to each is in
+// The kinds of hit an object hands another through its apply-hit method (ApplyHitToPlayer for the
+// player, ApplyHitToAgent for a guard, ...): the first word of a HitRequest (InitHitRequest).
+// Written for this project from what retail's code does; the player's answer to each is in
 // player_request.cpp. The senders named below are among those of the C. The level's scripts and
 // data set the kind of a guard's attack part (AddScriptAgentAttackPart), an overlap tracker
 // (ContactTrackerRecord::hitKind), a latched hit zone (LatchedSwitchCollider::hitKind) and a blast

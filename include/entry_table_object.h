@@ -39,8 +39,8 @@ struct EntryTableObject : PlacedObject {
 typedef char check_EntryTableObject[sizeof(EntryTableObject) == 0x340 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitEntryTableObject(EntryTableObject* self);                       // 0x64 slot 0
-void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);     // 0x64 slot 10
-void StartEntryTableObject(EntryTableObject* self);                      // 0x64 slot 16
+void InitEntryTableObject(EntryTableObject* self);                       // class 0x64's init method
+void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);     // class 0x64's load method
+void StartEntryTableObject(EntryTableObject* self);                      // class 0x64's start method
 
 #endif

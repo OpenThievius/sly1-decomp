@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x1E (descriptor g_effectOwnerClass, 0x570 bytes), a part with collision
-// that keeps a list of records of its own (+0x558: CreateEffect allocates one for an owner and
-// links it in, RemoveEffect takes it out; slot 17, UpdateEffectOwner, updates each and finds what
+// Class 0x1E (descriptor g_effectOwnerClass, 0x570 bytes), a part with collision that keeps a list
+// of records of its own (+0x558: CreateEffect allocates one for an owner and links it in,
+// RemoveEffect takes it out; its update method, UpdateEffectOwner, updates each and finds what
 // touches the bodies it is in contact with, CollideEffects). The objects are pooled: the world
-// keeps the unused ones in a list at +0x1B38 (linked at +0x564) and the last one it handed out
-// at +0x1B3C (AcquireEffectOwner). Written for this project from what retail's code does
+// keeps the unused ones in a list at +0x1B38 (linked at +0x564) and the last one it handed out at
+// +0x1B3C (AcquireEffectOwner). Written for this project from what retail's code does
 // (matching/config/us/classes.tsv; src/game/class_descriptors.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -28,9 +28,9 @@ struct EffectOwner : Collider {
 typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitEffectOwner(EffectOwner* self);                      // 0x1E slot 0
-void ReleaseEffectOwner(EffectOwner* self);                   // 0x1E slot 7
-void UpdateEffectOwner(EffectOwner* self, f32 t);             // 0x1E slot 17
-void DrawEffects(EffectOwner* self, void* camera, void* matrix); // 0x1E slot 37
+void InitEffectOwner(EffectOwner* self);                      // class 0x1E's init method
+void ReleaseEffectOwner(EffectOwner* self);                   // class 0x1E's unregister method
+void UpdateEffectOwner(EffectOwner* self, f32 t);             // class 0x1E's update method
+void DrawEffects(EffectOwner* self, void* camera, void* matrix); // class 0x1E's draw method
 
 #endif

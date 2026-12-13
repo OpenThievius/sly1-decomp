@@ -37,9 +37,10 @@ struct ListLink {
     void* prev;     // 0x04: the previous one
 };
 
-// An entry of an object's callback list (+0x28): slot 23 (AddObjectListener) adds one that calls
-// the listener's slot 13 with the listener as context; slot 14 (SendObjectNotification) calls each.
-// A function and its context, whose types the function chooses: the context stays `void*`.
+// An entry of an object's callback list (+0x28): the add-listener method (AddObjectListener) adds
+// one that calls the listener's notification handler with the listener as context; the
+// send-notification method (SendObjectNotification) calls each. A function and its context, whose
+// types the function chooses: the context stays `void*`.
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
     void* ctx;                                     // 0x04: fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), the trail segment, an Effect (OnTrailAnchorEnded, through AddObjectCallback and AddEffectCallback), or on an animation player's list (AddAnimationPlayerCallback, AddAnimationPlayerRecordCallback) or a state walker's StateWalker::calls (AddStateWalkerListener) a state walker or a PlacedObject** slot
@@ -110,7 +111,7 @@ struct ClassHead {
 
 struct BaseObject {
     const BaseObjectDescriptor* desc; // 0x00
-    KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by slot 9
+    KeyedScriptValueList* keyedList; // 0x04: a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by the copy method
     s32 id;                 // 0x08: the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
     BaseObject* nextHashed; // 0x0C: the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
     BaseObject* prevHashed; // 0x10: appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
@@ -119,7 +120,7 @@ struct BaseObject {
     BaseObject* next;       // 0x1C: the link in the parent's list of children (PlacedObject::children)
     BaseObject* prev;       // 0x20
     BaseObject* nextOfClass; // 0x24: the next object of its class in World::objectsByClass (CreateTypedRecord pushes it; GatherObjectsOfClass walks them)
-    ObjectCallback* callbacks; // 0x28: slot 14 calls each
+    ObjectCallback* callbacks; // 0x28: the send-notification method calls each
     ScriptScope* scriptScope; // 0x2C: looked up by TriggerScriptEvent, copied through CopyScriptScope
     ObjectAlias* alias;     // 0x30: the cell of the object group it is a member of, or 0
 };
@@ -162,9 +163,9 @@ enum ScriptEvent {
     SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // an id filter was touched (the other party's entry); never dropped
 };
 
-// The notification kinds (slot 14 SendObjectNotification and slot 13's handlers, the object's
-// callbacks): what happened to the object, or what it heard from an animation player, a state
-// walker, a zone or a sound.
+// The notification kinds (the send-notification method SendObjectNotification and the notification
+// handlers, the object's callbacks): what happened to the object, or what it heard from an
+// animation player, a state walker, a zone or a sound.
 enum ObjectNotification {
     OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (msg: the object)
     OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (msg: the object)

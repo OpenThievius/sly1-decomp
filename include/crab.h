@@ -18,7 +18,7 @@ struct Crab : Collider {
     s32 state;      // 0x550: -1 at set-up (InitCrab); SetCrabState sets it
     f32 stateTime;  // 0x554: the time of the last state change (SetCrabState)
     ChestHuntManager* controller; // 0x558: the chest hunt manager it belongs to; SetCrabState hands it to the state's functions
-    BaseObject* partner; // 0x55C: an object (HandleCrabHit tells its slot 31 when it is hit)
+    BaseObject* partner; // 0x55C: the treasure chest it guards (HandleCrabHit breaks it with SetTreasureChestState when it is hit)
     SoundStateObject* tube; // 0x560: the tube it came out of, then the one it carries its chest to
     f32 maxSpeed;   // 0x564: the fastest it steers (SteerCrabWithinArea)
     f32 maxTurn;    // 0x568: the fastest it turns, in radians a second (SteerCrabWithinArea)
@@ -39,10 +39,10 @@ struct Crab : Collider {
     StateGraph* graphState8; // 0x5A4: the one it runs in state 8
     StateWalker* graphWalker; // 0x5A8: the walker running graphState7 or graphState8 (CreateStateWalker)
     MemberObject* notifyRecord; // 0x5AC: the member object (class 0x77) or member group (class 0x78) under it, or 0
-                            //        (FindOrBuildMemberGroup, slot 10); HandleCrabHit sends it a message
+                            //        (FindOrBuildMemberGroup, the load method); HandleCrabHit sends it a message
     union {
         Crab* nextActive;  // 0x5B0: the link of the controller's active list
-        PackedWord8 keptBytes;     // 0x5B0: kept across slot 9 (CopyCrab)
+        PackedWord8 keptBytes;     // 0x5B0: kept across the copy method (CopyCrab)
     };
     u8 pad5B8[0x5C0 - 0x5B8];
 };

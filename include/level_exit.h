@@ -59,7 +59,7 @@ struct LevelExit : PlacedObject {
 typedef char check_LevelExit[sizeof(LevelExit) == 0x330 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void LoadLevelExit(LevelExit* self, BufferedStream* stream); // 0x7D slot 10
-void StartLevelExit(LevelExit* self);                  // 0x7D slot 16
+void LoadLevelExit(LevelExit* self, BufferedStream* stream); // class 0x7D's load method
+void StartLevelExit(LevelExit* self);                  // class 0x7D's start method
 
 #endif

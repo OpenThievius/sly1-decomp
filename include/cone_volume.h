@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x51 (ConeVolume) (descriptor 0x620 bytes, parent 0x02), an object with two camera-style tuning
-// vectors (+0x320, +0x340) and a state value at +0x304 that slot 9 compares and keeps through
+// vectors (+0x320, +0x340) and a state value at +0x304 that the copy method compares and keeps through
 // a copy. Written for this project from what retail's code does (matching/config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
@@ -13,7 +13,7 @@
 
 #include "shapes.h"   // Quad16
 
-// Eight bytes that slot 9 keeps through the parent's copy; retail moves them unaligned.
+// Eight bytes that the copy method keeps through the parent's copy; retail moves them unaligned.
 struct __attribute__((packed)) ConeVolumeSaved { s32 a; s32 b; };
 
 // What kind of light a cone volume is (ConeVolume::mode): what RefreshConeVolumeShape uploads,
@@ -51,7 +51,7 @@ struct ConeVolume : PlacedObject {
     f32 firstAngle;         // 0x2F8: 180.0 at setup
     f32 secondAngle;        // 0x2FC: 240.0 at setup
     f32 thirdAngle;         // 0x300: 180.0 at setup
-    s32 value;              // 0x304: compared by slot 9; nonzero, the light is dynamic (the first key
+    s32 value;              // 0x304: compared by the copy method; nonzero, the light is dynamic (the first key
                             // CompareObjectsForSort sorts the lights by)
     s32 sortKey;            // 0x308: the second sort key; nonzero, its group is keyed (UploadLightVolumes)
     u8 pad30C[0x310 - 0x30C];
@@ -91,10 +91,10 @@ struct ConeVolume : PlacedObject {
 
 typedef char check_ConeVolume[sizeof(ConeVolume) == 0x620 ? 1 : -1];
 
-void InitConeVolume(ConeVolume* self);                       // slot 0
-void RegisterConeVolume(ConeVolume* self);                   // slot 6
-void UnregisterConeVolume(ConeVolume* self);                 // slot 7
-void CopyConeVolume(ConeVolume* self, ConeVolume* other);    // slot 9
-void RefreshConeVolume(ConeVolume* self);                    // slot 19
+void InitConeVolume(ConeVolume* self);                       // init method
+void RegisterConeVolume(ConeVolume* self);                   // register method
+void UnregisterConeVolume(ConeVolume* self);                 // unregister method
+void CopyConeVolume(ConeVolume* self, ConeVolume* other);    // copy method
+void RefreshConeVolume(ConeVolume* self);                    // world-frame method
 
 #endif

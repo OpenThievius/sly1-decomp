@@ -2,8 +2,8 @@
 // Class 0x3B, the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children 0x3C (g_contactListObjectClass, 0x6F0
 // bytes, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive
 // waits for its blast time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
-// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (slot 16). Written for this project from
-// what retail's code does (matching/config/us/classes.tsv).
+// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its start method). Written for this
+// project from what retail's code does (matching/config/us/classes.tsv).
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H
 
@@ -52,7 +52,7 @@ enum ExplosivePoseMode {
 struct Explosive : Collider {
     s32 contactMode;        // 0x550: ExplosiveContactMode; 0 at set-up; a message of kind 10 starts the clock while it is 0
     f32 blastTime;          // 0x554: FLT_MAX at set-up; the clock plus a delay (StartExplosiveCountdown)
-    f32 settleSpeed;        // 0x558: a speed: slower than it, or once the clock passes blastTime, slot 17 detonates it (DetonateExplosive)
+    f32 settleSpeed;        // 0x558: a speed: slower than it, or once the clock passes blastTime, the update method detonates it (DetonateExplosive)
     f32 blastRadius;        // 0x55C: 200.0
     f32 playerBlastRadius;  // 0x560: 200.0
     s32 contactBlast;       // 0x564: set, the blast reaches the parts in contact with it (CollectContactingParts); clear, the colliders in its radius
@@ -60,8 +60,8 @@ struct Explosive : Collider {
     ValueRange massRange;   // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
     s32 debrisCount;        // 0x578: the objects of debris (at most 16)
-    Collider* debris[16];   // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
-    MemberObject* memberGroup; // 0x5BC: the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, slot 10); DetonateExplosive sends it the blast
+    Collider* debris[16];   // 0x57C: its children of class 0x27 (TimedStateObject) that the start method found: the debris the blast scatters
+    MemberObject* memberGroup; // 0x5BC: the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
     ExplosiveCurve speedCurve; // 0x5D0
@@ -80,22 +80,22 @@ struct Explosive : Collider {
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up
     s32 hitKind;            // 0x67C: the HitKind of its blast, HIT_KIND_KNOCKBACK at set-up
-    SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetExplosiveBlastSound); slot 9 copies the other's
+    SoundRecord* blastSound; // 0x680: the blast's sound, made on first use (GetExplosiveBlastSound); the copy method copies the other's
     s32 tracksAimSpots;     // 0x684: a bool script property: set, it records the aim spots its moves pass through as contacts (aimSpotHits)
     s32 aimSpotHitCount;    // 0x688
     ExplosiveAimSpotHit* aimSpotHits; // 0x68C: aimSpotHitCount of them (0xC0 bytes allocated when active)
 };
 
-// The movie player's object (movie_player.cpp): the lists of objects it asks about (slot 56),
-// the movie's data (+0x6B4) and a flag.
+// The movie player's object (movie_player.cpp): the lists of objects it asks about (its
+// ignores-contact test), the movie's data (+0x6B4) and a flag.
 struct ContactListObject : Explosive {
     f32 initialSpeed;       // 0x690: the speed a target follower launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into animationPlayer
-    AnimationPlayer* animationPlayer; // 0x6B4: given back by slot 7 (StopAnimationPlayer)
-    s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
+    AnimationPlayer* animationPlayer; // 0x6B4: given back by the unregister method (StopAnimationPlayer)
+    s32 ready;              // 0x6B8: 1 at set-up (the init method); the move method tests it
     s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
     s32 acceptedIds[4];     // 0x6C0: their ids: objects it ignores (AddContactListId, TestContactListIgnoresContact)
     s32 acceptedKindCount;  // 0x6D0: the ids of acceptedKinds
@@ -129,19 +129,19 @@ typedef char check_ContactListObject[sizeof(ContactListObject) == 0x6F0 ? 1 : -1
 typedef char check_ContactListGlider[sizeof(ContactListGlider) == 0x710 ? 1 : -1];
 typedef char check_ExplosiveHat[sizeof(ExplosiveHat) == 0x6A0 ? 1 : -1];
 
-void InitExplosive(Explosive* self);                                  // slot 0
-void CopyExplosive(Explosive* self, Explosive* other);         // slot 9
-void LoadExplosive(Explosive* self, BufferedStream* stream);          // slot 10
-void StartExplosive(Explosive* self);                                 // slot 16
-void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // slot 58
-void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 kind); // slot 60
-void InitContactListObject(ContactListObject* self);                                // slot 0
-void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // slot 10
-void UnregisterContactListObject(ContactListObject* self);                          // slot 7
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);               // slot 27
-void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // slot 36
-s32 TestContactListIgnoresContact(ContactListObject* self, void* key);              // slot 56
-s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // slot 56
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // slot 60
+void InitExplosive(Explosive* self);                                  // init method
+void CopyExplosive(Explosive* self, Explosive* other);         // copy method
+void LoadExplosive(Explosive* self, BufferedStream* stream);          // load method
+void StartExplosive(Explosive* self);                                 // start method
+void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // collide-with-object method
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 kind); // contact-value method
+void InitContactListObject(ContactListObject* self);                                // init method
+void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // load method
+void UnregisterContactListObject(ContactListObject* self);                          // unregister method
+void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);               // move method
+void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // transform method
+s32 TestContactListIgnoresContact(ContactListObject* self, void* key);              // ignores-contact test
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // ignores-contact test
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // contact-value method
 
 #endif

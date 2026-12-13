@@ -16,21 +16,21 @@
 struct CameraZone;    // class 0x63 (on_off_object.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_climbables, World::rails, World::perchCurves), which a copy keeps (slot 9: saved, the
+// g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
 
-// 0x6E: LoadPathCurveObject makes the curve of the kind the stream names and lets it read
-// itself (slot 0 of its table); ReparentPathCurveObject tells it (slot 4) the frames of the
+// 0x6E: LoadPathCurveObject makes the curve of the kind the stream names and lets it read itself
+// (the curve's read method); ReparentPathCurveObject tells it (transformPoints) the frames of the
 // old parent and of the new one.
 struct PathCurveObject : BaseObject {
     PathCurve* curve;           // 0x34
 };
 
-// 0x6F, a target curve: registers itself in the list g_targetCurveList (slots 6
-// and 7); an object id (-1 for none) resolved after loading (slot 15) into an object whose
-// 0x398 it clears.
+// 0x6F, a target curve: registers itself in the list g_targetCurveList (register and unregister
+// methods); an object id (-1 for none) resolved after loading (post-load method) into an object
+// whose 0x398 it clears.
 struct TargetCurve : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetCurveList
     s32 sneakMode;          // 0x40: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
@@ -46,10 +46,10 @@ struct TargetCurve : PathCurveObject {
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
-// 0x70, a climbable: a curve the player takes hold of with the cane (PLAYER_STATE_CLIMB:
-// pipes, ropes, poles [inference: the climb on public content's climbables]); registers itself in
-// the list g_climbables (slots 6 and 7); a side axis, its grab and release sounds, the way it is
-// climbed, a height limit and a steering guide's id resolved when it starts.
+// 0x70, a climbable: a curve the player takes hold of with the cane (PLAYER_STATE_CLIMB: pipes,
+// ropes, poles [inference: the climb on public content's climbables]); registers itself in the list
+// g_climbables (register and unregister methods); a side axis, its grab and release sounds, the way
+// it is climbed, a height limit and a steering guide's id resolved when it starts.
 struct Climbable : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_climbables
     Vec4 sideAxis;          // 0x40: unit X at setup (InitClimbable); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
@@ -66,7 +66,7 @@ struct Climbable : PathCurveObject {
 
 // 0x71, a rail: a curve the player leaps onto (PLAYER_SUBSTATE_LEAP_TO_RAIL) and rides in
 // PLAYER_CONTEXT_MODE_RAIL, walking along it with the stick, or sliding along a slick one to its
-// end; on the world's list World::rails (slots 6 and 7).
+// end; on the world's list World::rails (register and unregister methods).
 struct Rail : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in World::rails
     s32 slides;             // 0x40: nonzero on a slick rail: the player slides, the stick is ignored and he runs off the end
@@ -80,8 +80,8 @@ struct Rail : PathCurveObject {
 };
 
 // 0x72: a perch curve, a curve an object cycler in perch mode lands on: it registers itself in
-// World::perchCurves (slots 6 and 7, RegisterPerchCurve), which FindObjectCyclerLandingPoint walks
-// for the nearest point, and has only its link.
+// World::perchCurves (register and unregister methods, RegisterPerchCurve), which
+// FindObjectCyclerLandingPoint walks for the nearest point, and has only its link.
 struct PerchCurve : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in World::perchCurves
 };
@@ -94,25 +94,25 @@ typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // 0x6E slot 10
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // 0x6E slot 21
-void InitTargetCurve(TargetCurve* self);                          // 0x6F slot 0
-void RegisterTargetCurve(TargetCurve* self);                      // 0x6F slot 6
-void UnregisterTargetCurve(TargetCurve* self);                    // 0x6F slot 7
-void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // 0x6F slot 9
-void PostLoadTargetCurve(TargetCurve* self);                      // 0x6F slot 15
-void InitClimbable(Climbable* self);                        // 0x70 slot 0
-void RegisterClimbable(Climbable* self);                    // 0x70 slot 6
-void UnregisterClimbable(Climbable* self);                  // 0x70 slot 7
-void CopyClimbable(Climbable* self, Climbable* src);     // 0x70 slot 9
-void StartClimbable(Climbable* self);                       // 0x70 slot 16
-void InitRail(Rail* self);                                        // 0x71 slot 0
-void RegisterRail(Rail* self);                                    // 0x71 slot 6
-void UnregisterRail(Rail* self);                                  // 0x71 slot 7
-void CopyRail(Rail* self, Rail* src);                             // 0x71 slot 9
-void StartRail(Rail* self);                                       // 0x71 slot 16
-void RegisterPerchCurve(PerchCurve* self);            // 0x72 slot 6
-void UnregisterPerchCurve(PerchCurve* self);          // 0x72 slot 7
-void CopyPerchCurve(PerchCurve* self, PerchCurve* src); // 0x72 slot 9
+void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // class 0x6E's load method
+void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // class 0x6E's reparent method
+void InitTargetCurve(TargetCurve* self);                          // class 0x6F's init method
+void RegisterTargetCurve(TargetCurve* self);                      // class 0x6F's register method
+void UnregisterTargetCurve(TargetCurve* self);                    // class 0x6F's unregister method
+void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // class 0x6F's copy method
+void PostLoadTargetCurve(TargetCurve* self);                      // class 0x6F's post-load method
+void InitClimbable(Climbable* self);                        // class 0x70's init method
+void RegisterClimbable(Climbable* self);                    // class 0x70's register method
+void UnregisterClimbable(Climbable* self);                  // class 0x70's unregister method
+void CopyClimbable(Climbable* self, Climbable* src);     // class 0x70's copy method
+void StartClimbable(Climbable* self);                       // class 0x70's start method
+void InitRail(Rail* self);                                        // class 0x71's init method
+void RegisterRail(Rail* self);                                    // class 0x71's register method
+void UnregisterRail(Rail* self);                                  // class 0x71's unregister method
+void CopyRail(Rail* self, Rail* src);                             // class 0x71's copy method
+void StartRail(Rail* self);                                       // class 0x71's start method
+void RegisterPerchCurve(PerchCurve* self);            // class 0x72's register method
+void UnregisterPerchCurve(PerchCurve* self);          // class 0x72's unregister method
+void CopyPerchCurve(PerchCurve* self, PerchCurve* src); // class 0x72's copy method
 
 #endif

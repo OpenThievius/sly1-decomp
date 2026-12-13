@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// A hit one object hands another through its slot 76 (ApplyHitToPlayer, ApplyHitToAgent, ...):
-// its kind, its sender and a callback the receiver may call. InitHitRequest (explosive_hat.cpp)
-// fills it; its senders build it on their stacks, the player keeps the last one
-// (Player::lastHit), and an object asked through slot 71 to take a hit over fills in its own
-// callback (PrepareTrackedNodeHit). Written for this project from what retail's code does.
+// A hit one object hands another through its apply-hit method (ApplyHitToPlayer, ApplyHitToAgent,
+// ...): its kind, its sender and a callback the receiver may call. InitHitRequest
+// (explosive_hat.cpp) fills it; its senders build it on their stacks, the player keeps the last one
+// (Player::lastHit), and an object asked through its prepare-hit method to take a hit over fills in
+// its own callback (PrepareTrackedNodeHit). Written for this project from what retail's code does.
 #ifndef HIT_REQUEST_H
 #define HIT_REQUEST_H
 

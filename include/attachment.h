@@ -5,7 +5,7 @@
 // retail's code does (matching/config/us/tables.tsv, docs/DISC.md "Objects").
 //
 // The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
-// table at +0 and calls its slot 0; ReleasePoseSource, slot 2, gives it back). An object keeps its
+// table at +0 and calls its init method; ReleasePoseSource, its release method, gives it back). An object keeps its
 // attachments in the list at PlacedObject::attachments (the link at +8), and the ones that give its position
 // and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (g_ownerPoseSourceMethods ...) of ten slots make
 // eight variants; they share this base, up to +0x17, and each adds fields from there.
@@ -24,8 +24,8 @@ struct AnimEvent;     // an animation event (animation.h)
 struct QueuedCall;    // a callback record (queued_call.h)
 struct Attachment;
 
-// The table. Slots 4 and 5 give the position and the orientation (each with a vector next to
-// it), slot 6 a float and its slope, slot 7 a matrix, slot 8 a float by index.
+// The table. getPos and getRot give the position and the orientation (each with a vector next
+// to it), getValue a float and its slope, getMatrix a matrix, getIndexed a float by index.
 struct AttachmentMethods {
     void (*init)(Attachment* self, PlacedObject* owner);                     // 0x00: set up for an owner
     void (*copy)(Attachment* self, Attachment* src);                         // 0x04: copy src's record, keeping the owner and the link
@@ -62,7 +62,7 @@ struct __attribute__((packed)) AttachmentListLink {
 
 struct Attachment {
     const AttachmentMethods* vt; // 0x00
-    PlacedObject* owner;    // 0x04: set by slot 0
+    PlacedObject* owner;    // 0x04: set by the init method
     AttachmentListLink link; // 0x08: in PlacedObject::attachments
     s8 positionMode;        // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
     s8 rotationMode;        // 0x11: the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
@@ -136,7 +136,7 @@ struct AnimationPlayer {
     const ClassHead* vt;    // 0x00: g_animationPlayerMethods
     u8 pad04[0x08 - 0x04];  // 0x04
     Animation* anim;        // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
-    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
+    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its send-notification method, BaseObjectDescriptor::sendNotification)
     f32 delay;              // 0x10: the time left before the player runs
     f32 time;               // 0x14
     f32 speed;              // 0x18
@@ -232,12 +232,12 @@ struct ChildSumPoseSource : Attachment {
                             // player sets 2 (StartTurningCollider)
 };
 
-// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it (slots 4 to 8
-// ask the track's curves).
+// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it
+// (getPos to getIndexed ask the track's curves).
 struct TrackFollowAttachment : Attachment {
     f32 endTime;            // 0x18
     AnimationPlayer* player; // 0x1C
-    S32PairP playerLink;    // 0x20: kept by slot 1
+    S32PairP playerLink;    // 0x20: kept by the copy method
     s32 index;              // 0x28: the track
 };
 

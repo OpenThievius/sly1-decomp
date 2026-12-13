@@ -28,7 +28,7 @@ enum ActiveSetItemKind {
 // (+0x4C) of the list it is in. For a contact item x is the impulse (in the depth pass a
 // displacement) along axis, and the residual the contact's relative speed or depth along it: the solve
 // looks for residual + A x >= 0 with x >= 0, one of the two zero (BuildContactItemRows).
-// PivotActiveSet moves items between the lists. A body's slot 62
+// PivotActiveSet moves items between the lists. A body's clamp-contact-limit method
 // (ClampTurningColliderContactLimit, ClampPlayerContactLimit, ClampAgentContactLimit) may lower
 // the limit of an item of its contacts: the player lowers it when hurt, an agent clears it for a
 // contact facing up (its normal.z above 0.7).

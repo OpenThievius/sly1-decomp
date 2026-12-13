@@ -24,11 +24,11 @@ struct OwnerPointerAttachment; // the value-pointer attachment at +0x2C0 (attach
 struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
 struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
 struct Animation;           // class 0x83 (animation.h)
-struct ObjectEvent;         // what slot 45 takes (object_event.h)
+struct ObjectEvent;         // what the event handler takes (object_event.h)
 struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
 struct RampProfile;         // the ramps at +0x21C and +0x220 (ramp_profile.h)
 struct FaceTreeNode;        // the face tree at +0x8C (collider.h)
-struct ScaledTransform;     // what slot 38 queues the model parts with (scaled_transform.h)
+struct ScaledTransform;     // what the queue-model-parts method queues the model parts with (scaled_transform.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -53,7 +53,7 @@ struct __attribute__((aligned(16))) SpringGains {
 // row by row. global_tables.cpp defines it.
 extern const Mat3 g_identityMatrix;
 
-// A link (next, previous) kept as one unaligned doubleword by slot 9 (CopyPlacedObject).
+// A link (next, previous) kept as one unaligned doubleword by the copy method (CopyPlacedObject).
 struct __attribute__((packed)) ObjectListLink {
     u32 next;
     u32 prev;
@@ -67,7 +67,7 @@ struct KeyedValues {
 };
 
 // An entry of the list at +0x2C4 (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
-// object slot 16 (StartPlacedObject) starts and takes out of its parent's list.
+// object the start method (StartPlacedObject) starts and takes out of its parent's list.
 struct StartRemovalNode {
     s32 id;         // 0x00: the object's id, found in the owner's descendants (or the owner itself)
     StartRemovalNode* next; // 0x04
@@ -147,7 +147,7 @@ struct PlacedObject : BaseObject {
     ObjectListLink rootListLink; // 0x48: the link in World::rootPlacedObjects or steppedRootObjects (offset
                             // 0x48, InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
     PlacedObject* root;     // 0x50: the topmost object above it (itself at the top)
-    PlacedObject* linkListOwner; // 0x54: the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by slot 7
+    PlacedObject* linkListOwner; // 0x54: the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by the unregister method
     ObjectListLink linkListEntry; // 0x58: the link in its owner's linkList
     ObjectList linkList;    // 0x60: the objects of its link list, linked at linkListEntry (offset 0x58); a
                             // root heads its own, MergeObjectLinkLists splices another's onto it
@@ -168,20 +168,20 @@ struct PlacedObject : BaseObject {
     s32 savedLinearAnchorMode; // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
     s32 savedAngularAnchorMode; // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
     u8 pad98[0xA0 - 0x98];
-    Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, slot 20), given back to
-                            // slot 32 when unfrozen
-    Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to slot 33
+    Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, the freeze method), given
+                            // back to the set-velocity method when unfrozen
+    Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to the set-spin method
     u64 savedAnchorFlags;  // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
     u8 padC8[0xD0 - 0xC8];
     Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
-    Vec4 pos;              // 0x100: the position (the common block; slot 29), in the parent's frame
+    Vec4 pos;              // 0x100: the position (the common block; the set-position method), in the parent's frame
     Mat3 worldRot;         // 0x110: rot composed with the parent's worldRot (ComputePlacedObjectWorldFrame;
                             // rot itself for a root)
     Vec4 worldPos;         // 0x140: pos turned by the parent's worldRot plus the parent's worldPos
                             // (ComputePlacedObjectWorldFrame; pos itself for a root)
-    Vec4 velocity;         // 0x150: set by slot 32 (SetPlacedObjectVelocity); MovePlacedObject adds it times dt
+    Vec4 velocity;         // 0x150: set by the set-velocity method (SetPlacedObjectVelocity); MovePlacedObject adds it times dt
                             // to pos
-    Vec4 angularVelocity;  // 0x160: the spin, set by slot 33 (SetPlacedObjectSpin); MovePlacedObject turns rot
+    Vec4 angularVelocity;  // 0x160: the spin, set by the set-spin method (SetPlacedObjectSpin); MovePlacedObject turns rot
                             // by it times dt
     Vec4 acceleration;     // 0x170: MovePlacedObject adds it times dt to velocity, and dt^2 / 2 to pos
     Vec4 angularAcceleration; // 0x180: MovePlacedObject adds it times dt to angularVelocity; crossed with the
@@ -189,11 +189,11 @@ struct PlacedObject : BaseObject {
     Vec4 initialPos;       // 0x190: pos when the initial frame is saved (SavePlacedObjectInitialFrame, after
                             // loading and reparenting); the owner's pose sources start from it
                             // (InitSnapshotPoseSource, InitLinkedPoseSource)
-    Mat3 initialRot;       // 0x1A0: rot then, passed to slot 42
+    Mat3 initialRot;       // 0x1A0: rot then, passed to the remove-frame-offset method
     Vec4 initialAngles;    // 0x1D0: the Euler angles of initialRot (MatrixToEulerAngles)
     ObjectList attachments; // 0x1E0: the attachments (Attachment records), linked at Attachment::link (offset 8)
-    Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (slot 4)
-    Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (slot 5)
+    Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (its getPos)
+    Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (its getRot)
     Attachment* matrixAttachment; // 0x1F4
     Attachment** indexedAttachments; // 0x1F8: valueCount entries: the attachment that gives each value, or 0 (ChooseActiveAttachments fills it, QueuePlacedObjectModelParts applies it)
     Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
@@ -229,7 +229,7 @@ struct PlacedObject : BaseObject {
     f32* currentValues;     // 0x270: the object's value array, valueCount floats
     f32* defaultValues;     // 0x274: the values currentValues returns to
     OscPart* oscillatorPart; // 0x278: the part an oscillator moves the object by (oscillator.h); its owner's
-                            // displacement is added to the object's points, and StartLiquidVolume calls slot 50
+                            // displacement is added to the object's points, and StartLiquidVolume calls the update-bounds method
                             // while it is set
     s32 elemCount;          // 0x27C
     CursorAnimator** elems; // 0x280: elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyScaledOffset and StartFloorSensor pick them by type
@@ -241,7 +241,7 @@ struct PlacedObject : BaseObject {
     WorldObjectNode* rampNode; // 0x298: its node in the world's list (EnsureObjectWorldNode)
     union {
         s32 eventTimerWord; // 0x29C: eventTimer's word, cleared as an integer when the object is frozen
-                            // (SetPlacedObjectFrozen, slot 20)
+                            // (SetPlacedObjectFrozen, the freeze method)
         f32 eventTimer;     // 0x29C: a timer SuppressScriptEvent drops events by;
                             // the script builtin SetScriptObjectEventTimer sets it
     };
@@ -256,7 +256,7 @@ struct PlacedObject : BaseObject {
     s32 keyedValueCount;    // 0x2B8
     KeyedValues* keyedValues; // 0x2BC: keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
-    StartRemovalNode* removedAtStart; // 0x2C4: the objects to take out of the tree at its start; slot 16 empties it
+    StartRemovalNode* removedAtStart; // 0x2C4: the objects to take out of the tree at its start; the start method empties it
     union {
         u64 flags;          // 0x2C8
         struct {

@@ -142,9 +142,9 @@ struct ChestHuntManager : PlacedObject {
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitChestHuntManager(ChestHuntManager* self);                       // 0x5F slot 0
-void BlendChestHuntManagerPose(ChestHuntManager* self);                  // 0x5F slot 16
-void UpdateChestHuntManager(ChestHuntManager* self, f32 dt);             // 0x5F slot 17
-void ShowChestHuntCount(ChestHuntManager* self);                // 0x5F slot 46
+void InitChestHuntManager(ChestHuntManager* self);                       // class 0x5F's init method
+void BlendChestHuntManagerPose(ChestHuntManager* self);                  // class 0x5F's start method
+void UpdateChestHuntManager(ChestHuntManager* self, f32 dt);             // class 0x5F's update method
+void ShowChestHuntCount(ChestHuntManager* self);                // class 0x5F's screen-elements method
 
 #endif

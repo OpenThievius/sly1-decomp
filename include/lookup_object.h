@@ -29,7 +29,7 @@ struct LookupObject : PlacedObject {
 typedef char check_LookupObject[sizeof(LookupObject) == 0x320 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitLookupObject(LookupObject* self);                       // 0x4E slot 0
-void StartLookupObject(LookupObject* self);                      // 0x4E slot 16
+void InitLookupObject(LookupObject* self);                       // class 0x4E's init method
+void StartLookupObject(LookupObject* self);                      // class 0x4E's start method
 
 #endif

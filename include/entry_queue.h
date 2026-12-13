@@ -60,7 +60,7 @@ struct QueueEntry {
 typedef char check_QueueEntry[sizeof(QueueEntry) == 0x14 ? 1 : -1];
 
 // 0x8F: a scripted sequence of entries that drives the player (the scripted entrances into a
-// level, ControlPlayer). InitEntryQueue (slot 0) allocates the entry buffer.
+// level, ControlPlayer). InitEntryQueue (the init method) allocates the entry buffer.
 struct EntryQueue : BaseObject {
     s32 entryCount;         // 0x34: the entries in the queue's buffer
     QueueEntry* buffer;     // 0x38: the ENTRY_QUEUE_CAPACITY entries
@@ -80,6 +80,6 @@ struct EntryQueue : BaseObject {
 
 typedef char check_EntryQueue[sizeof(EntryQueue) == 0x6C ? 1 : -1];
 
-void InitEntryQueue(EntryQueue* self);   // slot 0
+void InitEntryQueue(EntryQueue* self);   // init method
 
 #endif

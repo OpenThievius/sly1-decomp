@@ -264,12 +264,12 @@ typedef char check_BlendAnimation[sizeof(BlendAnimation) == 0xD0 ? 1 : -1];
 typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitAnimation(Animation* self);                      // 0x83 slot 0
-void CopyAnimation(void);                                 // 0x83 slot 9 (the base class's copy)
-void LoadAnimation(Animation* self, BufferedStream* stream); // 0x83 slot 10
-void StartAnimation(Animation* self);                     // 0x83 slot 16
-void SkipBlendAnimationCopy();                            // 0x84 slot 9 (empty)
-void SkipBlendAnimationLoad();                            // 0x84 slot 10 (empty)
-void SkipBlendAnimationStart();                           // 0x84 slot 16 (empty)
+void InitAnimation(Animation* self);                      // class 0x83's init method
+void CopyAnimation(void);                                 // class 0x83's copy method (the base class's copy)
+void LoadAnimation(Animation* self, BufferedStream* stream); // class 0x83's load method
+void StartAnimation(Animation* self);                     // class 0x83's start method
+void SkipBlendAnimationCopy();                            // class 0x84's copy method (empty)
+void SkipBlendAnimationLoad();                            // class 0x84's load method (empty)
+void SkipBlendAnimationStart();                           // class 0x84's start method (empty)
 
 #endif

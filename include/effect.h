@@ -83,9 +83,9 @@ enum EffectKind {
     EFFECT_KIND_MESSAGE = 27,           // sends its host its position at a rate (SendEffectMessagesAtRate)
 };
 
-// The 8 slots of a kind's table. Slot 0 is the kind's set-up (the creator calls it right after
-// CreateEffect with the place); 3, 4, 5, 6 and 7 are mostly the shared MoveEffect,
-// UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
+// The 8 slots of a kind's table. The init method is the kind's set-up (the creator calls it right
+// after CreateEffect with the place); move, update, draw, end and handleContact are mostly the
+// shared MoveEffect, UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
 struct EffectKindMethods {
     void (*init)(Effect* self, void* pos, f32 scale, Collider* target);  // 0x00: set-up
     void (*applySpawnerRecord)(Effect* self, void* other);               // 0x04: SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)

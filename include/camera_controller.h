@@ -4,10 +4,10 @@
 // this project from what retail's code does (matching/config/us/tables.tsv, src/game/pickup.cpp,
 // camera.cpp, on_off_object.cpp).
 //
-// InitCamera (0x6D slot 0) stores each table and calls the base set-up SetCameraControllerOwner (it
-// keeps the owner) or a derived one. The camera keeps its controllers in a stack ordered by a
-// key (PushCameraController pushes, RemoveCameraControllers removes; count at +0x3D0, entries from +0x3D4): the
-// first entry is in action, and UpdateCamera gives it the frame (slot 4).
+// InitCamera (class 0x6D's init method) stores each table and calls the base set-up SetCameraControllerOwner
+// (it keeps the owner) or a derived one. The camera keeps its controllers in a stack ordered by a key
+// (PushCameraController pushes, RemoveCameraControllers removes; count at +0x3D0, entries from +0x3D4): the
+// first entry is in action, and UpdateCamera gives it the frame (its update method).
 //
 // The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_followCameraControllerMethods, defined in
 // src/game/class_descriptors.cpp as arrays of function pointers; CameraControllerVt gives their slots types, and
@@ -65,10 +65,10 @@ enum TargetCameraMode {
 // g_targetCameraControllerMethods's, 0x60 bytes: the aimed camera of the Binocucom, the turrets and the step
 // sequences' look-at and close-up shots (keyed 6 on the stack), with a stack of four mode numbers
 // (PushStackValue pushes, PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController
-// (slot 0) sets it up from the camera's rotation and fieldOfViewGoal, DeactivateTargetCameraController (slot 1)
-// hands the camera its place back. The eye sits behind the target point (g_cameraEyeOffset, 150
-// units; g_binocucomEyeOffset, 25, while Sly looks through the Binocucom) along the view the
-// controller's yaw and pitch give.
+// (its activate method) sets it up from the camera's rotation and fieldOfViewGoal,
+// DeactivateTargetCameraController (its deactivate method) hands the camera its place back. The eye sits
+// behind the target point (g_cameraEyeOffset, 150 units; g_binocucomEyeOffset, 25, while Sly looks through
+// the Binocucom) along the view the controller's yaw and pitch give.
 struct TargetCameraController : CameraController {
     f32 yawSpeed;           // 0x0C: the yaw speed (UpdateTargetCameraController), 0 at activation
     f32 pitch;              // 0x10: the view's pitch, g_cameraStartPitch at activation
@@ -144,7 +144,7 @@ struct FollowCameraController : CameraController {
 struct CameraControllerEntry {
     s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
     CameraController* ctl;  // 0x04: the controller
-    Collider* target;       // 0x08: an object it works on (UpdateCamera calls its slot 73)
+    Collider* target;       // 0x08: an object it works on (UpdateCamera calls its capture-pose method)
     void* arg;              // 0x0C: passed to the controller's slots (CameraControllerFn), its kind the
                             //       controller's: the LookupObject PushObjectCameraController pushes the value
                             //       controller with (ActivateValueCameraController keeps it), the CameraZone

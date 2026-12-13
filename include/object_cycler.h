@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x40 (descriptor g_objectCyclerClass, 0x6A0 bytes), a part with collision that moves between
-// states (slot 20 and 45 set one, slot 17 steps it) and shows one of up to sixteen objects (or one
-// of eight, in mode 1) at a time. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/object_cycler.cpp).
+// states (the freeze method and the event handler set one, the update method steps it) and shows one
+// of up to sixteen objects (or one of eight, in mode 1) at a time. Written for this project from
+// what retail's code does (matching/config/us/classes.tsv; src/game/object_cycler.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.
@@ -50,14 +50,14 @@ struct ObjectCycler : Collider {
     s32 state;              // 0x554: ObjectCyclerState, NONE at set-up
     f32 stateStart;         // 0x558: the time the state started
     f32 stateEnd;           // 0x55C: the time it ends
-    s32 startState;         // 0x560: the state slot 16 starts in
+    s32 startState;         // 0x560: the state the start method starts in
     s32 count;              // 0x564: how many objects in objs
     s32 index;              // 0x568: the one shown
     PlacedObject* objs[16]; // 0x56C: found by kind 0x23C + i (LoadObjectCycler)
     s32 altCount;           // 0x5AC: how many in altObjects
     PlacedObject* altObjects[8]; // 0x5B0: mode 1 only: found by kind 0x24D + i
     PlacedObject* struckObject; // 0x5D0: link 0x256 (g_objectCyclerLoadLinks); drawn shrinking while the cycler is struck (DrawObjectCycler)
-    MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by slot 10)
+    MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by the load method)
     PlacedObject* maskedObject; // 0x5D8: an object whose visibility mask it sets
     PackedFloatPair cyclerLink; // 0x5DC: its link in the world's list of cyclers (World::objectCyclers' link offset)
     PlayingSound* handle;   // 0x5E4: made by StartSoundEffect in mode 0, given back with StopSoundRecord
@@ -95,13 +95,13 @@ struct ObjectCycler : Collider {
 typedef char check_ObjectCycler[sizeof(ObjectCycler) == 0x6A0 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-// (Slot 45, HandleObjectCyclerObjectEvent, takes a message record only that file knows.)
-void InitObjectCycler(ObjectCycler* self);                       // 0x40 slot 0
-void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);    // 0x40 slot 9
-void LoadObjectCycler(ObjectCycler* self, void* stream);         // 0x40 slot 10
-void StartObjectCycler(ObjectCycler* self);                      // 0x40 slot 16
-void UpdateObjectCycler(ObjectCycler* self, f32 dt);             // 0x40 slot 17
-void SetObjectCyclerHandle(ObjectCycler* self, s32 stop);        // 0x40 slot 20
-void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads); // 0x40 slot 37
+// (The event handler, HandleObjectCyclerObjectEvent, takes a message record only that file knows.)
+void InitObjectCycler(ObjectCycler* self);                       // class 0x40's init method
+void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);    // class 0x40's copy method
+void LoadObjectCycler(ObjectCycler* self, void* stream);         // class 0x40's load method
+void StartObjectCycler(ObjectCycler* self);                      // class 0x40's start method
+void UpdateObjectCycler(ObjectCycler* self, f32 dt);             // class 0x40's update method
+void SetObjectCyclerHandle(ObjectCycler* self, s32 stop);        // class 0x40's freeze method
+void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads); // class 0x40's draw method
 
 #endif

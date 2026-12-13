@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of
-// coordinates) over a record (src/game/anim_record.cpp and effect_spawner.cpp). Each is read from the
-// level stream by ReadAnimator: a type (1 to 8), an
-// object of GetAnimatorSize(type) bytes on the heap whose table GetAnimatorMethods(type) is stored at
-// +0 and the type at +8, then slot 0 with the 0x1C-byte block the stream holds. LoadScreenResources
-// (anim_record.cpp) keeps the objects in g_cursorAnimators and each owns a record (AnimRecord) it binds
-// with slot 1; StepAnimators calls slot 2 on them every frame.
+// Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of coordinates)
+// over a record (src/game/anim_record.cpp and effect_spawner.cpp). Each is read from the level stream
+// by ReadAnimator: a type (1 to 8), an object of GetAnimatorSize(type) bytes on the heap whose table
+// GetAnimatorMethods(type) is stored at +0 and the type at +8, then its load method with the 0x1C-byte
+// block the stream holds. LoadScreenResources (anim_record.cpp) keeps the objects in g_cursorAnimators
+// and each owns a record (AnimRecord) it binds with its bind method; StepAnimators calls the step
+// method on them every frame.
 //
 // The 0x2C-byte base is the same for all eight tables: a frame stamp, the type, the id of the
 // record, and a cursor (the animated position the object drives: a frame index, or a pair of
@@ -22,8 +22,8 @@ struct TextureTable;
 struct PlacedObject;        // placed_object.h
 struct ModelPartRequest;    // model_part_request.h
 
-// The 0x1C bytes slot 0 reads from the stream (ReadBufferedStreamBytes(stream, 0x1C, block)). The
-// words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
+// The 0x1C bytes the load method reads from the stream (ReadBufferedStreamBytes(stream, 0x1C,
+// block)). The words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
 struct AnimatorParams {
     s16 recordKey;          // 0x00: the record's key (LoadAnimatorBase)
     u16 flag;               // 0x02: nonzero sets bit 2 of the cursor's flags
@@ -251,7 +251,8 @@ struct RandomJumpAnimator : CursorAnimator {
     f32 wait;               // 0x34
 };
 
-// Type 4 (g_angleFrameAnimatorMethods, 0x38): the frame follows the angle of another object (slot 4).
+// Type 4 (g_angleFrameAnimatorMethods, 0x38): the frame follows the angle of
+// another object (followObject).
 struct AngleFrameAnimator : CursorAnimator {
     f32 phase;              // 0x2C: from the stream, or random when it is the largest float
     f32 sector;             // 0x30: 2 pi over the stream's count
@@ -288,7 +289,7 @@ struct StripCoord {
 };
 
 // Type 8 (g_triangleAnimatorMethods, 0x50): the coordinates of the point where a segment between two objects
-// crosses a triangle strip (slot 4, UpdateTriangleAnimatorCursor), offset and clamped.
+// crosses a triangle strip (followObject, UpdateTriangleAnimatorCursor), offset and clamped.
 struct TriangleAnimator : CursorAnimator {
     f32 uOffset;            // 0x2C: subtracted from 1 - u
     f32 vOffset;            // 0x30
@@ -296,7 +297,7 @@ struct TriangleAnimator : CursorAnimator {
     f32 uMax;               // 0x38
     f32 vMin;               // 0x3C
     f32 vMax;               // 0x40
-    s32 count;              // 0x44: the strip's points; slot 6 returns the addresses of these three
+    s32 count;              // 0x44: the strip's points; getOutputs returns the addresses of these three
     StripCoord* coords;     // 0x48
     StripPoint* points;     // 0x4C
 };

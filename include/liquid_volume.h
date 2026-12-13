@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x1F (descriptor g_liquidVolumeClass, 0x6B0 bytes), a liquid volume: a collider whose
-// plane tree is a body of liquid. What sinks into it floats: each frame UpdateLiquidVolume lists
-// the pushing colliders in contact whose height span the tree cuts (MeasureLiquidImmersion, the
-// cut fraction), and each of them is pushed up against gravity by that fraction (buoyancy), its
+// Class 0x1F (descriptor g_liquidVolumeClass, 0x6B0 bytes), a liquid volume: a collider whose plane
+// tree is a body of liquid. What sinks into it floats: each frame UpdateLiquidVolume lists the
+// pushing colliders in contact whose height span the tree cuts (MeasureLiquidImmersion, the cut
+// fraction), and each of them is pushed up against gravity by that fraction (buoyancy), its
 // velocity dragged toward the liquid's flow at its point (GetLiquidFlowAtPoint: the volume's own
 // motion, flowVelocity, and the slope of its oscillator's waves), its spin damped toward none, and
-// tilted onto the surface (ApplyColliderLiquidContact, slot 70 of every collider). A collider falling in
-// faster than 100 makes a splash sound and a splash effect where it crossed the surface, and
-// colliders moving through it keep splashing (SpawnSurfaceContactEffects). The player whose feet
-// are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water Safety page
-// or a Lucky Charm survives (he is put back at one of trackedNodes, ReturnPlayerToTrackedNode)
-// and which otherwise drowns him; swimming, a force holds him at the surface.
-// [inference: the game's deep water, and the swamp ooze and lava that act as it; retail names
-// none of these] Its list of the colliders floating in it (+0x550, each link also in the
+// tilted onto the surface (ApplyColliderLiquidContact, every collider's liquid-contact method). A
+// collider falling in faster than 100 makes a splash sound and a splash effect where it crossed the
+// surface, and colliders moving through it keep splashing (SpawnSurfaceContactEffects). The player
+// whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
+// Safety page or a Lucky Charm survives (he is put back at one of trackedNodes,
+// ReturnPlayerToTrackedNode) and which otherwise drowns him; swimming, a force holds him at the
+// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; retail
+// names none of these] Its list of the colliders floating in it (+0x550, each link also in the
 // floater's list at Collider::attached) and itself are registered with the world as one group
 // (RegisterLiquidVolumeGroup). Written for this project from what retail's code does
 // (matching/config/us/classes.tsv).

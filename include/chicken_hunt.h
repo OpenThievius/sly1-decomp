@@ -144,10 +144,10 @@ struct ChickenHuntManager : PlacedObject {
 
 typedef char check_ChickenHuntManager[sizeof(ChickenHuntManager) == 0x6A0 ? 1 : -1];
 
-void InitChickenHuntManager(ChickenHuntManager* self);                        // slot 0
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key); // slot 13
-void StartChickenHuntManager(ChickenHuntManager* self);                       // slot 16
-void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);              // slot 17
-void ShowChickenHuntDisplays(ChickenHuntManager* self);                       // slot 46
+void InitChickenHuntManager(ChickenHuntManager* self);                        // init method
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key); // notification handler
+void StartChickenHuntManager(ChickenHuntManager* self);                       // start method
+void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);              // update method
+void ShowChickenHuntDisplays(ChickenHuntManager* self);                       // screen-elements method
 
 #endif

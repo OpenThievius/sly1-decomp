@@ -9,16 +9,16 @@
 struct ScaledOffsetObject;
 
 struct ScaledOffsetObject : Collider {
-    f32 scale;              // 0x550: 100.0 at set-up (slot 0); SetOffsetScale changes it
-    f32 factorX;            // 0x554: read after the collision prefix (slot 10)
+    f32 scale;              // 0x550: 100.0 at set-up (the init method); SetOffsetScale changes it
+    f32 factorX;            // 0x554: read after the collision prefix (the load method)
     f32 factorY;            // 0x558: read after factorX
     u8 pad55C[0x560 - 0x55C];
 };
 
 typedef char check_ScaledOffsetObject[sizeof(ScaledOffsetObject) == 0x560 ? 1 : -1];
 
-void InitScaledOffsetObject(ScaledOffsetObject* self);                  // slot 0
-void LoadScaledOffsetObject(ScaledOffsetObject* self, void* p);         // slot 10
-void StartScaledOffsetObject(ScaledOffsetObject* self);                 // slot 16
+void InitScaledOffsetObject(ScaledOffsetObject* self);                  // init method
+void LoadScaledOffsetObject(ScaledOffsetObject* self, void* p);         // load method
+void StartScaledOffsetObject(ScaledOffsetObject* self);                 // start method
 
 #endif

@@ -62,7 +62,7 @@ typedef char check_ColoredTriangleSet[sizeof(ColoredTriangleSet) == 0xA0 ? 1 : -
 typedef char check_TriangleList[sizeof(TriangleList) == 0x0C ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitColoredTriangles(ColoredTriangleSet* self);                       // 0x8E slot 0
-void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* stream); // 0x8E slot 10
+void InitColoredTriangles(ColoredTriangleSet* self);                       // class 0x8E's init method
+void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* stream); // class 0x8E's load method
 
 #endif

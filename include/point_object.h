@@ -15,10 +15,10 @@ struct PointObject;
 struct TextPointObject;
 struct CameraZone;    // class 0x63 (on_off_object.h)
 
-// The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50
-// (g_targetPointList, g_pointObjects, World::spirePoints), which a copy keeps (slot 9: saved, the
-// parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
-// reads its first word as the next object (ChoosePlayerTargetByCost).
+// The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50 (g_targetPointList,
+// g_pointObjects, World::spirePoints), which a copy keeps (the copy method: saved, the parent's
+// copy, restored); retail moves it as one unaligned doubleword, and a walk of the list reads its
+// first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PointObjectLink { u64 bits; };
 
 // 0x7E: a point, read from the level stream as three floats (LoadPointObject through
@@ -29,8 +29,9 @@ struct PointObject : BaseObject {
     Vec4 pos;               // 0x40
 };
 
-// 0x7F: registers itself in the table g_targetPointList (slots 6, 7); an object id (-1 for none)
-// resolved after loading (slot 15) into an object whose 0x398 it clears.
+// 0x7F: registers itself in the table g_targetPointList (register and unregister methods); an
+// object id (-1 for none) resolved after loading (the post-load method) into an object whose 0x398
+// it clears.
 struct TargetPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_targetPointList
     s32 sneakMode;          // 0x58: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
@@ -46,8 +47,8 @@ struct TargetPoint : PointObject {
     u8 pad78[0x80 - 0x78];
 };
 
-// 0x80: registers itself in the table g_pointObjects (slots 6, 7); an object id resolved after
-// loading (slot 16, FindFirstObjectById with 0x104).
+// 0x80: registers itself in the table g_pointObjects (register and unregister methods); an object
+// id resolved after loading (the start method, FindFirstObjectById with 0x104).
 struct TargetFindingPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_pointObjects
     f32 radius;             // 0x58: how close the player's flight must pass for him to leap to it (ControlPlayerInAir)
@@ -58,7 +59,7 @@ struct TargetFindingPoint : PointObject {
 
 // 0x81, a spire point: a narrow point the player leaps onto with Circle in the air and stands on
 // (PLAYER_SUBSTATE_LEAP_TO_SPIRE, PLAYER_CONTEXT_MODE_SPIRE: the Ninja Spire Jump); registers itself
-// in a table inside its level (World::spirePoints, slots 6, 7).
+// in a table inside its level (World::spirePoints, register and unregister methods).
 struct SpirePoint : PointObject {
     PointObjectLink link;   // 0x50: the link in World::spirePoints
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
@@ -87,22 +88,22 @@ typedef char check_SpirePoint[sizeof(SpirePoint) == 0x60 ? 1 : -1];
 typedef char check_TextPointObject[sizeof(TextPointObject) == 0x60 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void LoadPointObject(PointObject* self, void* other);                      // 0x7E slot 10
-void ReparentPointObject(PointObject* self, BaseObject* value);            // 0x7E slot 21
-void ConvertPointObjectPosition(PointObject* self, void* other);           // 0x7E slot 22
-void InitTargetPoint(TargetPoint* self);                                   // 0x7F slot 0
-void RegisterTargetPoint(TargetPoint* self);                               // 0x7F slot 6
-void UnregisterTargetPoint(TargetPoint* self);                             // 0x7F slot 7
-void CopyTargetPoint(TargetPoint* self, TargetPoint* src);                 // 0x7F slot 9
-void PostLoadTargetPoint(TargetPoint* self);                               // 0x7F slot 15
-void RegisterPointObject(TargetFindingPoint* self);                        // 0x80 slot 6
-void UnregisterPointObject(TargetFindingPoint* self);                      // 0x80 slot 7
-void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);   // 0x80 slot 9
-void StartPointObject(TargetFindingPoint* self);                           // 0x80 slot 16
-void InitSpirePoint(SpirePoint* self);                       // 0x81 slot 0
-void RegisterSpirePoint(SpirePoint* self);                   // 0x81 slot 6
-void UnregisterSpirePoint(SpirePoint* self);                 // 0x81 slot 7
-void CopySpirePoint(SpirePoint* self, SpirePoint* src); // 0x81 slot 9
-void LoadTextPointObject(TextPointObject* self, void* other);              // 0x82 slot 10
+void LoadPointObject(PointObject* self, void* other);                      // class 0x7E's load method
+void ReparentPointObject(PointObject* self, BaseObject* value);            // class 0x7E's reparent method
+void ConvertPointObjectPosition(PointObject* self, void* other);           // class 0x7E's reframe method
+void InitTargetPoint(TargetPoint* self);                                   // class 0x7F's init method
+void RegisterTargetPoint(TargetPoint* self);                               // class 0x7F's register method
+void UnregisterTargetPoint(TargetPoint* self);                             // class 0x7F's unregister method
+void CopyTargetPoint(TargetPoint* self, TargetPoint* src);                 // class 0x7F's copy method
+void PostLoadTargetPoint(TargetPoint* self);                               // class 0x7F's post-load method
+void RegisterPointObject(TargetFindingPoint* self);                        // class 0x80's register method
+void UnregisterPointObject(TargetFindingPoint* self);                      // class 0x80's unregister method
+void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);   // class 0x80's copy method
+void StartPointObject(TargetFindingPoint* self);                           // class 0x80's start method
+void InitSpirePoint(SpirePoint* self);                       // class 0x81's init method
+void RegisterSpirePoint(SpirePoint* self);                   // class 0x81's register method
+void UnregisterSpirePoint(SpirePoint* self);                 // class 0x81's unregister method
+void CopySpirePoint(SpirePoint* self, SpirePoint* src); // class 0x81's copy method
+void LoadTextPointObject(TextPointObject* self, void* other);              // class 0x82's load method
 
 #endif

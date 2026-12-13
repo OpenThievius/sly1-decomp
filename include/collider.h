@@ -32,9 +32,11 @@ struct BodyContact;
 struct HitRequest;      // hit_request.h
 struct MeshFace;        // mesh_collision.h
 struct LiquidVolume;    // liquid_volume.h
-// A collider's slot 62 at 0x108 (ColliderDescriptor::clampContactLimit): told of a solver item of one of its contacts.
+// A collider's clamp-contact-limit method at 0x108 (ColliderDescriptor::clampContactLimit): told of
+// a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
-// A collider's slots 59, 60, 61 and 65: told of one of its contacts and which end is its own.
+// A collider's contact-vertex-velocity, contact-value, resolve-contact and contact-handler methods:
+// told of one of its contacts and which end is its own.
 typedef void (*ColliderContactFn)(Collider* self, BodyContact* contact, s32 end);
 
 // What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
@@ -122,8 +124,9 @@ struct ContactEnd {
     Vec4 localPoint;       // 0x20: the point in the part's frame, which RefreshContactEndPoints carries
                             // into point (CreatePooledContact sets it from point)
     Vec4 velocity;         // 0x30: the velocity of the touching point on this end (NotifyContactEnds fills
-                            // it with ComputeObjectMotionInFrame, then the part's slot 59 and the slot 61
-                            // handler add to it: a deforming mesh's vertex velocities, a walker's push and
+                            // it with ComputeObjectMotionInFrame, then the part's
+                            // contact-vertex-velocity and resolve-contact methods add to it: a deforming
+                            // mesh's vertex velocities, a walker's push and
                             // heading velocity (ResolveTurningColliderGroundContact), the player's
                             // (ResolvePlayerContact)); relativeVelocity is end 0's less end 1's
 };
@@ -169,8 +172,8 @@ struct BodyContact {
     ContactEnd end[2];      // 0x00
     Vec4 normal;            // 0x80: CollectTouchingObjects; its z, signed by the end, is how much end 0 faces up (IsTurningColliderGroundContact)
     f32 depth;              // 0x90: how far the two ends are pressed into each other; PlaceColliderClearOfContacts moves on while it is below -2
-    f32 friction;           // 0x94: the surface pair's friction; set by a body's slot 60 (ComputeTurningColliderContactValue: 1.5 or 0)
-    f32 bounce;             // 0x98: the surface pair's bounce; cleared with it (ComputeAgentContactValue sets a float); class 0x43's slot 60
+    f32 friction;           // 0x94: the surface pair's friction; set by a body's contact-value method (ComputeTurningColliderContactValue: 1.5 or 0)
+    f32 bounce;             // 0x98: the surface pair's bounce; cleared with it (ComputeAgentContactValue sets a float); class 0x43's contact-value method
                             // scales it by 0.6 (ComputeTreasureChestContactValue)
     s32 kind;               // 0x9C: 8 and 9 are dropped when a part stops colliding (DropColliderContacts)
     union {
@@ -184,7 +187,7 @@ struct BodyContact {
                             // the solve's residual, its part across it the sliding friction works against
                             // (AddFrictionItemsAndSolve)
     f32 push;               // 0xC0: x of its item in the half-step solve, the impulse that stops it closing (SolveColliderGroupContacts)
-    f32 impulse;            // 0xC4: x of its item in the velocity solve; slot 67 tells both ends' slot 65
+    f32 impulse;            // 0xC4: x of its item in the velocity solve; the notify-contact-handlers method tells both ends' contact handlers
                             // while it is positive, then clears it (NotifyContactHandlers)
     f32 closingSpeed;       // 0xC8: the speed along the normal the velocity solve starts from (negative while closing)
     s32 groupIndex;         // 0xCC: its place in the group solve (SolveColliderGroupContacts), which picks its entry of ActiveSetItem::responses
@@ -220,8 +223,9 @@ struct ObjectIdList {
 };
 
 // A link between an object and a 0x03 object it is attached to (+0x4B0; AddColliderAttachment adds
-// one, RemoveColliderAttachment removes it): slot 28 calls each owner's slot 51, slot 14 tells each
-// owner's slot 13. The owner keeps its links in a list of its own (class 0x1F: +0x550).
+// one, RemoveColliderAttachment removes it): the step method calls each owner's step-attached
+// method, the send-notification method tells each owner's notification handler. The owner keeps its
+// links in a list of its own (class 0x1F: +0x550).
 struct ColliderAttachment {
     Collider* owner;             // 0x00
     Collider* target;            // 0x04: the object whose list it is in
@@ -238,7 +242,8 @@ struct TouchedObjectLink {
 
 // Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n), named for
 // what their methods do (matching/config/us/classes.tsv, config/names/). Slots 58 and 60 to 66 are empty
-// in 0x03; ResolveContactHandler looks for the nearest object with slot 60, 61, 62 or 65 set.
+// in 0x03; ResolveContactHandler looks for the nearest object with a contact-value, resolve-contact,
+// clamp-contact-limit or contact-handler method set.
 struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
     void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // 0xD4: slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
@@ -294,7 +299,7 @@ enum ContactStateBit {
 };
 
 struct Collider : PlacedObject {
-    ObjectListLink bodyLink;         // 0x2D0: kept by slot 9
+    ObjectListLink bodyLink;         // 0x2D0: kept by the copy method
     ObjectList parts;                // 0x2D8: (a body) its parts, linked at partLink (SetColliderPartListed)
     ObjectListLink partLink;         // 0x2E4: the link in the body's parts
     u8 pad2EC[0x2F0 - 0x2EC];
@@ -305,11 +310,11 @@ struct Collider : PlacedObject {
     f32 dragFactor;         // 0x364: 1.0 in class 0x1F
     f32 mass;               // 0x368: the prefix's mass
     u8 pad36C[0x370 - 0x36C];
-    Vec4 previousPos;       // 0x370: worldPos kept by slot 68 (SaveColliderPreviousPosition): the start of
+    Vec4 previousPos;       // 0x370: worldPos kept by the save-previous-position method (SaveColliderPreviousPosition): the start of
                             // the segment a part moved along this frame (collider_contact.cpp)
     CollisionMesh mesh;     // 0x380: the collision mesh as loaded
     CollisionMesh meshCopy; // 0x3A4: the object's own (the same, or a copy of mesh)
-    MeshMotion* hook;       // 0x3C8: slot 27 calls AdvanceColliderMeshMotion while it is set
+    MeshMotion* hook;       // 0x3C8: the move method calls AdvanceColliderMeshMotion while it is set
     f32 sphereRadius;       // 0x3CC: mesh.radius at load
     f32 outerRadius;        // 0x3D0: mesh.radius at load
     f32 boundsRadius;       // 0x3D4: grown with outerRadius by a liquid volume's swing (UpdateLiquidVolumeBounds)
@@ -325,13 +330,13 @@ struct Collider : PlacedObject {
     CollisionRefPair* refs; // 0x40C: the face references: for each, a draw part (a) and its strip (b) whose
                             // MeshRangeCache UpdateRangeRecord adds a range record to
     s32* faceStarts;        // 0x410: meshCopy.faceCount + 1 of them, with refs
-    ObjectListLink updatedLink; // 0x414: kept by slot 9
+    ObjectListLink updatedLink; // 0x414: kept by the copy method
     u8 pad41C[0x420 - 0x41C];
     Vec4 boundsMin;        // 0x420: the low corner of its box on the sweep axes, tested against a query's (AddColliderToSweepAxes, GatherCollidersInBox)
     Vec4 boundsMax;        // 0x430: the high corner
     Vec4 linearAnchor;     // 0x440: the axis of the constraint, with linearAnchorMode, on the linear vectors
                             // (velocity, force, gravity: ConstrainColliderVector), in the parent's
-                            // frame (slot 21 carries it over); set by SetColliderAnchors
+                            // frame (the reparent method carries it over); set by SetColliderAnchors
     union {
         s32 linearAnchorMode;        // 0x450: a body sums up 3 and 3 in flag bit 54 (SetColliderAnchors)
         Vec4 linearAnchorModeQuad;   // 0x450: class 0x15's ComputeSubmarineImpulseResponse keeps it as one quad
@@ -340,7 +345,7 @@ struct Collider : PlacedObject {
                             // torque); in the parent's frame; set by SetColliderAnchors
     s32 angularAnchorMode; // 0x470
     u8 pad474[0x480 - 0x474];
-    BodyContactTable* contacts;   // 0x480: a body's contact table (slots 6, 7)
+    BodyContactTable* contacts;   // 0x480: a body's contact table (the register and unregister methods)
     u8 pad484[0x490 - 0x484];
     Vec4 pendingLinear;    // 0x490: the queued linear move (ApplySolvedImpulsesToParts adds to it):
                             // ApplyColliderPendingMove adds it to the position,
@@ -350,13 +355,13 @@ struct Collider : PlacedObject {
 
     ColliderAttachment* attached; // 0x4B0
     BodyContact* extraContacts; // 0x4B4: a body's contacts outside its table's rows (CollectGroupItems)
-    s32 stateBits;          // 0x4B8: ContactStateBit bits; cleared by DropColliderContacts (on the body) and slot 9
+    s32 stateBits;          // 0x4B8: ContactStateBit bits; cleared by DropColliderContacts (on the body) and the copy method
     s32 solverIndex;        // 0x4BC: -1 at set-up
-    s32 index;              // 0x4C0: -1 at set-up; the part's number (slot 53)
+    s32 index;              // 0x4C0: -1 at set-up; the part's number (the number-parts method)
     u8 pad4C4[0x4D0 - 0x4C4];
     Vec4 offset;            // 0x4D0: the prefix's offset (3 f32)
     s32 partMode;           // 0x4E0: 1 in class 0x36; ExtractContactsByPartMode walks up the parents to the first set
-    Collider* handler;      // 0x4E4: the nearest object (itself or above) with slot 60, 61, 62 or 65 (ResolveContactHandler)
+    Collider* handler;      // 0x4E4: the nearest object (itself or above) with a contact-value, resolve-contact, clamp-contact-limit or contact-handler method (ResolveContactHandler)
     CollisionMesh mesh2;    // 0x4E8: the second mesh as loaded
     CollisionMesh mesh2Copy; // 0x50C: the object's own
     union {

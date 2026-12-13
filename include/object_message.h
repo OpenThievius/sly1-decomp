@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// What an object is told about another object (ObjectNotice, the third parameter of slot 13,
-// BaseObjectDescriptor::handleNotification, for the kinds listed there), and the messages of its
-// slot 27 (SlotMessage). Both are built on the senders' stacks. Written for this project from what
-// retail's code does.
+// What an object is told about another object (ObjectNotice, the third parameter of the
+// notification handler, BaseObjectDescriptor::handleNotification, for the kinds listed there), and
+// the messages of its receive-message method (SlotMessage). Both are built on the senders' stacks.
+// Written for this project from what retail's code does.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 
@@ -16,8 +16,9 @@ struct AnimationPlayer; // attachment.h
 struct PatrolStop;      // patrol_stop.h
 
 // The three words of the notifications that name a sender and a second object or a value: the
-// third parameter of slot 13 (HandlePlacedObjectNotification, HandleSwitchedColliderNotification,
-// HandleAgentNotification and their overrides) for these kinds, with what each word holds:
+// third parameter of the notification handler (HandlePlacedObjectNotification,
+// HandleSwitchedColliderNotification, HandleAgentNotification and their overrides) for these
+// kinds, with what each word holds:
 //   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume (source) and the collider that got in
 //     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);
 //   OBJECT_NOTIFY_MASKED_RELEASED: the masked collider (source) and the object it released
@@ -53,11 +54,12 @@ struct ObjectNotice {
     };
 };
 
-// A message an object receives through its slot 27 (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local:
-// its kind, and the sender (kind 1) or quadwords (kinds 4 and 6; object_gatherer.cpp, effect.cpp,
-// pair_controller.cpp). A record member's spawn message (HandleSpawnMessage) is one, its flags
-// (SpawnMessageFlag, effect_spawner.h) saying which fields it carries: the target (owner), the
-// direction (va), a point (vb), a scale or percent, the collider (linkedObject), a frame and a count.
+// A message an object receives through its receive-message method
+// (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local: its kind, and the sender (kind
+// 1) or quadwords (kinds 4 and 6; object_gatherer.cpp, effect.cpp, pair_controller.cpp). A record
+// member's spawn message (HandleSpawnMessage) is one, its flags (SpawnMessageFlag, effect_spawner.h)
+// saying which fields it carries: the target (owner), the direction (va), a point (vb), a scale or
+// percent, the collider (linkedObject), a frame and a count.
 struct SlotMessage {
     union {
         s32 kind;           // 0x00

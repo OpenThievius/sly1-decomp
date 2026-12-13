@@ -19,8 +19,8 @@
 struct RatHole;         // class 0x7C (transform_object.h)
 struct MemberObject;    // class 0x77 (transform_object.h)
 
-// A list link (next and previous) as CopyRat (slot 9) keeps it across the copy, read as
-// one unaligned doubleword.
+// A list link (next and previous) as CopyRat (the rat's copy method) keeps it across the copy, read
+// as one unaligned doubleword.
 struct __attribute__((packed)) PackedS64 {
     s64 v;
 };
@@ -36,12 +36,12 @@ enum RatState {
 };
 
 struct Rat : Collider {
-    s32 state;              // 0x550: RatState; RAT_STATE_NONE at set-up (StartRat, slot 16)
+    s32 state;              // 0x550: RatState; RAT_STATE_NONE at set-up (StartRat, the rat's start method)
     f32 stateStartTime;     // 0x554: the clock when the state last changed (SetRatState)
     f32 stateEndTime;       // 0x558: when the state next changes
     f32 nextSoundTime;      // 0x55C: the clock of its next idle sound (about 3 seconds apart, NextRatSoundTime)
     s32 frame;              // 0x560: the frame of the cycle it shows (ApplyRatTransform)
-    s32 wanderFrameCount;   // 0x564: how many of wanderFrames are filled (slot 10, LoadRat)
+    s32 wanderFrameCount;   // 0x564: how many of wanderFrames are filled (LoadRat, the rat's load method)
     PlacedObject* wanderFrames[16]; // 0x568: the wandering cycle, its children of ids 0x269..0x278
     s32 fleeFrameCount;     // 0x5A8: how many of fleeFrames are filled
     PlacedObject* fleeFrames[16]; // 0x5AC: the fleeing cycle, ids 0x279..0x287
@@ -49,7 +49,7 @@ struct Rat : Collider {
     f32 wanderFrameStep;    // 0x5F0: how far it moves wandering before the next frame
     f32 fleeFrameStep;      // 0x5F4: the same fleeing
     MemberObject* group;    // 0x5F8: the member object (class 0x77) or member group (class 0x78) under it, or 0
-                            //        (FindOrBuildMemberGroup, slot 10); HandleRatObjectEvent sends it a message
+                            //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
     PlacedObject* companionObject; // 0x5FC: the object turned on and off with the rat
     PackedS64 ratLink; // 0x600: its link in the world's list of rats (World::rats' link offset)
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
@@ -63,7 +63,7 @@ struct Rat : Collider {
     u8 pad628[0x630 - 0x628];
     Vec4 heading;           // 0x630: the direction it heads in
     Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
-    Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (slot 16 copies it first): once
+    Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (the start method copies it first): once
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
     RatHole* hole; // 0x660: the rat hole it flees to (ChooseRatHole), a class 0x7C object
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up

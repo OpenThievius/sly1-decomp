@@ -113,7 +113,7 @@ struct ModelPart {
     u32 flags;              // 0x2C: 1 and 2 the range records' kinds that reach it; 4 puts 1 in the draw header's last word, not the world's value
     ModelPartFade* fade;    // 0x30: a fade by how squarely the camera sees it, or 0
     s32 cameraFacing;       // 0x34: nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
-    CursorAnimator* animator; // 0x38: read with the part; slot 6 binds it to each strip, slot 4 adjusts the draw request
+    CursorAnimator* animator; // 0x38: read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
     f32 fogStrength;        // 0x3C: the factor of the camera's fog strength for the part (ComputeCameraFogTerms)
     union {
         QuadP fog;          // 0x40: the part's fog terms, computed when it is read, copied whole into the draw's header
