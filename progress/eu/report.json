@@ -14,8 +14,8 @@
   "complete_code_percent": 100.0,
   "complete_data": "464563",
   "complete_data_percent": 100.0,
-  "total_units": 228,
-  "complete_units": 228
+  "total_units": 229,
+  "complete_units": 229
  },
  "units": [
   {
@@ -39194,19 +39194,19 @@
    }
   },
   {
-   "name": "game/player_hurt",
+   "name": "game/player_blend",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "11208",
-    "matched_code": "11208",
+    "total_code": "4424",
+    "matched_code": "4424",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 27,
-    "matched_functions": 27,
+    "total_functions": 10,
+    "matched_functions": 10,
     "matched_functions_percent": 100.0,
-    "complete_code": "11208",
+    "complete_code": "4424",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -39313,12 +39313,42 @@
       "virtual_address": "1921920",
       "demangled_name": "SetPlayerVelocityFromHeading"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/player_blend.cpp"
+   }
+  },
+  {
+   "name": "game/player_hurt",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "6784",
+    "matched_code": "6784",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 17,
+    "matched_functions": 17,
+    "matched_functions_percent": 100.0,
+    "complete_code": "6784",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_001D5530",
      "size": "160",
      "fuzzy_match_percent": 100.0,
-     "address": "4440",
+     "address": "0",
      "metadata": {
       "virtual_address": "1922352",
       "demangled_name": "ResolvePlayerRingAnchors"
@@ -39328,7 +39358,7 @@
      "name": "func_001D55D0",
      "size": "432",
      "fuzzy_match_percent": 100.0,
-     "address": "4600",
+     "address": "160",
      "metadata": {
       "virtual_address": "1922512",
       "demangled_name": "StepPlayerHurt"
@@ -39338,7 +39368,7 @@
      "name": "func_001D5780",
      "size": "504",
      "fuzzy_match_percent": 100.0,
-     "address": "5032",
+     "address": "592",
      "metadata": {
       "virtual_address": "1922944",
       "demangled_name": "UpdatePlayerHurt"
@@ -39348,7 +39378,7 @@
      "name": "func_001D5978",
      "size": "8",
      "fuzzy_match_percent": 100.0,
-     "address": "5536",
+     "address": "1096",
      "metadata": {
       "virtual_address": "1923448",
       "demangled_name": "SetPlayerCallback"
@@ -39358,7 +39388,7 @@
      "name": "func_001D5980",
      "size": "108",
      "fuzzy_match_percent": 100.0,
-     "address": "5544",
+     "address": "1104",
      "metadata": {
       "virtual_address": "1923456",
       "demangled_name": "RunPlayerCallback"
@@ -39368,7 +39398,7 @@
      "name": "func_001D59F0",
      "size": "1176",
      "fuzzy_match_percent": 100.0,
-     "address": "5656",
+     "address": "1216",
      "metadata": {
       "virtual_address": "1923568",
       "demangled_name": "ApplyHitToPlayer"
@@ -39378,7 +39408,7 @@
      "name": "func_001D5E88",
      "size": "504",
      "fuzzy_match_percent": 100.0,
-     "address": "6832",
+     "address": "2392",
      "metadata": {
       "virtual_address": "1924744",
       "demangled_name": "ContinueAfterPlayerKnockback"
@@ -39388,7 +39418,7 @@
      "name": "func_001D6080",
      "size": "128",
      "fuzzy_match_percent": 100.0,
-     "address": "7336",
+     "address": "2896",
      "metadata": {
       "virtual_address": "1925248",
       "demangled_name": "ContinueAfterPlayerKnockdown"
@@ -39398,7 +39428,7 @@
      "name": "func_001D6100",
      "size": "80",
      "fuzzy_match_percent": 100.0,
-     "address": "7464",
+     "address": "3024",
      "metadata": {
       "virtual_address": "1925376",
       "demangled_name": "RecoverPlayerOrDie"
@@ -39408,7 +39438,7 @@
      "name": "func_001D6150",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "7544",
+     "address": "3104",
      "metadata": {
       "virtual_address": "1925456",
       "demangled_name": "RestorePlayerMotionAfterHold"
@@ -39418,7 +39448,7 @@
      "name": "func_001D61C8",
      "size": "320",
      "fuzzy_match_percent": 100.0,
-     "address": "7664",
+     "address": "3224",
      "metadata": {
       "virtual_address": "1925576",
       "demangled_name": "IsPlayerImmuneToHit"
@@ -39428,7 +39458,7 @@
      "name": "func_001D6308",
      "size": "44",
      "fuzzy_match_percent": 100.0,
-     "address": "7984",
+     "address": "3544",
      "metadata": {
       "virtual_address": "1925896",
       "demangled_name": "FinishPlayerDeath"
@@ -39438,7 +39468,7 @@
      "name": "func_001D6338",
      "size": "36",
      "fuzzy_match_percent": 100.0,
-     "address": "8032",
+     "address": "3592",
      "metadata": {
       "virtual_address": "1925944",
       "demangled_name": "CompareSortedTargets"
@@ -39448,7 +39478,7 @@
      "name": "func_001D6360",
      "size": "2348",
      "fuzzy_match_percent": 100.0,
-     "address": "8072",
+     "address": "3632",
      "metadata": {
       "virtual_address": "1925984",
       "demangled_name": "DrawAngleSortedRing"
@@ -39458,7 +39488,7 @@
      "name": "func_001D6C90",
      "size": "260",
      "fuzzy_match_percent": 100.0,
-     "address": "10424",
+     "address": "5984",
      "metadata": {
       "virtual_address": "1928336",
       "demangled_name": "DrawPlayerShockRing"
@@ -39468,7 +39498,7 @@
      "name": "func_001D6D98",
      "size": "280",
      "fuzzy_match_percent": 100.0,
-     "address": "10688",
+     "address": "6248",
      "metadata": {
       "virtual_address": "1928600",
       "demangled_name": "DrawPlayerBurnRing"
@@ -39478,7 +39508,7 @@
      "name": "func_001D6EB0",
      "size": "276",
      "fuzzy_match_percent": 100.0,
-     "address": "10968",
+     "address": "6528",
      "metadata": {
       "virtual_address": "1928880",
       "demangled_name": "DrawPlayerElectricRollRing"
@@ -54988,8 +55018,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 133,
-    "complete_units": 133
+    "total_units": 134,
+    "complete_units": 134
    }
   },
   {

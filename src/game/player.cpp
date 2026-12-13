@@ -99,6 +99,7 @@
 #include "functions/player_swing.h"
 #include "functions/power_up.h"
 #include "functions/player_climb.h"
+#include "functions/player_blend.h"
 #include "functions/player_hurt.h"
 #include "functions/player_air.h"
 #include "functions/player_target.h"

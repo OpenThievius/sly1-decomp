@@ -62,7 +62,8 @@ src/game/effect_spawner.cpp	001549C8	0015AAE0	0024A120	00261F70	0027C010	-
 src/game/object_cycler.cpp	0015AAE0	0015C178	0024A190	00262180	-	-
 src/game/font.cpp	0015C178	0015E6A8	0024A220	00262250	-	-
 src/game/render_frame.cpp	0015E6A8	0015F678	-	00262280	-	-
-src/game/player_hurt.cpp	001D36F0	001D62E0	0024DBD0	00274FA0	00605550	-
+src/game/player_blend.cpp	001D36F0	001D4848	0024DBD0	00274FA0	-	-
+src/game/player_hurt.cpp	001D4848	001D62E0	0024DBF0	00274FC0	00605550	-
 src/game/commentary_best_time.cpp	001DFE80	001E08F8	0024DCB0	002758E0	-	-
 src/game/aim_spot.cpp	001DFD48	001DFE80	-	002758D0	-	-
 src/game/model_part_collider.cpp	0018F988	0018FEF8	0024B5E0	00269B50	-	-

@@ -6,30 +6,15 @@
 
 #include "common.h"
 
-struct BlendAnimation;
-struct BlendSlot;
 struct DeferredRequest;
 struct HitRequest;
-struct PlacedObject;
 struct Player;
-struct PlayerBlendItem;
 struct Point2;
 struct RingAnchor;
 struct RingEntry;
 struct RingParams;
-struct TurningCollider;
 struct Vec4;
 
-void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimation** out);
-void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* out);
-void InterpolateBlendEntryPosition(void* collider, void* entries, f32 a, f32 b, s32 i, s32 j, void* outPos);
-s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
-s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, ...);
-void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend, void* player);
-void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend);
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimation** out);
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation* blend);
-void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimation* blend, f32 heading, f32 speed);
 void ResolvePlayerRingAnchors(Player* self);
 void StepPlayerHurt(Player* self);
 void UpdatePlayerHurt(Player* self);

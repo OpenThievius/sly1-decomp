@@ -36,7 +36,7 @@
 #include "functions/object_pool.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/player_hurt.h"
+#include "functions/player_blend.h"
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/element_stack.h"

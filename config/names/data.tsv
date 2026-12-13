@@ -1667,7 +1667,7 @@ D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to Appr
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
 D_00274F90	g_decoyLinkIds	the zero-ended id list StartDecoy resolves its links from
-D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_hurt.cpp)
+D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_blend.cpp)
 D_00274FA8	g_playerBlendMarkerIdsB	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x40 of the six blend items
 D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
 D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key ranges ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's rangeOffsets to BuildCombinedBlendAnimation
