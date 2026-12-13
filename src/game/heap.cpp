@@ -26,15 +26,15 @@
 typedef u64 Quadword __attribute__((mode(TI)));
 
 extern u8 g_heapBaseRoundUp[];
-extern s32 g_heapBottom;
-extern u8* g_permanentCursor;
-extern u8* g_frontResetMark;
-extern u8* g_frontCursor;
-extern u8* g_backCursor;
-extern s32 g_heapTop;
-extern RecursiveLock g_heapLock;
-extern s32 g_backMarkIndex;
-extern u8* g_backMarks[];
+s32 g_heapBottom __attribute__((aligned(16)));
+u8* g_permanentCursor;
+u8* g_frontResetMark;
+u8* g_frontCursor;
+u8* g_backCursor;
+s32 g_heapTop;
+RecursiveLock g_heapLock __attribute__((aligned(8)));
+s32 g_backMarkIndex;
+u8* g_backMarks[50] __attribute__((aligned(8)));
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 

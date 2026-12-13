@@ -6,6 +6,8 @@
 #include "base_object.h"
 #include "list_iter.h"
 
+// The list walks in progress (list_iter.h).
+ListFrame* g_activeListFrames;
 
 // Sets where in an item the list's links sit.
 void SetListLinkOffset(ObjectList* self, s32 offset)

@@ -27,6 +27,9 @@
 #include "functions/vif_writer.h"
 #include "gs_registers.h"
 
+// The textures queued for upload this frame.
+FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY] __attribute__((aligned(32)));
+
 // GS memory in 256-byte blocks (as anim_record.cpp): the level's images from
 // GS_IMAGE_BLOCK_START to the end, the masked-image uploads below them from TEXTURE_UPLOAD_BLOCK_START,
 // which lie over the z buffer's pages (display.cpp, InitDisplay: PAL's z buffer exactly, US's from

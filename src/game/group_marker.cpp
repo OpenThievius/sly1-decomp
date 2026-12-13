@@ -32,10 +32,13 @@
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 
-extern s32 g_projectionConstantsUploaded;
-extern s32 g_colorCleared;
-extern s32 g_depthCleared;
-extern u32 g_cameraUploadedThisFrame;
+// The deferred requests (deferred_request.h).
+DeferredRequest g_deferredRequests[0x20000 / sizeof(DeferredRequest)] __attribute__((aligned(128)));
+
+s32 g_projectionConstantsUploaded;
+s32 g_colorCleared __attribute__((aligned(16)));
+s32 g_depthCleared;
+u32 g_cameraUploadedThisFrame;
 extern u8 g_frameClearPacket[];
 extern u8 g_depthClearPacket[];
 extern u8 g_groupMicroprogram[];

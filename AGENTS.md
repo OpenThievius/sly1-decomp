@@ -32,13 +32,12 @@ Paths are relative to the repository's root.
 | --- | --- | --- |
 | `Makefile` | `make` (`VERSION=eu` for PAL), `make check`, `make clean` | by hand |
 | `link/us.txt`, `link/eu.txt` | the files each version links, in link order | by hand |
-| `link/sly1.ld`, `link/aliases.ld`, `link/us.ld`, `link/eu.ld` | the linker scripts: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), the names the compiler's runtime and static initializers go by (`aliases.ld`), and per version both of these plus names for places inside the source's own arrays (and PAL's own functions) | by hand |
+| `link/sly1.ld`, `link/aliases.ld`, `link/us.ld`, `link/eu.ld` | the linker scripts: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), the names the compiler's runtime goes by (`aliases.ld`), and per version both of these plus the three fields some functions read as variables of their own | by hand |
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |
 | `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition: those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Game files include these and do not declare other files' functions themselves (matching/docs/VERSIONS.md, rule 4) | `tools/headers.py write` |
 | `src/game/<name>.cpp` | the game's C++, one file per source file of the original game | you |
-| `src/game/common_globals.cpp` | the uninitialized globals, defined as commons | you |
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
 | `src/game/`, `src/sdk/` under `VERSION_EU` | PAL's code, in the shared file at the smallest unit that differs: a few lines of a body, a whole definition (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`), what only one version has (`#ifdef`/`#ifndef VERSION_EU` where that version has it); types and constants that differ are defined per version in their headers or at the file's top (matching/docs/VERSIONS.md, "PAL's own C") | you |

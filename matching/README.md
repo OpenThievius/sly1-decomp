@@ -26,7 +26,7 @@ lists of `link/` name nothing under it. Paths below are relative to the reposito
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | the matching rules, the tables and every command of this build |
 | `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables, the compile) and their unit tests |
-| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` (`cflags.tsv`) and the files of `src/` only the game links (`game_only.txt`) |
+| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` and retail's flags of the files the game builds with others (`cflags.tsv`), and the globals retail leaves to the linker as common symbols (`commons.txt`) |
 | `layout/` | retail's link layout, one folder per version (`us`, `eu`): the functions, the source files and where their sections start, the regions of the executable, the runtime's names, the original assembly and linker leftovers, the linker script's skeleton, the labels, the code checksums, and for PAL its pairing with US's |
 | `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles, and `macro.inc` (the disassembly listings' label macros) |
 | `src/` | the files of retail that hold nothing but original assembly, at their `src/` paths |
@@ -58,9 +58,14 @@ it names no address of retail. This build compiles the same files through
   removing a marker means editing that table; `python3 matching/tools/markers.py check` checks
   that every row still finds its place in `src/`. The files of retail that hold nothing but
   markers (the entry, the memory and string routines, the movies' motion compensation) are under
-  `matching/src/`, at their `src/` paths, with their flags in `matching/config/cflags.tsv`.
-  `matching/config/game_only.txt` lists the files of `src/` only the game links
-  (`src/game/common_globals.cpp`).
+  `matching/src/`, at their `src/` paths, with their flags in `matching/config/cflags.tsv`; so is
+  the constructor list (`src/sdk/constructor_list.cpp`), which the game's build writes from its
+  objects instead (`tools/constructors.py`).
+- **Common symbols.** Retail leaves some globals to the linker as common symbols, after every
+  file's `.bss`; `src/` defines each in the file that uses it, and the game's flags give those
+  files `-fconserve-space`. `matching/config/commons.txt` lists them: `mcompile.py` drops their
+  definitions from each unit, so the unit refers to retail's symbol, and
+  `matching/config/cflags.tsv` gives those files retail's flags.
 - **Retail's assemblers.** Retail's code went through assemblers that never padded a short loop
   that needs no padding and, in Sony's libraries, moved a volatile store into the delay slot of
   the call after it. `mcompile.py` rewrites the assembler's input the same way

@@ -122,8 +122,8 @@ extern s32 g_iopReplyTable1[272];
 // The RPC clients of the IOP: InitIopCommandChannels binds the two (BindRemoteService) and waits for
 // the client's server word, which the bind fills in once the IOP's server answers; IsRemoteCallPending
 // tells whether a call is still in progress and CallRemoteService makes one.
-extern RemoteCallClient g_iopCommandRpc;
-extern RemoteCallClient g_iopBankLoadRpc;
+RemoteCallClient g_iopCommandRpc __attribute__((aligned(8)));
+RemoteCallClient g_iopBankLoadRpc __attribute__((aligned(16)));
 
 // The kernel's and the disc library's calls.
 extern "C" void SyncDataCache(s32 mode);
@@ -204,7 +204,7 @@ s32 g_soundBankLoadArgs[8] = { 0 };
 #ifdef VERSION_EU
 // PAL only: InitIopCommandChannels sets it from bit 1 of its flags; the debug messages are printed
 // only while it is 0.
-extern s32 g_iopDebugPrintsOff;
+s32 g_iopDebugPrintsOff;
 // Prints one of the file's debug messages; PAL only while g_iopDebugPrintsOff is 0. Defined once
 // per version: each expands to exactly that version's statement, and no `else` may follow a use,
 // since PAL's unbraced `if` would take it.

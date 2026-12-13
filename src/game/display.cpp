@@ -54,10 +54,10 @@ struct DisplayDoubleBuffer;
 #define DISPLAY_FIELD_RATE 59.999996f
 #endif
 
-extern u8 g_blackClearPacket[];
+u8 g_blackClearPacket[0x2C0] __attribute__((aligned(32)));
 extern DmaChannel* g_gifChannel;
-extern u8 g_frameClearPacket[];
-extern u8 g_depthClearPacket[];
+u8 g_frameClearPacket[0x2C0] __attribute__((aligned(32)));
+u8 g_depthClearPacket[0x2C0] __attribute__((aligned(32)));
 
 void SendDisplayResetPacket(void);
 void SignalDisplaySync(void);

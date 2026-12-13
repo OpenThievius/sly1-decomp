@@ -6,8 +6,8 @@ The shared source is src/: the game (src/game/), Sony's libraries and the compil
 file of retail (matching/layout/us/files.tsv), with its assembly markers back in place
 (matching/tools/markers.py). A few of retail's files hold nothing but original assembly: their
 units are matching/src/, under the path src/ would give them (source_file). The game's own code in
-src/ that retail has no file for (the replacements of src/asm/, matching/config/asm_files.tsv, and
-the files of matching/config/game_only.txt) is never compiled here.
+src/ that retail has no file for (the replacements of src/asm/, matching/config/asm_files.tsv) is
+never compiled here.
 """
 
 import functools
@@ -21,7 +21,6 @@ CONFIG = MATCHING / "config" / "versions.json"
 LAYOUT = MATCHING / "layout" / "us"
 # The matching build's own units, for files of retail whose code src/ does not hold.
 OWN_SOURCES = MATCHING / "src"
-GAME_ONLY = MATCHING / "config" / "game_only.txt"
 
 
 @functools.lru_cache(maxsize=None)
@@ -54,15 +53,6 @@ ASM_FILES = MATCHING / "config" / "asm_files.tsv"
 ASM_SUFFIXES = (".c", ".cpp", ".s")
 
 
-@functools.lru_cache(maxsize=None)
-def game_only():
-    """The files of src/ only the game's build compiles (matching/config/game_only.txt)."""
-    if not GAME_ONLY.exists():
-        return frozenset()
-    return frozenset(ROOT / l.strip() for l in GAME_ONLY.read_text().splitlines()
-                     if l.strip() and not l.startswith("#"))
-
-
 def own_sources():
     """The matching build's own units (matching/src/), each under the path src/ would give it."""
     return sorted(ROOT / "src" / p.relative_to(OWN_SOURCES)
@@ -70,11 +60,11 @@ def own_sources():
 
 
 def sources():
-    """The shared C of retail's files, every version's: src/ (SHARED) without what only the
-    game's build compiles, and the matching build's own units."""
+    """The shared C of retail's files, every version's: src/ (SHARED) and the matching build's own
+    units."""
     own = set(own_sources())
     found = {p for d in SHARED for p in (ROOT / "src" / d).rglob("*") if p.suffix in (".cpp", ".c")}
-    return sorted((found - game_only()) | own)
+    return sorted(found | own)
 
 
 def source_file(path):

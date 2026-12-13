@@ -37,7 +37,9 @@ holds no address and no assembly marker. This build compiles it through
   after it, update the row.
 - The files of retail that hold nothing but markers are under `matching/src/`, at their `src/`
   paths, with their flags in `matching/config/cflags.tsv` (`config/cflags.tsv` gives the
-  others'). `matching/config/game_only.txt` lists the files of `src/` only the game links.
+  others'), and so is `src/sdk/constructor_list.cpp`, which the game's build writes from its
+  objects. `matching/config/commons.txt` lists the globals retail leaves to the linker as common
+  symbols, which `src/` defines where they are used: `mcompile.py` drops those definitions.
 
 | Path | Contents | Written by |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ holds no address and no assembly marker. This build compiles it through
 | `matching/config/names/`, `matching/include/names.h` | readable names with their evidence, one table per source file and `data.tsv` for globals (docs/NAMING.md), and the header made from them | by hand; the header by `matching/tools/names.py header` |
 | `matching/config/unnamed.tsv` | the globals and fields still named by address or offset, each with the reason | by hand |
 | `matching/config/markers.tsv`, `matching/include/asm_func.h` | the assembly markers of the whole files and where each goes in `src/`, and their macros | by hand |
-| `matching/src/`, `matching/config/cflags.tsv`, `matching/config/game_only.txt` | the files of retail that hold only markers, with their flags; the files of `src/` only the game links | by hand |
+| `matching/src/`, `matching/config/cflags.tsv`, `matching/config/commons.txt` | the files of retail only this build compiles (the markers-only files and the constructor list), with their flags, and retail's flags of the files the game builds with `-fconserve-space`; the globals retail leaves to the linker as common symbols | by hand |
 | `matching/config/versions.json` | each version's serial, role, and disc and executable checksums | by hand, rarely |
 | `matching/config/asm_files.tsv` | which shared file's original assembly functions each file of `src/asm/` defines, in link order | by hand |
 | `matching/config/eu/files_only.tsv`, `map_fixes.tsv` | the whole files only PAL links (`src/eu/only/`) with their sections' PAL addresses, and the pairings of PAL's functions with US's that position gets wrong, each with its evidence | by hand |

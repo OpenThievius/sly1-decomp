@@ -128,7 +128,8 @@ extern s32 g_frameDoneSemaphore;
 extern volatile s32 g_renderThreadWaiting;
 extern RenderFrame* g_drawingFrame;
 extern s32 g_fieldOffsetMode;
-extern u8 g_vifPacketMemory[], g_lightCaptureMemory[];
+u8 g_vifPacketMemory[0x66FC0] __attribute__((aligned(128)));
+u8 g_lightCaptureMemory[0x20C00] __attribute__((aligned(128)));
 extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
 extern s32 g_displayFrameCounter;
@@ -557,6 +558,9 @@ void ConstructPacketWriters(s32 initialize, s32 priority)
         InitPacketWriter((PacketWriter*)&g_vifPacketWriter);
     }
 }
+
+// Run at start-up, with the static initializers (tools/constructors.py).
+void ResetPacketWriters(void) __attribute__((constructor));
 
 // The startup constructor: builds the two packet writers.
 void ResetPacketWriters(void)

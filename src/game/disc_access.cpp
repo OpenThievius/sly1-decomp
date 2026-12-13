@@ -22,7 +22,7 @@ extern s32 g_discSectorCheckState;
 extern const u32 g_discReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[2];
-extern u8 g_discCheckSectorBuffer[];
+u8 g_discCheckSectorBuffer[0x800] __attribute__((aligned(128)));
 extern u32 g_crc32Table[];
 
 extern "C" s32 CheckDiscChanged(s32 value, s32* out);

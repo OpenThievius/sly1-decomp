@@ -32,41 +32,5 @@ PROVIDE(__check_eh_spec = CheckExceptionSpecification__FiPPv);
 PROVIDE(__terminate = InvokeTerminateHandler__Fv);
 PROVIDE(terminate__Fv = InvokeTerminateHandler__Fv);
 
-/* The static initializers and finalizers GCC writes at the end of a file with global objects
-   (named after the file's first global), which g_constructorList (src/sdk/constructor_list.cpp)
-   runs at start and at exit. */
-ConstructScriptMachineStaticsAtStartup = "_GLOBAL_$I$g_markStacks";
-DestroyScriptMachineStaticsAtExit = "_GLOBAL_$D$g_markStacks";
-ConstructValuePoolsAtStartup = "_GLOBAL_$I$g_valueNodePool";
-DestroyValuePoolsAtExit = "_GLOBAL_$D$g_valueNodePool";
-ConstructBinocucomStaticsAtStartup = "_GLOBAL_$I$g_binocucomStickLabelOffset";
-ConstructCameraStaticColorAtStartup = "_GLOBAL_$I$g_cameraResetPosition";
-ConstructDefaultOutlineColorAtStartup = "_GLOBAL_$I$g_defaultOutlineColor";
-ConstructBoxStylesAtStartup = "_GLOBAL_$I$StartSouvenirDisplay__FP15SouvenirDisplay";
-ConstructTriangleGroupColorsAtStartup = "_GLOBAL_$I$g_triangleGroupGray";
-ConstructMovieRingSinkAtStartup = "_GLOBAL_$I$g_contactListObjectLinks";
-ConstructSwitchedColliderDefaultsAtStartup = "_GLOBAL_$I$g_followZRamp";
-ConstructMenuBoxStyleAtStartup = "_GLOBAL_$I$g_pauseMenuCandidates";
-ConstructScratchpadTransfersAtStartup = "_GLOBAL_$I$g_sprTransfers";
-ConstructSprintCaptionStyleAtStartup = "_GLOBAL_$I$g_levelCredits0100";
-ConstructWorldLoadRequestGlobalAtStartup = "_GLOBAL_$I$g_followCameraMoveCooldown";
-ConstructWarpTextStyleGlobalsAtStartup = "_GLOBAL_$I$g_warpMenuUnavailableScale";
-
-/* The exception frame information of the six files built with exceptions, which g_frameInfoList
-   (src/sdk/constructor_list.cpp) hands the runtime: GCC names each after the file's first
-   global. */
-g_frameInfoObject0 = "_GLOBAL_$F$AllocateOrThrow__FUi";
-g_frameInfoObject1 = "_GLOBAL_$F$g_terminateHandler";
-g_frameInfoObject2 = "_GLOBAL_$F$InvokeTerminateHandler__Fv";
-g_frameInfoObject3 = "_GLOBAL_$F$g_noThrow";
-g_frameInfoObject4 = "_GLOBAL_$F$_$_9type_info";
-g_frameInfoObject5 = "_GLOBAL_$F$before__C9type_infoRC9type_info";
-
-/* Fields of src/game/common_globals.cpp's globals that the source names on their own: each value
+/* Fields of globals that the source names on their own: each value
    pool's payload base (FreeListPool's second word), and the episodes of the saved progress. */
-g_vectorPayloadBase = g_vectorPayloadPool + 4;
-g_matrixPayloadBase = g_matrixPayloadPool + 4;
-g_quadraticPayloadBase = g_quadraticPayloadPool + 4;
-g_pairPayloadBase = g_pairPayloadPool + 4;
-g_triplePayloadBase = g_triplePayloadPool + 4;
-g_saveEpisodes = g_saveDataBlock + 0x10;

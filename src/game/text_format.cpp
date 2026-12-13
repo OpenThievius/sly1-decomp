@@ -96,7 +96,7 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
     }
 }
 
-extern u8 g_renderThreadStack[];
+u8 g_renderThreadStack[0x20000] __attribute__((aligned(16)));
 extern u8 g_globalPointer[];
 
 // A character as the formatter and the string functions read it: PAL reads it as an unsigned byte.

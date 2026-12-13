@@ -56,8 +56,10 @@
 #include "functions/mz_ruby_boss.h"
 #include "math_constants.h"
 
+// The spare timeline entry.
+u8 g_mzRubySpareTimelineEntry[0x10] __attribute__((aligned(32)));
+
 // Other files' data.
-extern u8 g_mzRubySpareTimelineEntry[];
 extern f32 g_ringSevenPoints[14];
 
 // Defined after DrawMzRubyBossBurnRing, with the data that follows its static's guard; declared

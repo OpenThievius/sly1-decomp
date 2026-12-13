@@ -104,6 +104,9 @@ static inline SprTransfer MakeSprTransfer(s32 index)
 // memory.
 SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
+// The transfers' chain tags (declared above).
+DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS] __attribute__((aligned(64)));
+DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS] __attribute__((aligned(64)));
 
 // Script entry index of the world.
 static inline WorldScriptEntry* WorldScriptEntryAt(World* world, s32 index)

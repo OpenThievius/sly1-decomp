@@ -63,8 +63,13 @@ The Makefile's variables:
   `.gcc_except_table` and `.bss`, each object's sections in the list's order. Nothing else has a
   fixed address. The script sets the names the program entry uses (`_bss_start`, `_stack`,
   `_stack_size`, `_end`), the heap's start and `_gp`'s value. `link/aliases.ld` gives the names
-  the compiler's runtime and the static initializers go by, and each version's script names
-  places inside the source's own arrays (and, for PAL, PAL's own functions).
+  the compiler's runtime goes by, and each version's script names three fields that some
+  functions read as variables of their own.
+- **Start-up lists.** The compiler emits no `.ctors` section: a file with static objects gets a
+  static initializer (`_GLOBAL_$I$...`), one with exception handlers its frame information.
+  `tools/constructors.py` writes the lists the start-up code walks (`g_constructorList`, the
+  destructors after it, `g_frameInfoList`) from the objects, in link order, as a collect2 link
+  would; a function whose prototype carries `__attribute__((constructor))` joins them.
 - **The checksums.** The game checks its own code with four CRC-32 sums. After the link,
   `tools/checksums.py` writes the four words of `g_codeChecksumWords` so that each check comes to
   zero over its range, and writes the executable. An edited build therefore passes its checks.
@@ -77,9 +82,8 @@ that grows or shrinks moves everything after it, and the executable still runs; 
 computed for the new code.
 
 - **A new file** gets a line in `link/us.txt` (and `link/eu.txt` if PAL links it), where its code
-  belongs, and a row in `config/cflags.tsv` if it needs flags or a compiler other than the `default` row's. A static
-  initializer in it does not run: the game's list of initializers is a table in
-  `src/sdk/constructor_list.cpp`.
+  belongs, and a row in `config/cflags.tsv` if it needs flags or a compiler other than the `default` row's. Its static
+  initializers run at start-up: the start-up lists take them from its object.
 - **PAL's code** is written in the shared files under `VERSION_EU`, at the smallest unit that
   differs (matching/docs/VERSIONS.md, "PAL's own C"). The files of `src/asm/` and the VU section
   source are shared; the section is assembled with `--version eu`, which changes only the

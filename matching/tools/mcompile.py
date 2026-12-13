@@ -74,6 +74,33 @@ def rename_generated(asm, names, strict=True):
     return asm
 
 
+COMMONS = ROOT / "matching" / "config" / "commons.txt"
+
+
+def common_names():
+    """The address names of the globals retail leaves to the linker as common symbols (outside
+    every file's data) that src/ defines in the file that uses them (matching/config/commons.txt)."""
+    import symbols
+    if not COMMONS.exists():
+        return []
+    return [symbols.canonical(l.strip()) for l in COMMONS.read_text().splitlines()
+            if l.strip() and not l.startswith("#")]
+
+
+def drop_commons(asm, names):
+    """The assembly without the definitions of `names`: each stays a reference, which the link
+    resolves to retail's common symbol."""
+    for n in names:
+        if n not in asm:
+            continue
+        e = re.escape(n)
+        asm = re.sub(r"\t\.globl\t%s\n" % e, "", asm)
+        asm = re.sub(r"(\t\.align\t\d+\n)?\t\.type\t %s,@object\n\t\.size\t %s,\d+\n%s:\n\t\.space\t\d+\n"
+                     % (e, e, e), "", asm)
+        asm = re.sub(r"\t\.comm\t%s,[^\n]*\n" % e, "", asm)
+    return asm
+
+
 def static_names(source):
     """[(function, variable, object label, guard label or None)] of the function-local statics
     matching/layout/us/statics.tsv gives `source` (file, function, variable, object, guard)."""
@@ -284,6 +311,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         statics = static_names(source)
         if statics:
             asm = rename_statics(asm, statics, strict=strict)
+        asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
         if unit.release == "2.9-ee-991111":

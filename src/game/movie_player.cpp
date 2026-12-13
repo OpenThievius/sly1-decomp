@@ -162,21 +162,21 @@ enum MovieStreamState {
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
-extern u8 g_movieDataRingBuffer[];
+u8 g_movieDataRingBuffer[0xC000] __attribute__((aligned(64)));
 extern DmaChannel* g_gifChannel;
-extern u8 g_movieCrcTable[];
+u8 g_movieCrcTable[0x20CA0] __attribute__((aligned(32)));
 extern s32 g_fieldOffsetMode;
 extern const u32 g_movieKeys[128];
-extern u8 g_packetBufferMemory[];
+u8 g_packetBufferMemory[0x8040] __attribute__((aligned(128)));
 extern s32 g_discSectorCheckState;
-extern u8 g_movieDecodeThreadStack[];
+u8 g_movieDecodeThreadStack[0x1000] __attribute__((aligned(128)));
 extern u8 g_globalPointer[];
 extern s32 g_movieDecodeThread;
-extern u8 g_movieDecoderWork[];
-extern u8 g_moviePictureBuffer[];
-extern u8 g_movieVideoRingBuffer[];
-extern u8 g_movieUploadPacket[];
-extern u8 g_movieDrawPacket[];
+u8 g_movieDecoderWork[0xEBFC0] __attribute__((aligned(64)));
+u8 g_moviePictureBuffer[0x12C000] __attribute__((aligned(64)));
+u8 g_movieVideoRingBuffer[0x30000] __attribute__((aligned(64)));
+u8 g_movieUploadPacket[0x1C280] __attribute__((aligned(64)));
+u8 g_movieDrawPacket[0x120] __attribute__((aligned(64)));
 extern u8 g_movieChecksumLength[];
 
 extern "C" void SyncDataCache(s32 mode);

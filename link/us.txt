@@ -240,7 +240,5 @@ src/sdk/mpeg_ipu_decode.cpp
 src/sdk/mpeg_bit_reader.cpp
 src/sdk/ipu_transfer.cpp
 src/sdk/ipu_reset.cpp
-src/sdk/constructor_list.cpp
 src/sdk/frame_info_registration.cpp
-src/game/common_globals.cpp
 src/vu/section.vsm

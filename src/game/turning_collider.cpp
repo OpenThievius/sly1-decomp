@@ -29,7 +29,7 @@
 #include "functions/world_contacts.h"
 #include "math_constants.h"
 
-extern s32 g_lastFootstepSoundId;
+s32 g_lastFootstepSoundId __attribute__((aligned(8)));
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 

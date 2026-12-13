@@ -61,7 +61,7 @@ make clean      # removes build/
 ```
 
 - **The game's code checksums** (four CRC-32 checks of its own code) are computed after the link, so an edited build does not trip them.
-- **A new file** gets a line in the link list, `link/us.txt` (and `link/eu.txt` if PAL links it), where its code belongs. A static initializer in it does not run: the game's list of initializers is a table in `src/sdk/constructor_list.cpp`.
+- **A new file** gets a line in the link list, `link/us.txt` (and `link/eu.txt` if PAL links it), where its code belongs. Its static initializers run at start-up: the build lists every file's (`tools/constructors.py`).
 
 ---
 

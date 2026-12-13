@@ -941,6 +941,9 @@ void ConstructGrayColor(s32 initialize, u32 priority)
     }
 }
 
+// Run at start-up, with the static initializers (tools/constructors.py).
+void ConstructGrayColorAtStartup(void) __attribute__((constructor));
+
 // The startup constructor: builds the arc's gray color.
 void ConstructGrayColorAtStartup(void)
 {

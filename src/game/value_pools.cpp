@@ -27,21 +27,16 @@ enum PayloadSlotSize {
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
 // which the Release functions index the reference counts), their first slots and their reference
 // counts (one byte per slot).
-extern FreeListPool g_vectorPayloadPool;
-extern FreeListPool g_matrixPayloadPool;
-extern FreeListPool g_quadraticPayloadPool;
-extern FreeListPool g_pairPayloadPool;
-extern FreeListPool g_triplePayloadPool;
-extern u8* g_vectorPayloadBase;
-extern u8* g_matrixPayloadBase;
-extern u8* g_quadraticPayloadBase;
-extern u8* g_pairPayloadBase;
-extern u8* g_triplePayloadBase;
-extern u8* g_vectorPayloadRefCounts;
-extern u8* g_matrixPayloadRefCounts;
-extern u8* g_quadraticPayloadRefCounts;
-extern u8* g_pairPayloadRefCounts;
-extern u8* g_triplePayloadRefCounts;
+FreeListPool g_vectorPayloadPool __attribute__((aligned(8)));
+FreeListPool g_matrixPayloadPool __attribute__((aligned(8)));
+FreeListPool g_quadraticPayloadPool __attribute__((aligned(8)));
+FreeListPool g_pairPayloadPool __attribute__((aligned(8)));
+FreeListPool g_triplePayloadPool __attribute__((aligned(8)));
+u8* g_vectorPayloadRefCounts __attribute__((aligned(16)));
+u8* g_matrixPayloadRefCounts;
+u8* g_quadraticPayloadRefCounts;
+u8* g_pairPayloadRefCounts;
+u8* g_triplePayloadRefCounts;
 
 // Drops one reference of the payload whose count is refCount and gives its slot back to the pool
 // when none is left.
@@ -251,7 +246,7 @@ f32* AcquireVectorPayload(void)
 // Adds one reference to a vector payload (counted per 16-byte slot) and gives the new count.
 s32 AddRefVectorPayload(void* payload)
 {
-    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - g_vectorPayloadBase) / PAYLOAD_VECTOR_SIZE;
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - g_vectorPayloadPool.base) / PAYLOAD_VECTOR_SIZE;
     return AddPayloadRef(refCount);
 }
 
@@ -272,7 +267,7 @@ f32* AcquireMatrixPayload(void)
 // Adds one reference to a matrix payload (counted per 64-byte slot) and gives the new count.
 s32 AddRefMatrixPayload(void* payload)
 {
-    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - g_matrixPayloadBase) / PAYLOAD_MATRIX_SIZE;
+    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - g_matrixPayloadPool.base) / PAYLOAD_MATRIX_SIZE;
     return AddPayloadRef(refCount);
 }
 
@@ -299,7 +294,7 @@ f32* AcquireQuadraticPayload(void)
 // Adds one reference to a quadratic payload (counted per 16-byte slot) and gives the new count.
 s32 AddRefQuadraticPayload(void* payload)
 {
-    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - g_quadraticPayloadBase) / PAYLOAD_QUADRATIC_SIZE;
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - g_quadraticPayloadPool.base) / PAYLOAD_QUADRATIC_SIZE;
     return AddPayloadRef(refCount);
 }
 
@@ -320,7 +315,7 @@ f32* AcquirePairPayload(void)
 // Adds one reference to a pair payload (counted per 8-byte slot) and gives the new count.
 s32 AddRefPairPayload(void* payload)
 {
-    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - g_pairPayloadBase) / PAYLOAD_PAIR_SIZE;
+    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - g_pairPayloadPool.base) / PAYLOAD_PAIR_SIZE;
     return AddPayloadRef(refCount);
 }
 
@@ -341,7 +336,7 @@ f32* AcquireTriplePayload(void)
 // Adds one reference to a triple payload (counted per 12-byte slot) and gives the new count.
 s32 AddRefTriplePayload(void* payload)
 {
-    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - g_triplePayloadBase) / PAYLOAD_TRIPLE_SIZE;
+    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - g_triplePayloadPool.base) / PAYLOAD_TRIPLE_SIZE;
     return AddPayloadRef(refCount);
 }
 

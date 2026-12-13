@@ -87,6 +87,7 @@ class Build:
         if proc.returncode:
             raise SystemExit("error: the build failed:\n%s" % (proc.stderr or proc.stdout)[-4000:])
         objects = [str((out / ("%s.o" % p.relative_to(ROOT))).relative_to(ROOT)) for p in units.link_list(key)]
+        objects.append(str((out / "constructors.o").relative_to(ROOT)))     # tools/constructors.py's lists
         self.path = out / "relocs.elf"
         self.map = out / "relocs.map"
         build.run([build.tool("ld"), "-EL", "-q", "-L", "link", "-T", "link/%s.ld" % key, "-Map", str(self.map),
@@ -113,6 +114,10 @@ class Build:
 
 
 STATIC_LOCAL = re.compile(r"^(\w+)\.\d+$")
+# An object's code in the link map: address, size, object.
+TEXT_LINE = re.compile(r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S+\.o)$", re.M)
+# The object of the game's generated constructor lists, and retail's file of those lists.
+CONSTRUCTOR_LISTS = {"constructors": "src/sdk/constructor_list.cpp"}
 # An object's data section in the link map: section, address, size, object.
 MAP_LINE = re.compile(r"^ (\.rodata|\.data|\.bss|\.gcc_except_table)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S+\.o)$", re.M)
 
@@ -141,21 +146,36 @@ class Mapping:
         anchors = {}     # our address -> {retail address: size of what names it}
         self.own = []    # (start, end, name) of what our build has and retail does not name
         # Each file's data sections where the version's retail has them (files.tsv): within one,
-        # the build's object is retail's (the matching build's MATCH).
+        # the build's object is retail's (the matching build's MATCH), up to the size of retail's
+        # (what the game alone defines there, a global retail leaves to the linker, comes after).
         files = layout_tables.whole_files()
         column = {".rodata": "rodata", ".data": "data", ".bss": "bss", ".gcc_except_table": "except"}
+        starts = {c: sorted(r[c] for r in files.values() if r.get(c) is not None) for c in column.values()}
         self.file_ranges = []
         for sec, addr, size, obj in MAP_LINE.findall(ours.map.read_text()):
             rel = Path(obj).resolve().relative_to(ours.out.resolve()).as_posix()[:-2]
+            rel = CONSTRUCTOR_LISTS.get(rel, rel)
             retail = files.get(rel, {}).get(column[sec])
-            if retail is not None and int(size, 16):
-                anchors.setdefault(int(addr, 16), {})[retail] = int(size, 16)
-                self.file_ranges.append((int(addr, 16), int(addr, 16) + int(size, 16)))
+            if retail is None or not int(size, 16):
+                continue
+            after = starts[column[sec]]
+            i = bisect.bisect_right(after, retail)
+            size = min(int(size, 16), after[i] - retail) if i < len(after) else int(size, 16)
+            anchors.setdefault(int(addr, 16), {})[retail] = size
+            self.file_ranges.append((int(addr, 16), int(addr, 16) + size))
         self.file_ranges.sort()
         self.primary = key == versions.primary()
         statics = function_statics(key)
         # What the compiler makes for each file, by retail's name of it (generated.tsv).
         generated = {(Path(f).name, sym): func for f, sym, func in layout_tables.generated_rows()}
+        # The file whose code holds an address (the global symbols of a linked file follow every
+        # file's locals, so no STT_FILE says whose they are).
+        text = sorted((int(a, 16), int(a, 16) + int(n, 16), Path(o).name[:-2])
+                      for a, n, o in TEXT_LINE.findall(ours.map.read_text()) if int(n, 16))
+
+        def file_at(addr):
+            i = bisect.bisect_right(text, (addr, 1 << 32, "")) - 1
+            return text[i][2] if i >= 0 and text[i][0] <= addr < text[i][1] else None
         source, seen = None, {}
         for s in ours.elf.symbols:
             name = s["name"]
@@ -181,9 +201,10 @@ class Mapping:
                     continue
                 retail = found[n]
             elif s["shndx"] != 0xFFF1:
-                made = generated.get((source, name)) or next(
+                where = file_at(s["value"]) if s["bind"] == 1 and s["type"] == elf.STT_FUNC else source
+                made = generated.get((where, name)) or next(
                     (f for (src, sym), f in generated.items()
-                     if src == source and sym.endswith("*") and name.startswith(sym[:-1])), None)
+                     if src == where and sym.endswith("*") and name.startswith(sym[:-1])), None)
                 retail = addresses.of(made or ours.aliases.get(name, name))
                 if retail is None:
                     # A function of our own; a global of no retail name lies in what the

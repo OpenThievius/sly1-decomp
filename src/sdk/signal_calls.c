@@ -5,7 +5,7 @@
 #include "common.h"
 #include "library_state.h"
 
-extern s32 g_systemCallError;
+s32 g_systemCallError;
 
 #include "functions/command_channel.h"
 

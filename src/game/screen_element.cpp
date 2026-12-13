@@ -3035,6 +3035,9 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
     }
 }
 
+// Run at start-up, with the static initializers (tools/constructors.py).
+void ConstructScreenTextStylesAtStartup(void) __attribute__((constructor));
+
 // Constructs the screen text styles once at startup.
 void ConstructScreenTextStylesAtStartup(void)
 {

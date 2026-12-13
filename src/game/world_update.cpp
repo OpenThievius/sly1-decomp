@@ -21,10 +21,12 @@
 #include "functions/world_update.h"
 #include "functions/math_helpers.h"
 
+// The memory check's place, what is left of it and its sum.
+u32* g_memoryChecksumCursor __attribute__((aligned(16)));
+s32 g_memoryChecksumRemaining;
+u32 g_memoryChecksumValue __attribute__((aligned(8)));
+
 // Other files' data.
-extern u32* g_memoryChecksumCursor;
-extern s32 g_memoryChecksumRemaining;
-extern u32 g_memoryChecksumValue;
 extern u8 g_memoryChecksumLength[];
 extern u32 g_crc32Table[];
 

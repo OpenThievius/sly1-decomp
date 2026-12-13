@@ -201,6 +201,9 @@ struct PercentClampS32 {
     }
 };
 
+// The game's progress, the block a memory card slot saves.
+GameProgress g_saveDataBlock __attribute__((aligned(32)));
+
 #ifdef VERSION_EU
 #include "pal_language.h"
 // PAL only: the languages its menus offer. The language page lists g_languageIds (the game's
@@ -216,8 +219,8 @@ s32 g_languageCount = PAL_LANGUAGE_COUNT;
 // The file's data. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
 GameProgress* g_saveData = &g_saveDataBlock;
-EpisodeRecord* g_currentEpisode = g_saveEpisodes;
-LevelRecord* g_currentLevel = g_saveEpisodes[0].levels;
+EpisodeRecord* g_currentEpisode = g_saveDataBlock.episodes;
+LevelRecord* g_currentLevel = g_saveDataBlock.episodes[0].levels;
 s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
 u8 g_sprintSpeedUpCounter[4] = { 0 };

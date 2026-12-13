@@ -259,11 +259,11 @@ struct CardFileName {
 
 // The running job's thread id (NO_THREAD when none).
 extern s32 g_backgroundJobThread[];
-extern u8 g_backgroundJobStack[];
+u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
 extern u8 g_globalPointer[];
 extern const u32 g_memoryCardIconKey[8];
-extern u8 g_cardDirectoryBuffer[];
-extern u8 g_cardDirectoryPath[];
+u8 g_cardDirectoryBuffer[0x480] __attribute__((aligned(64)));
+u8 g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 AwaitSemaphore(s32 sema);

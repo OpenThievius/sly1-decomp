@@ -131,7 +131,7 @@ typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z
 extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern u8 g_sprintSpeedUpCounter[];
 extern const Fn_Table g_trackPoseSourceMethods[10];
-extern RangeRecord g_sharedRangeRecord;
+RangeRecord g_sharedRangeRecord __attribute__((aligned(32)));
 extern u8 g_aimSwitchPoseSourceMethods[];
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 extern const Fn_Table g_linkedPoseSourceMethods[10];

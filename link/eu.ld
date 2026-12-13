@@ -8,4 +8,3 @@ INCLUDE aliases.ld
 g_gameTime = g_gameClock + 0x4;                 /* GameClock::time */
 g_padConnectionMode = g_padRecord + 0x14;       /* PadRecord::connectionMode */
 g_memoryCardNewestSlot = g_memoryCard + 0x4F48; /* MemoryCard::newestSlot */
-g_destructorFunctions = g_constructorList + 0x54;
