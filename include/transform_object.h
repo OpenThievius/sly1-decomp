@@ -36,18 +36,17 @@ struct MeshObject : TransformObject {
     FaceTreeNode* links;    // 0x8C: the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
-// 0x7C (0xA0 bytes): a rat hole, the place a rat (class 0x41) runs to and hides inside
-// [inference: a hiding place of the rats; retail names none]: its position in its parent's
-// frame (ChooseRatHole reads both) and its mesh, which TestPointAgainstObjectShape
-// tests the rat against. It registers itself in World::ratHoles (slots 6 and 7,
-// RegisterRatHole).
+// 0x7C (0xA0 bytes): a rat hole, the place a rat (class 0x41) runs to and hides inside [inference:
+// a hiding place of the rats; retail names none]: its position in its parent's frame (ChooseRatHole
+// reads both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers
+// itself in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
     u8 pad90[0xA0 - 0x90];
 };
 
-// 0x74 (0x100 bytes): a set of objects of its own. Loading (slot 10, LoadArrivalPoint) makes each
-// object from the stream and has it load itself, then reads a list of ids; copying (slot 9,
-// CopyArrivalPoint) copies the objects; starting (slot 16, StartArrivalPoint) gives each its parent
+// 0x74 (0x100 bytes): a set of objects of its own. Loading (LoadArrivalPoint) makes each
+// object from the stream and has it load itself, then reads a list of ids; copying
+// (CopyArrivalPoint) copies the objects; starting (StartArrivalPoint) gives each its parent
 // and starts it.
 struct TransformSet : TransformObject {
     Vec4 arrivalVelocity;  // 0x80: the velocity the arriving object is given
@@ -104,7 +103,7 @@ struct HoldingMember : RecordMember {
     s32 soundParams;        // 0xA0: the sound record, made on first use
     f32 countMin;           // 0xA4: the range the particle count of a spawn message is drawn from
     f32 countMax;           // 0xA8
-    s32 firstFoundId;       // 0xAC: -1 at set-up; slot 15 puts the object of this id in its spawn record's found[0]
+    s32 firstFoundId;       // 0xAC: -1 at set-up; the post-load method puts the object of this id in its spawn record's found[0]
     s32 secondFoundId;      // 0xB0: the same for found[1]
     s32 thirdFoundId;       // 0xB4: the same for found[2], when that object is a collider
     f32 delay;              // 0xB8
@@ -176,25 +175,25 @@ typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitTransformObject(TransformObject* self);                       // 0x73 slot 0
-void ReadTransformObject(TransformObject* self, void* stream);         // 0x73 slot 10
-void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73 slot 21
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* other); // 0x73 slot 22
-void StartMemberObject(MemberObject* self);                            // 0x77 slot 16
-void SendMemberObjectMessage();                                        // 0x77 slot 27 (empty)
-void CopyGroupMembers(MemberGroup* self, MemberGroup* src);            // 0x78 slot 9
-void LoadGroupMembers(MemberGroup* self, void* src);                   // 0x78 slot 10
-void ResolveGroupMembers(MemberGroup* self);                           // 0x78 slot 15
-void BroadcastMessageToMembers(MemberGroup* self, void* message);      // 0x78 slot 27
-void InitRecordMember(RecordMember* self);                             // 0x79 slot 0
-void CopyRecordMember(RecordMember* self, RecordMember* src);          // 0x79 slot 9
-void LoadRecordMember(RecordMember* self, void* stream);               // 0x79 slot 10
-void ResolveRecordMemberTargets(RecordMember* self);                   // 0x79 slot 15
-void SendRecordMemberMessage(void);                                    // 0x79 slot 27 (empty)
-void InitHoldingMember(HoldingMember* self);                           // 0x7A slot 0
-void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A slot 13
-void ResolveHoldingMemberTargets(HoldingMember* self);                 // 0x7A slot 15
-void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message); // 0x7A slot 27
+void InitTransformObject(TransformObject* self);                       // 0x73's init
+void ReadTransformObject(TransformObject* self, void* stream);         // 0x73's load
+void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73's reparent
+void TransformObjectIntoFrame(TransformObject* self, BaseObject* other); // 0x73's reframe
+void StartMemberObject(MemberObject* self);                            // 0x77's start
+void SendMemberObjectMessage();                                        // 0x77's message receiver (empty)
+void CopyGroupMembers(MemberGroup* self, MemberGroup* src);            // 0x78's copy
+void LoadGroupMembers(MemberGroup* self, void* src);                   // 0x78's load
+void ResolveGroupMembers(MemberGroup* self);                           // 0x78's post-load
+void BroadcastMessageToMembers(MemberGroup* self, void* message);      // 0x78's message receiver
+void InitRecordMember(RecordMember* self);                             // 0x79's init
+void CopyRecordMember(RecordMember* self, RecordMember* src);          // 0x79's copy
+void LoadRecordMember(RecordMember* self, void* stream);               // 0x79's load
+void ResolveRecordMemberTargets(RecordMember* self);                   // 0x79's post-load
+void SendRecordMemberMessage(void);                                    // 0x79's message receiver (empty)
+void InitHoldingMember(HoldingMember* self);                           // 0x7A's init
+void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A's notification handler
+void ResolveHoldingMemberTargets(HoldingMember* self);                 // 0x7A's post-load
+void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message); // 0x7A's message receiver
 EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own); // the record, made the object's own first
 
 #endif

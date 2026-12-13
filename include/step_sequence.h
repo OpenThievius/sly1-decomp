@@ -152,10 +152,10 @@ extern StepSequence* g_activeStepSequence;
 // for the other controlled objects, HandleStepSequenceSkipButtons). No C defines it.
 extern StepSequence* g_replayPromptSequence;
 
-void InitStepSequence(StepSequence* self);                          // 0x65 slot 0
-void LoadStepSequence(StepSequence* self, void* stream);            // 0x65 slot 10
-void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value); // 0x65 slot 13
-void StartStepSequence(StepSequence* self);                         // 0x65 slot 16
-void UpdateStepSequence(StepSequence* self, f32 dt);                // 0x65 slot 17
+void InitStepSequence(StepSequence* self);                          // 0x65's init
+void LoadStepSequence(StepSequence* self, void* stream);            // 0x65's load
+void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value); // 0x65's notification handler
+void StartStepSequence(StepSequence* self);                         // 0x65's start
+void UpdateStepSequence(StepSequence* self, f32 dt);                // 0x65's update
 
 #endif

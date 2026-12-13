@@ -22,17 +22,17 @@ struct TreasureChest : Collider {
     f32 stateTime;  // 0x554: the time of the last state change
     ChestHuntManager* controller; // 0x558: told when the state leaves 9 (SetTreasureChestState)
     Collider* partner; // 0x55C
-    StateGraph* soundGraph; // 0x560: the graph of its sound states (slot 16 starts a walker on it with CreateStateWalker)
+    StateGraph* soundGraph; // 0x560: the graph of its sound states (the start method starts a walker on it with CreateStateWalker)
     StateWalker* soundWalker; // 0x564: that walker; SetTreasureChestState moves it to the sound of each state
     s32 hitLimit;   // 0x568: 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
     f32 recoverDelay; // 0x56C: 1.0 at set-up (ChooseTreasureChestState)
     f32 hitInterval; // 0x570: 0.2 at set-up (the time between two hits)
     MemberObject* notifyRecord; // 0x574: the member object (class 0x77) or member group (class 0x78) under it, or 0
-                            //        (FindOrBuildMemberGroup, slot 10); ApplyTreasureChestHit sends it a message
+                            //        (FindOrBuildMemberGroup, the load method); ApplyTreasureChestHit sends it a message
     EffectSpawner* scaledObject; // 0x578: the object UpdateTreasureChest scales (its 0x2DC and 0x2E0)
     union {
         struct {
-            f32 spawnerIntervalMin; // 0x57C: the two floats slot 16 copies from scaledObject's 0x2DC
+            f32 spawnerIntervalMin; // 0x57C: the two floats the start method copies from scaledObject's 0x2DC
             f32 spawnerIntervalMax; // 0x580
         };
         ParticleRange spawnerInterval;  // 0x57C
@@ -40,7 +40,7 @@ struct TreasureChest : Collider {
     u8 pad584[0x590 - 0x584];
     TimePolynomial scalePoly;  // 0x590: 1, 0, 0 at set-up
     u8 pad59C[0x5A0 - 0x59C];
-    PackedWord8 keptBytes;  // 0x5A0: kept across slot 9 (CopyTreasureChest)
+    PackedWord8 keptBytes;  // 0x5A0: kept across the copy method (CopyTreasureChest)
     u8 pad5A8[0x5B0 - 0x5A8];
 };
 

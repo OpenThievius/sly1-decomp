@@ -40,10 +40,10 @@ struct SignalRepeater : Collider {
 
 typedef char check_SignalRepeater[sizeof(SignalRepeater) == 0x5C0 ? 1 : -1];
 
-void InitSignalRepeater(SignalRepeater* self);                       // slot 0
-void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src);  // slot 9
-void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream); // slot 10
-void ResolveSignalRepeaterIds(SignalRepeater* self);                 // slot 15
-void StartSignalRepeater(SignalRepeater* self);                      // slot 16
+void InitSignalRepeater(SignalRepeater* self);                       // init
+void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src);  // copy
+void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream); // load
+void ResolveSignalRepeaterIds(SignalRepeater* self);                 // post-load
+void StartSignalRepeater(SignalRepeater* self);                      // start
 
 #endif

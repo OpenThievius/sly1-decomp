@@ -23,7 +23,7 @@ struct StateWalkerObject : PlacedObject {
 
 typedef char check_StateWalkerObject[sizeof(StateWalkerObject) == 0x2E0 ? 1 : -1];
 
-void LoadStateWalkerObject(StateWalkerObject* self, BufferedStream* stream);  // 0x5C slot 10 (load)
-void StartStateWalkerObject(StateWalkerObject* self);                         // 0x5C slot 16 (after loading)
+void LoadStateWalkerObject(StateWalkerObject* self, BufferedStream* stream);  // 0x5C's load
+void StartStateWalkerObject(StateWalkerObject* self);                         // 0x5C's start (after loading)
 
 #endif

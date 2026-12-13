@@ -8,15 +8,15 @@
 // project from what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
-// - InstallScreenElements, once at start-up, installs the tables and calls slot 0 (init) on each;
-//   InitScreenElements calls slot 1 (setUp) on each as a level starts.
-// - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (slot 4)
-//   and then UpdateScreenElements calls slot 2 (updateSlide) on all 37 and steps g_screenFade.
-// - QueueScreenElementDraws (slot 10) runs before the world is drawn, DrawAllScreenElements
-//   (slot 9 of each element not hidden, then the fade and the saving icon) after it.
-// - Owners show and hide them through slots 14 and 15; an element slides in from a screen edge
-//   (ScreenElementMode), stays its hold time (0: until hidden) and slides out, its place worked
-//   out from its ElementPlace record against the screen or another element.
+// - InstallScreenElements, once at start-up, installs the tables and calls init on each;
+//   InitScreenElements calls setUp on each as a level starts.
+// - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (handlePad)
+//   and then UpdateScreenElements calls updateSlide on all 37 and steps g_screenFade.
+// - QueueScreenElementDraws (queueDraw) runs before the world is drawn, DrawAllScreenElements
+//   (draw of each element not hidden, then the fade and the saving icon) after it.
+// - Owners show and hide them through their show and hide methods; an element slides in from a
+//   screen edge (ScreenElementMode), stays its hold time (0: until hidden) and slides out, its
+//   place worked out from its ElementPlace record against the screen or another element.
 //
 // ScreenElement is the base: the fields the generic slots (InitScreenElement ...
 // SetScreenElementClock) use, up to 0x260; the derived elements add their own from 0x260 on. The
@@ -217,9 +217,9 @@ struct ScreenElement {
     f32 w;                      // 0x234: size
     f32 h;                      // 0x238
     f32 blend;                  // 0x23C: 0 hidden to 1 shown
-    f32 inTime;                 // 0x240: seconds to slide in (slot 11)
-    f32 holdTime;               // 0x244: seconds to stay (slot 12), 0 for always
-    f32 outTime;                // 0x248: seconds to slide out (slot 13)
+    f32 inTime;                 // 0x240: seconds to slide in (slideInTime)
+    f32 holdTime;               // 0x244: seconds to stay (holdTime), 0 for always
+    f32 outTime;                // 0x248: seconds to slide out (slideOutTime)
     f32 offset;                 // 0x24C: how far into the slide it was when the mode began
     s32 mode;                   // 0x250: a ScreenElementMode
     f32 since;                  // 0x254: the clock when the mode began

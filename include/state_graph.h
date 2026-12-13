@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x88 (descriptor g_stateGraphClass, 0x54 bytes), a direct child of the root class 0x01 and
 // no class under it: a graph of states (docs/DISC.md). Written for this project from what
-// retail's code does (matching/config/us/classes.tsv). Its own methods are LoadStateGraph (slot 10,
-// LoadStateGraph) and StartStateGraph (slot 16).
+// retail's code does (matching/config/us/classes.tsv). Its own methods are its load method
+// (LoadStateGraph) and its start method (StartStateGraph).
 #ifndef STATE_GRAPH_H
 #define STATE_GRAPH_H
 
@@ -40,6 +40,6 @@ struct StateGraph : BaseObject {
 
 typedef char check_StateGraph[sizeof(StateGraph) == 0x54 ? 1 : -1];
 
-void StartStateGraph(StateGraph* self);                  // slot 16
+void StartStateGraph(StateGraph* self);                  // start
 
 #endif

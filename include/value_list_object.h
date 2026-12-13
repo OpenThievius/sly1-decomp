@@ -21,7 +21,7 @@ struct ValueListObject : BaseObject {
 
 typedef char check_ValueListObject[sizeof(ValueListObject) == 0x44 ? 1 : -1];
 
-void InitValueListObject(ValueListObject* self);                 // slot 0
-void LoadValueList(ValueListObject* self, BufferedStream* stream); // slot 10
+void InitValueListObject(ValueListObject* self);                 // init
+void LoadValueList(ValueListObject* self, BufferedStream* stream); // load
 
 #endif

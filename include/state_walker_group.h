@@ -40,7 +40,7 @@ struct StateWalkerGroup : PlacedObject {
 
 typedef char check_StateWalkerGroup[sizeof(StateWalkerGroup) == 0x330 ? 1 : -1];
 
-void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream);  // 0x5D slot 10 (load)
-void StartStateWalkerGroup(StateWalkerGroup* self);                         // 0x5D slot 16 (after loading)
+void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream);  // 0x5D's load
+void StartStateWalkerGroup(StateWalkerGroup* self);                         // 0x5D's start (after loading)
 
 #endif

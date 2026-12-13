@@ -95,14 +95,14 @@ struct Turret; // below
 // A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block): the placement and
 // motion block of a spawn record (EffectSpawnerRecord +0xA0..+0x120, effect_spawner.cpp's
 // SpawnPlacement and LookSource read it there), and the type the block at 0x580 of class 0x05
-// (SwitchedColliderData) is built and copied whole as: class 0x17's slot 72 copies it as one
-// record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when no
-// collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
-// (include/shapes.h: retail's initializer has the CLOBBER of a union member before each one's
-// first float); those at 0x20 and 0x50 have a first float too and no CLOBBER, so they are plain.
+// (SwitchedColliderData) is built and copied whole as: class 0x17's activation handler copies it as
+// one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
+// no collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
+// (include/shapes.h: retail's initializer has the CLOBBER of a union member before each one's first
+// float); those at 0x20 and 0x50 have a first float too and no CLOBBER, so they are plain.
 // SpawnSurfaceContactEffects (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its
-// initializer has a CLOBBER before them: one of the two is a union's member (either gives
-// retail's code; 0x44 is kept).
+// initializer has a CLOBBER before them: one of the two is a union's member (either gives retail's
+// code; 0x44 is kept).
 struct EffectSpawnData {
     Quadratic16 speed;      // 0x00: x and y the range of each spawn's speed, z the flatten of its velocity's z
                             // (SpawnPlacement::speed, flatten)
@@ -128,22 +128,22 @@ typedef char check_Blk05[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
 // The 0x80-byte block at 0x580 of class 0x05 (each field's offset in the block, then in the
 // collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
 // copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is that type's brace
-// initializer (switched_collider.cpp), and class 0x17's slot 72 copies the player's.
+// initializer (switched_collider.cpp), and class 0x17's activation handler copies the player's.
 struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
         struct {
             s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
-            PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7); an arriving charm flies along the frame of the second (MovePickup) [inference]
+            PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
             PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
             PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_seekingAgentStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-            Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
+            Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
             s32 effectCount; // 0x50 (0x5D0): how many entries effects holds
             u8 pad54[0x60 - 0x54];
             Vec4 keyTrailPoint; // 0x60 (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
-            Animation* keyAnimation; // 0x70 (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect slot 78 makes in mode 0
+            Animation* keyAnimation; // 0x70 (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
             u8 pad74[0x80 - 0x74];
         };
     };
@@ -202,7 +202,7 @@ struct FootProbe {
     ColliderSpan span;      // 0x90: the nearest ground hit found (KeepNearestFootProbeHit); time FOOT_PROBE_NO_HIT when none
 };
 
-// One of the vault's six reaction groups (VaultReaction) at 0x658: count keys, the n objects they resolve to (slot 16),
+// One of the vault's six reaction groups (VaultReaction) at 0x658: count keys, the n objects they resolve to (the start method),
 // and the one picked at random.
 struct VaultReactionGroup {
     s32 count;              // 0x00
@@ -262,7 +262,7 @@ struct AgentHitClip {
     Animation* clip;        // 0x08: the animation ResolveAgentClip finds for id
 };
 
-// Class 0x10's doubleword at 0xC10, which its slot 9 keeps across the copy as an unaligned
+// Class 0x10's doubleword at 0xC10, which its copy method keeps across the copy as an unaligned
 // doubleword.
 struct __attribute__((packed)) AgentListLink {
     u64 value;              // 0x00
@@ -311,14 +311,14 @@ struct AgentDescriptor : TurningColliderDescriptor {
 };
 
 struct SwitchedCollider : Collider {
-    s32 enabled;            // 0x550: on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by slots 0 and 9
-    s32 holdFocus;          // 0x554: slot 69 keeps focusPoint while it is set
+    s32 enabled;            // 0x550: on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by the init and copy methods
+    s32 holdFocus;          // 0x554: the pose capture keeps focusPoint while it is set
     u8 pad558[0x560 - 0x558];
-    Vec4 focusPoint;        // 0x560: worldPos kept by slot 72; slot 69 reads its z
+    Vec4 focusPoint;        // 0x560: worldPos kept by the activation handler; the pose capture reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
-    PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderLiquidContact stops it); given to StopSoundRecord by slot 13 (kind 0xB)
+    PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderLiquidContact stops it); given to StopSoundRecord by the notification handler (kind 0xB)
     SwitchedColliderData data; // 0x580: see SwitchedColliderData
-    s32 keySceneMode;       // 0x600: set by slot 79 (SetSwitchedColliderMode): 1 when the key effect starts, 2 for slot 78's mode 1, 3 when the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK), 0 when the key scene ends; slot 17 emits the key trail in 1 and 3
+    s32 keySceneMode;       // 0x600: set by setMode (SetSwitchedColliderMode): 1 when the key effect starts, 2 for startEffect's mode 1, 3 when the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK), 0 when the key scene ends; the update method emits the key trail in 1 and 3
     PlacedObject* charmLossObject; // 0x604: link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
     u8 pad608[0x610 - 0x608];
 
@@ -341,7 +341,7 @@ struct TurningCollider : SwitchedCollider {
     Vec4 headingVelocity;   // 0x640: class 0x14 sets it from g_zeroVector (SetHoverBlasterState)
     f32 cameraHeight;       // 0x650: the camera's height for the player (CapturePlayerPose)
     u8 pad654[0x660 - 0x654];
-    Mat3 headingMatrix;    // 0x660: the identity at set-up (slot 16); slot 84 hands it on
+    Mat3 headingMatrix;    // 0x660: the identity at set-up (the start method); buildHeadingMatrix hands it on
 
     s32 groundContact;      // 0x690: set while a ground contact is held
     f32 groundContactTime;  // 0x694: the clock when the ground contact was found
@@ -506,7 +506,7 @@ struct Player : TurningCollider {
     Collider* specialNode;  // 0x146C: the mesh of state 6's special cases
     u8 pad1470[0x1504 - 0x1470];
     BaseObject* hatDropMount; // 0x1504: link 0x50; DropPlayerExplosiveHat drops mine from its place when none of wornHats is attached, and leaves it shown [inference]
-    BaseObject* wornHats[4]; // 0x1508: links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (slot 3) [inference: the cap Sly takes off]
+    BaseObject* wornHats[4]; // 0x1508: links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (remove-from-parent) [inference: the cap Sly takes off]
     ExplosiveHat* mine;     // 0x1518: link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (power_up.cpp)
     BodyContact* contactChainHead; // 0x151C: the contacts with hitting parts, gathered by ExtractContactsByPartMode
     TrailRing trail;        // 0x1520: the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
@@ -615,7 +615,7 @@ struct Player : TurningCollider {
     Vec4 ledgeHandOffset;   // 0x24E0: the offset subtracted after rotating by the pose matrix
     s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
     MeshFeature ledgeFeature; // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1, UpdatePlayerInAir): a vertex, an edge or a face by ledgeKind
-    PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
+    PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its chooseActiveAttachments
     Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
     OwnerSnapshotAttachment* rigAttachment; // 0x2500: the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
     OwnerSnapshotAttachment* armAttachmentA; // 0x2504: the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
@@ -676,7 +676,7 @@ struct Player : TurningCollider {
     MemberObject* perchLandingListener; // 0x2720: link 0x186; the same for a landing on a rail or a spire
     f32 outerFadeScale;     // 0x2724: 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 0x2728: 1.0 at set-up
-    BaseObject* invisibilityObject; // 0x272C: link 0x18B; slot 2 on entering PLAYER_CONTEXT_MODE_INVISIBLE, slot 3 on leaving PLAYER_STATE_CONTEXT [inference: the invisibility effect]
+    BaseObject* invisibilityObject; // 0x272C: link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT [inference: the invisibility effect]
     s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // 0x2734: the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // 0x2738: set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
@@ -731,13 +731,13 @@ struct Agent : TurningCollider {
     f32 attackAngleLimit;   // 0x74C: the widest bearing to a target it attacks, in radians
     Animation* patrolClip;  // 0x750: link 0x194 (g_agentStartLinks) or SetAgentPatrolClip; its track for the guard is the patrol route and its object-callback events the patrol stops
     AnimationPlayer* patrolPlayer; // 0x754: plays patrolClip in PATROL and IDLE, and a patrol stop's animation in PATROL_ACTION (PlayAgentPatrolStopAnimation); its attachments steer the guard (mode 5)
-    IdObjectSlot stateClips[17]; // 0x758: ids -1 at set-up (slot 0)
+    IdObjectSlot stateClips[17]; // 0x758: ids -1 at set-up (init)
     AnimationPlayer* statePlayer; // 0x7E0: another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
     s32 clipGroupCount;     // 0x7E4
     AgentClipGroup clipGroups[8]; // 0x7E8
     Animation* lastClip;    // 0x868: the clip the state player last played
     f32 lastClipPhase;      // 0x86C: how far through lastClip it was
-    IdObjectSlot secondaryClips[17]; // 0x870: ids -1 at set-up (slot 0); each a mesh the agent's mesh follows in that state (EnterAgentState)
+    IdObjectSlot secondaryClips[17]; // 0x870: ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
     Collider* defaultSecondaryClip; // 0x8F8: the first secondary clip StartAgent finds, followed in states without one
     u8 pad8FC[0x900 - 0x8FC];
     Vec4 searchSpot;        // 0x900: where its squad sends it to search (AssignGuardSquadSearchSpots)
@@ -849,7 +849,7 @@ struct FlashlightGuard : Agent {
     s32 blinded;            // 0xCCC: set, CanFlashlightGuardSeeTarget reports nothing seen
     s32 sightFlags;         // 0xCD0: FlashlightSightFlag bits
     s32 excludedCount;      // 0xCD4
-    IdObjectSlot excludedObjects[5]; // 0xCD8: excludedCount of them, resolved by slot 16 (StartFlashlightGuard)
+    IdObjectSlot excludedObjects[5]; // 0xCD8: excludedCount of them, resolved by the start method (StartFlashlightGuard)
 };
 
 // FlashlightGuard::sightFlags (CanFlashlightGuardSeeTarget).
@@ -898,7 +898,7 @@ struct RaleighBoss : ConeGuard {
     s32 phase;              // 0xC58: his RaleighPhase
     s32 bouncesLeft;        // 0xC5C: 5 at each chase (8 when, outside phase 3, it starts within 300 of initialPos); at 0 he no longer sees Sly (CanRaleighBossSeeTarget) and gives the chase up [inference: deflated, open to the cane]
     BaseObject* returnObject; // 0xC60: link 0x2E7, found in the world: what he heads back to (AGENT_STATE_RETURN) unless disabled
-    PlacedObject* platforms[6]; // 0xC64: the six platforms, which slot 56 never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
+    PlacedObject* platforms[6]; // 0xC64: the six platforms, which the contact-ignore test never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
     PlacedObject* lastPlatform; // 0xC7C: the platform he last landed on in RALEIGH_PHASE_3
     s32 phaseFlagIndices[4]; // 0xC80: a flag table bit per phase, set by its hit
     s32 phasesLeft;         // 0xC90: the hits still to land; no code reads it
@@ -958,7 +958,7 @@ struct SeekingAgent : Agent {
     Agent* objects[4];      // 0xC14: the objects to be dealt with at stateTarget (a script built-in adds them)
     BaseObject* walkTarget; // 0xC24: a frame (class 0x73) RETURN heads for and IDLE faces along (script property)
     BaseObject* stateTarget; // 0xC28: a frame (class 0x73) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
-    Turret* partner;        // 0xC2C: the turret that covers it (StartTurret); leaving HURT calls its slot 80 (finishHit)
+    Turret* partner;        // 0xC2C: the turret that covers it (StartTurret); leaving HURT calls its finishHit
     s32 hitKind;            // 0xC30: the HitKind of the last hit it took (ApplyHitToSeekingAgent): HIT_KIND_SINK picks the alternate clips
     s32 hitByTurretShot;    // 0xC34: set when the last hit was a HIT_KIND_KNOCKBACK from the partner's pool
     Animation* defeatClip;  // 0xC38: clip 0x16C
@@ -1029,7 +1029,7 @@ struct MzRubyBoss : Agent {
     s32 responseDelayBeats; // 0xC60: the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
     f32 responseDelaySeconds; // 0xC64: the same in seconds: the note's flight time
     s32 syncedPlayerCount;  // 0xC68: the number of syncedPlayers (AddMzRubyBossSyncedPlayer)
-    BeatSyncedPlayer* syncedPlayers; // 0xC6C: a 0x400-byte table of animation players kept on the beat (slot 0)
+    BeatSyncedPlayer* syncedPlayers; // 0xC6C: a 0x400-byte table of animation players kept on the beat (init)
     s32 bar;                // 0xC70: the bars counted (four beats each)
     s32 beat;               // 0xC74: the beats counted
     s32 beatInBar;          // 0xC78: the beat in the bar, 0 to 3
@@ -1243,8 +1243,8 @@ struct SwampSkiff : SwitchedCollider {
     s32 piranhaCount;       // 0x690
     Piranha** piranhas;     // 0x694: piranhaCount of them
     f32 nextPiranhaSpawnTime; // 0x698: when the next piranha spawns (SpawnPiranhaAtRandomNode)
-    ObjectList freeSpawnNodes; // 0x69C: the piranhas' free spawn nodes; link offset 0x568 (slot 0); filled by slot 16
-    ObjectList usedSpawnNodes; // 0x6A8: link offset 0x568 (slot 0)
+    ObjectList freeSpawnNodes; // 0x69C: the piranhas' free spawn nodes; link offset 0x568 (init); filled by the start method
+    ObjectList usedSpawnNodes; // 0x6A8: link offset 0x568 (init)
     StateGraph* stageGraph; // 0x6B4
     StateWalker* stageWalker; // 0x6B8: its stage walker (SwampSkiffStage)
     u8 pad6BC[0x6C0 - 0x6BC];
@@ -1256,7 +1256,7 @@ struct PathEmitters {
     u8 pad00[0x18];
     f32 grip;               // 0x18: the grip a path follower using them has in place of its own grip (StepPathFollower)
     f32 maxSpeed;           // 0x1C: the most pace a path follower using them may have (ControlPathFollower)
-    BaseObject* firstEmitter; // 0x20: the object the wheels hand their particles to as a spawn message (slot 27, EmitPathFollowerWheelParticles)
+    BaseObject* firstEmitter; // 0x20: the object the wheels hand their particles to as a spawn message (its message receiver, EmitPathFollowerWheelParticles)
     BaseObject* secondEmitter; // 0x24
 };
 
@@ -1450,7 +1450,7 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     EntryQueue* entryQueue; // 0x628: the entry queue it binds to the player (JudgeMzRubyDodgeInput)
     s32 nextEntry;          // 0x62C: the index of the entry being judged
     s32 entryCount;         // 0x630: the number of entries held
-    MzRubyExpectedPress entries[8]; // 0x634: the presses expected, entryCount of them, nextEntry the next (slot 77)
+    MzRubyExpectedPress entries[8]; // 0x634: the presses expected, entryCount of them, nextEntry the next (the control method, JudgeMzRubyDodgeInput)
     f32 pressBeat;          // 0x674: the beat position of the press
     s32 pressedNote;        // 0x678: the MzRubyNote pressed
     TransformObject* frameAnchor; // 0x67C: the transform the collider and Sly are held on
@@ -1493,8 +1493,8 @@ struct HackingAvatar : SwitchedCollider {
     Animation* hitClip;     // 0x678
     AnimationPlayer* hitPlayer; // 0x67C: the player UpdateHackingAvatar starts from hitClip and stops at speed 0
     s32 hitPending;         // 0x680: set when a hit is to be played
-    BaseObject* touchedObject; // 0x684: an object of kind 0x21 that touched it; slot 3 sends it a request
-    BaseObject* collectedObject; // 0x688: an object id 0x52F that hit it (NoteHackingAvatarContact); slot 3 takes it out
+    BaseObject* touchedObject; // 0x684: an object of kind 0x21 that touched it; the update method answers it (SendHackingAvatarRequest), a knockback applied with applyHit
+    BaseObject* collectedObject; // 0x688: an object id 0x52F that hit it (NoteHackingAvatarContact); the update method counts it, then calls its remove-from-parent method
     f32 baseRadius;         // 0x68C
     s32 collectedCount;     // 0x690: the codes collected, out of g_hackingCodeTotal (g_hackingCodeCaption)
     s32 hitsLeft;           // 0x694: the touches it takes before a real hit: 5 at start, 3 after a

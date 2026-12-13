@@ -43,8 +43,9 @@ struct FollowerStateGraph {
     FollowerStateEdge* items; // 0x40
 };
 
-// The spin limits slot 28 turns the follower toward its heading with (TurnColliderTowardRotation's
-// gain): the top spin, the spin it starts from and the time to reach the top one.
+// The spin limits the step method turns the follower toward its heading with
+// (TurnColliderTowardRotation's gain): the top spin, the spin it starts from and the time to reach
+// the top one.
 struct FollowerTuning {
     f32 maxSpin;            // 0x00: 25.0 at set-up
     f32 startSpin;          // 0x04: 0 at set-up
@@ -64,10 +65,10 @@ struct TargetFollower : Collider {
     FollowerStateGraph* stateGraph; // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
     FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
-    ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
+    ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (init, HandleFollowableObjectNotification)
     BaseObject* heightObject; // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of heightObject
-    ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (slot 16)
+    ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (the start method)
     f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
     // Objects found by id and started (ResolveObjectLinks stores each and starts it); nothing reads
@@ -81,12 +82,12 @@ struct TargetFollower : Collider {
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: a TargetFollowerMode; -1 at set-up
     f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode)
-    f32 heading;            // 0x5A0: read by slot 28 (BuildAxisAngleMatrix)
-    f32 leadTime;           // 0x5A4: slot 10 reads it from stateGraph's entry
+    f32 heading;            // 0x5A0: read by the step method (BuildAxisAngleMatrix)
+    f32 leadTime;           // 0x5A4: the load method reads it from stateGraph's entry
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
     f32 arrivalTime;        // 0x5AC
     union {
-        u8 tuningBytes[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by slot 28
+        u8 tuningBytes[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by the step method
         struct {
             FollowerTuning tuning; // 0x5B0
             SoundLevelEntry* soundLevel; // 0x5BC
@@ -98,16 +99,16 @@ struct TargetFollower : Collider {
             s32 trailCountdown; // 0x5D4
         };
     };
-    s32 stepHalted;         // 0x5D8: slot 28 does nothing more when it is set
+    s32 stepHalted;         // 0x5D8: the step method does nothing more when it is set
     u8 pad5DC[0x5E0 - 0x5DC];
 };
 
 typedef char check_TargetFollower[sizeof(TargetFollower) == 0x5E0 ? 1 : -1];
 
-void InitTargetFollower(TargetFollower* self);                          // slot 0
-void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream); // slot 10
-void HandleTargetFollowerNotification(TargetFollower* self, s32 type, ObjectNotice* packet); // slot 13
-void ResolveTargetFollowerLinks(TargetFollower* self);                  // slot 16
-void StepTargetFollower(TargetFollower* self, f32 t);                   // slot 28
+void InitTargetFollower(TargetFollower* self);                          // init
+void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream); // load
+void HandleTargetFollowerNotification(TargetFollower* self, s32 type, ObjectNotice* packet); // notification handler
+void ResolveTargetFollowerLinks(TargetFollower* self);                  // start
+void StepTargetFollower(TargetFollower* self, f32 t);                   // step
 
 #endif

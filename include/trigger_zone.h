@@ -132,11 +132,11 @@ struct Switch : Collider {
 typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];
 typedef char check_Switch[sizeof(Switch) == 0x890 ? 1 : -1];
 
-void InitSwitch(Switch* self);                          // slot 0
-void CopySwitch(Switch* self, Switch* src);        // slot 9
-void LoadSwitch(Switch* self, BufferedStream* stream);  // slot 10
-void StepSwitch(Switch* self, f32 t);                   // slot 28
-void UpdateSwitch(Switch* self, f32 dt);                // slot 17
-s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev);   // slot 45 (handleEvent)
+void InitSwitch(Switch* self);                          // init
+void CopySwitch(Switch* self, Switch* src);        // copy
+void LoadSwitch(Switch* self, BufferedStream* stream);  // load
+void StepSwitch(Switch* self, f32 t);                   // step
+void UpdateSwitch(Switch* self, f32 dt);                // update
+s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev);   // event handler
 
 #endif

@@ -25,7 +25,7 @@ struct QueuedCall;     // an entry of the callback list at 0x1EC8 (queued_call.h
 struct UpdatedObject;
 
 // The class descriptor as IsObjectTreeAtRest reads it: the flags (UpdateWorld calls the updated
-// bodies' slots 66 and 67 through ColliderDescriptor).
+// bodies' updateBody and notifyContactHandlers through ColliderDescriptor).
 struct ActorVtbl6C {
     u8 pad0[0x8];
     s32 classFlags;         // 0x8: the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
@@ -51,7 +51,7 @@ enum ContactPairFlag {
     CONTACT_PAIR_OVERLAP_AXIS0 = 0x01,  // the bodies' boxes overlap on sweep axis 0 (SortSweepAxes)
     CONTACT_PAIR_OVERLAP_AXIS1 = 0x02,  // ... on sweep axis 1
     CONTACT_PAIR_OVERLAP_AXIS2 = 0x04,  // ... on sweep axis 2
-    CONTACT_PAIR_NOT_EXCLUDED = 0x08,   // neither body's class ignores the other (slot 56, InitContactPairFlags)
+    CONTACT_PAIR_NOT_EXCLUDED = 0x08,   // neither body's class ignores the other (the contact-ignore test, InitContactPairFlags)
     CONTACT_PAIR_ACTIVE = 0x0F,         // all four: the pair gets contact rows
     CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do (explosive.cpp, player_link.cpp)
     CONTACT_PAIR_LINKED = 0x80,         // its contact rows are in both tables
@@ -143,14 +143,14 @@ struct World : BaseObject {
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves object cyclers land on (FindObjectCyclerLandingPoint)
     ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
-    ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their slot 6 (RegisterParticleSystem)
-    ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their slot 0 until slot 6 and again once released (ReleaseFrameNodes)
+    ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their register method (RegisterParticleSystem)
+    ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
     ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)
     ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is class 0x32's default for its +0x5D4 (StartSearchlight),
-                                   //         [30] is told (slot 27) when a 0x55-family object ends
+                                   //         [30] is told (its message receiver) when a 0x55-family object ends
     union {
         struct {
             u8 fillRed;     // 0x1D64
@@ -190,7 +190,7 @@ struct World : BaseObject {
     f32 soundLevel;         // 0x2318: a script property: SetWorldSoundLevel sends it to the IOP as it is (no +20), overriding the stepping (g_previousSoundLevel = -100)
     s32 padSelectHolds;     // 0x231C: how many holds of the pad select flag
     s32 letterboxHolds;     // 0x2320: how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
-    PlacedObject* activeFollower; // 0x2324: the object whose screen elements are shown (SetWorldActiveFollower: the bosses, the minigame managers, the swamp skiff, the path followers); NotifyWorldActiveFollower calls its slot 46 each frame
+    PlacedObject* activeFollower; // 0x2324: the object whose screen elements are shown (SetWorldActiveFollower: the bosses, the minigame managers, the swamp skiff, the path followers); NotifyWorldActiveFollower calls its showScreenElements each frame
     IopChannelSetting channel2[4]; // 0x2328: the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
     s32 channel2Count;      // 0x2348
     f32 value;              // 0x234C: the value that approaches valueTarget
@@ -205,7 +205,7 @@ typedef char check_World[sizeof(World) == 0x2360 ? 1 : -1];
 // The world: every view in the sources reaches it through this pointer. world.cpp defines it (= 0).
 extern World* g_currentWorld;
 
-void InitWorldPools(World* self);      // 0x6C slot 0
-void UpdateWorld(World* self, f32 dt); // 0x6C slot 17 (every frame)
+void InitWorldPools(World* self);      // 0x6C's init
+void UpdateWorld(World* self, f32 dt); // 0x6C's update (every frame)
 
 #endif

@@ -100,9 +100,9 @@ typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 extern WarpPage* g_currentWarpPage;
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67 slot 13
-void PostLoadWarpPage(WarpPage* self);                                 // 0x67 slot 15
-void StartWarpPage(WarpPage* self);                                    // 0x67 slot 16
-void ApplyWarpPageTransform(WarpPage* self, Camera* cam, void* xf);    // 0x67 slot 36
+void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67's notification handler
+void PostLoadWarpPage(WarpPage* self);                                 // 0x67's post-load
+void StartWarpPage(WarpPage* self);                                    // 0x67's start
+void ApplyWarpPageTransform(WarpPage* self, Camera* cam, void* xf);    // 0x67's transform
 
 #endif

@@ -14,24 +14,24 @@ struct BufferedStream;
 struct EntryTableObject;  // class 0x64 (entry_table_object.h)
 
 struct TriggerVolume : Collider {
-    s32 countIds;           // 0x550: how many ids it was loaded with (slot 16 looks each up)
+    s32 countIds;           // 0x550: how many ids it was loaded with (the start method looks each up)
     s32 ids[8];             // 0x554
-    s32 countObjs;          // 0x574: the objects slot 16 found
+    s32 countObjs;          // 0x574: the objects the start method found
     s32 objs[8];            // 0x578: (the objects as the loop stores them)
     s32 countInside;        // 0x598: the objects inside at the last update (UpdateTriggerVolume keeps them)
     PlacedObject* inside[8]; // 0x59C: the objects found inside (UpdateTriggerVolume); ListTriggerVolumeInside hands each to a script list
     s32 testsActiveCollider; // 0x5BC: set to 1 when there are no ids
     TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, CollectZoneChildren, StartZoneRecord, SetZoneMode)
     s32 timedModeNext;      // 0x78C: UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)
-    s32 reportInside;       // 0x790: tested by slot 10 (then zone.staysActive = 1)
+    s32 reportInside;       // 0x790: tested by the load method (then zone.staysActive = 1)
     u8 pad794[0x7A0 - 0x794];
 };
 
-// The child (0x7C0): two objects it finds in the level, by id (slot 15), and its link in the
+// The child (0x7C0): two objects it finds in the level, by id (post-load), and its link in the
 // list the class 0x47 keeps at +0x55C (SetListLinkOffset gives that list the offset 0x7B0).
 struct FollowableObject : TriggerVolume {
     s32 anchorId;           // 0x7A0: -1 at set-up
-    BaseObject* anchor;     // 0x7A4: the object of that id, or the first of kind 0x7E (slot 15)
+    BaseObject* anchor;     // 0x7A4: the object of that id, or the first of kind 0x7E (post-load)
     s32 tuneObjectId;       // 0x7A8: -1 at set-up
     EntryTableObject* tuneObject; // 0x7AC: the object of tuneObjectId, whose entries and launch tuning a target follower (class 0x47) uses
     ObjectListLink link7B0; // 0x7B0: the link in class 0x47's list
@@ -41,13 +41,13 @@ struct FollowableObject : TriggerVolume {
 typedef char check_TriggerVolume[sizeof(TriggerVolume) == 0x7A0 ? 1 : -1];
 typedef char check_FollowableObject[sizeof(FollowableObject) == 0x7C0 ? 1 : -1];
 
-void InitTriggerVolume(TriggerVolume* self);                          // slot 0
-void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src);       // slot 9
-void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream);  // slot 10
-void StartTriggerVolume(TriggerVolume* self);                         // slot 16
-void InitFollowableObject(FollowableObject* self);                  // slot 0
-void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg); // slot 13
-void ResolveFollowableObjectLinks(FollowableObject* self);          // slot 15
+void InitTriggerVolume(TriggerVolume* self);                          // init
+void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src);       // copy
+void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream);  // load
+void StartTriggerVolume(TriggerVolume* self);                         // start
+void InitFollowableObject(FollowableObject* self);                  // init
+void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg); // notification handler
+void ResolveFollowableObjectLinks(FollowableObject* self);          // post-load
 
 // QueryPlaneTreePoint's answer: the leaf the point falls in, or a cut through it.
 enum PlaneTreeAnswer {

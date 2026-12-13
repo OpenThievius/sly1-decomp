@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x27 (descriptor g_timedStateClass, 0x570 bytes): a collision object with three states that
-// moves on to the next after a time or when it is hit (SetTimedState sets the state, slot 17,
-// UpdateTimedState, runs it). Written for this project from what retail's code does
+// moves on to the next after a time or when it is hit (SetTimedState sets the state, its update
+// method UpdateTimedState runs it). Written for this project from what retail's code does
 // (matching/config/us/classes.tsv).
 #ifndef TIMED_STATE_OBJECT_H
 #define TIMED_STATE_OBJECT_H
@@ -27,9 +27,9 @@ struct TimedStateObject : Collider {
 
 typedef char check_TimedStateObject[sizeof(TimedStateObject) == 0x570 ? 1 : -1];
 
-void HandleTimedStateNotification(TimedStateObject* self, s32 kind, void* msg);     // slot 13
-void UpdateTimedState(TimedStateObject* self, f32 dt);                              // slot 17
-s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* other);          // slot 56
+void HandleTimedStateNotification(TimedStateObject* self, s32 kind, void* msg);     // notification handler
+void UpdateTimedState(TimedStateObject* self, f32 dt);                              // update
+s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* other);          // contact-ignore test
 void SetTimedState(TimedStateObject* self, s32 state);                              // sets the state
 
 #endif

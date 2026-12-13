@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): EnsureSoundRecord has InitSoundParams make it when the
-// field is empty, class 0x02's slot 9 (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
-// and HandlePlacedObjectNotification (slot 13) and SetPlacedObjectFrozen (slot 20) read it. Written for this project from
+// field is empty, class 0x02's copy method (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
+// and the notification handler (HandlePlacedObjectNotification) and the freeze method (SetPlacedObjectFrozen) read it. Written for this project from
 // what retail's code does. InitSoundParams makes it with its
 // defaults.
 #ifndef SOUND_RECORD_H

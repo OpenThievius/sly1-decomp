@@ -10,11 +10,11 @@
 //
 // A device runs in one of two modes. In idle mode (states 0 to 3) touching it is harmless: an
 // accepted object (Sly) trips it, which sets its alarm sounding. The alarm then switches every
-// device to alarm mode (slot 75): the device ends its idle run and begins again in states 4 to 7,
-// drawn with its alarm look, and now burns or shocks Sly. When the alarm goes idle again it sets
-// the devices whose initialState is -1 (those that wait for the alarm to arm them) to idle mode
-// (slot 73); the others stay in alarm mode. When its alarm boxes are broken it shuts every
-// device down (slot 74).
+// device to alarm mode (switchToAlarm): the device ends its idle run and begins again in states 4
+// to 7, drawn with its alarm look, and now burns or shocks Sly. When the alarm goes idle again it
+// sets the devices whose initialState is -1 (those that wait for the alarm to arm them) to idle
+// mode (setAlarmMode); the others stay in alarm mode. When its alarm boxes are broken it shuts
+// every device down (shutDown).
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset.
@@ -79,11 +79,11 @@ struct SecurityDeviceDescriptor : ColliderDescriptor {
 };
 
 struct SecurityDevice : Collider {
-    Alarm* alarm;    // 0x550: the alarm the device belongs to (slot 76); tripping the device sets it sounding
+    Alarm* alarm;    // 0x550: the alarm the device belongs to (setAlarm); tripping the device sets it sounding
     s32 alarmMode;          // 0x554: 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
     s32 state;              // 0x558: a SecurityDeviceState, -1 at set-up
     f32 stateStartTime;     // 0x55C: the time the state was entered
-    s32 initialState;       // 0x560: the state slot 77 is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)
+    s32 initialState;       // 0x560: the state enterState is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)
     ObjectIdList acceptedObjectIds; // 0x564: object ids that trip it (AddSecurityDeviceAcceptedObjectId)
     ObjectIdList excludedObjectIds; // 0x578: object ids it ignores (AddSecurityDeviceExcludedObjectId)
     ObjectIdList acceptedClassIds; // 0x58C: class ids that trip it (AddSecurityDeviceAcceptedClassId)
@@ -189,33 +189,33 @@ typedef char check_FrameRange[sizeof(FrameRange) == 0x10 ? 1 : -1];
 typedef char check_FloorSensor[sizeof(FloorSensor) == 0x620 ? 1 : -1];
 
 // The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
-void InitSecurityDevice(SecurityDevice* self);                            // 0x30 slot 0
-void UpdateSecurityDevice(SecurityDevice* self, f32 dt);                  // 0x30 slot 17
-void SetSecurityDeviceAlarm(SecurityDevice* self, void* value);          // 0x30 slot 76
-void EnterSecurityDeviceState(SecurityDevice* self, s32 state);           // 0x30 slot 77
-void InitLaser(Laser* self);                              // 0x31 slot 0
-void LoadLaser(Laser* self, BufferedStream* stream);      // 0x31 slot 10
-void StartLaser(Laser* self);                      // 0x31 slot 16
-void UpdateLaser(Laser* self, f32 dt);                    // 0x31 slot 17
-void SetLaserFrozen(Laser* self, s32 p);           // 0x31 slot 20
-void SetLaserAlarmMode(Laser* self, s32 flag);                 // 0x31 slot 73
-void ShutDownLaser(Laser* self);                        // 0x31 slot 74
-void SwitchLaserToAlarm(Laser* self);                            // 0x31 slot 75
-void EnterLaserState(Laser* self, s32 state);             // 0x31 slot 77
-void InitSearchlight(Searchlight* self);                    // 0x32 slot 0
-void StartSearchlight(Searchlight* self);                   // 0x32 slot 16
-void UpdateSearchlight(Searchlight* self, f32 dt);          // 0x32 slot 17
-s32 TestSearchlightIgnoresContact();                            // 0x32 slot 56
-void SetSearchlightAlarmMode(Searchlight* self, s32 flag);       // 0x32 slot 73
-void ShutDownSearchlight(Searchlight* self);              // 0x32 slot 74
-void SwitchSearchlightToAlarm(Searchlight* self);                  // 0x32 slot 75
-void EnterSearchlightState(Searchlight* self, s32 state);   // 0x32 slot 77
-void InitFloorSensor(FloorSensor* self);                            // 0x33 slot 0
-void StartFloorSensor(FloorSensor* self);                           // 0x33 slot 16
-void UpdateFloorSensor(FloorSensor* self, f32 dt);                  // 0x33 slot 17
-void SetFloorSensorAlarmMode(FloorSensor* self, s32 flag);               // 0x33 slot 73
-void ShutDownFloorSensor(FloorSensor* self);                      // 0x33 slot 74
-void SwitchFloorSensorToAlarm(FloorSensor* self);                          // 0x33 slot 75
-void EnterFloorSensorState(FloorSensor* self, s32 state);           // 0x33 slot 77
+void InitSecurityDevice(SecurityDevice* self);                            // 0x30's init
+void UpdateSecurityDevice(SecurityDevice* self, f32 dt);                  // 0x30's update
+void SetSecurityDeviceAlarm(SecurityDevice* self, void* value);          // 0x30's alarm setter
+void EnterSecurityDeviceState(SecurityDevice* self, s32 state);           // 0x30's state entry
+void InitLaser(Laser* self);                              // 0x31's init
+void LoadLaser(Laser* self, BufferedStream* stream);      // 0x31's load
+void StartLaser(Laser* self);                      // 0x31's start
+void UpdateLaser(Laser* self, f32 dt);                    // 0x31's update
+void SetLaserFrozen(Laser* self, s32 p);           // 0x31's freeze
+void SetLaserAlarmMode(Laser* self, s32 flag);                 // 0x31's alarm-mode setter
+void ShutDownLaser(Laser* self);                        // 0x31's shut-down
+void SwitchLaserToAlarm(Laser* self);                            // 0x31's switch to alarm
+void EnterLaserState(Laser* self, s32 state);             // 0x31's state entry
+void InitSearchlight(Searchlight* self);                    // 0x32's init
+void StartSearchlight(Searchlight* self);                   // 0x32's start
+void UpdateSearchlight(Searchlight* self, f32 dt);          // 0x32's update
+s32 TestSearchlightIgnoresContact();                            // 0x32's contact-ignore test
+void SetSearchlightAlarmMode(Searchlight* self, s32 flag);       // 0x32's alarm-mode setter
+void ShutDownSearchlight(Searchlight* self);              // 0x32's shut-down
+void SwitchSearchlightToAlarm(Searchlight* self);                  // 0x32's switch to alarm
+void EnterSearchlightState(Searchlight* self, s32 state);   // 0x32's state entry
+void InitFloorSensor(FloorSensor* self);                            // 0x33's init
+void StartFloorSensor(FloorSensor* self);                           // 0x33's start
+void UpdateFloorSensor(FloorSensor* self, f32 dt);                  // 0x33's update
+void SetFloorSensorAlarmMode(FloorSensor* self, s32 flag);               // 0x33's alarm-mode setter
+void ShutDownFloorSensor(FloorSensor* self);                      // 0x33's shut-down
+void SwitchFloorSensorToAlarm(FloorSensor* self);                          // 0x33's switch to alarm
+void EnterFloorSensorState(FloorSensor* self, s32 state);           // 0x33's state entry
 
 #endif
