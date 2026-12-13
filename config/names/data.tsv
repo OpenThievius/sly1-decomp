@@ -268,7 +268,7 @@ D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descripto
 D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Jetpack methods and its parent chain is read from the descriptor). Identified as a flying vehicle [inference]: the player steers it with a five-way lean blend, with modes for a charm hit and a fall (SetJetpackMode), and its code is in the proved file of the world 5 boss (clockwerk_boss.cpp, config/us/files.tsv)
 D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 5 (Clockwerk) in flight [inference]: a flying object with flight and hover blends whose hits take one from the gauge, whose code shares a proved file (clockwerk_boss.cpp, config/us/files.tsv) with ClockwerkHead, which marks world 5's boss beaten (MarkBossBeaten(5))
 D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the boss of world 5 (Clockwerk): SetClockwerkHeadState is one of the five calls of MarkBossBeaten, with world 5, and the class's only object in retail's levels is in level 0x508, the last of world 5
-D_00220958	g_pathSpeedColliderClass	class descriptor of PathSpeedCollider, class 0x24 (class_descriptors.cpp defines it; its method table holds InitPathSpeedCollider, StartPathSpeedCollider, UpdatePathSpeedCollider and MovePathSpeedCollider)
+D_00220958	g_fireSlugClass	class descriptor of FireSlug, class 0x24 (class_descriptors.cpp defines it; its method table holds InitFireSlug, StartFireSlug, UpdateFireSlug and MoveFireSlug)
 D_00220A90	g_turretVanClass	class descriptor of TurretVan (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are TurretVan methods and its parent chain is read from the descriptor)
 D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
 D_00220C40	g_colorFadeClass	class descriptor of ColorFade, class 0x91 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ColorFade methods and its parent chain is read from the descriptor)
@@ -321,7 +321,7 @@ D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of
 D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_classPropertyLists[33]; ObjectProperties indexes that registry by the object's class id
 D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_classPropertyLists[0x22]; ObjectProperties indexes that registry by the object's class id
 D_0022CB48	g_pooledHolderProperties	the 186 (property id, descriptor) pairs of class g_pooledHolderClass in g_classPropertyLists[35]; ObjectProperties indexes that registry by the object's class id
-D_0022D118	g_pathSpeedColliderProperties	the 184 (property id, descriptor) pairs of class g_pathSpeedColliderClass in g_classPropertyLists[0x24]; ObjectProperties indexes that registry by the object's class id
+D_0022D118	g_fireSlugProperties	the 184 (property id, descriptor) pairs of class g_fireSlugClass in g_classPropertyLists[0x24]; ObjectProperties indexes that registry by the object's class id
 D_0022D6D8	g_massScalingColliderProperties	the 183 (property id, descriptor) pairs of class g_massScalingColliderClass in g_classPropertyLists[37]; ObjectProperties indexes that registry by the object's class id
 D_0022DC90	g_latchedSwitchColliderProperties	the 184 (property id, descriptor) pairs of class g_latchedSwitchColliderClass in g_classPropertyLists[38]; ObjectProperties indexes that registry by the object's class id
 D_0022E250	g_timedStateProperties	the 153 (property id, descriptor) pairs of class g_timedStateClass in g_classPropertyLists[39]; ObjectProperties indexes that registry by the object's class id
@@ -496,7 +496,7 @@ D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host
 D_00248F20	g_setScriptObjectPoolEntryCountArgKinds	argument-kind list the script host function SetScriptObjectPoolEntryCount hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F28	g_addScriptWobbleOctaveArgKinds	argument-kind list the script host function AddScriptWobbleTurnOctave hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptWobbleTiltOctave
 D_00248F38	g_addScriptPathFollowerActiveEntryArgKinds	argument-kind list the script host function AddScriptPathFollowerActiveEntry hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248F50	g_setScriptPathSpeedColliderPathArgKinds	argument-kind list the script host function SetScriptPathSpeedColliderPath hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248F50	g_setScriptFireSlugPathArgKinds	argument-kind list the script host function SetScriptFireSlugPath hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F58	g_addScriptQueueEntryKind4ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind4 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F60	g_addScriptQueueEntryKind5ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind5 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F70	g_addScriptQueueEntryKind6ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind6 hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptQueueEntryKind7
@@ -1182,10 +1182,10 @@ D_002641B8	g_turretVanReticleAlphaRamp	RampProfile that moves alphaScale toward 
 D_002641C4	g_turretVanReticleSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the walker's quad corners
 D_002641C8	g_turretVanReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_turretVanReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
-D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
-D_00264248	g_pathSpeedColliderNearEndTime	UpdatePathSpeedCollider sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
-D_0026424C	g_pathSpeedColliderHitRange	UpdatePathSpeedCollider hits the player within this distance while the walker is at its near-end key (300)
-D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MovePathSpeedCollider approaches the object's rotation with
+D_00264230	g_fireSlugLinks	the two ObjectLink entries StartFireSlug passes to ResolveObjectLinks
+D_00264248	g_fireSlugNearEndTime	UpdateFireSlug sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
+D_0026424C	g_fireSlugHitRange	UpdateFireSlug hits the player within this distance while the walker is at its near-end key (300)
+D_00264250	g_fireSlugRotationRamp	RampProfile MoveFireSlug approaches the object's rotation with
 D_00264260	g_lightingChangeFrame	set to the frame count g_frameCount whenever a lighting setting changes (NoteConeVolumeLightingChange, SetWorldLightingParamA and SetWorldLightingParamB for the world's +0x1D6C and +0x1D68); DrawModelPart reads it
 D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted into g_sortedLights this frame
 D_00264268	g_sortedLights	256 cone volume pointers: the world's lights in the order of CompareObjectsForSort (UploadLightVolumes fills it)

@@ -3,7 +3,7 @@
 // 0x72's three list methods (the perch curve), the turret van (class 0x1A: the Cooper Van with its roof turret in
 // A Hazardous Path [inference]; TurretVan in switched_collider.h gives the evidence) and its
 // spinning sprite element, the reticle. It
-// ends where the path-speed collider begins (path_speed_collider.cpp), a cut by role only, which
+// ends where the fire slug begins (fire_slug.cpp), a cut by role only, which
 // that file's head explains. One file between an exact edge and a chosen one; it could be
 // several (the perch curve's methods have no role in common with the van). Its name is ours, after
 // the class's former name, TurretVan, which holds most of its code.

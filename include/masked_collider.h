@@ -140,25 +140,26 @@ typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
-// Class 0x24: an object that runs along a path curve in a set time and then strikes the player
-// (UpdatePathSpeedCollider): the script sets the path and the time (BuildPathSpeedProfile), which
-// spreads the time over the path by the speed its bends allow; at the end, or near it within
-// g_pathSpeedColliderHitRange of the player, it hits him and leaves. Its hit burns in the level
-// LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere [inference: the fire slugs that
-// charge Sly in that level].
-struct PathSpeedCollider : PlayerFlaggedCollider {
-    PathCurveObject* path;  // 0x6C0: the path object it follows (MovePathSpeedCollider)
-    StateGraph* stateGraph; // 0x6C4: loaded (g_pathSpeedColliderLinks)
+// Class 0x24, a fire slug [inference: the fire slugs that crawl up toward Sly in A Temporary
+// Truce, the one level where its hit burns; retail names none]: an object that runs along a path
+// curve in a set time and then strikes the player (UpdateFireSlug): the script sets the path and
+// the time (BuildPathSpeedProfile), which spreads the time over the path by the speed its bends
+// allow; at the end, or near it within g_fireSlugHitRange of the player, it hits him and leaves.
+// Its hit burns in the level LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere.
+// Against a turret (Carmelita's gun in that level) it strikes the object the turret stands for.
+struct FireSlug : PlayerFlaggedCollider {
+    PathCurveObject* path;  // 0x6C0: the path object it follows (MoveFireSlug)
+    StateGraph* stateGraph; // 0x6C4: loaded (g_fireSlugLinks)
     StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for stateGraph
     RampProfile ramp;       // 0x6CC: the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
     f32 travelDuration;     // 0x6DC: the seconds the run along the path takes (BuildPathSpeedProfile's duration; 10 at set-up)
     f32 timeScale;          // 0x6E0: how fast travelTime advances with the clock (1 at set-up)
-    f32 travelTime;         // 0x6E4: the time into the run, 0 to travelDuration, raised by timeScale each second (UpdatePathSpeedCollider)
+    f32 travelTime;         // 0x6E4: the time into the run, 0 to travelDuration, raised by timeScale each second (UpdateFireSlug)
     HermiteScalarCurve* curveTable; // 0x6E8: the distance along the path over travelTime, a key at each of the path's nodes (BuildPathSpeedProfile)
-    MemberObject* messageTarget; // 0x6EC: loaded (g_pathSpeedColliderLinks)
+    MemberObject* messageTarget; // 0x6EC: loaded (g_fireSlugLinks)
 };
 
-typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];
+typedef char check_FireSlug[sizeof(FireSlug) == 0x6F0 ? 1 : -1];
 
 struct MassScalingCollider : MaskedCollider {
     f32 scale;              // 0x6C0

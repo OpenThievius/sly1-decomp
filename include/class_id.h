@@ -40,7 +40,7 @@ enum ClassId {
     CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the pooled holders (0x23)
     CLASS_ALARM_BOX = 0x22,                         // g_alarmBoxClass: a breakable that disables its alarm once it and the alarm's other boxes are broken (masked_collider.h)
     CLASS_POOLED_HOLDER = 0x23,                     // g_pooledHolderClass
-    CLASS_PATH_SPEED_COLLIDER = 0x24,               // g_pathSpeedColliderClass
+    CLASS_FIRE_SLUG = 0x24,                         // g_fireSlugClass: a fire slug [inference] that crawls a path to Sly and burns him in A Temporary Truce (masked_collider.h)
     CLASS_MASS_SCALING_COLLIDER = 0x25,             // g_massScalingColliderClass
     CLASS_LATCHED_SWITCH_COLLIDER = 0x26,           // g_latchedSwitchColliderClass
     CLASS_TIMED_STATE = 0x27,                       // g_timedStateClass: timed_state_object.h

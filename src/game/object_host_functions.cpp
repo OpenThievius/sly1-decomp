@@ -61,7 +61,7 @@
 #include "functions/oscillator.h"
 #include "functions/pair_controller.h"
 #include "functions/explosive_hat.h"
-#include "functions/path_speed_collider.h"
+#include "functions/fire_slug.h"
 #include "functions/player.h"
 #include "functions/power_up.h"
 #include "functions/player_path.h"
@@ -148,7 +148,7 @@ extern const Kinds4 g_addScriptObjectPoolEntryArgKinds = { { ARG_ID, ARG_INT, AR
 extern const Kinds2 g_setScriptObjectPoolEntryCountArgKinds = { { ARG_ID, ARG_INT } };
 extern const Kinds4 g_addScriptWobbleOctaveArgKinds = { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } };
 extern const PaddedKinds5 g_addScriptPathFollowerActiveEntryArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT } }, 0 };
-extern const Kinds2 g_setScriptPathSpeedColliderPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
+extern const Kinds2 g_setScriptFireSlugPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
 extern const Kinds2 g_addScriptQueueEntryKind4ArgKinds = { { ARG_ID, ARG_FLOAT } };
 extern const Kinds4 g_addScriptQueueEntryKind5ArgKinds = { { ARG_ID, ARG_WORD, ARG_WORD, ARG_BOOL } };
 extern const PaddedKinds3 g_addScriptQueueEntryKind6ArgKinds = { { { ARG_ID, ARG_FLOAT, ARG_BOOL } }, 0 };
@@ -2299,13 +2299,13 @@ ScriptValue AddScriptSeekingAgentObject(SeekingAgent* obj, s32 count, ScriptValu
 
 // Script function: builds the speed table of a path curve for the given time
 // (BuildPathSpeedProfile).
-ScriptValue SetScriptPathSpeedColliderPath(PathSpeedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptFireSlugPath(FireSlug* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     PathCurveObject* path;
     f32 duration;
-    kinds = g_setScriptPathSpeedColliderPathArgKinds;
+    kinds = g_setScriptFireSlugPathArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &path, &duration);
     BuildPathSpeedProfile(obj, path, duration);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -3930,8 +3930,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1556; p->putter = 1556; p->offset = 1556; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1560; p->putter = 1560; p->offset = 1560; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1564; p->putter = 1564; p->offset = 1564; p++;
-    // Path followers, shape and face tree tests, seeking agents, point graphs, path-speed
-    // colliders and turret vans.
+    // Path followers, shape and face tree tests, seeking agents, point graphs, fire
+    // slugs and turret vans.
     p->type = ARG_OBJECT | 0x6E; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2096; p->putter = (sptr)SetPathFollowerPath; p++;
     p->type = ARG_OBJECT | 0x6E; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2120; p->putter = (sptr)SetPathFollowerSecondPath; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 2820; p->putter = 2820; p->offset = 2820; p++;
@@ -3961,7 +3961,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1744; p->putter = 1744; p->offset = 1744; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1748; p->putter = 1748; p->offset = 1748; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1752; p->putter = 1752; p->offset = 1752; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPathSpeedColliderPath; p->putter = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptFireSlugPath; p->putter = 2; p++;
     p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2992; p->putter = (sptr)SetTurretVanMode; p++;
     // Entry queues and their entries by kind; color fades.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;

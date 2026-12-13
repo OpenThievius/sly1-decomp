@@ -187,7 +187,7 @@ D_00263E34	00263E34	20	.data	src/game/entry_queue.cpp
 D_00263E50	00263E50	580	.data	src/game/player_state2.cpp
 D_00264098	00264098	16	.data	src/game/colored_triangle_set.cpp
 D_002640B0	002640B0	384	.data	src/game/mode_walker.cpp
-D_00264230	00264230	48	.data	src/game/path_speed_collider.cpp
+D_00264230	00264230	48	.data	src/game/fire_slug.cpp
 D_00264260	00264260	1500	.data	src/game/main_loop.cpp
 D_00264840	00264840	208	.data	src/game/collider_contact.cpp
 D_00264910	00264910	300	.data	src/game/muggshot_boss.cpp

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The path-speed collider (class 0x24, under 0x21), 0x182470 to 0x182C18 (its .data from
+// The fire slug (class 0x24, under 0x21), 0x182470 to 0x182C18 (its .data from
 // 0x264230): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
 // travel-time table its motion steps through. Its end is base_object.cpp's proved start; its
 // start is not proved by the binary, only by the change of role from mode_walker.cpp's turret van
 // (class 0x1A) and its sprite element: none of these functions reads the other side's .data,
-// which follows the code's order (this file's from g_pathSpeedColliderLinks, its link table), and neither
+// which follows the code's order (this file's from g_fireSlugLinks, its link table), and neither
 // side has .rodata here, so the cut could lie from 0x1821B0 to 0x182470. The name is ours,
 // after its role.
 #include "common.h"
@@ -46,27 +46,27 @@
 #include "functions/pose_source.h"
 
 // The state walker's keys: the start of the run, and the near end.
-#define PATH_SPEED_KEY_START 0x36E
-#define PATH_SPEED_KEY_NEAR_END 0x36F
+#define FIRE_SLUG_KEY_START 0x36E
+#define FIRE_SLUG_KEY_NEAR_END 0x36F
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
 // retail's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
-#define PATH_SPEED_BURN_LEVEL 0x505
+#define FIRE_SLUG_BURN_LEVEL 0x505
 // The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.
-#define PATH_SPEED_KEY_KIND 4
+#define FIRE_SLUG_KEY_KIND 4
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
-#define PATH_SPEED_CURVE_BYTES 0xC00
+#define FIRE_SLUG_CURVE_BYTES 0xC00
 
 // The file's .data, 0x264230 to 0x264260.
-ObjectLink g_pathSpeedColliderLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
-f32 g_pathSpeedColliderNearEndTime = 2.5f;
-f32 g_pathSpeedColliderHitRange = 300.0f;
-RampProfile g_pathSpeedColliderRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
+ObjectLink g_fireSlugLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
+f32 g_fireSlugNearEndTime = 2.5f;
+f32 g_fireSlugHitRange = 300.0f;
+RampProfile g_fireSlugRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// Initializes a path-speed collider (class slot 0): the player-flagged collider's defaults, then
+// Initializes a fire slug (class slot 0): the player-flagged collider's defaults, then
 // a run of 10 seconds at time scale 1 and the speed ramp toward the path's end (top speed 1000,
 // end speed 0, ramp time 0.5, top acceleration 3000).
-void InitPathSpeedCollider(PathSpeedCollider* self)
+void InitFireSlug(FireSlug* self)
 {
     InitPlayerFlaggedCollider(self);
     self->travelDuration = 10.0f;
@@ -77,25 +77,25 @@ void InitPathSpeedCollider(PathSpeedCollider* self)
     self->ramp.rampTime = 0.5f;
 }
 
-// Starts a path-speed collider: starts it as a masked collider, resolves its links, creates its
+// Starts a fire slug: starts it as a masked collider, resolves its links, creates its
 // state walker and the curve table (an empty Hermite scalar curve with room for its keys) that
 // BuildPathSpeedProfile fills.
-void StartPathSpeedCollider(PathSpeedCollider* self)
+void StartFireSlug(FireSlug* self)
 {
     StartMaskedCollider(self);
-    ResolveObjectLinks(self, 2, g_pathSpeedColliderLinks);
-    self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, PATH_SPEED_KEY_START, 0);
+    ResolveObjectLinks(self, 2, g_fireSlugLinks);
+    self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, FIRE_SLUG_KEY_START, 0);
     HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(0);
     self->curveTable = curve;
     curve->count = 0;
-    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(PATH_SPEED_CURVE_BYTES);
+    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(FIRE_SLUG_CURVE_BYTES);
 }
 
-// Per-frame update of the path-speed object: advances its travel time by timeScale (kept between 0
+// Per-frame update of the fire slug: advances its travel time by timeScale (kept between 0
 // and travelDuration); when the run is over, or when the walker is at the near-end key and the
-// player is within g_pathSpeedColliderHitRange, it hits the player, notifies its message target,
+// player is within g_fireSlugHitRange, it hits the player, notifies its message target,
 // leaves its parent and raises script event 2; near the end it sends its walker to the near-end key.
-void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
+void UpdateFireSlug(FireSlug* self, f32 dt)
 {
     SwitchedCollider* target;
     HitRequest hit;
@@ -122,8 +122,8 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
             GetStateWalkerCurrentKey(self->walker, &key);
         }
         s32 done = 0;
-        if (key == PATH_SPEED_KEY_NEAR_END && target != 0 &&
-            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_pathSpeedColliderHitRange) {
+        if (key == FIRE_SLUG_KEY_NEAR_END && target != 0 &&
+            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_fireSlugHitRange) {
             done = 1;
         } else if (self->travelTime >= self->travelDuration) {
             done = 1;
@@ -131,7 +131,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         // Done: hit the player (a burn in A Temporary Truce, else a knockback), tell the message
         // target, leave and raise event 2.
         if (done) {
-            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == FIRE_SLUG_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, &hit);
             SendEmptyMessage(self->messageTarget);
             self->desc->removeFromParent(self);
@@ -139,18 +139,18 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
             return;
         }
         // Close to the end: send the walker to the near-end key.
-        if (self->walker != 0 && self->travelDuration - self->travelTime < g_pathSpeedColliderNearEndTime) {
-            SetStateWalkerTarget(self->walker, PATH_SPEED_KEY_NEAR_END);
+        if (self->walker != 0 && self->travelDuration - self->travelTime < g_fireSlugNearEndTime) {
+            SetStateWalkerTarget(self->walker, FIRE_SLUG_KEY_NEAR_END);
         }
     }
     ResetRootRestFrames(self);
 }
 
-// Moves the path-speed object (its class's move slot, each frame) to the point and velocity its
+// Moves the fire slug (its class's move slot, each frame) to the point and velocity its
 // curve table gives for the current travel time, turns it toward the velocity (with the
 // acceleration relative to gravity as its up hint) through a rotation ramp, moves its placed
 // children, and lets the class rebuild its frame unless skipRecompute is set.
-void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
+void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
 {
     if (self->curveTable != 0) {
         Vec4 pos;
@@ -178,7 +178,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
         self->pos = pos;
         self->velocity = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, &g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->angularVelocity);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_fireSlugRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
     // Move the placed children with it, then let the class rebuild the frame.
     ScopedListFrame frame(&self->children);
@@ -206,7 +206,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
 // the node, and by a ramp toward the end; the times to each node are accumulated and the table is
 // rescaled so the whole path takes the duration. Restarts the run at time 0 and the walker at its
 // start key.
-void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 duration)
+void BuildPathSpeedProfile(FireSlug* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
     Vec4 after;
@@ -246,7 +246,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
         } else {
             key->time = key[-1].time + (key->value - key[-1].value) * 2.0f / (speeds[i] + speeds[i - 1]);
         }
-        key->inKind = PATH_SPEED_KEY_KIND;
+        key->inKind = FIRE_SLUG_KEY_KIND;
         key->inSlope = speeds[i];
     }
     // Rescale the times so that the whole path takes the duration (the slopes scale inversely).
@@ -259,10 +259,10 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
-        key->outKind = PATH_SPEED_KEY_KIND;
+        key->outKind = FIRE_SLUG_KEY_KIND;
         key->outSlope = key->inSlope;
     }
     self->travelTime = 0.0f;
-    TeleportStateWalker(self->walker, PATH_SPEED_KEY_START);
+    TeleportStateWalker(self->walker, FIRE_SLUG_KEY_START);
     PopBackMemoryMark();
 }

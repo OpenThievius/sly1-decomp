@@ -1137,9 +1137,9 @@ typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 // launches the pool's chosen shot (HandleTurretNotification). The reticle turns red on the player
 // or a seeking agent (class 0x0E), yellow on a guard. It stands for the agent it covers (target,
 // agent; OBJECT_ID_PARTNER in its nearest group level), else the player: while the object it
-// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). A path-speed
+// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). A fire slug
 // collider that hunts the active collider hunts the object a turret stands for instead
-// (UpdatePathSpeedCollider). [inference: the blasting stations of Murray's Big Gamble and The King
+// (UpdateFireSlug). [inference: the blasting stations of Murray's Big Gamble and The King
 // of the Hill, where Sly covers Murray (the seeking agent, whose route the level gives, and whom
 // a stray shot hurts: the red reticle); with no agent, Carmelita's shock pistol in A Temporary
 // Truce, covering Sly, whom an entry queue (a scripted sequence) drives while ControlTurret

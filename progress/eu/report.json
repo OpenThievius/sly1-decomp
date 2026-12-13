@@ -1755,7 +1755,7 @@
      "address": "30848",
      "metadata": {
       "virtual_address": "1079624",
-      "demangled_name": "SetScriptPathSpeedColliderPath"
+      "demangled_name": "SetScriptFireSlugPath"
      }
     },
     {
@@ -23334,7 +23334,7 @@
    }
   },
   {
-   "name": "game/path_speed_collider",
+   "name": "game/fire_slug",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "1956",
@@ -23361,7 +23361,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1583824",
-      "demangled_name": "InitPathSpeedCollider"
+      "demangled_name": "InitFireSlug"
      }
     },
     {
@@ -23371,7 +23371,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1583928",
-      "demangled_name": "StartPathSpeedCollider"
+      "demangled_name": "StartFireSlug"
      }
     },
     {
@@ -23381,7 +23381,7 @@
      "address": "216",
      "metadata": {
       "virtual_address": "1584040",
-      "demangled_name": "UpdatePathSpeedCollider"
+      "demangled_name": "UpdateFireSlug"
      }
     },
     {
@@ -23391,7 +23391,7 @@
      "address": "728",
      "metadata": {
       "virtual_address": "1584552",
-      "demangled_name": "MovePathSpeedCollider"
+      "demangled_name": "MoveFireSlug"
      }
     },
     {
@@ -23410,7 +23410,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/path_speed_collider.cpp"
+    "source_path": "src/game/fire_slug.cpp"
    }
   },
   {

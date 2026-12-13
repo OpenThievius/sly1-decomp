@@ -11,14 +11,14 @@
 
 enum HitKind {
     // A guard's attack part, a thrown or shot projectile (UpdateThrownPooledObject), a bomb rooster,
-    // a blast, a hitting part touched (part mode 1 or 4, UpdatePlayer), the path-speed collider
+    // a blast, a hitting part touched (part mode 1 or 4, UpdatePlayer), the fire slug
     // outside A Temporary Truce, the hover blaster and the turret van throwing Sly off: knocked
     // back, then a charm or death
     HIT_KIND_KNOCKBACK = 0,
     // A floor sensor in alarm mode (DetectFloorSensorTouch): held in place in
     // PLAYER_SUBSTATE_HURT_SHOCKED, a ring of the Electric Roll's texture around him [inference: shocked]
     HIT_KIND_SHOCK = 1,
-    // A tripped laser or a searchlight's zap in alarm mode, the path-speed collider in A Temporary
+    // A tripped laser or a searchlight's zap in alarm mode, the fire slug in A Temporary
     // Truce: held in place in PLAYER_SUBSTATE_HURT_BURNED, a ring of fire around him [inference: burned]
     HIT_KIND_BURN = 2,
     // Feet in a liquid volume that drowns (UpdatePlayerWaterContact): Water Safety or a charm

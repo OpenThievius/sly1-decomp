@@ -179,7 +179,7 @@ extern const ClassDescriptor<84> g_pathFollowerClass;
 extern const ClassDescriptor<84> g_jetpackClass;
 extern const ClassDescriptor<72> g_clockwerkBossClass;
 extern const ClassDescriptor<72> g_clockwerkHeadClass;
-extern const ClassDescriptor<74> g_pathSpeedColliderClass;
+extern const ClassDescriptor<74> g_fireSlugClass;
 extern const ClassDescriptor<84> g_turretVanClass;
 extern const ClassDescriptor<28> g_colorFadeClass;
 extern const ClassDescriptor<84> g_hackingAvatarClass;
@@ -432,7 +432,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_playerFlaggedColliderClass,
     &g_alarmBoxClass,
     &g_pooledHolderClass,
-    &g_pathSpeedColliderClass,
+    &g_fireSlugClass,
     &g_massScalingColliderClass,
     &g_latchedSwitchColliderClass,
     &g_timedStateClass,

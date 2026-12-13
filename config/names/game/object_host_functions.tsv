@@ -163,7 +163,7 @@ func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFoll
 func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInsideObjectFaces on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
 func_00107898	AddScriptSeekingAgentObject	builtin: one argument, the result of AddSeekingAgentObject returned as a script bool
-func_00107948	SetScriptPathSpeedColliderPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at PathSpeedCollider::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
+func_00107948	SetScriptFireSlugPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at FireSlug::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
 func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls ResetEntryQueue
 func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to BindEntryQueueToObject
 func_00107B60	UnbindScriptEntryQueue	builtin wrapper: no arguments, calls UnbindEntryQueue
