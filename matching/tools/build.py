@@ -41,7 +41,7 @@ import versions  # noqa: E402
 
 ROOT = versions.ROOT
 PREFIX = os.environ.get("MIPS_PREFIX", "mips-linux-gnu-")
-AS_FLAGS = ["-EL", "-march=r5900", "-mabi=eabi", "-G0", "-no-pad-sections", "-I", str(ROOT / "include")]
+AS_FLAGS = ["-EL", "-march=r5900", "-mabi=eabi", "-G0", "-no-pad-sections", "-I", str(ROOT / "include"), "-I", str(ROOT / "matching" / "include")]
 
 
 def tool(name):

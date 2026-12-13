@@ -71,7 +71,7 @@ holds no address and no assembly marker. This build compiles it through
 | `matching/docs/` | the matching method, the compiler's behavior (`matching/docs/toolchain/`), the original assembly, the versions, retail's VU microprograms and the simulator (`VU_RETAIL.md`) | by hand |
 | `matching/baserom/`, `matching/asm/`, `matching/assets/`, `matching/build/` | your own discs and everything generated from them | never committed |
 
-The disassembly's label macros are the project's own `include/macro.inc` (2026-11-11): splat's
+The disassembly's label macros are the project's own `matching/include/macro.inc` (2026-11-11): splat's
 generated copies are off (`generate_asm_macros_files: False` in `matching/config/splat/`), and
 since the toolchain's own 1999 assembler never reads that file, `matching/tools/asm_func.py`
 writes the macros out for the functions a whole file includes.

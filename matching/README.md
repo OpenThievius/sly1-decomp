@@ -28,7 +28,7 @@ lists of `link/` name nothing under it. Paths below are relative to the reposito
 | `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables, the compile) and their unit tests |
 | `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` (`cflags.tsv`) and the files of `src/` only the game links (`game_only.txt`) |
 | `layout/` | retail's link layout, one folder per version (`us`, `eu`): the functions, the source files and where their sections start, the regions of the executable, the runtime's names, the original assembly and linker leftovers, the linker script's skeleton, the labels, the code checksums, and for PAL its pairing with US's |
-| `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles |
+| `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles, and `macro.inc` (the disassembly listings' label macros) |
 | `src/` | the files of retail that hold nothing but original assembly, at their `src/` paths |
 | `progress/` | the ByteMatch reports |
 | `nonmatching/` | near misses, never linked |
