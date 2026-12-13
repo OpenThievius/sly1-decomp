@@ -17,6 +17,7 @@
 #include "walker_target_entry.h"
 struct MemberGroup;
 struct FaceTreePlane;  // collider.h
+struct SlotMessage;    // object_message.h
 
 // 0x73: position and orientation; InitTransformObject sets the orientation to identity
 // (g_identityMatrix), ReparentObjectKeepingTransform/TransformObjectIntoFrame move both into and out of the parent's frame.
@@ -192,7 +193,7 @@ void SendRecordMemberMessage(void);                                    // 0x79 s
 void InitHoldingMember(HoldingMember* self);                           // 0x7A slot 0
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A slot 13
 void ResolveHoldingMemberTargets(HoldingMember* self);                 // 0x7A slot 15
-void SendMessageAfterDelay(HoldingMember* self, void* message);        // 0x7A slot 27
+void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message); // 0x7A slot 27
 EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own); // the record, made the object's own first
 
 #endif

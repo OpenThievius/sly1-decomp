@@ -233,7 +233,7 @@ void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
 void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
-void HandleSpawnMessage(void* self, void* body);
+void HandleSpawnMessage(HoldingMember* member, SlotMessage* message);
 void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
 void RemoveObjectNodeFromWorld(WorldObjectNode* self);
 
@@ -2038,15 +2038,15 @@ void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 // Sends a spawn message to the member: queued with a due time of now plus its delay (in seconds)
 // when the delay is positive and a pool slot is free, otherwise handled at once.
 // DispatchDelayedMessages later handles the queued ones.
-void SendMessageAfterDelay(HoldingMember* self, void* message)
+void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 {
     s32 queuedIt = 0;
 
     if (0.0f < self->delay) {
         DelayedMessage* queued = (DelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
         if (queued != 0) {
-            queued->owner = self;
-            queued->body = *(DelayedMessageBody*)message;
+            queued->receiver = self;
+            queued->body = *message;
             queuedIt = 1;
             queued->due = g_gameClock.time + self->delay;
             ClearListLinks(&queued->link);
@@ -2082,10 +2082,8 @@ struct SpawnSoundParams {
 // direction, a point or a frame, a scale), picks the count (the message's or random in the
 // member's range), spawns the effects from the changed record and plays the member's sound at the
 // spawn's center.
-void HandleSpawnMessage(void* self, void* body)
+void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 {
-    SlotMessage* message = (SlotMessage*)body;
-    HoldingMember* member = (HoldingMember*)self;
     EffectSpawnerRecord rec;
     SpawnFrame frame;
     void* chain[3];
@@ -2113,7 +2111,7 @@ void HandleSpawnMessage(void* self, void* body)
         rec.target = member->parent;
     } else {
         frame.Clear();
-        ComputeChainedWorldFrame((MemberObject*)self, &frame.pos, &frame.rot);
+        ComputeChainedWorldFrame((MemberObject*)member, &frame.pos, &frame.rot);
         rec.frame = &frame;
         if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.target = member->parent;
     }
@@ -2153,7 +2151,7 @@ void HandleSpawnMessage(void* self, void* body)
     if (member->chained != 0) {
         chain[0] = &member->particleOwner;
         chain[1] = &member->effectOwner;
-        chain[2] = self;
+        chain[2] = member;
         owners = chain;
     } else {
         owners = 0;
@@ -2244,7 +2242,7 @@ void DispatchDelayedMessages(World* self)
     DelayedMessage* node;
     while ((node = NextInList<DelayedMessage>::Of(&it)) != 0) {
         if (!(g_gameClock.time < node->due)) {
-            HandleSpawnMessage(node->owner, &node->body);
+            HandleSpawnMessage(node->receiver, &node->body);
             RemoveFromList(&self->delayedMessages, node);
             PushFreeSlot(&self->delayedMessagePool, node);
         }
