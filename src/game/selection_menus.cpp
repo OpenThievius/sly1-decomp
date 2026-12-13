@@ -18,7 +18,7 @@
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "hideout.h"
-#include "part_holder_object.h"
+#include "souvenir_display.h"
 #include "list_iter.h"
 #include "screen_element.h"
 #include "packet_writer.h"
@@ -65,13 +65,13 @@
 #define CHOICE_NONE -1                  // choice after loading, before the first is set
 #define CHOICE_KEY_BROWSE 0             // keyIndex: walker 0 stands at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
-// The part holders 0x515..0x519 stand for episodes 1 to 5. A part's first word is its class
-// descriptor, and that descriptor's word 6 (+0x18) is its addToParent method: calling it puts the
-// part into its parent's list, so it shows.
-#define PART_HOLDER_FIRST_EPISODE_ID 0x515
-#define PART_HOLDER_EPISODE_COUNT 5
-#define PART_HOLDER_BOSS_PART 8
-#define PART_DESCRIPTOR_ADD_TO_PARENT 6
+// The souvenir displays 0x515..0x519 stand for episodes 1 to 5. A souvenir's first word is its
+// class descriptor, and that descriptor's word 6 (+0x18) is its addToParent method: calling it
+// puts the souvenir into its parent's list, so it shows.
+#define SOUVENIR_DISPLAY_FIRST_EPISODE_ID 0x515
+#define SOUVENIR_DISPLAY_EPISODE_COUNT 5
+#define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
+#define SOUVENIR_DESCRIPTOR_ADD_TO_PARENT 6
 // The object whose camera the open hideout caption pushes back [inference: the hideout view].
 #define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
@@ -120,28 +120,29 @@ inline void FadeColorAlpha(void* rgba, f32 blend)
     ColorAlpha(rgba) = (u8)((f32)ColorAlpha(rgba) * blend);
 }
 
-// Slot 16 of the part holder (class 0x6A), after loading: starts the placed object and resolves
-// its nine part links. The holders 0x515 to 0x519 stand for episodes 1 to 5 ([inference] on the
-// hideout's map): part i of one is shown (added to its parent) when level i of the episode is done
+// Slot 16 of the souvenir display (class 0x6A), after loading: starts the placed object and
+// resolves its nine souvenir links. The displays 0x515 to 0x519 stand for episodes 1 to 5 in the
+// hideout: souvenir i of one is shown (added to its parent) when level i of the episode is done
 // (its key found, or for a level without a key, visited), and the ninth when the episode's boss
 // is beaten.
-void StartPartHolder(PartHolderObject* self)
+void StartSouvenirDisplay(SouvenirDisplay* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 9, g_partHolderLinks.links);
+    ResolveObjectLinks(self, 9, g_souvenirDisplayLinks.links);
 
-    // The five episode holders show their parts by the save's progress.
-    if ((u32)(self->id - PART_HOLDER_FIRST_EPISODE_ID) < PART_HOLDER_EPISODE_COUNT) {
-        s32 episode = self->id - (PART_HOLDER_FIRST_EPISODE_ID - 1);
+    // The five episode displays show their souvenirs by the save's progress.
+    if ((u32)(self->id - SOUVENIR_DISPLAY_FIRST_EPISODE_ID) < SOUVENIR_DISPLAY_EPISODE_COUNT) {
+        s32 episode = self->id - (SOUVENIR_DISPLAY_FIRST_EPISODE_ID - 1);
         s32 episodeLevelBase = episode << 8;
 
         for (s32 i = 0; i < 9; i++) {
-            if (self->parts[i] == 0) {
+            if (self->souvenirs[i] == 0) {
                 continue;
             }
             s32 done;
-            // The ninth part: the boss; the others: level i's key, or its visit for a keyless one.
-            if (i == PART_HOLDER_BOSS_PART) {
+            // The ninth souvenir: the boss; the others: level i's key, or its visit for a keyless
+            // one.
+            if (i == SOUVENIR_DISPLAY_BOSS_SOUVENIR) {
                 done = g_saveData->episodes[episode].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
                 s32 levelId = episodeLevelBase | i;
@@ -154,8 +155,8 @@ void StartPartHolder(PartHolderObject* self)
                 }
             }
             if (done != 0) {
-                PartObject* part = self->parts[i];
-                part->descriptor[PART_DESCRIPTOR_ADD_TO_PARENT](part);
+                Souvenir* souvenir = self->souvenirs[i];
+                souvenir->descriptor[SOUVENIR_DESCRIPTOR_ADD_TO_PARENT](souvenir);
             }
         }
     }
@@ -1122,7 +1123,7 @@ void DrawMovieSelector(MovieSelector* self)
 // (ConstructBoxStyles); their bytes are zero until then.
 // The rodata from 0x24A7A0 is ShowHideoutCaptions's strings ("" to the mission prompt) and
 // DrawMovieSelector's "???", all literals.
-PartHolderLinks g_partHolderLinks = {
+SouvenirDisplayLinks g_souvenirDisplayLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
       { 2, 0x51E, 0x2E0 }, { 2, 0x51F, 0x2E4 }, { 2, 0x520, 0x2E8 }, { 2, 0x521, 0x2EC },
       { 2, 0x522, 0x2F0 } },

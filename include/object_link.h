@@ -9,7 +9,7 @@
 // 55 tables are passed to ResolveObjectLinks (every `ResolveObjectLinks(..., D_X)` in src/, and
 // g_playerObjectLinks, which StartPlayer's assembly passes with 27). They are declared here without a
 // length: their definitions (in C, in the proved files and global_tables.cpp) keep
-// theirs. A few labels end with one more word after the entries (g_partHolderLinks: nine entries and a
+// theirs. A few labels end with one more word after the entries (g_souvenirDisplayLinks: nine entries and a
 // word; g_playerCharacterLinks: 151 and a word; g_hoverBlasterLinks: nine and a word; g_turretLinks: three and a word): the
 // next table's alignment on 8, so player.cpp defines g_playerCharacterLinks with its 151 entries,
 // tint_blend_collider.cpp g_hoverBlasterLinks with its nine and turret.cpp g_turretLinks with its three. g_vaultLinks ends with two zero words
@@ -45,8 +45,8 @@ extern ObjectLink g_takerLinks[];
 extern ObjectLink g_objectCyclerLoadLinks[];
 extern ObjectLink g_objectCyclerStartLinks[];
 // Nine entries and the zero word after them, which selection_menus.cpp defines with the label.
-struct PartHolderLinks { ObjectLink links[9]; s32 end; };
-extern PartHolderLinks g_partHolderLinks;
+struct SouvenirDisplayLinks { ObjectLink links[9]; s32 end; };
+extern SouvenirDisplayLinks g_souvenirDisplayLinks;
 extern ObjectLink g_hideoutLinks[];
 extern ObjectLink g_targetFollowerLoadLinks[];
 extern ObjectLink g_targetFollowerResolveLinks[];

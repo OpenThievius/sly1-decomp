@@ -10,9 +10,9 @@ struct Hideout;
 struct HideoutCaption;
 struct MovieSelector;
 struct PadRecord;
-struct PartHolderObject;
+struct SouvenirDisplay;
 
-void StartPartHolder(PartHolderObject* self);
+void StartSouvenirDisplay(SouvenirDisplay* self);
 void SetupHideoutChoices(Hideout* self);
 void StartHideout(Hideout* self);
 void ShowHideoutCaptions(Hideout* self);

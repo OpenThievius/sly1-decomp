@@ -277,7 +277,7 @@ D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descri
 D_00220F50	g_idLinkedObjectClass	class descriptor of IdLinkedObject (include/id_linked_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
 D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) screen_element_set.cpp stores in g_mapScreenList
-D_00221140	g_partHolderObjectClass	class descriptor of PartHolderObject (include/part_holder_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_00221140	g_souvenirDisplayClass	class descriptor of SouvenirDisplay (include/souvenir_display.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221210	g_hideoutClass	class descriptor of Hideout (include/hideout.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002212E0	g_hideoutCaptionMethods	screen-element table (InitHideoutCaption, UpdateHideoutCaption, HandleHideoutCaptionInput)
 D_00221330	g_movieSelectorMethods	screen-element table of the movie selector (InitMovieSelector, SetMovieSelectorOpen, HandleMovieSelectorInput, DrawMovieSelector)
@@ -389,7 +389,7 @@ D_002409B8	g_idLinkedObjectProperties	the 139 (property id, descriptor) pairs of
 D_00240E10	g_warpPageProperties	the 127 (property id, descriptor) pairs of class g_warpPageClass in g_classPropertyLists[103]; ObjectProperties indexes that registry by the object's class id
 D_00241208	g_chickenHuntManagerProperties	the 149 (property id, descriptor) pairs of class g_chickenHuntManagerClass in g_classPropertyLists[104]; ObjectProperties indexes that registry by the object's class id
 D_002416B0	g_hideoutProperties	the 127 (property id, descriptor) pairs of class g_hideoutClass in g_classPropertyLists[105]; ObjectProperties indexes that registry by the object's class id
-D_00241AA8	g_partHolderObjectProperties	the 127 (property id, descriptor) pairs of class g_partHolderObjectClass in g_classPropertyLists[106]; ObjectProperties indexes that registry by the object's class id
+D_00241AA8	g_souvenirDisplayProperties	the 127 (property id, descriptor) pairs of class g_souvenirDisplayClass in g_classPropertyLists[106]; ObjectProperties indexes that registry by the object's class id
 D_00241EA0	g_codeChecksumProperties	the 127 (property id, descriptor) pairs of class g_codeChecksumClass in g_classPropertyLists[107]; ObjectProperties indexes that registry by the object's class id
 D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_worldClass in g_classPropertyLists[108]; ObjectProperties indexes that registry by the object's class id
 D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_cameraClass in g_classPropertyLists[109]; ObjectProperties indexes that registry by the object's class id
@@ -953,7 +953,7 @@ D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQue
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
 D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList removes from
-D_00262718	g_partHolderLinks	the nine-entry link table StartPartHolder (slot 16 of class 0x6A) resolves (ResolveObjectLinks): parts 0x51A to 0x522 into PartHolderObject::parts
+D_00262718	g_souvenirDisplayLinks	the nine-entry link table StartSouvenirDisplay (slot 16 of class 0x6A) resolves (ResolveObjectLinks): souvenirs 0x51A to 0x522 into SouvenirDisplay::souvenirs
 D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
 D_00262890	g_hideoutChoiceSounds	the six KeyRecords (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord

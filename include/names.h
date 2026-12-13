@@ -286,7 +286,7 @@
 #define g_idLinkedObjectClass                             D_00220F50
 #define g_warpPageClass                                   D_00221020
 #define g_mapScreenListMethods                            D_002210F0
-#define g_partHolderObjectClass                           D_00221140
+#define g_souvenirDisplayClass                            D_00221140
 #define g_hideoutClass                                    D_00221210
 #define g_hideoutCaptionMethods                           D_002212E0
 #define g_movieSelectorMethods                            D_00221330
@@ -398,7 +398,7 @@
 #define g_warpPageProperties                              D_00240E10
 #define g_chickenHuntManagerProperties                    D_00241208
 #define g_hideoutProperties                               D_002416B0
-#define g_partHolderObjectProperties                      D_00241AA8
+#define g_souvenirDisplayProperties                       D_00241AA8
 #define g_codeChecksumProperties                          D_00241EA0
 #define g_worldProperties                                 D_00242298
 #define g_cameraProperties                                D_00242520
@@ -962,7 +962,7 @@
 #define g_targetCurveList                                 D_002626E8
 #define g_targetPointList                                 D_002626F8
 #define g_partList                                        D_00262708
-#define g_partHolderLinks                                 D_00262718
+#define g_souvenirDisplayLinks                            D_00262718
 #define g_hideoutLinks                                    D_00262788
 #define g_hideoutChoiceKeys                               D_00262860
 #define g_hideoutChoiceSounds                             D_00262890
@@ -4039,7 +4039,7 @@
 #define CountHeldPooledChildren                           func_0016A758
 #define FindEarliestPooledChild                           func_0016A820
 #define FindRingPointTowardCollider                       func_0016A910
-#define StartPartHolder                                   func_0016AA18
+#define StartSouvenirDisplay                              func_0016AA18
 #define SetupHideoutChoices                               func_0016AB38
 #define StartHideout                                      func_0016AED8
 #define ShowHideoutCaptions                               func_0016AF80

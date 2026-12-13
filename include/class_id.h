@@ -110,7 +110,7 @@ enum ClassId {
     CLASS_WARP_PAGE = 0x67,                         // g_warpPageClass
     CLASS_CHICKEN_HUNT_MANAGER = 0x68,              // g_chickenHuntManagerClass
     CLASS_HIDEOUT = 0x69,                           // g_hideoutClass
-    CLASS_PART_HOLDER_OBJECT = 0x6A,                // g_partHolderObjectClass
+    CLASS_SOUVENIR_DISPLAY = 0x6A,                  // g_souvenirDisplayClass: an episode's souvenirs in the hideout, shown by its levels done and its boss beaten [inference] (souvenir_display.h)
     CLASS_CODE_CHECKSUM = 0x6B,                     // g_codeChecksumClass
     CLASS_WORLD = 0x6C,                             // g_worldClass
     CLASS_CAMERA = 0x6D,                            // g_cameraClass

@@ -186,7 +186,7 @@ extern const ClassDescriptor<84> g_hackingAvatarClass;
 extern const ClassDescriptor<72> g_modelPartColliderClass;
 extern const ClassDescriptor<48> g_idLinkedObjectClass;
 extern const ClassDescriptor<48> g_warpPageClass;
-extern const ClassDescriptor<48> g_partHolderObjectClass;
+extern const ClassDescriptor<48> g_souvenirDisplayClass;
 extern const ClassDescriptor<48> g_hideoutClass;
 extern const ClassDescriptor<48> g_codeChecksumClass;
 extern const ClassDescriptor<28> g_worldClass;
@@ -502,7 +502,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_warpPageClass,
     &g_chickenHuntManagerClass,
     &g_hideoutClass,
-    &g_partHolderObjectClass,
+    &g_souvenirDisplayClass,
     &g_codeChecksumClass,
     &g_worldClass,
     &g_cameraClass,
