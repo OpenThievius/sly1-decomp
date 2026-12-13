@@ -29,13 +29,21 @@ struct ScriptBuiltin {
 
 typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 
-// What a tag 0x21 value points to: an object's script function bound to the object. EvalScriptCall
-// calls `fn(self, count, args)` with `count` arguments; CompareScriptValues compares two by `self`
-// and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_hostCallPool, NewScriptHostCall)
-// when a script reads a PROP_CALLABLE property: the object, the descriptor's method and argCount.
+// What a tag 0x21 value points to (ScriptValue::host): an object's script function bound to the
+// object. EvalScriptCall calls `fn(self, count, args)` with `count` arguments; CompareScriptValues
+// compares two by `self` and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_hostCallPool,
+// NewScriptHostCall) when a script reads a PROP_CALLABLE property: the object, the descriptor's
+// method and argCount. The object is any tag 0x20 value a script reads a property of
+// (GetObjectProperty, through DispatchScriptObjectProperty): an object of the BaseObject family,
+// an AnimationPlayer (class head 0x92) or a StateWalker (class head 0x93), none of a common type;
+// the id of the class head at its first word picks the property table (FindPropertyDescriptor),
+// and each table's methods take their own class (TestScriptObjectOfKind a BaseObject,
+// ClearScriptAimHold a PlacedObject, the 0x92 and 0x93 tables' an AnimationPlayer or a
+// StateWalker), cast to `sptr`. So the object and fn's first parameter stay untyped.
+typedef ScriptValue (*ScriptHostFn)(void* self, s32 count, ScriptValue* args);
 struct ScriptHostCall {
-    void* self;             // 0x00: the object the property was read from, of whatever kind its method takes (EvalScriptCall passes it to fn, CompareScriptValues compares it)
-    ScriptValue (*fn)(void* self, s32 count, ScriptValue* args); // 0x04: PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
+    void* self;             // 0x00: the object the property was read from, of one of the three kinds above (EvalScriptCall passes it to fn, CompareScriptValues compares it)
+    ScriptHostFn fn;        // 0x04: PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
     s32 count;              // 0x08: PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };
 

@@ -9,10 +9,11 @@
 struct BufferedStream;
 struct KeyedScriptValueList;
 struct ScriptFunctionRecord;
+struct ScriptHostCall;
 struct ScriptValue;
 struct ScriptValueNode;
 
-void* NewScriptHostCall(void);
+ScriptHostCall* NewScriptHostCall(void);
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
 ScriptValueNode* NewScriptValueNode(void);
 void DestroyScriptValueNode(ScriptValueNode* self);

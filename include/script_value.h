@@ -22,6 +22,7 @@
 
 struct ScriptValueNode;
 struct ScriptFunctionRecord;
+struct ScriptHostCall;     // script_builtin.h
 struct BufferedStream;
 struct Vec4;
 
@@ -90,9 +91,13 @@ struct ScriptValue {
         s32 i;                  // 0x04: 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueBuiltin, SetScriptValueHostFunction)
         f32 f;                  // 0x04: 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
         f32* v;                 // 0x04: 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
-        void* p;                // 0x04: 0x1C 0x20 (SetScriptValueSymbol, SetScriptValueObject): a symbol, or an object of any kind (a class object, an animation player, a state walker, the camera); the payload untyped (CloneScriptValue, ReleaseScriptValuePayload)
+        void* p;                // 0x04: the word as an untyped pointer, the tag selecting its kind: 0x1C a symbol's key (SetScriptValueSymbol; the reader stores the stream's word);
+                                //       0x20 an object of any kind (SetScriptValueObject: a class object, an animation player, a state walker, none of a common type);
+                                //       and every pooled payload where one function serves several tags (CloneScriptValue, ReleaseScriptValuePayload, AreScriptValuesEqual)
+                                //       or a built-in views a vector or matrix argument as the type its callee takes (Mat3, Mat4A, Quad16, Vec4)
         ScriptValueNode* node;  // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
         ScriptFunctionRecord* rec; // 0x04: 0x1F (SetScriptValueFunction, CloneScriptValue)
+        ScriptHostCall* host;   // 0x04: 0x21, set as `i` by SetScriptValueHostFunction (EvalScriptCall, CompareScriptValues)
     };
 
     // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox). Inlined on an
@@ -158,7 +163,7 @@ typedef char check_ScriptFunctionRecord[sizeof(ScriptFunctionRecord) == 0x14 ? 1
 
 // value.cpp. A function that gives a value back takes the place to build it first (the
 // address GCC passes for a class returned by value) and returns it.
-void* NewScriptHostCall(void);
+ScriptHostCall* NewScriptHostCall(void);
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
 ScriptValueNode* NewScriptValueNode(void);
 void DestroyScriptValueNode(ScriptValueNode* self);

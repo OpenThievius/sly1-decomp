@@ -10,6 +10,7 @@
 #include "common.h"
 #include "sound_record.h"
 #include "script_value.h"
+#include "script_builtin.h"
 #include "cursor_animator.h"
 #include "switched_collider.h"
 #include "list_iter.h"
@@ -257,11 +258,11 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
     PropertyGetter getter;
     // A host function (tag 0x21): a ScriptHostCall of the object, the property's method and its argument count
     if (desc->flags & PROP_CALLABLE) {
-        sptr* payload = (sptr*)NewScriptHostCall();
-        payload[0] = (sptr)base;
-        payload[1] = desc->method;
-        payload[2] = desc->argCount;
-        SetScriptValueHostFunction(&result, (s32)payload);
+        ScriptHostCall* call = NewScriptHostCall();
+        call->self = base;
+        call->fn = (ScriptHostFn)desc->method;
+        call->count = desc->argCount;
+        SetScriptValueHostFunction(&result, (s32)call);
     } else if (desc->flags & PROP_GET_FIELD) {
         // A field at an offset, in the object or in the object the target function gives
         if (desc->flags & PROP_IN_TARGET) {

@@ -40,9 +40,9 @@ EntryPool g_functionRecordPool;
 EntryPool g_hostCallPool;
 
 // Takes a ScriptHostCall entry from g_hostCallPool and clears its 12 bytes (ReadPropertyValue fills it).
-void* NewScriptHostCall(void)
+ScriptHostCall* NewScriptHostCall(void)
 {
-    void* entry = TakePoolEntry(&g_hostCallPool);
+    ScriptHostCall* entry = (ScriptHostCall*)TakePoolEntry(&g_hostCallPool);
     FillMemory(entry, 0, SCRIPT_HOST_CALL_SIZE);
     return entry;
 }

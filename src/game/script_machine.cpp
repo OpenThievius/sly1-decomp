@@ -433,7 +433,7 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
         fixedCount = builtin->count;
         takesRest = builtin->rest;
     } else if (op.tag == SCRIPT_TAG_HOST_FUNCTION) {
-        host = (ScriptHostCall*)op.p;
+        host = op.host;
         takesRest = 0;
         fixedCount = host->count;
     } else {

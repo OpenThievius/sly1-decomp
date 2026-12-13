@@ -1056,8 +1056,8 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
             break;
         // Host functions: the same object and function
         case SCRIPT_TAG_HOST_FUNCTION: {
-            ScriptHostCall* callA = (ScriptHostCall*)a->p;
-            ScriptHostCall* callB = (ScriptHostCall*)b->p;
+            ScriptHostCall* callA = a->host;
+            ScriptHostCall* callB = b->host;
             if (callA == callB) {
                 equal = 1;
             } else {
