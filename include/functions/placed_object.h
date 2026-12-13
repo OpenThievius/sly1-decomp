@@ -96,7 +96,7 @@ void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform
 void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* src);
 void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
 void DrawPlacedObject(PlacedObject* self, void* cam, void* matrix);
-void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src);
+void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransform* src);
 void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from, Vec4* to, f32 width, f32 fade);
 void SetObjectTreeRecordValue(PlacedObject* object, u32 value);
 void SetObjectRecordValue(PlacedObject* object, u32 value);

@@ -1578,7 +1578,7 @@ void DrawPlacedObject(PlacedObject* self, void* cam, void* matrix)
             rec->hasDrawQuads = 0;
         }
     }
-    self->desc02()->queueModelParts(self, cam, src);
+    self->desc02()->queueModelParts(self, cam, (ScaledTransform*)src);
 }
 
 // PlacedObject's queueModelParts method: queues one draw request (DrawModelPart) for each visible
@@ -1586,13 +1586,13 @@ void DrawPlacedObject(PlacedObject* self, void* cam, void* matrix)
 // when its area state hides it from the camera, its sphere is outside the camera planes, or its
 // fades (distance, facing, the state's dimming) leave nothing. When any part is queued, the
 // attachment frames and indexed values are brought up to date.
-void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
+void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransform* src)
 {
     ModelPartRequest request;
     ModelPartState* state = 0;
     s32 drawn = 0;
     FillMemory(&request, 0, 0x80);
-    BuildPlacedObjectTransform(self, src, &request.block);
+    BuildPlacedObjectTransform(self, (Quad16*)src, &request.block);
     request.fn = (void*)DrawModelPart;
     request.obj = self;
     request.model = (AttachmentCopy*)self->model;

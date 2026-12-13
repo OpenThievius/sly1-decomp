@@ -9,8 +9,9 @@
 struct Camera;
 struct ContactlessCollider;
 struct PlacedObject;
+struct ScaledTransform;
 
 void InitContactlessCollider(ContactlessCollider* self);
-void QueueModelPartDraws(PlacedObject* self, Camera* cam);
+void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused);
 
 #endif

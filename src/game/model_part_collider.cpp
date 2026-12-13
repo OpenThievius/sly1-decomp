@@ -77,8 +77,10 @@ void InitContactlessCollider(ContactlessCollider* self)
 // Queues a draw request (DrawModelPart) for each model part of the object that the camera can see,
 // without the per-part masks of QueuePlacedObjectModelParts: the parts and their states are
 // streamed through the scratchpad in blocks of PART_BLOCK_COUNT, each part is culled against the
-// camera planes and gets its distance fades. Runs from the object's draw.
-void QueueModelPartDraws(PlacedObject* self, Camera* cam)
+// camera planes and gets its distance fades. Runs from the object's draw, as its slot 38; the
+// transform that slot is given goes unread: the parts are drawn in the object's own frame
+// (worldPos, worldRot) at their stored positions.
+void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused)
 {
     PartRequest request;
     s32 blockStart = 0;
