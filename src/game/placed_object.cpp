@@ -1218,7 +1218,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     // Unless both attachments give the pose, the step's forces are gathered first
     if (!POSE_FROM_ATTACHMENT(positionSource, positionMode) || !POSE_FROM_ATTACHMENT(rotationSource, rotationMode)) {
         Vu0::Q(self->angularAcceleration) = Vu0::Q(self->acceleration) = Vu0::Zero();
-        ((void (*)(PlacedObject*, f32))self->desc02()->stepBeforeMove)(self, g_frameDt);
+        ((void (*)(PlacedObject*, f32))self->desc02()->stepBeforeMove)(self, g_gameClock.dt);
     }
     // The position: from its attachment, or p += v dt + a dt^2 / 2 and v += a dt
     if (POSE_FROM_ATTACHMENT(positionSource, positionMode)) {

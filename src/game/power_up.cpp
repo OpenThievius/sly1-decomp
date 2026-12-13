@@ -41,7 +41,6 @@
 #endif
 
 extern f32 g_stepScale;
-extern f32 g_frameStep;
 
 #include "functions/sound_system.h"
 void TakeDecoyHit(Decoy* self, void* v, s32 flag);
@@ -225,7 +224,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_fastTimeRamp, NULL);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, (RampProfile*)g_fastTimeRamp, NULL);
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;

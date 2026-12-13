@@ -58,9 +58,6 @@
 // How close two zooms count as equal before the camera's zoom is snapped.
 #define CAMERA_ZOOM_EPSILON 0.0001f
 
-extern PlacedObject* g_binocucomSubject;
-extern f32 g_binocucomTargetZoom;
-extern s32 g_binocucomReticlePalette;
 
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -349,7 +346,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         // No easing out while the turret sight's reticle is yellow (RETICLE_PALETTE_YELLOW: it is on
         // a guard or a linked object); easing in always may.
-        if ((g_binocucomReticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
+        if ((g_binocucomScreen.reticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
             RampProfile* profile;
             RampProfile scaled;
@@ -373,9 +370,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         break;
     }
-    // Mode 3: ease toward the fixed zoom fraction g_binocucomTargetZoom.
+    // Mode 3: ease toward the fixed zoom fraction g_binocucomScreen.targetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomTargetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
+        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -510,9 +507,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
-    // Mode 3: look at g_binocucomSubject from the far side of the target.
+    // Mode 3: look at g_binocucomScreen.subject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        PlacedObject* obj = g_binocucomSubject;
+        PlacedObject* obj = (PlacedObject*)g_binocucomScreen.subject;
         if (obj != NULL) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
@@ -536,7 +533,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : NULL;
         }
-        PlacedObject* obj = g_binocucomSubject;
+        PlacedObject* obj = (PlacedObject*)g_binocucomScreen.subject;
         if (obj == NULL && s != NULL) {
             obj = s->special;
         }

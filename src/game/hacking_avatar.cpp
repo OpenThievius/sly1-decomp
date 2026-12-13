@@ -68,7 +68,6 @@ enum HackingAvatarState {
 extern f32 g_stepScale;
 // g_hackingHitsCaption's shown word, declared on its own (PAL's caption is longer, so the word
 // lies at another offset there).
-extern s32 g_hackingHitsCaptionShown;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
@@ -164,7 +163,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     } else if (self->hitPending) {
         CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft = self->hitsLeft - 1;
-        g_hackingHitsCaptionShown = -1; // redraw the hits caption at once
+        g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
     }
     self->hitPending = 0;
     // While it plays, the step scale follows a curve of its progress (clamped to 0..1) and the
@@ -443,7 +442,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         ApproachAngleWithRamp(facing, self->heading, 0.0f, g_hackingAvatarTurnRamp, &spin.z);
         self->desc02()->setSpin(self, (Vec4*)&spin);
         self->hitsLeft = 0;
-        g_hackingHitsCaptionShown = -1; // redraw the hits caption at once
+        g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
         if (state == HACKING_AVATAR_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
     startTime = 0.0f;

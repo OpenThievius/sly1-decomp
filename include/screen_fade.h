@@ -3,7 +3,7 @@
 // Written for this project from what the game's code does.
 //
 // g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (g_screenFadeMode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside those 0x40
+// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside those 0x40
 // bytes. screen_fade.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
 // UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
 // SetScreenFadeMode.
@@ -58,17 +58,17 @@ enum FadeRequestKind {
 struct FadeRequest {
     s32 kind;               // 0x00: FadeRequestKind
     union {
-        IdentityKey* key;   // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_loadedLevelKey
+        IdentityKey* key;   // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
         u8* text;           // 0x04: the same key, as some callers spell it
     };
     s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
     s32 arrivalKeyB;        // 0x0C: SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
-    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_loadedLevelKey
+    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_worldLoadRequest.current
 };
 
 struct ScreenFade {
     u8 pad00[0x04];         // 0x00: read or written by nothing
-    s32 mode;               // 0x04: ScreenFadeMode (g_screenFadeMode)
+    s32 mode;               // 0x04: ScreenFadeMode (g_screenFade.mode)
     f32 modeStartTime;      // 0x08: the clock when mode was set
     union {
         f32 opacity;        // 0x0C: 0 clear to 1 black

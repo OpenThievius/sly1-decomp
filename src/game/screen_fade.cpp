@@ -2,6 +2,7 @@
 // The screen fade (its reset, update, draw, start, skip and modes, with the fade's state
 // g_screenFade) and StartLevelFade, which starts one. Its name is ours, after the fade.
 #include "common.h"
+#include "screen_element.h"
 #include "world_load_request.h"
 #include "warp_page.h"
 #include "globals.h"
@@ -154,12 +155,12 @@ void DrawScreenFade(ScreenFade* self)
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
-        if (g_activeStepSequence != NULL) {
-            if (g_activeStepSequence->mode != SEQUENCE_MODE_CUTSCENE) {
+        if (g_binocucomScreen.sequence != NULL) {
+            if (g_binocucomScreen.sequence->mode != SEQUENCE_MODE_CUTSCENE) {
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
-        if (request->key == NULL || SameIdentityKey::Of(&g_loadedLevelKey, request->key)) {
+        if (request->key == NULL || SameIdentityKey::Of(&g_worldLoadRequest.current, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -195,7 +196,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
         IdentityKey* levelKey = request->key;
-        if (levelKey == NULL || SameIdentityKey::Of(&g_loadedLevelKey, levelKey)) {
+        if (levelKey == NULL || SameIdentityKey::Of(&g_worldLoadRequest.current, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -216,8 +217,8 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) return;
     if (self->mode == SCREEN_FADE_MODE_LOADING) {
-        if (g_currentWarpPage != NULL) {
-            SetWarpPageMode(g_currentWarpPage, WARP_PAGE_CLOSED);
+        if (g_mapScreenList.current != NULL) {
+            SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSED);
         }
     }
     switch (mode) {
@@ -246,10 +247,10 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             s32 levelId = GetLevelIdByKey((LevelInfo*)self->active.key);
             s32 episode = levelId >> 8;
             s32 level = levelId & 0xFF;
-            if (g_currentWarpPage != NULL && levelId != -1) {
+            if (g_mapScreenList.current != NULL && levelId != -1) {
                 s32 cursor = WARP_ENTRY_HIDEOUT;
                 if (episode != 0) cursor = level;
-                SetWarpCursor(g_currentWarpPage, cursor, WARP_OPEN_FROM_FADE);
+                SetWarpCursor(g_mapScreenList.current, cursor, WARP_OPEN_FROM_FADE);
                 ShowLetterbox(g_currentWorld);
             } else {
                 self->style = SCREEN_FADE_STYLE_QUICK;

@@ -96,13 +96,10 @@ union ChoiceKeys {
 };
 
 extern s32 g_previousEpisodeIndex;
-extern s32 g_hideoutCaptionHideout;
 extern ChoiceKeys g_hideoutChoiceKeys[6];
 extern f32 g_hideoutChoiceSoundGap;
-extern s32 g_hideoutCaptionVoicePlaying;
 extern BuiltFrameStyle g_hideoutCaptionFrame;
 extern BuiltFrameStyle g_movieSelectorFrame;
-extern s32 g_letterboxMode;
 
 extern "C" f32 Sine(f32 x);
 #include "functions/pause_menu.h"
@@ -337,7 +334,7 @@ void SetupHideoutChoices(Hideout* self)
 
 // The hideout's start method (class 0x69), after loading: starts the placed object, sets the
 // two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning is not
-// known), records it in the hideout caption (g_hideoutCaptionHideout, HideoutCaption::hideout),
+// known), records it in the hideout caption (g_hideoutCaption.hideout, HideoutCaption::hideout),
 // puts the element stack in its hideout state (also the state play resumes as, so warps count from
 // the hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of
 // its choices for after the level has started.
@@ -345,7 +342,7 @@ void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    g_hideoutCaptionHideout = (s32)self;
+    g_hideoutCaption.hideout = self;
     g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
     ResolveObjectLinks(self, 0x12, g_hideoutLinks);
@@ -540,7 +537,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         }
         if (line) {
             StartStreamVoice(line);
-            g_hideoutCaptionVoicePlaying = HasStreamVoice();
+            g_hideoutCaption.voicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
@@ -580,7 +577,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         }
         if (line) {
             StartStreamVoice(line);
-            g_hideoutCaptionVoicePlaying = HasStreamVoice();
+            g_hideoutCaption.voicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
@@ -658,10 +655,10 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         }
         self->voicePlaying = HasStreamVoice();
     }
-    if (g_letterboxMode != 0) {
+    if (g_letterboxElement.mode != 0) {
         return;
     }
-    if (g_activeStepSequence != NULL) {
+    if (g_binocucomScreen.sequence != NULL) {
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
@@ -781,7 +778,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
         // factor = lerp(0.9, 1, pulse).
-        f32 sine = Sine(g_elapsedTime * 10.0f);
+        f32 sine = Sine(g_gameClock.elapsed * 10.0f);
         f32 pulse = sine * 0.5f + 0.5f;
         f32 factor = (1.0f - pulse) * 0.9f + pulse;
         f32 scale = self->scale * factor;
@@ -822,7 +819,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
         // factor = lerp(0.9, 1, pulse).
-        f32 sine = Sine(g_elapsedTime * 10.0f);
+        f32 sine = Sine(g_gameClock.elapsed * 10.0f);
         f32 pulse = sine * 0.5f + 0.5f;
         f32 factor = (1.0f - pulse) * 0.9f + pulse;
         f32 scale = self->scale * factor;

@@ -37,10 +37,11 @@
 // DestroyOutputBuffer's flags for a buffer on the stack: flush it, and leave bit 0 (free) clear.
 #define OUTPUT_BUFFER_DESTROY_KEEP 2
 
-extern u8 g_charClassFlags[];
+// The class bits of each character (char_class_table.c), the end-of-file value's first.
+extern const u8 g_charClassTable[];
 
 // Whether the character is an upper-case letter.
-static inline s32 IsUpperChar(s32 ch) { return g_charClassFlags[ch] & CHAR_CLASS_UPPER; }
+static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
 
 // The character with an upper-case letter turned into lower case.
 static inline s32 ToLowerChar(s32 ch) { return IsUpperChar(ch) ? ch + CHAR_CASE_OFFSET : ch; }
@@ -1105,7 +1106,7 @@ s32 IsWideCharSpace(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
-        return g_charClassFlags[c] & CHAR_CLASS_SPACE;
+        return (g_charClassTable + 1)[c] & CHAR_CLASS_SPACE;
     }
     return c == WIDE_IDEOGRAPHIC_SPACE;
 }
@@ -1117,7 +1118,7 @@ u32 IsWideCharDigit(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
-        return g_charClassFlags[c] & CHAR_CLASS_DIGIT;
+        return (g_charClassTable + 1)[c] & CHAR_CLASS_DIGIT;
     }
     // c - 0xFF10 in 16 bits: below 10 for the full-width digits
     u16 digit = (u16)(c + 0xF0);
@@ -1131,7 +1132,7 @@ void UppercaseByteString(u8* s)
     while (*s != 0) {
         u8 c = *s;
         s32 upper = c - CHAR_CASE_OFFSET;
-        if ((g_charClassFlags[c] & CHAR_CLASS_LOWER) == 0) {
+        if (((g_charClassTable + 1)[c] & CHAR_CLASS_LOWER) == 0) {
             upper = c;
         }
         *s = upper;
@@ -1145,7 +1146,7 @@ void UppercaseString(char* text)
     while (*text != 0) {
         s32 ch = *text;
         s32 upper = ch;
-        if (g_charClassFlags[ch] & CHAR_CLASS_LOWER) {
+        if ((g_charClassTable + 1)[ch] & CHAR_CLASS_LOWER) {
             upper = ch - CHAR_CASE_OFFSET;
         }
         *text = upper;

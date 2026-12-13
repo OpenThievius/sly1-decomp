@@ -1363,7 +1363,7 @@ struct TurretVan : PathFollower {
     f32 walkerModeTime;     // 0xBB4: the clock when the mode was set
     StateGraph* stateGraph; // 0xBB8: the graph of the walker
     StateWalker* stateWalker; // 0xBBC: a handle (CreateStateWalker)
-    PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_turretVanScreenPoint (ControlTurretVan); its position is the pose's (CaptureTurretVanTarget)
+    PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_spinningSpriteElement.aim (ControlTurretVan); its position is the pose's (CaptureTurretVanTarget)
     PlacedObject* sidePart; // 0xBC4: turned to the camera's side (ControlTurretVan)
     PlacedObject* playerFrameObject; // 0xBC8: the object whose frame the player takes
     PlacedObject* followPart; // 0xBCC: follows a share (g_turretVanAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateTurretVan)

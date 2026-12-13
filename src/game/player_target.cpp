@@ -1273,10 +1273,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             if (shape->wrap != 0) {
                 end = guideProbe.x;
             } else if (self->railReversed != 0) {
-                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
+                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_gameClock.dt, (RampProfile*)&guideProbe, &end);
                 end = -end;
             } else {
-                ApproachValueWithRamp(self->railDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_frameDt, (RampProfile*)&guideProbe, &end);
+                ApproachValueWithRamp(self->railDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_gameClock.dt, (RampProfile*)&guideProbe, &end);
             }
             // The stick level that gives that speed between the end and full speeds.
             f32 levelLimit = (end - guideProbe.y) / (guideProbe.x - guideProbe.y);

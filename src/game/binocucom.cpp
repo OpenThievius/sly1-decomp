@@ -914,7 +914,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     } else if (pad->secondStickY < 0.0f) {
         phaseSpeed = -6.0f;
     }
-    self->colorPhase = WrapAngle(self->colorPhase + g_frameDt * phaseSpeed);
+    self->colorPhase = WrapAngle(self->colorPhase + g_gameClock.dt * phaseSpeed);
 
     // The reticle palette's two colors, alpha 0x30 to 0x48 as the camera zooms in: blue (gray and
     // white on the turret sight), yellow or red.

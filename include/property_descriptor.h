@@ -111,7 +111,7 @@ struct PropertyList {
 // The record after the lists: its middle word points at them; nothing reads the record.
 struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
 // The lists by class id, the record that names them, then each script event's argument kinds (a
-// ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
+// ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_classPropertyLists.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
 // right after the record, so a part of the same object (an array of its own would be 8-aligned).
 struct PropertyRegistry { PropertyList lists[148]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
 

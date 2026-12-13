@@ -281,7 +281,7 @@ void InitScreenElement(ScreenElement* self, s32 index)
     self->place = &g_elementPlaces.e[index];
     self->outTime = 0.25f;
     self->inTime = 0.25f;
-    self->clock = &g_elapsedTime;
+    self->clock = &g_gameClock.elapsed;
     self->index = index;
     SetScreenElementSize(self, self->w, self->h);
     self->x = self->hiddenX;

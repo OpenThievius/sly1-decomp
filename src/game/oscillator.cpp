@@ -31,6 +31,7 @@
 #include "treasure_chest.h"
 #include "value_range.h"
 #include "common.h"
+#include "world_load_request.h"
 #include "class_id.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -96,9 +97,6 @@ struct AddRatContact {
 };
 
 extern u8 g_hideoutLevelKey[];
-extern s32 g_mapScreenListOpen;
-extern s32 g_pauseMenuOpen;
-extern s32 g_copiedTextCaptionMode;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -912,7 +910,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         } else {
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            reload.key = &g_loadedLevelKey;
+            reload.key = &g_worldLoadRequest.current;
             reload.arrivalKeyA = -1;
             reload.arrivalKeyB = -1;
             reload.flags = 0;
@@ -1102,10 +1100,10 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     // Announcing: the caption shows (while the map screen is closed) unless the pause menu, the
     // Binocucom or a conversation's text box is up; then on as the other states.
     case LEVEL_EXIT_STATE_ANNOUNCING:
-        if (g_mapScreenListOpen == 0) {
+        if (g_mapScreenList.open == 0) {
 #ifdef VERSION_EU
             // PAL's Binocucom text is 16-bit.
-            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.wideText[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
@@ -1115,7 +1113,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
 #else
-            if (g_pauseMenuOpen != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
@@ -1153,7 +1151,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         if (inside != 0) {
             StartLevelExitFinish(self);
         } else if (near != 0) {
-            if (g_copiedTextCaptionMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_copiedTextCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();

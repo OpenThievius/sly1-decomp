@@ -40,6 +40,7 @@ struct Collider;        // collider.h
 struct IdLinkedObject;  // id_linked_object.h
 struct PlacedObject;    // placed_object.h
 struct BaseObject;
+struct SprintHourglass; // pickup.h
 
 struct Font;        // the font (include/font.h): a game object with a GCC vtable at +0x4C
 struct FrameStyle;  // a text frame's style (include/font_frame.h)
@@ -223,7 +224,7 @@ struct ScreenElement {
     f32 offset;                 // 0x24C: how far into the slide it was when the mode began
     s32 mode;                   // 0x250: a ScreenElementMode
     f32 since;                  // 0x254: the clock when the mode began
-    f32* clock;                 // 0x258: the clock it reads (g_elapsedTime by default)
+    f32* clock;                 // 0x258: the clock it reads (g_gameClock.elapsed by default)
     s32 open;                   // 0x25C: 1 while the menu screen is open (the menus' show and hide set it; the other elements leave it 0)
 };
 
@@ -342,7 +343,7 @@ struct CopiedTextCaption : ScreenElement {
 struct ReplayPromptElement : ScreenElement {
     StepSequence* owner;        // 0x260: the sequence in SEQUENCE_STATE_REPLAY_OFFERED it offers, 0 for none: the prompt shows while
                                 //        there is one (UpdateReplayPromptElement; SetStepSequenceState sets it, its label is
-                                //        g_replayPromptSequence)
+                                //        g_replayPromptElement.owner)
 };
 
 // g_titleElementMethods (g_titleElement): the title screen's logo, or the game's name as text
@@ -504,9 +505,9 @@ struct BinocucomScreen : ScreenElement {
 #endif
     u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the object a line names as its subject (SetBinocucomSubject), which the target camera
-                                //        looks at (its label g_binocucomSubject, UpdateTargetCameraController)
+                                //        looks at (its label g_binocucomScreen.subject, UpdateTargetCameraController)
     f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent;
-                                //        its label g_binocucomTargetZoom, which the look-at camera eases toward)
+                                //        its label g_binocucomScreen.targetZoom, which the look-at camera eases toward)
     f32 aimX;                   // 0x304: the reticle's offset from the screen's center, eased toward the sticks (HandleBinocucomPad)
     f32 aimY;                   // 0x308
     f32 colorPhase;             // 0x30C: the angle the rim's and reticle's color wave has turned, faster with the right stick (DrawBinocucomReticle)
@@ -515,9 +516,9 @@ struct BinocucomScreen : ScreenElement {
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     u8* lensMaskPacket;         // 0x31C: where the packet's copy in front memory starts (DetachPacketBufferCopy,
                                 //        SetupBinocucomScreen); DrawBinocucomScreen sends it
-    s32 reticlePalette;         // 0x320: its ReticlePalette, the reticle's color pair (AimTurret, by what the sight aims at); while it is RETICLE_PALETTE_YELLOW the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
+    s32 reticlePalette;         // 0x320: its ReticlePalette, the reticle's color pair (AimTurret, by what the sight aims at); while it is RETICLE_PALETTE_YELLOW the target camera does not zoom out (its label g_binocucomScreen.reticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
-                                //        (its label g_activeStepSequence)
+                                //        (its label g_binocucomScreen.sequence)
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
     s32 arrowWanted[4];         // 0x330: 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
@@ -568,9 +569,9 @@ struct WarpPageList : ScreenElement {
 // g_hideoutCaptionMethods (g_hideoutCaption): the hideout's caption, which runs its episode choice from the pad.
 struct HideoutCaption : ScreenElement {
     Hideout* hideout;           // 0x260: the hideout whose choice it runs; StartHideout stores itself here
-                                // through the label g_hideoutCaptionHideout
+                                // through the label g_hideoutCaption.hideout
     s32 voicePlaying;           // 0x264: HasStreamVoice() after a voice line opens (SetHideoutChoice, through the
-                                // label g_hideoutCaptionVoicePlaying), 0 once it ends or the caption closes
+                                // label g_hideoutCaption.voicePlaying), 0 once it ends or the caption closes
     f32 lastLineTime;           // 0x268: the clock when the last episode line opened; -g_hideoutChoiceSoundGap at
                                 // the start, so the first test passes
 };
@@ -598,7 +599,7 @@ struct SprintCaption : ScreenElement {
     f32 stateSince;             // 0x264: the clock when `state` was set
     s32 active;                 // 0x268: state != 0
     s32 commentaryPrompt;       // 0x26C: 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateSprintCaption)
-    s32 f270;                   // 0x270: cleared by InitSprintCaption
+    SprintHourglass* hourglass; // 0x270: the sprint's hourglass pickup once it starts (StartSprintHourglass); cleared by InitSprintCaption
 };
 
 // g_spinningSpriteElementMethods (g_spinningSpriteElement).

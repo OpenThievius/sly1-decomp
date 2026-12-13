@@ -5,7 +5,7 @@
 // ResumeAtSavedLevel inline. Written for this project from what the game's code does.
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
-// g_logoMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (0x1C bytes: its
+// g_logoMovieKey is one (global_tables.cpp defines it), g_worldLoadRequest.current another (0x1C bytes: its
 // readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
 // SameIdentityKey is the test as FindKeyIndex, PlayMovie, ResumeAtSavedLevel, RunPendingWorldLoad,
 // StartScreenFade and StartFadeSkip write it (RunPendingWorldLoad's first key is a local, so its null
@@ -46,6 +46,5 @@ extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
 extern const IdentityKey g_frontEndLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
 #endif
-extern IdentityKey g_loadedLevelKey;           // screen_fade.cpp, oscillator.cpp, game_progress.cpp (0x1C bytes)
 
 #endif

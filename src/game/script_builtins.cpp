@@ -50,9 +50,8 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
 // Other files' functions the built-ins call.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The table's records (script_builtin.h): g_scheduleScriptCallArgCount is the count word of the
-// last record of ScheduleScriptCall's entry, the one word ScheduleScriptCall reads.
-extern s32 g_scheduleScriptCallArgCount;
+// ScheduleScriptCall's record in g_scriptBuiltins, whose count it reads.
+#define SCRIPT_BUILTIN_SCHEDULE_CALL 97
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
 ScriptValue IgnoreScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
@@ -2409,7 +2408,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
     quote->next = function;
     SetScriptValueFunction(&function->value, args[1].rec);
     // The rest argument: append each of its cells to the call as (quote argument)
-    s32 restIndex = g_scheduleScriptCallArgCount;
+    s32 restIndex = g_scriptBuiltins[SCRIPT_BUILTIN_SCHEDULE_CALL].count;
     if (restIndex < count) {
         ScriptValueNode* argument = args[restIndex].node;
         if (argument) {

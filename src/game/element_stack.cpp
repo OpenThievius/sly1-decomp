@@ -32,8 +32,6 @@
 #endif
 
 // Other files' data.
-extern s32 g_binocucomScreenState;
-extern s32 g_pauseMenuMode;
 #include "functions/pause_menu.h"
 
 // The whole element stack (0x34 bytes): its first word is padding, the rest are the
@@ -93,7 +91,7 @@ void UpdateElementStack(ElementStack* self)
     // Once the memory card dialog comes up, the active level exit finishes.
     case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
-        if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
+        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
             s32 cardDisplay = g_memoryCard.displayMode;
             if (cardDisplay == MEMORY_CARD_DISPLAY_DISMISSED || (cardDisplay == MEMORY_CARD_DISPLAY_REPORT && g_memoryCard.state == MEMORY_CARD_STATE_SLOTS_LOADED)) {
                 cardDialogShown = 1;
@@ -344,14 +342,14 @@ void ApplyStackTimeScale(ElementStack* self, f32 scale)
 // True when nothing is covering the game: no screen fade, no pad-select hold, the pause menu not
 // open on a page other than the main one ("Paused" counts as clear), the map list closed and
 // hidden, and the Binocucom screen showing neither its view, a conversation in it, nor a cutscene
-// caption (g_binocucomScreenState).
+// caption (g_binocucomScreen.state).
 s32 AreMenusAndFadeClear(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld) != 0
         || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != PAUSE_MENU_PAGE_PAUSED)
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_binocucomScreenState == BINOCUCOM_STATE_CONVERSATION || g_binocucomScreenState == BINOCUCOM_STATE_LOOK
-        || g_binocucomScreenState == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
+        || g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         return 0;
     }
     return 1;
@@ -373,7 +371,7 @@ s32 IsArcDrawAllowed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_binocucomScreenState == BINOCUCOM_STATE_CUTSCENE_CAPTION || g_binocucomScreenState == BINOCUCOM_STATE_LOOK) {
+        || g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK) {
         return 0;
     }
     return 1;

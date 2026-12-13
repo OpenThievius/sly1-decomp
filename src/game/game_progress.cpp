@@ -94,7 +94,6 @@ struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOf
 
 
 extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern s32 g_screenFadeMode;
 extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];
 extern u8 g_unlitBatchProgram[];
@@ -1044,12 +1043,12 @@ void ResumeAtSavedLevel(void)
 #endif
     }
     ClearTwoWords(g_sprintSpeedUpCounter);
-    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey::Of(key, &g_loadedLevelKey)) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey::Of(key, &g_worldLoadRequest.current)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         // Already in the saved level with no time played: once no fade runs, restore the sound
         // options, stop the animations of object 0x494 and resume play.
-        if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+        if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
             ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
             ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
@@ -1215,7 +1214,7 @@ void LoseLife(void)
         FadeRequest reload;
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         // The level loaded last, at the arrival point of the world load request it is part of.
-        reload.key = &g_loadedLevelKey;
+        reload.key = &g_worldLoadRequest.current;
         WorldLoadRequest* request = (WorldLoadRequest*)((u8*)reload.key - offsetof(WorldLoadRequest, current));
         reload.arrivalKeyA = request->arrivalKeyA;
         reload.arrivalKeyB = request->arrivalKeyB;

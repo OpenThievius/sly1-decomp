@@ -16,8 +16,8 @@ struct WorldLoadRequest {
                             // words 0 ^ 5 and 1 ^ 7, KeyId)
     s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
     s32 arrivalKeyB;        // 0x0C
-    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadFlags)
-    IdentityKey current;    // 0x14: the level loaded last (g_loadedLevelKey)
+    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadRequest.flags)
+    IdentityKey current;    // 0x14: the level loaded last (g_worldLoadRequest.current)
     WorldLoadRequest();
 };
 

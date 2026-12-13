@@ -628,7 +628,7 @@ void SteerPathFollower(PathFollower* self)
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 headingError = WrapAngle(self->targetHeading - heading);
     f32 wantedAngle = ClampToMagnitude(g_steerAngleGain * headingError, g_steerAngleLimit);
-    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_frameDt, g_steerAngleRamp, NULL);
+    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_gameClock.dt, g_steerAngleRamp, NULL);
     for (u32 i = 0; i < 4; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         if ((s32)i < 2) {

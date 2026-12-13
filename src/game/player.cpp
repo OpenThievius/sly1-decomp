@@ -2,6 +2,7 @@
 // The player, class 0x07 (struct Player in include/switched_collider.h), its methods, its state
 // changes and its activation queue. Its name is ours, after the class.
 #include "common.h"
+#include "world_load_request.h"
 #include "sort_compare_fn.h"
 #include "animation_marker.h"
 #include "sound_effect_id.h"
@@ -140,7 +141,6 @@ extern u8 g_snapshotPoseSourceMethods[];
 extern f32 g_contactSideSigns[];
 extern s32 g_selectedPowerUp;
 extern s32 g_waitingSequenceCount;
-extern s32 g_screenFadeMode;
 extern f32 g_phaseTimeOffset;
 extern f32 g_pathFinishMargin;
 extern f32 g_pathStartMargin;
@@ -1700,7 +1700,7 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
     }
-    if (g_currentWarpPage != NULL && (u32)(g_currentWarpPage->mode - 2) < 2) {
+    if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - 2) < 2) {
         return;
     }
     ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
@@ -2365,7 +2365,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (self->state != PLAYER_STATE_HURT) {
         if (self->entryQueue != NULL && IsEntryQueueRunning(self->entryQueue)) {
             EntryQueue* queue = self->entryQueue;
-            if ((g_padRecord.pressed & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+            if ((g_padRecord.pressed & PAD_BUTTON_START) && g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
                 s32 start = queue->entryIndex;
                 if (start >= 0) {
                     for (s32 i = start; i < queue->entryCount; i++) {
@@ -2373,7 +2373,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                         if (entry->kind == 1) {
                             BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
                             if (object != NULL && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
-                                StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
+                                StartLevelFade(&g_worldLoadRequest.current, object->id, SCREEN_FADE_STYLE_SLOW);
                                 ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
                                 break;
                             }
@@ -2504,8 +2504,8 @@ held:
                     toggleBinocucom = 1;
                 }
             } else if (g_binocucomScreen.sequence == NULL) {
-                if ((pad->pressed & PAD_BUTTON_L1) && g_replayPromptSequence != NULL && (self->binocucomBlocked == 0 || g_replayPromptSequence->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
-                    SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
+                if ((pad->pressed & PAD_BUTTON_L1) && g_replayPromptElement.owner != NULL && (self->binocucomBlocked == 0 || g_replayPromptElement.owner->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
+                    SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_WAITING);
                 } else if (self->binocucomBlocked == 0) {
                     self->pendingCaption = NULL;
                     toggleBinocucom = 1;

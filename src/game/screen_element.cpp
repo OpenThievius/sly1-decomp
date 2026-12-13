@@ -5,6 +5,7 @@
 // are each defined before the first function that reads them. Named after the screen elements
 // (screen_element.h) whose methods it holds.
 #include "common.h"
+#include "world_load_request.h"
 #include "glyph_char.h"
 #include "rounded_lerp.h"
 #include "frame_style_box.h"
@@ -114,18 +115,17 @@ extern ScreenElement* const g_screenElements[];
 extern Font* g_defaultFont;
 extern ElementPlaceTable g_elementPlaces;
 extern s8 g_fontEscapeKeys[];
-extern u8 g_charClassFlags[];
+// The class bits of each character (char_class_table.c), the end-of-file value's first.
+extern const u8 g_charClassTable[];
 extern s32 g_pathFollowerTallyGoal;
+// The pad record's connection mode and the memory card's newest slot (MemoryCard::newestSlot) as
+// variables of their own, names the linker script gives (link/us.ld): InitPromptElement reads them
+// so. The title prompt offers Resume Game while that slot's image has time played.
 extern s32 g_padConnectionMode;
-extern s32 g_worldLoadFlags;
-// g_memoryCard.newestSlot (MemoryCard::newestSlot, memory_card.h) by its own address, read here as
-// a word of its own. The title prompt offers Resume Game while its image has time
-// played (InitPromptElement; UpdatePromptElement reads the field).
 extern CardSlot* g_memoryCardNewestSlot;
 extern LetterboxElement g_letterboxElement;
 extern Quadratic16 g_slideEaseOutCoefficients;
 extern RampProfile g_gaugeFillRamp;
-extern f32 g_elementBlendLimit;
 extern FrameStyle g_framedElementStyle;
 extern FrameStyle g_pointerCaptionStyle;
 extern FrameStyle g_copiedCaptionStyle;
@@ -330,10 +330,10 @@ void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
         // A '/' before digits: the digits in the small style
         c = *s;
         if (c == '/') {
-            if ((g_charClassFlags[s[1]] & CHAR_CLASS_DIGIT) != 0) {
+            if (((g_charClassTable + 1)[s[1]] & CHAR_CLASS_DIGIT) != 0) {
                 dst += FormatToString(dst, "^05~b2a83d/");
                 s++;
-                while (*s != 0 && (g_charClassFlags[*s] & CHAR_CLASS_DIGIT) != 0) {
+                while (*s != 0 && ((g_charClassTable + 1)[*s] & CHAR_CLASS_DIGIT) != 0) {
                     *dst++ = *s++;
                 }
                 dst += FormatToString(dst, "~.^.");
@@ -370,10 +370,10 @@ void SubstituteScreenElementGlyphs(ScreenElement* self)
         }
         // A '/' before digits: the digits small and gold, the slash with them
         if (*src == '/') {
-            if (g_charClassFlags[src[1]] & CHAR_CLASS_DIGIT) {
+            if ((g_charClassTable + 1)[src[1]] & CHAR_CLASS_DIGIT) {
                 dst += FormatToString(dst, "^05~b2a83d/");
                 src++;
-                while (*src != 0 && (g_charClassFlags[*src] & CHAR_CLASS_DIGIT)) {
+                while (*src != 0 && ((g_charClassTable + 1)[*src] & CHAR_CLASS_DIGIT)) {
                     *dst = *src;
                     src++;
                     dst++;
@@ -711,7 +711,7 @@ void SetScreenElementClock(ScreenElement* self, f32* clock)
 {
     if (self->clock != clock) {
         if (clock == NULL) {
-            clock = &g_elapsedTime;
+            clock = &g_gameClock.elapsed;
         }
         self->since = *clock;
     }
@@ -771,7 +771,7 @@ void UpdateCounterCaption(CounterCaption* self)
         return;
     }
     if (self->shown >= 0) {
-        f32 counted = g_frameDt * self->rate + self->fraction;
+        f32 counted = g_gameClock.dt * self->rate + self->fraction;
         s32 whole = (s32)counted;
         self->fraction = counted - (f32)whole;
         s32 goal = *self->target;
@@ -1097,7 +1097,7 @@ void UpdateTimerElement(TimerElement* self)
             }
         }
     } else {
-        StepTimer(self, g_frameDt);
+        StepTimer(self, g_gameClock.dt);
     }
 }
 
@@ -2165,9 +2165,8 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // view is on screen.
 #ifdef VERSION_EU
 // PAL: the 16-bit text through PAL's reader, and the layout's fourth word cleared; the letterbox's
-// blend is read through its own global (g_letterboxBlend).
+// blend is read through its own global (g_letterboxElement.blend).
 
-extern f32 g_letterboxBlend;
 
 void DrawMessageElement(CopiedTextCaption* self)
 {
@@ -2190,7 +2189,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     // An announcement drops with the letterbox's bar; a message fades with its blend
     if (self->announce != 0) {
         fade = 1.0f;
-        dropY = (fade - g_letterboxBlend) * LETTERBOX_HEIGHT;
+        dropY = (fade - g_letterboxElement.blend) * LETTERBOX_HEIGHT;
     } else {
         fade = self->blend;
         dropY = 0.0f;
@@ -2339,7 +2338,7 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     Quad4 color;
     s32 gray = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
-    f32 pulse = Cosine(WrapAngle(g_elapsedTime * 8.0f)) * 0.5f + 0.5f;
+    f32 pulse = Cosine(WrapAngle(g_gameClock.elapsed * 8.0f)) * 0.5f + 0.5f;
     Font* font = GetFontById(FONT_ID_ICONS);
     f32 glyphScale = pulse * 0.1f + 0.5f;
     PushFontScale(font, glyphScale, glyphScale);
@@ -2388,9 +2387,9 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
         if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN) {
             if (mode == SCREEN_ELEMENT_MODE_SLIDING_IN || mode == SCREEN_ELEMENT_MODE_SHOWN) {
                 mode = SCREEN_ELEMENT_MODE_HIDDEN;
-                if ((g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
+                if ((g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
                     mode = SCREEN_ELEMENT_MODE_SHOWN;
-                    if (g_saveData->episodeIndex != 0 && g_activeStepSequence == NULL) {
+                    if (g_saveData->episodeIndex != 0 && g_binocucomScreen.sequence == NULL) {
                         CopiedTextCaption* caption = &g_copiedTextCaption;
                         caption->pending = 0;
                         caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -2667,10 +2666,10 @@ void DrawPromptElement(PromptElement* self)
     PalTextLines* lines = &self->lines;
 #endif
 
-    f32 pulse = Sine(g_elapsedTime * 3.0f);
+    f32 pulse = Sine(g_gameClock.elapsed * 3.0f);
     pulsingColor = self->colorWord;
     ColorAlpha(&pulsingColor) = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
-    f32 shown = g_elementBlendLimit <? self->blend;
+    f32 shown = g_titleElement.blend <? self->blend;
     f32 hidden = 1.0f - shown;
     f32 width = self->w;
     f32 height = self->h;
@@ -2792,7 +2791,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
     curve.none = 0;
     curve.k = (1.0f - g_letterGlyphScale) / (g_letterPopDuration * g_letterPopDuration);
     f32 peakTime = Fpu::Sqrt(g_letterGlyphScale / curve.k);
-    f32 age = g_elapsedTime - self->since;
+    f32 age = g_gameClock.elapsed - self->since;
     if (!(peakTime + g_letterPopDuration < age)) {
         f32 sincePeak = age - peakTime;
         size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
@@ -2826,7 +2825,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
     // size = start + k * t * t with t from the peak, which reaches 1 at t = g_letterPopDuration
     curve.k = (1.0f - g_letterGlyphScale) / (g_letterPopDuration * g_letterPopDuration);
     f32 peakTime = Fpu::Sqrt(g_letterGlyphScale / curve.k);
-    f32 age = g_elapsedTime - self->since;
+    f32 age = g_gameClock.elapsed - self->since;
     if (!(peakTime + g_letterPopDuration < age)) {
         f32 sincePeak = age - peakTime;
         size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
@@ -2929,7 +2928,7 @@ void DrawSavingIconElement(SavingIconElement* self)
         return;
     }
     // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
-    age = g_elapsedTime - self->since;
+    age = g_gameClock.elapsed - self->since;
     if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
         if (g_letterboxElement.mode == self->mode) {
             self->withLetterbox = age < 2.0f;
@@ -2981,7 +2980,7 @@ GlyphCycleTable g_savingIconGlyphs = { (s8*)"ab", 0 };
 // elapsed time. The autosave notice's title shows the same glyph (UpdatePauseMenu).
 GlyphChar GetSavingIconGlyph(void)
 {
-    s32 step = (s32)(g_elapsedTime * 5.0f);
+    s32 step = (s32)(g_gameClock.elapsed * 5.0f);
     u32 glyphCount = GetStringLength((const char*)g_savingIconGlyphs.p);
     return g_savingIconGlyphs.p[(u32)step % glyphCount];
 }

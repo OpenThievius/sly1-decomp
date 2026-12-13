@@ -43,9 +43,6 @@ struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(Binocuco
 #define SEQUENCE_DIMMED_VOLUME 0.6f
 
 // Other files' data, and this file's, defined at its end.
-extern s32 g_screenFadeMode;
-extern s32 g_leftArcMode;
-extern s32 g_rightArcMode;
 extern u16 g_stepWaitButtonMasks[16];
 extern u8 g_stepWaitButtonGlyphs[16];
 extern s32 g_waitingSequenceCount;
@@ -280,7 +277,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(g_sprintCaption.state < 2 && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
+    if (!(g_sprintCaption.state < 2 && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
@@ -306,7 +303,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     case SEQUENCE_STATE_IDLE:
         // Start a pending run when allowed.
         if (self->startPending != 0) {
-            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
+            if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
                 self->startPending = 0;
                 TriggerStepSequence(self);
                 nextState = self->state;
@@ -330,7 +327,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         // Show the text once no other sequence runs (skipping a running one that allows it);
         // time out while Sly does not allow it.
         if (interact[1] != 0) {
-            StepSequence* active = g_activeStepSequence;
+            StepSequence* active = g_binocucomScreen.sequence;
             if (active == NULL) {
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
@@ -348,7 +345,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it);
         // a cutscene's is popped by SkipRemainingSteps at its end instead, and a fade does not end it.
         if (self->mode != SEQUENCE_MODE_CUTSCENE) {
-            if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
+            if (!(self->stepIndex < self->stepCount) || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 nextState = self->state;
             }
@@ -356,8 +353,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Idle once the captions are gone.
-        if (g_leftArcMode == SCREEN_ELEMENT_MODE_HIDDEN) {
-            if (g_rightArcMode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
+        if (g_leftArcElement.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_rightArcElement.mode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }
@@ -752,9 +749,9 @@ void TriggerStepSequence(StepSequence* self)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;
-    if (g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT)
+    if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT)
         return;
-    if (self == g_activeStepSequence)
+    if (self == g_binocucomScreen.sequence)
         return;
     s32 state = SEQUENCE_STATE_WAITING;
     if (*self->playedSlot != 0) {

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's character class table: one byte of class bits for the end-of-file value and
- * each of the 256 characters, read from +1 (g_charClassFlags) by the game's text code
- * (UppercaseString, the text formatter, number parsing). A file with no code. The table is one
- * object of 257 bytes, the label at +1 inside it: nothing reads the first byte by itself. Built
+ * each of the 256 characters, read from +1 (g_charClassTable + 1, indexed by the character) by
+ * the game's text code (UppercaseString, the text formatter, number parsing). A file with no
+ * code: one object of 257 bytes, whose first byte nothing reads by itself. Built
  * like the C library's other files (config/cflags.tsv). The bits' names are ours, from the
  * characters that have them. */
 #include "common.h"

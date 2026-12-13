@@ -27,6 +27,7 @@
 // more than one language is offered; a choice reloads Paris in that language) and a boot-swap
 // warning.
 #include "common.h"
+#include "world_load_request.h"
 #include "rounded_lerp.h"
 #include "sound_effect_id.h"
 #include "frame_style_box.h"
@@ -202,9 +203,7 @@ enum PauseMenuChoice {
 // Other files' data.
 extern DisplayPositionRegs g_displayRegisters;
 extern u8 g_hideoutLevelKey[];
-extern f32 g_padSecondStickMagnitude;
 extern u8 g_fadeRampProfile[];
-extern s32 g_sprintCaptionState;
 
 // This file's buffers, defined after the tables that point to them.
 extern s32 g_pauseMenuItems[];
@@ -777,7 +776,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             s32 show = 1;
             switch (choice) {
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_currentWarpPage == NULL) {
+                if (g_mapScreenList.current == NULL) {
                     show = 0;
                 }
                 break;
@@ -802,7 +801,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case PAUSE_MENU_CHOICE_RESTART_SPRINT:
-                show = g_sprintCaptionState == SPRINT_CAPTION_STATE_RUNNING;
+                show = g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
                 s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -940,7 +939,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             switch (choice) {
             // View Map: only once a map page exists.
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_currentWarpPage == NULL) {
+                if (g_mapScreenList.current == NULL) {
                     show = 0;
                 }
                 break;
@@ -967,7 +966,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             }
             // Restart Sprint: while a Master Thief Sprint runs.
             case PAUSE_MENU_CHOICE_RESTART_SPRINT:
-                show = g_sprintCaptionState == SPRINT_CAPTION_STATE_RUNNING;
+                show = g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             // Restart Level: in Piranha Lake, Down Home Cooking and Burning Rubber only.
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
@@ -1248,7 +1247,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-        } else if (g_activeStepSequence != NULL) {
+        } else if (g_binocucomScreen.sequence != NULL) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else {
             if (g_elementStack.state == ELEMENT_STACK_PLAY) {
@@ -1266,7 +1265,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
-        } else if (g_activeStepSequence != NULL) {
+        } else if (g_binocucomScreen.sequence != NULL) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
@@ -1291,7 +1290,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
         if (restart != 0) {
             FadeRequest request;
             request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            request.key = &g_loadedLevelKey;
+            request.key = &g_worldLoadRequest.current;
             request.arrivalKeyA = -1;
             request.arrivalKeyB = -1;
             request.flags = 0;
@@ -1305,7 +1304,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
     if (restart != 0) {
         FadeRequest request;
         request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-        request.key = &g_loadedLevelKey;
+        request.key = &g_worldLoadRequest.current;
         request.arrivalKeyA = -1;
         request.arrivalKeyB = -1;
         request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
@@ -1387,7 +1386,7 @@ void UpdatePauseMenu(PauseMenu* self)
     }
     // Moving the cursor works at once; the buttons wait until the box has been shown 0.1 seconds.
     s32 buttonsReady = 1;
-    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(0.1f < g_elapsedTime - self->since)) {
+    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(0.1f < g_gameClock.elapsed - self->since)) {
         buttonsReady = 0;
     }
     PadRecord* pad = &g_padRecord;
@@ -1800,13 +1799,13 @@ void DrawPauseMenu(PauseMenu* self)
         boxHeight = fullHeight * slide;
     }
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
-    // second stick is pushed (g_padSecondStickMagnitude).
+    // second stick is pushed (g_padRecord.secondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
     page = self->page;
     menu = &g_pauseMenuPages[page];
     targetFade = 1.0f;
     if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
-        targetFade = 1.0f - g_padSecondStickMagnitude;
+        targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
@@ -1972,12 +1971,12 @@ void DrawPauseMenu(PauseMenu* self)
         boxHeight = fullHeight * slide;
     }
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
-    // second stick is pushed (g_padSecondStickMagnitude).
+    // second stick is pushed (g_padRecord.secondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
     menu = &g_pauseMenuPages[self->page];
     targetFade = 1.0f;
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
-        targetFade = 1.0f - g_padSecondStickMagnitude;
+        targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);

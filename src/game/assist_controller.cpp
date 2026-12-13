@@ -4,6 +4,7 @@
 // coin drops that follow from it. Its globals are the extra-life intervals, the four tunings and
 // the controller. Its name is ours, after the controller.
 #include "common.h"
+#include "world_load_request.h"
 #include "screen_fade.h"
 #include "pooled_object.h"
 #include "assist_controller.h"
@@ -17,7 +18,6 @@
 #include "rounded_lerp.h"
 
 // Other files' data, and this file's, defined at its end.
-extern s32 g_worldLoadFlags;
 extern AssistTuning g_assistTuningNormal[2];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
@@ -81,7 +81,7 @@ void ResetAssistForLevel(AssistController* self)
 // clamps the assist level to the tuning's entry range. Then removes the lucky charm pickups.
 void ApplyLevelEntryAssist(AssistController* self)
 {
-    if (g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) {
+    if (g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) {
         if (self->tuning->mercyCharmLevel1 <= g_currentLevel->assistLevel && g_currentLevel->assistLevel < self->tuning->mercyCharmLevel2) {
             if (g_saveData->luckyCharms < self->tuning->mercyCharms1) {
                 SetLuckyCharms(self->tuning->mercyCharms1);

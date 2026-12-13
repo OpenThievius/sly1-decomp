@@ -194,7 +194,6 @@ struct __attribute__((aligned(16))) ChestHuntPose {
 extern AlignedQuad g_unitXQuad;
 extern const PaddedRampParams g_submarineControlRamp;
 extern const ChestHuntPose g_chestHuntPoseTable;
-extern f32 g_frameStep;
 
 void SetSubmarineState(Submarine* self, s32 n);
 void SetSubmarineAimState(Submarine* self, s32 state);
@@ -347,7 +346,7 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
     ramp = g_submarineControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
-    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &ramp, NULL);
+    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
     TransformRotationBetweenFrames(NULL, self, &rot, &rot);
     self->aimedPart->desc02()->setRotation(self->aimedPart, &rot);
@@ -395,7 +394,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             ramp.maxSpeed = limits->maxSpeed + along;
             ramp.endSpeed = limits->endSpeed + along;
             ramp.rampTime = limits->rampTime;
-            f32 covered = ApproachValueWithRamp(0.0f, distance, g_frameDt, &ramp, &rampSpeed);
+            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &ramp, &rampSpeed);
             u128 coveredQ = Vu0::Scalar(covered);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));
@@ -609,7 +608,7 @@ void StepSubmarine(Submarine* self, f32 dt)
     Mat3 headingRot;
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &headingRot);
-    TurnColliderTowardRotation(self, g_frameDt, &headingRot, g_submarineTurnRamp);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &headingRot, g_submarineTurnRamp);
 }
 
 // The submarine's contact resolver: unless an animation drives it, takes from its end's
@@ -1963,7 +1962,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
     if (self->parent == NULL) {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
-        TurnColliderTowardRotation(self, g_frameDt, &upright, g_treasureChestTurnRamp);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &upright, g_treasureChestTurnRamp);
     }
 }
 
@@ -2188,7 +2187,7 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
         f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->created->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
-        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_frameDt, &ramp, NULL);
+        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
         self->created->desc02()->setVelocity(self->created, &vel);
         Mat3 basis;
@@ -2350,7 +2349,7 @@ void SetPadPatternState(PadPatternPlayer* self, s32 state)
     case PAD_PATTERN_RELEASING:
     case PAD_PATTERN_STOPPING:
         StopPadPatternOutput(self);
-        self->stepTime = g_frameStep * 4.0f;
+        self->stepTime = g_gameClock.step * 4.0f;
         break;
     case PAD_PATTERN_UNCLAIMED:
     case PAD_PATTERN_IDLE:

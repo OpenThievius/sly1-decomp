@@ -62,9 +62,6 @@
 
 // Classes 0x1B, 0x4A and 0x4B (Clockwerk's head).
 
-extern s32 g_binocucomScreenState;
-extern s32 g_leftArcSpeaker;
-extern s32 g_rightArcSpeaker;
 
 void SetJetpackMode(Jetpack* self, s32 mode);
 extern "C" f32 Cosine(f32 x);
@@ -878,7 +875,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 
 // Whether nothing covers the power meter: unless the Binocucom screen is in state 3 (a framed
 // caption), or it is and neither portrait arc shows a speaker.
-#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreenState != 3 || (g_leftArcSpeaker == 0 && g_rightArcSpeaker == 0))
+#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != 3 || (g_leftArcElement.current == 0 && g_rightArcElement.current == 0))
 
 // Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
 // otherwise hides it (each frame, before drawing).

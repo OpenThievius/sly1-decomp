@@ -86,7 +86,6 @@ enum TurretVanKey {
 
 #define TURRET_VAN_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
 
-extern u8 g_turretVanScreenPoint[];
 
 void SetTurretVanMode(TurretVan* self, s32 n);
 void ThrowPlayerFromTurretVan(void* walker, void* player);
@@ -194,7 +193,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, NULL);
             self->sidePart->desc02()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
-            UnprojectCameraPoint(g_camera, (f32*)g_turretVanScreenPoint, &aimPoint);
+            UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
             TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->aimPart->parent), &rot, &rot);

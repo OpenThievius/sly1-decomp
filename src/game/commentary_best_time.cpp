@@ -50,9 +50,7 @@
 // The buffer the best time is written into.
 struct BestTimeTextBuffer { char c[0x40]; };
 
-extern s32 g_pauseMenuOpen;
 extern s32 g_timerRateExponent;
-extern f32 g_letterboxBlend;
 
 extern "C" f32 Power(f32 x, f32 y);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);
@@ -62,7 +60,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState);
 #define CAPTION_FRAME_FONT FONT_ID_COUNTER      // the font the caption's frame is drawn with (as the binocucom's)
 #define CAPTION_COLOR 0xDF7F7F7F                // the caption's text color (A B G R: white at 0xDF alpha)
 #define SOUND_SPRINT_START 0x6D                 // the sound as the Master Thief Sprint begins
-// The caption moves up this far times g_letterboxBlend (the letterbox's height at full blend).
+// The caption moves up this far times g_letterboxElement.blend (the letterbox's height at full blend).
 #ifdef VERSION_EU
 #define LETTERBOX_CAPTION_LIFT 54.305084228515625f
 #else
@@ -197,7 +195,7 @@ void InitSprintCaption(SprintCaption* self)
     } else {
         self->commentaryPrompt = 0;
     }
-    self->f270 = 0;
+    self->hourglass = 0;
 }
 
 // The per-frame update of the caption element: slides it; while the commentary prompt is up, L1
@@ -255,7 +253,7 @@ void UpdateSprintCaption(SprintCaption* self)
         }
         if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             s32 showBest = 0;
-            if (visible && g_pauseMenuOpen == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
+            if (visible && g_pauseMenuElement.open == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
                 showBest = 1;
             }
             if (showBest) {
@@ -429,7 +427,7 @@ void DrawSprintCaption(SprintCaption* self)
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.v;
-        layout.Pos(self->shownX, self->shownY - g_letterboxBlend * LETTERBOX_CAPTION_LIFT);
+        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
         layout.Size(width, height);
         savedColor.v = fadedColor;
         layout.Color(&savedColor.v);
@@ -463,7 +461,7 @@ void DrawSprintCaption(SprintCaption* self)
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.v;
-        layout.Pos(self->shownX, self->shownY - g_letterboxBlend * LETTERBOX_CAPTION_LIFT);
+        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
         layout.Size(width, height);
         savedColor.v = fadedColor;
         layout.Color(&savedColor.v);

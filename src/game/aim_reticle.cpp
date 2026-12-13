@@ -32,7 +32,6 @@
 #define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
-extern f32 g_frameStep;
 
 // The reticle's tuning values, its texture coordinates and its corners.
 f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
@@ -106,7 +105,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     if (g_camera->snapping != 0) {
         self->alphaScale = targetAlpha;
     } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_frameStep, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_gameClock.step, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
     }
     if (self->alphaScale == 0.0f) {
         return;

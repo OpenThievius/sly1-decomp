@@ -63,7 +63,6 @@ enum VaultDialMove {
     VAULT_MOVE_DOWN = 3,
 };
 
-extern s32 g_binocucomScreenOpen;
 
 // The vault rewards in the order of Vault::rewardSequences (g_vaultLinks gives each row's sequence
 // link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is
@@ -253,7 +252,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         return;
     }
     if (current == VAULT_KEY_OPENING && target == current) {
-        if (self->queueCount == 0 && g_activeStepSequence == NULL) {
+        if (self->queueCount == 0 && g_binocucomScreen.sequence == NULL) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
             switch (self->reward) {
             case VAULT_REWARD_DIVE:
@@ -381,7 +380,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             return;
         }
     }
-    if (self->queueCount > 0 && g_activeStepSequence == NULL) {
+    if (self->queueCount > 0 && g_binocucomScreen.sequence == NULL) {
         TriggerStepSequence(self->queue[0]);
         self->queueCount--;
         CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
@@ -473,7 +472,7 @@ void OpenVault(Vault* self)
         self->queueCount = 0;
     }
 
-    if (g_binocucomScreenOpen != 0) {
+    if (g_binocucomScreen.open != 0) {
         PopStackElement(&g_elementStack);
     }
     // Record the reward, count the vault, and queue the lines for it.

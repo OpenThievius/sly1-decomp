@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "world_load_request.h"
 #include "assist_controller.h"
 #include "screen_element.h"
 #include "asm_functions.h"
@@ -31,7 +32,6 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
-extern s32 g_sprintCaptionState;
 
 // "No checkpoint position yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX
@@ -90,7 +90,7 @@ void StartScreenFadeFromFlagTable(FlagTable* table)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    request.key = &g_loadedLevelKey;
+    request.key = &g_worldLoadRequest.current;
     if (table->hasCheckpointArrival != 0) {
         request.arrivalKeyA = table->checkpointArrivalKeyA;
         request.arrivalKeyB = table->checkpointArrivalKeyB;
@@ -302,7 +302,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
 {
     UpdateCollider(self, dt);
     // Once a sprint's timer runs, the object takes itself out of its parent
-    if (g_sprintCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
+    if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
         self->desc->removeFromParent(self);
         return;
     }

@@ -85,11 +85,7 @@ struct __attribute__((packed)) CaptionBoxView {
 };
 
 extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern s32 g_binocucomScreenState;
-extern s32 g_sprintCaptionState;
 extern s32 g_memoryChecksumFailed;
-extern void* g_sprintHourglass;
-extern u8 g_sprintCaptionActive[];
 
 void ApplyScaledOffset(ScaledOffsetObject* self);
 void AwardLuckyCharm(World* world);
@@ -953,8 +949,8 @@ void UpdateCoinPickup(CoinPickup* self, f32 dt)
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_binocucomScreenState != 2) {
-        self->lifetimeLeft = self->lifetimeLeft - g_frameDt;
+    if (g_binocucomScreen.state != 2) {
+        self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
         self->desc02()->setState(self, PICKUP_STATE_VANISHING);
@@ -1157,7 +1153,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
 }
 
 // Initializes the Master Thief Sprint's hourglass: its radii, speeds and retention factors; it starts
-// gone unless the sprint caption is active (g_sprintCaptionActive, SprintCaption::active: a sprint can be
+// gone unless the sprint caption is active (g_sprintCaption.active, SprintCaption::active: a sprint can be
 // started).
 void InitSprintHourglass(SprintHourglass* self)
 {
@@ -1169,16 +1165,16 @@ void InitSprintHourglass(SprintHourglass* self)
     self->minBounceSpeed = 250.0f;
     self->bounceRetention = 0.6f;
     self->glintChance = 0.75f;
-    if (*(s32*)g_sprintCaptionActive == 0) {
+    if (g_sprintCaption.active == 0) {
         self->initialState = PICKUP_STATE_GONE;
     }
 }
 
-// Starts the hourglass and remembers it in g_sprintHourglass.
+// Starts the hourglass and remembers it in g_sprintCaption.hourglass.
 void StartSprintHourglass(SprintHourglass* self)
 {
     StartPickup(self);
-    g_sprintHourglass = self;
+    g_sprintCaption.hourglass = self;
 }
 
 // Ends the hourglass's vanish: gone.
@@ -1328,7 +1324,7 @@ void RemoveLuckyCharmPickups(World* world)
     GameProgress* save = g_saveData;
     if (LEVEL_KEY(save->episodeIndex, save->levelIndex) == PICKUP_LEVEL_A_DEADLY_DANCE) return;
     if (save->luckyCharms < GetMaxLuckyCharms()) {
-        if (g_sprintCaptionState < SPRINT_CAPTION_STATE_RUNNING) return;
+        if (g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING) return;
     }
     Pickup* pickup = (Pickup*)world->pickupList.head;
     if (pickup == NULL) return;
@@ -1374,8 +1370,8 @@ void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_binocucomScreenState != 2) {
-        self->lifetimeLeft = self->lifetimeLeft - g_frameDt;
+    if (g_binocucomScreen.state != 2) {
+        self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
         self->desc02()->setState(self, PICKUP_STATE_VANISHING);

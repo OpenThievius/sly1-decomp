@@ -131,7 +131,6 @@ typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
 
 extern u8 g_classDescriptorTable[];
-extern f32 g_frameStep;
 
 // The position curves' tables, defined at the end of this file.
 extern const PositionCurveVt g_positionCurveKind0Methods;
@@ -2096,7 +2095,7 @@ void ApplyPoseSourceIndexedValue(Attachment* self, s32 index)
         break;
     case POSE_SOURCE_MODE_RAMP: {
         f32 current = self->owner->currentValues[index];
-        f32 dt = self->owner->frameStepClock ? g_frameStep : g_frameDt;
+        f32 dt = self->owner->frameStepClock ? g_gameClock.step : g_gameClock.dt;
         self->owner->currentValues[index] = ApproachValueWithRamp(current, target, dt, (RampProfile*)g_valueRampProfile, NULL);
         break;
     }

@@ -26,10 +26,8 @@ struct GameClock {
 
 extern GameClock g_gameClock;
 
-// Three of the clock's fields also have names of their own, at the clock's 0x04, 0x08 and 0x10
-// (the same addresses as g_gameClock.time, .dt and .elapsed).
-extern f32 g_gameTime;      // g_gameTime
-extern f32 g_frameDt;       // g_frameDt
-extern f32 g_elapsedTime;   // g_elapsedTime
+// The clock's time (g_gameClock.time) read as a variable of its own, a name the linker script
+// gives (link/us.ld): code that reads it so is scheduled as for a plain variable.
+extern f32 g_gameTime;
 
 #endif

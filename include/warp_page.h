@@ -96,7 +96,6 @@ typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 
 // The warp page on view, or none: a label at g_mapScreenList.current (+0x260, WarpPageList::current)
 // that screen_fade.cpp, group_marker.cpp, player.cpp and pause_menu.cpp read; no C defines it.
-extern WarpPage* g_currentWarpPage;
 
 // The methods; a slot's function takes its class's object.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67's notification handler

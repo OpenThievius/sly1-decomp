@@ -146,11 +146,9 @@ typedef char check_StepSequence[sizeof(StepSequence) == 0x340 ? 1 : -1];
 // A label at g_binocucomScreen's sequence word (+0x324, BinocucomScreen::sequence): the sequence whose
 // text the Binocucom screen shows, or none (ShowStepSequenceText sets it, leaving SEQUENCE_STATE_CLOSING
 // clears it). One sequence shows at a time.
-extern StepSequence* g_activeStepSequence;
 // A label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): the played sequence the
 // replay prompt offers (SEQUENCE_STATE_REPLAY_OFFERED), or none; L1 sets it waiting (ControlPlayer; L1 or R1
 // for the other controlled objects, HandleStepSequenceSkipButtons). No C defines it.
-extern StepSequence* g_replayPromptSequence;
 
 void InitStepSequence(StepSequence* self);                          // 0x65's init
 void LoadStepSequence(StepSequence* self, void* stream);            // 0x65's load

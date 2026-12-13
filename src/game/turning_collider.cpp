@@ -415,7 +415,7 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
 // limited by the linear anchor. So a turning body swings about its foot.
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
-    TurnColliderTowardRotation(self, g_frameDt, &self->headingMatrix, &self->turnGain);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
     if (self->targetShape == NULL) {
         return;
     }

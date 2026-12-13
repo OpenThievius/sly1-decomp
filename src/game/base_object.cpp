@@ -3,6 +3,7 @@
 // callbacks, properties and script events, then the cone volume and its fitting helpers. Its name
 // is ours, after the class.
 #include "common.h"
+#include "property_descriptor.h"
 #include "class_id.h"
 #include "render_frame.h"
 #include "screen_element.h"
@@ -51,7 +52,6 @@
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
 extern const s32 g_scriptEventArgKindOffsets[];
-extern s32 g_scriptEventArgKinds[];
 extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
@@ -508,7 +508,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
 
 // Sends a script event to the object: when its scope has a handler under event (and
 // SuppressScriptEvent allows), converts the argCount values args points to (one pointer per value)
-// into a script list by the event's kinds (g_scriptEventArgKinds) and queues RunScriptEventHandler
+// into a script list by the event's kinds (g_classPropertyLists.scriptEventArgKinds) and queues RunScriptEventHandler
 // on the world, which runs it at its next RunQueuedCalls. Does nothing when there is no handler.
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
@@ -521,7 +521,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     MarkPoolLiveEnds(&g_markStacks);
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
-            handler = BuildScriptListFromValues(argCount, (s32*)g_scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
+            handler = BuildScriptListFromValues(argCount, (s32*)g_classPropertyLists.scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
             listWord = (s32)handler.p;
         } else {
             listWord = 0;

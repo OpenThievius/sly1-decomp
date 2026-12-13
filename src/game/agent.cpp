@@ -471,7 +471,7 @@ void SteerAgentAlongPatrolClip(Agent* self)
     f32 pitch = 0.0f;
     f32 speed;
 
-    ComputeObjectSteeringHeading(g_frameDt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
+    ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
     f32 realSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
     if (0.0001f < speed && 0.0001f < realSpeed) {
         self->patrolPlayer->speed *= realSpeed / speed;
@@ -1125,7 +1125,7 @@ void UpdateAgentState(Agent* self)
             f32 heading;
             f32 pitch = 0.0f;
             f32 speed;
-            ComputeObjectSteeringHeading(g_frameDt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
+            ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
             SetAgentFacingAngles(self, heading, pitch);
         }
         QueuePatrolStopGroupUpdate(self->patrolStop->group);

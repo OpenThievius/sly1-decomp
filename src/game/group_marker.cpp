@@ -8,6 +8,7 @@
 // them: g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after
 // which it is named.
 #include "common.h"
+#include "screen_element.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"
 #include "world.h"
@@ -335,8 +336,8 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     UploadCameraOncePerFrame();
 
     // On a warp page, call the page's mask image upload chain (a DMA CALL tag), when it has one.
-    if (g_currentWarpPage != NULL) {
-        void* maskUpload = g_maskImageUploads[g_currentWarpPage->slot];
+    if (g_mapScreenList.current != NULL) {
+        void* maskUpload = g_maskImageUploads[g_mapScreenList.current->slot];
         if (maskUpload != NULL) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
             writer->cur += 0x10;

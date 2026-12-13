@@ -16,9 +16,7 @@ struct ScriptScope;
 // evaluated in.
 typedef ScriptValue (*ScriptBuiltinFn)(s32 count, ScriptValue* args, ScriptScope* scope);
 
-// A record of the built-ins' table: 125 records from g_scriptBuiltins (AddScriptValues's);
-// g_scheduleScriptCallArgCount is the count of record 97 (ScheduleScriptCall's, which reads
-// it). A tag 0x1D value holds a record's index; EvalScriptCall reads `count` and `rest`,
+// A record of the built-ins' table: 125 records from g_scriptBuiltins (AddScriptValues's). A tag 0x1D value holds a record's index; EvalScriptCall reads `count` and `rest`,
 // evaluates `count` arguments, and when `rest` is set gathers the remaining ones into one tag
 // 0x1E chain (tag 0 when there are none) after them.
 struct ScriptBuiltin {

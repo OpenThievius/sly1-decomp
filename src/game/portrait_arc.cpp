@@ -331,10 +331,10 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
     f32 amount;
     switch (self->fade) {
     case ARC_FADE_DIMMED:
-        amount = ClampHelper::Of((g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampHelper::Of((g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     case ARC_FADE_SPEAKING:
-        amount = ClampHelper::Of(1.0f - (g_elapsedTime - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampHelper::Of(1.0f - (g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
@@ -407,7 +407,7 @@ void SetArcFade(PortraitArc* self, s32 fade)
 {
     if (fade != self->fade) {
         self->fade = fade;
-        self->fadeSince = g_elapsedTime;
+        self->fadeSince = g_gameClock.elapsed;
     }
 }
 

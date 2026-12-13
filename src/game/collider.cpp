@@ -294,7 +294,7 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
 }
 
 // Like ApplyColliderPendingImpulse, but also advances the position and rotation by half a frame
-// (g_frameDt * 0.5) of the queued change, so the integration is centered in the step; calls slot
+// (g_gameClock.dt * 0.5) of the queued change, so the integration is centered in the step; calls slot
 // 18 when something moved and flag is 0.
 void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
 {

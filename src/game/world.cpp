@@ -2109,7 +2109,7 @@ void SetWorldValueTarget(World* self, f32 value) { self->valueTarget = value; }
 // the player's own Binocucom state (ControlPlayer).
 void PopActiveSequenceElement(World* world)
 {
-    StepSequence* sequence = g_activeStepSequence;
+    StepSequence* sequence = g_binocucomScreen.sequence;
     if (sequence != NULL && sequence->state != SEQUENCE_STATE_CLOSING) {
         if (sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION || sequence->mode == SEQUENCE_MODE_CUTSCENE) PopStackElement(&g_elementStack);
     }

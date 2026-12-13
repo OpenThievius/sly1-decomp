@@ -89,8 +89,6 @@ struct ProgressStream : BufferedStream {
 
 extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern u8 g_sprintSpeedUpCounter[];
-extern f32 g_frameStep;
-extern s32 g_mapScreenListOpen;
 extern f32 g_cameraAimSpringStiffness;
 extern f32 g_cameraAimSpringDamping;
 
@@ -552,7 +550,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     f32 step;
     // The step the stick turns by: the scaled game step while the map screen is open, else the
     // clock's real step.
-    if (g_mapScreenListOpen != 0) {
+    if (g_mapScreenList.open != 0) {
         step = g_gameClock.dt;
     } else {
         step = g_gameClock.step;
@@ -1264,7 +1262,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     ResetCounter((Counter*)g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaption);
     UpdateWorldContacts(g_currentWorld, 0);
-    UpdateCamera(g_camera, 0, g_frameStep);
+    UpdateCamera(g_camera, 0, g_gameClock.step);
     if (self->flags & WORLD_LOAD_FLAG_SHOW_LIVES) g_livesCaption.vt->show(&g_livesCaption);
     SetGameClockScale(1.0f);
 end:

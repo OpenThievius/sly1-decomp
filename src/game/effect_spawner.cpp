@@ -207,7 +207,6 @@ typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1
 // The list link of the spawners that feed a shared spawner (EffectSpawner::feeders).
 #define FEEDER_LINK_OFFSET offsetof(EffectSpawner, feederLink)
 
-extern s32 g_binocucomScreenState;
 extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
 extern s32 g_surfaceContactSounds[74];
@@ -2481,7 +2480,7 @@ void DrawScreenFill(DeferredRequest* request)
 void UpdateColorFade(ColorFade* self)
 {
     if (g_elementStack.state != ELEMENT_STACK_PLAY) return;
-    s32 binocucomState = g_binocucomScreenState;
+    s32 binocucomState = g_binocucomScreen.state;
     if (binocucomState == 1) return;
     if (binocucomState == 2) return;
     FadeColor blended;
@@ -2884,7 +2883,7 @@ void LoadScalingVolume(ScalingVolume* self, BufferedStream* stream)
 void UpdateScalingVolume(ScalingVolume* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
-    self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_frameDt, (RampProfile*)self->v, NULL);
+    self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_gameClock.dt, (RampProfile*)self->v, NULL);
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).

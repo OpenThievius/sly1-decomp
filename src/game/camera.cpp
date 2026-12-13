@@ -45,7 +45,6 @@ extern const Fn_Table g_targetCameraControllerMethods[];
 extern const Fn_Table g_frameCameraControllerMethods[];
 extern const Fn_Table g_valueCameraControllerMethods[];
 extern const Fn_Table g_followCameraControllerMethods[];
-extern f32 g_frameStep;
 
 extern "C" f32 Sine(f32 x);
 extern "C" f32 Tangent(f32 x);
@@ -1353,7 +1352,7 @@ s32 HasColliderSecondTree(void* context, Collider* collider)
 f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit)
 {
     f32 clearance;
-    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_frameStep, &g_cameraClearanceRamp, &clearance);
+    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step, &g_cameraClearanceRamp, &clearance);
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*step), Vu0::Q(hit->normal))) - clearance;
 }
 

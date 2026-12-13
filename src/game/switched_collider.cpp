@@ -407,18 +407,18 @@ void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 // Skip handling for step sequences: unless the base camera controller is on top, L1 or R1 on the
 // routed pad while the active sequence runs (played before and not buttonSkipBlocked) skips its
 // remaining steps; otherwise L1/R1 on this pad replays the sequence the replay prompt offers
-// (g_replayPromptSequence, SEQUENCE_STATE_WAITING). The pressed bits are then cleared.
+// (g_replayPromptElement.owner, SEQUENCE_STATE_WAITING). The pressed bits are then cleared.
 void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
 {
     if (IsTopCameraController(&g_camera->baseController) != 0)
         return;
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
-    StepSequence* sequence = g_activeStepSequence;
+    StepSequence* sequence = g_binocucomScreen.sequence;
     if (sequence != NULL && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
         && (routedPad->pressed & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
         SkipRemainingSteps(sequence);
-    } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptSequence != NULL) {
-        SetStepSequenceState(g_replayPromptSequence, SEQUENCE_STATE_WAITING);
+    } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptElement.owner != NULL) {
+        SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_WAITING);
     }
     ClearPadPressedBits(pad, STEP_SKIP_BUTTONS);
 }
