@@ -110,7 +110,7 @@ extern u8 g_spinningParticleProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
+#include "functions/camera.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
 s32 g_alphaStatePacket1 = 0;

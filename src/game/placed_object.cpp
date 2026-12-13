@@ -142,8 +142,6 @@ extern u8 g_codeChecksumLength[];
 AnimationPlayer* NewAnimationPlayer(World* pool);
 void CloseStreamReader(StreamReader* self);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void ResetRootRestFrames(PlacedObject* self);
 void ResolveFollowRecordObjects(PlacedObject* self);
 void SetAimTarget(PlacedObject* self, void* b);
@@ -1398,7 +1396,6 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 //
 // The offset from the camera is in two variables, offset and its copy q; the two assignments to q
 // marked DEAD below recompute the offset from the rebuilt transform and are never read.
-s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 

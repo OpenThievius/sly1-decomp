@@ -94,8 +94,7 @@ extern u8 g_sprintCaptionActive[];
 void ApplyScaledOffset(ScaledOffsetObject* self);
 void AwardLuckyCharm(World* world);
 void AddLife(void);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+#include "functions/sound_system.h"
 void CollectExtraLife(ExtraLifePickup* pickup);
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
 void CollectCoin(CoinPickup* coin);

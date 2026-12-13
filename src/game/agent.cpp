@@ -2378,9 +2378,6 @@ freeContacts:
     self->attackContacts = NULL;
 }
 
-void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
-                   Vec4* outDir);
-
 // Replaces the agent's patrol clip: stops the running patrol player, has a calm guard decide its
 // state again (and so return to the new route), and keeps the time on the new clip's route nearest
 // the agent as patrolSavedTime.

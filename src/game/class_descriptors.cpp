@@ -122,17 +122,7 @@ typedef f32 (*PathFill)(PathCurve* self);
 typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
-void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
 #include "functions/pause_menu.h"
-void ComputeRatContactValues(Rat* self, BodyContact* contact);
-void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
-void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
-void UpdateColliderBounds(Collider* self);
-void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index);
-void InitWarpMenu(WarpPageList* self);
-void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad);
-void SetWarpMenuOpen(WarpPageList* self, s32 open);
-void DrawWarpMenu(WarpPageList* self);
 
 extern const ClassDescriptor<2> g_unusedClassDescriptor = { NULL, 0x0, 0x0, 0x0, {
     NULL, NULL,

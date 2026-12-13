@@ -108,10 +108,6 @@ struct Kinds6 { s32 k[6]; };
 struct PaddedKinds3 { Kinds3 kinds; s32 padding; };
 struct PaddedKinds5 { Kinds5 kinds; s32 padding; };
 
-// The getters, setters and target functions of other files that FillObjectPropertyTable names,
-// declared here because their files' headers do not.
-void SetConeVolumeUpVector(ConeVolume* self, Quad16* src);
-
 // The file's constants: the argument signatures its functions copy, in the order they are used.
 extern const Kinds2 g_createScriptObjectCopyArgKinds = { { ARG_OBJECT, ARG_OBJECT } };
 extern const Kinds2 g_setScriptExtraObjectPropertyBoolArgKinds = { { ARG_PROPERTY_ID, ARG_BOOL } };

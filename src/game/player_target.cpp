@@ -81,8 +81,7 @@ extern f32 g_phaseTimeOffset;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+#include "functions/sound_system.h"
 void SetPlayerSneakPhase(Player* self, s32 phase);
 
 // The kinds of target ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost weigh against each other.

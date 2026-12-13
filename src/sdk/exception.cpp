@@ -66,10 +66,8 @@ extern TerminateHandler g_terminateHandler;
 extern UnexpectedHandler g_unexpectedHandler;
 
 extern "C" ExceptionSlot* GetActiveExceptionSlot();
-extern "C" void* AllocateRuntimeMemory(u32 size);
-extern "C" void FreeRuntimeMemory(void* p);
-extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
-extern "C" bool IsPointerType(const type_info* type);
+#include "functions/heap.h"
+#include "functions/type_info_kinds.h"
 void InvokeTerminateHandler(void) __attribute__((noreturn));
 void DefaultUnexpectedHandler(void) __attribute__((noreturn));
 void InvokeUnexpectedHandler(void) __attribute__((noreturn));

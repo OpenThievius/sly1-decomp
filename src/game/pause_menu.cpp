@@ -225,7 +225,7 @@ extern char g_jetPackControlChoiceLabel[];
 
 extern "C" s32 ConvertFloatToU32(f32 value);
 extern "C" f32 Sine(f32 x);
-GlyphMark* FindSubstring(char* s, char* t);
+#include "functions/substring.h"
 s32 GetSavingIconGlyph(void);
 
 // This file's functions, in the order they are defined.
@@ -1567,7 +1567,7 @@ void UpdatePauseMenu(PauseMenu* self)
         if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
-        icon = FindSubstring(row->title, "&2");
+        icon = (GlyphMark*)FindSubstring(row->title, "&2");
         if (icon != NULL) {
             icon->glyph = GetSavingIconGlyph();
         }

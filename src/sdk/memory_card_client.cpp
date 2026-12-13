@@ -137,8 +137,8 @@ extern "C" s32 NewSemaphore(SemaphoreParams* r);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 TrySemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
-extern "C" void InitRemoteCalls(s32 mode);
-extern "C" s32 PrintFormatted(const char* fmt, ...);
+#include "functions/remote_call.h"
+#include "functions/text_format.h"
 extern "C" void WriteBackDataCacheRange(void* a, s32 b);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 GetCurrentThreadId(void);

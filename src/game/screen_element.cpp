@@ -45,15 +45,13 @@
 #include "functions/base_object.h"
 #include "functions/font.h"
 #include "functions/game_progress.h"
+#include "functions/world.h"
 #include "screen_to_gs.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
 #include "pal_text.h"
 #include "movie.h"
-
-// world.cpp's text lookup, only in PAL.
-const char* GetTextTableEntry(s32 i);
 #endif
 
 // A text's color with no tint (the top byte is the alpha).

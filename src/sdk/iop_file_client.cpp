@@ -152,10 +152,10 @@ extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" void InitRemoteCalls(s32 mode);
+#include "functions/remote_call.h"
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
+#include "functions/command_channel.h"
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 void RunFileClientCallback(void* packet, FileCommandCall* call);
 

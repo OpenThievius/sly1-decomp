@@ -20,8 +20,6 @@
 #include "functions/world.h"
 #include "functions/liquid_volume.h"
 
-void UpdateColliderBounds(Collider* self);
-
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
 // drag are their own factors times these) and anchors 3, 0, 3, 0 (it does not move by contacts),

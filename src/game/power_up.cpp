@@ -43,8 +43,7 @@
 extern f32 g_stepScale;
 extern f32 g_frameStep;
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+#include "functions/sound_system.h"
 void TakeDecoyHit(Decoy* self, void* v, s32 flag);
 void SetStunActive(Player* self, s32 active);
 void SelectPowerUp(s32 powerUp);

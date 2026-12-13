@@ -24,7 +24,7 @@
 #include "spr_block.h"
 
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
+#include "functions/camera.h"
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };

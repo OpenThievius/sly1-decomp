@@ -36,8 +36,7 @@
 #define CONTACT_KIND_TWO_SIDED 11
 
 
-void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
-                            s32 unused6);
+#include "functions/curve_segment.h"
 
 // The file's globals.
 float g_pathFinishMargin = 35.0f;

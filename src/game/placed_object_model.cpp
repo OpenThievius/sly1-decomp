@@ -137,13 +137,11 @@ void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerBy
                    f32* weights, PacketSlot* pkt, s32** outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
 
-// The lights a batch is lit by (main_loop.cpp): the world, the sphere's center and radius, a mask
-// of the kinds to skip, a maximum, then the static count, the total count and the lights.
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  ConeVolume** out);
+#include "functions/main_loop.h"
 
+// The stream readers, declared here rather than through buffered_stream.h: this file takes the
+// unsigned 16-bit values as plain ints, where the header returns u16.
 s32 ReadBufferedU8(BufferedStream* self);
-// The stream readers; this file takes the unsigned 16-bit values as plain ints.
 s32 ReadBufferedU16(BufferedStream* self);
 s32 ReadBufferedS16(BufferedStream* self);
 s32 ReadBufferedS8(BufferedStream* self);

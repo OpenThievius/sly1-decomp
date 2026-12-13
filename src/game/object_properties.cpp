@@ -81,13 +81,10 @@ extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
 extern DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS];
 extern u32 g_scriptStreamExtras;
 
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
+#include "functions/script_machine.h"
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void StartDmaChainToMemory(DmaChannel* ch);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-ScriptScope* NewScriptScope(void);
-ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
-ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue EvalScriptEntry(s32 index, World* ctx);
 
 // Transfer index's record, cleared, with its tags read uncached and its first tag's scratchpad

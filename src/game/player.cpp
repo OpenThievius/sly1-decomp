@@ -154,7 +154,6 @@ extern s32 g_memoryChecksumFailed;     // PAL's key scene opens all only while i
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void UpdateColliderBounds(Collider* self);
 
 // This file's functions, called before their definitions.
 void DropPlayerFromHold(Player* self);

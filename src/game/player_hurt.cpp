@@ -54,8 +54,7 @@
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+#include "functions/sound_system.h"
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero

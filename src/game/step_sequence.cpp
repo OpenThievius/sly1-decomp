@@ -32,11 +32,6 @@
 #include "functions/heap.h"
 #include "functions/element_stack.h"
 #include "functions/world.h"
-#ifdef VERSION_EU
-// text_format.cpp's, declared here: its header would also declare GetStringLength with the s32 this
-// file's caption timing does not read it as (below).
-u32 GetWideStringLength(const u16* s);
-#endif
 
 // The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence), stored
 // unaligned.
@@ -57,7 +52,7 @@ extern s32 g_waitingSequenceCount;
 
 // Other files' functions.
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" u32 GetStringLength(const char* s);
+#include "functions/text_format.h"
 
 // This file's functions, called before their definitions.
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
@@ -524,7 +519,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
 #else
             if (0.0f < duration) {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
-                captionBox->charsPerSecond = (f32)(GetStringLength((const char*)msg->text) + CAPTION_TYPING_SLACK) / duration;
+                captionBox->charsPerSecond = (f32)((u32)GetStringLength((const char*)msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;

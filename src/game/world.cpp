@@ -146,30 +146,14 @@ extern u8 g_frameClearPacket[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void SetMusicParam(s32 index, s32 value);
-void ReadBackMusicParam(s32 index, s32 unused);
-void UpdateColliderBounds(Collider* self);
+#include "functions/sound_system.h"
 void SetWorldActiveFollower(World* self, void* follower);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
-void SetIopChannel2Setting(World* self, s32 a, s32 b);
 void InitContactTables(World* self);
 void SetWorldGravityZ(World* self, f32 z);
-s32 GetMusicParam(s32 index);
-void StopAllSoundsAndWait(void);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
-SoundLevelEntry* PushSoundLevel(s32 level);
-void RemoveSoundLevelAndRecompute(SoundLevelEntry* entry);
 #include "functions/pause_menu.h"
-s32 HasStreamVoice(void);
-void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
 void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
-s32 EnsureSoundBankLoaded(s32 bank);
-void SilenceLevelMusic(void);
-void LoadLevelMusic(KeyRecord* self);
-void StartLevelMusic(void* self);
-void StartWorldSoundEntries(World* self);
 #ifdef VERSION_EU
 extern char g_emptyText[];
 #endif
