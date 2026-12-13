@@ -15,7 +15,10 @@ typedef struct HandlerSpan {
     u32 lo;                 // 0x00
     u32 hi;                 // 0x04
     s32 value;              // 0x08
-    void* cb;               // 0x0C
+    void* typeFn;           // 0x0C: the handler's type function, handed to the matcher as its type (a C++
+                            //       handler's: MatchPendingThrowType calls it for the type_info it takes); 0 for a
+                            //       cleanup. void*: the matcher's type word (ExceptionRecordHeader::match) is untyped,
+                            //       and ActiveExceptionMatches passes its own there
 } HandlerSpan;
 
 typedef struct HandlerSpanTable {

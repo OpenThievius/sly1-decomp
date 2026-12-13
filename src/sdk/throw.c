@@ -347,9 +347,9 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
          * matcher takes the exception, which makes it a handler and not only a cleanup */
         while (base[idx].lo != UNWIND_TABLE_END) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
-                if (base[idx].cb != 0) {
+                if (base[idx].typeFn != 0) {
                     if (exception->match != 0) {
-                        taken = exception->match(exception, base[idx].cb, table);
+                        taken = exception->match(exception, base[idx].typeFn, table);
                         if (taken != 0) {
                             if (result == 0) {
                                 result = base[idx].value;
