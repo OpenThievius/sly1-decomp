@@ -42,7 +42,7 @@ D_0024D3E0	0024D3E0	84	.rodata	src/game/target_arc.cpp
 D_0024D434	0024D434	4	.rodata	src/game/clockwerk_boss.cpp
 D_0024D440	0024D440	84	.rodata	src/game/entry_queue.cpp
 D_0024D4A0	0024D4A0	260	.rodata	src/game/player_state2.cpp
-D_0024D5A4	0024D5A4	12	.rodata	src/game/mode_walker.cpp
+D_0024D5A4	0024D5A4	12	.rodata	src/game/turret_van.cpp
 D_0024D5B0	0024D5B0	120	.rodata	src/game/base_object.cpp
 D_0024D628	0024D628	109	.rodata	src/game/main_loop.cpp
 D_0024D698	0024D698	4	.rodata	src/game/collider_contact.cpp
@@ -187,7 +187,7 @@ D_00264D20	00264D20	884	.data	src/game/clockwerk_boss.cpp
 D_00265094	00265094	20	.data	src/game/entry_queue.cpp
 D_002650B0	002650B0	580	.data	src/game/player_state2.cpp
 D_002652F8	002652F8	16	.data	src/game/colored_triangle_set.cpp
-D_00265310	00265310	384	.data	src/game/mode_walker.cpp
+D_00265310	00265310	384	.data	src/game/turret_van.cpp
 D_00265490	00265490	48	.data	src/game/fire_slug.cpp
 D_002654C0	002654C0	1500	.data	src/game/main_loop.cpp
 D_00265AA0	00265AA0	208	.data	src/game/collider_contact.cpp

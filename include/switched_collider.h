@@ -1351,7 +1351,7 @@ struct PathFollower : SwitchedCollider {
     u8 padBA4[0xBB0 - 0xBA4];
 };
 
-// Class 0x1A (mode_walker.cpp), the Cooper Van with its roof turret in A Hazardous Path
+// Class 0x1A (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path
 // [inference: it is a path follower, the class of the race vehicles (laps, nitros, places;
 // 0x19), that Sly rides on a path the level gives while he aims a reticle (its Up following the
 // pause menu's "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly

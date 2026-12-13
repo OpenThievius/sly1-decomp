@@ -49,7 +49,7 @@
 #include "functions/game_progress.h"
 #include "functions/chicken_hunt.h"
 #include "functions/hacking_avatar.h"
-#include "functions/mode_walker.h"
+#include "functions/turret_van.h"
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
 #include "functions/object_set.h"

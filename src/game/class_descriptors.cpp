@@ -42,7 +42,7 @@
 #include "functions/item_column.h"
 #include "functions/link_constraint.h"
 #include "functions/main_loop.h"
-#include "functions/mode_walker.h"
+#include "functions/turret_van.h"
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
 #include "functions/object_set.h"

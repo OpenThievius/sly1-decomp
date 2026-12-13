@@ -90,7 +90,7 @@ address	size	align	before
 00264C1C	4	16	src/game/target_arc.cpp .data
 002650A8	8	16	src/game/player_state2.cpp .data
 002652F4	4	8	src/game/colored_triangle_set.cpp .data
-00265308	8	16	src/game/mode_walker.cpp .data
+00265308	8	16	src/game/turret_van.cpp .data
 00265A9C	4	8	src/game/collider_contact.cpp .data
 00265C9C	4	8	src/game/memory_card.cpp .data
 0026AC0C	4	8	src/game/movie_player.cpp .data

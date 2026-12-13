@@ -6,7 +6,7 @@
 // ends where the fire slug begins (fire_slug.cpp), a cut by role only, which
 // that file's head explains. One file between an exact edge and a chosen one; it could be
 // several (the perch curve's methods have no role in common with the van). Its name is ours, after
-// the class's former name, TurretVan, which holds most of its code.
+// the turret van, which holds most of its code.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"
