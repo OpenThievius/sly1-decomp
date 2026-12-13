@@ -259,10 +259,10 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
 
 // A straight path between the two points is free (0) only when it crosses the plane tree as one span running
 // the whole segment (times 0 to 1); any other result blocks it (1).
-s32 IsPointPathShortcutBlocked(void* tree, Vec4* from, Vec4* to)
+s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to)
 {
     ColliderSpan spans[2];
-    switch (CollectSegmentSpansInPlaneTree((PlaneNode*)tree, from, to, 2, spans)) {
+    switch (CollectSegmentSpansInPlaneTree(tree, from, to, 2, spans)) {
     case 0:
         return 1;
     case 1:
@@ -380,7 +380,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
 // Shortens a path of points in place: keeps the first and last points and each point after
 // which the straight shortcut from the last kept point is blocked (IsPointPathShortcutBlocked),
 // repeating while it still shortens. *pathLength is the count.
-void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
+void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 {
     s32 count;
     Vec4** kept;
@@ -447,7 +447,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     // Place each end in a triangle, snapping it onto the graph first when it is off it.
     Vec4 startOnGraph;
     Vec4 goalOnGraph;
-    PlaneNode* tree = (PlaneNode*)graph->faces;
+    PlaneNode* tree = graph->faces;
     GraphPoint** startTri = (GraphPoint**)FindPointGraphTriangle(tree, start);
     if (startTri != 0) {
         startOnGraph = *start;
@@ -521,7 +521,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
 // taken at p's height); otherwise p itself.
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 {
-    if (FindPointGraphTriangleWithin((PlaneNode*)self->faces, p) != 0) {
+    if (FindPointGraphTriangleWithin(self->faces, p) != 0) {
         *out = *p;
         return;
     }
@@ -610,31 +610,31 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
     // The plane tree: each face's plane and its two sides, below then above (-1 none, another
     // face, or a triangle as -2 - index, tagged with the low bit).
     graph->faceCount = ReadBufferedU16(stream);
-    graph->faces = (GraphFace*)AllocateZeroedFrontMemory(graph->faceCount << 5);
+    graph->faces = (PlaneNode*)AllocateZeroedFrontMemory(graph->faceCount * sizeof(PlaneNode));
     for (s32 e = 0; e < graph->faceCount; e++) {
         s32 side;
-        GraphFace* face = (GraphFace*)((u8*)graph->faces + (e << 5));
+        PlaneNode* face = &graph->faces[e];
         ReadBufferedVector3(stream, face);
-        face->planeOffset = ReadBufferedFloat(stream);
+        face->offset = ReadBufferedFloat(stream);
         side = ReadBufferedS16(stream);
         if (side == -1) {
             face->below = 0;
         } else if (side >= 0) {
-            face->below = (u8*)graph->faces + (side << 5);
+            face->below = (sptr)(graph->faces + side);
         } else {
             side += 2;
             side = -side;
-            face->below = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->below = (sptr)((GraphTri*)graph->tris + side) | 1;
         }
         side = ReadBufferedS16(stream);
         if (side == -1) {
             face->above = 0;
         } else if (side >= 0) {
-            face->above = (u8*)graph->faces + (side << 5);
+            face->above = (sptr)(graph->faces + side);
         } else {
             side += 2;
             side = -side;
-            face->above = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->above = (sptr)((GraphTri*)graph->tris + side) | 1;
         }
     }
     MeasurePointGraphEdges(graph);
@@ -666,7 +666,7 @@ void SnapPointToOwnerGraph(PointGraphObject* self, Vec4* p, Vec4* out)
 // Collects the spans of the segment from-to that lie in the owner graph's plane tree (up to max).
 s32 TestOwnerGraphSpan(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    return CollectSegmentSpansInPlaneTree((PlaneNode*)self->graph.faces, from, to, max, out);
+    return CollectSegmentSpansInPlaneTree(self->graph.faces, from, to, max, out);
 }
 
 // A matrix copied whole.

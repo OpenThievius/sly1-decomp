@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// One plane of a plane tree (the point graph's triangle tree, the value list's mask tree): a
-// normal and an offset, and the two children, below and above the plane. A child is a node's
-// address, or a leaf (a triangle, or a mask with bit 31 set).
+// One plane of a plane tree (the point graph's triangle tree, PointGraph::faces; the value list's
+// mask tree): a normal and an offset, and the two children, below and above the plane. A child is
+// a node's address, a leaf (a GraphTri's address with bit 0 set, LoadPointGraph; a mask with bit 31
+// set, ReadPlaneTree) or, in the point graph, 0 for none. It is kept as an integer for its tag.
 #ifndef PLANE_NODE_H
 #define PLANE_NODE_H
 

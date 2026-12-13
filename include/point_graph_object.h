@@ -10,6 +10,7 @@
 
 #include "base_object.h"
 #include "placed_object.h"
+#include "plane_node.h"
 struct PointGraphObject;
 struct Stream8A;
 
@@ -25,21 +26,12 @@ struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
 // leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
 struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
 
-// A face (32 bytes), a node of the plane tree over the graph's triangles (read as a PlaneNode): a
-// plane (ReadBufferedVector3, then a float) and its two sides, each another face, a triangle
-// (tagged with bit 0) or none.
-struct GraphFace {
-    u8 normal[0x10];        // 0x00: the plane's normal (PlaneNode::normal)
-    f32 planeOffset;        // 0x10: the plane's offset along it (PlaneNode::offset)
-    void* below;            // 0x14: the side at or below the plane (PlaneNode::below): a GraphFace, a GraphTri with bit 0 set, or 0 (LoadPointGraph)
-    void* above;            // 0x18: the side above it (PlaneNode::above), the same kinds
-    u8 pad2[8];
-};
-
 // A triangle (12 bytes, PointGraph::tris): its three corners (PickRandomPointOnPointGraph).
 struct GraphTri { GraphPoint* corner[3]; };
 
-// The graph: the points, the links (12-byte records, two kinds), and the faces.
+// The graph: the points, the links (12-byte records, two kinds), and the faces: the nodes of the
+// plane tree over its triangles (LoadPointGraph reads each one's plane, then its two sides, each
+// another face, a GraphTri tagged with bit 0, or 0).
 struct PointGraph {
     s32 pointCount;         // 0x00
     GraphPoint* points;     // 0x04
@@ -49,7 +41,7 @@ struct PointGraph {
     s32 triCount;           // 0x14
     u8* tris;               // 0x18
     s32 faceCount;          // 0x1C
-    GraphFace* faces;       // 0x20
+    PlaneNode* faces;       // 0x20
 };
 
 // 0x8A: the graph, right after the root's fields.
