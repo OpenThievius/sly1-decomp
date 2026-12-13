@@ -80,12 +80,16 @@ struct MemberGroup : MemberObject {
     u8 padB4[0xC0 - 0xB4];
 };
 
-// The list of ids a spawn record holds at 0x130, read from the stream with a capacity (ReadCappedWordList).
-struct CappedWordList {
+// A spawn record's particle colors as ReadSpawnRecordColors fills them (LoadEffectSpawner,
+// LoadRecordMember), a view laid over the record at 0x130 (EffectSpawnerRecord's union): its three
+// words are the record's colorCount, colors and pairedColors (0x17C, 0x180, 0x184), which
+// ApplySpawnRecordLook reads through LookSourceTail into the particle system (EmitParticleChunk
+// then picks from the system's copy).
+struct SpawnRecordColors {
     u8 pad0[0x4C];
-    s32 cap;  // 0x4C
-    U32P* items; // 0x50
-    s32 source; // 0x54
+    s32 colorCount;         // 0x4C: the stream's count of colors, at most 32 kept
+    U32P* colors;           // 0x50: colorCount four-byte colors from the stream
+    s32 pairedColors;       // 0x54: the stream byte before the colors; set, the colors go in pairs
 };
 
 struct EffectSpawnerRecord;   // effect_spawner.h

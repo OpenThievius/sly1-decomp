@@ -3734,7 +3734,7 @@
 #define InitSpawnRecord                                   func_001549C8
 #define InitEffectSpawner                                 func_00154C10
 #define ReadSpawnMesh                                     func_00154C80
-#define ReadCappedWordList                                func_00154EE0
+#define ReadSpawnRecordColors                             func_00154EE0
 #define LoadEffectSpawner                                 func_00154F98
 #define CopyEffectSpawner                                 func_00155080
 #define ReparentEffectSpawnerToSource                     func_001550B8

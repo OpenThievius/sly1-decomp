@@ -216,7 +216,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             s32 pairedColors;       // 0x184: the colors go in pairs (ParticleSystem::pairedColors)
             s32 memberId;           // 0x188: the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
         };
-        CappedWordList streamIds;    // 0x130: the ids the record reads from the stream
+        SpawnRecordColors colorList; // 0x130: colorCount, colors and pairedColors as ReadSpawnRecordColors fills them
     };
     RecordMember* member;   // 0x18C: the member object the record belongs to (its rec at 0x90 is this record)
     s32 spriteKind;         // 0x190: how its particles are drawn (ParticleSpriteKind: plain, stretched, spinning)

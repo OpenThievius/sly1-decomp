@@ -323,21 +323,22 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
     }
 }
 
-// Reads a source byte and count words from the stream, keeping the first 32 at most.
-void ReadCappedWordList(CappedWordList* self, s32 count, void* owner, void* streamArg)
+// Reads the paired-colors byte and count four-byte colors from the stream, keeping the first 32 at
+// most.
+void ReadSpawnRecordColors(SpawnRecordColors* self, s32 count, void* owner, void* streamArg)
 {
     BufferedStream* stream = (BufferedStream*)streamArg;
     // At most 32 are kept.
     s32 limit = 31;
     s32 cap = (limit < count) ? 32 : count;
-    self->cap = cap;
-    self->items = (U32P*)AllocateFrontMemory(cap * sizeof(U32P));
-    self->source = ReadBufferedU8(stream);
+    self->colorCount = cap;
+    self->colors = (U32P*)AllocateFrontMemory(cap * sizeof(U32P));
+    self->pairedColors = ReadBufferedU8(stream);
     for (s32 i = 0; i < count; i++) {
-        U32P word;
-        word.v = ReadBufferedU32(stream);
-        if (i < self->cap) {
-            self->items[i] = word;
+        U32P color;
+        color.v = ReadBufferedU32(stream);
+        if (i < self->colorCount) {
+            self->colors[i] = color;
         }
     }
 }
@@ -364,10 +365,10 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     if (self->rec->kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->rec->mesh, stream);
     }
-    s32 idCount = ReadBufferedU16(stream);
-    if (idCount != 0) {
+    s32 colorCount = ReadBufferedU16(stream);
+    if (colorCount != 0) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
-        ReadCappedWordList(&own->streamIds, idCount, self, stream);
+        ReadSpawnRecordColors(&own->colorList, colorCount, self, stream);
     }
 }
 
@@ -1910,10 +1911,10 @@ void LoadRecordMember(RecordMember* self, void* stream)
     if (rec->kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&rec->mesh, (BufferedStream*)stream);
     }
-    s32 idCount = ReadBufferedU16((BufferedStream*)stream);
-    if (idCount != 0) {
+    s32 colorCount = ReadBufferedU16((BufferedStream*)stream);
+    if (colorCount != 0) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
-        ReadCappedWordList(&owned->streamIds, idCount, self, stream);
+        ReadSpawnRecordColors(&owned->colorList, colorCount, self, stream);
     }
 }
 
