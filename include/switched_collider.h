@@ -1407,11 +1407,11 @@ struct Jetpack : SwitchedCollider {
     AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's clip (a speed of 0 ends a charm hit at once)
     f32 heading;            // 0x61C: the angle about z targetRot takes outside modes 2 to 4 (ControlJetpack); no C writes it
     Mat3 targetRot;         // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
-    PlacedObject* aimMarker; // 0x650: an object kept in aimFrame's frame (JetpackAimMarker in clockwerk_boss.cpp): ControlJetpack writes the reticle's point there at its 0xF0 (rot.r[2] of this type)
+    ObjectPool* shotPool;   // 0x650: an object pool (class 0x8C; link 0x45D, found by id alone): StartJetpack makes aimFrame its target's frame (ObjectPoolTarget::frameObject, 0xE0) and ControlJetpack sets its target point (0xF0) to the reticle's point in that frame, as AimTurret does for the turret's pool [inference: the pool of the jetpack's shots; the class from the layout and use of that record]
     StateGraph* stateGraph; // 0x654: the graph of the walker (level data)
     StateWalker* stateWalker; // 0x658: the state walker Square moves between its two pairs of keys (ControlJetpack)
     u8 pad65C[0x660 - 0x65C];
-    PlacedObject* aimFrame; // 0x660: the object whose frame the reticle's aim is in; the jetpack faces it
+    PlacedObject* aimFrame; // 0x660: the object whose frame the reticle's aim is in, and shotPool's target frame; the jetpack faces it
     PlacedObject* aimTargetObject; // 0x664: the object the reticle's aim window centers on, taken into aimFrame's frame (ControlJetpack)
     PlacedObject* anchorFrame; // 0x668: the object whose frame the anchor point and the lean are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
     u8 pad66C[0x674 - 0x66C];

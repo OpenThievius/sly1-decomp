@@ -29,6 +29,7 @@
 #include "shapes.h"
 #include "screen_element.h"
 #include "placed_object.h"
+#include "object_pool.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "pad_record.h"
@@ -170,15 +171,6 @@ void InitJetpack(Jetpack* self)
     self->mode = JETPACK_MODE_NONE;
 }
 
-// The object the link at 0x650 of a Jetpack resolves to: it keeps the frame object of the
-// collider (aimFrame, 0x660) at 0xE0, which StartJetpack sets, and at 0xF0 a position in that
-// frame, which ControlJetpack sets to the reticle's point while the jetpack flies or is hit.
-struct JetpackAimMarker {
-    u8 pad0[0xE0];
-    void* frame;            // 0xE0
-};
-typedef char check_JetpackAimMarker[sizeof(JetpackAimMarker) == 0xE4 ? 1 : -1];
-
 // The stride of the items BuildCombinedBlendAnimation and SetBlendItemWeights walk
 // (BlendItemSlot), and the jetpack's lean clips: rest, then minus and plus x and y.
 #define BLEND_WEIGHT_STRIDE 12
@@ -186,15 +178,16 @@ typedef char check_JetpackAimMarker[sizeof(JetpackAimMarker) == 0xE4 ? 1 : -1];
 // The animation record of the aim reticle's icon.
 #define JETPACK_RETICLE_ICON 0x36A
 
-// Starts the jetpack (class slot start): resolves its links, makes its follow objects and
-// state walker, builds its five-way lean blend at rest (rest weight 1), starts flying and gives
-// the aim reticle its icon, fully transparent.
+// Starts the jetpack (class slot start): resolves its links, makes its follow objects, aims its
+// object pool's target (shotPool) at aimFrame, makes its state walker, builds its five-way lean
+// blend at rest (rest weight 1), starts flying and gives the aim reticle its icon, fully
+// transparent.
 void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
     SetFollowObjects(self->follower, self->followTarget, self->followTarget);
-    ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
+    self->shotPool->target.frameObject = self->aimFrame;
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
@@ -460,7 +453,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames(self->aimFrame, 0, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &self->aimMarker->rot.r[2]);
+        TransformPointBetweenFrames(0, self->aimFrame, &reticlePos, &self->shotPool->target.point);
         ProjectPointToCamera(g_camera, &reticlePos, g_spinningSpriteElement.aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {

@@ -38,12 +38,11 @@ executable: no code, names, maps or splits are taken from other projects or from
      classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
    - 75 fields still named by offset, 34 of `include/` and 41 of the sources' local types,
      listed the same way: 71 never read and 4 whose role the code does not show;
-   - 376 types still defined locally in a source file (271 in game code, 102 in the libraries,
+   - 375 types still defined locally in a source file (270 in game code, 102 in the libraries,
      3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
      type is used by its file alone, or is a view whose shared form changes the code (a stack
      slot, a copy width, a store's alignment), and its comment says which. Open: `effect.cpp`'s
-     `EffectDraw`, a 0x48-byte copy of `ScaledTransform` not yet tried, and `clockwerk_boss.cpp`'s
-     `JetpackAimMarker`, whose object's class is not identified;
+     `EffectDraw`, a 0x48-byte copy of `ScaledTransform` not yet tried;
    - about 50 fields of `include/` still typed `void*`, each with a comment saying what it holds:
      method slots that are 0 in every table or whose installers take different types; generic
      arguments and lists that hold several kinds (`ObjectList`, `QueuedCall`, `ScriptValue`,
