@@ -38,15 +38,18 @@ executable: no code, names, maps or splits are taken from other projects or from
      classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
    - 74 fields still named by offset, 33 of `include/` and 41 of the sources' local types,
      listed the same way: 70 never read and 4 whose role the code does not show;
-   - 374 types still defined locally in a source file (269 in game code, 102 in the libraries,
+   - 373 types still defined locally in a source file (268 in game code, 102 in the libraries,
      3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
      type is used by its file alone, or is a view whose shared form changes the code (a stack
      slot, a copy width, a store's alignment), and its comment says which;
-   - about 50 fields of `include/` still typed `void*`, each with a comment saying what it holds:
-     method slots that are 0 in every table or whose installers take different types; generic
-     arguments and lists that hold several kinds (`ObjectList`, `QueuedCall`, `ScriptValue`,
-     `CameraControllerEntry::arg`, tagged feature pointers); packet copies filled through
-     `DetachPacketBufferCopy`'s `void**`; and fields no code reads.
+   - 29 fields of `include/` still typed `void*`, down from 54, each with a comment saying why:
+     11 method slots that are 0 in every table and never called; generic lists, callback
+     contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
+     `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptHostCall::self`,
+     `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`, `PtrP::v`); the
+     library's callback arguments and handler type words; the class descriptors' parent, whose
+     two kinds a brace initializer cannot share; a table of zero words nothing reads; and code
+     addresses nothing dereferences.
 2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
    the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
 3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'
