@@ -28,12 +28,15 @@ struct ModelPartFade {
 };
 
 // The 0x90-byte record a part with flag 0x100 links to its model (ReadPlacedObjectModel), kept on
-// the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock).
+// the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock). The
+// oscillator it is attached to uses the same record as its OscPart (oscillator.h), with its own
+// words at 0x0C (OscPart::owner) and 0x84 (OscPart::next, the oscillator's part list): the record
+// is on two lists at once, the model's through `next` at 0x80 and the oscillator's through 0x84.
 struct ModelLink {
     PlacedObject* owner;    // 0x00
     ModelPart* part;        // 0x04
     s32 id;                 // 0x08: the id of the oscillator StartAttachments attaches to the object
-    u8 pad0C[4];
+    u8 pad0C[4];            // 0x0C: OscPart::owner, the oscillator once attached
     s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
     s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
     s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
@@ -49,9 +52,9 @@ struct ModelLink {
     f32 startDistance;      // 0x2C: the distance at which it is startWeight
     f32 startWeight;        // 0x30
     u8 pad34[0xC];
-    u8 matrix[0x40];        // 0x40
+    u8 matrix[0x40];        // 0x40: the part's frame the oscillator weighs by (OscPart::frame)
     ModelLink* next;        // 0x80
-    u8 pad84[0xC];
+    u8 pad84[0xC];          // 0x84: OscPart::next, the oscillator's part list; then unused
 };
 
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the

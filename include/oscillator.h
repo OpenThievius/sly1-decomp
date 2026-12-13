@@ -84,7 +84,7 @@ typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 struct OscPart {
     PlacedObject* obj;      // 0x00
     ModelPart* mesh;        // 0x04: the part it moves (ModelPart::link is this record)
-    u8 pad08[0x0C - 0x08];
+    u8 pad08[0x0C - 0x08];  // 0x08: ModelLink::id, the oscillator's id
     Oscillator* owner;      // 0x0C: the oscillator whose list holds the part (AttachPartToOscillator)
     u8 pad10[0x20 - 0x10];
     s32 mode;               // 0x20: OscillatorPartMode
@@ -94,8 +94,8 @@ struct OscPart {
     f32 startWeight;        // 0x30: the weight at startDistance
     u8 pad34[0x40 - 0x34];
     Vec4 frame[4];          // 0x40: the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
-    u8 pad80[0x84 - 0x80];
-    OscPart* next;          // 0x84
+    u8 pad80[0x84 - 0x80];  // 0x80: ModelLink::next, the model's own list of these records
+    OscPart* next;          // 0x84: the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
 };
 
 // 0x8D: a mesh deformer. Its entries (0xD0 bytes each, at +0x50) are waves and wobbles; the level
