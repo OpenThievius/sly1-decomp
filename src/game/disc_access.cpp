@@ -33,7 +33,7 @@ extern "C" s32 SyncDiscNCommand(s32 mode);
 extern "C" s32 GetDiscError();
 extern "C" s32 GetDiscStatus();
 s32 TestDiscReadDone(s32 value);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+#include "functions/pause_menu.h"
 
 // The file's globals: the drive's state, the last result of a read request and the read errors (only
 // word 0 is ever written, with the error after a refused read, and nothing reads them).

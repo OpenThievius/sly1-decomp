@@ -34,7 +34,7 @@
 // Other files' data.
 extern s32 g_binocucomScreenState;
 extern s32 g_pauseMenuMode;
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+#include "functions/pause_menu.h"
 
 // The whole element stack (0x34 bytes): its first word is padding, the rest are the
 // state, the elements, their count and the resume state that the readers name by field.

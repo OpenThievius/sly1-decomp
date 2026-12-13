@@ -53,7 +53,7 @@ extern "C" s32 GetDiscReadPosition();
 extern "C" s32 SyncDiscNCommand(s32 mode);
 extern "C" s32 GetDiscError();
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-void UpdateLoadProgress(LoadProgress* self, s32 value);
+#include "functions/pause_menu.h"
 
 // DestroyBufferedStream's flags: free the stream's own memory too.
 #define BUFFERED_STREAM_DESTROY_FREE 1

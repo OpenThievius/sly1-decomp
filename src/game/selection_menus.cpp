@@ -105,7 +105,7 @@ extern BuiltFrameStyle g_movieSelectorFrame;
 extern s32 g_letterboxMode;
 
 extern "C" f32 Sine(f32 x);
-void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
+#include "functions/pause_menu.h"
 
 // This file's functions.
 void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex);

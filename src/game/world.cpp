@@ -161,7 +161,7 @@ void StopAllSoundsAndWait(void);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 SoundLevelEntry* PushSoundLevel(s32 level);
 void RemoveSoundLevelAndRecompute(SoundLevelEntry* entry);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
+#include "functions/pause_menu.h"
 s32 HasStreamVoice(void);
 void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
 void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);

@@ -105,7 +105,7 @@ extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+#include "functions/pause_menu.h"
 void ResetGameProgress(void* self);
 void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
 void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);

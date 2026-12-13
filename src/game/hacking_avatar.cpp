@@ -72,7 +72,7 @@ extern s32 g_hackingHitsCaptionShown;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
-void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
+#include "functions/pause_menu.h"
 void SetHackingAvatarState(HackingAvatar* self, s32 state);
 void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);
 

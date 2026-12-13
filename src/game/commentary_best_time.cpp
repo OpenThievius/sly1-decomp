@@ -56,7 +56,7 @@ extern f32 g_letterboxBlend;
 
 extern "C" f32 Power(f32 x, f32 y);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);
-void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
+#include "functions/pause_menu.h"
 
 #define LEVEL_ENTRY_COUNT 33                    // the records of g_levelEntries
 #define CAPTION_FRAME_FONT FONT_ID_COUNTER      // the font the caption's frame is drawn with (as the binocucom's)

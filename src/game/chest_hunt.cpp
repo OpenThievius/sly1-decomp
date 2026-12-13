@@ -230,7 +230,7 @@ void SetPadPatternState(PadPatternPlayer* self, s32 state);
 void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
 int IsPadPatternEnabled(GameProgress* ctx);
 s32 GetCurrentEntryVariant(void);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
+#include "functions/pause_menu.h"
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
 

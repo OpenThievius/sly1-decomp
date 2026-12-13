@@ -97,9 +97,7 @@ extern f32 g_cameraAimSpringDamping;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
-void BeginLoadProgress(LoadProgress* p);
-void EndLoadProgress(LoadProgress* p);
+#include "functions/pause_menu.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;

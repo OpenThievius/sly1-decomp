@@ -123,13 +123,7 @@ typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor
 typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
-void InitPauseMenu(PauseMenu* self);
-void SetPauseMenuOpen(PauseMenu* self, s32 mode);
-void UpdatePauseMenu(PauseMenu* self);
-void SetPauseMenuMode(PauseMenu* self, s32 mode);
-void ShowPauseMenu(PauseMenu* self);
-void HidePauseMenu(PauseMenu* self);
-void DrawPauseMenu(PauseMenu* self);
+#include "functions/pause_menu.h"
 void ComputeRatContactValues(Rat* self, BodyContact* contact);
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
 void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
