@@ -51,7 +51,7 @@ def setup_image(image):
         print("unknown: %s boots %s (sha1 %s), which no version in config/versions.json has" % (image, name, sha1))
         return None
     if versions.get(key)["role"] == "reference":
-        print("skip: %-6s %s: a reference disc; nothing is taken from it (docs/PROTOTYPE.md)" % (key, image.name))
+        print("skip: %-6s %s: a reference disc; nothing is taken from it (matching/docs/PROTOTYPE.md)" % (key, image.name))
         return None
     out = paths.boot_path(key)
     if out.exists():

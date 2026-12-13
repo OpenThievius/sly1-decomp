@@ -40,7 +40,7 @@ applies.
 | `matching/config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `matching/tools/classes.py` |
 | `matching/config/us/tables.tsv`, `members.tsv`, `installers.tsv`, `dispatch.tsv` | all remaining function-pointer tables in retail's data (method tables, GCC vtables, callback records), which tables each function appears in, which functions install each table, and calls made through an object's table by slot | `matching/tools/tables.py` |
 | `matching/nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `matching/tools/nonmatching.py` |
-| `progress/<version>/report.json`, the progress table in matching/README.md | the ByteMatch data (the reports at the repository's top, where ByteMatch and CI read them) | `matching/tools/progress.py` |
+| `matching/progress/<version>/report.json`, the progress table in matching/README.md | the ByteMatch data (committed, where CI reads and publishes them) | `matching/tools/progress.py` |
 | `matching/tools/`, `matching/tests/` | the matching build's tools and their unit tests | by hand |
 | `matching/docs/` | the matching method, the compiler's behavior (`matching/docs/toolchain/`), the original assembly, the versions, retail's VU microprograms and the simulator (`VU_RETAIL.md`) | by hand |
 | `matching/baserom/`, `matching/asm/`, `matching/assets/`, `matching/build/` | your own discs and everything generated from them | never committed |
@@ -93,7 +93,7 @@ writes the macros out for the functions a whole file includes.
 Only retail's bytes inside a build that is identical to retail. An object file compiled alone does
 not count. A masked comparison does not count. A model saying so does not count. The May 2002
 prototype is never evidence for a match (`matching/tools/setup.py` recognizes its disc and
-extracts nothing from it; docs/PROTOTYPE.md). When you report, give the exact commands you ran
+extracts nothing from it; matching/docs/PROTOTYPE.md). When you report, give the exact commands you ran
 and their exact output.
 
 ### Plain C++

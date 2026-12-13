@@ -10,7 +10,7 @@ these: read [matching/AGENTS.md](matching/AGENTS.md) before that work.
 - The game: *Sly Cooper and the Thievius Raccoonus* for the PS2, decompiled to C++.
 - First target: NTSC-U, `SCUS_971.98`. Second target: PAL, `SCES_509.17`.
 - The May 2002 prototype: the tools can identify it, but we never take anything from it
-  (docs/PROTOTYPE.md).
+  (matching/docs/PROTOTYPE.md).
 - The compiler: SN Systems' GCC 2.95.3 for the PS2, and Sony's 2.9-ee-991111 for the libraries
   (docs/TOOLCHAIN.md).
 - `make` (docs/BUILDING.md) builds `build/SCUS_971.98` from the repository and your compiler
@@ -114,7 +114,7 @@ retail's code does.
   the archives, and nothing from them enters the repository.
 - **Nothing from the prototype.** No code, data, symbol names, signatures, types, field names or
   file lists from it, and no tool that extracts them. You may look at it to understand a function
-  only if what you then write is wholly your own, reasoned from retail's bytes (docs/PROTOTYPE.md).
+  only if what you then write is wholly your own, reasoned from retail's bytes (matching/docs/PROTOTYPE.md).
   If unsure, treat it as copied and leave it out.
 - **No proprietary material, ever**: disc images, executables, `matching/asm/`,
   `matching/assets/`, build output, dumps, the compiler or any SDK binary, SDK headers, or symbolic

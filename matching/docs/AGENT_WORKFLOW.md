@@ -15,7 +15,7 @@ checked.
 | `python3 matching/tools/verify.py` | the full US build with every C function of `src/` linked in, checked against retail: `MATCH` or `DIFFER` |
 | `python3 matching/tools/verify.py --version eu` | the same for PAL, linking PAL's units of the same C |
 | `python3 matching/tools/version_check.py` | every C function of `src/` checked at its PAL counterpart; writes `matching/config/eu/c_status.tsv`, then the globals' `matching/config/eu/c_data_status.tsv` (`matching/tools/data_check.py`) |
-| `python3 matching/tools/progress.py` | the reports ByteMatch shows (`progress/<version>/report.json`) and the progress table of matching/README.md |
+| `python3 matching/tools/progress.py` | the reports ByteMatch shows (`matching/progress/<version>/report.json`) and the progress table of matching/README.md |
 
 A function's disassembly is in `matching/asm/us/text.s`, at its `nonmatching func_XXXXXXXX` line (`grep -n -A80 'nonmatching func_0011A338' matching/asm/us/text.s`).
 

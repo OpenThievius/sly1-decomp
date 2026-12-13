@@ -27,5 +27,5 @@ Checksums of the full disc images live in
 Other discs:
 
 - The May 2002 prototype is detected and skipped. The project takes nothing
-  from it ([docs/PROTOTYPE.md](../../docs/PROTOTYPE.md)).
+  from it ([matching/docs/PROTOTYPE.md](../docs/PROTOTYPE.md)).
 - Any other release (Greatest Hits, other regions) is reported as unknown.

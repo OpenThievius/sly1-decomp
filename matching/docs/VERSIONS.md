@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `us` | NTSC-U v1.00 | `SCUS_971.98` | 2002-08-24 | primary target |
 | `eu` | PAL v1.00, *Sly Raccoon* (En, Fr, De, Es, It) | `SCES_509.17` | 2002-11-27 | second target |
-| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognized only: nothing is taken from it ([PROTOTYPE.md](../../docs/PROTOTYPE.md)) |
+| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognized only: nothing is taken from it ([PROTOTYPE.md](PROTOTYPE.md)) |
 
 Every checksum is in [`config/versions.json`](../../config/versions.json). The US
 target is primary because it is the original release.

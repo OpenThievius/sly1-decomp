@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: CC0-1.0
 """The progress reports ByteMatch reads, and the progress table of matching/README.md.
 
-    python3 matching/tools/progress.py           # writes progress/<version>/report.json and matching/README.md's table
+    python3 matching/tools/progress.py           # writes matching/progress/<version>/report.json and matching/README.md's table
     python3 matching/tools/progress.py --check   # fails when either is out of date (CI)
 
 One report per version, in objdiff's report format, so that
 https://bytematch.dev/OpenThievius/sly1-decomp shows it: CI uploads
-progress/us/report.json as the artifact SCUS_971.98_report and
-progress/eu/report.json as SCES_509.17_report.
+matching/progress/us/report.json as the artifact SCUS_971.98_report and
+matching/progress/eu/report.json as SCES_509.17_report.
 
 Everything comes from committed tables, so CI can regenerate it with no disc
 and no compiler: the functions of each version (layout/<version>/functions.tsv),
@@ -382,7 +382,7 @@ def main(argv=None):
     keys = [k for k, v in versions.versions().items() if v["role"] != "reference"]
     reports = {k: report(k) for k in keys}
     for key, r in reports.items():
-        path = ROOT / "progress" / key / "report.json"
+        path = paths.MATCHING / "progress" / key / "report.json"
         text = json.dumps(r, indent=1) + "\n"
         if args.check:
             if not path.exists() or path.read_text() != text:

@@ -44,7 +44,7 @@ ends. Nothing from them enters the repository (AGENTS.md, "Rules").
 |---|---|
 | Code from any other project | No. That includes other decompilations and ports of this game. Their code, symbol maps, file splits, names and notes are all off limits. |
 | Libraries inside the retail executable (Sony's libraries, the compiler's runtime) | Decompiled from retail, the same as the game's own code. |
-| The May 2002 preview disc | Never. The tools recognize it, but no code, data, names, types or file lists come from it ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)). |
+| The May 2002 preview disc | Never. The tools recognize it, but no code, data, names, types or file lists come from it ([matching/docs/PROTOTYPE.md](matching/docs/PROTOTYPE.md)). |
 | Free tools the project runs (splat, spimdisasm, wibo and others) | Each contributor installs them. They are not in the repository. |
 
 ## Never in the repository

@@ -2,7 +2,7 @@
 
 What the retail discs hold and where, measured by this project on both of them. It is the
 starting point for the asset research in OpenThievius. Every format here is documented from
-retail's own code, never from other projects or the prototype ([PROTOTYPE.md](PROTOTYPE.md)).
+retail's own code, never from other projects or the prototype ([PROTOTYPE.md](../matching/docs/PROTOTYPE.md)).
 
 ## The file system
 

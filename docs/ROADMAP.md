@@ -2,7 +2,7 @@
 
 Where the project stands and what is left. Everything is derived by this project from the retail
 executable: no code, names, maps or splits are taken from other projects or from the prototype
-([PROTOTYPE.md](PROTOTYPE.md)).
+([PROTOTYPE.md](../matching/docs/PROTOTYPE.md)).
 
 ## Done
 

@@ -16,7 +16,7 @@ people and agents equally, and [LEGAL.md](LEGAL.md).
 
 | Rule | Details |
 |---|---|
-| Work things out yourself | Your sources are the retail executable of a disc you own and public hardware documentation; nothing is taken from anyone else's work. The toolchain's library archives may be read only as AGENTS.md's archive rule says. Not allowed: other decompilations or ports of this game, third-party code, the May 2002 prototype ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)), Sony's SDK source, samples or headers, and leaked or NDA material. |
+| Work things out yourself | Your sources are the retail executable of a disc you own and public hardware documentation; nothing is taken from anyone else's work. The toolchain's library archives may be read only as AGENTS.md's archive rule says. Not allowed: other decompilations or ports of this game, third-party code, the May 2002 prototype ([matching/docs/PROTOTYPE.md](matching/docs/PROTOTYPE.md)), Sony's SDK source, samples or headers, and leaked or NDA material. |
 | Nothing proprietary | Game data, SDK files and toolchain files stay out of the repository, issues, pull requests and chats. That includes what a tool produced from your own disc. Describe what you see in words. `tests/check_repository.py` has to pass. |
 | CC0 1.0 | Contributing dedicates your work to the public domain under CC0 1.0 ([LICENSE](LICENSE)). Each new source file begins with `SPDX-License-Identifier: CC0-1.0`. |
 | Plain, short docs | Use plain English and short sentences, with lists and tables where useful. When you shorten a doc, keep its facts: numbers, paths, commands, decisions and links. |

@@ -5,7 +5,7 @@
 # of a successful push run on the default branch. Nothing is built here, because
 # neither the compiler nor the retail executable may be redistributed. Instead,
 # matching/tools/progress.py generates the reports from committed tables and they are
-# committed as progress/<version>/report.json. This workflow makes sure they are
+# committed as matching/progress/<version>/report.json. This workflow makes sure they are
 # up to date, has objdiff validate them, and uploads them. The reports contain
 # names, addresses and sizes only, never retail bytes.
 #
@@ -48,7 +48,7 @@ jobs:
             https://github.com/encounter/objdiff/releases/download/v3.8.1/objdiff-cli-linux-x86_64
           echo "c8290281e82114bcc1a06ff73061110d3902a177822e750337de2537188e358f  $RUNNER_TEMP/objdiff-cli" | sha256sum --check
           chmod +x "$RUNNER_TEMP/objdiff-cli"
-          for r in progress/us/report.json progress/eu/report.json; do
+          for r in matching/progress/us/report.json matching/progress/eu/report.json; do
             "$RUNNER_TEMP/objdiff-cli" report changes "$r" "$r" -o "$RUNNER_TEMP/validation.json"
           done
 
@@ -56,7 +56,7 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
-          for version, path in (("SCUS_971.98", "progress/us/report.json"), ("SCES_509.17", "progress/eu/report.json")):
+          for version, path in (("SCUS_971.98", "matching/progress/us/report.json"), ("SCES_509.17", "matching/progress/eu/report.json")):
               m = json.load(open(path))["measures"]
               print("%s: %.2f%% code, %s / %s functions  " % (version, m["matched_code_percent"],
                                                             m["matched_functions"], m["total_functions"]))
@@ -67,12 +67,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SCUS_971.98_report
-          path: progress/us/report.json
+          path: matching/progress/us/report.json
           if-no-files-found: error
 
       - name: Publish the SCES_509.17 report
         uses: actions/upload-artifact@v4
         with:
           name: SCES_509.17_report
-          path: progress/eu/report.json
+          path: matching/progress/eu/report.json
           if-no-files-found: error
