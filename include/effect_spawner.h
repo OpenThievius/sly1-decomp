@@ -31,6 +31,7 @@ struct SpawnFrame {
 };
 
 struct BufferedStream;
+struct Collider;        // collider.h
 
 // Two floats a random value is taken between (RandomFloatInRange), copied as one unaligned doubleword.
 struct ParticleRange {
@@ -97,7 +98,8 @@ struct __attribute__((aligned(16))) SpawnTail {
     f32 scaleMax;           // 0x24 (0x1D4)
     BaseObject* shownObject; // 0x28 (0x1D8): the object each effect shows (found[0]); null keeps the kind's own
     BaseObject* hitMarkObject; // 0x2C (0x1DC)
-    void* collider;         // 0x30 (0x1E0): the collider each effect is tested against (found[2], Effect::target)
+    Collider* collider;     // 0x30 (0x1E0): the collider each effect is tested against (found[2], Effect::target);
+                            //       the splash burst gives its liquid volume (SpawnSurfaceContactEffects)
     s32 ownerExclusive;     // 0x34 (0x1E4): AcquireEffectOwner's exclusive (0: the shared owner, no collisions)
     s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
     s32 f3C;                // 0x3C

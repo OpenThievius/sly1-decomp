@@ -10,6 +10,8 @@
 #include "common.h"
 #include "shapes.h"
 
+struct BaseObject;      // base_object.h
+
 struct VelocityStep {
     f32 drag;           // 0x00: the velocity's change per second, as a share of it (negative slows it)
     u8 pad4[0xC];
@@ -19,7 +21,8 @@ struct VelocityStep {
     u8 pad24[0xC];
     Quad16 swirlAxis;   // 0x30: unit length
     s32 swirlMode;      // 0x40: 1 takes swirlAxis in swirlFrame's axes
-    void* swirlFrame;   // 0x44: the object the axis is given in (the spawn record's target)
+    BaseObject* swirlFrame; // 0x44: the object the axis is given in (LookSource::swirlFrame, the spawn record's
+                        // target; FillVelocityStep); BuildVelocityStepMatrix turns the axis by its frame
 };
 
 typedef char check_VelocityStep[sizeof(VelocityStep) == 0x50 ? 1 : -1];
