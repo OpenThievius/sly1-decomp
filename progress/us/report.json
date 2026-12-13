@@ -14,8 +14,8 @@
   "complete_code_percent": 100.0,
   "complete_data": "431059",
   "complete_data_percent": 100.0,
-  "total_units": 224,
-  "complete_units": 224
+  "total_units": 228,
+  "complete_units": 228
  },
  "units": [
   {
@@ -28152,16 +28152,16 @@
    "name": "game/object_set",
    "measures": {
     "fuzzy_match_percent": 100.0,
-    "total_code": "18912",
-    "matched_code": "18912",
+    "total_code": "5996",
+    "matched_code": "5996",
     "matched_code_percent": 100.0,
     "total_data": "0",
     "matched_data": "0",
     "matched_data_percent": 100.0,
-    "total_functions": 85,
-    "matched_functions": 85,
+    "total_functions": 41,
+    "matched_functions": 41,
     "matched_functions_percent": 100.0,
-    "complete_code": "18912",
+    "complete_code": "5996",
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
@@ -28578,12 +28578,42 @@
       "virtual_address": "1679600",
       "demangled_name": "UnlockAllLevels"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/object_set.cpp"
+   }
+  },
+  {
+   "name": "game/vault",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "3500",
+    "matched_code": "3500",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 8,
+    "matched_functions": 8,
+    "matched_functions_percent": 100.0,
+    "complete_code": "3500",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_0019A148",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "6088",
+     "address": "0",
      "metadata": {
       "virtual_address": "1679688",
       "demangled_name": "InitVault"
@@ -28593,7 +28623,7 @@
      "name": "func_0019A178",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "6136",
+     "address": "48",
      "metadata": {
       "virtual_address": "1679736",
       "demangled_name": "StartVaultDial"
@@ -28603,7 +28633,7 @@
      "name": "func_0019A1E0",
      "size": "832",
      "fuzzy_match_percent": 100.0,
-     "address": "6240",
+     "address": "152",
      "metadata": {
       "virtual_address": "1679840",
       "demangled_name": "StartVault"
@@ -28613,7 +28643,7 @@
      "name": "func_0019A520",
      "size": "388",
      "fuzzy_match_percent": 100.0,
-     "address": "7072",
+     "address": "984",
      "metadata": {
       "virtual_address": "1680672",
       "demangled_name": "HandleVaultActivation"
@@ -28623,7 +28653,7 @@
      "name": "func_0019A6A8",
      "size": "1232",
      "fuzzy_match_percent": 100.0,
-     "address": "7464",
+     "address": "1376",
      "metadata": {
       "virtual_address": "1681064",
       "demangled_name": "ControlVaultDials"
@@ -28633,7 +28663,7 @@
      "name": "func_0019AB78",
      "size": "436",
      "fuzzy_match_percent": 100.0,
-     "address": "8696",
+     "address": "2608",
      "metadata": {
       "virtual_address": "1682296",
       "demangled_name": "HandleVaultNotification"
@@ -28643,7 +28673,7 @@
      "name": "func_0019AD30",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "9136",
+     "address": "3048",
      "metadata": {
       "virtual_address": "1682736",
       "demangled_name": "AddVaultReactionKey"
@@ -28653,17 +28683,47 @@
      "name": "func_0019AD68",
      "size": "404",
      "fuzzy_match_percent": 100.0,
-     "address": "9192",
+     "address": "3104",
      "metadata": {
       "virtual_address": "1682792",
       "demangled_name": "OpenVault"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/vault.cpp"
+   }
+  },
+  {
+   "name": "game/rail",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "300",
+    "matched_code": "300",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 5,
+    "matched_functions": 5,
+    "matched_functions_percent": 100.0,
+    "complete_code": "300",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_0019AF00",
      "size": "56",
      "fuzzy_match_percent": 100.0,
-     "address": "9600",
+     "address": "0",
      "metadata": {
       "virtual_address": "1683200",
       "demangled_name": "InitRail"
@@ -28673,7 +28733,7 @@
      "name": "func_0019AF38",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "9656",
+     "address": "56",
      "metadata": {
       "virtual_address": "1683256",
       "demangled_name": "RegisterRail"
@@ -28683,7 +28743,7 @@
      "name": "func_0019AF70",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "9712",
+     "address": "112",
      "metadata": {
       "virtual_address": "1683312",
       "demangled_name": "UnregisterRail"
@@ -28693,7 +28753,7 @@
      "name": "func_0019AFA8",
      "size": "68",
      "fuzzy_match_percent": 100.0,
-     "address": "9768",
+     "address": "168",
      "metadata": {
       "virtual_address": "1683368",
       "demangled_name": "StartRail"
@@ -28703,17 +28763,47 @@
      "name": "func_0019AFF0",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "9840",
+     "address": "240",
      "metadata": {
       "virtual_address": "1683440",
       "demangled_name": "CopyRail"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/rail.cpp"
+   }
+  },
+  {
+   "name": "game/rat",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "5092",
+    "matched_code": "5092",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 17,
+    "matched_functions": 17,
+    "matched_functions_percent": 100.0,
+    "complete_code": "5092",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_0019B038",
      "size": "104",
      "fuzzy_match_percent": 100.0,
-     "address": "9912",
+     "address": "0",
      "metadata": {
       "virtual_address": "1683512",
       "demangled_name": "InitRat"
@@ -28723,7 +28813,7 @@
      "name": "func_0019B0A0",
      "size": "228",
      "fuzzy_match_percent": 100.0,
-     "address": "10016",
+     "address": "104",
      "metadata": {
       "virtual_address": "1683616",
       "demangled_name": "LoadRat"
@@ -28733,7 +28823,7 @@
      "name": "func_0019B188",
      "size": "84",
      "fuzzy_match_percent": 100.0,
-     "address": "10248",
+     "address": "336",
      "metadata": {
       "virtual_address": "1683848",
       "demangled_name": "StartRat"
@@ -28743,7 +28833,7 @@
      "name": "func_0019B1E0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "10336",
+     "address": "424",
      "metadata": {
       "virtual_address": "1683936",
       "demangled_name": "AddRat"
@@ -28753,7 +28843,7 @@
      "name": "func_0019B218",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "10392",
+     "address": "480",
      "metadata": {
       "virtual_address": "1683992",
       "demangled_name": "RemoveRat"
@@ -28763,7 +28853,7 @@
      "name": "func_0019B250",
      "size": "72",
      "fuzzy_match_percent": 100.0,
-     "address": "10448",
+     "address": "536",
      "metadata": {
       "virtual_address": "1684048",
       "demangled_name": "CopyRat"
@@ -28773,7 +28863,7 @@
      "name": "func_0019B298",
      "size": "220",
      "fuzzy_match_percent": 100.0,
-     "address": "10520",
+     "address": "608",
      "metadata": {
       "virtual_address": "1684120",
       "demangled_name": "StepRat"
@@ -28783,7 +28873,7 @@
      "name": "func_0019B378",
      "size": "1944",
      "fuzzy_match_percent": 100.0,
-     "address": "10744",
+     "address": "832",
      "metadata": {
       "virtual_address": "1684344",
       "demangled_name": "UpdateRat"
@@ -28793,7 +28883,7 @@
      "name": "func_0019BB10",
      "size": "124",
      "fuzzy_match_percent": 100.0,
-     "address": "12688",
+     "address": "2776",
      "metadata": {
       "virtual_address": "1686288",
       "demangled_name": "ComputeRatContactValues"
@@ -28803,7 +28893,7 @@
      "name": "func_0019BB90",
      "size": "172",
      "fuzzy_match_percent": 100.0,
-     "address": "12816",
+     "address": "2904",
      "metadata": {
       "virtual_address": "1686416",
       "demangled_name": "ResolveRatContact"
@@ -28813,7 +28903,7 @@
      "name": "func_0019BC40",
      "size": "456",
      "fuzzy_match_percent": 100.0,
-     "address": "12992",
+     "address": "3080",
      "metadata": {
       "virtual_address": "1686592",
       "demangled_name": "ApplyRatTransform"
@@ -28823,7 +28913,7 @@
      "name": "func_0019BE08",
      "size": "120",
      "fuzzy_match_percent": 100.0,
-     "address": "13448",
+     "address": "3536",
      "metadata": {
       "virtual_address": "1687048",
       "demangled_name": "HandleRatObjectEvent"
@@ -28833,7 +28923,7 @@
      "name": "func_0019BE80",
      "size": "488",
      "fuzzy_match_percent": 100.0,
-     "address": "13568",
+     "address": "3656",
      "metadata": {
       "virtual_address": "1687168",
       "demangled_name": "ChooseRatHole"
@@ -28843,7 +28933,7 @@
      "name": "func_0019C068",
      "size": "344",
      "fuzzy_match_percent": 100.0,
-     "address": "14056",
+     "address": "4144",
      "metadata": {
       "virtual_address": "1687656",
       "demangled_name": "SetRatHidden"
@@ -28853,7 +28943,7 @@
      "name": "func_0019C1C0",
      "size": "528",
      "fuzzy_match_percent": 100.0,
-     "address": "14400",
+     "address": "4488",
      "metadata": {
       "virtual_address": "1688000",
       "demangled_name": "SetRatState"
@@ -28863,7 +28953,7 @@
      "name": "func_0019C3D0",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "14928",
+     "address": "5016",
      "metadata": {
       "virtual_address": "1688528",
       "demangled_name": "RegisterRatHole"
@@ -28873,17 +28963,47 @@
      "name": "func_0019C408",
      "size": "52",
      "fuzzy_match_percent": 100.0,
-     "address": "14984",
+     "address": "5072",
      "metadata": {
       "virtual_address": "1688584",
       "demangled_name": "UnregisterRatHole"
      }
-    },
+    }
+   ],
+   "metadata": {
+    "complete": true,
+    "progress_categories": [
+     "game"
+    ],
+    "source_path": "src/game/rat.cpp"
+   }
+  },
+  {
+   "name": "game/aim_blend_grid",
+   "measures": {
+    "fuzzy_match_percent": 100.0,
+    "total_code": "4024",
+    "matched_code": "4024",
+    "matched_code_percent": 100.0,
+    "total_data": "0",
+    "matched_data": "0",
+    "matched_data_percent": 100.0,
+    "total_functions": 14,
+    "matched_functions": 14,
+    "matched_functions_percent": 100.0,
+    "complete_code": "4024",
+    "complete_code_percent": 100.0,
+    "complete_data": "0",
+    "complete_data_percent": 100.0,
+    "total_units": 1,
+    "complete_units": 1
+   },
+   "functions": [
     {
      "name": "func_0019C440",
      "size": "48",
      "fuzzy_match_percent": 100.0,
-     "address": "15040",
+     "address": "0",
      "metadata": {
       "virtual_address": "1688640",
       "demangled_name": "InitAimBlendGrid"
@@ -28893,7 +29013,7 @@
      "name": "func_0019C470",
      "size": "692",
      "fuzzy_match_percent": 100.0,
-     "address": "15088",
+     "address": "48",
      "metadata": {
       "virtual_address": "1688688",
       "demangled_name": "LoadAimBlendGrid"
@@ -28903,7 +29023,7 @@
      "name": "func_0019C728",
      "size": "672",
      "fuzzy_match_percent": 100.0,
-     "address": "15784",
+     "address": "744",
      "metadata": {
       "virtual_address": "1689384",
       "demangled_name": "StartAimBlendGrid"
@@ -28913,7 +29033,7 @@
      "name": "func_0019C9C8",
      "size": "580",
      "fuzzy_match_percent": 100.0,
-     "address": "16456",
+     "address": "1416",
      "metadata": {
       "virtual_address": "1690056",
       "demangled_name": "BlendCellCornerRecords"
@@ -28923,7 +29043,7 @@
      "name": "func_0019CC10",
      "size": "380",
      "fuzzy_match_percent": 100.0,
-     "address": "17040",
+     "address": "2000",
      "metadata": {
       "virtual_address": "1690640",
       "demangled_name": "ComputeGridBlendWeights"
@@ -28933,7 +29053,7 @@
      "name": "func_0019CD90",
      "size": "148",
      "fuzzy_match_percent": 100.0,
-     "address": "17424",
+     "address": "2384",
      "metadata": {
       "virtual_address": "1691024",
       "demangled_name": "DecodeAimBlendGridIndex"
@@ -28943,7 +29063,7 @@
      "name": "func_0019CE28",
      "size": "16",
      "fuzzy_match_percent": 100.0,
-     "address": "17576",
+     "address": "2536",
      "metadata": {
       "virtual_address": "1691176",
       "demangled_name": "SetAimBlendGridVector"
@@ -28953,7 +29073,7 @@
      "name": "func_0019CE38",
      "size": "24",
      "fuzzy_match_percent": 100.0,
-     "address": "17592",
+     "address": "2552",
      "metadata": {
       "virtual_address": "1691192",
       "demangled_name": "SetAimBlendGridVectorFlagged"
@@ -28963,7 +29083,7 @@
      "name": "func_0019CE50",
      "size": "112",
      "fuzzy_match_percent": 100.0,
-     "address": "17616",
+     "address": "2576",
      "metadata": {
       "virtual_address": "1691216",
       "demangled_name": "PlaceFramePointAtTime"
@@ -28973,7 +29093,7 @@
      "name": "func_0019CEC0",
      "size": "168",
      "fuzzy_match_percent": 100.0,
-     "address": "17728",
+     "address": "2688",
      "metadata": {
       "virtual_address": "1691328",
       "demangled_name": "PlaceFramePointInOwnerFrame"
@@ -28983,7 +29103,7 @@
      "name": "func_0019CF68",
      "size": "372",
      "fuzzy_match_percent": 100.0,
-     "address": "17896",
+     "address": "2856",
      "metadata": {
       "virtual_address": "1691496",
       "demangled_name": "FindPlaneTreeLeafAtPoint"
@@ -28993,7 +29113,7 @@
      "name": "func_0019D0E0",
      "size": "452",
      "fuzzy_match_percent": 100.0,
-     "address": "18272",
+     "address": "3232",
      "metadata": {
       "virtual_address": "1691872",
       "demangled_name": "FindNearestAcceptedPointOnSegment"
@@ -29003,7 +29123,7 @@
      "name": "func_0019D2A8",
      "size": "144",
      "fuzzy_match_percent": 100.0,
-     "address": "18728",
+     "address": "3688",
      "metadata": {
       "virtual_address": "1692328",
       "demangled_name": "TrackAimTargetObject"
@@ -29013,7 +29133,7 @@
      "name": "func_0019D338",
      "size": "216",
      "fuzzy_match_percent": 100.0,
-     "address": "18872",
+     "address": "3832",
      "metadata": {
       "virtual_address": "1692472",
       "demangled_name": "TrackAimTargetPoint"
@@ -29025,7 +29145,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/object_set.cpp"
+    "source_path": "src/game/aim_blend_grid.cpp"
    }
   },
   {
@@ -54662,8 +54782,8 @@
     "complete_code_percent": 100.0,
     "complete_data": "0",
     "complete_data_percent": 100.0,
-    "total_units": 129,
-    "complete_units": 129
+    "total_units": 133,
+    "complete_units": 133
    }
   },
   {

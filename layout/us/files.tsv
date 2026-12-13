@@ -111,7 +111,11 @@ src/game/object_pool.cpp	001A7FE8	001A98F8	0024CBC4	-	-	-
 src/game/panda_king_boss.cpp	001A98F8	001A9C68	-	-	-	-
 src/game/screen_element_set.cpp	001A9C68	001AA268	-	0026C3E0	-	-
 src/game/group_marker.cpp	0019D410	0019E040	-	0026ABF0	-	-
-src/game/object_set.cpp	00198980	0019D410	0024C870	0026A910	-	-
+src/game/object_set.cpp	00198980	0019A148	-	0026A910	-	-
+src/game/vault.cpp	0019A148	0019AF00	0024C870	0026A9E0	-	-
+src/game/rail.cpp	0019AF00	0019B038	0024C8C4	-	-	-
+src/game/rat.cpp	0019B038	0019C440	0024C8D0	0026AB90	-	-
+src/game/aim_blend_grid.cpp	0019C440	0019D410	-	0026ABD0	-	-
 src/game/two_bone_chain.cpp	0016C470	0016CE00	0024A7DC	-	-	-
 src/game/player_air.cpp	0017D248	0017FE00	0024B060	00263E50	-	-
 src/game/clockwerk_boss.cpp	001793C0	0017B998	0024AFF4	00263AC0	-	-

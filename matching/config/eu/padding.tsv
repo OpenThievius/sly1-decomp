@@ -24,7 +24,8 @@ address	size	align	before
 0024D8B8	8	16	src/game/model_part_collider.cpp .rodata
 0024D8EC	4	16	src/game/seeking_agent.cpp .rodata
 0024D934	12	16	src/game/pause_menu.cpp .rodata
-0024DD34	12	16	src/game/object_set.cpp .rodata
+0024DD34	12	16	src/game/vault.cpp .rodata
+0024DD98	8	16	src/game/rat.cpp .rodata
 0024DDF4	12	16	src/game/effect.cpp .rodata
 0024E098	8	16	src/game/screen_element.cpp .rodata
 0024E37B	5	16	src/game/security_device.cpp .rodata

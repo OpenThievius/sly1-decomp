@@ -53,6 +53,8 @@
 #include "functions/movie_player.h"
 #include "functions/object_cycler.h"
 #include "functions/object_set.h"
+#include "functions/vault.h"
+#include "functions/aim_blend_grid.h"
 #include "functions/object_host_functions.h"
 #include "functions/object_pool.h"
 #include "functions/panda_king_boss.h"
