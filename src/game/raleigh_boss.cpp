@@ -18,7 +18,7 @@
 #include "memory_card.h"
 #include "functions/collider.h"
 #include "functions/cone_guard.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/memory_card.h"
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
@@ -33,7 +33,7 @@
 #include "math_constants.h"
 
 // Other files' data.
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
 
 ObjectLink g_raleighBossLinks[8] = {

@@ -23,7 +23,7 @@
 #include "object_finder.h"
 #include "functions/agent.h"
 #include "functions/cone_guard.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/heap.h"
 #include "functions/patrol_stop.h"
 #include "functions/world.h"

@@ -12419,7 +12419,7 @@
    }
   },
   {
-   "name": "game/flagged_object",
+   "name": "game/signal_repeater",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "3116",
@@ -12655,7 +12655,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/flagged_object.cpp"
+    "source_path": "src/game/signal_repeater.cpp"
    }
   },
   {

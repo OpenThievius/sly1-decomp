@@ -24,7 +24,7 @@
 #include "functions/collider_span.h"
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"

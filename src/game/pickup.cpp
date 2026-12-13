@@ -45,7 +45,7 @@
 #include "functions/collider_contact.h"
 #include "functions/commentary_best_time.h"
 #include "functions/effect.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -87,7 +87,7 @@ struct __attribute__((packed)) CaptionBoxView {
     f32 rate;
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern s32 g_binocucomScreenState;
 extern s32 g_sprintCaptionState;
 extern s32 g_memoryChecksumFailed;

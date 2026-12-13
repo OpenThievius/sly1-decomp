@@ -69,7 +69,7 @@
 #include "functions/disc_access.h"
 #include "functions/effect_spawner.h"
 #include "functions/entry_queue.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/group_marker.h"
 #include "functions/iop_file_client.h"
@@ -132,7 +132,7 @@
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern u8 g_sprintSpeedUpCounter[];
 extern const Fn_Table g_trackPoseSourceMethods[10];
 extern RangeRecord g_sharedRangeRecord;

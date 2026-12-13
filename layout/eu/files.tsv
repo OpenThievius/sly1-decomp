@@ -21,7 +21,7 @@ src/game/explosive.cpp	0013B7C0	0013CC88	0024C5A4	00262620	-	-
 src/game/ring_buffer.cpp	0013CC88	0013CFF8	0024C5B0	-	-	-
 src/game/switch.cpp	0013CFF8	00140A90	0024C5E0	00262690	-	-
 src/game/disc_access.cpp	00140A90	00141090	0024C648	002626F0	-	-
-src/game/flagged_object.cpp	00141090	00141CE8	0024C66C	00262710	-	-
+src/game/signal_repeater.cpp	00141090	00141CE8	0024C66C	00262710	-	-
 src/game/collider_span.cpp	00141CE8	001431D0	0024C674	-	-	-
 src/game/game_clock.cpp	001431D0	00143440	-	00262B50	00285780	-
 src/game/camera.cpp	00143440	00146400	0024C67C	00262B80	-	-

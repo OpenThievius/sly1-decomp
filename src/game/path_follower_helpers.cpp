@@ -21,7 +21,7 @@
 #include "effect_spawner.h"
 #include "object_message.h"
 #include "path_race.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/assist_controller.h"

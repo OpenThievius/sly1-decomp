@@ -47,7 +47,7 @@
 #include "functions/collider_contact.h"
 #include "functions/curve_segment.h"
 #include "functions/effect_spawner.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -84,7 +84,7 @@ enum AgentRequestBit {
 // What a state change tells the script (event 15): the old state and where the new one is.
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern f32 g_contactSideSigns[];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);

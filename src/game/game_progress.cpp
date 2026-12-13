@@ -47,7 +47,7 @@
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/heap.h"
 #include "functions/link_constraint.h"
 #include "functions/matrix.h"
@@ -98,7 +98,7 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 pad12[6]; };
 
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern s32 g_screenFadeMode;
 extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];

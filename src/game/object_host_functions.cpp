@@ -45,7 +45,7 @@
 #include "functions/explosive.h"
 #include "functions/collider.h"
 #include "functions/entry_queue.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/chicken_hunt.h"
 #include "functions/hacking_avatar.h"

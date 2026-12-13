@@ -34,7 +34,7 @@
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"
 #include "functions/entry_queue.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/swamp_skiff.h"
 #include "functions/chicken_hunt.h"

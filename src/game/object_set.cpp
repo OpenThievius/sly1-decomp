@@ -53,7 +53,7 @@
 #include "functions/collider_contact.h"
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -147,7 +147,7 @@ enum VaultDialMove {
 // point table at 0xA8 and the record table at 0xC4.
 struct GridCell { s32 corner[4]; };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern s32 g_binocucomScreenOpen;
 extern s32 g_memoryChecksumFailed;
 

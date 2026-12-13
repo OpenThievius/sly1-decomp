@@ -78,7 +78,7 @@ src/game/texture_upload.cpp	00168D00	00169C58	-	002626D0	-	-
 src/game/target_lists.cpp	00169C58	0016AA18	0024A794	002626E8	-	-
 src/game/game_clock.cpp	00142ED0	00143140	-	00261850	0027C000	-
 src/game/collider_span.cpp	001419E8	00142ED0	00249E44	-	-	-
-src/game/flagged_object.cpp	00140D90	001419E8	00249E3C	00261410	-	-
+src/game/signal_repeater.cpp	00140D90	001419E8	00249E3C	00261410	-	-
 src/game/disc_access.cpp	00140790	00140D90	00249E18	002613F0	-	-
 src/game/ring_buffer.cpp	0013C988	0013CCF8	00249D80	-	-	-
 src/game/explosive.cpp	0013B4C0	0013C988	00249D74	00261320	-	-

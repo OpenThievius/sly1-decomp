@@ -16,7 +16,7 @@ D_00249D74	00249D74	8	.rodata	src/game/explosive.cpp
 D_00249D80	00249D80	48	.rodata	src/game/ring_buffer.cpp
 D_00249DB0	00249DB0	100	.rodata	src/game/switch.cpp
 D_00249E18	00249E18	36	.rodata	src/game/disc_access.cpp
-D_00249E3C	00249E3C	8	.rodata	src/game/flagged_object.cpp
+D_00249E3C	00249E3C	8	.rodata	src/game/signal_repeater.cpp
 D_00249E44	00249E44	8	.rodata	src/game/collider_span.cpp
 D_00249E4C	00249E4C	4	.rodata	src/game/camera.cpp
 D_00249E50	00249E50	68	.rodata	src/game/pickup.cpp
@@ -157,7 +157,7 @@ D_00261314	00261314	8	.data	src/game/particle_system.cpp
 D_00261320	00261320	112	.data	src/game/explosive.cpp
 D_00261390	00261390	96	.data	src/game/switch.cpp
 D_002613F0	002613F0	32	.data	src/game/disc_access.cpp
-D_00261410	00261410	1088	.data	src/game/flagged_object.cpp
+D_00261410	00261410	1088	.data	src/game/signal_repeater.cpp
 D_00261850	00261850	48	.data	src/game/game_clock.cpp
 D_00261880	00261880	276	.data	src/game/camera.cpp
 D_002619A0	002619A0	584	.data	src/game/pickup.cpp

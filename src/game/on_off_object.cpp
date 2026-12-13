@@ -42,7 +42,7 @@
 #include "render_frame.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
-#include "functions/flagged_object.h"
+#include "functions/signal_repeater.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
@@ -94,7 +94,7 @@ struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern u8 g_sprintSpeedUpCounter[];
 extern f32 g_frameStep;
 extern s32 g_mapScreenListOpen;
