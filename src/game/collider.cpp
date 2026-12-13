@@ -575,26 +575,26 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         switch (contact->kind) {
         case 1:
             cornerCount = 1;
-            corners[0] = (Vec4*)contact->featureEnd0 - (Vec4*)self->meshCopy.verts;
+            corners[0] = contact->featureEnd0.vertex - (Vec4*)self->meshCopy.verts;
             break;
         case 2:
         case 3:
             cornerCount = 2;
-            corners[0] = ((MeshEdge*)contact->featureEnd0)->v[0];
-            corners[1] = ((MeshEdge*)contact->featureEnd0)->v[1];
+            corners[0] = contact->featureEnd0.edge->v[0];
+            corners[1] = contact->featureEnd0.edge->v[1];
             break;
         }
     } else {
         switch (contact->kind) {
         case 4:
             cornerCount = 1;
-            corners[0] = (Vec4*)contact->featureEnd1 - (Vec4*)self->meshCopy.verts;
+            corners[0] = contact->featureEnd1.vertex - (Vec4*)self->meshCopy.verts;
             break;
         case 3:
         case 5:
             cornerCount = 2;
-            corners[0] = ((MeshEdge*)contact->featureEnd1)->v[0];
-            corners[1] = ((MeshEdge*)contact->featureEnd1)->v[1];
+            corners[0] = contact->featureEnd1.edge->v[0];
+            corners[1] = contact->featureEnd1.edge->v[1];
             break;
         case 1:
         case 2:
@@ -602,7 +602,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         case 8:
             cornerCount = 3;
             // The face's index picks its row of vertex indices.
-            CopyMemory(corners, self->hook->tris[(MeshFace*)contact->featureEnd1 - self->meshCopy.faces].i, sizeof(corners));
+            CopyMemory(corners, self->hook->tris[contact->featureEnd1.face - self->meshCopy.faces].i, sizeof(corners));
             break;
         }
     }

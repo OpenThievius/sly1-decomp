@@ -929,7 +929,7 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
 {
     ContactEnd* end = &contact->end[side];
     if (self->state == PLAYER_STATE_HURT) {
-        if (contact->kind == 1 && side == 0 && contact->featureEnd0 == self->lowestVertex) {
+        if (contact->kind == 1 && side == 0 && contact->featureEnd0.vertex == self->lowestVertex) {
             Vec4 tangential;
             u128 heading = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
             Vu0::Q(tangential) = Vu0::Sub(heading, Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(heading, Vu0::Q(contact->normal))));

@@ -13,6 +13,7 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+#include "mesh_feature.h"
 
 // The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three
 // vertex indices of each face. AdvanceColliderMeshMotion moves the vertices by them, and
@@ -173,11 +174,11 @@ struct BodyContact {
                             // scales it by 0.6 (ComputeTreasureChestContactValue)
     s32 kind;               // 0x9C: 8 and 9 are dropped when a part stops colliding (DropColliderContacts)
     union {
-        void* featureEnd0;  // 0xA0: the mesh feature end 0 touches (a vertex for kinds 1 and 10, an edge for 2 and 3);
-                            // compared with TurningCollider::probeVertex (IsTurningColliderGroundContact)
+        MeshFeature featureEnd0; // 0xA0: the mesh feature end 0 touches (a vertex for kinds 1 and 10, an edge for 2 and 3);
+                            // its vertex is compared with TurningCollider::probeVertex (IsTurningColliderGroundContact)
         f32 limit;          // 0xA0: for CONTACT_KIND_BOUNDED, the most it may push (ApplyColliderImpulseEvent)
     };
-    void* featureEnd1;      // 0xA4: the feature end 1 touches (a vertex for kind 4, an edge for 3 and 5, a face for 1, 2, 6 and 8)
+    MeshFeature featureEnd1; // 0xA4: the feature end 1 touches (a vertex for kind 4, an edge for 3 and 5, a face for 1, 2, 6 and 8)
     u8 padA8[0xB0 - 0xA8];
     Vec4 relativeVelocity; // 0xB0: the ends' relative velocity (NotifyContactEnds); its part along the normal is
                             // the solve's residual, its part across it the sliding friction works against

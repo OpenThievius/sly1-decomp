@@ -555,7 +555,7 @@ static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* e
 // take that edge's, and an edge against a face sums the ledge edges around that face whose
 // segment meets Sly's tree. Then it tests the probe segments at the point
 // (TestProbeSegmentsAgainstColliders) and gives 1 when the ledge is usable.
-s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, void* feature, Vec4* offset)
+s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset)
 {
     LedgeScratch scratch __attribute__((aligned(16)));
     Vec4 edgeOffset;
@@ -564,7 +564,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         CollisionMesh* mesh = &part->meshCopy;
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
-        s32 vertex = (Vec4*)feature - mesh->verts;
+        s32 vertex = feature.vertex - mesh->verts;
         s32 edgeCount = CollectEntriesForKey(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
         for (s32 i = 0; i < edgeCount; i++) {
             if (ComputeLedgeEdgeOffset(self, part, scratch.vertexEdges[i], &edgeOffset) != 0) {
@@ -579,12 +579,12 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         break;
     }
     case CONTACT_KIND_EDGE_EDGE:
-        if (ComputeLedgeEdgeOffset(self, part, (MeshEdge*)feature, offset) == 0) {
+        if (ComputeLedgeEdgeOffset(self, part, feature.edge, offset) == 0) {
             return 0;
         }
         break;
     case CONTACT_KIND_EDGE_FACE: {
-        MeshFace* face = (MeshFace*)feature;
+        MeshFace* face = feature.face;
         if (face->normal.z < LEDGE_FLOOR_NORMAL_Z) {
             return 0;
         }
@@ -636,7 +636,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             if (owner != 0 && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
                 continue;
             }
-            void* feature;
+            MeshFeature feature;
             // The contact's ledge feature (vertex, edge or face) on the other side.
             switch (contact->kind) {
             case CONTACT_KIND_VERTEX_FACE:
@@ -1016,7 +1016,7 @@ void UpdatePlayerInAir(Player* self)
         self->ledgeCollider = part;
         TransformPointBetweenFrames(0, part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
-        void* feature;
+        MeshFeature feature;
         if (end == 0) {
             feature = hit->featureEnd1;
         } else {

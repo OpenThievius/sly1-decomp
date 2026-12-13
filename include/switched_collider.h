@@ -615,7 +615,7 @@ struct Player : TurningCollider {
     Vec4 ledgeSlack;        // 0x24D0: the difference that is eased back to zero
     Vec4 ledgeHandOffset;   // 0x24E0: the offset subtracted after rotating by the pose matrix
     s32 ledgeKind;          // 0x24F0: handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
-    void* ledgeFeature;     // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1: a vertex, an edge or a face by ledgeKind)
+    MeshFeature ledgeFeature; // 0x24F4: the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1, UpdatePlayerInAir): a vertex, an edge or a face by ledgeKind
     PlacedObject* rigObject; // 0x24F8: the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its slot 43
     Attachment* rigSumPoseSource; // 0x24FC: a child-sum pose source on rigObject (StartPlayer)
     OwnerSnapshotAttachment* rigAttachment; // 0x2500: the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's

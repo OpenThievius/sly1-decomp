@@ -154,8 +154,8 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     }
     contact->friction = GetSurfacePairFriction(surfaces);
     contact->bounce = GetSurfacePairBounce(surfaces);
-    contact->featureEnd0 = featureEnd0;
-    contact->featureEnd1 = featureEnd1;
+    contact->featureEnd0.any = featureEnd0;
+    contact->featureEnd1.any = featureEnd1;
     // Each end's handler for slot 0x100 may adjust it; then the ends are told and it joins the
     // list
     for (side = 0; side < 2; side++) {
@@ -694,7 +694,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             Vec4* p = &((Vec4*)self->meshCopy.verts)[edge->v[end]];
             BodyContact* c;
             for (c = *list; c != 0; c = c->next) {
-                if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0 == p && c->featureEnd1 == face) {
+                if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0.vertex == p && c->featureEnd1.face == face) {
                     break;
                 }
             }
@@ -819,7 +819,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             hit->normal = face->normal;
             hit->depth = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(pt), Vu0::Vec::Of(face->normal))) - face->dist;
             hit->kind = CONTACT_KIND_SPHERE_FACE;
-            hit->part = face;
+            hit->feature.face = face;
             if (hitCount >= cap) {
                 goto clear;
             }
@@ -901,7 +901,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
                     hit->normal = nrm;
                     hit->depth = depth;
                     hit->kind = CONTACT_KIND_SPHERE_EDGE;
-                    hit->part = edge;
+                    hit->feature.edge = edge;
                     if (hitCount >= cap) {
                         goto clear;
                     }
@@ -918,7 +918,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         s32 edgeHit;
         for (edgeHit = firstEdge; edgeHit < lastEdge; edgeHit++) {
             hit = &out[edgeHit];
-            MeshEdge* edge = (MeshEdge*)hit->part;
+            MeshEdge* edge = hit->feature.edge;
             if (edge->v[0] == vertexIndex || edge->v[1] == vertexIndex) {
                 goto nextv;
             }
@@ -929,7 +929,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             hit->normal = vertex->normal;
             hit->depth = vertex->depth;
             hit->kind = CONTACT_KIND_SPHERE_VERTEX;
-            hit->part = &((Vec4*)mesh->verts)[vertexIndex];
+            hit->feature.vertex = &((Vec4*)mesh->verts)[vertexIndex];
             if (hitCount >= cap) {
                 goto clear;
             }
@@ -955,7 +955,7 @@ void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, 
     s32 n = CollectMeshHits(center, radius, count, list, cursor, &other->meshCopy, MAX_MESH_HITS, hits);
     for (s32 i = n - 1; i >= 0; i--) {
         MeshHitEntry* hit = &hits[i];
-        CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, hit->kind, 0, hit->part, contacts);
+        CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, hit->kind, 0, hit->feature.any, contacts);
     }
 }
 

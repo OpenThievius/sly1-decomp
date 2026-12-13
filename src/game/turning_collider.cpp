@@ -456,14 +456,14 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, 
     switch (kind) {
     case CONTACT_KIND_VERTEX_FACE: {
         s32 result = 0;
-        if (side == 0 && contact->featureEnd0 == self->probeVertex) {
+        if (side == 0 && contact->featureEnd0.vertex == self->probeVertex) {
             result = 1;
         }
         return result;
     }
     case CONTACT_KIND_SPHERE_VERTEX: {
         s32 result = 0;
-        if (side == 1 && contact->featureEnd1 == self->probeVertex) {
+        if (side == 1 && contact->featureEnd1.vertex == self->probeVertex) {
             result = 1;
         }
         return result;
@@ -471,7 +471,7 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, 
     case TURNING_CONTACT_KIND_SIDE: {
         s32 result = 0;
         if (side == 0) {
-            result = contact->featureEnd0 == self->probeVertex;
+            result = contact->featureEnd0.vertex == self->probeVertex;
         }
         return result;
     }
@@ -669,13 +669,13 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 continue;
             }
             s32 kind = contact->kind;
-            if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0 == self->lowestVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1 == self->lowestVertex)) {
+            if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->lowestVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->lowestVertex)) {
                 if (self->groundContact != 0) {
                     goto drop;
                 }
             } else {
-                if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0 == self->probeVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1 == self->probeVertex) ||
-                    (kind == TURNING_CONTACT_KIND_SIDE && contact->featureEnd0 == self->probeVertex)) {
+                if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->probeVertex) || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->probeVertex) ||
+                    (kind == TURNING_CONTACT_KIND_SIDE && contact->featureEnd0.vertex == self->probeVertex)) {
                     if (contact != best) {
                         goto drop;
                     }
