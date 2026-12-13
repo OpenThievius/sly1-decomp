@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The world load QueueWorldLoad asks for and RunPendingWorldLoad carries out (on_off_object.cpp
+// The world load QueueWorldLoad asks for and RunPendingWorldLoad carries out (camera_zone.cpp
 // defines both and g_worldLoadRequest; the main loop runs a queued one).
 #ifndef WORLD_LOAD_REQUEST_H
 #define WORLD_LOAD_REQUEST_H
@@ -8,7 +8,7 @@
 #include "identity_key.h"
 
 // Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
-// constructor for on_off_object.cpp are ConstructWorldLoadRequestGlobal and
+// constructor for camera_zone.cpp are ConstructWorldLoadRequestGlobal and
 // ConstructWorldLoadRequestGlobalAtStartup (layout/us/generated.tsv).
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued

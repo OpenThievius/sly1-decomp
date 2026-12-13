@@ -59,7 +59,7 @@
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/object_set.h"
-#include "functions/on_off_object.h"
+#include "functions/camera_zone.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"

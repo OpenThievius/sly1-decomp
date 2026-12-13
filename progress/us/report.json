@@ -41581,7 +41581,7 @@
    }
   },
   {
-   "name": "game/on_off_object",
+   "name": "game/camera_zone",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "12084",
@@ -41927,7 +41927,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/on_off_object.cpp"
+    "source_path": "src/game/camera_zone.cpp"
    }
   },
   {

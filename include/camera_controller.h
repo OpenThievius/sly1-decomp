@@ -2,7 +2,7 @@
 // The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/camera.h)
 // at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
 // this project from what retail's code does (matching/config/us/tables.tsv, src/game/pickup.cpp,
-// camera.cpp, on_off_object.cpp).
+// camera.cpp, camera_zone.cpp).
 //
 // InitCamera (class 0x6D's init method) stores each table and calls the base set-up SetCameraControllerOwner
 // (it keeps the owner) or a derived one. The camera keeps its controllers in a stack ordered by a key
@@ -111,7 +111,7 @@ struct FrameCameraController : CameraController {
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
 // g_followCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
-// ActivateFollowCameraController sets it up and UpdateFollowCameraController (on_off_object.cpp)
+// ActivateFollowCameraController sets it up and UpdateFollowCameraController (camera_zone.cpp)
 // moves the camera with it.
 struct FollowCameraController : CameraController {
     f32 angle;              // 0x0C: the camera's angle around the point it looks at

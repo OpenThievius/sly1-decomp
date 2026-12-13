@@ -19,7 +19,7 @@
 #include "functions/colored_triangle_set.h"
 #include "functions/display.h"
 #include "functions/group_marker.h"
-#include "functions/on_off_object.h"
+#include "functions/camera_zone.h"
 #include "functions/pad_input.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"

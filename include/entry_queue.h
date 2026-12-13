@@ -7,7 +7,7 @@
 
 #include "base_object.h"
 
-struct CameraZone;     // class 0x63 (on_off_object.h)
+struct CameraZone;     // class 0x63 (camera_zone.h)
 struct Player;
 struct AnimationPlayer;
 

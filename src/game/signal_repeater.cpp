@@ -21,7 +21,7 @@
 #include "functions/buffered_stream.h"
 #include "functions/collider.h"
 #include "functions/signal_repeater.h"
-#include "functions/on_off_object.h"
+#include "functions/camera_zone.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"

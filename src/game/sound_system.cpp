@@ -1276,7 +1276,7 @@ void UpdateSoundEmitters(void)
 }
 
 // Sets IOP volume channel 8 (16 in PAL), the master channel, to volume, scaled by 1024;
-// on_off_object.cpp turns it down to 0, ResetVolumeChannelFactors back to 1.
+// camera_zone.cpp turns it down to 0, ResetVolumeChannelFactors back to 1.
 void SetMasterVolume(f32 volume)
 {
     SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, (s32)(volume * VOICE_VOLUME_SCALE));

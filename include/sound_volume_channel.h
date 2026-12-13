@@ -43,7 +43,7 @@ enum VolumeFactorRow {
     VOLUME_ROW_SOUND_LEVEL = 7,     // music faded while the sound level is below 0
     VOLUME_ROW_STREAM_DUCK = 8,     // effects, music and channel 3 halved while a locked stream voice plays
     VOLUME_ROW_SEQUENCE_DIM = 9,    // effects and music at 0.6 during a cutscene that dims them (step_sequence.cpp)
-    VOLUME_ROW_WORLD_LOAD = 10,     // effects muted while a world loads (on_off_object.cpp)
+    VOLUME_ROW_WORLD_LOAD = 10,     // effects muted while a world loads (camera_zone.cpp)
 };
 
 #endif

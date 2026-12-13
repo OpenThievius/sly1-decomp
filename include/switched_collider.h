@@ -48,7 +48,7 @@ struct Player;
 struct Attachment;      // attachment.h
 struct MzRubyDodgeCollider;
 struct Agent;
-struct CameraZone;        // an object of class 0x63 (on_off_object.h)
+struct CameraZone;        // an object of class 0x63 (camera_zone.h)
 struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct PlacedObject;

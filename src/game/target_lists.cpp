@@ -17,7 +17,7 @@
 #include "collider.h"
 #include "path_curve_object.h"
 #include "point_object.h"
-#include "on_off_object.h"
+#include "camera_zone.h"
 #include "list_iter.h"
 #include "attachment.h"
 #include "globals.h"

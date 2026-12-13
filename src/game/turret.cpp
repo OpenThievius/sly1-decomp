@@ -2,7 +2,7 @@
 // From 0x1E5378 to 0x1E5E70: the turret (class 0x16), the fixed launcher aimed through the
 // Binocucom's turret sight. It has no .rodata (its constants are in the code); its .data is its
 // link table g_turretLinks (0x275B28 to 0x275B4C).
-// Evidence: it starts where on_off_object.cpp's static initializer ends that file.
+// Evidence: it starts where camera_zone.cpp's static initializer ends that file.
 // Choice: its end, the cut from portrait_arc.cpp, is by role (2026-12-10); no signal shows it.
 // Neither file has .rodata, each one's .data is read only by its own functions (g_turretLinks by
 // StartTurret, the arc's two globals by CreateArcLight and WriteArcPointVertices), and the 4

@@ -7,14 +7,14 @@
 // its settings and rail; switched off, it removes it. SetPlayerState also forces zones on: while
 // sneaking along a target curve or round a target point, the zone the target names or, when it
 // names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
-// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone). The type and its file were
-// named OnOffObject / on-off object before their camera role was read. Written for this project
-// from what retail's code does (matching/config/us/classes.tsv).
+// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone). Written
+// for this project from what retail's code does (matching/config/us/classes.tsv;
+// src/game/camera_zone.cpp).
 //
 // Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
 // placement matrix and position the loader reads at 0xD0 and 0x100.
-#ifndef ON_OFF_OBJECT_H
-#define ON_OFF_OBJECT_H
+#ifndef CAMERA_ZONE_H
+#define CAMERA_ZONE_H
 
 #include "placed_object.h"
 #include "path_curve.h"
@@ -39,7 +39,7 @@ enum FollowCameraMode {
 };
 
 // The 0x90 bytes at 0x2F0, copied from the table at g_cameraZoneSettingsDefaults at construction:
-// the camera settings the follow camera controller (on_off_object.cpp) reads. With no zone (the
+// the camera settings the follow camera controller (camera_zone.cpp) reads. With no zone (the
 // follow controller CAMERA_KEY_FOLLOW pushes) GetCameraZoneSettings gives those defaults: the
 // camera 450 back and 125 up from the look point.
 struct __attribute__((aligned(16))) FollowCameraSettings {

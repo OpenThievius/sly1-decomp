@@ -113,7 +113,7 @@ src/game/hover_blaster.cpp	001DEB10	001E0B78	0024EFF8	0027EEE0	-	-
 src/game/aim_spot.cpp	001E0B78	001E0CB0	-	0027F080	-	-
 src/game/commentary_best_time.cpp	001E0CB0	001E1720	0024F000	0027F090	-	-
 src/game/text_format.cpp	001E1720	001E3448	0024F4B0	0027F0B8	-	-
-src/game/on_off_object.cpp	001E3448	001E63A8	0024F8E0	0027F0E0	-	-
+src/game/camera_zone.cpp	001E3448	001E63A8	0024F8E0	0027F0E0	-	-
 src/game/turret.cpp	001E63A8	001E6EA0	-	0027F298	-	-
 src/game/portrait_arc.cpp	001E6EA0	001E98F8	-	0027F2C0	-	-
 src/game/raleigh_boss.cpp	001E98F8	001EA0B0	0024F8F0	0027F2D0	-	-

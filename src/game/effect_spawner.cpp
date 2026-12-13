@@ -57,7 +57,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_cycler.h"
-#include "functions/on_off_object.h"
+#include "functions/camera_zone.h"
 #include "functions/path_curve.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"

@@ -1353,7 +1353,7 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
 
 Twenty-two definition forms were tried. ReadMeshTables matched later with the `s32` declaration
 (commit 8489d90a): each link is set through a static inline function that takes the index as a
-parameter (`SetLink`, src/game/on_off_object.cpp).
+parameter (`SetLink`, src/game/camera_zone.cpp).
 
 ### A vector local declared, then assigned: which copy cse2 makes canonical (func_001ED738, matched 2026-12-07)
 

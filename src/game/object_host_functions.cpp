@@ -57,7 +57,7 @@
 #include "functions/object_pool.h"
 #include "functions/panda_king_boss.h"
 #include "functions/object_properties.h"
-#include "functions/on_off_object.h"
+#include "functions/camera_zone.h"
 #include "functions/oscillator.h"
 #include "functions/chest_hunt.h"
 #include "functions/explosive_hat.h"

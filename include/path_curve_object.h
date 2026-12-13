@@ -13,7 +13,7 @@
 #include "base_object.h"
 #include "path_curve.h"
 #include "placed_object.h"
-struct CameraZone;    // class 0x63 (on_off_object.h)
+struct CameraZone;    // class 0x63 (camera_zone.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
 // g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
