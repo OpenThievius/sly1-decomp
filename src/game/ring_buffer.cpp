@@ -11,8 +11,8 @@ extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // The file's .rodata: the vtable of the reader's base (its one virtual,
 // ReadNothing, returns 0; nothing builds that class) and the memory reader's (g_memoryReaderMethods).
-extern const Fn_Table g_baseReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadNothing, 0, 0 };
-extern const Fn_Table g_memoryReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadMemoryReader, 0, 0 };
+extern const Fn_Table g_baseReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadNothing, NULL, NULL };
+extern const Fn_Table g_memoryReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadMemoryReader, NULL, NULL };
 
 // Sets the ring's size and buffer and resets it.
 void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer)

@@ -206,7 +206,7 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
     ListWalk frame(&self->children);
     BaseObject* child = (BaseObject*)frame.First();
-    while (child != 0) {
+    while (child != NULL) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             s32 count = self->foundCount;
             self->found[count] = child;
@@ -225,7 +225,7 @@ void PostLoadObjectSet(ObjectSet* self)
     PostLoadPlacedObject(self);
     for (i = 0; i < self->keyCount; i++) {
         void* member = FindNearestObjectById(self->world, self->keys[i], self);
-        if (member != 0) {
+        if (member != NULL) {
             self->found[self->foundCount++] = (BaseObject*)member;
         }
     }
@@ -260,7 +260,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     s32 touched = self->contactLatched;
     self->contactLatched = 0;
     SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (active == 0) {
+    if (active == NULL) {
         return;
     }
     if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {
@@ -270,7 +270,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     if (data->pickupReachActive == 0) {
         return;
     }
-    if (data->pickupReachObject == 0) {
+    if (data->pickupReachObject == NULL) {
         return;
     }
     if (touched == 0) {
@@ -283,7 +283,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     }
     // Fly off: the reacher's velocity, plus the flat direction away from it at the push speed,
     // plus the lift upward; then collect.
-    self->desc->reparent(self, 0);
+    self->desc->reparent(self, NULL);
     Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     velocity.z = 0.0f;
     u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
@@ -301,10 +301,10 @@ void CollectObjectSet(ObjectSet* self)
     ((SlotFn*)self->desc)[7](self);
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
     }
     ((SlotFn*)self->desc)[OBJECT_SET_SLOT_NOTIFY_TARGET](self);
-    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
 // The object set's notify-target method: tells the set's member group (message kind 1, naming the
@@ -312,7 +312,7 @@ void CollectObjectSet(ObjectSet* self)
 void NotifyObjectSetTarget(ObjectSet* self)
 {
     BaseObject* group = self->memberGroup;
-    if (group != 0) {
+    if (group != NULL) {
         SlotMessage msg;
         msg.kind = 1;
         msg.owner = self;
@@ -349,7 +349,7 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message
             }
         }
         Player* player = g_player;
-        if (player != 0) {
+        if (player != NULL) {
             if ((void*)message == player->stateAnimPlayer) {
                 player->desc->removeListener(player, self);
                 self->playerAnimationEnded = 1;
@@ -372,7 +372,7 @@ s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other)
 void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side)
 {
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
-    if (data->pickupReachObject == 0) return;
+    if (data->pickupReachObject == NULL) return;
     if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject) != 0) {
         self->contactLatched = 1;
     }
@@ -444,7 +444,7 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
     StateWalkerObject* object;
     for (i = 0; i < self->idCount; i++) {
         object = (StateWalkerObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
-        if (object != 0) {
+        if (object != NULL) {
             u32 count = self->objectCount;
             if (count < STATE_WALKER_GROUP_MAX) {
                 self->objects[count] = (StateWalkerObject*)object;
@@ -481,7 +481,7 @@ void AddStateWalkerGroupId(StateWalkerGroup* self, void* id)
 // Asks the player, if there is one, to activate the group's walker (QueuePlayerWalkerActivation).
 void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
 {
-    if (g_player != 0) {
+    if (g_player != NULL) {
         QueuePlayerWalkerActivation(g_player, group);
     }
 }
@@ -503,7 +503,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     self->keyframes = (BaseObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
         BaseObject* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
-        if (keyframe == 0) {
+        if (keyframe == NULL) {
             break;
         }
         s32 count = self->keyframeCount;
@@ -580,7 +580,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
         return;
     }
     PlacedObject* target = data->pickupReachObject;
-    if (target == 0) {
+    if (target == NULL) {
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
@@ -588,8 +588,8 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
         return;
     }
     // The bottle's motion relative to the reacher, along the direction away from it.
-    ComputeObjectMotionInFrame(target, 0, &target->worldPos, &targetMotion, 0, 0, 0);
-    ComputeObjectMotionInFrame(self, 0, &self->worldPos, &bottleMotion, 0, 0, 0);
+    ComputeObjectMotionInFrame(target, NULL, &target->worldPos, &targetMotion, NULL, NULL, NULL);
+    ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &bottleMotion, NULL, NULL, NULL);
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     u128 awayDir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
@@ -628,11 +628,11 @@ void RecordClueBottleFound(ClueBottle* self)
         onceFlag = GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED;
     }
     if (found >= g_currentWorld->clueBottleCount) {
-        StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
-    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, 0);
-    if (scene != 0) {
+    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
+    if (scene != NULL) {
         TriggerStepSequence(scene);
     }
 }
@@ -645,15 +645,15 @@ void CollectClueBottle(ClueBottle* self)
 {
     Quad16 effectPos;
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
-    Effect* effect = CreateEffect(0x10, 0);
-    if (effect != 0) {
+    Effect* effect = CreateEffect(0x10, NULL);
+    if (effect != NULL) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
-            StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         effect->source = self;
         effect->params = &g_clueBottleEffectParams;
-        TransformPointBetweenFrames(self, 0, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&effectPos);
-        effect->vt->init(effect, &effectPos, 1.0f, 0);
+        TransformPointBetweenFrames(self, NULL, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&effectPos);
+        effect->vt->init(effect, &effectPos, 1.0f, NULL);
         effect->object = (BaseObject*)self->anchorObject;
     } else {
         RecordClueBottleFound(self);
@@ -683,9 +683,9 @@ void MarkClueBottleFound(ClueBottle* self)
     }
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
     }
-    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
 // Whether the level record has this bottle found (a script query).
@@ -713,7 +713,7 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
         ((SlotFnInt)((void**)self->desc)[25])(self, 0);
-        SetColliderAnchors(self, 0, 0, 3, 0);
+        SetColliderAnchors(self, 0, NULL, 3, NULL);
     }
     HandleObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
@@ -756,8 +756,8 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
     self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
     MulRotation(&turned, self->worldRot, spin);
-    if (self->parent != 0) {
-        RotateMatrixUpright(&turned, 0, &turned);
+    if (self->parent != NULL) {
+        RotateMatrixUpright(&turned, NULL, &turned);
     }
     BuildPlacedObjectTransform(self, (Quad16*)transformIn, &transform);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&transform);
@@ -787,13 +787,13 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
 void CollectAllClueBottles(void)
 {
     void* bottles[0x100];
-    s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, 0, 0x100, bottles) - 1;
+    s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, 0x100, bottles) - 1;
     // Walked from the last bottle back to the first.
     if (i >= 0) {
         BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);
         do {
             MarkClueBottleFound((ClueBottle*)*slot);
-            if ((*slot)->parent != 0) {
+            if ((*slot)->parent != NULL) {
                 if (IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER) != 0) {
                     BaseObject* holder = (*slot)->parent;
                     holder->desc->removeFromParent(holder);
@@ -962,7 +962,7 @@ void StartVault(Vault* self)
 // plays the queue one line at a time.
 static inline void QueueVaultLine(Vault* self, void* line)
 {
-    if (line != 0) {
+    if (line != NULL) {
         s32 count = self->queueCount;
         self->queue[count] = (StepSequence*)line;
         self->queueCount = count + 1;
@@ -983,7 +983,7 @@ void HandleVaultActivation(Vault* self, void* active)
     if (key == -1) {
         GetStateWalkerCurrentKey(self->stateWalker, &key);
     }
-    if (active != 0) {
+    if (active != NULL) {
         if (key != VAULT_KEY_OPEN) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
         }
@@ -995,7 +995,7 @@ void HandleVaultActivation(Vault* self, void* active)
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
         QueueVaultLine(self, self->extraObject);
-        if (g_player != 0) {
+        if (g_player != NULL) {
             self->data = g_player->data;
             self->charmLossObject = g_player->charmLossObject;
         }
@@ -1028,7 +1028,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         return;
     }
     if (current == VAULT_KEY_OPENING && target == current) {
-        if (self->queueCount == 0 && g_activeStepSequence == 0) {
+        if (self->queueCount == 0 && g_activeStepSequence == NULL) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
             switch (self->reward) {
             case VAULT_REWARD_DIVE:
@@ -1156,7 +1156,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             return;
         }
     }
-    if (self->queueCount > 0 && g_activeStepSequence == 0) {
+    if (self->queueCount > 0 && g_activeStepSequence == NULL) {
         TriggerStepSequence(self->queue[0]);
         self->queueCount--;
         CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
@@ -1174,7 +1174,7 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
     HandleSwitchedColliderNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
-        if (self->seatsPlayer != 0 && g_player != 0) {
+        if (self->seatsPlayer != 0 && g_player != NULL) {
             g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1239,12 +1239,12 @@ void OpenVault(Vault* self)
 {
     // The vault is open; the trigger is no longer heard and the queue is dropped.
     SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPENING);
-    if (self->triggerObject == 0) {
+    if (self->triggerObject == NULL) {
         self->queueCount = 0;
     } else {
         BaseObject* trigger = self->triggerObject;
         trigger->desc->removeListener(trigger, self);
-        self->triggerObject = 0;
+        self->triggerObject = NULL;
         self->queueCount = 0;
     }
 
@@ -1256,7 +1256,7 @@ void OpenVault(Vault* self)
         GameProgress* progress = g_saveData;
         g_currentEpisode->vaultsOpened++;
         progress->vaultRewards |= self->reward;
-        self->world->vault = 0;
+        self->world->vault = NULL;
         g_currentLevel->flags |= LEVEL_FLAG_VAULT;
 
         s32 options = progress->optionFlags;
@@ -1277,7 +1277,7 @@ void OpenVault(Vault* self)
         }
 
         BaseObject* sequence = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
-        if (sequence != 0) {
+        if (sequence != NULL) {
             sequence->desc->addToParent(sequence);
         }
 
@@ -1366,7 +1366,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         void* frameObject = FindDescendantById(self->world, id, self);
-        if (frameObject != 0) {
+        if (frameObject != NULL) {
             StartAndDetachObject((BaseObject*)frameObject);
             if (id < RAT_FLEE_FRAME_FIRST_ID) {
                 self->wanderFrames[self->wanderFrameCount++] = (PlacedObject*)frameObject;
@@ -1413,7 +1413,7 @@ void CopyRat(Rat* self, Rat* src)
 static inline void GetRatHolePoint(Rat* self, Vec4* out)
 {
     RatHole* place = self->hole;
-    TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)place->parent, NULL, &place->pos, out);
 }
 
 // Physics step of the rat: after the collider step it turns, in the horizontal plane, toward
@@ -1440,7 +1440,7 @@ void StepRat(Rat* self, f32 dt)
         TurnColliderTowardRotation(self, dt, &basis, g_ratTurnRamp);
         break;
     default:
-        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, self->rotationSpring->gains, dt);
+        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, self->rotationSpring->gains, dt);
         break;
     }
 }
@@ -1467,23 +1467,23 @@ void UpdateRat(Rat* self, f32 dt)
     UpdateCollider(self, dt);
     s32 state = self->state;
     // Where the active collider will be in half a second.
-    if (threat != 0) {
+    if (threat != NULL) {
         u128 pos = Vu0::Q(threat->worldPos);
         Vu0::Q(threatPos) = Vu0::MulAddX(pos, Vu0::Q(threat->velocity), Vu0::Scalar(0.5f));
     }
     // The idle sound, every three seconds or so while not caught or hidden.
     if (state < RAT_STATE_CAUGHT) {
         if (state >= RAT_STATE_IDLE && self->nextSoundTime < g_gameClock.time) {
-            StartSoundEffect(RAT_SOUND_IDLE, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(RAT_SOUND_IDLE, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             self->nextSoundTime = NextRatSoundTime();
         }
     }
     // The collider comes near an idle or wandering rat: it and those near it flee.
-    if (threat != 0 && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+    if (threat != NULL && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk::Of(&frame, &self->world->rats);
         Rat* other;
-        while ((other = NextInList<Rat>::Of(&frame)) != 0) {
+        while ((other = NextInList<Rat>::Of(&frame)) != NULL) {
             if (self != other) {
                 s32 near = RatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
@@ -1508,7 +1508,7 @@ void UpdateRat(Rat* self, f32 dt)
         case RAT_STATE_WANDER: {
             stuck = 0;
             if (self->frame == 0 && self->stateStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
-                stuck = FindColliderFloorContact(self, 0, &side) != 0;
+                stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
@@ -1529,7 +1529,7 @@ void UpdateRat(Rat* self, f32 dt)
         case RAT_STATE_FLEE: {
             stuck = 0;
             if (self->frame == 0 && self->stateStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
-                stuck = FindColliderFloorContact(self, 0, &side) != 0;
+                stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
@@ -1541,7 +1541,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hole != 0 && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos) != 0) {
+            if (self->hole != NULL && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos) != 0) {
                 state = RAT_STATE_HIDDEN;
             }
             break;
@@ -1552,11 +1552,11 @@ void UpdateRat(Rat* self, f32 dt)
         // RAT_SAFE_RADIUS (the walk over the rats tests this rat's own distance,
         // under the scare radius, which then always fails); else stay still.
         case RAT_STATE_HIDDEN:
-            if (self->stateEndTime < g_gameClock.time && threat != 0 && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
+            if (self->stateEndTime < g_gameClock.time && threat != NULL && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
                 s32 anyScared = 0;
                 BeginListWalk::Of(&frame, &self->world->rats);
-                while (NextInList<Rat>::Of(&frame) != 0) {
+                while (NextInList<Rat>::Of(&frame) != NULL) {
                     if (RatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
@@ -1714,7 +1714,7 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     if (self->state != RAT_STATE_CAUGHT) {
         SetRatState(self, RAT_STATE_CAUGHT);
         BaseObject* groupObject = self->group;
-        if (groupObject != 0) {
+        if (groupObject != NULL) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.vb = event->pos;
             message.va = event->velocity;
@@ -1737,15 +1737,15 @@ void ChooseRatHole(Rat* self)
     f32 bestAlong;
     f32 bestLen;
     RatHole* best;
-    if (GetActiveSwitchedCollider() == 0) {
+    if (GetActiveSwitchedCollider() == NULL) {
         return;
     }
-    best = 0;
+    best = NULL;
     bestDist = 0.0f;
     BeginListWalk::Of(&frame, &self->world->ratHoles);
     RatHole* place;
-    while ((place = NextInList<RatHole>::Of(&frame)) != 0) {
-        TransformPointBetweenFrames((PlacedObject*)place->parent, 0, &place->pos, &point);
+    while ((place = NextInList<RatHole>::Of(&frame)) != NULL) {
+        TransformPointBetweenFrames((PlacedObject*)place->parent, NULL, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
@@ -1785,7 +1785,7 @@ void SetRatHidden(Rat* self, s32 suspend)
     SetColliderPartListed(self, suspend == 0);
     ListWalk parts(&self->parts);
     void* part = parts.Next();
-    while (part != 0) {
+    while (part != NULL) {
         SetColliderPartListed((Rat*)part, suspend == 0);
         part = parts.Next();
     }
@@ -1806,7 +1806,7 @@ void SetRatState(Rat* self, s32 state)
     }
     if (self->state == RAT_STATE_HIDDEN) {
         SetRatHidden(self, 0);
-        self->hole = 0;
+        self->hole = NULL;
     }
     self->companionObject->visibilityMask = 14;
     self->stateEndTime = g_gameClock.time;
@@ -1831,7 +1831,7 @@ void SetRatState(Rat* self, s32 state)
         self->frame = 0;
         break;
     case RAT_STATE_CAUGHT:
-        StartSoundEffect(RAT_SOUND_CAUGHT, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(RAT_SOUND_CAUGHT, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->removeFromParent(self);
         break;
@@ -1939,21 +1939,21 @@ void StartAimBlendGrid(AimBlendGrid* self)
     s32 i;
     StartObject(self);
     self->rootObject = (Collider*)FindNearestObjectById(self->world, self->rootObjectId, self);
-    if (self->rootObject == 0) return;
+    if (self->rootObject == NULL) return;
     self->sampledObject = (PlacedObject*)FindDescendantById(self->world, self->sampledObjectId, self->rootObject);
-    if (self->sampledObject == 0) return;
+    if (self->sampledObject == NULL) return;
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
         GridBlendSlot* blendSlot = &self->slots[i];
         SlotObject* slotObject = (SlotObject*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
         blendSlot->object = slotObject;
-        if (slotObject != 0) slotObject->vtbl[7](slotObject);
+        if (slotObject != NULL) slotObject->vtbl[7](slotObject);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, (BlendAnimation**)&self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
-    if (flaggedObject != 0) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
+    if (flaggedObject != NULL) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
     ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);
@@ -1962,7 +1962,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
     SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
     SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                  (Vec4*)&self->blendPoint, 0, 0, 0);
+                  (Vec4*)&self->blendPoint, NULL, NULL, NULL);
     self->sampleTime = self->blendAnimation->sequences->ranges[1].start;
     if (self->hasSecondVector != 0) {
         ComputeGridBlendWeights(self, weights, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
@@ -1971,7 +1971,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
         SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
         SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                      (Vec4*)&self->originPoint, 0, 0, 0);
+                      (Vec4*)&self->originPoint, NULL, NULL, NULL);
     } else {
         self->originPoint = self->blendPoint;
     }
@@ -2120,7 +2120,7 @@ void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* ou
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime((PlacedObject*)target->parent, 0, t, &pos, &rot, 0, 0);
+    ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, t, &pos, &rot, NULL, NULL);
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
@@ -2132,7 +2132,7 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Ve
     Vec4 point;
     Mat3 rootRot;
     PlaceFramePointAtTime(self, target, &point, t);
-    ComputeObjectFrameAtTime(self->rootObject, 0, t, &rootPos, &rootRot, 0, 0);
+    ComputeObjectFrameAtTime(self->rootObject, NULL, t, &rootPos, &rootRot, NULL, NULL);
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(rootPos));
     Vu0::Q(*out) = Vu0::RotateTransposed(rootRot, Vu0::Q(point));
 }
@@ -2146,34 +2146,34 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Ve
 // the grid).
 u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point)
 {
-    if (node == 0) {
+    if (node == NULL) {
         node = self->nodes;
     }
     for (;;) {
         MeshFace* plane = node->face;
         f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
         if (d < -AIM_PLANE_EPSILON) {
-            if (node->behind == 0) {
+            if (node->behind == NULL) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
         } else if (d > AIM_PLANE_EPSILON) {
-            if (node->front == 0) {
+            if (node->front == NULL) {
                 return self->leaves[node - self->nodes].frontCell;
             }
             node = node->front;
         } else {
             // On the plane: the front first, then the back.
             u8* cell;
-            if (node->front == 0) {
+            if (node->front == NULL) {
                 cell = self->leaves[node - self->nodes].frontCell;
             } else {
                 cell = FindPlaneTreeLeafAtPoint(self, node->front, point);
             }
-            if (cell != 0) {
+            if (cell != NULL) {
                 return cell;
             }
-            if (node->behind == 0) {
+            if (node->behind == NULL) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
@@ -2190,29 +2190,29 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
     Vec4 point;
     Vec4 best;
     // A point already inside the grid is its own answer.
-    GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, target);
+    GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, target);
     GridCell* found;
-    if (targetCell != 0) {
-        if (out != 0) {
+    if (targetCell != NULL) {
+        if (out != NULL) {
             *out = *target;
         }
-        if (cellOut != 0) {
+        if (cellOut != NULL) {
             *cellOut = targetCell;
         }
-        if (distOut != 0) {
+        if (distOut != NULL) {
             *distOut = 0.0f;
         }
         return;
     }
     // Otherwise halve the segment ten times, keeping the inside part toward the origin.
-    found = 0;
+    found = NULL;
     f32 inside = 0.0f;
     f32 outside = 1.0f;
     for (s32 i = 0; i < 10; i++) {
         f32 t = (inside + outside) * 0.5f;
         Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(self->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*target), Vu0::Scalar(t));
-        GridCell* cell = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, &point);
-        if (cell != 0) {
+        GridCell* cell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &point);
+        if (cell != NULL) {
             found = cell;
             inside = t;
             best = point;
@@ -2220,17 +2220,17 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
             outside = t;
         }
     }
-    if (found == 0) {
+    if (found == NULL) {
         Vu0::Q(best) = Vu0::Q(self->blendPoint);
-        found = (GridCell*)FindPlaneTreeLeafAtPoint(self, 0, &best);
+        found = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &best);
     }
-    if (out != 0) {
+    if (out != NULL) {
         *out = best;
     }
-    if (cellOut != 0) {
+    if (cellOut != NULL) {
         *cellOut = found;
     }
-    if (distOut != 0) {
+    if (distOut != NULL) {
         Vu0::StoreX(*distOut, Vu0::Length(Vu0::Sub(Vu0::Q(*target), Vu0::Q(best))));
     }
 }
@@ -2243,7 +2243,7 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
     Quad16 aimPoint;
     GridCell* cell;
     f32 dist;
-    if (target != 0) {
+    if (target != NULL) {
         f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
@@ -2266,10 +2266,10 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     Quad16 aimPoint;
     GridCell* cell;
     f32 dist;
-    TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &local);
+    TransformPointBetweenFrames(NULL, (PlacedObject*)path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestNearLength != 0) {
-        curve->vt->findNearestNearLength(curve, *curvePos, &local, 0, &onCurve, 0, 0, curvePos);
+    if (curve->vt->findNearestNearLength != NULL) {
+        curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
     FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);

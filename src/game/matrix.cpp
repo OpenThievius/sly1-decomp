@@ -730,7 +730,7 @@ void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor)
 {
     Quad16 scale;
     Vu0::Q(scale) = Vu0::Splat(factor);
-    BuildScaleAboutFrame((Vec4*)point, 0, (f32*)&scale, (Mat4A*)out);
+    BuildScaleAboutFrame((Vec4*)point, NULL, (f32*)&scale, (Mat4A*)out);
 }
 
 // A matrix of zeros.
@@ -748,9 +748,9 @@ void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
     Mat4A scaling;
     Mat4A step;
 
-    if (pos == 0)
+    if (pos == NULL)
         pos = (Vec4*)&g_zeroVector;
-    if (rot == 0)
+    if (rot == NULL)
         rot = (Mat3*)&g_identityMatrix;
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);
     InvertRigidTransform(pos, rot, (Quad16*)&inverse);

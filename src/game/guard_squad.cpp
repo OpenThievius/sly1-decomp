@@ -68,7 +68,7 @@ enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
 {
-    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, 0, 0x436, -1);
+    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, 0x436, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }
@@ -140,7 +140,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.wantedCount; i++) {
         Agent* member = (Agent*)FindNearestObjectById(g_currentWorld, self->members.wanted[i], self);
-        if (member != 0) {
+        if (member != NULL) {
             s32 n = self->members.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->members.found[n] = member;
@@ -151,7 +151,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
     for (s32 i = 0; i < self->searchSpots.wantedCount; i++) {
         Agent* spot = (Agent*)FindNearestObjectById(g_currentWorld, self->searchSpots.wanted[i], self);
-        if (spot != 0) {
+        if (spot != NULL) {
             s32 n = self->searchSpots.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->searchSpots.found[n] = spot;
@@ -180,7 +180,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
     gathered = (GatheredPatrolStops*)AllocateZeroedBackMemory(self->members.count * sizeof(*gathered));
     for (i = 0; i < self->members.count; i++) {
         Agent* agent = self->members.found[i];
-        if (agent->patrolClip != 0) {
+        if (agent->patrolClip != NULL) {
             GatherAnimationEventObjects(agent->patrolClip, agent, &gathered[i].count, (BaseObject***)&gathered[i].items);
         }
     }
@@ -188,7 +188,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
         GatheredPatrolStops* own = &gathered[i];
         for (j = 0; j < own->count; j++) {
             PatrolStop* node = own->items[j];
-            if (node->group == 0) {
+            if (node->group == NULL) {
                 node->group = CreatePatrolStopGroup();
                 node->group->owner = self;
                 AddPatrolStopToGroup(node->group, node);
@@ -272,7 +272,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
                 }
             }
             if (i >= self->members.count) {
-                StartSoundEffect(GUARD_SQUAD_SOUND_SPOTTED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(GUARD_SQUAD_SOUND_SPOTTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
             state = AGENT_SQUAD_STATE_ALERTED;
         }
@@ -308,7 +308,7 @@ s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
         return 0;
     }
     PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
-    if (target != 0) {
+    if (target != NULL) {
         self->lastSeenTargetPos = target->worldPos;
     }
     return 1;
@@ -366,7 +366,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     switch (self->state) {
     case AGENT_SQUAD_STATE_ALERTED:
         RemoveSoundLevelAndRecompute(self->alertSoundLevel);
-        self->alertSoundLevel = 0;
+        self->alertSoundLevel = NULL;
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];
             f32 delay = RandomFloatInRange(g_guardLoseTargetDelayRange[0], g_guardLoseTargetDelayRange[1]);
@@ -461,7 +461,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         f32 step = TWO_PI / memberCount;
         PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
         f32 heading;
-        if (target != 0) {
+        if (target != NULL) {
             heading = ArctangentOfRatio(target->velocity.y, target->velocity.x);
         } else {
             heading = 0.0f;

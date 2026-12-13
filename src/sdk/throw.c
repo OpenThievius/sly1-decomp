@@ -134,7 +134,7 @@ typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
     ExceptionBlock* block = (ExceptionBlock*)AllocateRuntimeMemory(sizeof(ExceptionBlock));
-    if (block == 0) {
+    if (block == NULL) {
         RunTerminateHook();
     }
     FillMemory(block, 0, sizeof(ExceptionBlock));
@@ -189,7 +189,7 @@ u8* GetHandlerChainSlot(void)
  * argument). */
 static inline void RunCleanupList(void*** cleanups)
 {
-    while (cleanups[0] != 0) {
+    while (cleanups[0] != NULL) {
         void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
         void* cleanupArg = cleanups[0][2];
         cleanups[0] = (void**)cleanups[0][0];
@@ -207,10 +207,10 @@ void ThrowToTopHandler(void)
 
     /* Run the top handler's cleanups under a handler of their own: a cleanup that throws ends the
      * program */
-    if (cleanups[0] != 0) {
+    if (cleanups[0] != NULL) {
         double space[200];
         void** frame = (void**)space;
-        frame[1] = 0;
+        frame[1] = NULL;
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
@@ -222,7 +222,7 @@ void ThrowToTopHandler(void)
     }
 
     /* No exception or no handler left: terminate */
-    if (ctx->active == 0 || (*chain)[0] == 0) {
+    if (ctx->active == NULL || (*chain)[0] == NULL) {
         RunTerminateHook();
     }
 
@@ -240,10 +240,10 @@ void PopHandlerAndThrow(void)
     void*** cleanups = (void***)&(*chain)[1];
 
     /* Run the top handler's cleanups as ThrowToTopHandler does */
-    if (cleanups[0] != 0) {
+    if (cleanups[0] != NULL) {
         double space[200];
         void** frame = (void**)space;
-        frame[1] = 0;
+        frame[1] = NULL;
         frame[0] = *chain;
         if (!__builtin_setjmp(&frame[2])) {
             *chain = frame;
@@ -264,10 +264,10 @@ s32 ActiveExceptionMatches(void* type)
 {
     ExceptionRecordHeader* info = *(ExceptionRecordHeader**)GetActiveExceptionSlot();
     s32 (*match)(ExceptionRecordHeader*, void*, void*) = info->match;
-    if (match == 0) {
+    if (match == NULL) {
         return 0;
     }
-    return match(info, type, 0) != 0;
+    return match(info, type, NULL) != 0;
 }
 
 /* Reads an exception record's subkind. */
@@ -294,7 +294,7 @@ typedef struct UnwindRange {
 s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
 {
     s32 best, i;
-    if (ranges != 0) {
+    if (ranges != NULL) {
         /* The ranges are sorted by their start: past the key's ranges, nothing else holds it */
         best = -1;
         for (i = 0; ranges[i].lo != UNWIND_TABLE_END; i++) {
@@ -331,7 +331,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
 
     /* Resuming starts after the span the last search stopped at, with the key it kept */
     *cleanupOnly = 1;
-    if (table != 0) {
+    if (table != NULL) {
         idx = 0;
         base = ((HandlerSpanTable*)table)->spans;
         if (resuming != 0) {
@@ -347,8 +347,8 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
          * matcher takes the exception, which makes it a handler and not only a cleanup */
         while (base[idx].lo != UNWIND_TABLE_END) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
-                if (base[idx].typeFn != 0) {
-                    if (exception->match != 0) {
+                if (base[idx].typeFn != NULL) {
+                    if (exception->match != NULL) {
                         taken = exception->match(exception, base[idx].typeFn, table);
                         if (taken != 0) {
                             if (result == 0) {
@@ -387,8 +387,8 @@ u8* ResolveSavedRegisterSlot(u32 idx, UnwindFrame* self, UnwindFrame* other)
  * below 0x1F (the 128-bit general registers), 4 for 0x1F to 0x3F, 8 above. */
 void* CopySavedRegister(s32 reg, UnwindFrame* fromFrame, UnwindFrame* toFrame)
 {
-    u8* src = ResolveSavedRegisterSlot(reg, fromFrame, 0);
-    u8* dst = ResolveSavedRegisterSlot(reg, toFrame, 0);
+    u8* src = ResolveSavedRegisterSlot(reg, fromFrame, NULL);
+    u8* dst = ResolveSavedRegisterSlot(reg, toFrame, NULL);
     s32 size;
     if (reg >= 0x1F) {
         size = reg <= 0x3F ? 4 : 8;
@@ -404,13 +404,13 @@ UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* bu
 {
     UnwindFrame* frame = FindFrameUnwindState(pc, buffer);
     u16 cfaReg;
-    if (frame == 0) {
-        return 0;
+    if (frame == NULL) {
+        return NULL;
     }
     cfaReg = frame->cfaReg;
     /* The caller's frame address register, as the inner frame saved it or as it still is */
     if (inner->how[cfaReg] != REGISTER_UNSAVED) {
-        s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(cfaReg, inner, 0);
+        s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(cfaReg, inner, NULL);
         frame->cfa = (s32)savedCfa;
     } else {
         frame->cfa = inner->cfa;
@@ -469,10 +469,10 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
         s32 isNew;
         frame = UnwindOneFrame(pc, frame, scratch);
         scratch = previous;
-        if (frame == 0) {
+        if (frame == NULL) {
             break;
         }
-        if (frame->entry == 0) {
+        if (frame->entry == NULL) {
             isNew = 0;
         } else {
             isNew = frame->entry->word == UNWIND_ENTRY_SPAN_TABLE;
@@ -555,13 +555,13 @@ void RethrowActiveException(void)
     void* handler;
     s32 offset;
 
-    if (ctx->active == 0)
+    if (ctx->active == NULL)
         RunTerminateHook();
 
     __builtin_unwind_init();
 here:
     cur = FindFrameUnwindState(&&here, cur);
-    if (cur == 0)
+    if (cur == NULL)
         RunTerminateHook();
     cur->cfa = (s32)__builtin_dwarf_cfa();
     *cp = *cur;
@@ -580,14 +580,14 @@ void ThrowException(void* index)
     void* handler;
     s32 offset;
 
-    if (ctx->active == 0)
+    if (ctx->active == NULL)
         RunTerminateHook();
     ctx->pending = (s32)index;
 
     __builtin_unwind_init();
 here:
     cur = FindFrameUnwindState(&&here, cur);
-    if (cur == 0)
+    if (cur == NULL)
         RunTerminateHook();
     cur->cfa = (s32)__builtin_dwarf_cfa();
     *cp = *cur;

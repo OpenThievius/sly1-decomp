@@ -97,7 +97,7 @@ void UnregisterObjectPool(ObjectPool* self)
 // The pool's shared record, allocated (zeroed, pointing back at the pool) on first use.
 void* GetObjectPoolShare(ObjectPool* self)
 {
-    if (self->share == 0) {
+    if (self->share == NULL) {
         ObjectPoolShare* share = (ObjectPoolShare*)AllocateZeroedFrontMemory(sizeof(ObjectPoolShare));
         self->share = share;
         share->owner = self;
@@ -109,7 +109,7 @@ void* GetObjectPoolShare(ObjectPool* self)
 // OBJECT_POOL_MAX_ENTRIES entries on first use. Level data calls it.
 void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s32 enabled)
 {
-    if (self->entries == 0) {
+    if (self->entries == NULL) {
         self->entries = (ObjectPoolEntry*)AllocateZeroedFrontMemory(OBJECT_POOL_MAX_ENTRIES * sizeof(ObjectPoolEntry));
     }
     ObjectPoolEntry* entry = &self->entries[self->entryCount++];
@@ -132,9 +132,9 @@ static inline void BecomeObjectPoolShareOwner(ObjectPool* pool)
 // post-load and start methods, then off its parent and out of the world.
 static inline void ParkPoolObject(PlacedObject* object)
 {
-    if (object->desc->postLoad != 0) object->desc->postLoad(object);
+    if (object->desc->postLoad != NULL) object->desc->postLoad(object);
     object->desc->start(object);
-    object->desc->reparent(object, 0);
+    object->desc->reparent(object, NULL);
     object->desc->removeFromParent(object);
 }
 
@@ -145,7 +145,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
 {
     s32 i;
     // A pool shared with copies of itself keeps each entry's starting pose
-    if (self->share != 0) {
+    if (self->share != NULL) {
         if (self->share->shared != 0) {
             self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
         }
@@ -155,13 +155,13 @@ void SpawnObjectPoolCopies(ObjectPool* self)
         PlacedObject* original = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
         s32 slots;
         s32 copies;
-        if (original == 0) {
+        if (original == NULL) {
             entry->count = 0;
             continue;
         }
         // Shared: the owner (the first to get here takes the role) leaves a slot for each
         // sharing pool's own object and copies the rest; a sharer makes none
-        if (self->share != 0 && self->share->shared != 0) {
+        if (self->share != NULL && self->share->shared != 0) {
             switch (self->share->role) {
             case OBJECT_POOL_SHARE_ROLE_SHARER:
                 slots = 0;
@@ -196,7 +196,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
         }
         ParkPoolObject(original);
         // A shared pool remembers the original's starting position and angles
-        if (self->share != 0 && self->share->shared != 0) {
+        if (self->share != NULL && self->share->shared != 0) {
             ObjectPoolPose* saved = &self->share->savedPoses[i];
             saved->pos = original->initialPos;
             saved->angles = original->initialAngles;
@@ -210,11 +210,11 @@ void SpawnObjectPoolCopies(ObjectPool* self)
 void CopyObjectPool(ObjectPool* self, ObjectPool* other)
 {
     CopyObjectData(self, other);
-    if (self->share != 0 && self->share->shared != 0) {
+    if (self->share != NULL && self->share->shared != 0) {
         if (other->share->role == OBJECT_POOL_SHARE_ROLE_NONE) {
             BecomeObjectPoolShareOwner(other);
         }
-        self->share = 0;
+        self->share = NULL;
         GetObjectPoolShare(self);
         self->share->shared = 1;
         self->share->role = OBJECT_POOL_SHARE_ROLE_SHARER;
@@ -237,7 +237,7 @@ void StartObjectPool(ObjectPool* self)
     // The launch source: a point, a frame or a placed object
     if (self->launchSourceId != -1) {
         BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->launchSourceId, self);
-        if (found != 0) {
+        if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_POINT_OBJECT) != 0) {
                 self->launch.pointObject = (PointObject*)found;
             } else if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
@@ -250,7 +250,7 @@ void StartObjectPool(ObjectPool* self)
     // The target: a placed object or an aim spot
     if (self->targetId != -1) {
         BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->targetId, self);
-        if (found != 0) {
+        if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
                 self->target.frameObject = (PlacedObject*)found;
             } else if (IsObjectOfKind(found, CLASS_AIM_SPOT) != 0) {
@@ -261,7 +261,7 @@ void StartObjectPool(ObjectPool* self)
     // The heading source: a frame or a placed object
     if (self->headingSourceId != -1) {
         BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->headingSourceId, self);
-        if (found != 0) {
+        if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
                 self->heading.object = (TransformObject*)found;
             } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
@@ -291,7 +291,7 @@ ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* self, s32 id)
         if (self->entries[i].id == id) break;
     }
     if (i < self->entryCount) return &self->entries[i];
-    return 0;
+    return NULL;
 }
 
 // Enables the entry with the id (a script host function).
@@ -307,7 +307,7 @@ void EnableObjectPoolEntry(ObjectPool* self, s32 id)
 void DisableObjectPoolEntry(ObjectPool* self, s32 id)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
-    if (entry != 0) {
+    if (entry != NULL) {
         entry->flags &= ~OBJECT_POOL_ENTRY_FLAG_ENABLED;
     }
 }
@@ -316,7 +316,7 @@ void DisableObjectPoolEntry(ObjectPool* self, s32 id)
 void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
-    if (entry != 0) {
+    if (entry != NULL) {
         if (count >= entry->total) {
             count = entry->total;
         }
@@ -348,7 +348,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
 
     // Shared: an object another pool of the group has chosen is not free; the owner asks its
     // sharers, a sharer its owner and the owner's other sharers
-    if (share != 0 && share->shared != 0) {
+    if (share != NULL && share->shared != 0) {
         ObjectList* sharers;
         ObjectPool* skip;
         ListFrame it;
@@ -357,7 +357,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
         switch (share->role) {
         case OBJECT_POOL_SHARE_ROLE_OWNER:
             sharers = &share->sharers;
-            skip = 0;
+            skip = NULL;
             break;
         case OBJECT_POOL_SHARE_ROLE_SHARER: {
             ObjectPool* owner = share->original;
@@ -370,7 +370,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
         }
         }
         ListWalkBegin::Of(&it, sharers);
-        for (sharerShare = ListWalkNext::Of(&it); sharerShare != 0; sharerShare = ListWalkNext::Of(&it)) {
+        for (sharerShare = ListWalkNext::Of(&it); sharerShare != NULL; sharerShare = ListWalkNext::Of(&it)) {
             ObjectPool* sharer = ((ObjectPoolShare*)sharerShare)->owner;
             if (sharer != skip && sharer->chosenObject == object) {
                 ListWalkSteps::End(&it);
@@ -428,8 +428,8 @@ found:
 // chosenObject, and a shared pool's record notes the entry's saved pose.
 void ChooseObjectPoolItem(ObjectPool* self)
 {
-    ObjectPoolPose* chosenPose = 0;
-    PlacedObject* chosen = 0;
+    ObjectPoolPose* chosenPose = NULL;
+    PlacedObject* chosen = NULL;
     if (self->entryCount != 0) {
         if (self->holdsEntry == 0) {
             AdvanceObjectPoolEntry(self);
@@ -440,7 +440,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
             for (s32 i = 0; i < entry->count; i++) {
                 if (IsObjectPoolItemFree(self, entry->objects[i]) != 0) {
                     chosen = entry->objects[i];
-                    if (self->share != 0 && self->share->shared != 0) {
+                    if (self->share != NULL && self->share->shared != 0) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
                     }
                     if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_KEEP) == 0) {
@@ -455,7 +455,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
         }
     }
     self->chosenObject = chosen;
-    if (self->share != 0 && self->share->shared != 0) {
+    if (self->share != NULL && self->share->shared != 0) {
         self->share->chosenPose = chosenPose;
     }
 }
@@ -463,11 +463,11 @@ void ChooseObjectPoolItem(ObjectPool* self)
 // True when the pool has a chosen item, choosing one first when it has none.
 s32 HasObjectPoolChoice(ObjectPool* self)
 {
-    if (self->chosenObject != 0) {
+    if (self->chosenObject != NULL) {
         return 1;
     }
     ChooseObjectPoolItem(self);
-    return self->chosenObject != 0;
+    return self->chosenObject != NULL;
 }
 
 struct ReleasedObjectClass {
@@ -526,9 +526,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     Vec4 dir;
     Mat3 launchRot;
     ReleasedObject* obj = (ReleasedObject*)pool->chosenObject;
-    if (obj == 0) {
+    if (obj == NULL) {
         ChooseObjectPoolItem(pool);
-        if (pool->chosenObject == 0) {
+        if (pool->chosenObject == NULL) {
             return 0;
         }
         obj = (ReleasedObject*)pool->chosenObject;
@@ -541,12 +541,12 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
     // A contact-list shot launched by a collider remembers that collider as its allowed contact
-    if (pool->parent != 0 && ((PlacedObject*)pool->parent)->root != 0 && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
+    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
         obj->allowedContact = ((PlacedObject*)pool->parent)->root;
     }
     // Launched in a moving frame: the object's position and rotation follow that frame
-    if (pool->launchFrame != 0) {
-        if (obj->linkRecord == 0) {
+    if (pool->launchFrame != NULL) {
+        if (obj->linkRecord == NULL) {
             obj->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         obj->linkRecord->flags |= LINK_FOLLOWS_FRAME;
@@ -554,20 +554,20 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     }
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);
-    SetColliderAnchors((Collider*)obj, 0, 0, 0, 0);
+    SetColliderAnchors((Collider*)obj, 0, NULL, 0, NULL);
     obj->desc->setPosition(obj, &launchPos);
     obj->desc->setRotation(obj, &launchRot);
     // A shared pool gives it the starting pose saved for its entry
-    if (pool->share != 0 && pool->share->shared != 0) {
+    if (pool->share != NULL && pool->share->shared != 0) {
         ObjectPoolPose* pose = pool->share->chosenPose;
         obj->initialPos = pose->pos;
         obj->initialAngles = pose->angles;
     }
     // Its motion: the launch object's own, or a velocity toward the target and a spin
-    if (pool->launch.placedObject != 0) {
+    if (pool->launch.placedObject != NULL) {
         Vec4 vel;
         Vec4 spin;
-        ComputeObjectMotionInFrame(pool->launch.placedObject, 0, &pool->launch.placedObject->worldPos, &vel, &spin, 0, 0);
+        ComputeObjectMotionInFrame(pool->launch.placedObject, NULL, &pool->launch.placedObject->worldPos, &vel, &spin, NULL, NULL);
         obj->desc->setVelocity(obj, &vel);
         obj->desc->setSpin(obj, &spin);
     } else {
@@ -648,12 +648,12 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
-            obj->desc->launch(obj, 0, &aimPoint);
+            obj->desc->launch(obj, NULL, &aimPoint);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
             void* frame = pool->target.frameObject;
             void* point;
-            if (frame != 0 || pool->target.aimSpot == 0) {
+            if (frame != NULL || pool->target.aimSpot == NULL) {
                 point = &pool->target.point;
             } else {
                 frame = pool->target.aimSpot->parent;
@@ -667,7 +667,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     // A launched guard starts in state 16 (AGENT_STATE_HURT, as if knocked flying [inference]); a
     // cone guard then always sees its target (CanConeGuardSeeTarget)
     if (IsObjectOfKind((BaseObject*)obj, CLASS_AGENT)) {
-        ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, 0);
+        ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, NULL);
         if (IsObjectOfKind((BaseObject*)obj, CLASS_CONE_AGENT)) {
             ((ConeGuard*)obj)->launched = 1;
         }
@@ -682,9 +682,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
 // Clears the chosen item, and the lent record's copy of it.
 void ClearObjectPoolChoice(ObjectPool* self)
 {
-    self->chosenObject = 0;
-    if (self->share != 0 && self->share->shared != 0) {
-        self->share->chosenPose = 0;
+    self->chosenObject = NULL;
+    if (self->share != NULL && self->share->shared != 0) {
+        self->share->chosenPose = NULL;
     }
 }
 
@@ -724,22 +724,22 @@ void ClearObjectPoolHeading(ObjectPool* self)
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame)
 {
     Mat3* rotation = (Mat3*)rot;
-    if (self->pointObject != 0) {
+    if (self->pointObject != NULL) {
         ConvertPositionToWorld(self->pointObject, pos);
         *rotation = self->rot;
-    } else if (self->frameObject != 0) {
+    } else if (self->frameObject != NULL) {
         GetObjectWorldPosition(self->frameObject, pos);
         GetObjectWorldRotation(self->frameObject, rotation);
-    } else if (self->placedObject != 0) {
+    } else if (self->placedObject != NULL) {
         *pos = self->placedObject->worldPos;
         *rotation = self->placedObject->worldRot;
     } else {
         *pos = self->pos;
         *rotation = self->rot;
     }
-    if (frame != 0) {
-        TransformPointBetweenFrames(0, (PlacedObject*)frame, pos, pos);
-        TransformRotationBetweenFrames(0, (PlacedObject*)frame, rotation, rotation);
+    if (frame != NULL) {
+        TransformPointBetweenFrames(NULL, (PlacedObject*)frame, pos, pos);
+        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, rotation, rotation);
     }
 }
 
@@ -756,7 +756,7 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
     void* frame;
     Vec4* localPoint;
     // The point: the record's own in its frame object, or the aim spot's in its parent
-    if (self->frameObject != 0 || self->aimSpot == 0) {
+    if (self->frameObject != NULL || self->aimSpot == NULL) {
         frame = self->frameObject;
         localPoint = &self->point;
     } else {
@@ -770,13 +770,13 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
     case OBJECT_POOL_AIM_MODE_LEAD:
     case OBJECT_POOL_AIM_MODE_HOMING: {
         // Lead: the point as its frame will be after the lead time, a clamped curve of the distance
-        TransformPointBetweenFrames((PlacedObject*)frame, 0, localPoint, &here);
+        TransformPointBetweenFrames((PlacedObject*)frame, NULL, localPoint, &here);
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(here), Vu0::Q(*target))));
         f32 lead = self->leadTime.Limit(self->leadPolynomial.Eval(len));
-        ComputeObjectFrameAtTime((PlacedObject*)frame, 0, lead, &here, &rot, 0, 0);
+        ComputeObjectFrameAtTime((PlacedObject*)frame, NULL, lead, &here, &rot, NULL, NULL);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*localPoint)), Vu0::Q(here));
-        if (to != 0) {
-            ComputeObjectFrameAtTime((PlacedObject*)to, 0, lead, &toPos, &toRot, 0, 0);
+        if (to != NULL) {
+            ComputeObjectFrameAtTime((PlacedObject*)to, NULL, lead, &toPos, &toRot, NULL, NULL);
             Vu0::Q(*out) = Vu0::RotateTransposed(toRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(toPos)));
         }
         break;
@@ -789,12 +789,12 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame)
 {
     Mat3 rot;
-    if (self->object != 0) {
+    if (self->object != NULL) {
         GetObjectWorldRotation(self->object, &rot);
-        TransformRotationBetweenFrames(0, (PlacedObject*)frame, &rot, &rot);
+        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &rot, &rot);
         *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
-    } else if (self->collider != 0) {
-        TransformRotationBetweenFrames(0, (PlacedObject*)frame, &self->collider->worldRot, &rot);
+    } else if (self->collider != NULL) {
+        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &self->collider->worldRot, &rot);
         *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
     } else {
         *out = self->yaw;
@@ -806,9 +806,9 @@ void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame)
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame)
 {
     Mat3 rot;
-    if (self->object != 0) {
+    if (self->object != NULL) {
         GetObjectWorldRotation(self->object, &rot);
-        TransformRotationBetweenFrames(0, (PlacedObject*)frame, &rot, &rot);
+        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &rot, &rot);
         // The forward axis's rise over its run in the ground plane
         u128 forward = Vu0::Q(rot.r[0]);
         *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(forward, forward))));

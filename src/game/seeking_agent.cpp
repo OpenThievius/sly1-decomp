@@ -73,7 +73,7 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
     switch (self->state) {
     // Return: forget the target and the objects.
     case AGENT_STATE_RETURN:
-        self->stateTarget = 0;
+        self->stateTarget = NULL;
         self->objectCount = 0;
         break;
     // Hurt and defeated: their clips, by the request kind; defeated also leaves its squad.
@@ -90,7 +90,7 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
         } else {
             clip = self->defeatClip;
         }
-        if (self->squad != 0) {
+        if (self->squad != NULL) {
             RemoveGuardSquadMember(self->squad, self);
         }
         break;
@@ -113,7 +113,7 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
     if (state != AGENT_STATE_LOSE_TARGET) {
         if (state == AGENT_STATE_HURT) {
             Turret* partner = self->partner;
-            if (partner != 0) {
+            if (partner != NULL) {
                 partner->desc05()->finishHit(partner);
             }
         }
@@ -148,8 +148,8 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
         break;
     // Return: to its walk target (or stay) unless a patrol clip leads it.
     case AGENT_STATE_RETURN:
-        if (self->patrolClip == 0) {
-            if (self->walkTarget != 0) {
+        if (self->patrolClip == NULL) {
+            if (self->walkTarget != NULL) {
                 GetObjectWorldPosition(self->walkTarget, &goal);
                 SetAgentGoalPoint(self, &goal);
             } else {
@@ -162,7 +162,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     // Chase and face target: the state's target.
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
-        if (self->stateTarget != 0) {
+        if (self->stateTarget != NULL) {
             GetObjectWorldPosition(self->stateTarget, &goal);
             SetAgentGoalPoint(self, &goal);
         }
@@ -190,17 +190,17 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         break;
     // Idle: face along the walk target, or toward the active collider.
     case AGENT_STATE_IDLE:
-        if (self->patrolPlayer != 0) {
+        if (self->patrolPlayer != NULL) {
             UpdateAgentState(self);
             break;
         }
-        if (self->walkTarget != 0) {
+        if (self->walkTarget != NULL) {
             GetObjectWorldRotation(self->walkTarget, &facing);
             angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
             SwitchedCollider* other = (SwitchedCollider*)GetActiveSwitchedCollider();
-            if (other == 0 || other == self) {
+            if (other == NULL || other == self) {
                 break;
             }
             Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
@@ -210,7 +210,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         break;
     // Face target: face along the target.
     case AGENT_STATE_FACE_TARGET:
-        if (self->stateTarget == 0) {
+        if (self->stateTarget == NULL) {
             break;
         }
         GetObjectWorldRotation(self->stateTarget, &facing);
@@ -270,7 +270,7 @@ s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
     }
     self->hitByTurretShot = 0;
     self->hitKind = request->kind;
-    if (request->kind == HIT_KIND_KNOCKBACK && request->source != 0) {
+    if (request->kind == HIT_KIND_KNOCKBACK && request->source != NULL) {
         if (IsObjectInPool(self->partner->pool, request->source)) {
             self->hitByTurretShot = 1;
         }
@@ -305,7 +305,7 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
 s32 HasAttachedSeekingTarget(SeekingAgent* self)
 {
     s32 i;
-    if (self->stateTarget != 0) {
+    if (self->stateTarget != NULL) {
         for (i = 0; i < self->objectCount; i++) {
             Agent* object = self->objects[i];
             if (IsObjectOfKind(object, CLASS_AGENT) != 0) {
@@ -324,7 +324,7 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
         if (i < self->objectCount) {
             return 1;
         }
-        self->stateTarget = 0;
+        self->stateTarget = NULL;
     }
     return 0;
 }
@@ -339,7 +339,7 @@ s32 CanSeekingAgentAttackTarget(void)
 // defeated agent; gives 1 when added.
 s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
 {
-    if (item != 0 && IsObjectAttached(item) != 0) {
+    if (item != NULL && IsObjectAttached(item) != 0) {
         if (IsObjectOfKind(item, CLASS_AGENT) == 0 || item->state != AGENT_STATE_DEFEATED) {
             s32 count = self->objectCount;
             if ((u32)count < 4) {

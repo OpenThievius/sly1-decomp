@@ -78,7 +78,7 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
     Vec4 endMotion;
     Vec4 endOffset = g_targetArcEndOffset;
     BaseObject* parent;
-    if (src->obj != 0) {
+    if (src->obj != NULL) {
         parent = src->obj->parent;
         if (IsObjectOfKind(src->obj, CLASS_HOOK_SPOT)) {
             endPos = ((TransformObject*)src->obj)->pos;
@@ -86,22 +86,22 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
         } else if (IsObjectOfKind(src->obj, CLASS_CLIMBABLE)) {
             Climbable* obj = (Climbable*)src->obj;
             PathCurve* shape = obj->curve;
-            if (shape->vt->sampleAtLength != 0) {
-                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
+            if (shape->vt->sampleAtLength != NULL) {
+                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, NULL);
             }
             Mat3 frame;
             ComputeClimbFrameAt(self, obj, &frame, src->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset[0]));
         } else if (IsObjectOfKind(src->obj, CLASS_TARGET_CURVE)) {
-            PlaceOnTargetCurve((TargetCurve*)src->obj, &endPos, 0, src->curveDistance);
-            TransformPointBetweenFrames(0, (PlacedObject*)parent, &endPos, &endPos);
+            PlaceOnTargetCurve((TargetCurve*)src->obj, &endPos, NULL, src->curveDistance);
+            TransformPointBetweenFrames(NULL, (PlacedObject*)parent, &endPos, &endPos);
         } else if (IsObjectOfKind(src->obj, CLASS_TARGET_POINT)) {
-            PlaceOnTargetPoint((TargetPoint*)src->obj, &endPos, 0, src->curveDistance);
-            TransformPointBetweenFrames(0, (PlacedObject*)parent, &endPos, &endPos);
+            PlaceOnTargetPoint((TargetPoint*)src->obj, &endPos, NULL, src->curveDistance);
+            TransformPointBetweenFrames(NULL, (PlacedObject*)parent, &endPos, &endPos);
         } else if (IsObjectOfKind(src->obj, CLASS_PATH_CURVE_OBJECT)) {
             PathCurve* shape = ((PathCurveObject*)src->obj)->curve;
-            if (shape->vt->sampleAtLength != 0) {
-                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, 0);
+            if (shape->vt->sampleAtLength != NULL) {
+                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, NULL);
             }
         } else if (IsObjectOfKind(src->obj, CLASS_POINT_OBJECT)) {
             endPos = ((TransformObject*)src->obj)->pos;
@@ -109,25 +109,25 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
             endPos = g_zeroVector;
         }
     } else {
-        parent = 0;
+        parent = NULL;
         endPos = src->point;
     }
     // Follow the target's motion over dt, then solve the launch for the offset end point.
     endMotion = g_zeroVector;
-    TransformPointAtTime((PlacedObject*)parent, 0, dt, &endPos, 0, &endMotion, 0);
+    TransformPointAtTime((PlacedObject*)parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
     u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(dt));
     launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt * -0.5f));
     Vu0::Q(endPos) = end;
     Vu0::Q(launchVelocity) = launch;
     Vu0::Q(endMotion) = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt));
-    if (vel != 0) {
+    if (vel != NULL) {
         Vu0::Q(*vel) = launch;
     }
-    if (pos != 0) {
+    if (pos != NULL) {
         *pos = endPos;
     }
-    if (acc != 0) {
+    if (acc != NULL) {
         *acc = endMotion;
     }
 }
@@ -143,8 +143,8 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
     Vec4 endMotion;
     TargetHit chosen;
     f32 time = duration;
-    if (target == 0) {
-        ChooseBestTargetCandidate(self, 0, 0, &chosen, &time);
+    if (target == NULL) {
+        ChooseBestTargetCandidate(self, 0, NULL, &chosen, &time);
         target = &chosen;
     }
     ComputeTargetArc(self, target, time, &velocity, &endPos, &endMotion);
@@ -181,7 +181,7 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
         prev = start;
         f32 total = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
-            EvaluateHermiteVectorSegment(g_targetArcDurations[i], g_targetArcDurations[i] <? (elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, 0, 0);
+            EvaluateHermiteVectorSegment(g_targetArcDurations[i], g_targetArcDurations[i] <? (elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, NULL, NULL);
             s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, 8, spans);
             for (s32 k = 0; k < spanCount; k++) {
                 total += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
@@ -210,7 +210,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     Vec4 lo;
     Vec4 hi;
     Vec4 landing;
-    ComputeTargetArc(self, cand, sevenTenths, 0, &landing, 0);
+    ComputeTargetArc(self, cand, sevenTenths, NULL, &landing, NULL);
     f32 score = 0.0f;
     Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
@@ -219,9 +219,9 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     Vu0::Q(hi) = Vu0::Add(Vec::Of(hi), Vec::Of(g_searchBoxMargin)).q;
     s32 count;
     Collider** list;
-    GatherCollidersInBox(self->world, self, &lo, &hi, 0, 0, &count, &list);
+    GatherCollidersInBox(self->world, self, &lo, &hi, NULL, NULL, &count, &list);
     TargetHit hit = *cand;
-    if (cand->obj == 0) {
+    if (cand->obj == NULL) {
         // A bare place: drop to the floor under it, then check head room and footing around it.
         Vec4 top;
         Vec4 bottom;
@@ -229,7 +229,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         top = bottom = landing;
         top.z = top.z + 125.0f;
         bottom.z = bottom.z - 175.0f;
-        if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == 0 || span.time[0] == score ||
+        if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL || span.time[0] == score ||
             span.q[2].z < sevenTenths) {
             f32 penalty = 2000.0f;
             score = penalty >? score;
@@ -248,7 +248,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
             Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_hitRingOffsets[i])).q;
             top.z = top.z + 50.0f;
             bottom.z = bottom.z - 30.0f;
-            if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == 0) {
+            if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL) {
                 f32 penalty = 1500.0f;
                 score = penalty >? score;
                 break;
@@ -259,7 +259,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     for (s32 j = 0; j < objectCount; j++) {
         TurningCollider* object = objects[j];
         Vec4 at;
-        if (object->mesh.verts != 0) {
+        if (object->mesh.verts != NULL) {
             f32 drop = -object->probeDepth - object->mesh.verts[object->probeIndex].z;
             Vu0::Q(at) = Vu0::MulAddX(Vec::Of(hit.point), Vec::Of(g_unitZVector), Vec::Scalar(drop)).q;
         } else {
@@ -311,7 +311,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     s32 candidateCount = 0;
 
     // Candidates from the given objects, nearest first; the first clean one wins.
-    nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, 0, 0x20, (PlacedObject**)nearby);
+    nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, NULL, 0x20, (PlacedObject**)nearby);
     PushBackMemoryMark();
     candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
@@ -321,15 +321,15 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             candidateCount++;
             candidate->obj = node;
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT) != 0) {
-                TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &self->worldPos, &playerInFrame);
+                TransformPointBetweenFrames(NULL, (PlacedObject*)node->parent, &self->worldPos, &playerInFrame);
                 PathCurve* curve = ((PathCurveObject*)node)->curve;
-                if (curve->vt->findNearestPoint != 0) {
-                    curve->vt->findNearestPoint(curve, &playerInFrame, 0, 0, 0, 0, &candidate->curveDistance);
+                if (curve->vt->findNearestPoint != NULL) {
+                    curve->vt->findNearestPoint(curve, &playerInFrame, NULL, NULL, NULL, NULL, &candidate->curveDistance);
                 }
             } else {
                 candidate->curveDistance = 0;
             }
-            ComputeTargetArc(self, candidate, 0.7f, 0, &candidate->point, 0);
+            ComputeTargetArc(self, candidate, 0.7f, NULL, &candidate->point, NULL);
         }
     }
     SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareDistanceFromPlayer);
@@ -349,7 +349,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
         goto done;
     for (s32 i = 0; i < self->targetMemoCount; i++) {
         TargetMemo* memo = &self->targetMemo[i];
-        if (memo->key == 0 || IsObjectAttached(memo->key) != 0) {
+        if (memo->key == NULL || IsObjectAttached(memo->key) != 0) {
             score = ScoreTargetCandidate(self, (TargetHit*)memo, nearbyCount, nearby, &hit, &arcTime);
             if (score < best) {
                 best = score;
@@ -363,7 +363,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     // Still nothing: drop straight down.
     if (best == F32_MAX) {
         FillMemory(out, 0, sizeof(TargetHit));
-        out->obj = 0;
+        out->obj = NULL;
         out->point = self->worldPos;
         out->point.z -= 75.0f;
         *outTime = 0.75f;
@@ -380,7 +380,7 @@ void RecordPlayerTargetMemo(Player* self)
 {
     Vec4 pos = g_zeroVector;
     TargetMemo saved;
-    void* key = 0;
+    void* key = NULL;
     f32 along = 0.0f;
     // Where Sly is now: the object he holds or rides, a distance along it, or the ground point.
     switch (self->state) {
@@ -413,7 +413,7 @@ void RecordPlayerTargetMemo(Player* self)
         }
         case PLAYER_CONTEXT_MODE_SNEAK: {
             TargetCurve* curve = self->targetCurve;
-            if (curve != 0) {
+            if (curve != NULL) {
                 if (curve->skipsTargetMemo != 0) {
                     return;
                 }
@@ -456,7 +456,7 @@ void RecordPlayerTargetMemo(Player* self)
         if (self->groundContact == 0) {
             return;
         }
-        if (self->groundContactPart == 0) {
+        if (self->groundContactPart == NULL) {
             pos = self->groundContactPoint;
         } else {
             if ((((Collider*)self->groundContactPart)->colliderFlags & COLLIDER_FLAG_SKIPS_TARGET_MEMO) != 0) {

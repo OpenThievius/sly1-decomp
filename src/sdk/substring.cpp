@@ -12,7 +12,7 @@ char* FindSubstring(char* text, char* pattern)
     int offset;
     if (*text == 0) {
         if (*pattern) {
-            return 0;
+            return NULL;
         }
         return text;
     }
@@ -29,5 +29,5 @@ char* FindSubstring(char* text, char* pattern)
         }
         text++;
     }
-    return 0;
+    return NULL;
 }

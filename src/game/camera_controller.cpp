@@ -120,10 +120,10 @@ void UpdateIdleCameraController(CameraController* self, u8* eye, u8* tail, f32 d
 Vec4 GetCameraControllerTargetPoint(TargetCameraController* self)
 {
     Vec4 r;
-    if (self->anchorObject != 0) {
+    if (self->anchorObject != NULL) {
         ConvertPositionToWorld(self->anchorObject, &r);
     } else {
-        if (GetActiveSwitchedCollider() != 0) {
+        if (GetActiveSwitchedCollider() != NULL) {
             r = ((PlacedObject*)GetActiveSwitchedCollider())->worldPos;
             r.z += g_cameraTargetHeight;
         } else {
@@ -140,7 +140,7 @@ Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self)
     Vec4 r;
     Mat3 m;
     Vec4* offset;
-    if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+    if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         offset = &g_binocucomEyeOffset;
     } else {
         offset = &g_cameraEyeOffset;
@@ -155,11 +155,11 @@ Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self)
 // update): the zoom sound, paused at once until the zoom moves, and the second sound.
 void StartCameraSounds(TargetCameraController* self)
 {
-    StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, 0, 0, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, 0, 0);
-    if (self->zoomSound != 0) {
+    StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    if (self->zoomSound != NULL) {
         PauseIopVoice(self->zoomSound->voice);
     }
-    StartSoundEffect(CAMERA_SOUND_SECOND, &self->secondSound, 0, 0, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(CAMERA_SOUND_SECOND, &self->secondSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     self->soundPaused = 1;
 }
 
@@ -205,7 +205,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
     PushStackValue(self, TARGET_CAMERA_MODE_FREE_LOOK);
     self->distanceFactor = 0.5f;
     self->sizeOverride = -1.0f;
-    self->keptObject = 0;
+    self->keptObject = NULL;
 }
 
 // Activation (activate): takes the camera's current heading as the yaw (the pitch starts at
@@ -320,7 +320,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         PlacedObject* kept = (PlacedObject*)self->keptObject;
         s32 mustZoomOut = 0; // the object leaves the view at the present zoom
         f32 zoom;
-        if (kept != 0) {
+        if (kept != NULL) {
             Vec4 pos;
             Vec4 span;
             Vec4 mid;
@@ -332,7 +332,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             // (now to 0.1 s on) in the camera's view.
             f32 fov = 2.0f * Arctangent(size / (self->distanceFactor * dist));
             fov = self->fieldOfViewMin >? fov;
-            ComputeObjectFrameAtTime(kept, 0, 0.1f, &pos, 0, 0, 0);
+            ComputeObjectFrameAtTime(kept, NULL, 0.1f, &pos, NULL, NULL, NULL);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
             Camera* gc = g_camera;
             Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(kept->worldPos), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
@@ -379,14 +379,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             }
             self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile, &self->zoomSpeed);
         } else {
-            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp, 0);
+            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp, NULL);
             self->zoomFraction = ClampFloat(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
         }
         break;
     }
     // Mode 3: ease toward the fixed zoom fraction g_binocucomTargetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomTargetZoom, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
+        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomTargetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -398,7 +398,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
 
     // The zoom sound plays while the zoom moves, louder and higher the faster.
     PlayingSound* sound = self->zoomSound;
-    if (sound != 0) {
+    if (sound != NULL) {
         if (self->zoomSpeed != 0.0f) {
             if (self->soundPaused != 0) {
                 ResumeIopVoice(sound->voice);
@@ -426,7 +426,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW: {
         f32 stickX = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
         f32 stickY = ClampToMagnitude(pad->stickY, 1.0f);
-        if (g_player != 0 && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+        if (g_player != NULL && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             stickY = 0.0f;
             stickX = 0.0f;
         }
@@ -450,8 +450,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (pitchPush * self->pitchSpeed <= 0.0f) {
             self->pitchSpeed = 0.0f;
         }
-        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
-        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
+        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, NULL);
+        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, NULL);
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yawPush * dt, speedCap * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitchPush * dt, speedCap * 0.8f);
         self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
@@ -460,7 +460,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         // Over half a second from the switch, from the default springs to the mode's.
         f32 sinceSwitch = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
         blend = ClampFloat(sinceSwitch, 0.0f, 1.0f);
-        if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+        if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             orbitFlag = 0;
             orbitDamping = 0.0f;
             orbitStiffness = 0.0f;
@@ -524,7 +524,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Mode 3: look at g_binocucomSubject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
         PlacedObject* obj = g_binocucomSubject;
-        if (obj != 0) {
+        if (obj != NULL) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
             self->yaw = ArctangentOfRatio(toObject.y, toObject.x);
@@ -545,13 +545,13 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (g_leftArcElement.fade == ARC_FADE_SPEAKING) {
             s = &g_leftArcElement;
         } else {
-            s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : 0;
+            s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : NULL;
         }
         PlacedObject* obj = g_binocucomSubject;
-        if (obj == 0 && s != 0) {
+        if (obj == NULL && s != NULL) {
             obj = s->special;
         }
-        if (s == 0 || s->target == 0 || obj == 0) {
+        if (s == NULL || s->target == NULL || obj == NULL) {
             return;
         }
         Vec4 pos = obj->worldPos;
@@ -560,7 +560,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;
         Vec4 dir;
-        if (self->anchorObject != 0) {
+        if (self->anchorObject != NULL) {
             ConvertPositionToWorld(self->anchorObject, &target);
             Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
@@ -617,7 +617,7 @@ void DeactivateTargetCameraController(TargetCameraController* self)
     if (AreFloatsNearlyEqual(cam->fieldOfView, self->fieldOfViewMax, CAMERA_ZOOM_EPSILON) == 0) {
         SnapCameraFieldOfView(cam, self->fieldOfViewMax);
     }
-    self->anchorObject = 0;
+    self->anchorObject = NULL;
     if (cam->nearDistance == TARGET_CAMERA_NEAR_DISTANCE) {
         SetCameraNearDistance(cam, self->savedNearDistance);
     }
@@ -683,11 +683,11 @@ void UpdateValueCameraController(ValueCameraController* self)
     Camera* cam = self->owner;
     // The position from the object's anchor; the basis looks at the object's target, else is the
     // object's stored forward and up turned by its matrix.
-    TransformPointBetweenFrames(lookup, 0, &lookup->anchor, &pos);
-    if (lookup->lookObject != 0) {
+    TransformPointBetweenFrames(lookup, NULL, &lookup->anchor, &pos);
+    if (lookup->lookObject != NULL) {
         Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(lookup->lookObject->worldPos), Vu0::Q(pos));
         BuildBasisFromX(&lookVector, &basis);
-    } else if (lookup->lookPoint != 0) {
+    } else if (lookup->lookPoint != NULL) {
         ConvertPositionToWorld(lookup->lookPoint, &lookVector);
         Vu0::Q(lookDirection) = Vu0::Sub(Vu0::Q(lookVector), Vu0::Q(pos));
         BuildBasisFromX(&lookDirection, &basis);

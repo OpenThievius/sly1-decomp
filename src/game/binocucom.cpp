@@ -314,8 +314,8 @@ void InitBinocucomScreen(BinocucomScreen* self, s32 index)
 // the compass scroll to 0.4.
 void ClearBinocucomScreen(BinocucomScreen* self)
 {
-    self->vt->setText(self, 0);
-    SetBinocucomSubject(self, 0);
+    self->vt->setText(self, NULL);
+    SetBinocucomSubject(self, NULL);
     self->targetZoom = 0;
     self->aimX = 0;
     self->aimY = 0;
@@ -355,7 +355,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     }
 #endif
     self->state = -1;
-    self->sequence = 0;
+    self->sequence = NULL;
     SetBinocucomState(self, BINOCUCOM_STATE_OFF);
 
     // The lens mask, built once in back memory and kept as a copy: the mask color at alpha 0x60,
@@ -408,7 +408,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     }
     AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     AddGifXyzfEntry(&gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y), GS_DEPTH_NEAREST, 0);
-    DetachPacketBufferCopy(&gs, &self->lensMaskQwc, 0, &self->lensMaskPacket, 0x15);
+    DetachPacketBufferCopy(&gs, &self->lensMaskQwc, NULL, &self->lensMaskPacket, 0x15);
     PopBackMemoryMark();
 }
 
@@ -522,10 +522,10 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
     layout.x = previousX;
     layout.y = labelTop;
-    DrawWrappedAlignedText(&previousText, &layout, 0, gs);
+    DrawWrappedAlignedText(&previousText, &layout, NULL, gs);
     layout.x = nextX;
     layout.y = labelTop;
-    DrawWrappedAlignedText(&nextText, &layout, 0, gs);
+    DrawWrappedAlignedText(&nextText, &layout, NULL, gs);
 
     // The faced point from blue toward light blue along 4f - 4f^2 (written out, as US's).
     {
@@ -535,7 +535,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     }
     layout.x = facedX;
     layout.y = labelTop;
-    DrawWrappedAlignedText(&facedText, &layout, 0, gs);
+    DrawWrappedAlignedText(&facedText, &layout, NULL, gs);
 
     // The drawing rectangle back over PAL's whole field.
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
@@ -631,10 +631,10 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
     layout.x = previousX;
     layout.y = labelTop;
-    DrawFontString(self->compassFont, g_binocucomCompassPoints[previous], &layout, 0, gs);
+    DrawFontString(self->compassFont, g_binocucomCompassPoints[previous], &layout, NULL, gs);
     layout.x = nextX;
     layout.y = labelTop;
-    DrawFontString(self->compassFont, g_binocucomCompassPoints[next], &layout, 0, gs);
+    DrawFontString(self->compassFont, g_binocucomCompassPoints[next], &layout, NULL, gs);
 
     // The faced point from blue toward light blue along 4f - 4f^2, f across its sector: fully
     // light blue when it is centered.
@@ -645,7 +645,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     }
     layout.x = facedX;
     layout.y = labelTop;
-    DrawFontString(self->compassFont, g_binocucomCompassPoints[faced], &layout, 0, gs);
+    DrawFontString(self->compassFont, g_binocucomCompassPoints[faced], &layout, NULL, gs);
 
     // The drawing rectangle back over the whole field.
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
@@ -780,7 +780,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, (u8*)glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, (u8*)glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
@@ -790,7 +790,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, (u8*)glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, (u8*)glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     *(GsColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
@@ -799,12 +799,12 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
     PalTextReader moveText(PAL_TEXT_BINOCUCOM_MOVE, textFont, 0);
-    DrawWrappedAlignedText(&moveText, &layout, 0, gs);
+    DrawWrappedAlignedText(&moveText, &layout, NULL, gs);
     layout.verticalAlign = TEXT_ALIGN_START;
     layout.x = (f32)(g_binocucomStickLabelOffset[0] + 320);
     layout.y = rowY;
     PalTextReader zoomText(PAL_TEXT_BINOCUCOM_ZOOM, textFont, 0);
-    DrawWrappedAlignedText(&zoomText, &layout, 0, gs);
+    DrawWrappedAlignedText(&zoomText, &layout, NULL, gs);
     PopFontScale(textFont);
 }
 #else
@@ -865,7 +865,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
@@ -875,7 +875,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, glyph, &layout, 0, gs);
+    DrawFontString(glyphFont, glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     *(GsColor*)&layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
@@ -883,11 +883,11 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     moveLabel.horizontalAlign = TEXT_ALIGN_END;
     layout.x = (f32)(320 - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
-    DrawFontString(textFont, g_moveLabel, &layout, 0, gs);
+    DrawFontString(textFont, g_moveLabel, &layout, NULL, gs);
     layout.horizontalAlign = TEXT_ALIGN_START;
     layout.x = (f32)(g_binocucomStickLabelOffset[0] + 320);
     layout.y = rowY;
-    DrawFontString(textFont, g_zoomLabel, &layout, 0, gs);
+    DrawFontString(textFont, g_zoomLabel, &layout, NULL, gs);
     PopFontScale(textFont);
 }
 #endif
@@ -1232,7 +1232,7 @@ struct FontVtableSlot {
 struct LabelFrameDrawer {
     static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
     {
-        if (style->font != 0) {
+        if (style->font != NULL) {
             const FontVtableSlot* vtable =
                 *(const FontVtableSlot**)((u8*)style->font + sizeof(FontBase) - sizeof(void*));
             vtable[9].drawFrame((Font*)((u8*)style->font + vtable[9].delta), style, layout, gs);
@@ -1277,10 +1277,10 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     Vec4 projected;
     s32 i;
     s32 shown = 0;
-    TextPointObject* nearest = 0;
+    TextPointObject* nearest = NULL;
     // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
     // projected nearest the focus point the main one.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
@@ -1323,8 +1323,8 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         if (point != nearest) {
             alpha *= g_pointLabelOtherAlpha;
         }
-        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, 0);
-        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, 0);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, NULL);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, NULL);
         PushFontScale(self->font, point->labelScale, point->labelScale);
         MarkerLabelLayout::Reset(&layout);
         PalTextReader reader((u16*)point->text, self->font, 0);
@@ -1345,7 +1345,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         style.paddingY *= point->labelScale;
         FrameStyleBox::Draw(&style, &layout, gs);
         ColorAlpha(&layout.color) = (s32)(alpha * (f32)ColorAlpha(&layout.color));
-        DrawWrappedAlignedText(&reader, &layout, 0, gs);
+        DrawWrappedAlignedText(&reader, &layout, NULL, gs);
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(gs, self->frame->color);
         AddGifXyzfEntry(gs, ScreenToGs::X(x + g_pointLabelLeaderOffsetX * point->labelScale), ScreenToGs::Y(y + self->lines.height + g_pointLabelLeaderOffsetY * point->labelScale), 0, 0);
@@ -1363,11 +1363,11 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     Vec4 projected;
     s32 i;
     s32 shown = 0;
-    TextPointObject* nearest = 0;
+    TextPointObject* nearest = NULL;
     // The text points, farthest first; those within 4000 and in front of the camera's three side
     // planes are kept (at the front of the array), the others reset. The one projected nearest
     // the screen's focus point is the main one.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
@@ -1427,8 +1427,8 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         if (point != nearest) {
             alpha *= g_pointLabelOtherAlpha;
         }
-        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, 0);
-        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, 0);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, NULL);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, NULL);
         // The label sits up and to the right of the point's place on the screen (the projection's
         // -1 to 1 across and up), its text wrapped to g_pointLabelWidth, all scaled.
         PushFontScale(self->font, point->labelScale, point->labelScale);
@@ -1449,7 +1449,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         style.paddingY *= point->labelScale;
         LabelFrameDrawer::Draw(&style, &layout, gs);
         ColorAlpha(&layout.color) = (s32)(alpha * (f32)ColorAlpha(&layout.color));
-        DrawFontString(self->font, text, &layout, 0, gs);
+        DrawFontString(self->font, text, &layout, NULL, gs);
         // The leader line, in the text frame's color.
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(gs, self->frame->color);
@@ -1491,7 +1491,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, PacketWriter* gs)
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
-                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)g_binocucomArrowGlowRamp, 0);
+                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)g_binocucomArrowGlowRamp, NULL);
                 self->arrowGlow[i] = glow;
                 for (s32 channel = 0; channel < 4; channel++)
                 {
@@ -1523,12 +1523,12 @@ enum {
 struct FrozenAnimations {
     static void SetSpeed(f32 speed)
     {
-        Animation* group = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, 0);
-        if (group != 0) {
+        Animation* group = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, NULL);
+        if (group != NULL) {
             ListFrame frame;
             ListWalkBegin::Of(&frame, &group->players);
             AnimationPlayer* player;
-            while ((player = NextInList<AnimationPlayer>::Of(&frame)) != 0) {
+            while ((player = NextInList<AnimationPlayer>::Of(&frame)) != NULL) {
                 SetAnimationPlayerSpeed(player, speed);
             }
             g_activeListFrames = (ListFrame*)frame.prev;
@@ -1556,7 +1556,7 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
 struct BinocucomSound {
     static void Play(s32 sound)
     {
-        StartSoundEffect(sound, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
 };
 
@@ -1664,7 +1664,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     s32 i;
     // Each object's place and its distance from the camera (less its radius), sorted nearest
     // first; found clue bottles, or detached objects, sort last.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, 0, MAX_MARKER_CANDIDATES, objects);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, NULL, MAX_MARKER_CANDIDATES, objects);
     MarkerCandidate* candidate;
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
@@ -1714,7 +1714,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             }
         }
         // The object's marker, if it has one.
-        void* effect = 0;
+        void* effect = NULL;
         s32 slot;
         for (slot = 0; slot < self->markerCount; slot++) {
             if (self->markers[slot].target == candidate->target) {
@@ -1722,7 +1722,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
                 break;
             }
         }
-        if (effect != 0) {
+        if (effect != NULL) {
             // One no longer wanted fades out and leaves the list.
             if (!wanted) {
                 SetEffectPhase((Effect*)effect, EFFECT_PHASE_FADE_OUT);
@@ -1731,10 +1731,10 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             }
         } else if (wanted && mayStart && inView) {
             // A wanted object in view gets a marker, fading in.
-            Effect* marker = CreateEffect(EFFECT_KIND_PHASED, 0);
-            if (marker != 0) {
+            Effect* marker = CreateEffect(EFFECT_KIND_PHASED, NULL);
+            if (marker != NULL) {
                 mayStart = 0;
-                marker->vt->init(marker, &candidate->position, 1.0f, 0);
+                marker->vt->init(marker, &candidate->position, 1.0f, NULL);
                 marker->object = markerObject;
                 marker->points = readPoints;
                 marker->source = candidate->target;
@@ -1846,7 +1846,7 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         target.y = vertical * AIM_REACH;
         target.z = 0;
         Vu0::Q(eased) = ApproachPointWithRamp(Vu0::Q(aim), Vu0::Q(target), g_gameClock.dt,
-                                       (RampProfile*)((0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp), 0);
+                                       (RampProfile*)((0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp), NULL);
         // The compass turns with the sideways push.
         self->compassScroll += sideways * -0.08f;
         self->aimX = eased.x;
@@ -1881,7 +1881,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     void* textPoints[MAX_TEXT_POINTS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
-    if (self->sequence != 0 && self->sequence->state == SEQUENCE_STATE_RUNNING) {
+    if (self->sequence != NULL && self->sequence->state == SEQUENCE_STATE_RUNNING) {
         if (open != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }
@@ -1896,7 +1896,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
             }
         }
         if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
-            count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, 0, MAX_TEXT_POINTS, textPoints);
+            count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, NULL, MAX_TEXT_POINTS, textPoints);
             count = ClampBelow::Of(count, MAX_TEXT_POINTS);
             for (s32 i = 0; i < count; i++) {
                 ResetTextPointToHalf((TextPointObject*)textPoints[i]);
@@ -1913,7 +1913,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
 void ResetBinocucomScreen(BinocucomScreen* self)
 {
     ResetScreenElement(self);
-    if (self->sequence != 0) {
+    if (self->sequence != NULL) {
         SetStepSequenceState(self->sequence, SEQUENCE_STATE_STOPPED);
     }
 }
@@ -1935,7 +1935,7 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
     f32 scale;
     f32 width;
 
-    if (text != 0 && GetWideStringLength((const u16*)text) != 0) {
+    if (text != NULL && GetWideStringLength((const u16*)text) != 0) {
         CopyWideString(self->wideText, (const u16*)text);
         // Wrap it at the size it is drawn at, into the line record.
         scale = 1.0f;
@@ -1960,7 +1960,7 @@ void SetBinocucomText(BinocucomScreen* self, const char* text)
     f32 width;
 
     self->lineCount = 0;
-    if (text != 0 && GetStringLength(text) != 0) {
+    if (text != NULL && GetStringLength(text) != 0) {
         CopyString(self->text, text);
         // Wrap it at the size it is drawn at.
         scale = 1.0f;
@@ -2174,7 +2174,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     PushFontScale(self->font, scale, scale);
     Rgba4 color = *(Rgba4*)&self->textColor;
     Rgba4 frameColor;
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         frameColor = *(Rgba4*)&self->frame->color;
     } else {
         *(u32*)&frameColor = 0;
@@ -2200,10 +2200,10 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, 0);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (g_leftArcElement.target != 0) {
+    if (g_leftArcElement.target != NULL) {
         fade = g_leftArcElement.blend <? fade;
     }
-    if (g_rightArcElement.target != 0) {
+    if (g_rightArcElement.target != NULL) {
         fade = g_rightArcElement.blend <? fade;
     }
     if (fade < 1.0f) {
@@ -2217,7 +2217,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         frameColor = fadedFrame;
     }
     // State 3 frames the box.
-    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != 0) {
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != NULL) {
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
@@ -2298,7 +2298,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextBoxLayout* l = PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;
         l->verticalPlacement = TEXT_ALIGN_CENTER;
-        DrawFontString(font, (u8*)glyph, l, 0, &g_gsPacketWriter);
+        DrawFontString(font, (u8*)glyph, l, NULL, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }
@@ -2338,7 +2338,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     PushFontScale(self->font, scale, scale);
     Rgba4 color = *(Rgba4*)&self->textColor;
     Rgba4 frameColor;
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         frameColor = *(Rgba4*)&self->frame->color;
     } else {
         *(u32*)&frameColor = 0;
@@ -2364,10 +2364,10 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     PlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (g_leftArcElement.target != 0) {
+    if (g_leftArcElement.target != NULL) {
         fade = g_leftArcElement.blend <? fade;
     }
-    if (g_rightArcElement.target != 0) {
+    if (g_rightArcElement.target != NULL) {
         fade = g_rightArcElement.blend <? fade;
     }
     if (fade < 1.0f) {
@@ -2381,7 +2381,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         frameColor = fadedFrame;
     }
     // State 3 frames the box, in the faded frame color.
-    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != 0) {
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != NULL) {
         FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
@@ -2461,7 +2461,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextBoxLayout* layout = PlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor);
         layout->horizontalAlign = TEXT_ALIGN_CENTER;
         layout->verticalAlign = TEXT_ALIGN_CENTER;
-        DrawFontString(font, glyph, layout, 0, &g_gsPacketWriter);
+        DrawFontString(font, glyph, layout, NULL, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }
@@ -2483,7 +2483,7 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y)
 // Sly looks through the Binocucom.
 void StartBinocucomScreen(BinocucomScreen* self)
 {
-    if (self->sequence != 0) {
+    if (self->sequence != NULL) {
         switch (self->sequence->mode) {
         case SEQUENCE_MODE_CONVERSATION:
             SetBinocucomState(self, BINOCUCOM_STATE_CONVERSATION);
@@ -2505,7 +2505,7 @@ void StartBinocucomScreen(BinocucomScreen* self)
 // end then turns the screen off), or turns the screen off when it has none.
 void EndBinocucomScreen(BinocucomScreen* self)
 {
-    if (self->sequence != 0) {
+    if (self->sequence != NULL) {
         SetStepSequenceState(self->sequence, SEQUENCE_STATE_CLOSING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_OFF);

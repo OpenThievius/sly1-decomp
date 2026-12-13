@@ -326,9 +326,9 @@ void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 void UnregisterContactListObject(ContactListObject* self)
 {
     UnregisterCollider(self);
-    if (self->animationPlayer != 0) {
+    if (self->animationPlayer != NULL) {
         StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = 0;
+        self->animationPlayer = NULL;
     }
 }
 
@@ -341,8 +341,8 @@ void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt)
     }
     Attachment* savedPosition = self->positionAttachment;
     Attachment* savedOrientation = self->orientationAttachment;
-    self->positionAttachment = 0;
-    self->orientationAttachment = 0;
+    self->positionAttachment = NULL;
+    self->orientationAttachment = NULL;
     MoveCollider(self, dt, flag);
     self->positionAttachment = savedPosition;
     self->orientationAttachment = savedOrientation;
@@ -354,7 +354,7 @@ void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4
 {
     self->anchorObject = anchor;
     self->anchorOffset = *offset;
-    if (self->animation != 0) {
+    if (self->animation != NULL) {
         CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->animationPlayer);
     }
     if (self->ready != 0) {
@@ -374,16 +374,16 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
     AttachedTransformFrame f;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
-        if (self->positionAttachment == 0 && self->orientationAttachment == 0) {
+        if (self->positionAttachment == NULL && self->orientationAttachment == NULL) {
             ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)parentTransform);
         } else {
             // What the attachments give, or the origin and the identity in their place.
-            if (self->positionAttachment != 0) {
+            if (self->positionAttachment != NULL) {
                 self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &f.position, &f.positionVector);
             } else {
                 f.position = g_zeroVector;
             }
-            if (self->orientationAttachment != 0) {
+            if (self->orientationAttachment != NULL) {
                 self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &f.rotation, &f.rotationVector);
             } else {
                 f.rotation = g_identityMatrix;
@@ -483,7 +483,7 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
         self->arrivalTime = g_gameTime + speed;
     } else {
         // Where the anchor point will be a moment from now.
-        ComputeObjectFrameAtTime(self->anchorObject, 0, g_glideAnchorLookahead, &pos, &rot, 0, 0);
+        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_glideAnchorLookahead, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         // The rate of the trip there: when a step of turnRate from minus half the velocity
         // reaches 1.5 times the gap plus that (at least a quarter: four seconds at most).
@@ -513,7 +513,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         Vec4 vel;
         Mat3 rot;
         f32 remain = self->arrivalTime - now + dt;
-        ComputeObjectFrameAtTime(self->anchorObject, 0, g_glideAnchorLookahead <? remain, &pos, &rot, 0, 0);
+        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_glideAnchorLookahead <? remain, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         if (IsNearlyZeroVector(self->goalVelocity)) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
@@ -535,7 +535,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
             Vec4 dir;
             Vec4 upHint;
             Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
-            SplitVectorAlongAxis(&accel, &self->rot.r[0], 0, &upHint);
+            SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
             u128 upFromGravity = Vu0::Scalar(-1.0f);
             u128 sideways = Vu0::Q(upHint);
             u128 gravity = Vu0::Q(g_currentWorld->gravity);
@@ -546,13 +546,13 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
     }
     // Move the children that move with it, then let the class rebuild the frame.
     ListWalk walk(&self->children);
-    for (PlacedObject* child = (PlacedObject*)walk.First(); child != 0; child = (PlacedObject*)walk.Next()) {
+    for (PlacedObject* child = (PlacedObject*)walk.First(); child != NULL; child = (PlacedObject*)walk.Next()) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->desc->move(child, dt, 1);
         }
     }
     if (hold == 0) {
-        if (self->desc->recomputeFrame != 0) {
+        if (self->desc->recomputeFrame != NULL) {
             self->desc->recomputeFrame(self);
         }
     }
@@ -657,7 +657,7 @@ void CreateMovieDecodeThread(void)
     ThreadParams params;
 
     g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
-    g_moviePlayer.reader = 0;
+    g_moviePlayer.reader = NULL;
     FillMemory(&params, 0, sizeof(params));
     params.entry = RunMovieDecodeThread;
     params.stack = g_movieDecodeThreadStack;
@@ -665,7 +665,7 @@ void CreateMovieDecodeThread(void)
     params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
     params.priority = MOVIE_DECODE_THREAD_PRIORITY;
     g_movieDecodeThread = MakeThread(&params);
-    RunThread(g_movieDecodeThread, 0);
+    RunThread(g_movieDecodeThread, NULL);
 }
 
 #ifdef VERSION_EU
@@ -1265,7 +1265,7 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
     AddGifRegisterWrite(&packet, GS_FINISH, 0);
     EndGifPacket(&packet);
     AddDmaEndTag(&packet);
-    DetachPacketBuffer(&packet, 0, 0);
+    DetachPacketBuffer(&packet, NULL, NULL);
 }
 
 // Builds the packet that draws the decoded movie picture as one textured sprite across the
@@ -1296,7 +1296,7 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
     AddGifRegisterWrite(&packet, GS_FINISH, 0);
     EndGifPacket(&packet);
     AddDmaEndTag(&packet);
-    DetachPacketBuffer(&packet, 0, 0);
+    DetachPacketBuffer(&packet, NULL, NULL);
 }
 
 // Queues a movie (a key in g_movieKeys) to play unless one is queued already, and unlocks it for
@@ -1306,7 +1306,7 @@ void QueueMovie(MoviePlayer* self, void* key)
     s32 bit;
     s32 movie;
 
-    if (self->queued != 0) {
+    if (self->queued != NULL) {
         return;
     }
     self->queued = (IdentityKey*)key;
@@ -1325,10 +1325,10 @@ void PlayQueuedMovies(MoviePlayer* self)
 {
     IdentityKey* pending = self->queuedNext;
     IdentityKey* first = self->queued;
-    self->queued = 0;
-    self->queuedNext = 0;
+    self->queued = NULL;
+    self->queuedNext = NULL;
     PlayMovie(self, first);
-    if (pending != 0) {
+    if (pending != NULL) {
         PlayMovie(self, pending);
     }
 }
@@ -1389,7 +1389,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {
-        StartSoundEffect(MOVIE_ERROR_SOUND, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(MOVIE_ERROR_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     ClearScreenOwner(MOVIE_SCREEN_OWNER);
     DestroyStreamReader(&reader, 2);
@@ -1528,7 +1528,7 @@ void FinishMovie(MoviePlayer* self)
 {
     s32 bit;
 
-    self->reader = 0;
+    self->reader = NULL;
     ResetMovieStream(&self->stream);
     StopMovieStream(&self->stream);
     ResetMpegDecoder(&self->decoder);

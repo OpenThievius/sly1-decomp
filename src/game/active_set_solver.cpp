@@ -185,7 +185,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* other = SolverItem(self, i);
         f32* row = other->row;
-        if (row != 0) {
+        if (row != NULL) {
             Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->responses[item->contact->groupIndex]));
             Vu0::StoreX(((u32*)row)[self->count], dot.q);
         }
@@ -207,7 +207,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
     BodyContact* contact = item->contact;
     for (s32 i = 0; i < 2; i++) {
         Collider* body = contact->end[i].body;
-        if (body != 0 && body->solverIndex >= 0) {
+        if (body != NULL && body->solverIndex >= 0) {
             s32 group = body->solverIndex;
             ImpulseRow* rows = (ImpulseRow*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
@@ -222,7 +222,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
         ContactEnd* ends = contacts[i]->end;
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* body = ends[endIndex].body;
-            if (body == 0 || body->solverIndex < 0) {
+            if (body == NULL || body->solverIndex < 0) {
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
                 Collider* part = ends[endIndex].part;
@@ -296,7 +296,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 
         // The longest step (at most 1) before an active item's value reaches 0 or its limit, or
         // the residual of an item resting at a bound reaches 0
-        ActiveSetItem* best = 0;
+        ActiveSetItem* best = NULL;
         f32 bestStep = 1.0f;
         s32 stop = ACTIVE_SET_STOP_NONE;
         solved = self->solution;
@@ -409,9 +409,9 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     walk.offset = linkOffset;
     walk.link = head + linkOffset;
     ActiveSetItem* node = (ActiveSetItem*)head;
-    while (node != 0) {
+    while (node != NULL) {
         if (node->kind == ACTIVE_SET_KIND_EQUALITY) {
-            if (node->row == 0) {
+            if (node->row == NULL) {
                 BuildContactItemRows(self, flags, node, contactCount, contacts, sizes, lists);
             }
             RemoveFromList(&self->pending, node);
@@ -422,20 +422,20 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
         walk.link = (s32)next + walk.offset;
         node = next;
     }
-    PivotActiveSet(self, 0);
+    PivotActiveSet(self, NULL);
     g_activeListFrames = (ListFrame*)walk.prev;
     // Then pivot in the pending item with the most negative residual until none is low enough
     for (;;) {
         f32 lowest = ACTIVE_SET_ENTER_RESIDUAL;
-        ActiveSetItem* entering = 0;
-        for (ActiveSetItem* item = (ActiveSetItem*)self->pending.head; item != 0; item = item->next) {
+        ActiveSetItem* entering = NULL;
+        for (ActiveSetItem* item = (ActiveSetItem*)self->pending.head; item != NULL; item = item->next) {
             if (item->residual < lowest) {
                 lowest = item->residual;
                 entering = item;
             }
         }
         if (!entering) break;
-        if (entering->row == 0) {
+        if (entering->row == NULL) {
             BuildContactItemRows(self, flags, entering, contactCount, contacts, sizes, lists);
         }
         PivotActiveSet(self, entering);
@@ -456,10 +456,10 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         s32 bestIndex = -1;
         Vu0::Q(best) = Vu0::Zero();
         f32 bestSlideSq = FRICTION_MIN_SLIDE_SQ;
-        BodyContact* bestContact = 0;
+        BodyContact* bestContact = NULL;
         for (s32 i = 0; i < contactCount; i++) {
             ActiveSetItem* item = SolverItem(self, i);
-            if (item->twin != 0) {
+            if (item->twin != NULL) {
                 continue;
             }
             if (item->x < ACTIVE_SET_EPSILON) {
@@ -495,7 +495,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
                 bestContact = contact;
             }
         }
-        if (bestContact == 0) {
+        if (bestContact == NULL) {
             return;
         }
         // Add a friction item against that sliding, bounded by the normal force times the
@@ -515,9 +515,9 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         // Each end's part may clamp the item through its handler for the friction slot
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* handler = FindHandlerForSlot(end[endIndex].part, FRICTION_HANDLER_SLOT);
-            if (handler != 0) {
+            if (handler != NULL) {
                 ColliderContactItemFn clamp = handler->desc03()->clampContactLimit;
-                if (clamp != 0) {
+                if (clamp != NULL) {
                     clamp(handler, flags | FRICTION_HANDLER_FLAG, frictionItem, endIndex, dt);
                 }
             }
@@ -569,7 +569,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
         for (endIndex = 0; endIndex < 2; endIndex++) {
             Collider* body = item->contact->end[endIndex].body;
             s32 part;
-            if (body == 0) {
+            if (body == NULL) {
                 continue;
             }
             s32 bodyGroup = body->solverIndex;
@@ -596,7 +596,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
             Collider* body = list[i];
             ImpulseRow* own = &impulses[body->index];
             Collider* parent = (Collider*)body->parent;
-            if (parent != 0) {
+            if (parent != NULL) {
                 ImpulseRow* up = &impulses[parent->index];
                 Vec4 lin;
                 Vec4 ang;
@@ -637,7 +637,7 @@ void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out)
         AppendToList(&solver.pending, item);
     }
     solver.count = count;
-    RunActiveSetSolver(&solver, 0, 0, 0, 0, 0);
+    RunActiveSetSolver(&solver, 0, 0, NULL, NULL, NULL);
     for (i = 0; i < count; i++)
         out[i] = SolverItem(&solver, i)->x;
     PopBackMemoryMark();

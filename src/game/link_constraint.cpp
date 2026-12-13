@@ -139,26 +139,26 @@ void SolveTwoBoneChain(PlacedObject* self)
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
             Vu0::Q(to) = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff)).q;
             SetPlacedObjectVelocity(self, &g_zeroVector);
-            TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
+            TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &to, &to);
             self->desc02()->setPosition(self, &to);
         }
     }
     // Start from the bones' rest rotations.
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
-    if (lowerRecord != 0 && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
+    if (lowerRecord != NULL && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
         lowerBone->rot = MulRotationValue(lowerRecord->m[1], lowerRecord->m[0]);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
     }
-    if (upperBone->desc->recomputeFrame != 0) {
+    if (upperBone->desc->recomputeFrame != NULL) {
         upperBone->desc->recomputeFrame(upperBone);
     }
     // The target and the joints (end, elbow, shoulder) in the top's frame.
     Vec4 target = *(Vec4*)&record->quads[0];
     Vec4 vel = g_zeroVector;
-    TransformStateToAncestorFrame(self, top, &target, 0, &vel, 0);
+    TransformStateToAncestorFrame(self, top, &target, NULL, &vel, NULL);
     Vec4 pos[4];
     Mat3 rot[4];
     Vec4 vels[4];
@@ -208,7 +208,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
     MulRotationInto(&upper, swing, rot[2]);
     upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
-    if (upperBone->desc->recomputeFrame != 0) {
+    if (upperBone->desc->recomputeFrame != NULL) {
         upperBone->desc->recomputeFrame(upperBone);
     }
     // Spins that follow the target's motion (elbow rate from the closing speed, the
@@ -255,6 +255,6 @@ void SolveTwoBoneChain(PlacedObject* self)
         lowerBone->angularVelocity = g_zeroVector;
         upperBone->angularVelocity = g_zeroVector;
     }
-    lowerBone->linkRecord->second = 0;
-    upperBone->linkRecord->second = 0;
+    lowerBone->linkRecord->second = NULL;
+    upperBone->linkRecord->second = NULL;
 }

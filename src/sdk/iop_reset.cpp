@@ -170,7 +170,7 @@ s32 ResetIop(char* argument)
         *write++ = *argument++;
     }
     *write = 0;
-    return SendIopReset(commandLine, 0);
+    return SendIopReset(commandLine, NULL);
 }
 
 // The messages of the IOP's terminal, which no code reads.

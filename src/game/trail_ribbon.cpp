@@ -77,17 +77,17 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
     s32 i;
     f32 speed;
     f32 alpha;
-    if (self->batchMode == 0 || self->target == 0 || dt == 0.0f)
+    if (self->batchMode == NULL || self->target == NULL || dt == 0.0f)
         return;
-    if (pos == 0)
+    if (pos == NULL)
         pos = &self->target->worldPos;
-    if (mat == 0)
+    if (mat == NULL)
         mat = &self->target->worldRot;
     // The edges' places and their motion.
     for (i = 0; i < self->edgeCount; i++) {
         Vu0::Q(edgePoints[i]) = Vu0::Rotate(*mat, Vu0::Q(self->edgeOffsets[i]));
         Vu0::Q(edgePoints[i]) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(edgePoints[i]));
-        ComputeObjectMotionInFrame(self->target, self->target->root, &edgePoints[i], &edgeMotion[i], 0, 0, 0);
+        ComputeObjectMotionInFrame(self->target, self->target->root, &edgePoints[i], &edgeMotion[i], NULL, NULL, NULL);
     }
     // The speed: the faster edge's, or the one edge's (none when it has no spread), plus scale
     // times the reach of the edges.

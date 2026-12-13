@@ -416,7 +416,7 @@ void SendDisplayResetPacket(void)
     UsePacketBufferMemory((PacketWriter*)&writer, 2, &chain);
     AddDmaRefTag((PacketWriter*)&writer, SCREEN_CLEAR_PACKET_QWORDS, g_blackClearPacket);
     AddDmaEndTag((PacketWriter*)&writer);
-    DetachPacketBuffer((PacketWriter*)&writer, 0, 0);
+    DetachPacketBuffer((PacketWriter*)&writer, NULL, NULL);
     SendPacketToBothBuffers(&chain);
 }
 
@@ -449,7 +449,7 @@ void FadeScreenToBlack(f32 seconds)
             AddGifRegisterWrite(&packet, GS_FINISH, 0);
             EndGifPacket(&packet);
             AddDmaEndTag(&packet);
-            DetachPacketBuffer(&packet, 0, 0);
+            DetachPacketBuffer(&packet, NULL, NULL);
             SendGsPacketAndWait(g_gifChannel, &packet.value);
             FlipDisplayFrame();
         } while (i < steps);

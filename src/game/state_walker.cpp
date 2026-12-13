@@ -120,7 +120,7 @@ static inline f32 ClampBetween(f32 value, f32 low, f32 high)
 // there, offset, clamped and eased into the cursor.
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
-    if (self->cursor.record == 0 || drawn->fn != DrawModelPart) {
+    if (self->cursor.record == NULL || drawn->fn != DrawModelPart) {
         return;
     }
     Vec4 segmentStart;
@@ -215,8 +215,8 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     f32 flippedV = 1.0f - hitV;
     f32 cursorU = ClampBetween(flippedU - self->uOffset, self->uMin, self->uMax);
     f32 cursorV = ClampBetween(flippedV - self->vOffset, self->vMin, self->vMax);
-    ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, (RampProfile*)&ramp, 0);
-    ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, (RampProfile*)&ramp, 0);
+    ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, (RampProfile*)&ramp, NULL);
+    ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, (RampProfile*)&ramp, NULL);
     SetCursorCoords(&self->cursor, cursorU, cursorV);
 }
 
@@ -307,7 +307,7 @@ void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
         slot = (FreeSlot*)(pool->base + i * pool->size);
         prev->next = slot;
     }
-    slot->next = 0;
+    slot->next = NULL;
 }
 
 // Allocates count slots of size rounded up to 8 and builds the free list.
@@ -333,7 +333,7 @@ LINKER_REMNANT(func_001B5E98);
 void* PopFreeSlot(FreeListPool* pool)
 {
     FreeSlot* slot = pool->head;
-    if (slot != 0) {
+    if (slot != NULL) {
         pool->head = slot->next;
     }
     return slot;
@@ -402,7 +402,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];
-        if (edge->anim != 0) {
+        if (edge->anim != NULL) {
             s32 kind = ReadBufferedS16(stream);
             s32 recordArg1 = ReadBufferedS16(stream);
             s32 recordArg2 = ReadBufferedS16(stream);
@@ -427,15 +427,15 @@ void StartStateGraph(StateGraph* self)
 // 4) and creates the graph's first walker for it.
 void SpawnInitialStateWalker(StateGraph* self)
 {
-    Animation* anim = 0;
-    for (s32 i = 0; i < self->edgeCount && anim == 0; i++) {
+    Animation* anim = NULL;
+    for (s32 i = 0; i < self->edgeCount && anim == NULL; i++) {
         anim = self->edges[i].anim;
     }
     BaseObject* object;
-    if (self->edgeCount > 0 && anim != 0 && anim->subjectId != -1) {
+    if (self->edgeCount > 0 && anim != NULL && anim->subjectId != -1) {
         object = FindNearestObjectById(self->world, anim->subjectId, self);
     } else {
-        object = 0;
+        object = NULL;
     }
     CreateStateWalker(self, object, -1, 0);
 }
@@ -471,12 +471,12 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
 void* FindStateWalkerForObject(StateGraph* self, void* object)
 {
     ListFrame unusedFrame;
-    for (StateWalker* node = (StateWalker*)self->walkers.head; node != 0; node = node->next) {
+    for (StateWalker* node = (StateWalker*)self->walkers.head; node != NULL; node = node->next) {
         if (node->object == object) {
             return node;
         }
     }
-    return 0;
+    return NULL;
 }
 
 // The index of the state with that key in the graph, or -1.
@@ -509,16 +509,16 @@ u32 GetStateEntryKey(StateGraph* self, s32 index)
 void DestroyStateWalker(StateWalker* self)
 {
     StateGraph* owner = self->owner;
-    if (self->player != 0) {
+    if (self->player != NULL) {
         StopAnimationPlayer(self->player);
-        self->player = 0;
+        self->player = NULL;
     }
     ReleaseCallRecords(self->owner->world, self->calls);
-    self->calls = 0;
+    self->calls = NULL;
     RemoveFromList(&self->owner->walkers, self);
     RemoveFromList(&self->owner->world->walkerHandles, self);
     PushFreeSlot(&self->owner->world->walkerHandlePool, self);
-    TriggerScriptEvent(owner, SCRIPT_EVENT_WALKER_DESTROYED, 0, 0);
+    TriggerScriptEvent(owner, SCRIPT_EVENT_WALKER_DESTROYED, 0, NULL);
 }
 
 // Sets the state the walker is heading for (by key, -1 for none); when that is a change it
@@ -535,12 +535,12 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
     if (target != self->targetState) {
         self->targetState = target;
         StateEdge* edge = self->edge;
-        if (edge != 0 && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
+        if (edge != NULL && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
             CommitStateWalkerArrival(self);
             StopAnimationPlayer(self->player);
-            self->player = 0;
+            self->player = NULL;
         }
-        if (self->player == 0) {
+        if (self->player == NULL) {
             StartNextStateWalkerEdge(self);
         }
     }
@@ -589,7 +589,7 @@ void GetStateWalkerNextKey(StateWalker* self, s32* out)
 void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 {
     self->speed = speed;
-    if (self->player != 0) {
+    if (self->player != NULL) {
         SetAnimationPlayerSpeed(self->player, speed);
     }
 }
@@ -748,7 +748,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 }
             }
             chosen = candidates[i];
-            if (chosen->anim != 0)
+            if (chosen->anim != NULL)
             {
                 break;
             }
@@ -788,16 +788,16 @@ void StartNextStateWalkerEdge(StateWalker* self)
             }
             AnimationPlayer* oldPlayer = self->player;
             self->edge = chosen;
-            self->player = 0;
-            if (chosen->anim != 0)
+            self->player = NULL;
+            if (chosen->anim != NULL)
             {
                 CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
-                if (self->player != 0)
+                if (self->player != NULL)
                 {
                     AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
                 }
             }
-            if (oldPlayer != 0)
+            if (oldPlayer != NULL)
             {
                 ApplyListedPoseSources(oldPlayer, 0);
                 StopAnimationPlayer(oldPlayer);
@@ -806,12 +806,12 @@ void StartNextStateWalkerEdge(StateWalker* self)
         }
     }
 fail:
-    self->edge = 0;
-    if (self->player != 0)
+    self->edge = NULL;
+    if (self->player != NULL)
     {
         ApplyListedPoseSources(self->player, 0);
         StopAnimationPlayer(self->player);
-        self->player = 0;
+        self->player = NULL;
     }
 done:
     PopBackMemoryMark();
@@ -842,7 +842,7 @@ void HandleStateWalkerTrackEnd(StateWalker* self, s32 code, AnimationPlayer* pla
 void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 {
     AnimationPlayer* player;
-    while ((player = self->player) != 0) {
+    while ((player = self->player) != NULL) {
         f32 edgeTimeLeft = player->anim->length - player->time;
         if (dt < edgeTimeLeft) {
             SeekAnimationPlayer(player, ANIM_SEEK_RELATIVE, dt, 1.0f);
@@ -858,12 +858,12 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 {
     BaseObject* object = self->object;
-    if (object != 0) {
+    if (object != NULL) {
         object->desc->sendNotification(object, kind, payload);
     }
     // Each call's next link is read before the call, which may take the call off the list.
     QueuedCall* link = self->calls;
-    while (link != 0) {
+    while (link != NULL) {
         void* listener = link->arg;
         void (*notify)(void* arg, s32 kind, void* payload) = link->notify;
         link = link->next;

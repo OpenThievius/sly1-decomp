@@ -90,7 +90,7 @@ f32 g_followerSlideSidewaysFactor = 0.75f;
 void EmitPathFollowerWheelParticles(PathFollower* self)
 {
     // The nitro's effect fades with the boost and stops at nothing.
-    if (self->nitroEffect != 0) {
+    if (self->nitroEffect != NULL) {
         f32 boostFraction = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
         self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
@@ -132,7 +132,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 s32 isFront = (s32)wheel < FOLLOWER_WHEEL_REAR_LEFT;
                 BuildAxisAngleMatrix(&g_unitZVector, tilt, &tiltRotation);
                 MulRotation(&rotation, tiltRotation, rotation);
-                TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
+                TransformPointBetweenFrames(NULL, self, &slot->contactPoint, &spawn.pos);
                 // The start: the contact moved up to the wheel's center and back down along the
                 // turned axis, so the particle leaves the rim. The offset is the wheel's radius,
                 // front or rear.
@@ -143,7 +143,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 }
                 Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(radiusOffset)),
                                              Vu0::Rotate(rotation, Vu0::Q(radiusOffset)));
-                TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
+                TransformDirectionBetweenFrames(NULL, self, &slot->contactDirection, &direction);
                 BuildBasisFromX(&direction, &spawn.rot);
                 Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
                 Vu0::Q(spawn.vel) = Vu0::RotateUntied(rotation, Vu0::Q(spawn.vel));
@@ -152,11 +152,11 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 emission.count = (s32)slot->firstEmitterOwed;
                 emission.frame = &spawn;
                 // The zone's emitter while in one, else the follower's own.
-                BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->firstEmitter : self->firstEmitter;
-                if (emitter != 0) {
+                BaseObject* emitter = (self->activeZone != NULL) ? self->activeZone->firstEmitter : self->firstEmitter;
+                if (emitter != NULL) {
                     // An emitter with no parent takes the spawn in the world's frame.
-                    if (emitter->parent == 0) {
-                        TransformStateToAncestorFrame(self, 0, &spawn.pos, &spawn.rot, &spawn.vel, 0);
+                    if (emitter->parent == NULL) {
+                        TransformStateToAncestorFrame(self, NULL, &spawn.pos, &spawn.rot, &spawn.vel, NULL);
                     }
                     emitter->desc->receiveMessage(emitter, &emission);
                 }
@@ -169,14 +169,14 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             Vec4 direction;
             SlotMessage emission;
             FillMemory(&spawn, 0, sizeof(spawn));
-            TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
-            TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
+            TransformPointBetweenFrames(NULL, self, &slot->contactPoint, &spawn.pos);
+            TransformDirectionBetweenFrames(NULL, self, &slot->contactDirection, &direction);
             BuildBasisFromX(&direction, &spawn.rot);
             emission.flags = WHEEL_EMIT_FLAGS;
             emission.count = (s32)slot->secondEmitterOwed;
             emission.frame = &spawn;
-            BaseObject* emitter = (self->activeZone != 0) ? self->activeZone->secondEmitter : self->secondEmitter;
-            if (emitter != 0) {
+            BaseObject* emitter = (self->activeZone != NULL) ? self->activeZone->secondEmitter : self->secondEmitter;
+            if (emitter != NULL) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
             slot->secondEmitterOwed = slot->secondEmitterOwed - (f32)emission.count;
@@ -191,7 +191,7 @@ void UseNitro(PathFollower* self)
     self->nitroTime = g_gameTime;
     self->nitros = self->nitros - 1;
     BaseObject* effect = self->nitroEffect;
-    if (effect != 0) {
+    if (effect != NULL) {
         effect->desc->addToParent(effect);
     }
 }
@@ -293,7 +293,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
             if (inside != 0) {
                 self->activeZone = (PathEmitters*)marker;
             } else {
-                self->activeZone = 0;
+                self->activeZone = NULL;
             }
             break;
         }
@@ -308,7 +308,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
-    if (*(PlayingSound**)self->engineSoundA == 0) {
+    if (*(PlayingSound**)self->engineSoundA == NULL) {
         return;
     }
     // The engines: their pitch and volume from a mix of the forward speed and the eased speed.
@@ -320,7 +320,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     } else if (hi < targetFraction) {
         targetFraction = hi;
     }
-    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, (RampProfile*)g_followerSpeedRamp, 0);
+    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, (RampProfile*)g_followerSpeedRamp, NULL);
     f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
     f32 shareMin = 0.0f;
     f32 shareMax = 1.0f;
@@ -343,7 +343,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     // The slide: by the sideways drift (and the overspeed), scaled by the drive.
     Vec4 localVelocity;
     Vec4 drift;
-    TransformDirectionBetweenFrames(0, self, &self->velocity, &localVelocity);
+    TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
     Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(localVelocity), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
     drift.x = drift.x * g_followerSlideSidewaysFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;

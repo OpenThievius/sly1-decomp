@@ -25,7 +25,7 @@ PacketWriter* InitPacketWriter(PacketWriter* self)
     InitPacketBuffer(self);
     self->padsOnClose = 1;
     self->vt = (const PacketWriterVt*)g_packetWriterVtable;
-    self->openTag = 0;
+    self->openTag = NULL;
     self->registerCount = 0;
     return self;
 }
@@ -128,7 +128,7 @@ s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address)
     u32* code = TakePacketWord(self);
     u32 word = head | (u32)address;
     *code = word;
-    if (self->openTag != 0) {
+    if (self->openTag != NULL) {
         *code = word | VIF_UNPACK_MASKED;
     }
     return g_unpackBytesPerElement[format] * count;
@@ -139,7 +139,7 @@ s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address)
 void ReserveVifUnpack(PacketWriter* writer, s32 format, s32 size, s32 address, s32* outSize, u8** outCursor)
 {
     if (size == 0) {
-        if (outCursor) *outCursor = 0;
+        if (outCursor) *outCursor = NULL;
         if (outSize) *outSize = 0;
     } else {
         size = WriteVifUnpackHeader(writer, format, size, address);
@@ -196,7 +196,7 @@ void WriteVifUnpack(PacketWriter* self, s32 format, s32 count, void* data, s32 a
         s32 bytes = WriteVifUnpackHeader(self, format, count, address);
         // Round the size up to whole quadwords.
         AddDmaRefTag(self, (bytes + 0xF) / 16, data);
-        if (out != 0) {
+        if (out != NULL) {
             *out = (s32)self->openHeader - 0xC;
         }
     }

@@ -85,7 +85,7 @@ DmaChannel* GetDmaChannel(u32 index)
 {
     if (index < DMA_CHANNEL_COUNT)
         return g_dmaChannels[index];
-    return 0;
+    return NULL;
 }
 
 /* Resets the DMA controller: zeroes the registers of each channel marked in g_dmaChannelsToReset

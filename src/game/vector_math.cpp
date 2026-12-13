@@ -55,10 +55,10 @@ f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* acr
     u128 d = Vu0::Dot(vec, dir);
     Vu0::Vec a;
     a = Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Vec::Of(d));
-    if (along != 0) {
+    if (along != NULL) {
         Vu0::Q(*along) = a.q;
     }
-    if (across != 0) {
+    if (across != NULL) {
         Vu0::Q(*across) = Vu0::Sub(vec, a.q);
     }
     return Vu0::ToFloatMoved(d);
@@ -133,7 +133,7 @@ f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)
         *axis = g_unitXVector;
         return 0.0f;
     }
-    if (axis != 0) {
+    if (axis != NULL) {
         u128 c = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
         Vu0::Q(*axis) = c;
         f32 len = Vu0::ToFloat(Vu0::Length(c));
@@ -262,7 +262,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, C
     f32 h;
     f32 steepness = Sine(angle);
     Vec4* gravity;
-    if (body != 0) {
+    if (body != NULL) {
         gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;
@@ -301,7 +301,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
 {
     Vec4 d;
     Vec4* gravity;
-    if (body != 0) {
+    if (body != NULL) {
         gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;

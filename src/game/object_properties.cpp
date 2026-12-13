@@ -140,7 +140,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     for (i = 0; i < self->scriptEntryCount; i++) {
         WorldScriptEntry* entry = self->scriptEntries + i;
         entry->expr = ReadScriptValueChain(stream);
-        entry->scope = 0;
+        entry->scope = NULL;
         if (g_scriptStreamExtras) {
             SkipBufferedBlock(stream);
             SkipBufferedBlock(stream);
@@ -179,10 +179,10 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
 ScriptScope* GetScriptEntryScope(s32 index, World* self)
 {
     if (index == -1) {
-        return 0;
+        return NULL;
     } else {
         ScriptScope* scope = WorldScriptEntryAt(self, index)->scope;
-        if (scope != 0) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
+        if (scope != NULL) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
         return scope;
     }
 }
@@ -193,7 +193,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 {
     ScriptValue result;
     WorldScriptEntry* entry = WorldScriptEntryAt(ctx, index);
-    if (entry->expr != 0 && entry->scope == 0) {
+    if (entry->expr != NULL && entry->scope == NULL) {
         ScriptScope* scope = NewScriptScope();
         WorldScriptEntryAt(ctx, index)->scope = scope;
         entry = WorldScriptEntryAt(ctx, index);
@@ -223,7 +223,7 @@ PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
             lo = mid + 1;
         }
     }
-    return 0;
+    return NULL;
 }
 
 // Builds a script value holding a list that the callback fills (it gets the builder, with the given
@@ -233,10 +233,10 @@ ScriptValue BuildScriptListFromCallback(void* ctx, s32 type, PropertyGetter fill
     ScriptValue result;
     ScriptListBuilder builder;
     builder.type = type;
-    builder.head = 0;
-    builder.tail = 0;
+    builder.head = NULL;
+    builder.tail = NULL;
     fill(ctx, &builder);
-    if (builder.head != 0) {
+    if (builder.head != NULL) {
         SetScriptValueChain(&result, builder.head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
@@ -408,7 +408,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     desc.getter = 0;    // the value itself is the field
     ScriptValueNode* node = NewScriptValueNode();
     node->value = ReadPropertyValue(value, &desc);
-    if (self->head != 0) {
+    if (self->head != NULL) {
         self->tail->next = node;
     } else {
         self->head = node;
@@ -530,8 +530,8 @@ ScriptValue BuildScriptListFromValues(s32 count, s32* kinds, sptr* vals)
 {
     ScriptValue result;
     ScriptListBuilder list;
-    list.head = 0;
-    list.tail = 0;
+    list.head = NULL;
+    list.tail = NULL;
     for (s32 i = 0; i < count; i++) {
         list.type = kinds[i];
         AppendPropertyToScriptList(&list, (void*)vals[i]);
@@ -664,7 +664,7 @@ ScriptValue AddObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 ScriptValue SetExtraObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(object);
-    if (FindKeyedValue(object->keyedList, key, 0)) {
+    if (FindKeyedValue(object->keyedList, key, NULL)) {
         return UpdateKeyedValue(object->keyedList, key, value);
     }
     return AddKeyedValue(object->keyedList, key, value);

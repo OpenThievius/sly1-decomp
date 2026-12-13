@@ -91,31 +91,31 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
 
     if (*want == *have)
         return object;
-    found = 0;
+    found = NULL;
     // A class: the handler's type must be a public base of the thrown one.
     user = dynamic_cast<const __user_type_info*>(have);
-    if (user != 0) {
-        found = user->findBase(*want, 1, object, 0, 0);
+    if (user != NULL) {
+        found = user->findBase(*want, 1, object, NULL, NULL);
     } else {
         // A pointer: strip one level of const/volatile from each side; the handler may add
         // qualifiers but not drop them.
         const __pointer_type_info* from = dynamic_cast<const __pointer_type_info*>(have);
-        if (from != 0) {
+        if (from != NULL) {
             const __pointer_type_info* to = dynamic_cast<const __pointer_type_info*>(want);
-            if (to != 0) {
+            if (to != NULL) {
                 const type_info* subFrom = &from->type;
                 const type_info* subTo = &to->type;
                 int cvFrom;
                 int cvTo;
                 const __attr_type_info* at = dynamic_cast<const __attr_type_info*>(subFrom);
-                if (at != 0) {
+                if (at != NULL) {
                     cvFrom = at->attr;
                     subFrom = &at->type;
                 } else {
                     cvFrom = 0;
                 }
                 at = dynamic_cast<const __attr_type_info*>(subTo);
-                if (at != 0) {
+                if (at != NULL) {
                     cvTo = at->attr;
                     subTo = &at->type;
                 } else {
@@ -127,15 +127,15 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                     if (*subTo == *subFrom) {
                         found = object;
                     } else if (*subTo == GetTypeInfoOfVoid()
-                               && dynamic_cast<const __func_type_info*>(subFrom) == 0) {
+                               && dynamic_cast<const __func_type_info*>(subFrom) == NULL) {
                         found = object;
-                    } else if ((user = dynamic_cast<const __user_type_info*>(subFrom)) != 0) {
-                        found = user->findBase(*subTo, 1, object, 0, 0);
+                    } else if ((user = dynamic_cast<const __user_type_info*>(subFrom)) != NULL) {
+                        found = user->findBase(*subTo, 1, object, NULL, NULL);
                     } else {
                         const __pointer_type_info* pointerFrom = dynamic_cast<const __pointer_type_info*>(subFrom);
-                        if (pointerFrom != 0) {
+                        if (pointerFrom != NULL) {
                             const __pointer_type_info* pointerTo = dynamic_cast<const __pointer_type_info*>(subTo);
-                            if (pointerTo != 0) {
+                            if (pointerTo != NULL) {
                                 int allConst = cvTo & __attr_type_info::CONST;
                                 subTo = &pointerTo->type;
                                 subFrom = &pointerFrom->type;
@@ -144,14 +144,14 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                 // mismatch leaves found 0.
                                 for (;;) {
                                     at = dynamic_cast<const __attr_type_info*>(subFrom);
-                                    if (at != 0) {
+                                    if (at != NULL) {
                                         cvFrom = at->attr;
                                         subFrom = &at->type;
                                     } else {
                                         cvFrom = 0;
                                     }
                                     at = dynamic_cast<const __attr_type_info*>(subTo);
-                                    if (at != 0) {
+                                    if (at != NULL) {
                                         cvTo = at->attr;
                                         subTo = &at->type;
                                     } else {
@@ -167,7 +167,7 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                     }
                                     pointerTo = dynamic_cast<const __pointer_type_info*>(subTo);
                                     pointerFrom = dynamic_cast<const __pointer_type_info*>(subFrom);
-                                    if (pointerTo == 0 || pointerFrom == 0)
+                                    if (pointerTo == NULL || pointerFrom == NULL)
                                         goto done;
                                     if (!(cvTo & __attr_type_info::CONST))
                                         allConst = 0;
@@ -189,7 +189,7 @@ done:
 extern "C" bool IsPointerType(const type_info* type)
 {
     const __pointer_type_info* pointer = dynamic_cast<const __pointer_type_info*>(type);
-    return pointer != 0;
+    return pointer != NULL;
 }
 
 // Builds the type information of a pointer type in place.
@@ -237,28 +237,28 @@ extern "C" void* __dynamic_cast(const type_info& (*from)(void), const type_info&
 }
 
 // The type information of the builtin types, each built in its own storage when first asked for.
-void* g_voidTypeInfo[2] = { 0, 0 };
-void* g_longLongTypeInfo[2] = { 0, 0 };
-void* g_longTypeInfo[2] = { 0, 0 };
-void* g_intTypeInfo[2] = { 0, 0 };
-void* g_shortTypeInfo[2] = { 0, 0 };
-void* g_boolTypeInfo[2] = { 0, 0 };
-void* g_charTypeInfo[2] = { 0, 0 };
-void* g_wcharTypeInfo[2] = { 0, 0 };
-void* g_longDoubleTypeInfo[2] = { 0, 0 };
-void* g_doubleTypeInfo[2] = { 0, 0 };
-void* g_floatTypeInfo[2] = { 0, 0 };
-void* g_unsignedIntTypeInfo[2] = { 0, 0 };
-void* g_unsignedLongTypeInfo[2] = { 0, 0 };
-void* g_unsignedLongLongTypeInfo[2] = { 0, 0 };
-void* g_unsignedShortTypeInfo[2] = { 0, 0 };
-void* g_unsignedCharTypeInfo[2] = { 0, 0 };
-void* g_signedCharTypeInfo[2] = { 0, 0 };
+void* g_voidTypeInfo[2] = { NULL, NULL };
+void* g_longLongTypeInfo[2] = { NULL, NULL };
+void* g_longTypeInfo[2] = { NULL, NULL };
+void* g_intTypeInfo[2] = { NULL, NULL };
+void* g_shortTypeInfo[2] = { NULL, NULL };
+void* g_boolTypeInfo[2] = { NULL, NULL };
+void* g_charTypeInfo[2] = { NULL, NULL };
+void* g_wcharTypeInfo[2] = { NULL, NULL };
+void* g_longDoubleTypeInfo[2] = { NULL, NULL };
+void* g_doubleTypeInfo[2] = { NULL, NULL };
+void* g_floatTypeInfo[2] = { NULL, NULL };
+void* g_unsignedIntTypeInfo[2] = { NULL, NULL };
+void* g_unsignedLongTypeInfo[2] = { NULL, NULL };
+void* g_unsignedLongLongTypeInfo[2] = { NULL, NULL };
+void* g_unsignedShortTypeInfo[2] = { NULL, NULL };
+void* g_unsignedCharTypeInfo[2] = { NULL, NULL };
+void* g_signedCharTypeInfo[2] = { NULL, NULL };
 
 // The type information of void, built on first use.
 extern "C" const type_info& GetTypeInfoOfVoid(void)
 {
-    if (g_voidTypeInfo[0] == 0)
+    if (g_voidTypeInfo[0] == NULL)
         new (g_voidTypeInfo) __builtin_type_info("v");
     return *(const type_info*)g_voidTypeInfo;
 }
@@ -266,7 +266,7 @@ extern "C" const type_info& GetTypeInfoOfVoid(void)
 // The type information of long long, built on first use.
 extern "C" const type_info& GetTypeInfoOfLongLong(void)
 {
-    if (g_longLongTypeInfo[0] == 0)
+    if (g_longLongTypeInfo[0] == NULL)
         new (g_longLongTypeInfo) __builtin_type_info("x");
     return *(const type_info*)g_longLongTypeInfo;
 }
@@ -274,7 +274,7 @@ extern "C" const type_info& GetTypeInfoOfLongLong(void)
 // The type information of long, built on first use.
 extern "C" const type_info& GetTypeInfoOfLong(void)
 {
-    if (g_longTypeInfo[0] == 0)
+    if (g_longTypeInfo[0] == NULL)
         new (g_longTypeInfo) __builtin_type_info("l");
     return *(const type_info*)g_longTypeInfo;
 }
@@ -282,7 +282,7 @@ extern "C" const type_info& GetTypeInfoOfLong(void)
 // The type information of int, built on first use.
 extern "C" const type_info& GetTypeInfoOfInt(void)
 {
-    if (g_intTypeInfo[0] == 0)
+    if (g_intTypeInfo[0] == NULL)
         new (g_intTypeInfo) __builtin_type_info("i");
     return *(const type_info*)g_intTypeInfo;
 }
@@ -290,7 +290,7 @@ extern "C" const type_info& GetTypeInfoOfInt(void)
 // The type information of short, built on first use.
 extern "C" const type_info& GetTypeInfoOfShort(void)
 {
-    if (g_shortTypeInfo[0] == 0)
+    if (g_shortTypeInfo[0] == NULL)
         new (g_shortTypeInfo) __builtin_type_info("s");
     return *(const type_info*)g_shortTypeInfo;
 }
@@ -298,7 +298,7 @@ extern "C" const type_info& GetTypeInfoOfShort(void)
 // The type information of bool, built on first use.
 extern "C" const type_info& GetTypeInfoOfBool(void)
 {
-    if (g_boolTypeInfo[0] == 0)
+    if (g_boolTypeInfo[0] == NULL)
         new (g_boolTypeInfo) __builtin_type_info("b");
     return *(const type_info*)g_boolTypeInfo;
 }
@@ -306,7 +306,7 @@ extern "C" const type_info& GetTypeInfoOfBool(void)
 // The type information of char, built on first use.
 extern "C" const type_info& GetTypeInfoOfChar(void)
 {
-    if (g_charTypeInfo[0] == 0)
+    if (g_charTypeInfo[0] == NULL)
         new (g_charTypeInfo) __builtin_type_info("c");
     return *(const type_info*)g_charTypeInfo;
 }
@@ -314,7 +314,7 @@ extern "C" const type_info& GetTypeInfoOfChar(void)
 // The type information of wchar_t, built on first use.
 extern "C" const type_info& GetTypeInfoOfWideChar(void)
 {
-    if (g_wcharTypeInfo[0] == 0)
+    if (g_wcharTypeInfo[0] == NULL)
         new (g_wcharTypeInfo) __builtin_type_info("w");
     return *(const type_info*)g_wcharTypeInfo;
 }
@@ -322,7 +322,7 @@ extern "C" const type_info& GetTypeInfoOfWideChar(void)
 // The type information of long double, built on first use.
 extern "C" const type_info& GetTypeInfoOfLongDouble(void)
 {
-    if (g_longDoubleTypeInfo[0] == 0)
+    if (g_longDoubleTypeInfo[0] == NULL)
         new (g_longDoubleTypeInfo) __builtin_type_info("r");
     return *(const type_info*)g_longDoubleTypeInfo;
 }
@@ -330,7 +330,7 @@ extern "C" const type_info& GetTypeInfoOfLongDouble(void)
 // The type information of double, built on first use.
 extern "C" const type_info& GetTypeInfoOfDouble(void)
 {
-    if (g_doubleTypeInfo[0] == 0)
+    if (g_doubleTypeInfo[0] == NULL)
         new (g_doubleTypeInfo) __builtin_type_info("d");
     return *(const type_info*)g_doubleTypeInfo;
 }
@@ -338,7 +338,7 @@ extern "C" const type_info& GetTypeInfoOfDouble(void)
 // The type information of float, built on first use.
 extern "C" const type_info& GetTypeInfoOfFloat(void)
 {
-    if (g_floatTypeInfo[0] == 0)
+    if (g_floatTypeInfo[0] == NULL)
         new (g_floatTypeInfo) __builtin_type_info("f");
     return *(const type_info*)g_floatTypeInfo;
 }
@@ -346,7 +346,7 @@ extern "C" const type_info& GetTypeInfoOfFloat(void)
 // The type information of unsigned int, built on first use.
 extern "C" const type_info& GetTypeInfoOfUnsignedInt(void)
 {
-    if (g_unsignedIntTypeInfo[0] == 0)
+    if (g_unsignedIntTypeInfo[0] == NULL)
         new (g_unsignedIntTypeInfo) __builtin_type_info("Ui");
     return *(const type_info*)g_unsignedIntTypeInfo;
 }
@@ -354,7 +354,7 @@ extern "C" const type_info& GetTypeInfoOfUnsignedInt(void)
 // The type information of unsigned long, built on first use.
 extern "C" const type_info& GetTypeInfoOfUnsignedLong(void)
 {
-    if (g_unsignedLongTypeInfo[0] == 0)
+    if (g_unsignedLongTypeInfo[0] == NULL)
         new (g_unsignedLongTypeInfo) __builtin_type_info("Ul");
     return *(const type_info*)g_unsignedLongTypeInfo;
 }
@@ -362,7 +362,7 @@ extern "C" const type_info& GetTypeInfoOfUnsignedLong(void)
 // The type information of unsigned long long, built on first use.
 extern "C" const type_info& GetTypeInfoOfUnsignedLongLong(void)
 {
-    if (g_unsignedLongLongTypeInfo[0] == 0)
+    if (g_unsignedLongLongTypeInfo[0] == NULL)
         new (g_unsignedLongLongTypeInfo) __builtin_type_info("Ux");
     return *(const type_info*)g_unsignedLongLongTypeInfo;
 }
@@ -370,7 +370,7 @@ extern "C" const type_info& GetTypeInfoOfUnsignedLongLong(void)
 // The type information of unsigned short, built on first use.
 extern "C" const type_info& GetTypeInfoOfUnsignedShort(void)
 {
-    if (g_unsignedShortTypeInfo[0] == 0)
+    if (g_unsignedShortTypeInfo[0] == NULL)
         new (g_unsignedShortTypeInfo) __builtin_type_info("Us");
     return *(const type_info*)g_unsignedShortTypeInfo;
 }
@@ -378,7 +378,7 @@ extern "C" const type_info& GetTypeInfoOfUnsignedShort(void)
 // The type information of unsigned char, built on first use.
 extern "C" const type_info& GetTypeInfoOfUnsignedChar(void)
 {
-    if (g_unsignedCharTypeInfo[0] == 0)
+    if (g_unsignedCharTypeInfo[0] == NULL)
         new (g_unsignedCharTypeInfo) __builtin_type_info("Uc");
     return *(const type_info*)g_unsignedCharTypeInfo;
 }
@@ -386,7 +386,7 @@ extern "C" const type_info& GetTypeInfoOfUnsignedChar(void)
 // The type information of signed char, built on first use.
 extern "C" const type_info& GetTypeInfoOfSignedChar(void)
 {
-    if (g_signedCharTypeInfo[0] == 0)
+    if (g_signedCharTypeInfo[0] == NULL)
         new (g_signedCharTypeInfo) __builtin_type_info("Sc");
     return *(const type_info*)g_signedCharTypeInfo;
 }

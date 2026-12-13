@@ -82,7 +82,7 @@ void* ReservePermanentMemory(s32 size)
     u8* next;
 
     if (size == 0) {
-        return 0;
+        return NULL;
     }
     result = g_permanentCursor;
     next = result + RoundToHeapAlignment(size);
@@ -106,7 +106,7 @@ void* AllocateFrontMemory(s32 size)
     u8* result;
 
     if (size == 0) {
-        return 0;
+        return NULL;
     }
     CheckAllocationSize(size);
     result = g_frontCursor;
@@ -127,7 +127,7 @@ void* CopyToFrontMemory(s32 size, void* src)
 {
     void* result = AllocateFrontMemory(size);
 
-    if (result != 0) {
+    if (result != NULL) {
         CopyMemory(result, src, size);
     }
     return result;
@@ -158,7 +158,7 @@ void* AllocateBackMemory(s32 size)
     u8* result;
 
     if (size == 0) {
-        return 0;
+        return NULL;
     }
     CheckAllocationSize(size);
     result = g_backCursor - RoundToHeapAlignment(size);
@@ -190,11 +190,11 @@ void PopBackMemoryMark(void)
 // record of a thrown exception from the latter).
 extern "C" void* AllocateRuntimeMemory(u32 size)
 {
-    return 0;
+    return NULL;
 }
 
 // The runtime's signal table allocation: none is made.
-extern "C" void* AllocateSignalTable(LibraryState* state, s32 size) { return 0; }
+extern "C" void* AllocateSignalTable(LibraryState* state, s32 size) { return NULL; }
 
 // The C++ runtime's release hook: what AllocateRuntimeMemory gave comes back here, and nothing is
 // done.

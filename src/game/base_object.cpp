@@ -78,7 +78,7 @@ void InitObject(BaseObject* self)
 // Runs script event 0 (the start event) on the object.
 void StartObject(BaseObject* self)
 {
-    TriggerScriptEvent(self, SCRIPT_EVENT_START, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_START, 0, NULL);
 }
 
 // Appends the object to its parent's child list (the world's list when it has no parent) unless
@@ -86,7 +86,7 @@ void StartObject(BaseObject* self)
 void AddObjectToParentList(BaseObject* self)
 {
     ObjectList* list;
-    if (self->parent == 0) {
+    if (self->parent == NULL) {
         list = &self->world->rootObjects;
     } else {
         list = &((PlacedObject*)self->parent)->children;
@@ -117,7 +117,7 @@ void RegisterObject(BaseObject* self)
 void RemoveObjectFromParentList(BaseObject* self)
 {
     ObjectList* list;
-    if (self->parent == 0) {
+    if (self->parent == NULL) {
         list = &self->world->rootObjects;
     } else {
         list = &((PlacedObject*)self->parent)->children;
@@ -145,7 +145,7 @@ void QueueObjectRemovalAtStart(BaseObject* self)
     } else {
         owner = (PlacedObject*)self->parent;
     }
-    if (owner != 0) {
+    if (owner != NULL) {
         StartRemovalNode* node = (StartRemovalNode*)AllocateFrontMemory(sizeof(StartRemovalNode));
         node->id = self->id;
         node->next = owner->removedAtStart;
@@ -197,16 +197,16 @@ void StartAndDetachObject(BaseObject* self)
 // true for any non-null node.
 s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
 {
-    if (node == 0) {
+    if (node == NULL) {
         return 0;
     }
-    while (node != 0) {
+    while (node != NULL) {
         if (node == target) {
             return 1;
         }
         node = node->parent;
     }
-    return target == 0;
+    return target == NULL;
 }
 
 // Moves the object under parent: calls method 3 before and method 2 after the change.
@@ -222,10 +222,10 @@ void ReparentObject(BaseObject* self, BaseObject* parent)
 s32 IsObjectAttached(BaseObject* self)
 {
     BaseObject* node = self;
-    while (node != 0) {
+    while (node != NULL) {
         BaseObject* next = node->parent;
         void* list;
-        if (next != 0) {
+        if (next != NULL) {
             list = &((PlacedObject*)next)->children;
         } else {
             // The world's root list (World::rootObjects).
@@ -268,7 +268,7 @@ void CloneObject(BaseObject* self, BaseObject* src)
 // taken over (moving the object to the id's hash slot) and so is the alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
-    if (src->keyedList != 0) {
+    if (src->keyedList != NULL) {
         KeyedScriptValueList* keyedCopy = NewKeyedList();
         CopyKeyedList(src->keyedList, keyedCopy);
         self->keyedList = keyedCopy;
@@ -282,7 +282,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     slot = GetHashedSlot(world, src->id);
     AppendToList(slot, self);
     self->id = src->id;
-    if (src->scriptScope != 0) {
+    if (src->scriptScope != NULL) {
         MarkStacks* stacks = &g_markStacks;
         MarkPoolLiveEnds(stacks);
         ScriptScope* scopeCopy = NewScriptScope();
@@ -313,14 +313,14 @@ advance:
     link = &(*link)->next;
 test:
     node = *link;
-    if (node == 0) {
+    if (node == NULL) {
         return;
     }
     if ((void*)node->fn != fn || node->ctx != ctx) {
         goto advance;
     }
     *link = node->next;
-    node->next = 0;
+    node->next = NULL;
     ReleaseCallRecords(world, (QueuedCall*)node);
 }
 
@@ -353,12 +353,12 @@ void RemoveObjectListener(BaseObject* self, BaseObject* src)
 // callback registered on it with the kind and argument.
 void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
 {
-    if (self->desc->handleNotification != 0) {
+    if (self->desc->handleNotification != NULL) {
         self->desc->handleNotification(self, kind, payload);
     }
     // Read the next link before the call: a callback may remove itself.
     ObjectCallback* node = self->callbacks;
-    while (node != 0) {
+    while (node != NULL) {
         void* ctx = node->ctx;
         void (*fn)(void*, s32, void*) = node->fn;
         node = node->next;
@@ -378,7 +378,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
     if (id == -1) {
         return 0;
     }
-    if (self->id == id || (self->alias != 0 && self->alias->id == id)) {
+    if (self->id == id || (self->alias != NULL && self->alias->id == id)) {
         return 1;
     }
     return 0;
@@ -388,7 +388,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
 s32 GetAliasId(BaseObject* self)
 {
     ObjectAlias* link = self->alias;
-    if (link != 0) {
+    if (link != NULL) {
         return link->id;
     }
     return -1;
@@ -430,14 +430,14 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     SetScriptScopeParent(scope, (ScriptScope*)method->scope);
     SetScriptValueObject(&selfValue, self);
     result = DefineScriptVariable(scope, ((ScriptValueNode*)method->params)->value.i, &selfValue);
-    if (list != 0) {
+    if (list != NULL) {
         ScriptValueNode* arg = list;
         ScriptValueNode* param = ((ScriptValueNode*)method->params)->next;
         do {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
             param = param->next;
-        } while (arg != 0);
+        } while (arg != NULL);
     }
     result = EvalScriptBody((ScriptValueNode*)method->body, scope);
 }
@@ -476,8 +476,8 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
         return 0;
     }
     // Look through the world's queued calls for this object's handlers.
-    QueuedCall* prev = 0;
-    for (QueuedCall* call = self->world->queuedCallHead; call != 0; call = call->next) {
+    QueuedCall* prev = NULL;
+    for (QueuedCall* call = self->world->queuedCallHead; call != NULL; call = call->next) {
         if ((void*)call->fn == (void*)RunScriptEventHandler && (BaseObject*)call->arg == self) {
             if (call->secondArg == key) {
                 // Only 4 to 7 get here, so the first test never holds
@@ -490,17 +490,17 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
             }
             // The opposite event is still queued: the two cancel, so unlink it and release it.
             if (call->secondArg == oppositeEvent) {
-                if (prev != 0) {
+                if (prev != NULL) {
                     prev->next = call->next;
-                    if (call->next == 0) self->world->queuedCallTail = prev;
-                } else if (call->next != 0) {
+                    if (call->next == NULL) self->world->queuedCallTail = prev;
+                } else if (call->next != NULL) {
                     self->world->queuedCallHead = call->next;
                 } else {
                     World* world = self->world;
-                    world->queuedCallTail = 0;
-                    world->queuedCallHead = 0;
+                    world->queuedCallTail = NULL;
+                    world->queuedCallHead = NULL;
                 }
-                call->next = 0;
+                call->next = NULL;
                 ReleaseCallRecords(self->world, call);
                 return 1;
             }
@@ -519,7 +519,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     ScriptValue handler;
     s32 listWord;
 
-    if (self->scriptScope == 0 || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
+    if (self->scriptScope == NULL || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
     MarkPoolLiveEnds(&g_markStacks);
@@ -635,7 +635,7 @@ void AddConeVolumeToWorldList(ConeVolume* self)
 {
     AppendToList(&self->world->coneVolumes, self);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-    if (recomputeFrame != 0) recomputeFrame(self);
+    if (recomputeFrame != NULL) recomputeFrame(self);
 }
 
 // Registers the placed object and adds the volume to the world's list.
@@ -760,7 +760,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     // Mode 0 [inference: a directional light]: its direction.
     case CONE_MODE_DIRECTIONAL: {
         Vec4 dir;
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->direction, &dir);
+        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
         CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x19);
         WriteVifMscal(&writer, g_coneProgramMode0);
         break;
@@ -780,9 +780,9 @@ void RefreshConeVolumeShape(ConeVolume* self)
     case CONE_MODE_SPOT_ROUND: {
         Vec4 dir;
         Vec4 up;
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->direction, &dir);
+        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(-1.0f));
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->upVector, &up);
+        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->upVector, &up);
         BuildBasisFromXAndZHint(&dir, &up, &self->basis);
         BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
         Vec4& far = self->planes[4];
@@ -821,7 +821,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     }
     }
     WriteVifFlushE(&writer);
-    DetachPacketBuffer(&writer, &self->packetSize, 0);
+    DetachPacketBuffer(&writer, &self->packetSize, NULL);
 }
 
 // Sets the cone volume's mode; the directional mode (0) forces its group on, the others clear the

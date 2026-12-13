@@ -64,7 +64,7 @@ void InitElementStack(ElementStack* self)
     self->resumeState = ELEMENT_STACK_NO_RESUME;
     self->state = -1;
     SetElementStackState(self, ELEMENT_STACK_PLAY);
-    self->items[0] = 0;
+    self->items[0] = NULL;
     self->count = 1;
 }
 
@@ -161,7 +161,7 @@ void UpdateElementStack(ElementStack* self)
             } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
                 WarpPageList* map = &g_mapScreenList;
                 WarpPage* page = map->current;
-                if (page == 0) break;
+                if (page == NULL) break;
                 if (page->mode) break;
                 PushStackElement(self, map);
                 nextState = self->state;
@@ -277,7 +277,7 @@ void ResetElementStack(ElementStack* self)
     self->resumeState = ELEMENT_STACK_NO_RESUME;
     PadRecord* pad = &g_padRecord;
     self->count = baseCount;
-    self->items[0] = 0;
+    self->items[0] = NULL;
     SetPadPatternState(pad->patternPlayer, PAD_PATTERN_RELEASING);
     ResetScreenElements();
 }

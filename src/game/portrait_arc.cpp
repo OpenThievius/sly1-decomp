@@ -177,7 +177,7 @@ void InitArcPoints(PortraitArc* self, s32 kind)
 void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);
-    self->light = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, 0, 0x201, -1);
+    self->light = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, NULL, 0x201, -1);
     SetConeVolumeMode(self->light, 1);
     SetConeVolumeColor(self->light, (Quad16*)&g_coneVolumeColor);
     SetConeVolumeFirstAngle(self->light, g_coneVolumeFirstAngle);
@@ -424,13 +424,13 @@ void ApplyArcTarget(PortraitArc* self)
     if (self->target == previous) {
         return;
     }
-    if (previous != 0) {
+    if (previous != NULL) {
         if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
             previous->desc->removeFromParent(previous);
         }
     }
     self->current = self->target;
-    if (self->current != 0) {
+    if (self->current != NULL) {
         self->current->desc->addToParent(self->current);
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue(self->current, self);
@@ -449,7 +449,7 @@ void SetArcPhase(PortraitArc* self, s32 phase)
     }
     switch (phase) {
     case ARC_PHASE_GROWING: {
-        StartSoundEffect(ARC_SOUND_GROW, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(ARC_SOUND_GROW, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         for (s32 i = 0; i < ARC_POINT_COUNT; i++) {
             PortraitArcPoint* point = &self->pts[i];
             point->level = 1.0f;
@@ -461,7 +461,7 @@ void SetArcPhase(PortraitArc* self, s32 phase)
         break;
     }
     case ARC_PHASE_SHRINKING:
-        StartSoundEffect(ARC_SOUND_SHRINK, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(ARC_SOUND_SHRINK, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case ARC_PHASE_FULL:
         self->size = 1.0f;
@@ -513,11 +513,11 @@ void UpdateArc(PortraitArc* self)
     // Hidden: shown at once while it shows a speaker, sliding in for a target while the Binocucom
     // screen shows
     case SCREEN_ELEMENT_MODE_HIDDEN:
-        if (self->current != 0)
+        if (self->current != NULL)
         {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
         }
-        else if (self->target != 0)
+        else if (self->target != NULL)
         {
             mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN;
         }
@@ -552,7 +552,7 @@ void UpdateArc(PortraitArc* self)
         }
         // Gone: grows again for a new target, else slides out
         case ARC_PHASE_GONE:
-            if (self->target != 0)
+            if (self->target != NULL)
             {
                 phase = ARC_PHASE_GROWING;
             }
@@ -566,7 +566,7 @@ void UpdateArc(PortraitArc* self)
         {
             // The pulse eases from 1 down to its target (pulseTarget, never written, so 0); there it
             // starts again at 1 with new speeds
-            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
+            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, NULL);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
                 self->pulse = 1.0f;
@@ -614,7 +614,7 @@ void UpdateArc(PortraitArc* self)
                 }
                 else
                 {
-                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfile*)&point->rateA, 0);
+                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfile*)&point->rateA, NULL);
                 }
             }
         }
@@ -716,11 +716,11 @@ void QueueArcDraw(PortraitArc* self)
             Vec4 pos;
             // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
             // still goes back)
-            if (special == 0) {
+            if (special == NULL) {
                 goto done;
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
-            TransformPointBetweenFrames(self->special, 0, &self->current->arcPoint, &pos);
+            TransformPointBetweenFrames(self->special, NULL, &self->current->arcPoint, &pos);
             self->light->desc02()->setPosition(self->light, &pos);
             break;
         }
@@ -879,17 +879,17 @@ void EndArcMaskPacket(DeferredRequest* request)
 void SetArcTarget(PortraitArc* self, void* target)
 {
     if (target == self->target) return;
-    if (self->target == 0) {
+    if (self->target == NULL) {
 #ifdef VERSION_EU
-        SetScreenElementByteText(&g_binocucomScreen, 0);    // PAL's own (func_eu_001AB238), where US calls its setText method
+        SetScreenElementByteText(&g_binocucomScreen, NULL);    // PAL's own (func_eu_001AB238), where US calls its setText method
 #else
-        g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
+        g_binocucomScreen.vt->setText(&g_binocucomScreen, NULL);
 #endif
     }
     self->target = (IdLinkedObject*)target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
-        if (self->target != 0) {
+        if (self->target != NULL) {
             self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
             SetArcPhase(self, ARC_PHASE_FULL);
             SetArcFade(self, ARC_FADE_DIMMED);
@@ -897,7 +897,7 @@ void SetArcTarget(PortraitArc* self, void* target)
             self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
             SetArcPhase(self, ARC_PHASE_GONE);
             SetArcFade(self, ARC_FADE_DIMMED);
-            SetArcSpecialObject(self, 0);
+            SetArcSpecialObject(self, NULL);
         }
     } else {
         s32 phase = self->phase;
@@ -913,11 +913,11 @@ void SetArcTarget(PortraitArc* self, void* target)
 void SetArcSpecialObject(PortraitArc* self, void* special)
 {
     PlacedObject* old = self->special;
-    if (old != 0) {
+    if (old != NULL) {
         old->flags &= ~PLACED_FLAG_HIDDEN;
     }
     self->special = (PlacedObject*)special;
-    if (special != 0) {
+    if (special != NULL) {
         ((PlacedObject*)special)->flags |= PLACED_FLAG_HIDDEN;
     }
 }
@@ -927,8 +927,8 @@ void ResetArc(PortraitArc* self)
 {
     ResetScreenElement(self);
     self->size = 0;
-    self->current = 0;
-    self->target = 0;
+    self->current = NULL;
+    self->target = NULL;
     self->phase = ARC_PHASE_GONE;
 }
 

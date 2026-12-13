@@ -102,7 +102,7 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s
     self->ptr = 0;
     self->nextCount = 0;
     self->remaining = 0;
-    self->progress = 0;
+    self->progress = NULL;
     self->unpackFlags = 0;
     self->unpackCarry = 0;
     self->buffer = align;
@@ -416,7 +416,7 @@ void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out)
         } else {
             chunk = buffered;
         }
-        if (dst != 0) {
+        if (dst != NULL) {
             CopyMemory(dst, (void*)self->ptr, chunk);
             dst += chunk;
         }
@@ -731,7 +731,7 @@ LINKER_REMNANT(func_00138510);
 void SkipBufferedBlock(BufferedStream* self)
 {
     s32 length = ReadBufferedU16(self);
-    ReadBufferedStreamBytes(self, length, 0);
+    ReadBufferedStreamBytes(self, length, NULL);
 }
 
 #ifdef VERSION_EU
@@ -759,6 +759,6 @@ void ReadOptionalKeyRecord(BufferedStream* self, u8** out)
     if (record.wordB != record.maskB) {
         *out = (u8*)CopyToFrontMemory(sizeof(record), &record);
     } else {
-        *out = 0;
+        *out = NULL;
     }
 }

@@ -137,7 +137,7 @@ ThrownException* BeginCatchHandler(void)
 void* AllocateRuntimeBlockOrTerminate(u32 size)
 {
     void* block = AllocateRuntimeMemory(size);
-    if (block == 0)
+    if (block == NULL)
         InvokeTerminateHandler();
     return block;
 }
@@ -154,14 +154,14 @@ void FreeRuntimeBlock(void* block)
 // record's type and value and remembers a hit.
 void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerSpanTable* table)
 {
-    if (table != 0 && table->kind != THROWN_KIND_CXX) {
-        return 0;
+    if (table != NULL && table->kind != THROWN_KIND_CXX) {
+        return NULL;
     }
     if (handlerTypeFn == MATCH_PREVIOUS) {
         return self->object;
     }
     void* match = MatchThrownType(((HandlerTypeFn)handlerTypeFn)(), self->type, self->value);
-    if (match != 0) {
+    if (match != NULL) {
         self->object = match;
     }
     return match;
@@ -200,16 +200,16 @@ void PopThrownException(ThrownException* self)
         return;
     }
     // Unlink it from the chain, then destroy the object and free both blocks
-    for (; *link != 0; link = &(*link)->next) {
+    for (; *link != NULL; link = &(*link)->next) {
         if (*link == self) {
             break;
         }
     }
-    if (*link == 0) {
+    if (*link == NULL) {
         InvokeTerminateHandler();
     }
     *link = self->next;
-    if (self->cleanup != 0) {
+    if (self->cleanup != NULL) {
         self->cleanup(self->object, CLEANUP_DESTROY_ONLY);
     }
     if (IsPointerType(self->type) == 0) {
@@ -223,7 +223,7 @@ void PopThrownException(ThrownException* self)
 void AbandonCatchHandler(void)
 {
     ThrownException* record = GetActiveExceptionSlot()->active;
-    if (record == 0)
+    if (record == NULL)
         InvokeTerminateHandler();
     record->caught = 0;
 }
@@ -282,7 +282,7 @@ s32 HasUncaughtException(void)
 {
     ThrownException* record = GetActiveExceptionSlot()->active;
     s32 uncaught = 0;
-    if (record != 0) {
+    if (record != NULL) {
         uncaught = record->caught == 0;
     }
     return uncaught;

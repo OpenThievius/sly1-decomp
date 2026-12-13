@@ -12,7 +12,7 @@ struct FrameStyleBox {
     static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer)
     {
         Font* font = style->font;
-        if (font != 0) {
+        if (font != NULL) {
             font->DrawFrame(style, layout, writer);
         }
     }

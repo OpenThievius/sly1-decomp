@@ -126,11 +126,11 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->outputMacroblocks = 0;
     decoder->olderReferenceLost = 0;
     decoder->overridePhase = 0;
-    decoder->callbacks[MPEG_MESSAGE_ERROR].fn = 0;
-    decoder->callbacks[MPEG_MESSAGE_STALL].fn = 0;
-    decoder->callbacks[MPEG_MESSAGE_COLOR_CONVERSION].fn = 0;
-    decoder->callbacks[MPEG_MESSAGE_TIME_STAMPS].fn = 0;
-    decoder->callbacks[6].fn = 0;
+    decoder->callbacks[MPEG_MESSAGE_ERROR].fn = NULL;
+    decoder->callbacks[MPEG_MESSAGE_STALL].fn = NULL;
+    decoder->callbacks[MPEG_MESSAGE_COLOR_CONVERSION].fn = NULL;
+    decoder->callbacks[MPEG_MESSAGE_TIME_STAMPS].fn = NULL;
+    decoder->callbacks[6].fn = NULL;
     decoder->overridePts = -1;
     decoder->callbacks[MPEG_MESSAGE_DMA_START].fn = (MpegCallbackFn)SaveMpegDmaState;
     decoder->callbacks[MPEG_MESSAGE_DMA_END].fn = (MpegCallbackFn)RestoreMpegDmaState;
@@ -254,11 +254,11 @@ void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message)
 {
     s32 result = 0;
-    if (self != 0) {
+    if (self != NULL) {
         MpegDecoder* decoder = self->decoder;
-        if (decoder != 0) {
+        if (decoder != NULL) {
             MpegCallbackFn fn = decoder->callbacks[message->kind].fn;
-            if (fn != 0) {
+            if (fn != NULL) {
                 result = fn(self, message, decoder->callbacks[message->kind].arg);
             }
         }
@@ -575,7 +575,7 @@ void ReportMpegError(MpegDecoder* self, const char* text)
 {
     MpegErrorMessage message;
 
-    if (self->handle != 0 && self != 0 && self->callbacks[MPEG_MESSAGE_ERROR].fn != 0) {
+    if (self->handle != NULL && self != NULL && self->callbacks[MPEG_MESSAGE_ERROR].fn != NULL) {
         message.kind = MPEG_MESSAGE_ERROR;
         message.text = text;
         RunMpegCallback(self->handle, &message);

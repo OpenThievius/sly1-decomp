@@ -76,8 +76,8 @@ void StartRaleighBoss(RaleighBoss* self)
 {
     ResolveObjectLinks(self, sizeof(g_raleighBossLinks) / sizeof(g_raleighBossLinks[0]), g_raleighBossLinks);
     SetWorldActiveFollower(self->world, self);
-    if (self->stateGraph != 0) {
-        self->stateWalker = CreateStateWalker(self->stateGraph, 0, RALEIGH_PHASE_INTRO, 0);
+    if (self->stateGraph != NULL) {
+        self->stateWalker = CreateStateWalker(self->stateGraph, NULL, RALEIGH_PHASE_INTRO, 0);
     }
     self->phasesLeft = RALEIGH_HIT_COUNT;
     for (u32 i = 0; i < RALEIGH_HIT_COUNT; i++) {
@@ -90,7 +90,7 @@ void StartRaleighBoss(RaleighBoss* self)
 PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
 {
     f32 best = g_platformSearchStartDistance[0];
-    PlacedObject* nearest = 0;
+    PlacedObject* nearest = NULL;
     for (u32 i = 0; i < 6; i++) {
         PlacedObject* platform = self->platforms[i];
         u128 d = Vu0::Sub(Vu0::Q(platform->worldPos), Vu0::Q(*point));
@@ -116,15 +116,15 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
 
     switch (self->state) {
     case AGENT_STATE_PATROL:
-        if (self->stateWalker != 0) {
+        if (self->stateWalker != NULL) {
             SetStateWalkerTarget(self->stateWalker, self->phase);
             // Raise or sink the six platforms for the phase; where they sink, the one nearest
             // Sly stays up.
             PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-            if (target != 0) {
+            if (target != NULL) {
                 spared = FindNearestRaleighPlatform(self, &target->worldPos);
             } else {
-                spared = 0;
+                spared = NULL;
             }
             for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
                 PlacedObject* platform = self->platforms[i];
@@ -146,7 +146,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
                     break;
                 }
                 void* walker = FindObjectHandle(platform, -1);
-                if (walker != 0) {
+                if (walker != NULL) {
                     SetStateWalkerTarget((StateWalker*)walker, platformState);
                 }
             }
@@ -163,7 +163,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
         } else {
             self->bouncesLeft = RALEIGH_BOUNCES;
         }
-        self->lastPlatform = 0;
+        self->lastPlatform = NULL;
         break;
     case AGENT_STATE_HURT:
         // A damaging hit with hits left (HandleAgentObjectEvent; the last is AGENT_STATE_DEFEATED
@@ -187,7 +187,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
             break;
         }
         if (TestFlagTableBit(&g_flagTable, self->phaseFlagIndices[hit]) == 0) {
-            LowerAssistForProgress(&g_assistController, 0);
+            LowerAssistForProgress(&g_assistController, NULL);
         }
         SetFlagTableBit(&g_flagTable, self->phaseFlagIndices[hit]);
         self->phasesLeft = RALEIGH_HIT_COUNT - 1 - hit;
@@ -195,12 +195,12 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
         break;
     case AGENT_STATE_DEFEATED:
         // Every platform rises, the meter empties and the beaten boss is saved.
-        if (self->stateWalker != 0) {
+        if (self->stateWalker != NULL) {
             SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
             void* walker = FindObjectHandle(self->platforms[i], -1);
-            if (walker != 0) {
+            if (walker != NULL) {
                 SetStateWalkerTarget((StateWalker*)walker, RALEIGH_PLATFORM_RAISED);
             }
         }
@@ -227,7 +227,7 @@ s32 ChooseRaleighBossState(RaleighBoss* self)
     }
     state = self->state;
     if (state == AGENT_STATE_TAUNT) {
-        state = (self->statePlayer == 0) ? AGENT_STATE_LOSE_TARGET : AGENT_STATE_TAUNT;
+        state = (self->statePlayer == NULL) ? AGENT_STATE_LOSE_TARGET : AGENT_STATE_TAUNT;
     } else {
         state = ChooseAgentState(self);
     }
@@ -271,7 +271,7 @@ void LeapRaleighBossToPathPoint(RaleighBoss* self)
 // platform is a bounce and starts that platform sinking; then the leap lands as every agent's does.
 void LandRaleighBossLeap(RaleighBoss* self)
 {
-    if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, 0) != 0) {
+    if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, NULL) != NULL) {
         PlacedObject* platform = FindNearestRaleighPlatform(self, &self->worldPos);
         if (platform != self->lastPlatform) {
             s32 bounces = self->bouncesLeft - 1;
@@ -279,7 +279,7 @@ void LandRaleighBossLeap(RaleighBoss* self)
             self->bouncesLeft = bounces;
             if (bounces > 0) {
                 void* walker = FindObjectHandle(platform, -1);
-                if (walker != 0) SetStateWalkerTarget((StateWalker*)walker, RALEIGH_PLATFORM_SINKING);
+                if (walker != NULL) SetStateWalkerTarget((StateWalker*)walker, RALEIGH_PLATFORM_SINKING);
                 self->lastPlatform = platform;
             }
         }
@@ -304,7 +304,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
         break;
     case AGENT_STATE_LOSE_TARGET: {
         PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-        if (target != 0) SetAgentGoalPoint(self, &target->worldPos);
+        if (target != NULL) SetAgentGoalPoint(self, &target->worldPos);
         break;
     }
     default:

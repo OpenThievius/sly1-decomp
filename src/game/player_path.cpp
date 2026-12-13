@@ -60,12 +60,12 @@ void CreatePlayerClimbBlend(Player* self)
     f32 velocity[4];
     PlayerBlendEntry* entry = self->pathBlendEntries;
     for (s32 i = 0; i < PATH_BLEND_CLIP_COUNT; i++, entry++) {
-        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, 0, 0, (Vec4*)velocity, 0);
+        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, NULL, NULL, (Vec4*)velocity, NULL);
         entry->speed = velocity[2];
     }
-    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
-    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
-    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
+    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, NULL, NULL, (BlendAnimation**)&self->pathBlendItem);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, &self->climbFootPoint, NULL, NULL, NULL);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
     self->climbFootPoint.y = 0.0f;
     self->climbHandPoint.y = 0.0f;
@@ -100,8 +100,8 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
     Vec4 ahead;
     PathCurve* curve = path->curve;
     f32 endLength = curve->vt->endLength(curve);
-    if (curve->vt->sampleAtTime != 0) {
-        curve->vt->sampleAtTime(curve, *curve->times, 0, &startDir);
+    if (curve->vt->sampleAtTime != NULL) {
+        curve->vt->sampleAtTime(curve, *curve->times, NULL, &startDir);
     }
     Vu0::Q(startDir) = Vu0::NormalizeOr(Vu0::Q(startDir), Vu0::Q(g_unitXVector));
     s32 probe = 0;
@@ -127,10 +127,10 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         }
         // The direction at the probe, from points a probe distance either side.
         Vec4 behind;
-        if (curve->vt->sampleAtLength != 0) {
-            curve->vt->sampleAtLength(curve, probeAt + g_pathProbeDistance, &ahead, 0);
-            if (curve->vt->sampleAtLength != 0) {
-                curve->vt->sampleAtLength(curve, probeAt - g_pathProbeDistance, &behind, 0);
+        if (curve->vt->sampleAtLength != NULL) {
+            curve->vt->sampleAtLength(curve, probeAt + g_pathProbeDistance, &ahead, NULL);
+            if (curve->vt->sampleAtLength != NULL) {
+                curve->vt->sampleAtLength(curve, probeAt - g_pathProbeDistance, &behind, NULL);
             }
         }
         Vu0::Vec probeDir = NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
@@ -147,8 +147,8 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
     BuildShortestArcRotation(&startDir, &dir, &arc);
     // ahead's storage holds the side axis from here on.
     Vu0::Q(ahead) = Vu0::Rotate(arc, Vu0::Q(path->sideAxis));
-    TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &firstDir, &firstDir);
-    TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &ahead, &ahead);
+    TransformDirectionBetweenFrames((PlacedObject*)path->parent, NULL, &firstDir, &firstDir);
+    TransformDirectionBetweenFrames((PlacedObject*)path->parent, NULL, &ahead, &ahead);
     // The frame: z along the path, y across it from the side axis, x completing it.
     Mat3 frame;
     u128 forward = Vu0::NormalizeOr(Vu0::Q(firstDir), Vu0::Q(g_unitZVector));
@@ -176,7 +176,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         Vu0::Q(frame.r[1]) = flippedRow1.q;
         *(Vu0::Vec*)&frame.r[2] = flippedRow2;
     }
-    if (out != 0) {
+    if (out != NULL) {
         *out = frame;
     }
 }
@@ -197,7 +197,7 @@ void StepPlayerClimbing(Player* self)
         AnimationPlayer* watch = self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 clipLeft = watch->anim->length - watch->time;
-        BlendRotationsWithSpin(dt >? clipLeft, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, 0, 0);
+        BlendRotationsWithSpin(dt >? clipLeft, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, NULL, 0);
     } else {
         goal = placed;
     }
@@ -256,20 +256,20 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     f32 easeStep;
 
     // Ease the pose offset back to nothing; no more while grabbing on or turning round.
-    Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_pathVelocityRamp, 0);
+    Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_pathVelocityRamp, NULL);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
     // The path's direction at the player, from points a probe distance either side.
     if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->pathPos + g_pathProbeDistance, &aheadPoint, 0);
+        curve->vt->sampleAtLength(curve, self->pathPos + g_pathProbeDistance, &aheadPoint, NULL);
     }
     if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->pathPos - g_pathProbeDistance, &behindPoint, 0);
+        curve->vt->sampleAtLength(curve, self->pathPos - g_pathProbeDistance, &behindPoint, NULL);
     }
-    TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &aheadPoint, &aheadPoint);
-    TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &behindPoint, &behindPoint);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, NULL, &aheadPoint, &aheadPoint);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, NULL, &behindPoint, &behindPoint);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(aheadPoint), Vu0::Q(behindPoint)), Vu0::Q(g_unitZVector)));
     // Under the stick's control: a steep stretch going the wrong way for the player's facing, or a
     // fast enough reversal, turns the player round.
@@ -296,7 +296,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     // The path's direction on screen, from the path itself or its steering guide's curve, to read
     // the stick against.
-    if (path->steerGuide == 0) {
+    if (path->steerGuide == NULL) {
         ProjectPointToCamera(g_camera, &aheadPoint, (f32*)&aheadOnScreen);
         ProjectPointToCamera(g_camera, &behindPoint, (f32*)&behindOnScreen);
     } else {
@@ -304,22 +304,22 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         Vec4 worldPoint;
         BaseObject* frame = path->steerGuide->parent;
         PathCurve* guide = path->steerGuide->curve;
-        TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->worldPos, &guidePoint);
+        TransformPointBetweenFrames(NULL, (PlacedObject*)frame, &self->worldPos, &guidePoint);
         if (guide->vt->findNearestPoint) {
-            guide->vt->findNearestPoint(guide, &guidePoint, 0, 0, 0, 0, &guideLength);
+            guide->vt->findNearestPoint(guide, &guidePoint, NULL, NULL, NULL, NULL, &guideLength);
         }
         guideLength = ClampBetween(guideLength, g_pathProbeDistance, guide->vt->endLength(guide) - g_pathProbeDistance);
         if (guide->vt->sampleAtLength) {
-            guide->vt->sampleAtLength(guide, guideLength + g_pathProbeDistance, &guidePoint, 0);
+            guide->vt->sampleAtLength(guide, guideLength + g_pathProbeDistance, &guidePoint, NULL);
         }
         // The guide's point is projected as it is, in the guide's frame; the world point is
         // computed and left unused, both times.
-        TransformPointBetweenFrames((PlacedObject*)frame, 0, &guidePoint, &worldPoint);
+        TransformPointBetweenFrames((PlacedObject*)frame, NULL, &guidePoint, &worldPoint);
         ProjectPointToCamera(g_camera, &guidePoint, (f32*)&aheadOnScreen);
         if (guide->vt->sampleAtLength) {
-            guide->vt->sampleAtLength(guide, guideLength - g_pathProbeDistance, &guidePoint, 0);
+            guide->vt->sampleAtLength(guide, guideLength - g_pathProbeDistance, &guidePoint, NULL);
         }
-        TransformPointBetweenFrames((PlacedObject*)frame, 0, &guidePoint, &worldPoint);
+        TransformPointBetweenFrames((PlacedObject*)frame, NULL, &guidePoint, &worldPoint);
         ProjectPointToCamera(g_camera, &guidePoint, (f32*)&behindOnScreen);
     }
     Vu0::Set(dir, Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen)));
@@ -444,7 +444,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
 // One pin contact along axis, as deep as offset reaches along it.
 static inline void PinAlongAxis(Player* self, Climbable* path, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
-    CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, 0, 0, list);
+    CreatePooledContact(self, (Collider*)path->parent, point, axis, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, NULL, NULL, list);
 }
 
 // Holds the player on its path through the frame's contacts: three contacts of
@@ -463,10 +463,10 @@ void PinPlayerToClimbable(Player* self)
     BodyContact** link;
     BodyContact** head;
     // The contact row of the path's root, or the player's own list.
-    if (path->parent != 0 && (path->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
+    if (path->parent != NULL && (path->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
         ContactRow* row = self->contacts->head;
         Collider* root = (Collider*)((PlacedObject*)path->parent)->root;
-        while (row != 0 && row->other != root) {
+        while (row != NULL && row->other != root) {
             row = row->next;
         }
         head = &row->head;
@@ -477,14 +477,14 @@ void PinPlayerToClimbable(Player* self)
     }
     // The path's point and direction at the player, in world space, and the two directions across
     // it.
-    if (self->climbable->curve->vt->sampleAtLength != 0) {
+    if (self->climbable->curve->vt->sampleAtLength != NULL) {
         self->climbable->curve->vt->sampleAtLength(self->climbable->curve, self->pathPos, &pos, &dir);
     }
-    TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, 0, &pos, &pos);
-    TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, 0, &dir, &dir);
+    TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pos, &pos);
+    TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
-    TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &handPoint);
+    TransformPointBetweenFrames(self, NULL, &self->climbHandPoint, &handPoint);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(handPoint), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
     PinAlongAxis(self, path, &handPoint, &perp[0], &delta, head);
     PinAlongAxis(self, path, &handPoint, &perp[1], &delta, head);
@@ -524,28 +524,28 @@ void GrabClimbable(Player* self, Climbable* path)
     // find its place along the new one.
     if (self->climbable != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
-            TriggerScriptEvent(self->climbable, SCRIPT_EVENT_DEACTIVATED, 0, 0);
+            TriggerScriptEvent(self->climbable, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
             self->climbable->desc->removeListener(self->climbable, self);
-            TriggerScriptEvent(path, SCRIPT_EVENT_ACTIVATED, 0, 0);
+            TriggerScriptEvent(path, SCRIPT_EVENT_ACTIVATED, 0, NULL);
             path->desc->addListener(path, self);
         }
         self->climbable = path;
-        self->swingHook = 0;
-        self->aimTarget = 0;
-        TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &pos);
-        if (path->curve->vt->findNearestPoint != 0) {
-            path->curve->vt->findNearestPoint(path->curve, &pos, 0, 0, 0, 0, &self->climbablePos);
+        self->swingHook = NULL;
+        self->aimTarget = NULL;
+        TransformPointBetweenFrames(NULL, (PlacedObject*)path->parent, &self->worldPos, &pos);
+        if (path->curve->vt->findNearestPoint != NULL) {
+            path->curve->vt->findNearestPoint(path->curve, &pos, NULL, NULL, NULL, NULL, &self->climbablePos);
         }
     }
     // Turn and move the player so that its hand point is on the path, then grab on.
     ComputeClimbFrameAt(self, path, &rot, self->climbablePos);
     self->desc02()->setRotation(self, &rot);
-    if (path->curve->vt->sampleAtLength != 0) {
-        path->curve->vt->sampleAtLength(path->curve, self->climbablePos, &pos, 0);
+    if (path->curve->vt->sampleAtLength != NULL) {
+        path->curve->vt->sampleAtLength(path->curve, self->climbablePos, &pos, NULL);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &localPoint);
     Vu0::Q(localPoint) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(self->climbHandPoint));
-    TransformPointBetweenFrames(self, 0, &localPoint, &worldPos);
+    TransformPointBetweenFrames(self, NULL, &localPoint, &worldPos);
     self->desc02()->setPosition(self, &worldPos);
     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
 }

@@ -91,7 +91,7 @@ void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius
 // there is no list or tree.
 void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out)
 {
-    if (self != 0 && self->items != 0) {
+    if (self != NULL && self->items != NULL) {
         u128 point = *vec;
         *out = 0;
         QueryValueTreeMask(self, (sptr)self->items, point, radius, out);
@@ -107,7 +107,7 @@ void LookupValueTreeLeaf(ValueListObject* self, Vec4* point, s32* out)
     s32 mask;
     sptr node;
     PlaneNode* n;
-    if (self == 0 || (n = (PlaneNode*)(node = (sptr)self->items)) == 0) {
+    if (self == NULL || (n = (PlaneNode*)(node = (sptr)self->items)) == NULL) {
         mask = 0x0FFFFFFF;
     } else if ((u32)node & 0x80000000) {
         mask = node & 0x7FFFFFFF;

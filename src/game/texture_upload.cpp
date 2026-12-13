@@ -171,7 +171,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
 {
     s32 packetStart;
 
-    if (packet != 0) {
+    if (packet != NULL) {
         packetStart = packet->curS;
     } else {
         packetStart = 0;
@@ -182,7 +182,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
         if ((record->flags & mask) == mask) {
             s32 address = AllocateBump(allocator, record->bumpSize);
             BuildPaletteTexRegister(record, address);
-            if (packet != 0) {
+            if (packet != NULL) {
                 StartPaletteUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
@@ -201,13 +201,13 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
             }
             address = AllocateBump(allocator, record->bumpSize);
             BuildImageTexRegister(record, address);
-            if (packet != 0) {
+            if (packet != NULL) {
                 StartImageUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
         }
     }
-    if (packet == 0) {
+    if (packet == NULL) {
         return 0;
     }
     return packet->curS != packetStart;
@@ -235,7 +235,7 @@ void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
         AddGifRegisterWrite(&writer, GS_FINISH, 0);
         EndGifPacket(&writer);
         AddDmaEndTag(&writer);
-        DetachPacketBuffer(&writer, 0, &packet);
+        DetachPacketBuffer(&writer, NULL, &packet);
         SendGsPacketAndWait(g_gifChannel, packet);
     }
     PopBackMemoryMark();
@@ -249,7 +249,7 @@ void* BuildMaskedImagesPacket(s32 mask)
     TextureUploadPacket packet;
 
     InitGifPacket(&packet);
-    packet.out = 0;
+    packet.out = NULL;
     InitBumpAllocator((BumpAllocator*)packet.span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&packet, MASKED_IMAGES_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));
@@ -259,7 +259,7 @@ void* BuildMaskedImagesPacket(s32 mask)
         AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
         EndGifPacket(&packet);
         AddDmaEndTag(&packet);
-        DetachPacketBufferCopy(&packet, 0, 0, &packet.out, 7);
+        DetachPacketBufferCopy(&packet, NULL, NULL, &packet.out, 7);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();
@@ -293,11 +293,11 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     // A strip of a shared mesh that no frame cursor moves, or any strip once the pool is full, is
     // copied through a local entry (and never linked); the others take a pool entry.
     link = 0;
-    if (cursor != 0) {
+    if (cursor != NULL) {
         link = cursor->flags & ANIM_CURSOR_FRAMES;
     }
     queued = g_meshQueueCount;
-    if (queued >= MESH_QUEUE_CAPACITY || (mesh != 0 && (mesh->flags & STRIP_MESH_SHARED) != 0 && link == 0)) {
+    if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->flags & STRIP_MESH_SHARED) != 0 && link == 0)) {
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
     } else {
@@ -306,7 +306,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     // The data of the cursor's frame (the first frame without a cursor), stride quadwords apart.
     entry->count = size;
     s32 frame = 0;
-    if (cursor != 0) {
+    if (cursor != NULL) {
         frame = cursor->frame;
     }
     s32 stride = source->stride;
@@ -318,7 +318,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     SubmitMeshQueueEntry(entry);
     if (link != 0) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);
-        if (frameLink != 0) {
+        if (frameLink != NULL) {
             frameLink->src = source;
             frameLink->dst = entry;
             frameLink->next = cursor->links;
@@ -350,7 +350,7 @@ void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
     if (g_meshQueueCount < MESH_QUEUE_CAPACITY) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);
         frameLink->dst = entry;
-        frameLink->src = 0;
+        frameLink->src = NULL;
         frameLink->next = cursor->links;
         cursor->links = frameLink;
     }
@@ -397,7 +397,7 @@ void* UploadImagesByMask(u32 mask)
 
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     InitGifPacket(&gifWriter);
-    result = 0;
+    result = NULL;
     InitPacketWriter(&vifWriter);
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&vifWriter, (g_imageSlotsB * 2 + g_imageSlotsB + g_imageSlotsA) * 10 + 4);
@@ -452,7 +452,7 @@ void* UploadImagesByMask(u32 mask)
         CloseDmaTag(&vifWriter);
         *(u64*)vifWriter.curS = DMA_TAG_RET;
         vifWriter.curS += 0x10;
-        DetachPacketBufferCopy(&vifWriter, 0, 0, &result, 7);
+        DetachPacketBufferCopy(&vifWriter, NULL, NULL, &result, 7);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();

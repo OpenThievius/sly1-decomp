@@ -84,12 +84,12 @@ void StartConeGuard(ConeGuard* self)
     if (self->sightZoneId != -1) {
         self->sightZone = (PlacedObject*)FindNearestObjectById(self->world, self->sightZoneId, self);
     }
-    if (self->patrolClip != 0) {
+    if (self->patrolClip != NULL) {
         PushBackMemoryMark();
         GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.items);
         for (i = 0; i < gathered.count; i++) {
             PatrolStop* stop = gathered.items[i];
-            if (stop->group == 0) {
+            if (stop->group == NULL) {
                 PatrolStopGroup* group = CreatePatrolStopGroup();
                 stop->group = group;
                 AddPatrolStopToGroup(group, stop);
@@ -127,12 +127,12 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     // above or below, or too far from home
     Collider* target = (Collider*)self->desc08()->selectTarget(self);
     s32 offLeash;
-    if (self->disabled != 0 || target == 0) {
+    if (self->disabled != 0 || target == NULL) {
         offLeash = 1;
     } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER) != 0
                && ((SwitchedCollider*)target)->desc05()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
         offLeash = 1;
-    } else if (self->zone != 0) {
+    } else if (self->zone != NULL) {
         offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
     } else if (__builtin_fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
@@ -151,7 +151,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->engagedOrLaunched != 0) {
         return 1;
     }
-    if (self->sightZone == 0 || TestPointAgainstObjectShape(self->sightZone, &target->worldPos) == 0) {
+    if (self->sightZone == NULL || TestPointAgainstObjectShape(self->sightZone, &target->worldPos) == 0) {
         u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
         f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
         if (!(distance < self->farRange)) {

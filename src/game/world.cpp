@@ -184,7 +184,7 @@ f32 g_pathFollowerGripMinSpeed = 800.0f;
 f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
 #ifdef VERSION_EU
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
-s32* g_textTableEntries = 0;
+s32* g_textTableEntries = NULL;
 #endif
 // One word: PAL puts g_textTableEntries just before it and the next vector's alignment after it.
 s32 g_coneVolumeMask = 1;
@@ -207,10 +207,10 @@ Vec4 g_clipVolumePlanes[6] = {
     { 1.0f, 0.0f, 0.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f, 1.0f },
     { 0.0f, -1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f }
 };
-World* g_currentWorld = 0;
+World* g_currentWorld = NULL;
 u32 g_scriptStreamExtras = 0;
 // The level's image data and its header (ReadLevelFileHeader, ReadLevelImageData).
-u8* g_levelImageData = 0;
+u8* g_levelImageData = NULL;
 #ifdef VERSION_EU
 // PAL only: the text table's entries (LoadTextTable sets it, GetTextTableEntry bounds by it).
 s32 g_textTableCount = 0;
@@ -221,7 +221,7 @@ s32 g_levelImageDataKey = 0;
 s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
 // PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
-const char* g_loadedKeyRecords[14] = { 0 };
+const char* g_loadedKeyRecords[14] = { NULL };
 #endif
 
 // The key the race's walker heads for, or the one it stands at when it heads for none.
@@ -243,10 +243,10 @@ void ProcessPathFollowerContacts(PathFollower* self)
 {
     Vec4 push;
     Vec4 spin;
-    if (self->contacts == 0) {
+    if (self->contacts == NULL) {
         return;
     }
-    for (BodyContact* contact = self->contacts; contact != 0; contact = contact->next) {
+    for (BodyContact* contact = self->contacts; contact != NULL; contact = contact->next) {
         s32 otherEnd = contact->end[0].body == (Collider*)self;
         Collider* other = contact->end[otherEnd].body;
         s32 i;
@@ -261,7 +261,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
         }
         // Push it: g_pushVelocity in the follower's frame plus a share of the follower's own
         // velocity, and a spin about the vertical
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)g_pushVelocity, &push);
+        TransformDirectionBetweenFrames(self, NULL, (Vec4*)g_pushVelocity, &push);
         Vu0::Q(push) = Vu0::MulAddX(Vu0::Q(push), Vu0::Q(self->velocity), Vu0::ScalarAtCall(g_pushVelocityShare));
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(push)), Vu0::ScalarAtCall(g_pushSpinScale)));
         other->desc02()->setVelocity(other, &push);
@@ -272,11 +272,11 @@ void ProcessPathFollowerContacts(PathFollower* self)
         if (IsObjectOfKind(other, CLASS_PATH_FOLLOWER)) {
             ((PathFollower*)other)->pushedTime = g_gameClock.time;
         } else if (IsObjectOfKind(other, CLASS_AGENT)) {
-            ChangeAgentState((Agent*)other, AGENT_STATE_HURT, 0);
+            ChangeAgentState((Agent*)other, AGENT_STATE_HURT, NULL);
         }
     }
     FreePooledContactChain(self->world, self->contacts);
-    self->contacts = 0;
+    self->contacts = NULL;
 }
 
 // Class 0x19's per-frame update: updates it as a switched collider; following its path (mode 1)
@@ -340,14 +340,14 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                 // A nitro, at most one per g_nitroCooldown; with none, a refusal sound
                 if (self->nitros > 0 && g_nitroCooldown < g_gameTime - self->nitroTime) {
                     UseNitro(self);
-                    StartSoundEffect(SOUND_NITRO_BOOST, 0, 0, 0, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
                 } else {
-                    StartSoundEffect(SOUND_NITRO_REFUSED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                    StartSoundEffect(SOUND_NITRO_REFUSED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
             case PATH_FOLLOWER_KIND_TALLY:
                 // Its walker's Square state; it may push every body again
-                if (self->walkerGraph != 0) {
+                if (self->walkerGraph != NULL) {
                     SetStateWalkerTarget(self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
                     self->pushedCount = 0;
                 }
@@ -359,20 +359,20 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
     HandleStepSequenceSkipButtons(self, pad);
     // A zone limits the speed
-    if (self->activeZone != 0) {
+    if (self->activeZone != NULL) {
         self->targetSpeed = self->activeZone->maxSpeed <? self->targetSpeed;
     }
     // The contest, by kind
     switch (self->kind) {
     // A race: while it is on, the place from the vehicles ahead, changed at most twice a second
     case PATH_FOLLOWER_KIND_RACE: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, 0);
-        if (graph != 0) {
+        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+        if (graph != NULL) {
             s32 key = GetRaceWalkerKey((StateWalker*)graph->walkers.head);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
-                if (key >= RACE_KEY_RACING && 0.5f < g_gameClock.time - self->placeChangeTime && self->path != 0) {
+                if (key >= RACE_KEY_RACING && 0.5f < g_gameClock.time - self->placeChangeTime && self->path != NULL) {
                     PathFollower* vehicles[16];
-                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 16, vehicles);
+                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 16, vehicles);
                     s32 place = 1;
                     for (s32 i = 0; i < vehicleCount; i++) {
                         if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self) != 0) {
@@ -392,8 +392,8 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     // A tally contest: the first tally to reach the goal wins the race; the second loses it and
     // raises the assist level
     case PATH_FOLLOWER_KIND_TALLY: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, 0);
-        if (graph != 0) {
+        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+        if (graph != NULL) {
             StateWalker* walker = (StateWalker*)graph->walkers.head;
             if (GetRaceWalkerKey(walker) == RACE_KEY_RACING) {
                 if (g_firstTallyCaption.own >= g_pathFollowerTallyGoal) {
@@ -420,8 +420,8 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
     s32 showTally = 0;
     switch (self->kind) {
     case PATH_FOLLOWER_KIND_RACE: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, 0);
-        if (graph != 0) {
+        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+        if (graph != NULL) {
             s32 key = GetRaceWalkerKey((StateWalker*)graph->walkers.head);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING) {
@@ -488,10 +488,10 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             // bottom of the wheel
             from = wheel->startPoint->pos;
             from.z = from.z - (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
-            TransformPointBetweenFrames(self, 0, &from, &from);
+            TransformPointBetweenFrames(self, NULL, &from, &from);
             to = wheel->obj->initialPos;
             to.z = to.z - (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
-            TransformPointBetweenFrames(self, 0, &to, &to);
+            TransformPointBetweenFrames(self, NULL, &to, &to);
             // The start drawn back, away from the end, by the radius
             u128* fromQuad = &Vu0::Q(from);
             u128 start = *fromQuad;
@@ -505,7 +505,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                     wheel->contactStamp = self->contactStamp + 1;
                     wheel->contactPoint = hit.q[0];
                     wheel->contactDirection = hit.q[2];
-                    ComputeObjectMotionInFrame(other, 0, &wheel->contactPoint, &wheel->contactVelocity, 0, 0, 0);
+                    ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->contactVelocity, NULL, NULL, NULL);
                 }
                 // An explosive touched starts its delay; a mass-scaling collider that accepts the
                 // follower takes its weight (and its anchor presets)
@@ -531,11 +531,11 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             }
         }
     // Anything else meets the follower's contact mesh: a sphere against it, or mesh against mesh
-    } else if (self->contactMesh != 0 && IsObjectAttached(self->contactMesh) != 0) {
+    } else if (self->contactMesh != NULL && IsObjectAttached(self->contactMesh) != 0) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             Collider* mesh = self->contactMesh;
-            AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, 0, &self->contacts);
-        } else if (faceList != 0) {
+            AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, NULL, &self->contacts);
+        } else if (faceList != NULL) {
             CreateMeshPairContacts(self->contactMesh, other, faceCount, faceList, cursor, &self->contacts);
         }
     }
@@ -597,10 +597,10 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         // On the ground this frame: at the contact point raised by the radius; else eased back
         // toward its rest position
         if (wheel->contactStamp == self->contactStamp) {
-            TransformPointBetweenFrames(0, self, &wheel->contactPoint, &wheel->placedPos);
+            TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
             wheel->placedPos.z = wheel->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
+            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, NULL);
         }
         // Its turn: the steering about the vertical (front pair) and the spin about its axle
         if ((s32)i < 2) {
@@ -610,7 +610,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         }
         BuildAxisAngleMatrix(&g_unitYVector, wheel->turnAngle, &turn);
         MulMatInto(&world, tilt, turn);
-        if (wheel->obj2 != 0) {
+        if (wheel->obj2 != NULL) {
             Vec4 moved;
             TransformPointBetweenFrames((PlacedObject*)wheel->obj->parent, (PlacedObject*)wheel->obj2->parent, &wheel->placedPos, &moved);
             wheel->obj2->desc02()->setPosition(wheel->obj2, &moved);
@@ -626,7 +626,7 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
 {
     DrawCollider(self, viewer, scale);
     // The body: upright, stretched by the largest axis lengths
-    if (self->bodyObject != 0) {
+    if (self->bodyObject != NULL) {
         f32 axisLength[3];
         ScaledTransform transform;
         Vec4 pos;
@@ -635,7 +635,7 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
             Vu0::StoreX(axisLength[i], Vu0::Length(Vu0::Q(self->worldRot.r[i])));
         }
         BuildPlacedObjectTransform(self, (Quad16*)scale, &transform);
-        RotateMatrixUpright(&self->worldRot, 0, &rot);
+        RotateMatrixUpright(&self->worldRot, NULL, &rot);
         f32 scaleX = axisLength[2] >? axisLength[0];
         f32 scaleY = axisLength[2] >? axisLength[1];
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(scaleX));
@@ -645,16 +645,16 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
         self->bodyObject->desc02()->queueModelParts(self->bodyObject, viewer, &transform);
     }
     // The beams between the wheel pairs
-    if (self->frontBeam != 0 || self->rearBeam != 0) {
+    if (self->frontBeam != NULL || self->rearBeam != NULL) {
         Vec4 wheelPoints[4];
         for (s32 i = 0; i < 4; i++) {
-            TransformPointBetweenFrames(self, 0, &self->wheels[i].placedPos, &wheelPoints[i]);
+            TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
-        if (self->frontBeam != 0) {
-            DrawBeamBetweenPoints(self->frontBeam, (PlacedObject*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
+        if (self->frontBeam != NULL) {
+            DrawBeamBetweenPoints(self->frontBeam, (PlacedObject*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
-        if (self->rearBeam != 0) {
-            DrawBeamBetweenPoints(self->rearBeam, (PlacedObject*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != 0 ? scale->outerFade : 1.0f);
+        if (self->rearBeam != NULL) {
+            DrawBeamBetweenPoints(self->rearBeam, (PlacedObject*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
     }
 }
@@ -666,9 +666,9 @@ void UpdatePathFollowerBounds(PathFollower* self)
     UpdateColliderBounds(self);
     for (u32 i = 0; i < 4; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
-        if (wheel->obj != 0) {
+        if (wheel->obj != NULL) {
             Vec4 center = wheel->obj->initialPos;
-            TransformPointBetweenFrames(self, 0, &center, &center);
+            TransformPointBetweenFrames(self, NULL, &center, &center);
             ExpandColliderBoundsBySphere(self, &center, WheelRadius(self, (s32)i < 2));
         }
     }
@@ -678,8 +678,8 @@ void UpdatePathFollowerBounds(PathFollower* self)
 // own startEffect method), or with no partner started as a switched collider's.
 void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
-    if (self->partner != 0) {
-        SetAgentPatrolClip(self->partner, 0);
+    if (self->partner != NULL) {
+        SetAgentPatrolClip(self->partner, NULL);
         self->partner->desc05()->startEffect(self->partner, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
@@ -690,13 +690,13 @@ void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 // path and the signed side offset from it (the dot of the offset with the side direction).
 void FindPathFollowerPathPosition(PathFollower* self)
 {
-    if (self->path != 0) {
+    if (self->path != NULL) {
         Vec4 nearest;
         Vec4 tangent;
         Vec4 side;
         PathCurve* curve = self->path->curve;
         if (curve->vt->findNearestNearTime) {
-            curve->vt->findNearestNearTime(curve, self->pathTime, &self->pos, 0, &nearest, &tangent, &self->pathTime, 0);
+            curve->vt->findNearestNearTime(curve, self->pathTime, &self->pos, NULL, &nearest, &tangent, &self->pathTime, NULL);
         }
         u128 crossed = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
         Vu0::Q(side) = Vu0::DivX(crossed, Vu0::Length(crossed));
@@ -724,7 +724,7 @@ void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose)
 void HandlePathFollowerActivation(PathFollower* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
-    if (active != 0) {
+    if (active != NULL) {
         g_nitroCountCaption.target = &self->nitros;
         g_raceLapCaption.target = &self->lap;
         g_raceLapCaption.limit = &self->lapCount;
@@ -762,7 +762,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
 {
     self->path = path;
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestPoint) curve->vt->findNearestPoint(curve, &self->pos, 0, 0, 0, &self->pathTime, 0);
+    if (curve->vt->findNearestPoint) curve->vt->findNearestPoint(curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
     FindPathFollowerPathPosition(self);
     self->sideTarget = self->sideOffset;
     self->pathLength = self->path->curve->vt->endLength(self->path->curve);
@@ -772,7 +772,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
             Vec4 loc;
             GetObjectWorldPosition(marker->item, &loc);
             PathCurve* itemCurve = self->path->curve;
-            if (itemCurve->vt->findNearestPoint) itemCurve->vt->findNearestPoint(itemCurve, &loc, 0, 0, 0, 0, &marker->pathLength);
+            if (itemCurve->vt->findNearestPoint) itemCurve->vt->findNearestPoint(itemCurve, &loc, NULL, NULL, NULL, NULL, &marker->pathLength);
         }
     }
 }
@@ -783,9 +783,9 @@ void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
 {
     self->sidePath = path;
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestPoint != 0) {
+    if (curve->vt->findNearestPoint != NULL) {
         Vec4 nearest;
-        curve->vt->findNearestPoint(curve, &self->pos, 0, &nearest, 0, &self->sidePathTime, 0);
+        curve->vt->findNearestPoint(curve, &self->pos, NULL, &nearest, NULL, &self->sidePathTime, NULL);
     }
 }
 
@@ -794,7 +794,7 @@ void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
 // in the marker's pathLength).
 void AddPathFollowerEntry(PathFollower* self, void* item)
 {
-    if (item == 0) {
+    if (item == NULL) {
         return;
     }
     s32 index = self->markerCount;
@@ -806,7 +806,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
     marker->item = (PlacedObject*)item;
     marker->kind = PATH_MARKER_KIND_LAP;
     // Link it into the circular list after the first marker
-    if (self->firstMarker == 0) {
+    if (self->firstMarker == NULL) {
         self->currentMarker = marker;
         self->firstMarker = marker;
         marker->next = marker;
@@ -816,12 +816,12 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
         marker->index = marker->next->index + 1;
     }
     // Its distance along the path
-    if (self->path != 0) {
+    if (self->path != NULL) {
         Vec4 at;
         GetObjectWorldPosition((BaseObject*)item, &at);
         PathCurve* curve = self->path->curve;
-        if (curve->vt->findNearestPoint != 0) {
-            curve->vt->findNearestPoint(curve, &at, 0, 0, 0, 0, &marker->pathLength);
+        if (curve->vt->findNearestPoint != NULL) {
+            curve->vt->findNearestPoint(curve, &at, NULL, NULL, NULL, NULL, &marker->pathLength);
         }
     }
 }
@@ -986,7 +986,7 @@ void InitWorldPools(World* self)
     self->fillBlue = 0x40;
     self->lightingParamB = 50.0f;
     self->soundBank = -1;
-    self->levelMusic = 0;
+    self->levelMusic = NULL;
     self->deadlineTime = 15.0f;
     self->timerDuration = 180.0f;
     self->value = 1.0f;
@@ -1001,10 +1001,10 @@ void InitWorldPools(World* self)
 // memory, and clears a range of globals.
 void ResetWorldSubsystems(World* world)
 {
-    if (world != 0) {
+    if (world != NULL) {
         ActivateSwitchedColliderIndex(-1);
         g_switchedColliderCount = 0;
-        g_player = 0;
+        g_player = NULL;
         g_padSelectFlags = 0;
         UpdatePadRouting();
         ClearCameraObjectList(g_camera);
@@ -1021,14 +1021,14 @@ void ResetWorldSubsystems(World* world)
         // onEnd); the first word of each is written unaligned
         CounterCaption* coinCaption = &g_coinCountCaption;
         TimerElement* timer = &g_timerElement;
-        g_camera = 0;
-        g_coloredTriangleSet = 0;
+        g_camera = NULL;
+        g_coloredTriangleSet = NULL;
         g_stepScale = 1.0f;
         ((S32P*)&coinCaption->onDone)->v = 0;
         ((S32P*)&timer->onWarn)->v = 0;
         g_waitingSequenceCount = 0;
-        coinCaption->doneArg = 0;
-        timer->onEnd = 0;
+        coinCaption->doneArg = NULL;
+        timer->onEnd = NULL;
     }
 }
 
@@ -1128,7 +1128,7 @@ ColliderAttachment* TakeAttachRecord(World* self)
 // Gives a chain of attach records (linked through nextOwn) back to the world's attach pool.
 void ReleaseAttachRecords(World* self, ColliderAttachment* record)
 {
-    while (record != 0) {
+    while (record != NULL) {
         ColliderAttachment* next = record->nextOwn;
         PushFreeSlot(&self->attachRecordPool, record);
         record = next;
@@ -1147,7 +1147,7 @@ void* TakeCallRecord(World* self)
 // Gives a chain of call records back to the world's call-record pool.
 void ReleaseCallRecords(World* self, QueuedCall* node)
 {
-    while (node != 0) {
+    while (node != NULL) {
         QueuedCall* next = node->next;
         PushFreeSlot(&self->queuedCallPool, node);
         node = next;
@@ -1158,13 +1158,13 @@ void ReleaseCallRecords(World* self, QueuedCall* node)
 void AppendQueuedCallOnce(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg)
 {
     QueuedCall* call = self->queuedCallHead;
-    if (call != 0) {
+    if (call != NULL) {
         do {
             if (call->code == code && call->arg == arg && call->secondArg == secondArg && call->thirdArg == thirdArg) {
                 return;
             }
             call = call->next;
-        } while (call != 0);
+        } while (call != NULL);
     }
     AppendQueuedCall(self, code, arg, secondArg, thirdArg);
 }
@@ -1178,7 +1178,7 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thi
     call->arg = arg;
     call->secondArg = secondArg;
     call->thirdArg = thirdArg;
-    if (self->queuedCallTail != 0) self->queuedCallTail->next = call;
+    if (self->queuedCallTail != NULL) self->queuedCallTail->next = call;
     else self->queuedCallHead = call;
     self->queuedCallTail = call;
 }
@@ -1188,13 +1188,13 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thi
 // by arg).
 void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondArg, s32 thirdArg)
 {
-    QueuedCall* prev = 0;
-    QueuedCall* removed = 0;
+    QueuedCall* prev = NULL;
+    QueuedCall* removed = NULL;
     QueuedCall* cur = self->queuedCallHead;
     QueuedCall* next;
     s32 bit;
 
-    if (cur != 0) {
+    if (cur != NULL) {
         do {
             next = cur->next;
             // A call matches when every field the mask names equals the argument
@@ -1219,12 +1219,12 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondA
                 bit <<= 1;
             }
             // Unlink a match into the removed chain
-            if (prev != 0) {
+            if (prev != NULL) {
                 prev->next = next;
             } else {
                 self->queuedCallHead = next;
             }
-            if (next == 0) {
+            if (next == NULL) {
                 self->queuedCallTail = prev;
             }
             cur->next = removed;
@@ -1234,7 +1234,7 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondA
             prev = cur;
         advance:
             cur = next;
-        } while (cur != 0);
+        } while (cur != NULL);
     }
     ReleaseCallRecords(self, removed);
 }
@@ -1243,11 +1243,11 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondA
 // with the call's arg and two keys.
 void RunQueuedCalls(World* self)
 {
-    while (self->queuedCallHead != 0) {
+    while (self->queuedCallHead != NULL) {
         QueuedCall* node = self->queuedCallHead;
-        if (node == self->queuedCallTail) self->queuedCallTail = 0;
+        if (node == self->queuedCallTail) self->queuedCallTail = NULL;
         self->queuedCallHead = node->next;
-        node->next = 0;
+        node->next = NULL;
         node->fn(node->arg, node->secondArg, node->thirdArg);
         ReleaseCallRecords(self, node);
     }
@@ -1287,7 +1287,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     // Drop the blanked entries and store the list back
     LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
     ScriptValueNode* head = calls.node;
-    ScriptValueNode* prev = 0;
+    ScriptValueNode* prev = NULL;
     for (node = calls.node; node; node = node->next) {
         if (node->value.tag == SCRIPT_TAG_LIST) {
             prev = node;
@@ -1319,7 +1319,7 @@ TouchedObjectLink* AllocateTouchNode(World* self)
 // Gives a chain of touch nodes back to the world's touch-node pool.
 void FreeTouchNodes(World* self, TouchedObjectLink* node)
 {
-    while (node != 0) {
+    while (node != NULL) {
         TouchedObjectLink* next = node->next;
         PushFreeSlot(&self->touchNodePool, node);
         node = next;
@@ -1336,7 +1336,7 @@ void PushCloneBatch(World* self, void* source, s32 total)
     if (batch.count > 0) {
         batch.values = (PlacedObject**)AllocateFrontMemory(batch.count * sizeof(PlacedObject*));
         for (s32 i = 0; i < batch.count; i++) {
-            batch.values[i] = (PlacedObject*)CreateObjectCopy((BaseObject*)source, self, 0);
+            batch.values[i] = (PlacedObject*)CreateObjectCopy((BaseObject*)source, self, NULL);
         }
     }
     self->cloneBatches[self->cloneBatchCount++] = batch;
@@ -1359,7 +1359,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
     ScopedListFrame walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
-    if (skip == 0 || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
         Vec4 lo;
         Vec4 hi;
         ScopeMarker scope;
@@ -1367,7 +1367,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
         Vu0::Q(hi) = Vu0::Max(Vu0::Q(*corner), Vu0::Q(*otherCorner));
         Collider* body;
         // Each body whose box meets the box and that may touch skip both ways: its queried parts
-        while ((body = (Collider*)walk.Next()) != 0) {
+        while ((body = (Collider*)walk.Next()) != NULL) {
             if (body == skip) {
                 continue;
             }
@@ -1378,7 +1378,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
             if (body->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
-            if (skip != 0) {
+            if (skip != NULL) {
                 if (skip->desc03()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
@@ -1386,8 +1386,8 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                     continue;
                 }
             }
-            for (Collider* part = (Collider*)body->parts.head; part != 0; part = (Collider*)part->partLink.next) {
-                if (filter != 0) {
+            for (Collider* part = (Collider*)body->parts.head; part != NULL; part = (Collider*)part->partLink.next) {
+                if (filter != NULL) {
                     if (filter(arg, part) == 0) {
                         continue;
                     }
@@ -1410,11 +1410,11 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
     ScopedListFrame walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
-    if (skip == 0 || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
         Collider* body;
         // Each body whose sphere meets the sphere and that may touch skip both ways: its queried
         // parts
-        while ((body = (Collider*)walk.Next()) != 0) {
+        while ((body = (Collider*)walk.Next()) != NULL) {
             if (body == skip) {
                 continue;
             }
@@ -1429,7 +1429,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (body->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
-            if (skip != 0) {
+            if (skip != NULL) {
                 if (skip->desc03()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
@@ -1437,8 +1437,8 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                     continue;
                 }
             }
-            for (Collider* part = (Collider*)body->parts.head; part != 0; part = (Collider*)part->partLink.next) {
-                if (filter != 0) {
+            for (Collider* part = (Collider*)body->parts.head; part != NULL; part = (Collider*)part->partLink.next) {
+                if (filter != NULL) {
                     if (filter(arg, part) == 0) {
                         continue;
                     }
@@ -1456,13 +1456,13 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
 void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head)
 {
     BodyContactTable* before;
-    if (table->next == 0) {
+    if (table->next == NULL) {
         before = table->prev;
     } else {
         table->next->prev = table->prev;
         before = table->prev;
     }
-    if (before != 0) {
+    if (before != NULL) {
         before->next = table->next;
     } else {
         *head = table->next;
@@ -1479,8 +1479,8 @@ void InitContactTables(World* self)
     self->freeTables = (BodyContactTable*)tables;
     for (s32 i = 0; i < WORLD_CONTACT_TABLE_COUNT; i++) {
         BodyContactTable* table = &self->tables[i];
-        table->prev = (i < 1) ? 0 : table - 1;
-        table->next = (i >= WORLD_CONTACT_TABLE_COUNT - 1) ? 0 : table + 1;
+        table->prev = (i < 1) ? NULL : table - 1;
+        table->next = (i >= WORLD_CONTACT_TABLE_COUNT - 1) ? NULL : table + 1;
     }
 }
 
@@ -1488,8 +1488,8 @@ void InitContactTables(World* self)
 void PushContactTable(BodyContactTable* node, BodyContactTable** head)
 {
     node->next = *head;
-    node->prev = 0;
-    if (*head != 0) {
+    node->prev = NULL;
+    if (*head != NULL) {
         (*head)->prev = node;
     }
     *head = node;
@@ -1513,12 +1513,12 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
 {
     // Each row: unlink the other body's mirror row and free the contacts between the two bodies
     ContactRow* row = table->head;
-    if (row != 0) {
+    if (row != NULL) {
         FreeListPool* rowPool = &world->contactRowPool;
         do {
             ContactRow* next = row->next;
             ContactRow* mirror = UnlinkContactRow(world, &row->other->contacts->head, table);
-            if (row->head != 0) {
+            if (row->head != NULL) {
                 FreePooledContactChain(world, row->head);
                 if (!(row->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                     ResetRootRestFrames(row->other);
@@ -1527,20 +1527,20 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
                     ResetRootRestFrames(mirror->other);
                 }
             }
-            mirror->head = 0;
-            row->head = 0;
+            mirror->head = NULL;
+            row->head = NULL;
             PushFreeSlot(rowPool, row);
             PushFreeSlot(rowPool, mirror);
             row = next;
-        } while (row != 0);
+        } while (row != NULL);
     }
     // Clear the table's pair flags with every used table (both orders of the pair: the flags are a
     // square of WORLD_CONTACT_TABLE_COUNT rows by as many columns), and put it back on the free list
-    table->head = 0;
+    table->head = NULL;
     BodyContactTable** usedHead = &world->usedTables;
     s32 tableIndex = table - world->tables;
     BodyContactTable* used = *usedHead;
-    if (used != 0) {
+    if (used != NULL) {
         do {
             s32 usedIndex = used - world->tables;
             u8* pairFlags = world->tablePairFlags;
@@ -1549,9 +1549,9 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
             usedRow[tableIndex] = 0;
             tableRow[usedIndex] = 0;
             used = used->next;
-        } while (used != 0);
+        } while (used != NULL);
     }
-    table->owner = 0;
+    table->owner = NULL;
     UnlinkContactTable(table, usedHead);
     PushContactTable(table, &world->freeTables);
 }
@@ -1576,19 +1576,19 @@ void CreateConeVolumes(World* self)
     ConeVolume* cone;
 
     if (g_coneVolumeMask & 1) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
+        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
     }
     if (g_coneVolumeMask & 2) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
+        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
         SetConeVolumeMode(cone, 1);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode1Range);
         cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask & 4) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
+        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
         SetConeVolumeMode(cone, 2);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
@@ -1596,7 +1596,7 @@ void CreateConeVolumes(World* self)
         cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask & 8) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, 0, 0x201, -1);
+        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
         SetConeVolumeMode(cone, 3);
         SetDefaultConeVolumeLook(cone);
         SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
@@ -1653,18 +1653,18 @@ void FillPickupDropPool(World* self)
     for (i = 0; i < 2; i++) {
         // The first pooled pickup of the class, if the world has one
         Pickup* source;
-        for (source = (Pickup*)self->pickupList.head; source != 0; source = source->nextPickup) {
+        for (source = (Pickup*)self->pickupList.head; source != NULL; source = source->nextPickup) {
             if (source->notPooled == 0 && source->desc->id == copyCounts[i].classId) {
                 break;
             }
         }
-        if (source == 0) {
+        if (source == NULL) {
             continue;
         }
         for (s32 k = 0; k < copyCounts[i].count; k++) {
-            Pickup* copy = (Pickup*)CreateObjectCopy(source, self, 0);
+            Pickup* copy = (Pickup*)CreateObjectCopy(source, self, NULL);
             copy->initialState = PICKUP_STATE_GONE;    // hidden in the pool until dropped
-            if (copy->desc->postLoad != 0) {
+            if (copy->desc->postLoad != NULL) {
                 copy->desc->postLoad(copy);
             }
             copy->desc->start(copy);
@@ -1715,13 +1715,13 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadTextTable(stream);
 #endif
     // 2. The camera and the pooled helper records
-    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, 0, 4, -1);
+    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, 4, -1);
     for (i = 0; i < 10; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_OWNER, self, 0, 0xA, -1);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
         pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, 0, 0xB, -1);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data
@@ -1736,7 +1736,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
 #endif
     LoadScreenResources(stream);
-    ReadSlotObjects(self, 0, stream);
+    ReadSlotObjects(self, NULL, stream);
     ReadLevelImageData(stream);
     // 4. Sounds and the resident images
     if (self->soundBank >= 0) {
@@ -1760,8 +1760,8 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 6. Set every object up and start it, running the calls each step queues
     FillPickupDropPool(self);
     RunQueuedCalls(self);
-    for (BaseObject* object = (BaseObject*)self->rootObjects.head; object != 0; object = object->next) {
-        if (object->desc->postLoad != 0) {
+    for (BaseObject* object = (BaseObject*)self->rootObjects.head; object != NULL; object = object->next) {
+        if (object->desc->postLoad != NULL) {
             object->desc->postLoad(object);
         }
     }
@@ -1775,7 +1775,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     BaseObject* head = *(BaseObject**)frame.list;
     frame.link = (u8*)head + frame.offset;
     BaseObject* object = head;
-    while (object != 0) {
+    while (object != NULL) {
         object->desc->start(object);
         BaseObject* next = *(BaseObject**)frame.link;
         frame.link = (u8*)next + frame.offset;
@@ -1786,7 +1786,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (g_mapScreenList.current == 0 && g_saveData->episodeIndex != 0) {
+    if (g_mapScreenList.current == NULL && g_saveData->episodeIndex != 0) {
         // 512 KiB, zeroed; the address is dropped and nothing finds the block again, so every
         // later front allocation of the level lands above it
         AllocateZeroedFrontMemory(0x80000);
@@ -2000,10 +2000,10 @@ void SetEntrySlotValue(void* self, s32 levelId, s32 key, s32 value)
 {
     LevelRecord* table = GetLevelRecord(levelId);
     if (table) {
-        EntrySlot* found = 0;
+        EntrySlot* found = NULL;
         for (u32 i = 0; i < 4; i++) {
             EntrySlot* slot = &table->entrySlots[i];
-            if (found == 0 && slot->key == 0) {
+            if (found == NULL && slot->key == 0) {
                 found = slot;
                 continue;
             }
@@ -2024,7 +2024,7 @@ void SetEntrySlotValue(void* self, s32 levelId, s32 key, s32 value)
 s32 GetEntrySlotValue(void* self, s32 levelId, s32 key)
 {
     LevelRecord* table = GetLevelRecord(levelId);
-    if (table != 0) {
+    if (table != NULL) {
         EntrySlot* slot = table->entrySlots;
         for (u32 i = 0; i < 4; i++) {
             if (slot->key == key) {
@@ -2060,7 +2060,7 @@ void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, void* center)
 {
     s32 count = RandomIntInRange(minCount, maxCount);
     if (count != 0) {
-        ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)center, count, 0);
+        ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)center, count, NULL);
     }
 }
 
@@ -2131,7 +2131,7 @@ void SetWorldValueTarget(World* self, f32 value) { self->valueTarget = value; }
 void PopActiveSequenceElement(World* world)
 {
     StepSequence* sequence = g_activeStepSequence;
-    if (sequence != 0 && sequence->state != SEQUENCE_STATE_CLOSING) {
+    if (sequence != NULL && sequence->state != SEQUENCE_STATE_CLOSING) {
         if (sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION || sequence->mode == SEQUENCE_MODE_CUTSCENE) PopStackElement(&g_elementStack);
     }
 }
@@ -2186,9 +2186,9 @@ void SetWorldActiveFollower(World* self, void* follower)
 void NotifyWorldActiveFollower(World* self)
 {
     PlacedObject* follower = self->activeFollower;
-    if (follower != 0) {
+    if (follower != NULL) {
         void (*method)(PlacedObject* self) = follower->desc02()->showScreenElements;
-        if (method != 0) {
+        if (method != NULL) {
             method(follower);
         }
     }

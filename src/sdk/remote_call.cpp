@@ -218,7 +218,7 @@ extern "C" void InitRemoteCalls(s32 mode)
     }
     RemoteCallPacket* packet = (RemoteCallPacket*)g_remoteRequestPackets + 1;
     packet->header.senderWord = 1;
-    SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->header), 0, 0, 0);
+    SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->header), NULL, 0, 0);
     while (GetChannelWord(0) == 0) {
     }
     WriteIopRegister(REMOTE_CMD_EE_READY, 1);
@@ -258,7 +258,7 @@ RemoteCallPacket* TakeRequestPacket(RemoteCallState* self)
         }
     }
     EnableInterrupts();
-    return 0;
+    return NULL;
 }
 
 // Clears a packet's id and its in-use bit.
@@ -311,7 +311,7 @@ wake_client:
     s32 sema = client->sema;
     if (sema >= 0) PostSemaphoreFromInterrupt(sema);
     FreeRequestPacket(client->packet.ptr);
-    client->packet.ptr = 0;
+    client->packet.ptr = NULL;
 }
 
 // The handler of REMOTE_CMD_IOP_CALL: answers the IOP's call with a packet from the reply ring,
@@ -341,7 +341,7 @@ ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools)
         }
         group = group->next;
     }
-    return 0;
+    return NULL;
 }
 
 // The handler of REMOTE_CMD_BIND from the IOP: answers the lookup with the service this side
@@ -355,7 +355,7 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     reply->client = client;
     reply->cmd = REMOTE_CMD_BIND;
     ServiceRecord* service = FindRemoteService(src->cmd, pools);
-    if (service == 0) {
+    if (service == NULL) {
         reply->iopAddrOrRecord = 0;
         reply->countOrCallAddr = 0;
         reply->f2C = 0;
@@ -364,7 +364,7 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
         reply->countOrCallAddr = service->callAddr;
         reply->f2C = service->f14;
     }
-    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, 0, 0, 0);
+    SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, NULL, 0, 0);
 }
 
 // Binds a client to the IOP service cmd: sends the lookup (REMOTE_CMD_BIND) and, unless the mode
@@ -375,7 +375,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     self->f10 = 0;
     self->server = 0;
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == 0) return REMOTE_CALL_NO_PACKET;
+    if (packet == NULL) return REMOTE_CALL_NO_PACKET;
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -392,7 +392,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
             FreeRequestPacket(packet);
             return REMOTE_CALL_NO_SEMAPHORE;
         }
-        if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, 0, 0, 0) == 0) {
+        if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, NULL, 0, 0) == 0) {
             FreeRequestPacket(packet);
             FreeSemaphore(self->sema);
             return REMOTE_CALL_NOT_SENT;
@@ -402,7 +402,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
         return REMOTE_CALL_OK;
     }
     self->sema = -1;
-    if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, 0, 0, 0) != 0) {
+    if (SendCommand(REMOTE_CMD_BIND, packet, REMOTE_PACKET_SIZE, NULL, 0, 0) != 0) {
         return REMOTE_CALL_OK;
     }
     FreeRequestPacket(packet);
@@ -448,7 +448,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
                       RemoteCallEndFn callback, void* callbackArg)
 {
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == 0) return REMOTE_CALL_NO_PACKET;
+    if (packet == NULL) return REMOTE_CALL_NO_PACKET;
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -471,7 +471,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
         }
     }
     if (mode & REMOTE_MODE_NO_WAIT) {
-        if (callback == 0) {
+        if (callback == NULL) {
             packet->wantsReply = 0;
         } else {
             packet->wantsReply = 1;
@@ -507,7 +507,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;
-    if (packet != 0 && self->id == packet->id) {
+    if (packet != NULL && self->id == packet->id) {
         u32 inUse = packet->flags & REMOTE_PACKET_IN_USE;
         if (inUse != 0) goto pending;
     }

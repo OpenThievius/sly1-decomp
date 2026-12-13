@@ -9,5 +9,5 @@
 /* Unsigned 64-bit division: the quotient from divide(). */
 u64 DivideUnsigned64(u64 numerator, u64 denominator)
 {
-    return divide(numerator, denominator, 0);
+    return divide(numerator, denominator, NULL);
 }

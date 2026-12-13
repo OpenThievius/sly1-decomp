@@ -129,7 +129,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     for (listIndex = 0; listIndex < 5; listIndex++) {
         TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + TRIANGLE_LIST_COLOR_RECORD);
         TriangleList* list = &self->lists[listIndex];
-        if (animColors != 0) {
+        if (animColors != NULL) {
             list->col = animColors[1];
             for (k = 0; k < 4; k++) {
                 list->col.c[k] = (list->col.c[k] + 1) >> 1;
@@ -157,7 +157,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
 {
     f32 matrix[16];
     s32 group;
-    BuildUniformScaleAboutPoint(0, matrix, scale);
+    BuildUniformScaleAboutPoint(NULL, matrix, scale);
     matrix[12] = screenX;
     matrix[13] = screenY;
     // Alpha blending on, then each group as a triangle list in its color.
@@ -199,9 +199,9 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
 
     // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
-    BuildUniformScaleAboutPoint(0, matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
+    BuildUniformScaleAboutPoint(NULL, matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (collider != 0 && (collider = collider->desc05()->getTarget(collider)) != 0 && collider->desc05()->getHitPhase(collider) == 2) {
+    if (collider != NULL && (collider = collider->desc05()->getTarget(collider)) != NULL && collider->desc05()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);

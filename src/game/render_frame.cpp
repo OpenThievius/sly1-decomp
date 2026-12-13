@@ -234,7 +234,7 @@ void InitRenderFrames(void)
         }
         *(u32*)((u8*)table + offset) = crc;
     }
-    RunThread(g_mainAndRenderThreads.render, 0);
+    RunThread(g_mainAndRenderThreads.render, NULL);
 }
 
 // Starts building a frame: waits until a frame is free (the done semaphore), takes the next of
@@ -309,16 +309,16 @@ void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin)
 // the render thread.
 void SubmitRenderFrame(void)
 {
-    WriteGsFinishPacket((PacketWriter*)&g_vifPacketWriter, &g_buildFrame->vifPacketSize, 0);
-    CloseDrawBuffer((PacketWriter*)&g_gsPacketWriter, &g_buildFrame->gsPacketSize, 0);
+    WriteGsFinishPacket((PacketWriter*)&g_vifPacketWriter, &g_buildFrame->vifPacketSize, NULL);
+    CloseDrawBuffer((PacketWriter*)&g_gsPacketWriter, &g_buildFrame->gsPacketSize, NULL);
     g_buildFrame->releasedObjects = g_deferredReleaseListA;
     ClearList(&g_deferredReleaseListA);
     g_buildFrame->detachedRecords = g_deferredReleaseListB;
     ClearList(&g_deferredReleaseListB);
     g_buildFrame->deferredReleases = g_deferredReleaseListC;
     ClearList(&g_deferredReleaseListC);
-    g_buildLightCaptures = 0;
-    g_buildFrame = 0;
+    g_buildLightCaptures = NULL;
+    g_buildFrame = NULL;
     PostSemaphore(g_frameReadySemaphore);
 }
 
@@ -328,7 +328,7 @@ void ActivateRenderFrame(RenderFrame* self)
 {
     g_drawLightCaptures = self->lightCapturesWord;
     SwitchActiveImageMask(self->imageMask);
-    if (self->hasMaskedImages != 0 && g_maskedImagesPacket != 0) {
+    if (self->hasMaskedImages != 0 && g_maskedImagesPacket != NULL) {
         // PATH3 intermittent, so the images flow between the VIF1's packets
         *(volatile s32*)GIF_MODE = GIF_MODE_IMT;
         StartDmaChain(g_gifChannel, g_maskedImagesPacket);
@@ -411,7 +411,7 @@ void ReleaseFrameNodes(RenderFrame* self)
     // Released objects go back to their owner's unregistered list.
     if (IsListEmpty(&self->releasedObjects) == 0) {
         BeginListWalk::Of(&it, &self->releasedObjects);
-        while ((node = NextInList<BaseObject>::Of(&it)) != 0) {
+        while ((node = NextInList<BaseObject>::Of(&it)) != NULL) {
             RemoveFromList(&self->releasedObjects, node);
             AppendToList(&node->world->freeParticleSystems, node);
         }
@@ -422,8 +422,8 @@ void ReleaseFrameNodes(RenderFrame* self)
     if (IsListEmpty(&self->detachedRecords) == 0) {
         BeginListWalk::Of(&it, &self->detachedRecords);
         ParticleChunk* chunk;
-        while ((chunk = NextInList<ParticleChunk>::Of(&it)) != 0) {
-            if (chunk->secondEnds != 0) {
+        while ((chunk = NextInList<ParticleChunk>::Of(&it)) != NULL) {
+            if (chunk->secondEnds != NULL) {
                 PushFreeSlot(&g_currentWorld->particleSecondEndPool, chunk->secondEnds);
             }
             RemoveFromList(&self->detachedRecords, chunk);
@@ -436,7 +436,7 @@ void ReleaseFrameNodes(RenderFrame* self)
     if (IsListEmpty(&self->deferredReleases) == 0) {
         BeginListWalk::Of(&it, &self->deferredReleases);
         RangeRecord* record;
-        while ((record = NextInList<RangeRecord>::Of(&it)) != 0) {
+        while ((record = NextInList<RangeRecord>::Of(&it)) != NULL) {
             RemoveFromList(&self->deferredReleases, record);
             PushFreeSlot(&g_currentWorld->rangeRecordPool, record);
         }
@@ -457,7 +457,7 @@ void DrainRenderFrames(s32 flag)
     }
     while (g_renderThreadWaiting == 0) {
     }
-    if (flag != 0 && g_drawingFrame != 0) {
+    if (flag != 0 && g_drawingFrame != NULL) {
         for (s32 redraw = 0; redraw < 3; redraw++) {
             SendRenderFrameToDma(g_drawingFrame, 1);
             BlendPreviousFrame();
@@ -471,7 +471,7 @@ void DrainRenderFrames(s32 flag)
         frame++;
     } while (frame < g_renderFrames + RENDER_FRAME_COUNT);
     ClearScreenOwner(SCREEN_OWNER_RENDER_FRAMES);
-    g_drawingFrame = 0;
+    g_drawingFrame = NULL;
 }
 
 // ZBUF_1's z buffer base and format, without its write mask (bit 32, ZMSK).
@@ -570,17 +570,17 @@ void ResetPacketWriters(void)
 }
 
 // The file's .data, 0x262280 to 0x2623C0.
-GsWriterState g_gsPacketWriter = {0};
-VifWriterState g_vifPacketWriter = {0};
+GsWriterState g_gsPacketWriter = {NULL};
+VifWriterState g_vifPacketWriter = {NULL};
 s32 g_frameCount = 1;
-LightCaptureRecord* g_buildLightCaptures = 0;
+LightCaptureRecord* g_buildLightCaptures = NULL;
 s32 g_drawLightCaptures = 0;
-RenderFrame* g_buildFrame = 0;
+RenderFrame* g_buildFrame = NULL;
 // What the frame being built releases; SubmitRenderFrame moves each list into the frame's own.
 ObjectList g_deferredReleaseListA = {};
 ObjectList g_deferredReleaseListB = {};
 ObjectList g_deferredReleaseListC = {};
-void* g_lastDmaRefStart = 0;
+void* g_lastDmaRefStart = NULL;
 s32 g_codeChecksumFailed = 0;
 #ifdef VERSION_EU
 // A flag only PAL has (PAL's ActivatePauseMenuSelection at 0x196618 sets it at 0x196B6C, on its
@@ -590,7 +590,7 @@ s32 D_eu_00263624 = 0;
 #endif
 u32 g_renderFrameIndex = 0;
 s32 g_nextBuildFrameIndex = 0;
-RenderFrame* g_drawingFrame = 0;
+RenderFrame* g_drawingFrame = NULL;
 RenderFrame g_renderFrames[RENDER_FRAME_COUNT] = {};
 s32 g_frameReadySemaphore = 0;
 s32 g_frameDoneSemaphore = 0;

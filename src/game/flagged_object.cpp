@@ -190,7 +190,7 @@ void InitSignalRepeater(SignalRepeater* self)
     self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
     self->arrivalId = -1;
     self->ordinal = self->world->signalRepeaterCount++;
-    SetColliderAnchors(self, 3, 0, 3, 0);
+    SetColliderAnchors(self, 3, NULL, 3, NULL);
 }
 
 // Loads the signal repeater (as a collider), resolves its link (the state graph), and sorts its
@@ -205,7 +205,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     void* head = *(void**)&self->children;
     frame.cursor = (u8*)((s32)head + frame.next_off);
     void* node = head;
-    if (node != 0) {
+    if (node != NULL) {
         do {
             if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
                 self->triggers[self->triggerCount++] = (BaseObject*)node;
@@ -220,7 +220,7 @@ nextChild:
             void* next = *(void**)frame.cursor;
             frame.cursor = (u8*)((s32)next + frame.next_off);
             node = next;
-        } while (node != 0);
+        } while (node != NULL);
     }
 }
 
@@ -232,13 +232,13 @@ void ResolveSignalRepeaterIds(SignalRepeater* self)
     s32 i;
     for (i = 0; i < self->animationIdCount; i++) {
         void* found = FindNearestObjectById(self->world, self->animationIds[i], self);
-        if (found != 0) {
+        if (found != NULL) {
             self->animations[self->animationCount++] = (BaseObject*)found;
         }
     }
     for (i = 0; i < self->triggerIdCount; i++) {
         void* found = FindNearestObjectById(self->world, self->triggerIds[i], self);
-        if (found != 0) {
+        if (found != NULL) {
             self->triggers[self->triggerCount++] = (BaseObject*)found;
         }
     }
@@ -260,7 +260,7 @@ void StartSignalRepeater(SignalRepeater* self)
         ListFrame it;
         u8* obj;
         ListWalkBegin::Of(&it, (ObjectList*)&self->children);
-        while ((obj = ListWalkNext::Of(&it)) != 0) {
+        while ((obj = ListWalkNext::Of(&it)) != NULL) {
             if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
                 self->arrivalId = GetAliasId((BaseObject*)obj);
                 if (self->arrivalId == -1)
@@ -273,7 +273,7 @@ void StartSignalRepeater(SignalRepeater* self)
         self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
     // The state walker starts inactive, or goes straight to active-before when the flag is set
-    if (self->stateGraph != 0) {
+    if (self->stateGraph != NULL) {
         self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
 
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) != 0)
@@ -311,7 +311,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
         return;
     }
     PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
-    if (player == 0) {
+    if (player == NULL) {
         return;
     }
     // Already active: it may activate again only after the table has changed and the player is
@@ -363,16 +363,16 @@ void ActivateSignalRepeater(SignalRepeater* self)
 {
     LowerAssistForProgress(&g_assistController, self);
     s32 stateKey;
-    if (self->walker != 0) {
+    if (self->walker != NULL) {
         stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
     // The snapshot names the outermost alias of the repeater's tree when its arrival point is inside it
     s32 aliasId = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
-        for (BaseObject* node = self; node != 0; node = node->parent) {
+        for (BaseObject* node = self; node != NULL; node = node->parent) {
             ObjectAlias* alias = node->alias;
-            if (alias != 0) {
+            if (alias != NULL) {
                 aliasId = alias->id;
             }
         }
@@ -382,9 +382,9 @@ void ActivateSignalRepeater(SignalRepeater* self)
     }
     SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->arrivalId, aliasId);
     for (s32 i = 0; i < self->animationCount; i++) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->animations[i], 0, 0.0f, 1.0f, 0, 0);
+        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
-    if (self->walker != 0) {
+    if (self->walker != NULL) {
         SetStateWalkerTarget(self->walker, stateKey);
     }
 }

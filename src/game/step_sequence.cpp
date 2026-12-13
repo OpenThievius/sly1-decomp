@@ -188,7 +188,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     case SEQUENCE_STATE_REPLAY_OFFERED:
         // Give up the replay prompt.
         if (g_replayPromptElement.owner == self) {
-            g_replayPromptElement.owner = 0;
+            g_replayPromptElement.owner = NULL;
         }
         break;
     case SEQUENCE_STATE_WAITING:
@@ -202,13 +202,13 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         // camera, the scene pad flag, the clip and the volume.
         *self->playedSlot = 1;
         StopStreamVoice();
-        TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, NULL);
         if (self->mode == SEQUENCE_MODE_CUTSCENE) {
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, NULL, NULL);
             ReleasePadSelectFlag(g_currentWorld);
         }
         PopStackValue(&g_camera->targetController);
-        if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer != 0) {
+        if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer != NULL) {
             StopAnimationPlayer(self->animationPlayer);
         }
         if (self->mode == SEQUENCE_MODE_CUTSCENE && self->dimsVolume != 0) {
@@ -218,14 +218,14 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         break;
     case SEQUENCE_STATE_CLOSING:
         // The portraits are gone: the Binocucom screen forgets the sequence and turns off.
-        ((BinocucomScreenPacked*)&g_binocucomScreen)->sequence = 0;
+        ((BinocucomScreenPacked*)&g_binocucomScreen)->sequence = NULL;
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
         break;
     }
     switch (next) {
     case SEQUENCE_STATE_REPLAY_OFFERED:
         // Take the replay prompt from the sequence it offers.
-        if (g_replayPromptElement.owner != 0) {
+        if (g_replayPromptElement.owner != NULL) {
             SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_IDLE);
         }
         g_replayPromptElement.owner = self;
@@ -247,9 +247,9 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         self->waitFlags = 0;
         if (self->mode == SEQUENCE_MODE_CUTSCENE) {
             PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_CLOSE_UP);
-            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, 0, 0);
+            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, NULL, NULL);
             AcquirePadSelectFlag(g_currentWorld);
-            SetBinocucomSubject(&g_binocucomScreen, 0);
+            SetBinocucomSubject(&g_binocucomScreen, NULL);
             if (self->dimsVolume != 0) {
                 SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_EFFECTS, SEQUENCE_DIMMED_VOLUME);
                 SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, SEQUENCE_DIMMED_VOLUME);
@@ -258,9 +258,9 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
             if (self->mode == SEQUENCE_MODE_CONVERSATION) {
                 if (self->cameraAnchorId != -1) {
-                    g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, 0);
+                    g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
                 } else {
-                    g_camera->targetController.anchorObject = 0;
+                    g_camera->targetController.anchorObject = NULL;
                 }
             }
         }
@@ -268,10 +268,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Clear both portrait arcs.
-        SetArcTarget(&g_leftArcElement, 0);
-        SetArcSpecialObject(&g_leftArcElement, 0);
-        SetArcTarget(&g_rightArcElement, 0);
-        SetArcSpecialObject(&g_rightArcElement, 0);
+        SetArcTarget(&g_leftArcElement, NULL);
+        SetArcSpecialObject(&g_leftArcElement, NULL);
+        SetArcTarget(&g_rightArcElement, NULL);
+        SetArcSpecialObject(&g_rightArcElement, NULL);
         self->state = next;
         break;
     default:
@@ -308,7 +308,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     if (IsTopCameraController(&g_camera->baseController) != 0) {
         interact[1] = 0;
         interact[0] = 0;
-    } else if (host != 0) {
+    } else if (host != NULL) {
         host->desc05()->getInteractFlags(host, self, interact);
     } else {
         interact[1] = 1;
@@ -343,7 +343,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         // time out while Sly does not allow it.
         if (interact[1] != 0) {
             StepSequence* active = g_activeStepSequence;
-            if (active == 0) {
+            if (active == NULL) {
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
             } else if (active != self) {
@@ -446,12 +446,12 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         if (msg->arg1.i != -1) {
             speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg1.i, StepSearchScope(self));
         } else {
-            speaker = 0;
+            speaker = NULL;
         }
         if (msg->arg2.i != -1) {
             partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg2.i, StepSearchScope(self));
         } else {
-            partner = 0;
+            partner = NULL;
         }
         if (speaker && speaker->link) {
             SetStateWalkerTarget(speaker->link, SPEAKER_PORTRAIT_STATE);
@@ -486,11 +486,11 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             SetArcFade(&g_rightArcElement, ARC_FADE_SPEAKING);
             SetArcFade(&g_leftArcElement, ARC_FADE_DIMMED);
         } else {
-            speaker = 0;
+            speaker = NULL;
         }
         // Its clip: the message's own animation (waited for), else the speaker's talking one.
         animationId = msg->animationId;
-        animation = 0;
+        animation = NULL;
         if (animationId != -1) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
             self->waitFlags |= STEP_WAIT_CLIP;
@@ -554,11 +554,11 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
-            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, msg->anchorId, 0);
+            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, msg->anchorId, NULL);
         } else if (self->cameraAnchorId != -1) {
-            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, 0);
+            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
         } else {
-            g_camera->targetController.anchorObject = 0;
+            g_camera->targetController.anchorObject = NULL;
         }
         if (msg->waitsForKey) {
             self->waitFlags |= STEP_WAIT_KEY;
@@ -589,13 +589,13 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
 {
     HandlePlacedObjectNotification(self, kind, value);
     if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && value == self->animationPlayer)
-        self->animationPlayer = 0;
+        self->animationPlayer = NULL;
 }
 
 // The step after the current one, or none at the last.
 static inline SequenceStep* NextStep(StepSequence* self)
 {
-    return self->stepIndex < self->stepCount - 1 ? &self->steps[self->stepIndex + 1] : 0;
+    return self->stepIndex < self->stepCount - 1 ? &self->steps[self->stepIndex + 1] : NULL;
 }
 
 // Tests what the current step still waits for (StepWaitFlag bits of waitFlags), clearing each
@@ -608,14 +608,14 @@ s32 TestStepWaitConditions(StepSequence* self)
     s32 flags = self->waitFlags;
     if (flags & STEP_WAIT_LEFT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
-        if (nextStep != 0 && nextStep->type == STEP_RIGHT_SPEAKER) {
+        if (nextStep != NULL && nextStep->type == STEP_RIGHT_SPEAKER) {
             if (flags == STEP_WAIT_LEFT_PORTRAIT) return 0;
         }
         if (g_leftArcElement.target == self->leftSpeaker && g_leftArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
-        if (nextStep != 0 && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
+        if (nextStep != NULL && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
         if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
     }
     if (flags & STEP_WAIT_VOICE_PENDING) {
@@ -625,7 +625,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (HasStreamVoice() == 0) flags &= ~(u32)STEP_WAIT_VOICE;
     }
     if (flags & STEP_WAIT_CLIP) {
-        if (self->animationPlayer == 0) flags &= ~(u32)STEP_WAIT_CLIP;
+        if (self->animationPlayer == NULL) flags &= ~(u32)STEP_WAIT_CLIP;
     }
     if (flags & STEP_WAIT_TEXT) {
         if (IsBinocucomTextTyped(&g_binocucomScreen) != 0) flags &= ~(u32)STEP_WAIT_TEXT;
@@ -657,7 +657,7 @@ s32 TestStepWaitConditions(StepSequence* self)
             if (STEP_KEY_STICK_THRESHOLD < __builtin_fabsf(pad->stickY)) done = 1;
             break;
         case STEP_KEY_DOUBLE_JUMP:
-            if (g_player != 0 && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
+            if (g_player != NULL && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
             break;
         case STEP_KEY_VAULT_OPENED:
         {
@@ -724,9 +724,9 @@ void RunStepSequence(StepSequence* self)
             if (TestStepWaitConditions(self) != 0) {
                 return;
             }
-            if (self->animationPlayer != 0) {
+            if (self->animationPlayer != NULL) {
                 StopAnimationPlayer(self->animationPlayer);
-                self->animationPlayer = 0;
+                self->animationPlayer = NULL;
             }
             s32 index = ++self->stepIndex;
             if (!(index < self->stepCount)) {
@@ -744,7 +744,7 @@ void RunStepSequence(StepSequence* self)
 // the element stack. Pushing the screen starts the sequence running (StartBinocucomScreen).
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
-    if (host != 0) {
+    if (host != NULL) {
         host->desc05()->receiveNode(host, sequence);
     } else {
         g_binocucomScreen.sequence = sequence;

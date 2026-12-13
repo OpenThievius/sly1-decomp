@@ -169,7 +169,7 @@ void StartTurretVan(TurretVan* self)
     self->followAttachment->positionMode = 9;
     self->followAttachment->rotationMode = 9;
     self->followPart->desc02()->chooseActiveAttachments(self->followPart);
-    TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
+    TransformPointBetweenFrames(NULL, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
     self->paceChangeTime = F32_MAX;
     AimReticle* reticle = &g_spinningSpriteElement;
@@ -230,14 +230,14 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
-            ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, 0);
+            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
+            ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, NULL);
             self->sidePart->desc02()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
             UnprojectCameraPoint(g_camera, (f32*)g_turretVanScreenPoint, &aimPoint);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
+            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
             self->aimPart->desc02()->setRotation(self->aimPart, &rot);
             // The follow part takes a share of the aim's turn and of its offset
             u128 restOffset = Vu0::Q(self->followOffset);
@@ -263,24 +263,24 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
 {
     HitRequest request;
     UpdatePathFollower(self, dt);
-    if (self->contactChainHead != 0) {
+    if (self->contactChainHead != NULL) {
         BodyContact* contact = self->contactChainHead;
         do {
             s32 selfIsSecond = (contact->end[0].body != self);
             Collider* part = contact->end[1 - selfIsSecond].part;
-            while (part != 0 && part->partMode == 0) part = (Collider*)part->parent;
-            if (part != 0 && (part->partMode == 1 || part->partMode == 4)) {
+            while (part != NULL && part->partMode == 0) part = (Collider*)part->parent;
+            if (part != NULL && (part->partMode == 1 || part->partMode == 4)) {
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
-                while (part != 0) {
+                while (part != NULL) {
                     if (part->desc03()->prepareHit(part, contact, &request) != 0) break;
                     part = (Collider*)part->parent;
                 }
                 ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, &request);
             }
             contact = contact->next;
-        } while (contact != 0);
+        } while (contact != NULL);
         FreePooledContactChain((World*)self->world, self->contactChainHead);
-        self->contactChainHead = 0;
+        self->contactChainHead = NULL;
     }
     // The follow part's springs ramp up along a curve of the time since the pulse began
     f32 sincePulse = g_gameClock.time - self->pulseStartTime;
@@ -305,7 +305,7 @@ static inline void SetMatrixRows(Mat3& m, const s128& a, const s128& b, const s1
 void RecomputeTurretVan(TurretVan* self)
 {
     RecomputePathFollowerFrame(self);
-    if (self->path != 0 && self->pathFrameObject != 0) {
+    if (self->path != NULL && self->pathFrameObject != NULL) {
         Vec4 pos;
         Vec4 dir;
         Mat3 restRot;
@@ -416,7 +416,7 @@ void ThrowPlayerFromTurretVan(void* walker, void* playerObject)
     Vec4 launchPoint;
     Vec4 velocity;
 
-    TransformPointBetweenFrames((PlacedObject*)walker, 0, &g_turretVanThrowPoint, &launchPoint);
+    TransformPointBetweenFrames((PlacedObject*)walker, NULL, &g_turretVanThrowPoint, &launchPoint);
     ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_turretVanThrowApexHeight);
     player->desc02()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
@@ -442,7 +442,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         self->pulseActive = 1;
     }
     self->pulseStartTime = g_gameTime;
-    if (HasLuckyCharm() != 0 || g_player == 0) {
+    if (HasLuckyCharm() != 0 || g_player == NULL) {
         SetTurretVanMode(self, TURRET_VAN_MODE_HIT);
     } else {
         // Without one the player falls off the walker and is knocked back, launched from its frame
@@ -472,7 +472,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* messag
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         AnimationPlayer* sender = message->player;
-        if (walker != 0 && sender == walker->player) {
+        if (walker != NULL && sender == walker->player) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
@@ -550,9 +550,9 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     Vec4 best;
     f32 bestScore = F32_MAX;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-    AimSpot* chosen = 0;
+    AimSpot* chosen = NULL;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
         GetObjectWorldPosition(spot, &screen);
         ProjectPointToCamera(g_camera, &screen, (f32*)&screen);
         if (screen.z < 100.0f) {
@@ -574,16 +574,16 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, 0);
+    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
     f32 stickY = pad->stickY;
     if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
         stickY = -stickY;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, 0);
+    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
     self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_turretVanAimRateScale, -1.0f, 1.0f);
     self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, 0);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
     self->target = chosen;
 }
 
@@ -595,7 +595,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     Rgba4 color;
     Mat3 spin;
     Vec4 corner;
-    if (self->icon == 0) {
+    if (self->icon == NULL) {
         return;
     }
     // Fade in and out with the menus
@@ -603,7 +603,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     if (g_camera->snapping != 0) {
         self->alphaScale = targetAlpha;
     } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_frameStep, (RampProfile*)g_turretVanReticleAlphaRamp, 0);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_frameStep, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
     }
     if (self->alphaScale == 0.0f) {
         return;

@@ -165,7 +165,7 @@ static inline u128 RampMiddleAlong(OscPart* part, const Vec4& axis)
 // phase terms (a wave's cosine and sine) or its weighted offset from the pivot.
 void RefreshOscillatorFrames(Oscillator* self)
 {
-    for (OscPart* part = self->partList; part != 0; part = part->next) {
+    for (OscPart* part = self->partList; part != NULL; part = part->next) {
         PlacedObject* obj = part->obj;
         ModelPart* mesh = part->mesh;
         Mat4R toPart;
@@ -203,7 +203,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             Mat4R fromPart;
             InvertMatrix4x4(&toPart, &fromPart);
             pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]), Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
-            if (mesh->matrix != 0) {
+            if (mesh->matrix != NULL) {
                 *(Mat4A*)&toPart = MultiplyMatrices(*(Mat4A*)part->frame, *mesh->matrix);
             }
         }
@@ -258,7 +258,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             // The part's world matrix (and its mesh's), and the pivot in the world.
             Mat4R toWorld;
             BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, (Mat4A*)&toWorld);
-            if (mesh->matrix != 0) {
+            if (mesh->matrix != NULL) {
                 *(Mat4A*)&toWorld = MultiplyMatrices(*(Mat4A*)&toWorld, *mesh->matrix);
             }
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, pivotInPart));
@@ -344,22 +344,22 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
         u128 cosine = Vu0::FromFloatAt(cs);
         moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->cosineA), WeightOf(cosine), Vu0::Vec::Of(wave->sineA), Vu0::Vec::Scalar(sn));
-        if (outSlope != 0) {
+        if (outSlope != NULL) {
             slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(wave->sineA), WeightOf(cosine));
         }
     }
-    if (outPoint != 0) {
+    if (outPoint != NULL) {
         Vu0::Q(*outPoint) = moved.q;
     }
-    if (outSlope != 0) {
+    if (outSlope != NULL) {
         Vu0::Q(*outSlope) = slope.q;
     }
     // The axes' far ends, moved the same way, less the moved point.
-    if (axes != 0 && outAxes != 0) {
+    if (axes != NULL && outAxes != NULL) {
         for (s32 k = 0; k < 3; k++) {
             Vec4 axisEnd;
             Vu0::Set(axisEnd, Vu0::Add(Vu0::Q(*point), Vu0::Q(axes[k])));
-            ComputeOscillatorDisplacement(self, minWavelength, &axisEnd, 0, &axisEnd, 0, 0);
+            ComputeOscillatorDisplacement(self, minWavelength, &axisEnd, NULL, &axisEnd, NULL, NULL);
             Vu0::Q(outAxes[k]) = Vu0::Sub(Vu0::Q(axisEnd), moved.q);
         }
     }
@@ -569,7 +569,7 @@ void AddOscillatorWobble(Oscillator* self)
 void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
 {
     if (self->entryCount == 0) {
-        return 0;
+        return NULL;
     }
     if (forWrite == 1) {
         self->framesDirty = forWrite;
@@ -666,8 +666,8 @@ void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent
 // place).
 void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame)
 {
-    TransformPointBetweenFrames((PlacedObject*)frame, 0, &self->pos, &self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)frame, 0, &self->rot, &self->rot);
+    TransformPointBetweenFrames((PlacedObject*)frame, NULL, &self->pos, &self->pos);
+    TransformRotationBetweenFrames((PlacedObject*)frame, NULL, &self->rot, &self->rot);
 }
 
 // A world point in the object's own frame: into its parent's frame, less the position, through
@@ -675,7 +675,7 @@ void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame)
 void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 {
     Vec4 inParent;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, point, &inParent);
+    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, point, &inParent);
     Vu0::Q(inParent) = Vu0::Sub(Vu0::Q(inParent), Vu0::Q(self->pos));
     Vu0::Q(*out) = Vu0::RotateTransposed(self->rot, Vu0::Q(inParent));
 }
@@ -683,13 +683,13 @@ void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 // The transform object's position in world coordinates.
 void GetObjectWorldPosition(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, (Vec4*)&((TransformObject*)self)->pos, out);
 }
 
 // The transform object's rotation in world coordinates.
 void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 {
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, 0, (Mat3*)&((TransformObject*)self)->rot, out);
+    TransformRotationBetweenFrames((PlacedObject*)self->parent, NULL, (Mat3*)&((TransformObject*)self)->rot, out);
 }
 
 // The arrival point where a level loaded by a screen fade puts the player (its arrival keys):
@@ -698,7 +698,7 @@ void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 // runs, else a fallback one.
 TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
 {
-    TransformSet* found = 0;
+    TransformSet* found = NULL;
     TransformSet* points[GATHER_CAPACITY];
     TransformSet* mapArrival;
     TransformSet* fallback;
@@ -706,13 +706,13 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     s32 i;
 
     if (id != -1) {
-        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, 0);
+        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, NULL);
         found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, scope);
     }
-    if (found == 0) {
-        fallback = 0;
-        mapArrival = 0;
-        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, 0, 0x100, points);
+    if (found == NULL) {
+        fallback = NULL;
+        mapArrival = NULL;
+        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 0x100, points);
         count = MinOf::Of(count, GATHER_CAPACITY);
         for (i = 0; i < count; i++) {
             TransformSet* point = points[i];
@@ -727,10 +727,10 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
                 fallback = point;
             }
         }
-        if (found == 0) {
+        if (found == NULL) {
             found = mapArrival;
         }
-        if (found == 0) {
+        if (found == NULL) {
             found = fallback;
         }
     }
@@ -751,7 +751,7 @@ void LoadArrivalPoint(TransformSet* self, void* stream)
         s32 classId = ReadBufferedS16((BufferedStream*)stream);
         s32 id = ReadBufferedS16((BufferedStream*)stream);
         s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
-        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, 0, id, scriptId);
+        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, NULL, id, scriptId);
         self->objects[i] = object;
         object->desc->load(object, stream);
     }
@@ -770,7 +770,7 @@ void CopyArrivalPoint(TransformSet* self, TransformSet* source)
     CopyObjectData(self, source);
     self->objects = (BaseObject**)AllocateFrontMemory(self->count << 2);
     for (s32 i = 0; i < self->count; i++) {
-        self->objects[i] = CreateObjectCopy(source->objects[i], self->world, 0);
+        self->objects[i] = CreateObjectCopy(source->objects[i], self->world, NULL);
     }
 }
 
@@ -807,11 +807,11 @@ void PlaceAtArrivalPoint(TransformSet* self)
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     // No player: only the camera goes there, behind the point and looking along it.
-    if (player == 0) {
+    if (player == NULL) {
         Vu0::Q(distance) = Vu0::FromFloat(-ARRIVAL_CAMERA_DISTANCE);
         Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(distance));
         PlaceCameraLookingAt(g_camera, &cameraPos, &pos);
-        RequestCameraSnap(g_camera, 0);
+        RequestCameraSnap(g_camera, NULL);
         return;
     }
     // Set the player down and take out what the point names.
@@ -821,17 +821,17 @@ void PlaceAtArrivalPoint(TransformSet* self)
     player->desc02()->setSpin(player, &g_zeroVector);
     ActivateSwitchedCollider(player);
     for (s32 i = 0; i < self->count; i++) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], 0, 0.0f, 1.0f, 0, 0);
+        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
     SetGatheredWalkerTargets(self->world, self->keyedCount, self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
         BaseObject* named = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
-        if (named != 0) {
+        if (named != NULL) {
             named->desc->removeFromParent(named);
         }
     }
     // Every exit not finished goes back to its first state.
-    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, GATHER_CAPACITY, exits);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, GATHER_CAPACITY, exits);
     n = MinOf::Of(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
         if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
@@ -844,10 +844,10 @@ void PlaceAtArrivalPoint(TransformSet* self)
             heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
             RequestCameraSnap(g_camera, &heading);
         } else {
-            RequestCameraSnap(g_camera, 0);
+            RequestCameraSnap(g_camera, NULL);
         }
     }
-    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
 // Adds or updates one of the arrival point's four keyed values (UpsertKeyedEntry).
@@ -861,11 +861,11 @@ void StoreValueAndMarkSet(MarkedValue* self, f32 value) { self->value = value; s
 void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
 {
     TransformSet* arrivalPoint = FindArrivalPoint(id, scopeId);
-    if (arrivalPoint != 0) {
+    if (arrivalPoint != NULL) {
         PlaceAtArrivalPoint(arrivalPoint);
-    } else if (GetActiveSwitchedCollider() == 0) {
+    } else if (GetActiveSwitchedCollider() == NULL) {
         void* current = GetCurrentSwitchedCollider();
-        if (current != 0) {
+        if (current != NULL) {
             ActivateSwitchedCollider(current);
         }
     }
@@ -875,8 +875,8 @@ void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
 LevelExit* FindActiveLevelExit(void)
 {
     void* found[GATHER_CAPACITY];
-    LevelExit* active = 0;
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, 0, 0x100, found);
+    LevelExit* active = NULL;
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, 0x100, found);
     count = MinOf::Of(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         LevelExit* candidate = (LevelExit*)found[i];
@@ -911,7 +911,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
         LevelExit* activeExit = FindActiveLevelExit();
-        if (activeExit != 0) {
+        if (activeExit != NULL) {
             if (skipAnimations != 0) {
                 activeExit->count = 0;
             }
@@ -938,7 +938,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
-    if (recomputeFrame != 0) {
+    if (recomputeFrame != NULL) {
         recomputeFrame(self);
     }
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
@@ -966,7 +966,7 @@ void StartLevelExit(LevelExit* self)
     for (s32 i = 0; i < self->count; i++) {
         BaseObject* item = self->items[i];
         const BaseObjectDescriptor* desc = item->desc;
-        if (desc->postLoad != 0) {
+        if (desc->postLoad != NULL) {
             desc->postLoad(item);
         }
         // The item read again after its post-load, which may replace it.
@@ -976,7 +976,7 @@ void StartLevelExit(LevelExit* self)
     if (self->requiresKey != 0) {
         if ((g_currentLevel->flags & LEVEL_FLAG_KEY) == 0) {
             BaseObject* root = self;
-            while (root->parent != 0) {
+            while (root->parent != NULL) {
                 root = root->parent;
             }
             root->desc->removeFromParent(root);
@@ -1028,13 +1028,13 @@ void StartLevelExitFinish(LevelExit* self)
         // Otherwise play the exit's animations, first removing the camera's own target-controller
         // entries unless the active switched collider is a turret; without an animation that starts
         // the fade with an event, it starts after the delay, or after the first animation.
-        if (player == 0 || IsObjectOfKind(player, CLASS_TURRET) == 0) {
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
+        if (player == NULL || IsObjectOfKind(player, CLASS_TURRET) == 0) {
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, NULL, NULL);
         }
         SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
         for (s32 i = 0; i < self->count; i++) {
             Animation* animation = (Animation*)self->items[i];
-            CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
+            CreateAnimationPlayerWithoutPresetTargets(animation, NULL, 0.0f, 1.0f, 0, NULL);
             s32 next = 0;
             if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
                 next = 1;
@@ -1051,7 +1051,7 @@ void StartLevelExitFinish(LevelExit* self)
             }
         }
     }
-    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
 // Starts the exit's fade to the level it leads to: with its level's treasure key found (the
@@ -1142,10 +1142,10 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     }
     // Where the player is, in the exit's frame: inside the zone, or near it.
     Collider* player = (Collider*)GetActiveSwitchedCollider();
-    if (player == 0) {
+    if (player == NULL) {
         return;
     }
-    TransformPointBetweenFrames(0, self, &player->worldPos, &local);
+    TransformPointBetweenFrames(NULL, self, &player->worldPos, &local);
     s32 inside = IsPointInsideFaceTree(self->faceTree, &local);
     s32 near = 0;
     if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < EXIT_NEAR_HEIGHT) {
@@ -1218,10 +1218,10 @@ void StartLookupObject(LookupObject* self)
 
 // Lets the lookup object place the camera (a script call): pushes the camera's value controller
 // for it, once.
-void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, 0, self); self->cameraPushed = 1; } }
+void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, NULL, self); self->cameraPushed = 1; } }
 
 // Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
-void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, 0, self); self->cameraPushed = 0; } }
+void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
 
 // Collider::partMode values (collider.cpp's ExtractContactsByPartMode): a copy of each contact
 // is handed out, or the contact itself.
@@ -1272,7 +1272,7 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
         event.target = rat;
         event.pos = rat->worldPos;
         event.velocity = rat->velocity;
-        DeliverObjectEvent(&event, 0, 0);
+        DeliverObjectEvent(&event, 0, NULL);
     }
 }
 
@@ -1301,7 +1301,7 @@ void InitOverlapTracker(OverlapTracker* self)
 {
     InitContactTracker(self);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, OVERLAP_TRACKER_ANCHOR_MODE, 0, OVERLAP_TRACKER_ANCHOR_MODE, 0);
+    SetColliderAnchors(self, OVERLAP_TRACKER_ANCHOR_MODE, NULL, OVERLAP_TRACKER_ANCHOR_MODE, NULL);
 }
 
 // UpdateOverlapTracker's frame, a hit request and, over it, the scratch of the pit's tests.
@@ -1323,7 +1323,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     BodyContact* contacts;
     UpdateCollider(self, dt);
     Collider* player = (Collider*)GetActiveSwitchedCollider();
-    if (player == 0) {
+    if (player == NULL) {
         return;
     }
     if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
@@ -1345,7 +1345,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     if (apart != 0) {
         return;
     }
-    contacts = 0;
+    contacts = NULL;
     // A pit: it takes only a player falling or at rest wholly inside it (his sphere, or every
     // edge of his mesh).
     if (self->rec.hitKind == HIT_KIND_PIT) {
@@ -1356,14 +1356,14 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             return;
         }
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
                 return;
             }
         } else {
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
                 MeshEdge* edge = player->meshCopy.edges + i;
                 Quad16* verts = (Quad16*)player->meshCopy.verts;
-                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], 0, 1, (ColliderSpan*)hit.span) == 0) {
+                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], NULL, 1, (ColliderSpan*)hit.span) == 0) {
                     return;
                 }
                 if (hit.spanEntryFace != 0) {
@@ -1391,17 +1391,17 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, 0, &contacts);
+                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &contacts);
                 }
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, 0, &contacts);
+                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, NULL, &contacts);
             } else {
                 FaceTreeNode* nodes = self->tree.nodes;
-                if (nodes != 0) {
+                if (nodes != NULL) {
                     CreateMeshPairContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
                 }
             }
-            if (contacts == 0) {
+            if (contacts == NULL) {
                 return;
             }
         }
@@ -1425,7 +1425,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     s32 i;
 
     BeginListWalk::Of(&walk, &self->owner->children);
-    while ((node = ListWalkNextBase::Of(&walk)) != 0) {
+    while ((node = ListWalkNextBase::Of(&walk)) != NULL) {
         s32 classId = node->desc->id;
         if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
             if (self->found < TRACKER_CAPACITY) {
@@ -1435,7 +1435,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     }
     for (i = 0; i < self->count; i++) {
         node = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->keys[i], self->owner);
-        if (node != 0) {
+        if (node != NULL) {
             AddTrackedNode(self, node);
         }
     }
@@ -1454,7 +1454,7 @@ void ReturnPlayerToTrackedNode(ContactTrackerRecord* record, Player* player)
     f32 distance;
     ChooseBestTargetCandidate(player, record->found, record->nodes, &target, &distance);
     if (record->dropsPlayer != 0) {
-        ComputeTargetArc(player, &target, 0.0f, 0, &landing, 0);
+        ComputeTargetArc(player, &target, 0.0f, NULL, &landing, NULL);
         player->desc02()->setPosition(player, &landing);
         player->desc02()->setVelocity(player, &g_zeroVector);
         player->desc02()->setSpin(player, &g_zeroVector);
@@ -1475,7 +1475,7 @@ void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest*
     out->context = self;
     out->kind = kind;
     out->callback = (void (*)(void))ReturnPlayerToTrackedNode;
-    TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, 0);
+    TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
 // Adds an id to the tracker's list of ids (FillTrackedNodes finds their objects), if it has room.

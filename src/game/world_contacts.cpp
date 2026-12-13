@@ -97,7 +97,7 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
 ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other)
 {
     ContactRow* row = (ContactRow*)TakePoolSlot(&self->contactRowPool);
-    row->head = 0;
+    row->head = NULL;
     row->other = other->owner;
     row->next = table->head;
     table->head = row;
@@ -126,12 +126,12 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
 {
     ContactRow* row = self->root03()->contacts->head;
     PlacedObject* wanted = other->root;
-    for (; row != 0; row = row->next) {
+    for (; row != NULL; row = row->next) {
         if (row->other == wanted) {
             return row;
         }
     }
-    return 0;
+    return NULL;
 }
 
 // The first contact between the two colliders' bodies, or 0 when they have none.
@@ -139,7 +139,7 @@ s32 GetContactRowHead(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
     s32 head = 0;
-    if (row != 0) {
+    if (row != NULL) {
         head = (s32)row->head;
     }
     return head;
@@ -336,7 +336,7 @@ void UpdateWorldContacts(World* w, s32 pass)
                 BodyContact* newContacts = BuildObjectPairContacts(w, (Collider**)pair, pass);
                 row->head = newContacts;
                 *row->mirrorHead = newContacts;
-                if ((oldContacts == 0) != (row->head == 0))
+                if ((oldContacts == NULL) != (row->head == NULL))
                 {
                     if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
                     {
@@ -399,7 +399,7 @@ void InitContactPairFlags(World* self, Collider* obj)
 {
     obj->stateBits = 0;
     BodyContactTable* table = self->usedTables;
-    while (table != 0) {
+    while (table != NULL) {
         if (table->owner != obj) {
             s32 excluded = 0;
             if (obj->desc03()->ignoresContact(obj, table->owner) || table->owner->desc03()->ignoresContact(table->owner, obj)) {

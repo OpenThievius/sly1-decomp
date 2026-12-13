@@ -18,7 +18,7 @@ typedef void (*NewHandler)(void);
 extern const NoThrow g_noThrow = {};
 
 // What an allocation calls when it runs out of memory.
-NewHandler g_newHandler = 0;
+NewHandler g_newHandler = NULL;
 
 // Installs the handler an allocation failure calls (g_newHandler) and returns the previous one; the
 // handler is a plain function with no arguments.

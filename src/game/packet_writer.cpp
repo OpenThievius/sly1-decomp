@@ -51,7 +51,7 @@ void InitDmaChannels()
     g_toSprChannel = GetDmaChannel(DMA_CHANNEL_TO_SPR);
 }
 
-extern const VtableEntry g_packetWriterVtable[4] = {{0, 0}, {0, SkipDisplayListWriterSlot}, {0, 0}, {0, 0}};
+extern const VtableEntry g_packetWriterVtable[4] = {{0, NULL}, {0, SkipDisplayListWriterSlot}, {0, NULL}, {0, NULL}};
 
 // Clears the buffer and installs the packet writer's method table.
 PacketWriter* InitPacketBuffer(PacketWriter* self)
@@ -66,16 +66,16 @@ PacketWriter* InitPacketBuffer(PacketWriter* self)
 // Forgets the buffer's memory: begin, cursor, end and open tag are zeroed.
 void ClearPacketBuffer(PacketWriter* self)
 {
-    self->end = 0;
-    self->begin = 0;
-    self->openHeader = 0;
-    self->cur = 0;
+    self->end = NULL;
+    self->begin = NULL;
+    self->openHeader = NULL;
+    self->cur = NULL;
 }
 
 // Moves the cursor back to the start and forgets the open tag.
 void RewindPacketBuffer(PacketWriter* self)
 {
-    self->openHeader = 0;
+    self->openHeader = NULL;
     self->cur = self->begin;
 }
 
@@ -123,10 +123,10 @@ void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory)
 void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin)
 {
     CloseDmaTag(self);
-    if (outCount != 0) {
+    if (outCount != NULL) {
         *outCount = ((u32)self->cur - (u32)self->begin) >> 4;
     }
-    if (outBegin != 0) {
+    if (outBegin != NULL) {
         *outBegin = self->begin;
     }
     ClearPacketBuffer(self);
@@ -138,13 +138,13 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** cop
 {
     CloseDmaTag(self);
     u32 n = (self->curU - (u32)self->begin) >> 4;
-    if (count != 0) {
+    if (count != NULL) {
         *count = n;
     }
-    if (begin != 0) {
+    if (begin != NULL) {
         *begin = self->begin;
     }
-    if (copy != 0) {
+    if (copy != NULL) {
         *copy = (u8*)CopyToFrontMemory(n << 4, self->begin);
     }
     ClearPacketBuffer(self);
@@ -184,7 +184,7 @@ void BeginDmaTag(PacketWriter* self)
 void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader != 0) {
+    if (self->openHeader != NULL) {
         CloseDmaTag(self);
         reopen = 1;
     }
@@ -202,7 +202,7 @@ void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
 void AddDmaCallTag(PacketWriter* self, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader != 0) {
+    if (self->openHeader != NULL) {
         CloseDmaTag(self);
         reopen = 1;
     }
@@ -259,9 +259,9 @@ void CloseDmaTag(PacketWriter* self)
         self->Close(0);
     }
     s32* header = self->openHeader;
-    if (header != 0) {
+    if (header != NULL) {
         *header = *header | (((self->curS - (s32)header) >> 4) - 1);
-        self->openHeader = 0;
+        self->openHeader = NULL;
     }
 }
 
@@ -271,10 +271,10 @@ void SkipDisplayListWriterSlot() {}
 LINKER_REMNANT(func_00152E20);
 
 // The DMA channel records InitDmaChannels keeps.
-DmaChannel* g_vif0Channel = 0;
-DmaChannel* g_vif1Channel = 0;
-DmaChannel* g_gifChannel = 0;
-DmaChannel* g_fromSprChannel = 0;
+DmaChannel* g_vif0Channel = NULL;
+DmaChannel* g_vif1Channel = NULL;
+DmaChannel* g_gifChannel = NULL;
+DmaChannel* g_fromSprChannel = NULL;
 // The file's last .data: the 8 zero bytes after it are the linker's padding before
 // active_set_solver.cpp's 16-aligned .data (g_unitSquareToClipMatrix).
-DmaChannel* g_toSprChannel = 0;
+DmaChannel* g_toSprChannel = NULL;

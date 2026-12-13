@@ -125,11 +125,11 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     for (side = 0; side < 2; side++) {
         part = (side == 0) ? partA : partB;
         end->part = part;
-        if (part != 0) {
+        if (part != NULL) {
             end->body = (Collider*)part->root;
         } else {
             Vu0::Q(end->velocity) = Vu0::Zero();
-            end->body = 0;
+            end->body = NULL;
         }
         end++;
     }
@@ -142,12 +142,12 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     for (side = 0; side < 2; side++) {
         ContactEnd* pooledEnd = &contact->end[side];
         part = pooledEnd->part;
-        if (part == 0) {
+        if (part == NULL) {
             pooledEnd->localPoint = pooledEnd->point;
             surfaces[side] = 0;
             pooledEnd->surface = 0;
         } else {
-            TransformPointBetweenFrames(0, part, &pooledEnd->point, &pooledEnd->localPoint);
+            TransformPointBetweenFrames(NULL, part, &pooledEnd->point, &pooledEnd->localPoint);
             s32 surface = (s8)part->surfaceKind;
             surfaces[side] = surface;
             pooledEnd->surface = surface;
@@ -161,9 +161,9 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     // joins the list
     for (side = 0; side < 2; side++) {
         Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_VALUE);
-        if (obj != 0) {
+        if (obj != NULL) {
             ColliderContactFn fn = obj->desc03()->computeContactValue;
-            if (fn != 0) {
+            if (fn != NULL) {
                 fn(obj, contact, side);
             }
         }
@@ -185,7 +185,7 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
         for (s32 side = 0; side < 2; side++) {
             ContactEnd* end = &contact->end[side];
             Collider* part = end->part;
-            if (part == 0) {
+            if (part == NULL) {
                 continue;
             }
             // An end on a part's sphere sits on its surface against the normal; any other follows
@@ -200,14 +200,14 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
                     break;
                 }
                 default:
-                    TransformPointBetweenFrames(end->part, 0, &end->localPoint, &end->point);
+                    TransformPointBetweenFrames(end->part, NULL, &end->localPoint, &end->point);
                     break;
                 }
             } else if (contact->kind == CONTACT_KIND_SPHERE_SPHERE || contact->kind == CONTACT_KIND_SWEPT_SPHERE) {
                 u128 center = Vu0::Q(part->worldPos);
                 Vu0::Q(end->point) = Vu0::MulAddX(center, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
             } else {
-                TransformPointBetweenFrames(part, 0, &end->localPoint, &end->point);
+                TransformPointBetweenFrames(part, NULL, &end->localPoint, &end->point);
             }
         }
     }
@@ -222,16 +222,16 @@ void NotifyContactEnds(World* world, s32 count, BodyContact** list)
         BodyContact* contact = list[i];
         s32 side;
         for (side = 0; side < 2; side++) {
-            if (contact->end[side].part != 0) {
-                ComputeObjectMotionInFrame(contact->end[side].part, 0, &contact->end[side].point, &contact->end[side].velocity, 0, 0, 0);
+            if (contact->end[side].part != NULL) {
+                ComputeObjectMotionInFrame(contact->end[side].part, NULL, &contact->end[side].point, &contact->end[side].velocity, NULL, NULL, NULL);
                 contact->end[side].part->desc03()->addContactVertexBlendVelocity(contact->end[side].part, contact, side);
             }
         }
         for (side = 0; side < 2; side++) {
             Collider* handler = FindHandlerForSlot(contact->end[side].part, SLOT_RESOLVE_CONTACT);
-            if (handler != 0) {
+            if (handler != NULL) {
                 ColliderContactFn fn = handler->desc03()->resolveContact;
-                if (fn != 0) {
+                if (fn != NULL) {
                     fn(handler, contact, side);
                 }
             }
@@ -243,13 +243,13 @@ void NotifyContactEnds(World* world, s32 count, BodyContact** list)
 // Returns each contact of a chain to the world's contact pool.
 void FreePooledContactChain(World* world, BodyContact* head)
 {
-    if (head != 0) {
+    if (head != NULL) {
         BodyContact* cur = head;
         do {
             BodyContact* next = cur->next;
             PushFreeSlot(&world->contactPool, cur);
             cur = next;
-        } while (cur != 0);
+        } while (cur != NULL);
     }
 }
 
@@ -325,7 +325,7 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, FaceTreeNode* tree, s32
 
     while (i >= 0) {
         MeshEdge* edge = &table[i];
-        total += CollectTreeNodeSpans(tree, &verts[edge->x], &verts[edge->y], 0, cap - total, (ColliderSpan*)&out[total]);
+        total += CollectTreeNodeSpans(tree, &verts[edge->x], &verts[edge->y], NULL, cap - total, (ColliderSpan*)&out[total]);
         if (filled < total) {
             for (; filled < total; filled++)
                 out[filled].edge = edge;
@@ -366,12 +366,12 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTre
                 continue;
             }
             face->flags |= MESH_FACE_EDGES_DONE;
-            for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
+            for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
                 MeshFace* far = &faces[edge->face[1]];
                 if (!(far->flags & MESH_FACE_NEAR)) {
                     continue;
                 }
-                total += CollectTreeNodeSpans(self->tree.nodes, &verts[edge->x], &verts[edge->y], 0, cap - total, (ColliderSpan*)&out[total]);
+                total += CollectTreeNodeSpans(self->tree.nodes, &verts[edge->x], &verts[edge->y], NULL, cap - total, (ColliderSpan*)&out[total]);
                 if (filled < total) {
                     for (; filled < total; filled++) {
                         out[filled].edge = edge;
@@ -393,12 +393,12 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTre
 // to another; hits are flipped so the shared end is first.
 void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit** groups, MeshHit** head)
 {
-    MeshHit* unmatched = 0;
+    MeshHit* unmatched = NULL;
     s32 groupCount = 0;
     s32 i;
     s32 j;
     MeshHit* hit;
-    *head = 0;
+    *head = NULL;
     // A hit that enters and leaves goes to the head list and one that does neither is kept apart;
     // the others are flipped so their inside end comes first and grouped by that end's vertex
     for (i = 0; i < count; i++) {
@@ -447,7 +447,7 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
     }
     // A group of one hit whose vertex no hit kept apart shares joins the head list
     for (j = 0; j < groupCount; j++) {
-        if (groups[j]->next == 0) {
+        if (groups[j]->next == NULL) {
             hit = unmatched;
             while (hit) {
                 MeshEdge* edge = hit->edge;
@@ -486,14 +486,14 @@ s32 FindEdgeHitPathBetweenFaces(MeshFace* faces, s32 key, s32 target, MeshHit* h
     s32 stepCount;
     s32 i;
 
-    steps[0].parent = 0;
-    steps[0].via = 0;
+    steps[0].parent = NULL;
+    steps[0].via = NULL;
     steps[0].id = key;
     // Breadth-first: each step's hits lead to the faces not visited yet
     for (i = 0, stepCount = 1; i < stepCount; i++) {
         PathSearchStep* step = &steps[i];
         MeshHit* hit;
-        for (hit = head; hit != 0; hit = hit->next) {
+        for (hit = head; hit != NULL; hit = hit->next) {
             MeshEdge* edge = hit->edge;
             s32 id;
             if (edge->face[0] == step->id) {
@@ -507,7 +507,7 @@ s32 FindEdgeHitPathBetweenFaces(MeshFace* faces, s32 key, s32 target, MeshHit* h
                 // Found: this hit and the hits back to the start
                 out[0] = hit;
                 pathLength = 1;
-                while (step->via != 0) {
+                while (step->via != NULL) {
                     out[pathLength] = step->via;
                     pathLength++;
                     step = step->parent;
@@ -588,11 +588,11 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             Vec4* verts = objs[0]->meshCopy.verts;
             Vec4* keyPoint = &verts[key];
             f32 best = -F32_MAX;
-            MeshFace* bestFace = 0;
+            MeshFace* bestFace = NULL;
             f32 bestDot;
             MeshHit* h;
             MeshHit* c;
-            for (c = group; c != 0; c = c->next) {
+            for (c = group; c != NULL; c = c->next) {
                 MeshFace* candidate = c->exitFace;
                 if (candidate->flags & MESH_FACE_SEEN) {
                     continue;
@@ -600,7 +600,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                 candidate->flags |= MESH_FACE_SEEN;
                 f32 dot = DotFloat(Vu0::Vec::Of(*keyPoint), Vu0::Vec::Of(candidate->normal));
                 f32 lowest = dot;
-                for (h = group; h != 0; h = h->next) {
+                for (h = group; h != NULL; h = h->next) {
                     if (h->exitFace == candidate) {
                         continue;
                     }
@@ -616,11 +616,11 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                     bestDot = dot;
                 }
             }
-            for (c = group; c != 0; c = c->next) {
+            for (c = group; c != NULL; c = c->next) {
                 c->exitFace->flags &= ~MESH_FACE_SEEN;
             }
             CreatePooledContact(objs[0], objs[1], keyPoint, &bestFace->normal, bestDot - bestFace->dist, CONTACT_KIND_VERTEX_FACE, &objs[0]->meshCopy.verts[key], bestFace, list);
-            for (h = group; h != 0; h = h->next) {
+            for (h = group; h != NULL; h = h->next) {
                 if (h->exitFace == bestFace) {
                     continue;
                 }
@@ -636,11 +636,11 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
     }
     // Each edge of self that crosses from one face of other to another: an edge-edge contact
     // (kind 3) at the closest points with each edge on the path between the two faces
-    for (hit = heads[0]; hit != 0; hit = hit->next) {
-        if (hit->entryFace == 0) {
+    for (hit = heads[0]; hit != NULL; hit = hit->next) {
+        if (hit->entryFace == NULL) {
             continue;
         }
-        if (hit->exitFace == 0) {
+        if (hit->exitFace == NULL) {
             continue;
         }
         MeshFace* faces = (MeshFace*)other->meshCopy.faces;
@@ -694,12 +694,12 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             }
             Vec4* p = &((Vec4*)self->meshCopy.verts)[edge->v[end]];
             BodyContact* c;
-            for (c = *list; c != 0; c = c->next) {
+            for (c = *list; c != NULL; c = c->next) {
                 if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0.vertex == p && c->featureEnd1.face == face) {
                     break;
                 }
             }
-            if (c != 0) {
+            if (c != NULL) {
                 continue;
             }
             CreatePooledContact(self, other, p, &face->normal, DotFloatMoved(Vu0::Vec::Of(*p), Vu0::Vec::Of(face->normal)) - face->dist, CONTACT_KIND_VERTEX_FACE, p, face, list);
@@ -749,7 +749,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         goto done;
     }
     // Without a cursor, the plane tree gives the faces near the sphere
-    if (cursor == 0) {
+    if (cursor == NULL) {
         FaceTreeNode* buf = (FaceTreeNode*)AllocateBackMemory(count * sizeof(FaceTreeNode));
         cursor = buf;
         if (QueryPlaneTreePoint(list, center, radius, &cursor) != 2) {
@@ -796,7 +796,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         Vec4 pt;
         Vu0::Set(top, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(radius)));
         Vu0::Set(bottom, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(-radius)));
-        s32 spanCount = CollectTreeNodeSpans(cursor, &top, &bottom, 0, 0x10, (ColliderSpan*)spans);
+        s32 spanCount = CollectTreeNodeSpans(cursor, &top, &bottom, NULL, 0x10, (ColliderSpan*)spans);
         s32 index;
         for (index = 0; index < spanCount; index++) {
             MeshHit* span = &spans[index];
@@ -841,7 +841,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             continue;
         }
         face->flags |= MESH_FACE_EDGES_TESTED;
-        for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
+        for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
             MeshFace* farFace = &faces[edge->face[1]];
             if (!(farFace->flags & MESH_FACE_REACHED)) {
                 continue;
@@ -956,7 +956,7 @@ void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, 
     s32 n = CollectMeshHits(center, radius, count, list, cursor, &other->meshCopy, MAX_MESH_HITS, hits);
     for (s32 i = n - 1; i >= 0; i--) {
         MeshHitEntry* hit = &hits[i];
-        CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, hit->kind, 0, hit->feature.any, contacts);
+        CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, hit->kind, NULL, hit->feature.any, contacts);
     }
 }
 
@@ -989,7 +989,7 @@ void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** conta
         Vu0::Q(k) = Vu0::FromFloat(-rs);
         Vu0::Q(point) = Vu0::MulAddX(Vu0::Q(self->worldPos), Vu0::Q(n), Vu0::Q(k));
     }
-    CreatePooledContact(self, other, &point, &n, dist - sum, CONTACT_KIND_SPHERE_SPHERE, 0, 0, contacts);
+    CreatePooledContact(self, other, &point, &n, dist - sum, CONTACT_KIND_SPHERE_SPHERE, NULL, NULL, contacts);
 }
 
 // The point of a collision part that lies furthest against direction dir: the vertex of its mesh
@@ -1028,17 +1028,17 @@ s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, Face
     MeshHit spans[2];
     Vec4 support;
     f32 supportDot;
-    s32 count = CollectTreeNodeSpans(tree, &part->previousPos, &part->worldPos, 0, 2, (ColliderSpan*)spans);
+    s32 count = CollectTreeNodeSpans(tree, &part->previousPos, &part->worldPos, NULL, 2, (ColliderSpan*)spans);
     s32 idx = 0;
     if (count > 0) {
-        idx = (spans[0].entryFace == 0);
+        idx = (spans[0].entryFace == NULL);
     }
     if (idx >= count) {
         return 0;
     }
     MeshFace* face = spans[idx].entryFace;
     FindPartSupportPoint(part, &face->normal, &support, &supportDot, face->dist);
-    CreatePooledContact(part, other, &support, &face->normal, supportDot, CONTACT_KIND_SWEPT_MESH, 0, face, contacts);
+    CreatePooledContact(part, other, &support, &face->normal, supportDot, CONTACT_KIND_SWEPT_MESH, NULL, face, contacts);
     return 1;
 }
 
@@ -1073,16 +1073,16 @@ s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOu
     Vu0::Q(p) = Vu0::MulXSum(Vu0::Q(*c), Vu0::Scalar(t), Vu0::Q(*b), Vu0::Scalar(1.0f - t));
     Vu0::Q(w) = Vu0::Sub(Vu0::Q(p), Vu0::Q(*a));
     Vu0::Q(n) = Vu0::MulX(Vu0::Q(w), Vu0::Scalar(1.0f / r));
-    if (tOut != 0) {
+    if (tOut != NULL) {
         *tOut = t;
     }
-    if (hitOut != 0) {
+    if (hitOut != NULL) {
         *hitOut = p;
     }
-    if (nOut != 0) {
+    if (nOut != NULL) {
         *nOut = n;
     }
-    if (dOut != 0) {
+    if (dOut != NULL) {
         *dOut = Vu0::ToFloat(Vu0::Dot(Vu0::Q(n), Vu0::Q(*a))) + r;
     }
     return 1;
@@ -1096,11 +1096,11 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
     Vec4 normal;
     f32 planeDist;
     f32 depth;
-    if (IntersectSegmentWithSphere(&sphere->worldPos, &part->previousPos, &part->worldPos, 0, &point, &normal, &planeDist, sphere->sphereRadius) == 0) {
+    if (IntersectSegmentWithSphere(&sphere->worldPos, &part->previousPos, &part->worldPos, NULL, &point, &normal, &planeDist, sphere->sphereRadius) == 0) {
         return 0;
     }
     FindPartSupportPoint(part, &normal, &point, &depth, planeDist);
-    CreatePooledContact(part, sphere, &point, &normal, depth, CONTACT_KIND_SWEPT_SPHERE, 0, 0, contacts);
+    CreatePooledContact(part, sphere, &point, &normal, depth, CONTACT_KIND_SWEPT_SPHERE, NULL, NULL, contacts);
     return 1;
 }
 
@@ -1112,7 +1112,7 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor, BodyContact** contacts)
 {
     ScopeMarker scope;
-    for (Collider* part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
+    for (Collider* part = (Collider*)self->parts.head; part != NULL; part = (Collider*)part->partLink.next) {
         // Skip a part left out of queries or with no shape (neither a sphere nor a tree), and a pair
         // whose parts are both locked to their bodies, or one locked and the other passing through
         // locked bodies (COLLIDER_FLAG_IGNORES_LOCKED)
@@ -1120,7 +1120,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
         if (flags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
             continue;
         }
-        if (!(flags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == 0) {
+        if (!(flags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == NULL) {
             continue;
         }
         u64 otherFlags = other->colliderFlags;
@@ -1175,11 +1175,11 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
             if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
                 AddSphereSphereContact(part, other, contacts);
             } else {
-                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.cutNodeCapacity, part->tree.nodes, 0, contacts);
+                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.cutNodeCapacity, part->tree.nodes, NULL, contacts);
             }
         } else if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
             s32 queried = part != self || part->sphereRadius != part->boundsRadius;
-            AddMeshContacts(part, part->sphereRadius, &part->worldPos, other, faceCount, queried ? cursor : faceList, queried ? (FaceTreeNode*)0 : cursor, contacts);
+            AddMeshContacts(part, part->sphereRadius, &part->worldPos, other, faceCount, queried ? cursor : faceList, queried ? (FaceTreeNode*)NULL : cursor, contacts);
         } else {
             CreateMeshPairContacts(part, other, faceCount, faceList, cursor, contacts);
         }
@@ -1216,7 +1216,7 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
     Collider* secondCollider = pair[1];
     f32 firstRadius = firstCollider->outerRadius;
     f32 secondRadius = secondCollider->outerRadius;
-    contactList = 0;
+    contactList = NULL;
     if (firstRadius > secondRadius) {
         ordered.first = secondCollider;
         ordered.second = firstCollider;
@@ -1243,10 +1243,10 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
                 continue;
             }
             if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
-                faceCursor = 0;
+                faceCursor = NULL;
             } else {
                 FaceTreeNode* tree = part->tree.nodes;
-                if (tree == 0) {
+                if (tree == NULL) {
                     continue;
                 }
                 faceCursor = faceBuffer;
@@ -1266,7 +1266,7 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
             if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
                 continue;
             }
-            if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == 0) {
+            if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == NULL) {
                 continue;
             }
             if (ordered.second->desc03()->collideWithObject) {

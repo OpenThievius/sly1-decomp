@@ -101,7 +101,7 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
     HitRequest hit;
     s32 key;
     UpdateMaskedCollider(self, dt);
-    if (self->curveTable != 0) {
+    if (self->curveTable != NULL) {
         // The active switched collider, or for a turret the object it stands for.
         target = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (IsObjectOfKind(target, CLASS_TURRET) != 0) {
@@ -122,7 +122,7 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
             GetStateWalkerCurrentKey(self->walker, &key);
         }
         s32 done = 0;
-        if (key == FIRE_SLUG_KEY_NEAR_END && target != 0 &&
+        if (key == FIRE_SLUG_KEY_NEAR_END && target != NULL &&
             Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_fireSlugHitRange) {
             done = 1;
         } else if (self->travelTime >= self->travelDuration) {
@@ -135,11 +135,11 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
             target->desc05()->applyHit(target, &hit);
             SendEmptyMessage(self->messageTarget);
             self->desc->removeFromParent(self);
-            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
             return;
         }
         // Close to the end: send the walker to the near-end key.
-        if (self->walker != 0 && self->travelDuration - self->travelTime < g_fireSlugNearEndTime) {
+        if (self->walker != NULL && self->travelDuration - self->travelTime < g_fireSlugNearEndTime) {
             SetStateWalkerTarget(self->walker, FIRE_SLUG_KEY_NEAR_END);
         }
     }
@@ -152,7 +152,7 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
 // children, and lets the class rebuild its frame unless skipRecompute is set.
 void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
 {
-    if (self->curveTable != 0) {
+    if (self->curveTable != NULL) {
         Vec4 pos;
         Vec4 dir;
         Vec4 vel;
@@ -171,7 +171,7 @@ void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
         PlacedObject* pathParent = (PlacedObject*)self->path->parent;
         Vu0::Set(upHint, speedVector);
-        TransformStateToAncestorFrame(pathParent, 0, &pos, 0, &vel, 0);
+        TransformStateToAncestorFrame(pathParent, NULL, &pos, NULL, &vel, NULL);
         // Face the velocity, banked by the acceleration against gravity.
         Vu0::Set(upHint, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
                                       Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
@@ -185,7 +185,7 @@ void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
     void* head = *(void**)&self->children;
     frame.cursor = (u8*)((s32)head + frame.next_off);
     BaseObject* child = (BaseObject*)head;
-    while (child != 0) {
+    while (child != NULL) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->desc->move(child, dt, 1);
         }
@@ -195,7 +195,7 @@ void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
     }
     if (skipRecompute == 0) {
         void (*recompute)(BaseObject*) = self->desc->recomputeFrame;
-        if (recompute != 0) {
+        if (recompute != NULL) {
             recompute(self);
         }
     }
@@ -224,10 +224,10 @@ void BuildPathSpeedProfile(FireSlug* self, PathCurveObject* path, f32 duration)
     // At each node, the limit sqrt(maxAccel / chord) (the chord across the node is 1 on a
     // straight run and shorter in a bend), and no more than a ramp toward the end allows.
     for (i = 0; i < nodeCount; i++) {
-        if (curve->vt->sampleAtLength != 0) {
-            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &before);
-            if (curve->vt->sampleAtLength != 0) {
-                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, 0, &after);
+        if (curve->vt->sampleAtLength != NULL) {
+            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, NULL, &before);
+            if (curve->vt->sampleAtLength != NULL) {
+                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
             }
         }
         f32 chord = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));

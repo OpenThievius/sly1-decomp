@@ -143,7 +143,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
             }
             DIV_STEP(q0, n0, n1, n0, d0);
         }
-        if (remp != 0) {
+        if (remp != NULL) {
             rr.h.lo = n0 >> bm;
             rr.h.hi = 0;
             *remp = rr.all;
@@ -152,7 +152,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
         if (d1 > n1) {
             q0 = 0;
             q1 = 0;
-            if (remp != 0) {
+            if (remp != NULL) {
                 rr.h.lo = n0;
                 rr.h.hi = n1;
                 *remp = rr.all;
@@ -167,7 +167,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                     q0 = 0;
                 }
                 q1 = 0;
-                if (remp != 0) {
+                if (remp != NULL) {
                     rr.h.lo = n0;
                     rr.h.hi = n1;
                     *remp = rr.all;
@@ -188,7 +188,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                     SUBTRACT_WIDE(m1, m0, d1, d0);
                 }
                 q1 = 0;
-                if (remp != 0) {
+                if (remp != NULL) {
                     SUBTRACT_WIDE(n1, n0, m1, m0);
                     rr.h.lo = (n1 << b) | (n0 >> bm);
                     rr.h.hi = n1 >> bm;

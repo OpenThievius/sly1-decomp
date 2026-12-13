@@ -105,7 +105,7 @@ void InitRangeRecord(RangeRecord* self)
 // reserves a cleared entry in the mesh queue while the queue has room.
 void PrepareRangeRecord(RangeRecord* self)
 {
-    if (self->link == 0) {
+    if (self->link == NULL) {
         LinkRangeRecord(self, RANGE_RECORD_DEFAULT_KEY);
     }
     if (HasRangeRecordRanges(self) == 0) {
@@ -288,7 +288,7 @@ void StoreRangeRecordVector(RangeRecord* self, Quad16* src)
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
 {
     s32 matches = 0;
-    if (self->link != 0) {
+    if (self->link != NULL) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
             if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == 2) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == 3)) {
                 matches = 1;
@@ -304,7 +304,7 @@ s32 IsRangeRecordBodyCandidate(void* context, Collider* collider)
 {
     s32 accepted = 0;
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0) {
-        accepted = collider->faceStarts != 0;
+        accepted = collider->faceStarts != NULL;
     }
     return accepted;
 }
@@ -320,7 +320,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     s32 count;
     Collider** list;
     PushBackMemoryMark();
-    GatherCollidersInSphere(g_currentWorld, 0, self->boundsRadius, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
+    GatherCollidersInSphere(g_currentWorld, NULL, self->boundsRadius, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, NULL, &count, &list);
     // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
         Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance)).q;
@@ -330,8 +330,8 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     // For each face the segment crosses, add the record to the owners of the matching parts
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
-        if (CollectTreeNodeSpans(collider->tree.nodes, &innerPoint, &outerPoint, 0, 1, (ColliderSpan*)&hit) != 0) {
-            if (hit.entryFace != 0) {
+        if (CollectTreeNodeSpans(collider->tree.nodes, &innerPoint, &outerPoint, NULL, 1, (ColliderSpan*)&hit) != 0) {
+            if (hit.entryFace != NULL) {
                 s32 face = hit.entryFace - (MeshFace*)collider->meshCopy.faces;
                 s32 end = collider->faceStarts[face + 1];
                 for (s32 j = collider->faceStarts[face]; j < end; j++) {
@@ -366,7 +366,7 @@ done:
 // color halved.
 void BuildRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != 0) {
+    if (self->link != NULL) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
             PacketWriter packet;
             FrameTarget spareEntry;
@@ -379,11 +379,11 @@ void BuildRangeRecordPacket(RangeRecord* self)
             // through its mesh queue entry, or a spare one) and the range microprogram
             InitPacketWriter(&packet);
             FrameTarget* meshEntry = self->meshQueueEntry;
-            if (meshEntry == 0) {
+            if (meshEntry == NULL) {
                 meshEntry = &spareEntry;
             }
             UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
-            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, 0, (u8**)&uniforms);
+            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
             AnimRecordEntry* mesh = self->link->ents;
             ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->type, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
             meshEntry->value = mesh->addr;
@@ -391,7 +391,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             SubmitMeshQueueEntry(meshEntry);
             WriteVifMscal(&packet, g_rangeRecordProgram);
             WriteVifFlushE(&packet);
-            DetachPacketBuffer(&packet, (u32*)&self->packetQuads, 0);
+            DetachPacketBuffer(&packet, (u32*)&self->packetQuads, NULL);
             // The slab's camera: an orthographic box for equal ranges, else a perspective
             // from the apex
             axis = self->direction;
@@ -439,7 +439,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
 // none and appends a reference to it to the frame's VIF packet.
 void QueueRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != 0) {
+    if (self->link != NULL) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
             // Build the packet the first time, then call it from the frame's VIF packet
             if (self->packetQuads == 0) {
@@ -465,7 +465,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 // center lies within radius plus the record's boundsRadius of its boundsCenter.
 s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius)
 {
-    if (node->link == 0 || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
+    if (node->link == NULL || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;
@@ -482,7 +482,7 @@ void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCoun
     ListFrame frame;
     s32 count = 0;
     RangeRecord* node;
-    for (node = (RangeRecord*)self->rangeRecords.head; node != 0; node = node->next) {
+    for (node = (RangeRecord*)self->rangeRecords.head; node != NULL; node = node->next) {
         if (RangeRecordReachesSphere(node, center, radius) == 0) {
             continue;
         }
@@ -504,7 +504,7 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
     PathCurve* curve = CreatePathCurve(ReadBufferedU8(stream));
     self->curve = curve;
     void (*read)(PathCurve* self, BufferedStream* stream) = curve->vt->read;
-    if (read != 0) {
+    if (read != NULL) {
         read(curve, stream);
     }
     ReadPropertyRecords(self, stream);

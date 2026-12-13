@@ -138,15 +138,15 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     // The catch-all handler: the one registered for MPEG_STREAM_ID_CATCH_ALL.
     record = &rec;
     decoder = ctx->decoder;
-    catchAll = 0;
-    catchAllArg = 0;
+    catchAll = NULL;
+    catchAllArg = NULL;
     keepGoing = 1;
     i = 0;
     table = decoder->streamTable;
     InitBitReader(&bits, data, ringStart, ringSize);
     reader = &bits;
     result = 0;
-    for (; catchAll == 0 && i < decoder->streamCount; i++) {
+    for (; catchAll == NULL && i < decoder->streamCount; i++) {
         if (table[i].id == MPEG_STREAM_ID_CATCH_ALL) {
             catchAll = table[i].handler;
             catchAllArg = table[i].arg;
@@ -179,7 +179,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
                     break;
                 }
             }
-            if (i == decoder->streamCount && catchAll != 0) {
+            if (i == decoder->streamCount && catchAll != NULL) {
                 args.kind = kind;
                 args.packet = (u8*)GetPositionAhead(reader, record->packet.position);
                 args.payload = (u8*)GetPositionAhead(reader, record->packet.payloadPosition);
@@ -233,7 +233,7 @@ char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', '
 // same id. The entry goes at the found place, or at the end, and the count grows either way.
 MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStreamFn handler, void* arg)
 {
-    MpegStreamFn previous = 0;
+    MpegStreamFn previous = NULL;
     MpegDecoder* decoder = self->decoder;
     MpegStreamEntry* entries = decoder->streamTable;
     u64 id = GetStreamId(kind, number);

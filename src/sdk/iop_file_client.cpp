@@ -220,7 +220,7 @@ FileHandleEntry* ClaimFreeFileHandle(void)
         }
     }
     PostSemaphore(g_fileHandleTableSemaphore);
-    return 0;
+    return NULL;
 }
 #endif
 
@@ -369,7 +369,7 @@ void UnlockFileRequests() { PostSemaphore(g_fileRequestSemaphore); }
 // The handler of command 0x80000013: runs the call it is given, if any, and ends the handler.
 void RunFileClientCallback(void* packet, FileCommandCall* call)
 {
-    if (call->fn != 0) {
+    if (call->fn != NULL) {
         call->fn(call->arg);
     }
     SyncAndEnableInterrupts();
@@ -383,8 +383,8 @@ s32 OpenFileClient(void)
     s32 i;
     FileCommandCall* call = &g_fileCommandCallback;
     InitRemoteCalls(0);
-    call->fn = 0;
-    call->arg = 0;
+    call->fn = NULL;
+    call->arg = NULL;
     DisableInterrupts();
     SetCommandHandler(FILE_COMMAND_REPLY, (CommandHandler)&HandleFileReply, g_fileReplyHandlerArgument);
     SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)&RunFileClientCallback, call);
@@ -402,7 +402,7 @@ s32 OpenFileClient(void)
     for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + FILE_HANDLE_COUNT; entry++) entry->used = 0;
     PostSemaphore(g_fileHandleTableSemaphore);
     g_fileReplyBufferAddress = g_fileReplyBuffer;
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_INIT, 0, &g_fileReplyBufferAddress, 4, g_fileCallResult, 4, 0, 0) < 0) return FILE_ERROR_INIT_FAILED;
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_INIT, 0, &g_fileReplyBufferAddress, 4, g_fileCallResult, 4, NULL, NULL) < 0) return FILE_ERROR_INIT_FAILED;
     ReadUncachedWord(&g_fileClientResult, g_fileCallResult);
     g_fileClientOpen = 1;
     return 0;
@@ -484,7 +484,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
         return FILE_ERROR_UNKNOWN_SERVICE;
     }
     entry = ClaimFreeFileHandle();
-    if (entry == 0) {
+    if (entry == NULL) {
         UnlockFileRequests();
         return FILE_ERROR_NO_HANDLE;
     }
@@ -508,7 +508,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
     request->sema = sema;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, 0, &g_fileRequestBuffer, sizeof(FileOpenRequest), g_fileCallResult, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, 0, &g_fileRequestBuffer, sizeof(FileOpenRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
@@ -559,7 +559,7 @@ s32 CloseFile(s32 fd)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == 0 || entry->used == 0) {
+    if (entry == NULL || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -571,7 +571,7 @@ s32 CloseFile(s32 fd)
     request->result = (s32)&closeResult;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, 0, 0);
+    reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, NULL, NULL);
     if (reply >= 0) {
         entry->used = 0;
     } else {
@@ -610,7 +610,7 @@ s32 ReadFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == 0 || entry->used == 0) {
+    if (entry == NULL || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -644,7 +644,7 @@ s32 ReadFile(s32 fd, void* buf, s32 size)
     WriteBackDataCacheRange(g_fileReplyBuffer, FILE_REPLY_EXTRA + sizeof(ReadHeadTail));
     WriteBackDataCacheRange(request, sizeof(FileReadRequest));
     // Send it; a refused call or a zero result fails; a request that does not wait returns at once.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_READ, 0, &g_fileRequestBuffer, sizeof(FileReadRequest), g_fileCallResult, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_READ, 0, &g_fileRequestBuffer, sizeof(FileReadRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
@@ -684,7 +684,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == 0 || entry->used == 0) {
+    if (entry == NULL || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -725,7 +725,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
     for (s32 j = 0; j < head; j++)
         request->bytes[j] = ((u8*)buf)[j];
     // Send it; a refused call or a zero result fails; a request that does not wait returns at once.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_WRITE, 0, &g_fileRequestBuffer, sizeof(FileWriteRequest), g_fileCallResult, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_WRITE, 0, &g_fileRequestBuffer, sizeof(FileWriteRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
@@ -757,7 +757,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     if (g_fileClientOpen == 0) {
         OpenFileClient();
     }
-    if (entry == 0 || entry->used == 0) {
+    if (entry == NULL || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -796,7 +796,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     request->id = entry->id;
     request->mode = mode;
     s32 controlResult;
-    if (out == 0) {
+    if (out == NULL) {
         request->size = 0;
     } else {
         request->size = FILE_CONTROL_DATA_SIZE;
@@ -807,7 +807,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     request->result = (s32)&controlResult;
     request->resultSize = 4;
     WriteBackDataCacheRange(&g_fileRequestBuffer, sizeof(FileControlRequest));
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_CONTROL, 0, &g_fileRequestBuffer, sizeof(FileControlRequest), g_fileCallResult, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_CONTROL, 0, &g_fileRequestBuffer, sizeof(FileControlRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
         FreeSemaphore(sema);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;

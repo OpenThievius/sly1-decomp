@@ -153,7 +153,7 @@ PadRecord g_padRecord = {};
 // size: chosen with g_padRecord as the same pad pointer (conditional), 0xC4 to the next label
 PadRecord g_blankPadRecord = {};
 
-ButtonCode* g_buttonCodes = 0;
+ButtonCode* g_buttonCodes = NULL;
 
 // The time the button code sequence in progress is judged at, 0 when none is in progress; the
 // zeros after it, up to player.cpp's 16-aligned .data, are the linker's padding.
@@ -510,7 +510,7 @@ s32 PollPadInput(PadRecord* self)
         }
         // The d-pad stands in for the left stick (diagonals shortened), unless the camera's base
         // controller is in charge.
-        if (g_camera == 0 || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
+        if (g_camera == NULL || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
             if ((self->buttons & PAD_BUTTONS_DPAD) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
                 if ((self->buttons & PAD_BUTTON_LEFT) != 0) {
@@ -707,13 +707,13 @@ f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex)
 void AddButtonCode(ButtonCode* code)
 {
     ButtonCode* listed = g_buttonCodes;
-    if (listed != 0) {
+    if (listed != NULL) {
         do {
             if (code == listed) {
                 return;
             }
             listed = listed->next;
-        } while (listed != 0);
+        } while (listed != NULL);
     }
     code->next = g_buttonCodes;
     g_buttonCodes = code;
@@ -730,11 +730,11 @@ LINKER_REMNANT(func_0016F1F0);
 void ResetButtonCodes(void)
 {
     ButtonCode* code = g_buttonCodes;
-    if (code != 0) {
+    if (code != NULL) {
         do {
             code->pos = 0;
             code = code->next;
-        } while (code != 0);
+        } while (code != NULL);
     }
 }
 
@@ -761,7 +761,7 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
 {
     u16 previous = (u16)previousButtons;
     ButtonCode* first = g_buttonCodes;
-    if (first == 0) return;
+    if (first == NULL) return;
     if (self != &g_padRecord) return;
     u16 held = self->buttons;
     if (previous == held || held == 0) return;
@@ -781,27 +781,27 @@ void RunCompletedButtonCode(void)
         return;
     }
     // Unlink the codes marked for removal and keep the longest code entered in full.
-    ButtonCode* longest = 0;
+    ButtonCode* longest = NULL;
     ButtonCode** link = &g_buttonCodes;
     ButtonCode* code = g_buttonCodes;
-    while (code != 0) {
+    while (code != NULL) {
         if (code->drop != 0) {
             *link = code->next;
             code->pos = 0;
             code->drop = 0;
-            code->next = 0;
+            code->next = NULL;
         } else if (code->pos < code->length) {
             link = &code->next;
         } else {
-            if (longest == 0 || longest->length < code->length) {
+            if (longest == NULL || longest->length < code->length) {
                 longest = code;
             }
             link = &code->next;
         }
         code = *link;
     }
-    if (longest != 0) {
-        StartSoundEffect(BUTTON_CODE_SOUND, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    if (longest != NULL) {
+        StartSoundEffect(BUTTON_CODE_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         longest->fn(longest->arg);
     }
     ResetButtonCodes();

@@ -187,7 +187,7 @@ void FormatOutput(const char* fmt, char* args)
 
     for (; *fmt; fmt++)
     {
-        padStart = 0;
+        padStart = NULL;
         sizeModifier = 0;
         if (*fmt == '%')
         {

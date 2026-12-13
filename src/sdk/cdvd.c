@@ -135,10 +135,10 @@ u8 g_discNReceiveBuffer[128] __attribute__((aligned(64))) = { 0 };
 u8 g_discReadRequest[0x1000] __attribute__((aligned(64))) = { 0 };
 u8 g_discReadTail[192] __attribute__((aligned(64))) = { 0 };
 u32 g_discReadResult[4] __attribute__((aligned(64))) = { 0 };
-RemoteCallClient g_discNClient = { 0 };
+RemoteCallClient g_discNClient = { NULL };
 u8 g_discReceiveBuffer[1088] __attribute__((aligned(64))) = { 0 };
 u32 g_discSendBuffer[0x102] __attribute__((aligned(64))) = { 0 };
-RemoteCallClient g_discSClient = { 0 };
+RemoteCallClient g_discSClient = { NULL };
 
 static s32 D_0062A7C0;
 static void (*g_discCallback)(s32);
@@ -276,7 +276,7 @@ s32 InstallDiscCallbackHandler(void)
 {
     g_discCallbackSuppressed = 1;
     DisableInterrupts();
-    SetCommandHandler(DISC_CALLBACK_COMMAND, (CommandHandler)RunDiscCallback, 0);
+    SetCommandHandler(DISC_CALLBACK_COMMAND, (CommandHandler)RunDiscCallback, NULL);
     EnableInterrupts();
     g_discCallbackSuppressed = 0;
     g_discCallbackHandlerState = 1;
@@ -344,7 +344,7 @@ s32 GetDiscDriveState(void)
         return 0;
     }
     recv = (u32)g_discNReceiveBuffer;
-    if (CallRemoteService(&g_discNClient, 0xE, 0, 0, 0, (void*)recv, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_discNClient, 0xE, 0, NULL, 0, (void*)recv, 4, NULL, NULL) < 0) {
         PostSemaphore(g_discNSemaphore);
         return 0;
     }
@@ -471,7 +471,7 @@ s32 InitDiscLibrary(s32 mode)
             g_discInitBindState = 0;
             WriteBackDataCacheRange(g_discInitModeBuffer, 4);
             recv = (u32)g_discReceiveBuffer;
-            if (CallRemoteService(&g_discInitClient, 0, 0, g_discInitModeBuffer, 4, (void*)recv, 0x10, 0, 0) < 0) {
+            if (CallRemoteService(&g_discInitClient, 0, 0, g_discInitModeBuffer, 4, (void*)recv, 0x10, NULL, NULL) < 0) {
                 *(volatile s32*)&g_discCallbackSuppressed = 0;
                 return 0;
             }
@@ -556,7 +556,7 @@ s32 WaitDiscReady(s32 mode)
     g_discModeBuffer[0] = mode;
     WriteBackDataCacheRange(g_discModeBuffer, 4);
     recv = (s32)g_discReceiveBuffer;
-    if (CallRemoteService(&g_discModeClient, 0, 0, g_discModeBuffer, 4, (void*)recv, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_discModeClient, 0, 0, g_discModeBuffer, 4, (void*)recv, 4, NULL, NULL) < 0) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return mode != DISC_READY_MODE_NONBLOCKING ? DISC_NOT_READY : -1;
     }
@@ -583,7 +583,7 @@ u32 SendDiscSCommand22(u32 value)
     }
     WriteBackDataCacheRange(send, 4);
     recv = (u32)g_discReceiveBuffer;
-    callResult = CallRemoteService(&g_discSClient, 0x22, 0, send, 4, g_discReceiveBuffer, 4, 0, 0);
+    callResult = CallRemoteService(&g_discSClient, 0x22, 0, send, 4, g_discReceiveBuffer, 4, NULL, NULL);
     if (callResult < 0) {
         PostSemaphore(g_discSSemaphore);
         return 0;
@@ -652,7 +652,7 @@ s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode)
         PrintBuffered("call cdread cmd\n");
     g_discCommandResult = DISC_RESULT_READ;
     g_discNCommandBusy = 1;
-    if (CallRemoteService(&g_discNClient, 1, 1, request, 0x18, 0, 0, (void (*)(void*))CopyDiscReadTail, g_discReadTail) < 0) {
+    if (CallRemoteService(&g_discNClient, 1, 1, request, 0x18, NULL, 0, (void (*)(void*))CopyDiscReadTail, g_discReadTail) < 0) {
         g_discCommandResult = 0;
         g_discNCommandBusy = 0;
         PostSemaphore(*(volatile s32*)&g_discNSemaphore);
@@ -673,7 +673,7 @@ s32 GetDiscStatus(void)
     if (!BeginDiscSCommand(1))
         return 0;
     base = (u32)g_discReceiveBuffer;
-    if (CallRemoteService(&g_discSClient, 3, 0, 0, 0, (void*)base, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_discSClient, 3, 0, NULL, 0, (void*)base, 4, NULL, NULL) < 0) {
         PostSemaphore(g_discSSemaphore);
         return 0;
     }
@@ -692,7 +692,7 @@ s32 GetDiscError(void)
     if (!BeginDiscSCommand(3))
         return -1;
     base = (u32)g_discReceiveBuffer;
-    if (CallRemoteService(&g_discSClient, 4, 0, 0, 0, (void*)base, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_discSClient, 4, 0, NULL, 0, (void*)base, 4, NULL, NULL) < 0) {
         PostSemaphore(g_discSSemaphore);
         return -1;
     }
@@ -712,7 +712,7 @@ s32 StopDiscRead(void)
         return 0;
     }
     *(volatile s32*)&g_discCommandResult = DISC_RESULT_STOP;
-    if (CallRemoteService(&g_discSClient, 0x16, 0, 0, 0, g_discReceiveBuffer, 4, 0, 0) < 0) {
+    if (CallRemoteService(&g_discSClient, 0x16, 0, NULL, 0, g_discReceiveBuffer, 4, NULL, NULL) < 0) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         *(volatile s32*)&g_discCommandResult = 0;
         return 0;
@@ -739,12 +739,12 @@ s32 CheckDiscChanged(s32 value, s32* out)
     }
     WriteBackDataCacheRange(send, 4);
     base = (s32)g_discReceiveBuffer;
-    callResult = CallRemoteService(&g_discSClient, 5, 0, send, 4, (void*)base, 8, 0, 0);
+    callResult = CallRemoteService(&g_discSClient, 5, 0, send, 4, (void*)base, 8, NULL, NULL);
     if (callResult < 0) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return -1;
     }
-    if (out != 0) {
+    if (out != NULL) {
         *out = *(s32*)((u32)(base + 4) | EE_UNCACHED);
     }
     base = *(s32*)((u32)base | EE_UNCACHED);

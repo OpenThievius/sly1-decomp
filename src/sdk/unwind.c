@@ -276,7 +276,7 @@ s32 CountFrameDescriptions(FrameDesc* desc)
     /* The block ends at a record of length 0. */
     if (length != 0) {
         for (;;) {
-            if (desc->commonDelta != 0 && desc->codeStart != 0)
+            if (desc->commonDelta != 0 && desc->codeStart != NULL)
                 count++;
             desc = (FrameDesc*)((u8*)desc + length + FRAME_LENGTH_SIZE);
             if (desc->length == 0)
@@ -295,7 +295,7 @@ void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
     s32 highest = *hi;
     if (cur->length != 0) {
         do {
-            if (cur->commonDelta != 0 && cur->codeStart != 0) {
+            if (cur->commonDelta != 0 && cur->codeStart != NULL) {
                 list->items[list->count++] = cur;
                 {
                     s32 start = (s32)cur->codeStart;
@@ -322,14 +322,14 @@ void BuildFrameTableIndex(FrameTable* self)
     FrameList list;
 
     /* Count the descriptions: of every block of a list of blocks, or of the one block. */
-    if (self->sorted != 0) {
+    if (self->sorted != NULL) {
         block = self->sorted;
         count = 0;
-        if (*block != 0) {
+        if (*block != NULL) {
             do {
                 count += CountFrameDescriptions(*block);
                 block++;
-            } while (*block != 0);
+            } while (*block != NULL);
         }
     } else {
         count = CountFrameDescriptions(self->records);
@@ -342,13 +342,13 @@ void BuildFrameTableIndex(FrameTable* self)
     list.count = 0;
     list.otherCount = 0;
     list.hi = 0;
-    if (self->sorted != 0) {
+    if (self->sorted != NULL) {
         block = self->sorted;
-        if (*block != 0) {
+        if (*block != NULL) {
             do {
                 CollectFrameDescriptions(*block, &list, (s32*)&list.lo, &list.hi);
                 block++;
-            } while (*block != 0);
+            } while (*block != NULL);
         }
     } else {
         CollectFrameDescriptions(self->records, &list, (s32*)&list.lo, &list.hi);
@@ -367,15 +367,15 @@ FrameDesc* FindFrameDescription(void* pc)
     FrameDesc* desc;
 
     LockFrameTables(&g_frameTableLock);
-    for (table = g_frameTableList; table != 0; table = table->next) {
+    for (table = g_frameTableList; table != NULL; table = table->next) {
         if (table->start == 0)
             BuildFrameTableIndex(table);
         if ((u32)pc >= table->start && (u32)pc < table->end)
             break;
     }
     UnlockFrameTables(&g_frameTableLock);
-    if (table == 0)
-        return 0;
+    if (table == NULL)
+        return NULL;
 
     /* Binary search of the sorted descriptions by code range. */
     lo = 0;
@@ -390,7 +390,7 @@ FrameDesc* FindFrameDescription(void* pc)
         else
             return desc;
     }
-    return 0;
+    return NULL;
 }
 
 /* Reads a frame description's common record: its augmentation string, handler data, code and data
@@ -406,14 +406,14 @@ u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
     if (CompareStrings(info->augmentation, "") != 0 &&
         CompareStrings(info->augmentation, "eh") != 0 &&
         info->augmentation[0] != 'z') {
-        return 0;
+        return NULL;
     }
     cursor = (u8*)info->augmentation + GetStringLength(info->augmentation) + 1;
     if (CompareStrings(info->augmentation, "eh") == 0) {
         info->handlerData = (void*)((UnalignedWord*)cursor)->value;
         cursor += 4;
     } else {
-        info->handlerData = 0;
+        info->handlerData = NULL;
     }
     cursor = ReadUnsignedLeb128(cursor, (u32*)&info->codeAlign);
     cursor = ReadSignedLeb128(cursor, &info->dataAlign);
@@ -551,7 +551,7 @@ FrameTable* DeregisterFrameInfo(void* begin)
     FrameTable** slot = &g_frameTableList;
     FrameTable* table;
 
-    if (g_frameTableList != 0) {
+    if (g_frameTableList != NULL) {
         do {
             table = *slot;
             if (table->records == begin) {
@@ -561,7 +561,7 @@ FrameTable* DeregisterFrameInfo(void* begin)
                 return table;
             }
             slot = &table->next;
-        } while (table->next != 0);
+        } while (table->next != NULL);
     }
     AbortProgram();
 }
@@ -578,11 +578,11 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
     UnwindWork work;
 
     desc = FindFrameDescription(target);
-    if (desc == 0)
-        return 0;
+    if (desc == NULL)
+        return NULL;
     insn = ParseCommonFrameRecord(desc, &info);
-    if (insn == 0)
-        return 0;
+    if (insn == NULL)
+        return NULL;
 
     FillMemory(&work, 0, sizeof(work));
     work.state.returnColumn = info.returnColumn;
@@ -595,7 +595,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
     /* The common record's initial instructions, then the description's own up to the target
      * address. */
     while (insn < end)
-        insn = RunUnwindInstruction(insn, &work, &info, 0);
+        insn = RunUnwindInstruction(insn, &work, &info, NULL);
 
     insn = (u8*)(desc + 1);
     if (info.augmentation[0] == 'z') {
@@ -630,7 +630,7 @@ void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
             KeyedElem* earlier = self->data[cur];
             if (elem->key - earlier->key >= 0) break;
             out->data[out->count++] = self->data[cur];
-            self->data[cur] = 0;
+            self->data[cur] = NULL;
         }
         head = i;
         next[i] = cur;
@@ -639,7 +639,7 @@ void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
     cur = 0;
     for (i = 0; i < count; i++) {
         KeyedElem* elem = self->data[i];
-        if (elem != 0) {
+        if (elem != NULL) {
             self->data[cur++] = elem;
         }
     }

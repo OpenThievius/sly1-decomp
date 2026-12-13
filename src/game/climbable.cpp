@@ -29,7 +29,7 @@
 #include "functions/pose_source.h"
 #include "math_constants.h"
 
-ClimbableList g_climbables = { 0 };
+ClimbableList g_climbables = { NULL };
 
 // Sets the list's link offset to 0x38: the list's nodes are linked through that field.
 void SetClimbableListLinkOffset()
@@ -99,7 +99,7 @@ void LoadPointObject(PointObject* self, void* other)
 // Gives back the object's position (at 0x40) converted from its parent's frame to world space.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
 // Converts the point's position from its old parent's frame into value's and then reparents it.
@@ -114,7 +114,7 @@ void ReparentPointObject(PointObject* self, BaseObject* value)
 void ConvertPointObjectPosition(PointObject* self, void* other)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)other, 0, pos, pos);
+    TransformPointBetweenFrames((PlacedObject*)other, NULL, pos, pos);
 }
 
 // Loads the point and then reads its text string from the stream (a 16-bit string in PAL).

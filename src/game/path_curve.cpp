@@ -64,13 +64,13 @@ f32 AccumulateSegmentLengths(s32 count, void* pointData, void* lengthData)
     f32* lengths = (f32*)lengthData;
     Vec4 step;
     f32 total = 0.0f;
-    if (lengths != 0) {
+    if (lengths != NULL) {
         lengths[0] = total;
     }
     for (s32 i = 1; i < count; i++) {
         Vu0::Q(step) = Vu0::Sub(Vu0::Q(points[i]), Vu0::Q(points[i - 1]));
         total += Vu0::ToFloat(Vu0::Length(Vu0::Q(step)));
-        if (lengths != 0) {
+        if (lengths != NULL) {
             lengths[i] = total;
         }
     }
@@ -151,9 +151,9 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         Vec4 toPos, away, segment;
         Vu0::Q(toPos) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(points[i]));
         Vu0::Q(segment) = Vu0::Sub(Vu0::Q(points[i + 1]), Vu0::Q(points[i]));
-        if (anchor != 0) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, 0);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &segment, &segment, 0);
+        if (anchor != NULL) {
+            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor((VectorConstraint*)anchor, &segment, &segment, NULL);
         }
         Vu0::Vec segmentVec = Vu0::Vec::Of(segment);
         Vu0::Vec lengthVec = Vu0::Length(segmentVec);
@@ -183,16 +183,16 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         }
     }
     // The winner's point, fraction and direction.
-    if (outSegment != 0) {
+    if (outSegment != NULL) {
         *outSegment = best;
     }
-    if (outFraction != 0) {
+    if (outFraction != NULL) {
         *outFraction = bestFraction;
     }
-    if (outPoint != 0) {
+    if (outPoint != NULL) {
         Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[best]), Vu0::Scalar(1.0f - bestFraction), Vu0::Q(points[best + 1]), Vu0::Scalar(bestFraction));
     }
-    if (outDir != 0) {
+    if (outDir != NULL) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best]));
         Vu0::Q(*outDir) = dir.q;
         Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
@@ -215,9 +215,9 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         Vec4 toPos, edgeCopy;
         *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment]));
         Vu0::Q(edge) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
-        if (anchor != 0) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, 0);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &edge, &edge, 0);
+        if (anchor != NULL) {
+            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor((VectorConstraint*)anchor, &edge, &edge, NULL);
         }
         Vu0::Vec edgeVec = Vu0::Vec::Of(edge);
         Vu0::Vec lengthVec = Vu0::Length(edgeVec);
@@ -265,16 +265,16 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         steppedForward = 1;
     }
     // The point, fraction and direction found.
-    if (outSegment != 0) {
+    if (outSegment != NULL) {
         *outSegment = segment;
     }
-    if (outFraction != 0) {
+    if (outFraction != NULL) {
         *outFraction = fraction;
     }
-    if (outPoint != 0) {
+    if (outPoint != NULL) {
         Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction), Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
     }
-    if (outDir != 0) {
+    if (outDir != NULL) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
         Vu0::Q(*outDir) = dir.q;
         Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
@@ -312,10 +312,10 @@ PathCurve* CreatePathCurve(s32 kind)
         curve->vt = (const PathCurveVt*)g_pathCurveKind1Methods;
         break;
     default:
-        curve = 0;
+        curve = NULL;
         break;
     }
-    if (curve != 0) {
+    if (curve != NULL) {
         curve->kind = kind;
     }
     return curve;
@@ -353,10 +353,10 @@ f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 time)
     Vec4 sample;
     Vec4 diff;
     if (self->curve->vt->sampleAtTime)
-        self->curve->vt->sampleAtTime(self->curve, time, &sample, 0);
-    if (self->second != 0) {
+        self->curve->vt->sampleAtTime(self->curve, time, &sample, NULL);
+    if (self->second != NULL) {
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
-        ConstrainVectorByAnchor((VectorConstraint*)self->second, &diff, &diff, 0);
+        ConstrainVectorByAnchor((VectorConstraint*)self->second, &diff, &diff, NULL);
         return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
     }
     u128 diffQ = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
@@ -385,7 +385,7 @@ f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 time)
     f32 segmentParam;
     f32 distance;
     if (self->curve->vt->sampleAtTime)
-        self->curve->vt->sampleAtTime(self->curve, time, &sample, 0);
+        self->curve->vt->sampleAtTime(self->curve, time, &sample, NULL);
     MeasurePointToSegment(&sample, self->first, self->second, &segmentParam, &distance);
     return distance;
 }
@@ -405,14 +405,14 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec
     query.second = segEnd;
     firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
-    FindLocalMinimum((MinimumFn)MeasurePathCurveDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, 0);
-    if ((outPos != 0 || outDir != 0) && self->vt->sampleAtTime != 0) {
+    FindLocalMinimum((MinimumFn)MeasurePathCurveDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
+    if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {
         self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
     }
-    if (outTime != 0) {
+    if (outTime != NULL) {
         *outTime = nearestTime;
     }
-    if (outLength != 0) {
+    if (outLength != NULL) {
         *outLength = self->vt->lengthAtTime(self, nearestTime);
     }
 }
@@ -530,7 +530,7 @@ void FindPathCurveNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anc
 // length along the curve, interpolated between the two keys of the segment found.
 void ProjectOntoPathCurveNearTime(PathCurve* self, f32 time, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
-    s32 start = FindPathCurveSegment(time, self->count, self->times, self->wrap, 0, 0);
+    s32 start = FindPathCurveSegment(time, self->count, self->times, self->wrap, NULL, NULL);
     s32 segment;
     f32 fraction;
     WalkToNearestPathCurveSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
@@ -542,7 +542,7 @@ void ProjectOntoPathCurveNearTime(PathCurve* self, f32 time, Vec4* pos, VectorCo
 // along the curve rather than at a time (its findNearestNearLength method).
 void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
-    s32 start = FindPathCurveSegment(length, self->count, self->lengths, self->wrap, 0, 0);
+    s32 start = FindPathCurveSegment(length, self->count, self->lengths, self->wrap, NULL, NULL);
     s32 segment;
     f32 fraction;
     WalkToNearestPathCurveSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
@@ -601,7 +601,7 @@ void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* di
     f32 duration;
     s32 segment = FindPathCurveSegmentByTime(self, time, &offset, &duration);
     const Vec4* points = (const Vec4*)self->points;
-    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], pos, dir, 0);
+    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], pos, dir, NULL);
     if (dir) {
         Vu0::Q(*dir) = Vu0::NormalizeOrMoved(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
     }
@@ -673,7 +673,7 @@ f32 GetSplineLengthAtTime(SplinePathCurve* self, f32 time)
 f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 length)
 {
     f32 lengthIntoSegment, offset, span;
-    s32 segment = FindPathCurveSegmentByLength(self, length, &lengthIntoSegment, 0);
+    s32 segment = FindPathCurveSegmentByLength(self, length, &lengthIntoSegment, NULL);
     SampleSplineSegment(self, segment);
     s32 sample = FindPathCurveSegment(lengthIntoSegment, SPLINE_SEGMENT_SAMPLE_COUNT, self->sampleLengths, 0, &offset, &span);
     f32 fraction = offset / span;
@@ -709,9 +709,9 @@ void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstrai
     s32 i = self->count;
     while (--i >= 0) {
         f32 dist;
-        if (anchor != 0) {
+        if (anchor != NULL) {
             Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
-            ConstrainVectorByAnchor(anchor, &diff, &diff, 0);
+            ConstrainVectorByAnchor(anchor, &diff, &diff, NULL);
             dist = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
             u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
@@ -739,14 +739,14 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
     query.second = (Vec4*)anchor;
     firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
-    FindLocalMinimum((MinimumFn)MeasureSplinePathDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, 0);
-    if ((outPos != 0 || outDir != 0) && self->vt->sampleAtTime != 0) {
+    FindLocalMinimum((MinimumFn)MeasureSplinePathDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
+    if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {
         self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
     }
-    if (outTime != 0) {
+    if (outTime != NULL) {
         *outTime = nearestTime;
     }
-    if (outLength != 0) {
+    if (outLength != NULL) {
         *outLength = self->vt->lengthAtTime(self, nearestTime);
     }
 }
@@ -759,7 +759,7 @@ void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* po
 {
     f32 time = self->vt->timeAtLength(self, length);
     SplineSlot11Fn fn = (SplineSlot11Fn)self->vt->findNearestNearTime;
-    if (fn != 0) {
+    if (fn != NULL) {
         fn(self, pos, time, anchor, outPos, outDir, outTime, outLength);
     }
 }

@@ -60,7 +60,7 @@ s32 GetNeighborTriangle(s32 child)
 // descended into; 0 when the walk ends without a triangle.
 s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
-    while (node != 0) {
+    while (node != NULL) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (height > 1e-4f) {
             s32 triangle = GetNeighborTriangle(node->above);
@@ -84,7 +84,7 @@ s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 // triangle is returned as soon as one is found; 0 when none.
 s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
 {
-    while (node != 0) {
+    while (node != NULL) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (!(height < -1.0f)) {
             s32 triangle;
@@ -164,20 +164,20 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
     ColliderSpan* last;
 
     span = spans;
-    last = 0;
+    last = NULL;
     top = stack;
     cur.node = root;
     cur.leaf = 0;
     cur.t = 0.0f;
-    top->node = 0;
+    top->node = NULL;
     top->leaf = 0;
     top->t = 1.0f;
     for (;;) {
         // A side ended: a part that reached a triangle becomes a span (joined to the last one when
         // they touch); then take the next far side from the stack.
-        while (cur.node == 0) {
+        while (cur.node == NULL) {
             if (cur.leaf != 0) {
-                if (last != 0 && cur.t == last->time[1]) {
+                if (last != NULL && cur.t == last->time[1]) {
                     Vu0::Q(last->q[1]) = SegmentPoint::At(*a, *b, top->t);
                     last->time[1] = top->t;
                 } else {
@@ -211,7 +211,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             // Wholly above: the above side, a triangle or a node.
             if (GetNeighborTriangle(cur.node->above) != 0) {
                 cur.leaf = (s32)cur.node;
-                cur.node = 0;
+                cur.node = NULL;
             } else {
                 cur.node = (PlaneNode*)cur.node->above;
                 cur.leaf = 0;
@@ -231,7 +231,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                 if (heightAtPart <= 0.0f) {
                     if (GetNeighborTriangle(cur.node->above) != 0) {
                         top->leaf = (s32)cur.node;
-                        top->node = 0;
+                        top->node = NULL;
                     } else {
                         top->node = (PlaneNode*)cur.node->above;
                         top->leaf = 0;
@@ -247,7 +247,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             } else {
                 if (GetNeighborTriangle(cur.node->above) != 0) {
                     cur.leaf = (s32)cur.node;
-                    cur.node = 0;
+                    cur.node = NULL;
                 } else {
                     cur.node = (PlaneNode*)cur.node->above;
                     cur.leaf = 0;
@@ -320,12 +320,12 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     SearchNode* open;
     PushBackMemoryMark();
     s32* seen = (s32*)AllocateZeroedBackMemory(graph->pointCount << 2);
-    open = 0;
+    open = NULL;
     SearchNode* cur = &start;
     outPath[0] = from;
     start.point = from;
     start.cost = 0.0f;
-    start.parent = 0;
+    start.parent = NULL;
     start.depth = 1;
     u128 toGoal = Vu0::Sub(Vu0::Q(from->pos), Vu0::Q(goal->pos));
     start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
@@ -352,7 +352,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 // Insert it after every entry that scores no worse.
                 SearchNode** prevNext = &open;
                 SearchNode* after = open;
-                while (after != 0 && !(node->score < after->score)) {
+                while (after != NULL && !(node->score < after->score)) {
                     prevNext = &after->next;
                     after = after->next;
                 }
@@ -360,14 +360,14 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 *prevNext = node;
             }
             cur = open;
-            if (cur == 0) break;
+            if (cur == NULL) break;
             open = cur->next;
         } while (cur->point != goal);
     }
     // Walk back from the goal through the parents to write the path.
-    if (cur != 0) {
+    if (cur != NULL) {
         *outCount = cur->depth;
-        while (cur != 0) {
+        while (cur != NULL) {
             outPath[cur->depth - 1] = cur->point;
             cur = cur->parent;
         }
@@ -449,14 +449,14 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     Vec4 goalOnGraph;
     PlaneNode* tree = graph->faces;
     GraphPoint** startTri = (GraphPoint**)FindPointGraphTriangle(tree, start);
-    if (startTri != 0) {
+    if (startTri != NULL) {
         startOnGraph = *start;
     } else {
         SnapPointToPointGraph(graph, start, &startOnGraph);
         startTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &startOnGraph);
     }
     GraphPoint** goalTri = (GraphPoint**)FindPointGraphTriangle(tree, goal);
-    if (goalTri != 0) {
+    if (goalTri != NULL) {
         goalOnGraph = *goal;
     } else {
         SnapPointToPointGraph(graph, goal, &goalOnGraph);
@@ -490,7 +490,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     }
     goalNode.pos = goalOnGraph;
     goalNode.linkCount = 0;
-    goalNode.links = 0;
+    goalNode.links = NULL;
     s32 c;
     for (c = 0; c < 3; c++) {
         GraphLink* link = &goalLinks[c];
@@ -528,7 +528,7 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
     // Off the graph: the nearest point of the nearest link, measured at p's height.
     f32 best = F32_MAX;
     f32 bestT = -1.0f;
-    GraphLink* nearest = 0;
+    GraphLink* nearest = NULL;
     for (s32 i = 0; i < self->outerLinkCount; i++) {
         GraphLink* link = (GraphLink*)(self->links + i * GRAPH_LINK_SIZE);
         Vec4 a = link->a->pos;

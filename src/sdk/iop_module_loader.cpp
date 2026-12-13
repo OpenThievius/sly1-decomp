@@ -57,7 +57,7 @@ s32 BindModuleLoader(void)
             if (g_moduleLoaderClient.server != 0) {
                 g_moduleLoaderBound = 0;
                 // Ask for the service's version word.
-                if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, 0, 0, &g_moduleLoaderBuffer, 4, 0, 0) < 0) {
+                if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, NULL, 0, &g_moduleLoaderBuffer, 4, NULL, NULL) < 0) {
                     return MODULE_LOADER_ERROR_CALL;
                 }
                 *(UnalignedWord*)&g_moduleLoaderVersion = *(UnalignedWord*)&g_moduleLoaderBuffer;
@@ -110,7 +110,7 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
     ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - offsetof(ModuleLoadBuffer, name));
     request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
-    if (args != 0) {
+    if (args != NULL) {
         if (size > MODULE_LOADER_BLOB_SIZE) {
             request->data = *args;
             g_moduleLoaderBuffer.size = MODULE_LOADER_BLOB_SIZE;
@@ -124,7 +124,7 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     }
     // Send it; the reply comes back in the same buffer.
     ModuleLoadBuffer* reply = &g_moduleLoaderBuffer;
-    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, 0x200, reply, 8, 0, 0) < 0) {
+    if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, 0x200, reply, 8, NULL, NULL) < 0) {
         return MODULE_LOADER_ERROR_CALL;
     }
     s32 replyWord = reply->word;

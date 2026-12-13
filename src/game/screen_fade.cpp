@@ -136,7 +136,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
 // sprite when there is none); the map and cut styles draw nothing.
 void DrawScreenFade(ScreenFade* self)
 {
-    if (g_currentWorld != 0 && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
+    if (g_currentWorld != NULL && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
         // Only the quick and slow styles draw; the slow one uses the triangle set when there is one.
         s32 style = self->style;
         if (style != SCREEN_FADE_STYLE_SLOW) {
@@ -145,7 +145,7 @@ void DrawScreenFade(ScreenFade* self)
             }
             return;
         }
-        if (g_coloredTriangleSet != 0) {
+        if (g_coloredTriangleSet != NULL) {
             DrawColoredTriangles(g_coloredTriangleSet, self->opacity);
             return;
         }
@@ -163,19 +163,19 @@ void DrawScreenFade(ScreenFade* self)
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
-        if (g_activeStepSequence != 0) {
+        if (g_activeStepSequence != NULL) {
             if (g_activeStepSequence->mode != SEQUENCE_MODE_CUTSCENE) {
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
-        if (request->key == 0 || SameIdentityKey::Of(&g_loadedLevelKey, request->key)) {
+        if (request->key == NULL || SameIdentityKey::Of(&g_loadedLevelKey, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
         }
         self->active = *request;
         self->style = style;
-        SetScreenFadeMode(self, g_currentWorld != 0 ? SCREEN_FADE_MODE_FADING_OUT : SCREEN_FADE_MODE_LOADING);
+        SetScreenFadeMode(self, g_currentWorld != NULL ? SCREEN_FADE_MODE_FADING_OUT : SCREEN_FADE_MODE_LOADING);
     }
 }
 
@@ -204,7 +204,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
         IdentityKey* levelKey = request->key;
-        if (levelKey == 0 || SameIdentityKey::Of(&g_loadedLevelKey, levelKey)) {
+        if (levelKey == NULL || SameIdentityKey::Of(&g_loadedLevelKey, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -227,7 +227,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) return;
     if (self->mode == SCREEN_FADE_MODE_LOADING) {
-        if (g_currentWarpPage != 0) {
+        if (g_currentWarpPage != NULL) {
             SetWarpPageMode(g_currentWarpPage, WARP_PAGE_CLOSED);
         }
     }
@@ -257,7 +257,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             s32 levelId = GetLevelIdByKey((LevelInfo*)self->active.key);
             s32 episode = levelId >> 8;
             s32 level = levelId & 0xFF;
-            if (g_currentWarpPage != 0 && levelId != -1) {
+            if (g_currentWarpPage != NULL && levelId != -1) {
                 s32 cursor = WARP_ENTRY_HIDEOUT;
                 if (episode != 0) cursor = level;
                 SetWarpCursor(g_currentWarpPage, cursor, WARP_OPEN_FROM_FADE);
@@ -292,7 +292,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
                     g_mapScreenList.current = g_mapScreenList.nodes[episodeIndex];
                 }
             }
-            if (g_mapScreenList.current != 0) {
+            if (g_mapScreenList.current != NULL) {
                 g_mapScreenList.current->openKind = WARP_OPEN_FROM_FADE;
                 SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSING);
             } else {

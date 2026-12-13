@@ -185,7 +185,7 @@ void StartPathFollower(PathFollower* self)
     ResolveObjectLinks(self, 0x14, g_pathFollowerLinks);
     // Face along its placed forward axis
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    if (self->walkerGraph != 0) {
+    if (self->walkerGraph != NULL) {
         StateWalker* walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
         self->walker = walker;
         SetStateWalkerTarget(walker, self->kind == 1 ? 0x484 : 0x384);
@@ -208,9 +208,9 @@ void StartPathFollower(PathFollower* self)
         engineASound = 0x2DB;
         slideSound = 0x2DD;
     startSounds:
-        StartSoundEffect(engineBSound, (PlayingSound**)self->engineSoundB, self, 0, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, 0, 0);
-        StartSoundEffect(engineASound, (PlayingSound**)self->engineSoundA, self, 0, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, 0, 0);
-        StartSoundEffect(slideSound, (PlayingSound**)self->slideSound, self, 0, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, 0, 0);
+        StartSoundEffect(engineBSound, (PlayingSound**)self->engineSoundB, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
+        StartSoundEffect(engineASound, (PlayingSound**)self->engineSoundA, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
+        StartSoundEffect(slideSound, (PlayingSound**)self->slideSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
         {
             f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
             self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->spareSoundPitchOffset = pitchOffset;
@@ -223,7 +223,7 @@ void StartPathFollower(PathFollower* self)
     // reach within 200
     {
         void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, OBJECT_ID_PARTNER, self);
-        if (partner != 0) {
+        if (partner != NULL) {
             self->data.pickupReachRadius = 200.0f;
             self->partner = (Agent*)partner;
             self->data.pickupReachObject = (PlacedObject*)partner;
@@ -231,7 +231,7 @@ void StartPathFollower(PathFollower* self)
     }
     // Kind 1 counts on the tally captions and hears the objects of mode 0x426.
     if (self->kind == 1) {
-        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, 0x426, 0, 0x10, listeners);
+        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, 0x426, NULL, 0x10, listeners);
         for (s32 i = 0; i < count; i++) {
             listeners[i]->desc->addListener(listeners[i], self);
         }
@@ -268,8 +268,8 @@ void StepPathFollower(PathFollower* self, f32 dt)
     StepCollider(self, dt);
     if (g_gameClock.time - self->uprightTime > g_uprightSteerDelay && g_gameClock.time - self->pushedTime > g_uprightRampTime) {
         Mat3 upright;
-        RotateMatrixUpright(&self->rot, 0, &upright);
-        SteerColliderTowardRotation(self, &upright, (f32*)&g_uprightPull, 0, 0, dt);
+        RotateMatrixUpright(&self->rot, NULL, &upright);
+        SteerColliderTowardRotation(self, &upright, (f32*)&g_uprightPull, NULL, NULL, dt);
     }
     // Each wheel in contact pushes like a suspension strut along its axis: a damping term on the
     // closing speed and a spring term on the compression, each scaled by curves of the compression.
@@ -293,14 +293,14 @@ void StepPathFollower(PathFollower* self, f32 dt)
         s32 front = (s32)i < 2;
         wheelTop = wheel->startPoint->pos;
         wheelTop.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
-        TransformPointBetweenFrames(self, 0, &wheelTop, &wheelTop);
+        TransformPointBetweenFrames(self, NULL, &wheelTop, &wheelTop);
         wheelRest = wheel->obj->initialPos;
         wheelRest.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
-        TransformPointBetweenFrames(self, 0, &wheelRest, &wheelRest);
+        TransformPointBetweenFrames(self, NULL, &wheelRest, &wheelRest);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(wheelTop), Vu0::Q(wheelRest));
         f32 strutLength = NormalizeInto(dir, dir);
         // The contact's sideways slip feeds the wheel's second emitter (skid effects)
-        ComputeObjectMotionInFrame(self, 0, &wheel->contactPoint, &motion, 0, 0, 0);
+        ComputeObjectMotionInFrame(self, NULL, &wheel->contactPoint, &motion, NULL, NULL, NULL);
         u128 axis = Vu0::Q(wheel->contactDirection);
         u128 side = Vu0::Sub(Vu0::Q(motion), Vu0::MulX(axis, Vu0::Dot(Vu0::Q(motion), axis)));
         f32 slip = Vu0::ToFloatMoved(Vu0::Length(side));
@@ -332,11 +332,11 @@ void StepPathFollower(PathFollower* self, f32 dt)
         f32 airSteer = g_unitRange.Clamp(((QuadraticCurve*)g_airSteerCurve)->Eval(airTime));
         Vec4 turn;
         StoreScaledQuadword(&turn, airSteer, g_airSteerTurn);
-        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, (f32*)&turn, dt);
+        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, (f32*)&turn, dt);
     }
     // The drive: the support force as a fraction of full load
     self->drive = ClampFloat(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
-    f32 grip = self->activeZone != 0 ? self->activeZone->grip : self->grip;
+    f32 grip = self->activeZone != NULL ? self->activeZone->grip : self->grip;
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
     f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
@@ -456,7 +456,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
 void UpdatePathFollowerPace(PathFollower* self)
 {
     if (self != GetActiveSwitchedCollider()) {
-        self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock.dt, (RampProfile*)g_paceRamp, 0);
+        self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock.dt, (RampProfile*)g_paceRamp, NULL);
         // Time for a new pace: from the race's progress (laps and markers), within the
         // follower's range, give or take a little.
         if (!(g_gameClock.time < self->paceChangeTime)) {
@@ -511,7 +511,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     Vec4 sidePathPoint;
     // Keep clear of the followers behind on the same path, each by a width that shrinks with its
     // distance; the two spans past the side limits keep it on the track.
-    s32 followerCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 0x10, followers);
+    s32 followerCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 0x10, followers);
     s32 count = 0;
     s32 spanCount = 0;
     for (s32 i = 0; i < followerCount; i++) {
@@ -553,9 +553,9 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.lo));
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.hi));
-    FindPathCurveNearestTime(self->sidePath->curve, &leftEnd, &rightEnd, &sidePathPoint, 0, &self->sidePathTime, 0, self->sidePathTime);
+    FindPathCurveNearestTime(self->sidePath->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL, &self->sidePathTime, NULL, self->sidePathTime);
     f32 lineOffset = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
-    f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, (RampProfile*)g_lateralOffsetRamp, 0);
+    f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, (RampProfile*)g_lateralOffsetRamp, NULL);
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);
     // Take the nearest free side offset, without jumping past a blocked span on the way.
     if (!IsInsideRange(&g_lateralOffsetRange, best)) {
@@ -588,9 +588,9 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
     Vec4 side;
     Vec4 toAim;
     Vec4 probeTangent;
-    if (self->path != 0) {
+    if (self->path != NULL) {
         PathCurve* curve = self->path->curve;
-        if (curve->vt->sampleAtLength != 0) {
+        if (curve->vt->sampleAtLength != NULL) {
             curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
         }
         // Head for the look-ahead point, shifted to the chosen side offset.
@@ -605,14 +605,14 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         self->targetHeading = ArctangentOfRatio(toAim.y, toAim.x);
         // The path's direction further ahead, to measure the bend
         curve = self->path->curve;
-        if (curve->vt->sampleAtLength != 0) {
-            curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &probeTangent);
+        if (curve->vt->sampleAtLength != NULL) {
+            curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, NULL, &probeTangent);
         }
         // Speed: the pace's share of the top speed, capped by the zone and by the bend ahead.
-        f32 bendAngle = ComputeAngleBetweenVectors(&tangent, &probeTangent, 0);
+        f32 bendAngle = ComputeAngleBetweenVectors(&tangent, &probeTangent, NULL);
         self->targetSpeed = self->pace * self->maxSpeed;
         PathEmitters* zone = self->activeZone;
-        if (zone != 0) {
+        if (zone != NULL) {
             self->targetSpeed = zone->maxSpeed <? self->targetSpeed;
         }
         // The cornering speed: sqrt(factor * radius * grip * gravity), radius = length / angle
@@ -633,7 +633,7 @@ void SteerPathFollower(PathFollower* self)
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 headingError = WrapAngle(self->targetHeading - heading);
     f32 wantedAngle = ClampToMagnitude(g_steerAngleGain * headingError, g_steerAngleLimit);
-    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_frameDt, g_steerAngleRamp, 0);
+    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_frameDt, g_steerAngleRamp, NULL);
     for (u32 i = 0; i < 4; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         if ((s32)i < 2) {

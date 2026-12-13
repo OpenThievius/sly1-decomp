@@ -154,13 +154,13 @@ static inline s32 FontTextureHeight(Font* self)
 // Forgets the default font.
 void ClearDefaultFont(void)
 {
-    g_defaultFont = 0;
+    g_defaultFont = NULL;
 }
 
 // True when the id is not -1 and a font is registered under it.
 s32 IsFontLoaded(s32 id)
 {
-    if (id == -1 || g_fonts[id] == 0) {
+    if (id == -1 || g_fonts[id] == NULL) {
         return 0;
     }
     return 1;
@@ -170,10 +170,10 @@ s32 IsFontLoaded(s32 id)
 Font* GetFontById(s32 id)
 {
     if (id == -1) {
-        return 0;
+        return NULL;
     }
     Font* font = g_fonts[id];
-    if (font != 0) {
+    if (font != NULL) {
         return font;
     }
     return g_defaultFont;
@@ -196,7 +196,7 @@ Font* FindFontByKeyChar(s32 keyChar)
     if (slot < FONT_SLOT_COUNT) {
         return g_fonts[slot];
     }
-    return 0;
+    return NULL;
 }
 #else
 Font* FindFontByKeyChar(s32 keyChar)
@@ -209,7 +209,7 @@ Font* FindFontByKeyChar(s32 keyChar)
     if (slot < FONT_SLOT_COUNT) {
         return g_fonts[slot];
     }
-    return 0;
+    return NULL;
 }
 #endif
 
@@ -232,7 +232,7 @@ void CopyFontMetrics(Font* src, Font* dst)
 // units, y converted to the field's lines); does nothing for a null rectangle.
 void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
 {
-    if (rect != 0) {
+    if (rect != NULL) {
         s32 right = (s32)(rect->x + rect->z) - 1;
         s32 bottom = (s32)((rect->y + rect->w) * GS_LINES_PER_UNIT) - 1;
         s32 top = (s32)(rect->y * GS_LINES_PER_UNIT);
@@ -245,7 +245,7 @@ void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
 // Ends a text draw by restoring the full-screen scissor when a clip rectangle was set.
 void FontBase::End(Vec4U* clip, PacketWriter* writer)
 {
-    if (clip != 0) {
+    if (clip != NULL) {
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(writer, GS_SCISSOR_1, FONT_FULL_SCISSOR);
     }
@@ -256,7 +256,7 @@ void FontBase::End(Vec4U* clip, PacketWriter* writer)
 // PAL: the same sum of the characters' advances, reading the bytes unsigned.
 f32 MeasureFontString(Font* self, const u8* text)
 {
-    if (text == 0) {
+    if (text == NULL) {
         return 0.0f;
     }
     const u8* cursor = text;
@@ -273,7 +273,7 @@ f32 MeasureFontString(Font* self, const u8* text)
 #else
 f32 MeasureFontString(Font* self, const char* text)
 {
-    if (text == 0) {
+    if (text == NULL) {
         return 0.0f;
     }
     const char* cursor = text;
@@ -520,7 +520,7 @@ void CopyFont(Font* self, Font* dst)
 // True when the font has a glyph for the character.
 s32 Font::Has(s32 key)
 {
-    return FindGlyphForChar(this, key) != 0;
+    return FindGlyphForChar(this, key) != NULL;
 }
 
 // The advance of one character: its glyph's width plus 1 times the scale, or the default
@@ -528,7 +528,7 @@ s32 Font::Has(s32 key)
 f32 Font::Width(s32 key)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    return glyph == 0 ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
+    return glyph == NULL ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
 }
 
 // Adds the font's image and palette transfers to the packet unless this frame already has them
@@ -540,7 +540,7 @@ s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
         CloseDmaTag(writer);
         AddDmaRefTag(writer, self->imageTagCount, self->imageTagData);
         AddDmaRefTag(writer, self->imgA->blockCount, self->imgA->data);
-        if (self->imgB != 0) {
+        if (self->imgB != NULL) {
             AddDmaRefTag(writer, self->paletteTagCount, self->paletteTagData);
             AddDmaRefTag(writer, self->imgB->blockCount, self->imgB->data);
         }
@@ -595,7 +595,7 @@ void Font::Flush(PacketWriter* writer)
 f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != 0) {
+    if (glyph != NULL) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -620,7 +620,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != 0) {
+    if (glyph != NULL) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -664,7 +664,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
             AddGifXyzfRegListEntry(writer, gsRight, gsBottom, drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v1);
             AddGifXyzfRegListEntry(writer, gsRight, gsTop, drawZ, 0);
-            End(0, &g_gsPacketWriter);
+            End(NULL, &g_gsPacketWriter);
         }
     }
 }
@@ -688,7 +688,7 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, style->glyph);
-    if (glyph != 0) {
+    if (glyph != NULL) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
         // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
         // the padding outside the layout's rectangle; u0 to u2 and v0 to v2 cut the glyph's
@@ -715,7 +715,7 @@ void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* wri
         f32 y2 = top + layout->h + style->paddingY * scaleY;
         f32 y0 = y1 - (f32)height * scaleY;
         f32 y3 = y2 + (f32)height * scaleY;
-        Begin(0, writer);
+        Begin(NULL, writer);
         f32 v2 = (f32)vBottom;
         f32 u2 = (f32)uRight;
         // The four corners, then the top, bottom, left and right edges and the middle, each
@@ -730,7 +730,7 @@ void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* wri
         DrawFontQuad(this, style->color, x2, y1, x3, y2, u1, v1, u2, v1, writer);
         DrawFontQuad(this, style->color, x1, y1, x2, y2, u1, v1, u1, v1, writer);
         PopFontScale(style->font);
-        End(0, writer);
+        End(NULL, writer);
     }
 }
 
@@ -744,7 +744,7 @@ void LoadFont(Font* font, BufferedStream* stream)
     font->id = id;
     g_fonts[id] = font;
     font->imgA = &g_imageRecordsA[header.imageIndex];
-    font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : 0;
+    font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : NULL;
     s32 glyphCount = header.glyphCount;
     s32 b4 = header.b4;
     s32 advance = header.advance;
@@ -774,14 +774,14 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
     self->texWordU = self->imgA->texWord;
     UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
     StartImageUpload(self->imgA, address, &packet.a);
-    DetachPacketBufferCopy(&packet.a, &self->imageTagCount, 0, &self->imageTagData, 7);
-    if (self->imgB != 0) {
+    DetachPacketBufferCopy(&packet.a, &self->imageTagCount, NULL, &self->imageTagData, 7);
+    if (self->imgB != NULL) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
         self->texWordU |= self->imgB->texWordBits;
         UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
         StartPaletteUpload(self->imgB, address, &packet.a);
-        DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, 0, &self->paletteTagData, 7);
+        DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, NULL, &self->paletteTagData, 7);
     }
 }
 
@@ -811,7 +811,7 @@ FontGlyph* FindFontGlyph(Font* self, u16 key)
             }
         } while (high >= low);
     }
-    return 0;
+    return NULL;
 }
 #else
 FontGlyph* FindFontGlyph(Font* self, u8 key)
@@ -836,7 +836,7 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
             }
         } while (!(high < low));
     }
-    return 0;
+    return NULL;
 }
 #endif
 
@@ -1210,7 +1210,7 @@ s32 ReadTextChar(TextReader* self)
                 self->cur += 2;
             } else {
                 Font* found = FindFontByKeyChar(code[1]);
-                if (found != 0) {
+                if (found != NULL) {
                     // Copy the font into the reader, scaled to the default font's line height,
                     // drawn in the inline font color at the current alpha
                     CopyFont(found, inlineFont);
@@ -1459,7 +1459,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     // The lines: the layout's record, or one line of the whole text (PAL's layout holds its line
     // record in the base's horizontalAlign word)
     PalTextLines* lineRecord = (PalTextLines*)box->horizontalAlign;
-    if (lineRecord != 0) {
+    if (lineRecord != NULL) {
         s32 count = lineRecord->count;
         line = lineRecord->lines;
         end = line + count;
@@ -1484,7 +1484,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     }
     LayoutRgba color = box->color;
     SetTextDefaultColor(self, &color);
-    Font* started = 0;
+    Font* started = NULL;
     s32 alignEnd = TEXT_ALIGN_END;
     // Draw each character: at each recorded line start move down a line and start at x from the
     // horizontal alignment of the line's width, skipping the spaces that begin it
@@ -1509,7 +1509,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             line++;
             lineStart = 0;
         }
-        if (started == 0) {
+        if (started == NULL) {
             self->font->Begin(clip, writer);
             started = self->font;
         } else if (self->fontChanged != 0) {
@@ -1607,10 +1607,10 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
     f32 width = MeasureTextWidth(self);
     f32 lineHeight = (f32)self->defaultFont->height * self->defaultFont->sy;
     f32 height = (f32)lines * lineHeight;
-    if (outWidth != 0) {
+    if (outWidth != NULL) {
         *outWidth = width;
     }
-    if (outHeight != 0) {
+    if (outHeight != NULL) {
         *outHeight = height;
     }
 }
@@ -1652,7 +1652,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
     // change in the text sets the new font's texture before its characters
     color = layout->color;
     SetTextDefaultColor(self, &color);
-    Font* started = 0;
+    Font* started = NULL;
     RewindTextReader(self);
     f32* lineWidthCursor = lineWidths;
     s32 drawnCh;
@@ -1675,7 +1675,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
             }
             atLineStart = 0;
         }
-        if (started == 0) {
+        if (started == NULL) {
             self->font->Begin(clip, writer);
             started = self->font;
         } else if (self->fontChanged != 0) {
@@ -1720,6 +1720,6 @@ u16 g_fontEscapeWideKeys[6] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
 s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;
 s32 g_fontCount = 0;           // the fonts loaded (UploadAllFontImages)
-Font* g_fontRecords = 0;       // the array of g_fontCount fonts
-Font* g_fonts[5] = {0};        // the fonts by id (FONT_SLOT_COUNT)
-Font* g_defaultFont = 0;
+Font* g_fontRecords = NULL;       // the array of g_fontCount fonts
+Font* g_fonts[5] = {NULL};        // the fonts by id (FONT_SLOT_COUNT)
+Font* g_defaultFont = NULL;

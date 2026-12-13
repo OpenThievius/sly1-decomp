@@ -262,7 +262,7 @@ void QueueEachScreenElementDraw(void)
         ScreenElement* element = g_screenElements[i];
         if (element->mode != 0) {
             void (*queueDraw)(ScreenElement*) = element->vt->queueDraw;
-            if (queueDraw != 0) {
+            if (queueDraw != NULL) {
                 queueDraw(element);
             }
         }

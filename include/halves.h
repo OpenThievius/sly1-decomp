@@ -10,6 +10,11 @@ typedef unsigned int u32;
 typedef int s32;
 typedef long long s64;
 
+/* The null pointer, as include/common.h defines it. */
+#ifndef NULL
+#define NULL 0
+#endif
+
 typedef union Halves {
     s64 all;
     struct {

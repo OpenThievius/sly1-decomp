@@ -293,7 +293,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
 // is called with the 16-bit text.
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
-    if (s != 0 && GetStringLength(s) != 0) {
+    if (s != NULL && GetStringLength(s) != 0) {
         CopyStringToWide(self->wideText, (u8*)s);
     } else {
         self->wideText[0] = 0;
@@ -307,7 +307,7 @@ void SetScreenElementByteText(ScreenElement* self, const char* s)
 // size is zero.
 void SetScreenElementWideText(ScreenElement* self, u16* s)
 {
-    if (s != 0 && GetWideStringLength(s) != 0) {
+    if (s != NULL && GetWideStringLength(s) != 0) {
         CopyWideString(self->wideText, s);
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
@@ -450,16 +450,16 @@ void DrawScreenElementText(ScreenElement* self)
         layout.box.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement((TextBoxLayout*)&layout, 0);
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             Font* frameFont = frame->font;
-            if (frameFont != 0) {
+            if (frameFont != NULL) {
                 frameFont->DrawFrame(frame, (TextBoxLayout*)&layout, &g_gsPacketWriter);
             }
         }
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(self->wideText, self->font, 0);
-        DrawWrappedAlignedText(&reader, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, (TextBoxLayout*)&layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -481,11 +481,11 @@ void DrawScreenElementText(ScreenElement* self)
 
         // The frame behind the text, drawn by its font
         FrameStyle* frame = self->frame;
-        if (frame != 0 && frame->font != 0) {
+        if (frame != NULL && frame->font != NULL) {
             frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
-        DrawFontString(self->font, self->text, &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, self->text, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -734,7 +734,7 @@ void PlaceAnchoredScreenElements(ScreenElement* moved)
 void SetScreenElementClock(ScreenElement* self, f32* clock)
 {
     if (self->clock != clock) {
-        if (clock == 0) {
+        if (clock == NULL) {
             clock = &g_elapsedTime;
         }
         self->since = *clock;
@@ -810,10 +810,10 @@ void UpdateCounterCaption(CounterCaption* self)
         self->shown = *target;
     }
     // Arrived: call the done callback once, then rebuild the text and size
-    if (self->shown == *self->target && self->onDone != 0) {
+    if (self->shown == *self->target && self->onDone != NULL) {
         self->onDone(self->doneArg);
-        self->onDone = 0;
-        self->doneArg = 0;
+        self->onDone = NULL;
+        self->doneArg = NULL;
     }
     FormatCounterCaption(self);
 #ifdef VERSION_EU
@@ -880,7 +880,7 @@ void DrawCounterCaption(CounterCaption* self)
     SetTextLayoutVerticalPlacement(&layout, 0);
     PushFontScale(self->font, self->scale, self->scale);
     PalTextReader reader(self->wideText, self->font, 0);
-    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 #else
@@ -911,7 +911,7 @@ void DrawCounterCaption(CounterCaption* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     PushFontScale(self->font, self->scale, self->scale);
     TextReader reader(self->text, self->font);
-    DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 #endif
@@ -1089,7 +1089,7 @@ f32 GetCaptionHoldTime(void)
 // Plays one of the timer's sounds, unpositioned at full volume.
 static inline void PlayTimerSound(s32 sound)
 {
-    StartSoundEffect(sound, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Sets up a timer element (its init slot) in font 2 with no seconds or tenths shown yet, no
@@ -1153,13 +1153,13 @@ void DrawTimerElement(TimerElement* self)
         layout.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&layout, 0);
         FrameStyle* frame = self->frame;
-        if (frame != 0 && frame->font != 0) {
+        if (frame != NULL && frame->font != NULL) {
             frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
         scratch.icon[1] = 0;
-        DrawFontString(self->font, (u8*)scratch.icon, &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, (u8*)scratch.icon, &layout, NULL, &g_gsPacketWriter);
         // The time follows the icon, from the element's top
         f32 textX = self->x + MeasureFontString(self->font, (const u8*)scratch.icon);
         layout.y = self->y;
@@ -1169,7 +1169,7 @@ void DrawTimerElement(TimerElement* self)
             *(S32P*)&layout.color = warnColor;
         }
         PalTextReader reader(&self->wideText[1], self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -1190,13 +1190,13 @@ void DrawTimerElement(TimerElement* self)
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
-        if (frame != 0 && frame->font != 0) {
+        if (frame != NULL && frame->font != NULL) {
             frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
         scratch.icon[1] = 0;
-        DrawFontString(self->font, scratch.icon, &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, scratch.icon, &layout, NULL, &g_gsPacketWriter);
         // The time follows the icon, from the element's top
         f32 textX = self->x + MeasureFontString(self->font, scratch.icon);
         layout.y = self->y;
@@ -1205,7 +1205,7 @@ void DrawTimerElement(TimerElement* self)
             warnColor = self->warnColor;
             *(S32P*)&layout.color = warnColor;
         }
-        DrawFontString(self->font, &self->text[1], &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, &self->text[1], &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -1215,10 +1215,10 @@ void DrawTimerElement(TimerElement* self)
 // second, in gray, and shows it (not yet counting: StartTimerCounting).
 void StartTimer(TimerElement* self, f32 startTime)
 {
-    self->onWarn = 0;
+    self->onWarn = NULL;
     self->warned = 0;
     self->limit = 0;
-    self->onEnd = 0;
+    self->onEnd = NULL;
     self->hideWhenStopped = 0;
     self->color = TIMER_COLOR_GRAY;
     self->rate = -1.0f;
@@ -1321,7 +1321,7 @@ void StepTimer(TimerElement* self, f32 dt)
         if (warn && self->warned == 0)
         {
             self->warned = 1;
-            if (self->onWarn != 0)
+            if (self->onWarn != NULL)
                 self->onWarn(self, 0);
         }
         if (end)
@@ -1329,7 +1329,7 @@ void StepTimer(TimerElement* self, f32 dt)
             self->time = self->limit;
             PlayTimerSound(TIMER_SOUND_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
-            if (self->onEnd != 0)
+            if (self->onEnd != NULL)
                 self->onEnd(self, 1);
         }
         shownTime = __builtin_fabsf(self->time);
@@ -1528,7 +1528,7 @@ void DrawGauge(GaugeBar* self)
     }
     u32 gray = 0xFF808080;
     // The dark bar, then the fill rising from its bottom, flashing from red to gray
-    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
+    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, NULL);
     f32 emptyHeight = self->barH;
     f32 fillHeight = self->fill * emptyHeight;
     emptyHeight -= fillHeight;
@@ -1584,9 +1584,9 @@ void DrawGauge(GaugeBar* self)
 #endif
     char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
 #ifdef VERSION_EU
-    DrawFontString(self->font, (u8*)letter, &layout, 0, &g_gsPacketWriter);
+    DrawFontString(self->font, (u8*)letter, &layout, NULL, &g_gsPacketWriter);
 #else
-    DrawFontString(self->font, letter, &layout, 0, &g_gsPacketWriter);
+    DrawFontString(self->font, letter, &layout, NULL, &g_gsPacketWriter);
 #endif
     PopFontScale(self->font);
 }
@@ -1594,7 +1594,7 @@ void DrawGauge(GaugeBar* self)
 // The font whose glyphs the captions' frame boxes are cut from (FrameStyle::font).
 #define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
 
-FrameStyle g_framedElementStyle = {0};
+FrameStyle g_framedElementStyle = {NULL};
 
 // Sets up a framed element (its init slot) with a 1.25 scaled copy of its font and, once the
 // frame font is loaded, the shared frame style.
@@ -1613,7 +1613,7 @@ void InitFramedElement(ButtonHintElement* self)
 // measured at the element's scale; an empty text has height 0.
 void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 {
-    if (text != 0 && GetStringLength(text)) {
+    if (text != NULL && GetStringLength(text)) {
         CopyString(self->text, text);
     } else {
         self->text[0] = 0;
@@ -1656,7 +1656,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         layout.SetVerticalPlacement(0);
         FrameStyle* frame = self->frame;
         f32 scale;
-        if (frame != 0) {
+        if (frame != NULL) {
             S32P saved = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -1665,7 +1665,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         scale = self->scale;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(self->wideText, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -1690,7 +1690,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             colorWord = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -1698,13 +1698,13 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         }
         PushFontScale(self->font, self->scale, self->scale);
         TextReader reader(&self->text[0], self->font);
-        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
 #endif
 
-FrameStyle g_pointerCaptionStyle = {0};
+FrameStyle g_pointerCaptionStyle = {NULL};
 
 // Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent gray color
 // and, once the frame font is loaded, its frame style.
@@ -1843,7 +1843,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     hiddenX = self->hiddenX;
     progress = ClampFloatSelect::Of(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
     rest = 1.0f - progress;
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         s32 gray = (s32)TEXT_COLOR_NO_TINT;
         f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
         f32 height = self->h;
@@ -1856,12 +1856,12 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         SetTextLayoutVerticalPlacement(&layout, 0);
 #endif
         Font* frameFont = self->frame->font;
-        if (frameFont != 0) {
+        if (frameFont != NULL) {
             frameFont->DrawFrame(self->frame, &layout, &g_gsPacketWriter);
         }
     }
     // Each character slides in a step after the one before it
-    self->font->Begin(0, &g_gsPacketWriter);
+    self->font->Begin(NULL, &g_gsPacketWriter);
     for (i = 0; i < length; i++) {
 #ifdef VERSION_EU
         s32 ch = self->wideText[i];
@@ -1876,10 +1876,10 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         shownX += advance;
         hiddenX += advance;
     }
-    self->font->End(0, &g_gsPacketWriter);
+    self->font->End(NULL, &g_gsPacketWriter);
 }
 
-FrameStyle g_copiedCaptionStyle = {0};
+FrameStyle g_copiedCaptionStyle = {NULL};
 
 // Sets up a caption (its init slot) with an unscaled copy of font 0 drawn at scale 0.8, a
 // half-second slide-out and, once the frame font is loaded, its frame style.
@@ -1917,7 +1917,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text)
         return;
     }
     self->pending = 1;
-    if (text != 0) {
+    if (text != NULL) {
         CopyWideString(self->pendingText, text);
     } else {
         self->pendingText[0] = 0;
@@ -1942,7 +1942,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text
         return;
     }
     self->pending = 1;
-    if (text != 0) {
+    if (text != NULL) {
         CopyString(self->pendingText, text);
     } else {
         self->pendingText[0] = 0;
@@ -2238,7 +2238,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         PacketWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         WarpPageList* mapScreens = &g_mapScreenList;
-        if (mapScreens->open != 0 && mapScreens->current != 0 && mapScreens->current->mode == 2) {
+        if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == 2) {
             barFade = 1.0f;
         }
         ((u8*)&color)[0] = 0;
@@ -2256,7 +2256,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);
     PalTextReader reader(self->wideText, self->font, 0);
-    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 #else
@@ -2303,7 +2303,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     if (self->announce == 0) {
         PacketWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
-        if (g_mapScreenList.open != 0 && g_mapScreenList.current != 0 && g_mapScreenList.current->mode == 2) {
+        if (g_mapScreenList.open != 0 && g_mapScreenList.current != NULL && g_mapScreenList.current->mode == 2) {
             barFade = 1.0f;
         }
         // black, half opaque (64 of the GS's 128) at full fade
@@ -2321,7 +2321,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     }
     PushFontScale(self->font, self->scale, self->scale);
     TextReader reader(&self->text[0], self->font);
-    DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 #endif
@@ -2337,7 +2337,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 #else
     self->vt->setText(self, "B");
 #endif
-    self->owner = 0;
+    self->owner = NULL;
 }
 
 // Per-frame update of the replay prompt: shown while a played step sequence owns it (offering its
@@ -2346,7 +2346,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
-    if (self->owner != 0 && (g_player == 0 || g_player->state != PLAYER_STATE_CONTEXT)
+    if (self->owner != NULL && (g_player == NULL || g_player->state != PLAYER_STATE_CONTEXT)
         && g_elementStack.state == ELEMENT_STACK_PLAY && g_elementStack.count < 2) {
         self->vt->show(self);
         return;
@@ -2381,9 +2381,9 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
     SetTextLayoutVerticalPlacement(&layout, 0);
-    DrawFontString(font, (u8*)"L", &layout, 0, &g_gsPacketWriter);
+    DrawFontString(font, (u8*)"L", &layout, NULL, &g_gsPacketWriter);
 #else
-    DrawFontString(font, "L", &layout, 0, &g_gsPacketWriter);
+    DrawFontString(font, "L", &layout, NULL, &g_gsPacketWriter);
 #endif
     PopFontScale(font);
 }
@@ -2414,7 +2414,7 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
                 mode = SCREEN_ELEMENT_MODE_HIDDEN;
                 if ((g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
                     mode = SCREEN_ELEMENT_MODE_SHOWN;
-                    if (g_saveData->episodeIndex != 0 && g_activeStepSequence == 0) {
+                    if (g_saveData->episodeIndex != 0 && g_activeStepSequence == NULL) {
                         CopiedTextCaption* caption = &g_copiedTextCaption;
                         caption->pending = 0;
                         caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -2464,7 +2464,7 @@ void DrawLetterboxElement(LetterboxElement* self)
 
 f32 g_titleFontScaleX = 0.9f;
 f32 g_titleFontScaleY = 0.9f;
-FrameStyle g_titleStyle = {0};
+FrameStyle g_titleStyle = {NULL};
 
 // The title screen's logo: its animation record and its size on screen.
 #define TITLE_LOGO_ANIM_RECORD 0x493
@@ -2484,12 +2484,12 @@ void InitTitleElement(TitleElement* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(g_titleFontScaleX, g_titleFontScaleY);
-    if (GetFontById(FONT_ID_COUNTER) != 0) {
+    if (GetFontById(FONT_ID_COUNTER) != NULL) {
         self->frame = &g_titleStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     self->icon = FindAnimRecord(TITLE_LOGO_ANIM_RECORD);
-    if (self->icon != 0) {
+    if (self->icon != NULL) {
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
 #ifdef VERSION_EU
@@ -2505,7 +2505,7 @@ void InitTitleElement(TitleElement* self)
 // has one, otherwise its text.
 void DrawTitleElement(TitleElement* self)
 {
-    if (self->icon != 0) {
+    if (self->icon != NULL) {
         TextureTable* textures = self->icon->elems;
         ImageRecord* image = textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
@@ -2538,12 +2538,12 @@ f32 g_promptFontScaleY[2] = { 0.6f, 0.0f };
 const char* g_promptTexts[3] = { (const char*)PAL_TEXT_PROMPT_NEW_GAME, (const char*)PAL_TEXT_PROMPT_RESUME_GAME, (const char*)PAL_TEXT_PROMPT_MENU };
 // PAL: 0, where US has a pointer to the string; no PAL code reads it (RebuildPromptWideText names
 // PAL_TEXT_NO_CONTROLLER itself).
-const char* g_noControllerText = (const char*)0x0;
+const char* g_noControllerText = (const char*)NULL;
 #else
 const char* g_promptTexts[3] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
 const char* g_noControllerText = "No Controller";
 #endif
-FrameStyle g_promptStyle = {0};
+FrameStyle g_promptStyle = {NULL};
 
 // The pad record's connection mode once a controller is connected and ready [inference].
 #define PAD_CONNECTION_READY 3
@@ -2564,7 +2564,7 @@ void InitPromptElement(PromptElement* self)
     s32 offersResume = 0;
     self->offersResume = 0;
     *(s32*)&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-    if (g_memoryCardNewestSlot != 0 && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
+    if (g_memoryCardNewestSlot != NULL && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
         offersResume = 1;
     }
     self->offersResume = offersResume;
@@ -2664,7 +2664,7 @@ void UpdatePromptElement(PromptElement* self)
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         s32 offersResume = 0;
         s32 controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-        if (g_memoryCard.newestSlot != 0 && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
+        if (g_memoryCard.newestSlot != NULL && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
             offersResume = 1;
         }
         if ((controllerConnected == 0) != (self->controllerConnected == 0) || (offersResume == 0) != (self->offersResume == 0)) {
@@ -2712,16 +2712,16 @@ void DrawPromptElement(PromptElement* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_END);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #endif
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU
     PalTextReader reader(&self->wideText[0], self->font, 0);
-    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
 #else
     TextReader reader(&self->text[0], self->font);
-    DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
 #endif
     PopFontScale(self->font);
 }
@@ -2834,7 +2834,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         layout.SetVerticalPlacement(TEXT_ALIGN_START);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -2869,7 +2869,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
         layout.Color(&color);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
-        DrawFontString(self->font, text, &layout, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, text, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -2991,10 +2991,10 @@ void DrawSavingIconElement(SavingIconElement* self)
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU
     PalTextReader reader((u8*)textStart, self->font, 0);
-    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
 #else
     TextReader reader(textStart, self->font);
-    DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+    DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
 #endif
     PopFontScale(self->font);
 }

@@ -36,12 +36,12 @@ void* g_constructorList[26] = {
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultOutlineColorAtStartup, (void*)ConstructBoxStylesAtStartup,
     (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructSwitchedColliderDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructSprintCaptionStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,
-    (void*)ConstructGrayColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, 0,
-    (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, 0,
+    (void*)ConstructGrayColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
+    (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, NULL,
     (void*)6
 };
 
 // The frame information of the six objects that have it (the libraries' C++ files: allocate.cpp,
 // exception.cpp, new_handler.cpp, type_info.cpp and the two before them), which
 // RegisterProgramFrameInfo hands to the runtime, ending in a zero.
-u8* g_frameInfoList[7] = { g_frameInfoObject0, g_frameInfoObject1, g_frameInfoObject2, g_frameInfoObject3, g_frameInfoObject4, g_frameInfoObject5, 0 };
+u8* g_frameInfoList[7] = { g_frameInfoObject0, g_frameInfoObject1, g_frameInfoObject2, g_frameInfoObject3, g_frameInfoObject4, g_frameInfoObject5, NULL };

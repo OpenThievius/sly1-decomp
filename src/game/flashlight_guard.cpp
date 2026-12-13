@@ -64,7 +64,7 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->reachHeight = 300.0f;
     self->closeHeight = 300.0f;
     self->closeZoneId = -1;
-    self->closeZone = 0;
+    self->closeZone = NULL;
     for (s32 i = 16; i >= 0; i--) {
         self->lookEntries[i].id = -1;
     }
@@ -80,7 +80,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     for (s32 j = 0; j < 17; j++) {
         IdObjectSlot* entry = &self->lookEntries[j];
         if (entry->id == -1) {
-            entry->obj = 0;
+            entry->obj = NULL;
         } else {
             entry->obj = FindNearestObjectById(self->world, entry->id, self);
         }
@@ -88,8 +88,8 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 
     // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
-    BaseObject* beam = 0;
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, 0, 0);
+    BaseObject* beam = NULL;
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, 0, NULL);
     BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
     count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, count, list);
     if (count > 0) {
@@ -106,7 +106,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     self->beam = (ScalingVolume*)beam;
     PopBackMemoryMark();
     // An aim pose source turns the beam.
-    if (self->beam != 0) {
+    if (self->beam != NULL) {
         self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = 2;
         self->beamAim->hasTarget = 1;
@@ -184,8 +184,8 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
     PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-    if (target != 0) {
-        if (self->beam == 0 || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
+    if (target != NULL) {
+        if (self->beam == NULL || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
         // The point looked at: a player's ground contact (or 70 below its center), else the
         // target's position.
         Vec4 lookPoint;
@@ -203,7 +203,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(self->worldPos));
         f32 horizontalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
-        if (self->closeZone != 0) {
+        if (self->closeZone != NULL) {
             near = TestPointAgainstObjectShape(self->closeZone, &lookPoint);
         } else {
             near = 0;
@@ -214,10 +214,10 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         // While the target is near, the guard holds a sound level of -20 pushed; it is removed
         // once the target is no longer near.
         if (near != 0) {
-            if (self->soundLevel == 0) self->soundLevel = PushSoundLevel(FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL);
+            if (self->soundLevel == NULL) self->soundLevel = PushSoundLevel(FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL);
         } else {
             RemoveSoundLevelAndRecompute(self->soundLevel);
-            self->soundLevel = 0;
+            self->soundLevel = NULL;
         }
         // Outside the beam, the target must be within the guard's reach.
         if (IsPointInsideObjectFaces(self->beam, &lookPoint) == 0) {
@@ -246,7 +246,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             pointCount = 4;
             break;
         }
-        Vec4* eye = self->sightOrigin != 0 ? &self->sightOrigin->worldPos : &self->worldPos;
+        Vec4* eye = self->sightOrigin != NULL ? &self->sightOrigin->worldPos : &self->worldPos;
         PushBackMemoryMark();
         Vec4 boxMin = *eye;
         Vec4 boxMax = *eye;
@@ -256,13 +256,13 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         s32 i;
         // The points in the world, and the box around them and the eye to gather blockers in.
         for (i = 0; i < pointCount; i++) {
-            TransformPointBetweenFrames(target, 0, (Vec4*)(pointTable + i * 4), &points[i]);
+            TransformPointBetweenFrames(target, NULL, (Vec4*)(pointTable + i * 4), &points[i]);
             Vu0::Q(boxMin) = Vu0::Min(Vu0::Q(boxMin), Vu0::Q(points[i]));
             Vu0::Q(boxMax) = Vu0::Max(Vu0::Q(boxMax), Vu0::Q(points[i]));
         }
-        GatherCollidersInBox(self->world, 0, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &blockerCount, &blockers);
+        GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &blockerCount, &blockers);
         for (i = 0; i < pointCount; i++) {
-            if (FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, 0) == 0) break;
+            if (FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, NULL) == NULL) break;
         }
         PopBackMemoryMark();
         if (i < pointCount) return 1;
@@ -282,7 +282,7 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 // state.
 void AimFlashlightBeam(FlashlightGuard *self)
 {
-    if (self->beam == 0) {
+    if (self->beam == NULL) {
         return;
     }
     AimAttachment* aim = self->beamAim;
@@ -292,7 +292,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
     // Calm or searching: the look target or straight ahead; the beam widens while searching.
     case AGENT_SQUAD_STATE_CALM:
     case AGENT_SQUAD_STATE_SEARCHING:
-        if (self->lookTarget != 0) {
+        if (self->lookTarget != NULL) {
             aim->target = self->lookTarget;
             aim->point = g_zeroVector;
         } else {
@@ -306,7 +306,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         break;
     // Alerted: the look target, else ahead when facing is blocked, else the guard's target.
     case AGENT_SQUAD_STATE_ALERTED:
-        if (self->lookTarget != 0) {
+        if (self->lookTarget != NULL) {
             aim->target = self->lookTarget;
             aim->point = g_zeroVector;
         } else if (IsAgentFacingBlocked(self) != 0) {
@@ -314,7 +314,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->point = *(Vec4*)g_defaultLookPoint;
         } else {
             void* target = self->desc08()->selectTarget(self);
-            if (target != 0) {
+            if (target != NULL) {
                 aim->target = (BaseObject*)target;
                 aim->point = g_zeroVector;
             } else {
@@ -346,11 +346,11 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
         break;
     case AGENT_STATE_DEFEATED: {
         BaseObject* beam = self->beam;
-        if (beam != 0) {
+        if (beam != NULL) {
             beam->desc->removeFromParent(beam);
         }
         ReleaseSoundLevel(self->soundLevel);
-        self->soundLevel = 0;
+        self->soundLevel = NULL;
         break;
     }
     }
@@ -402,6 +402,6 @@ void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen)
     SetColliderFrozen(self, frozen);
     if (frozen != 0) {
         ReleaseSoundLevel(self->soundLevel);
-        self->soundLevel = 0;
+        self->soundLevel = NULL;
     }
 }

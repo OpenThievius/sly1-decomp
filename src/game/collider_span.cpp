@@ -48,7 +48,7 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out)
 {
     f32 nearestTime = F32_MAX;
-    Collider* nearest = 0;
+    Collider* nearest = NULL;
     ColliderSpan spans[2];
     for (s32 i = 0; i < count; i++) {
         Collider* candidate = list[i];
@@ -61,7 +61,7 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Coll
         if (chosen < spanCount && spans[chosen].time[0] < nearestTime) {
             nearestTime = spans[chosen].time[0];
             nearest = candidate;
-            if (out != 0) {
+            if (out != NULL) {
                 *out = spans[chosen];
             }
         }
@@ -96,8 +96,8 @@ s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 m
 // (COLLIDER_FLAG_SPHERE); gives back the count, 0 if neither.
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != 0) {
-        return CollectTreeNodeSpans(self->tree.nodes, from, to, 0, max, out);
+    if (self->tree.nodes != NULL) {
+        return CollectTreeNodeSpans(self->tree.nodes, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -110,8 +110,8 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 // bounding sphere when node is null; 0 if the collider is no sphere either.
 s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (node != 0) {
-        return CollectTreeNodeSpans(node, from, to, 0, max, out);
+    if (node != NULL) {
+        return CollectTreeNodeSpans(node, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -124,7 +124,7 @@ s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, V
 // many hits it wrote to out (up to max); 0 when it has neither.
 s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != 0) {
+    if (self->tree.nodes != NULL) {
         return TestTreeSegmentHit(&self->tree, &self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -375,7 +375,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
             Vu0::Q(out->q[i + 2]) = Vu0::Q(axis);
         } else {
             Vu0::Q(ca) = Vu0::Sub(Vu0::Vec::Of(out->q[i]), Vu0::Vec::Of(*a)).q;
-            SplitVectorAlongAxis(&ca, &axis, 0, &out->q[i + 2]);
+            SplitVectorAlongAxis(&ca, &axis, NULL, &out->q[i + 2]);
             Vu0::Q(out->q[i + 2]) = Vu0::NormalizeOr(Vu0::Vec::Of(out->q[i + 2]), Vu0::Vec::Of(g_unitZVector)).q;
         }
     }
@@ -500,7 +500,7 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     case PLANE_TREE_CUT:
     default:
         reachedCount = reachedEnd - reached;
-        total = CollectTreeNodeSpans(reachedEnd - 1, from, to, 0, max, out);
+        total = CollectTreeNodeSpans(reachedEnd - 1, from, to, NULL, max, out);
         for (i = 0; i < reachedCount; i++) {
             reached[i].face->flags |= SPAN_OBJECT_REACHED;
         }
@@ -508,7 +508,7 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
             MeshFace* face = reached[i].face;
             if ((face->flags & SPAN_OBJECT_EDGES_TESTED) == 0) {
                 face->flags |= SPAN_OBJECT_EDGES_TESTED;
-                for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
+                for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
                     MeshFace* neighbor = &mesh->faces[edge->face[1]];
                     if ((neighbor->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;

@@ -140,9 +140,9 @@ void RecoverPlayerFromHit(Player* self)
         FinishSwitchedCollider(self);
         self->hitCounted = 0;
     }
-    if (self->lastHit.onPlayerHit != 0) {
+    if (self->lastHit.onPlayerHit != NULL) {
         void (*fn)(void*, Player*) = self->lastHit.onPlayerHit;
-        self->lastHit.onPlayerHit = 0;
+        self->lastHit.onPlayerHit = NULL;
         fn(self->lastHit.context, self);
     } else {
         Vec4 v = self->velocity;
@@ -165,7 +165,7 @@ void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
     // the liquid volume the player is in (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
-    if (self->containingCollider != 0 && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
+    if (self->containingCollider != NULL && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
@@ -174,8 +174,8 @@ void UpdatePlayerWaterContact(Player* self)
             feet.z = feet.z - 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->oscillatorPart != 0) {
-            ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, 0, &moved, 0, 0);
+        if (self->containingCollider->oscillatorPart != NULL) {
+            ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
@@ -186,7 +186,7 @@ void UpdatePlayerWaterContact(Player* self)
     if (inWater != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
-        if (self->containingCollider->desc03()->prepareHit(self->containingCollider, 0, &hit) != 0) {
+        if (self->containingCollider->desc03()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
             self->desc05()->applyHit(self, &hit);
         }
     }
@@ -200,7 +200,7 @@ void UpdatePlayerWaterContact(Player* self)
     for (u32 i = 0; i < 8; i++) {
         HitStamp* stamp = &self->hitStamps[i];
         MemberObject* struck = stamp->obj;
-        if (struck == 0) {
+        if (struck == NULL) {
             continue;
         }
         if (g_gameClock.time - stamp->time < minInterval) {
@@ -224,7 +224,7 @@ void UpdatePlayerWaterContact(Player* self)
             // The member's span: from where it is to where it will be this frame
             GetObjectWorldPosition(member, &lo);
             hi = member->pos;
-            TransformPointAtTime((PlacedObject*)struck->parent, 0, g_gameClock.dt, &hi, 0, 0, 0);
+            TransformPointAtTime((PlacedObject*)struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
             if (surface.z <= lo.z) {
                 if (hi.z <= surface.z) {
                     inSpan = 1;
@@ -262,8 +262,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vec4 top;
     ColliderSpan span;
     // How far the collider's wave motion moves the player's position
-    if (collider->oscillatorPart != 0) {
-        ComputeOscillatorDisplacement(collider->oscillatorPart->owner, 50.0f, &self->worldPos, 0, &moved, 0, 0);
+    if (collider->oscillatorPart != NULL) {
+        ComputeOscillatorDisplacement(collider->oscillatorPart->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         shift = g_zeroVector;
@@ -274,7 +274,7 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vu0::Q(bottom) = base;
     top.z += g_waterProbeTop;
     bottom.z += g_waterProbeBottom;
-    if (CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, 0, 1, &span) == 0) {
+    if (CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span) == 0) {
         return 0;
     }
     // The hit, moved back with the wave

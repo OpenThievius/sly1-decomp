@@ -151,17 +151,17 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         if (group) SendEmptyMessage((MemberObject*)group);
         self->collectedCount = self->collectedCount + 1;
         self->collectedObject->desc->removeFromParent(self->collectedObject);
-        self->collectedObject = 0;
+        self->collectedObject = NULL;
     }
     if (self->touchedObject) {
         SendHackingAvatarRequest(self, self->touchedObject);
-        self->touchedObject = 0;
+        self->touchedObject = NULL;
     }
     // The hit clip: started by a pending hit (one of hitsLeft), stopped once it has run out.
     if (self->hitPlayer) {
         if (self->hitPlayer->speed == 0.0f) {
             StopAnimationPlayer(self->hitPlayer);
-            self->hitPlayer = 0;
+            self->hitPlayer = NULL;
         }
     } else if (self->hitPending) {
         CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
@@ -195,7 +195,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     // Turn the aim object toward the aim heading.
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - heading, (Mat3*)aimTurn);
-    ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, (Mat3*)aimRotation, 0);
+    ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, (Mat3*)aimRotation, NULL);
     self->aimObject->desc02()->setRotation(self->aimObject, (Mat3*)aimRotation);
     // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
     // state goes on (held at full in the saved state).
@@ -251,7 +251,7 @@ void ShowHackingAvatarCounters()
 void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
 {
     AnimationPlayer* stateClip = self->animPlayer;
-    if (stateClip != 0 && stateClip->speed == 0.0f) {
+    if (stateClip != NULL && stateClip->speed == 0.0f) {
         switch (self->state) {
         case HACKING_AVATAR_STATE_SAVED:
             self->desc05()->finishHit(self);
@@ -278,10 +278,10 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (0.0f < pad->secondStickMagnitude) {
             ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->aimHeading);
-            if (self->walker != 0) {
+            if (self->walker != NULL) {
                 SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_AIMING);
             }
-        } else if (self->walker != 0) {
+        } else if (self->walker != NULL) {
             SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_IDLE);
         }
     }
@@ -319,7 +319,7 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
             self->hitPending = 1;
             return;
         }
-        if (self->hitPlayer == 0) self->touchedObject = other->body;
+        if (self->hitPlayer == NULL) self->touchedObject = other->body;
         return;
     }
     if (MatchesObjectId(other->body, HACKING_CODE_ID)) self->collectedObject = other->body;
@@ -330,7 +330,7 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
 void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != 0) {
+    if (hitPlayer != NULL) {
         u128 velocity = Vu0::Q(contact->end[end].velocity);
         u128 growthSpeed = Vu0::Scalar((g_hackingAvatarHitRadius - self->baseRadius) / hitPlayer->anim->length);
         u128 outward = Vu0::Sub(Vu0::Q(contact->end[end].point), Vu0::Q(self->worldPos));
@@ -355,7 +355,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
     s32 state;
     if (self->desc05()->isImmuneToHit(self, request->kind)) return 0;
     if (request->kind == HIT_KIND_KNOCKBACK) {
-        if (request->onHit != 0) request->onHit(request->context, self);
+        if (request->onHit != NULL) request->onHit(request->context, self);
     }
     state = self->state;
     if (state <= HACKING_AVATAR_STATE_TRY_AGAIN) {

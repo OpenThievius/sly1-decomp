@@ -844,7 +844,7 @@ typedef void (*ExtensionHandlerFn)(MpegDecoder* self);
 
 // The handlers of the extensions by their 4-bit id (the sequence's in src/sdk/mpeg_decoder.cpp);
 // ReadExtensionsAndUserData copies the first 11.
-extern const ExtensionHandlerFn g_mpegExtensionHandlers[12] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantizerMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, 0 };
+extern const ExtensionHandlerFn g_mpegExtensionHandlers[12] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantizerMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, NULL };
 
 // The highest extension id the table handles.
 #define MPEG_EXTENSION_ID_LAST 10
@@ -1114,7 +1114,7 @@ void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
 // whether the reference pictures it predicts from are decoded.
 s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField)
 {
-    MpegPicture* current = 0;
+    MpegPicture* current = NULL;
     s32 ok = 0;
     s32 referencesForGroup = self->pictureStructure == MPEG_STRUCTURE_FRAME ? 2 : 4;
 

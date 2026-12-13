@@ -23,7 +23,7 @@ s64 DivideSigned64(s64 numerator, s64 denominator)
         negative = ~negative;
         den.all = negate(den.all);
     }
-    quotient.all = divide(num.all, den.all, 0);
+    quotient.all = divide(num.all, den.all, NULL);
     if (negative)
         quotient.all = negate(quotient.all);
     return quotient.all;

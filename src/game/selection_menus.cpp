@@ -136,7 +136,7 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
         s32 episodeLevelBase = episode << 8;
 
         for (s32 i = 0; i < 9; i++) {
-            if (self->souvenirs[i] == 0) {
+            if (self->souvenirs[i] == NULL) {
                 continue;
             }
             s32 done;
@@ -180,10 +180,10 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
 void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
-    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
-    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
-    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
+    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
+    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
+    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, 1);
     // The last choice the cursor reaches: step back from 5 while neither the boss of the episode
     // before is beaten nor this episode entered.
     self->lastChoice = CHOICE_LAST_EPISODE;
@@ -204,7 +204,7 @@ void SetupHideoutChoices(Hideout* self)
     // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
     // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
-    self->pendingSequence = 0;
+    self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
@@ -252,10 +252,10 @@ void SetupHideoutChoices(Hideout* self)
 void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
-    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
-    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
-    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, 0, -1, 1);
+    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
+    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
+    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, 1);
     // The last choice the cursor reaches: step back from 5 while neither the boss two episodes
     // before is beaten nor the episode before entered, so that it stops one past the last open
     // episode.
@@ -277,7 +277,7 @@ void SetupHideoutChoices(Hideout* self)
     // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
     // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
-    self->pendingSequence = 0;
+    self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
@@ -476,18 +476,18 @@ void ConfirmHideoutChoice(Hideout* self)
             Animation* animation;
             UnlockEpisodeMovie(choice);
             animation = self->episodeStartAnimations[self->choice];
-            if (animation != 0) {
-                CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, 0);
+            if (animation != NULL) {
+                CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, NULL);
                 animation = self->episodeStartAnimations[self->choice];
             }
             // An animation with a screen fade of its own (HasAnimationScreenFade) leads into the
             // episode by itself; otherwise fade to the episode's first level (level 0) when its key
             // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
             // their XOR (every key of g_levelInfos passes).
-            if (animation == 0 || HasAnimationScreenFade(animation) == 0) {
+            if (animation == NULL || HasAnimationScreenFade(animation) == 0) {
                 LevelInfo* firstLevel = (LevelInfo*)LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
-                if (firstLevel != 0) {
+                if (firstLevel != NULL) {
                     hasLevel = (firstLevel->key.signedWords[1] != firstLevel->key.signedWords[7]);
                 }
                 if (hasLevel) {
@@ -503,7 +503,7 @@ void ConfirmHideoutChoice(Hideout* self)
             // Murray's choice: send walker 3 to its target instead.
             StateWalker* murrayWalker = self->walkers[3].walker;
             walkToConfirmed = 0;
-            if (murrayWalker != 0) {
+            if (murrayWalker != NULL) {
                 SetStateWalkerTarget(murrayWalker, g_hideoutChoiceKeys[choice].confirmKey);
             }
         }
@@ -526,7 +526,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode: the one-time line (id 5) once it is entered, else its own.
     if (choice != self->murrayChoice && choice > 0) {
-        KeyRecord* line = 0;
+        KeyRecord* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 line = (KeyRecord*)GetLoadedKeyRecord(5);
@@ -566,7 +566,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode.
     if (choice != self->murrayChoice && choice > 0) {
-        KeyRecord* line = 0;
+        KeyRecord* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
@@ -612,7 +612,7 @@ void InitHideoutCaption(HideoutCaption* self)
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     SetScreenElementHoldTime(self, 0.0f);
-    self->hideout = 0;
+    self->hideout = NULL;
     *(u32*)self->rgba.c = HIDEOUT_TEXT_COLOR;
     self->voicePlaying = 0;
     self->lastLineTime = -g_hideoutChoiceSoundGap;
@@ -623,8 +623,8 @@ void InitHideoutCaption(HideoutCaption* self)
 void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
-        LookupObject* cameraObject = (LookupObject*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, 0);
-        if (cameraObject != 0) {
+        LookupObject* cameraObject = (LookupObject*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, NULL);
+        if (cameraObject != NULL) {
             PushObjectCameraController(cameraObject);
         }
     }
@@ -646,10 +646,10 @@ void UpdateHideoutCaption(HideoutCaption* self)
 // moves the choice.
 void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
-    if (self->hideout == 0) {
+    if (self->hideout == NULL) {
         return;
     }
-    if (self->hideout->walkers[0].walker == 0) {
+    if (self->hideout->walkers[0].walker == NULL) {
         return;
     }
     // Keep the voice stream fed while it plays.
@@ -662,18 +662,18 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     if (g_letterboxMode != 0) {
         return;
     }
-    if (g_activeStepSequence != 0) {
+    if (g_activeStepSequence != NULL) {
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
     Hideout* hideout = self->hideout;
     StateWalker* walker = hideout->walkers[0].walker;
-    if (hideout->pendingSequence != 0) {
+    if (hideout->pendingSequence != NULL) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
         TriggerStepSequence((StepSequence*)hideout->pendingSequence);
-        hideout->pendingSequence = 0;
+        hideout->pendingSequence = NULL;
     }
     ShowHideoutCaptions(hideout);
     // Confirmed and arrived (or 0.3 s on): the movie selector for Bentley, the episode's warp map
@@ -757,7 +757,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     PalCaptionLayout layout;
     S32P color;
 
-    if (self->hideout != 0 && self->wideText[0] != 0) {
+    if (self->hideout != NULL && self->wideText[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->colorWord;
         FadeColorAlpha(&boxColor, self->blend);
@@ -774,7 +774,7 @@ void DrawHideoutCaption(HideoutCaption* self)
 
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             color = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -799,7 +799,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     LayoutBuilder layout;
     S32P color;
 
-    if (self->hideout != 0 && self->text[0] != 0) {
+    if (self->hideout != NULL && self->text[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->colorWord;
         FadeColorAlpha(&boxColor, self->blend);
@@ -815,7 +815,7 @@ void DrawHideoutCaption(HideoutCaption* self)
 
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             color = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -829,7 +829,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         f32 scale = self->scale * factor;
         PushFontScale(self->font, scale, scale);
         TextReader reader(&self->text[0], self->font);
-        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -894,7 +894,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
             QueueMovieByIndex(self->cursor);
             return;
         }
-        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         return;
     }
     // Move the cursor; stepping off a row's end moves to the next or previous row.
@@ -921,7 +921,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
         column = (column + columnStep) % MOVIE_GRID_SIDE;
         self->cursor = row * MOVIE_GRID_SIDE + column;
     }
-    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Slot of the movie selector's opening and closing (nothing if already so). Opening takes the
@@ -990,7 +990,7 @@ void DrawMovieSelector(MovieSelector* self)
         layout.SetVerticalPlacement(0);
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             slot = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -1031,7 +1031,7 @@ void DrawMovieSelector(MovieSelector* self)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
             f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
-            DrawFontString(cellFont, (u8*)letter, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
+            DrawFontString(cellFont, (u8*)letter, (TextBoxLayout*)&layout, NULL, &g_gsPacketWriter);
             PopFontScale(cellFont);
         }
     }
@@ -1064,7 +1064,7 @@ void DrawMovieSelector(MovieSelector* self)
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             slot = *(S32P*)&frame->color;
             ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -1076,7 +1076,7 @@ void DrawMovieSelector(MovieSelector* self)
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     LayoutBuilder* textLayout = &layout;
-    DrawFontString(self->font, title, textLayout, 0, &g_gsPacketWriter);
+    DrawFontString(self->font, title, textLayout, NULL, &g_gsPacketWriter);
     // The grid: cells of one underscore's width and one line's height, 18 apart across and 12
     // down, starting under the title; each letter is centered on its cell.
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
@@ -1107,7 +1107,7 @@ void DrawMovieSelector(MovieSelector* self)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
             f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
-            DrawFontString(cellFont, letter, &layout, 0, &g_gsPacketWriter);
+            DrawFontString(cellFont, letter, &layout, NULL, &g_gsPacketWriter);
             PopFontScale(cellFont);
         }
     }

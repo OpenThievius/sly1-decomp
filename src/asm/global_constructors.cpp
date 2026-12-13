@@ -22,7 +22,7 @@ extern "C" void func_001FAD68(void)
     s32 count = (s32)g_constructorList[0];
     if (count == -1) {
         count = 0;
-        while (g_constructorList[count + 1] != 0)
+        while (g_constructorList[count + 1] != NULL)
             count++;
     }
     while (count != 0) {

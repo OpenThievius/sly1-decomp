@@ -1094,7 +1094,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_mzRubyResponseGlyphElement,
     (void*)&g_savingIconElement,
     (void*)&g_completionPercentCaption,
-    0,
+    NULL,
 };
 #ifdef VERSION_EU
 // PAL: no record in the entries (level_entry.h).
@@ -1183,6 +1183,6 @@ extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FF
 // The file's .data.
 u8 D_00250580[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
-ClassHead g_emptyClass = { 0, 0 };
+ClassHead g_emptyClass = { NULL, 0 };
 // The method table patrol_stop.cpp's groups take (patrol_stop.h), zero in the image.
-void* g_patrolStopGroupMethods[6] = { 0 };
+void* g_patrolStopGroupMethods[6] = { NULL };

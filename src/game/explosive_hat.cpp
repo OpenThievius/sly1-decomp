@@ -44,12 +44,12 @@ float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
-    if (hat != 0) {
-        BaseObject* target = 0;
+    if (hat != NULL) {
+        BaseObject* target = NULL;
         u32 i = 0;
         while (i < 4) {
             target = self->wornHats[i];
-            if (target != 0 && IsObjectAttached(target) != 0) {
+            if (target != NULL && IsObjectAttached(target) != 0) {
                 break;
             }
             i++;
@@ -58,7 +58,7 @@ void DropPlayerExplosiveHat(Player* self)
             target = self->hatDropMount;
         }
         hat->desc->addToParent(hat);
-        hat->desc02()->reparent(hat, 0);
+        hat->desc02()->reparent(hat, NULL);
         hat->desc02()->copyFrameFrom(hat, (PlacedObject*)target);
         hat->startTime = g_gameClock.time;
         hat->running = 1;
@@ -105,7 +105,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     f32 since = g_gameClock.time - self->startTime;
     f32 age = g_unitRange.Limit(g_explosiveHatAgeCurve[0] + since * (g_explosiveHatAgeCurve[1] + since * g_explosiveHatAgeCurve[2]));
     // Turn toward upright, spinning about its up axis while running
-    RotateMatrixUpright(&self->rot, 0, &upright);
+    RotateMatrixUpright(&self->rot, NULL, &upright);
     StoreScaledQuadword(&rotationPull, age, g_explosiveHatRotationPull);
     StoreScaledQuadword(&turnGains, age, g_explosiveHatRotationTurn);
     if (self->running != 0) {
@@ -122,7 +122,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
         push = g_zeroVector;
     }
     StoreScaledQuadword(&turnGains, age, g_explosiveHatPositionTurn);
-    SteerColliderTowardPosition(self, 0, 0, &push, (f32*)&turnGains, dt);
+    SteerColliderTowardPosition(self, NULL, NULL, &push, (f32*)&turnGains, dt);
 }
 
 // Handles the contact as the explosive does and then stops the hat's run.

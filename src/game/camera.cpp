@@ -174,7 +174,7 @@ f32 g_cameraProbeLimitMargin[2] = { 1500.0f, 0.0f };
 RampProfile g_cameraClearanceRamp = { 2500.0f, 0.0f, 0.25f, 0.0f };
 Vec4 g_cameraProbeBoxMin = { -250.0f, -250.0f, -250.0f, 0.0f };
 Vec4 g_cameraProbeBoxMax = { 250.0f, 250.0f, 250.0f, 0.0f };
-Camera* g_camera = 0;
+Camera* g_camera = NULL;
 
 // Empty: the camera module needs no set-up of its own.
 void InitCameraModule(void)
@@ -376,11 +376,11 @@ void SetCurrentCameraDistanceScale(void* object, f32 scale)
 // Sets only the camera's position (see SetCameraPlacement).
 void SetCameraPosition(void* self, void* value)
 {
-    SetCameraPlacement((Camera*)self, (const Vec4*)value, 0);
+    SetCameraPlacement((Camera*)self, (const Vec4*)value, NULL);
 }
 
 // Sets only the camera's orientation (see SetCameraPlacement).
-void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, 0, (const Mat3*)orientation); }
+void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, NULL, (const Mat3*)orientation); }
 
 // Sets the field of view and its goal, so there is no easing, and updates the projection.
 void SnapCameraFieldOfView(void* self, f32 fieldOfView)
@@ -453,8 +453,8 @@ void ResetCamera(Camera* self, s32 placeAtStart)
     }
     self->stackCount = 0;
     SetCameraControllerValue(&self->baseController, 0);
-    PushCameraController(self, CAMERA_KEY_IDLE, &self->baseController, 0, 0);
-    RequestCameraSnap(self, 0);
+    PushCameraController(self, CAMERA_KEY_IDLE, &self->baseController, NULL, NULL);
+    RequestCameraSnap(self, NULL);
     self->areaMask = CAMERA_ALL_AREAS;
     self->shakeStartTime = CAMERA_NO_SHAKE_TIME;
 }
@@ -491,7 +491,7 @@ void RemoveCameraObject(Camera* self, void* object)
 // node groups.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeGroups != 0;
+    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeGroups != NULL;
 }
 
 // Marks the parts of colliders that lie between the camera and the camera's objects (those with
@@ -517,7 +517,7 @@ void FadeCameraObstructingParts(Camera* self)
         }
     }
     // For each obstacle in it, fade the part groups of the spans each sight line crosses.
-    GatherCollidersInBox(g_currentWorld, 0, &boxMin, &boxMax, IsCameraObstacle, 0, &colliderCount, &colliders);
+    GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, IsCameraObstacle, NULL, &colliderCount, &colliders);
     for (s32 j = 0; j < colliderCount; j++) {
         Collider* collider = colliders[j];
         for (s32 k = 0; k < self->objectCount; k++) {
@@ -560,19 +560,19 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
     // Run the top controller; when its update changes the top, run the new one too.
     if (self->stackCount > 0) {
         CameraController* controller = self->stack[0].ctl;
-        CameraController* previous = 0;
-        Collider* trackedTarget = 0;
-        if (controller != 0) {
+        CameraController* previous = NULL;
+        Collider* trackedTarget = NULL;
+        if (controller != NULL) {
             do {
                 // The controller's target captures its pose, once per target per frame, and the
                 // camera's tracking of it restarts when the target changes.
                 Collider* target = self->stack[0].target;
                 CameraPlacement* placement;
-                if (target != 0) {
+                if (target != NULL) {
                     placement = &self->placement;
                     if (target != trackedTarget) {
                         ((TargetCaptureFn)(*(void***)target)[TARGET_CAPTURE_SLOT])(target, dt, placement);
-                        if (previous != 0 || target != self->currentTarget) {
+                        if (previous != NULL || target != self->currentTarget) {
                             ResetCameraTargetTracking(self, target, placement);
                         }
                         UpdateCameraTargetTracking(self, target, dt, placement);
@@ -580,10 +580,10 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
                         trackedTarget = target;
                     }
                 } else {
-                    placement = 0;
+                    placement = NULL;
                 }
                 const CameraControllerVt* vt = controller->vt;
-                if (vt->update != 0) {
+                if (vt->update != NULL) {
                     PadRecord* pad = (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord;
                     vt->update(controller, placement, pad, dt);
                 }
@@ -666,7 +666,7 @@ void UpdateCameraLocation(Camera* self)
 {
     BuildCameraGroundFrame(self);
     World* world = g_currentWorld;
-    if (world != 0) {
+    if (world != NULL) {
         Vec4 position = self->position;
         s32 areaMask;
         LookupValueTreeLeaf(world->valueListObject, &position, &areaMask);
@@ -783,10 +783,10 @@ void WriteCameraMatricesPacket(Camera* self)
 // updates its matrices and clears the look-frame offsets.
 void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientation)
 {
-    if (position != 0) {
+    if (position != NULL) {
         self->position = *position;
     }
-    if (orientation != 0) {
+    if (orientation != NULL) {
         self->rotation = orientation->r[0];
         self->rotationRow1 = orientation->r[1];
         self->rotationRow2 = orientation->r[2];
@@ -1027,20 +1027,20 @@ void PushCameraController(Camera* self, s32 key, CameraController* controller, v
     self->stackCount++;
     // Tell the new controller; if it is now on top, the old top is deactivated and it activated.
     CameraControllerFn pushed = controller->vt->pushed;
-    if (pushed != 0) {
+    if (pushed != NULL) {
         pushed(controller, argument);
     }
     if (i == 0) {
         if (self->stackCount >= 2) {
             CameraController* oldTop = self->stack[1].ctl;
             CameraControllerFn deactivate = oldTop->vt->deactivate;
-            if (deactivate != 0) {
+            if (deactivate != NULL) {
                 deactivate(oldTop, self->stack[1].arg);
             }
         }
         self->controllerSwitchTime = g_gameTime;
         CameraControllerFn activate = controller->vt->activate;
-        if (activate != 0) {
+        if (activate != NULL) {
             activate(controller, argument);
         }
     }
@@ -1052,8 +1052,8 @@ void PushCameraController(Camera* self, s32 key, CameraController* controller, v
 // recorded and the new top activated.
 void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument)
 {
-    void* topArgument = 0;
-    CameraController* topController = 0;
+    void* topArgument = NULL;
+    CameraController* topController = NULL;
     s32 i = 0;
     CameraControllerEntry* kept = self->stack;
     CameraControllerEntry* entry = kept;
@@ -1067,7 +1067,7 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController*
             }
             CameraController* removedController = entry->ctl;
             CameraControllerFn removed = removedController->vt->removed;
-            if (removed != 0) {
+            if (removed != NULL) {
                 removed(removedController, entry->arg);
             }
         } else {
@@ -1077,16 +1077,16 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController*
     }
     self->stackCount = kept - self->stack;
     // The top was removed: deactivate it and activate the new top.
-    if (topController != 0) {
+    if (topController != NULL) {
         CameraControllerFn deactivate = topController->vt->deactivate;
-        if (deactivate != 0) {
+        if (deactivate != NULL) {
             deactivate(topController, topArgument);
         }
         if (self->stackCount > 0) {
             self->controllerSwitchTime = g_gameTime;
             CameraController* newTop = self->stack[0].ctl;
             CameraControllerFn activate = newTop->vt->activate;
-            if (activate != 0) {
+            if (activate != NULL) {
                 activate(newTop, self->stack[0].arg);
             }
         }
@@ -1122,19 +1122,19 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 d
 void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angle, f32* dist, f32* height)
 {
     Vec4 d;
-    if (origin != 0) {
+    if (origin != NULL) {
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(*origin));
     } else {
         d = *point;
     }
-    if (angle != 0) {
+    if (angle != NULL) {
         *angle = WrapAngle(ArctangentOfRatio(d.y, d.x));
     }
-    if (dist != 0) {
+    if (dist != NULL) {
         u128 v = Vu0::Q(d);
         Vu0::StoreX(*dist, Vu0::Sqrt(Vu0::DotXY(v, v)));
     }
-    if (height != 0) {
+    if (height != NULL) {
         *height = d.z;
     }
 }
@@ -1144,19 +1144,19 @@ void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angl
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist)
 {
     Vec4 d;
-    if (origin != 0) {
+    if (origin != NULL) {
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(*origin));
     } else {
         d = *point;
     }
-    if (heading != 0) {
+    if (heading != NULL) {
         *heading = WrapAngle(ArctangentOfRatio(d.y, d.x));
     }
-    if (pitch != 0) {
+    if (pitch != NULL) {
         u128 v = Vu0::Q(d);
         *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(v, v)))));
     }
-    if (dist != 0) {
+    if (dist != NULL) {
         Vu0::StoreX(*dist, Vu0::Length(Vu0::Q(d)));
     }
 }
@@ -1166,7 +1166,7 @@ void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* headin
 void RequestCameraSnap(Camera* self, f32* src)
 {
     self->snapping = 1;
-    if (src != 0) {
+    if (src != NULL) {
         self->hasSnapValue = 1;
         self->snapValue = *src;
     }
@@ -1181,7 +1181,7 @@ void QueueCameraSnap(Camera* self)
 // RequestCameraSnap without a value.
 void RequestPlainCameraSnap(void* self)
 {
-    RequestCameraSnap((Camera*)self, 0);
+    RequestCameraSnap((Camera*)self, NULL);
 }
 
 // Sets the aim offset so that the view ray through the screen point (screenX, screenY) passes
@@ -1238,7 +1238,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32
     f32 start;
     f32 end;
     for (i = 0; i < count; i++) {
-        total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, (Vec4*)from, (Vec4*)to, 0, 0x40 - total, &spans[total]);
+        total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, (Vec4*)from, (Vec4*)to, NULL, 0x40 - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.
@@ -1252,8 +1252,8 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32
         j++;
         if (minLength < end - start) break;
     }
-    if (gapStart != 0) *gapStart = start;
-    if (gapEnd != 0) *gapEnd = end;
+    if (gapStart != NULL) *gapStart = start;
+    if (gapEnd != NULL) *gapEnd = end;
     return 1;
 }
 
@@ -1308,8 +1308,8 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     // Gather the mesh hits near center.
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
-        if (collider->tree2.nodes != 0) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, 0, &collider->mesh2Copy, 0x40 - total, &hits[total]);
+        if (collider->tree2.nodes != NULL) {
+            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, NULL, &collider->mesh2Copy, 0x40 - total, &hits[total]);
         }
     }
     if (total == 0) {
@@ -1347,7 +1347,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
 // Collider filter: true when the collider has a second tree.
 s32 HasColliderSecondTree(void* context, Collider* collider)
 {
-    return collider->tree2.nodes != 0;
+    return collider->tree2.nodes != NULL;
 }
 
 // How far the camera's probe step is clear of the hit: the dot of step with the hit's normal minus
@@ -1376,7 +1376,7 @@ void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* o
     Vu0::Set(boxMin, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMin)));
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
-    GatherCollidersInBox(g_currentWorld, 0, &boxMin, &boxMax, HasColliderSecondTree, 0, &colliderCount, &colliders);
+    GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasColliderSecondTree, NULL, &colliderCount, &colliders);
     ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius, Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin[0], origin, &velocity, &push);
     Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::ScalarAt(clock->step));
     PopBackMemoryMark();

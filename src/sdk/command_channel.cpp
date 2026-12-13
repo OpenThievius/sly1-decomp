@@ -211,12 +211,12 @@ void InitCommandChannel(void)
     g_commandChannel.systemCount = COMMAND_SYSTEM_SLOT_COUNT;
     g_commandChannel.iop = 0;
     g_commandChannel.system = g_commandSystemSlots;
-    g_commandChannel.user = 0;
+    g_commandChannel.user = NULL;
     g_commandChannel.userCount = 0;
     g_commandChannel.words = g_commandChannelWords;
     for (i = 0; i < COMMAND_SYSTEM_SLOT_COUNT; i++) {
-        g_commandSystemSlots[i].handler = 0;
-        g_commandSystemSlots[i].arg = 0;
+        g_commandSystemSlots[i].handler = NULL;
+        g_commandSystemSlots[i].arg = NULL;
     }
     for (i = 0; i < COMMAND_CHANNEL_WORD_COUNT; i++) {
         g_commandChannelWords[i] = 0;
@@ -241,7 +241,7 @@ void InitCommandChannel(void)
     g_commandChannel.iop = ReadIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS);
     if (g_commandChannel.iop != 0) {
         g_commandRequest.buffer = g_commandReceiveBuffer;
-        SendCommand(COMMAND_ANNOUNCE, &g_commandRequest, sizeof(g_commandRequest), 0, 0, 0);
+        SendCommand(COMMAND_ANNOUNCE, &g_commandRequest, sizeof(g_commandRequest), NULL, 0, 0);
         return;
     }
     // ...otherwise wait for the IOP to publish it, and give it ours.
@@ -252,7 +252,7 @@ void InitCommandChannel(void)
     WriteIopRegister(IOP_REGISTER_SAVED_EE_ADDRESS, (u32)&g_commandChannel);
     g_commandRequest.buffer = g_commandReceiveBuffer;
     g_commandRequest.header.senderWord = 0;
-    SendCommand(COMMAND_INIT_CHANNEL, &g_commandRequest, sizeof(g_commandRequest), 0, 0, 0);
+    SendCommand(COMMAND_INIT_CHANNEL, &g_commandRequest, sizeof(g_commandRequest), NULL, 0, 0);
 }
 
 // Disables the SIF0 channel's DMA interrupt, removes the channel's handler for it and clears the
@@ -293,7 +293,7 @@ extern "C" void ClearCommandHandler(s32 cmd)
         cmd = (s32)g_commandChannel.user;
     }
     slotOffset += cmd;
-    ((HandlerSlot*)slotOffset)->handler = 0;
+    ((HandlerSlot*)slotOffset)->handler = NULL;
 }
 
 // Sends a command packet (16 to 0x70 bytes, else returns 0) to the IOP by DMA: stamps the command
@@ -395,7 +395,7 @@ s32 HandleCommandInterrupt(s32 cause)
         sizeOrIndex = packet->header.cmd & ~COMMAND_SYSTEM;
         if (sizeOrIndex < channel->systemCount) {
             handler = channel->system[sizeOrIndex].handler;
-            if (handler != 0) {
+            if (handler != NULL) {
                 handler((CommandPacket*)packet, (CommandChannel*)channel->system[sizeOrIndex].arg);
             }
         }
@@ -403,7 +403,7 @@ s32 HandleCommandInterrupt(s32 cause)
         sizeOrIndex = packet->header.cmd;
         if (sizeOrIndex < channel->userCount) {
             handler = channel->user[sizeOrIndex].handler;
-            if (handler != 0) {
+            if (handler != NULL) {
                 handler((CommandPacket*)packet, (CommandChannel*)channel->user[sizeOrIndex].arg);
             }
         }

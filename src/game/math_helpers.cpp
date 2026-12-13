@@ -136,7 +136,7 @@ f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, v
             result = value + velocity * dt - (maxAccel * (dt * 0.5f)) * dt;
         }
     }
-    if (outVelocity != 0) *outVelocity = newVelocity;
+    if (outVelocity != NULL) *outVelocity = newVelocity;
     return result;
 }
 
@@ -175,12 +175,12 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* 
     f32 len = Vu0::ToFloat(Vu0::Length(delta));
     if (0.0001f < len) {
         f32 travel = ApproachValueWithRamp(0.0f, len, dt, ramp, &step);
-        if (vel != 0) {
+        if (vel != NULL) {
             Vu0::Q(*vel) = Vu0::MulX(delta, Vu0::Vec::Scalar(step / len)).q;
         }
         return Vu0::MulAddX(fromVec, delta, Vu0::Vec::Scalar(travel / len)).q;
     }
-    if (vel != 0) {
+    if (vel != NULL) {
         *vel = g_zeroVector;
     }
     return to;
@@ -203,7 +203,7 @@ void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, M
     MultiplyTransposedByMatrix3x3(from, to, &relative);
     MatrixToAxisAngle(&relative, &angle, &axis);
     f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &step);
-    if (outRot != 0) {
+    if (outRot != NULL) {
         if (travel == angle) {
             *outRot = *to;
         } else {
@@ -211,7 +211,7 @@ void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, M
             MulRotationRowsX(outRot, built, *from);
         }
     }
-    if (outSpin != 0) {
+    if (outSpin != NULL) {
         Vu0::Q(*outSpin) = Vu0::MulX(Vu0::Q(axis), Vu0::ScalarAt(step));
     }
 }
@@ -532,10 +532,10 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
             samples[2] = samples[3];
         }
     }
-    if (outX != 0) {
+    if (outX != NULL) {
         *outX = samples[2].x;
     }
-    if (outY != 0) {
+    if (outY != NULL) {
         *outY = samples[2].y;
     }
 }

@@ -30,9 +30,9 @@ s32 MakeSignalTable(LibraryState* state)
 {
     s32 i;
 
-    if (state->signalHandlers == 0) {
+    if (state->signalHandlers == NULL) {
         state->signalHandlers = (s32*)AllocateSignalTable(state, SIGNAL_COUNT * sizeof(s32));
-        if (state->signalHandlers == 0)
+        if (state->signalHandlers == NULL)
             return -1;
         for (i = SIGNAL_COUNT - 1; i >= 0; i--)
             state->signalHandlers[i] = SIGNAL_HANDLER_DEFAULT;
@@ -54,7 +54,7 @@ s32 RaiseSignalFor(LibraryState* state, s32 sig)
         state->error = ERROR_INVALID_ARGUMENT;
         return -1;
     }
-    if (state->signalHandlers == 0) {
+    if (state->signalHandlers == NULL) {
         if (MakeSignalTable(state) != 0)
             return -1;
     }

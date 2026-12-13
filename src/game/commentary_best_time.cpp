@@ -132,7 +132,7 @@ void* FindLevelEntry(s32 levelKey)
             return (void*)entry;
         }
     } while (entry < end);
-    return 0;
+    return NULL;
 }
 
 // The commentary's voice key a level entry keeps at +8 (World::commentaryRecord points to it;
@@ -140,7 +140,7 @@ void* FindLevelEntry(s32 levelKey)
 // (+4 and +0x1C) differ while it names a stream, as StartStreamVoice tests their XOR.
 static inline s32 HasCommentaryVoice(const KeyRecord* record)
 {
-    if (record == 0) return 0;
+    if (record == NULL) return 0;
     return record->wordB != record->maskB;
 }
 
@@ -166,7 +166,7 @@ void InitSprintCaption(SprintCaption* self)
             g_currentWorld->commentaryRecord = (KeyRecord*)entry->commentary;
         }
 #endif
-        if (g_currentWorld->creditsText == 0 || !GetStringLength(g_currentWorld->creditsText)) {
+        if (g_currentWorld->creditsText == NULL || !GetStringLength(g_currentWorld->creditsText)) {
             g_currentWorld->creditsText = entry->credits;
         }
     }
@@ -221,7 +221,7 @@ void UpdateSprintCaption(SprintCaption* self)
         if (g_padRecord.pressed & PAD_BUTTON_L1) {
             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
             StartLockedStreamVoice(g_currentWorld->commentaryRecord);
-            if (g_currentWorld->creditsText != 0) {
+            if (g_currentWorld->creditsText != NULL) {
                 SetScreenElementHoldTime(self, 15.0f);
 #ifdef VERSION_EU
                 SetScreenElementByteText(self, g_currentWorld->creditsText);
@@ -299,12 +299,12 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
     // Running: no charms, the countdown starts, and the caption shows the best time (tenths under
     // a second) or the start message.
     case SPRINT_CAPTION_STATE_RUNNING: {
-        StartSoundEffect(SOUND_SPRINT_START, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_SPRINT_START, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
-        SetTimerLimit(&g_timerElement, 0.0f, 0);
+        SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);
         LevelRecord* level = g_currentLevel;
 #ifdef VERSION_EU
@@ -399,7 +399,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
 struct FrameFont {
     static void Draw(FrameStyle* style, LayoutBuilder* layout, PacketWriter* packet)
     {
-        if (style->font != 0) {
+        if (style->font != NULL) {
             style->font->DrawFrame(style, layout, packet);
         }
     }
@@ -440,14 +440,14 @@ void DrawSprintCaption(SprintCaption* self)
         layout.SetVerticalPlacement(0);
 
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             savedColor = *(S32P*)&frame->color;
             FadeAlpha(&frame->color, self->blend);
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = savedColor;
         }
         PalTextReader reader(self->wideText, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -474,14 +474,14 @@ void DrawSprintCaption(SprintCaption* self)
 
         // The frame is drawn with its alpha faded too, then given its own color back.
         FrameStyle* frame = self->frame;
-        if (frame != 0) {
+        if (frame != NULL) {
             savedColor = *(S32P*)&frame->color;
             FadeAlpha(&frame->color, self->blend);
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = savedColor;
         }
         TextReader reader(&self->text[0], self->font);
-        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

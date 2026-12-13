@@ -114,7 +114,7 @@ extern f32 g_cyclerGrowCurve[4];
 // Starts the loop it flies with, at the cycler, keeping its handle.
 static inline void StartObjectCyclerLoopSound(ObjectCycler* self)
 {
-    StartSoundEffect(CYCLER_SOUND_LOOP, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(CYCLER_SOUND_LOOP, (PlayingSound**)&self->handle, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Class 0x40's init method: initializes the collider part, sets no state, points the cycler's
@@ -237,7 +237,7 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
         Mat3 basis;
         // The force that brings its velocity to the arc's one step on
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
-        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, 0);
+        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, NULL);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
         *(u128*)&spin = Vu0::FromFloat(1.0f / dt);
         Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&spin);
@@ -246,14 +246,14 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
         // Bank: face along the arc with the felt acceleration (less gravity) as up
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
-        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_cyclerRotationRamp, dt, 0, &spin);
+        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_cyclerRotationRamp, dt, NULL, &spin);
         self->desc02()->setSpin(self, &spin);
         break;
     }
     case OBJECT_CYCLER_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
-        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_cyclerFallPositionSteer, dt);
-        SteerColliderTowardRotation(self, 0, 0, &g_zeroVector, g_cyclerFallRotationSteer, dt);
+        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_cyclerFallPositionSteer, dt);
+        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_cyclerFallRotationSteer, dt);
         break;
     case OBJECT_CYCLER_STATE_PERCH:
         StepCollider(self, dt);
@@ -301,7 +301,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
     case OBJECT_CYCLER_STATE_LAND: {
         switch (self->mode) {
         case OBJECT_CYCLER_MODE_LOOP:
-            if (self->handle == 0) {
+            if (self->handle == NULL) {
                 StartObjectCyclerLoopSound(self);
             }
             self->index = (self->index + 1) % self->count;
@@ -340,9 +340,9 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         // Touching anything ends the flight
         if (CYCLER_CONTACT_GRACE < g_gameClock.time - self->stateStart) {
             ContactRow* row = self->contacts->head;
-            if (row != 0) {
-                for (; row != 0; row = row->next) {
-                    if (row->head != 0) {
+            if (row != NULL) {
+                for (; row != NULL; row = row->next) {
+                    if (row->head != NULL) {
                         self->stateEnd = g_gameClock.time;
                         break;
                     }
@@ -437,7 +437,7 @@ s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* event)
         if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
             ApplyColliderImpulseEvent(self, event->strength, &event->pos, &event->velocity);
         }
-        if (self->group != 0) {
+        if (self->group != NULL) {
             SlotMessage message;
             message.kind = CYCLER_MESSAGE_KIND_POINT;
             message.vb = event->pos;
@@ -470,7 +470,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         self->desc->addToParent(self);
         break;
     case OBJECT_CYCLER_STATE_PERCH:
-        SetColliderAnchors(self, 0, 0, 0, 0);
+        SetColliderAnchors(self, 0, NULL, 0, NULL);
         self->index = 0;
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
         break;
@@ -523,7 +523,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         break;
     }
     case OBJECT_CYCLER_STATE_STRUCK:
-        StartSoundEffect(CYCLER_SOUND_STRUCK, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(CYCLER_SOUND_STRUCK, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->stateEnd += CYCLER_STRUCK_TIME;
         break;
@@ -534,11 +534,11 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         return;
     case OBJECT_CYCLER_STATE_PERCH: {
         Mat3 upright;
-        RotateMatrixUpright(&self->worldRot, 0, &upright);
+        RotateMatrixUpright(&self->worldRot, NULL, &upright);
         self->desc02()->setRotation(self, &upright);
         self->desc02()->setVelocity(self, &g_zeroVector);
         self->desc02()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, 3, 0, 3, 0);
+        SetColliderAnchors(self, 3, NULL, 3, NULL);
         self->index = 0;
         self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.a, self->advanceDelayRange.b);
         self->lastLookTime = g_gameClock.time;
@@ -580,18 +580,18 @@ s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
     ListFrame frame;
     Vec4 hit;
     f32 best = g_cyclerNoLandingDistance[0];
-    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != 0; entry = *(PerchCurve**)&entry->link) {
+    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = *(PerchCurve**)&entry->link) {
         Vec4 from;
         Vec4 nearest;
-        TransformPointBetweenFrames(0, (PlacedObject*)entry->parent, &self->worldPos, &from);
+        TransformPointBetweenFrames(NULL, (PlacedObject*)entry->parent, &self->worldPos, &from);
         PathCurve* curve = entry->curve;
-        if (curve->vt->findNearestPoint != 0) {
-            curve->vt->findNearestPoint(curve, &from, 0, &nearest, 0, 0, 0);
+        if (curve->vt->findNearestPoint != NULL) {
+            curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
         }
         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(from), *(u128*)&nearest)));
         if (distance < best) {
             best = distance;
-            TransformPointBetweenFrames((PlacedObject*)entry->parent, 0, &nearest, &hit);
+            TransformPointBetweenFrames((PlacedObject*)entry->parent, NULL, &nearest, &hit);
         }
     }
     if (best < g_cyclerNoLandingDistance[0]) {
@@ -600,12 +600,12 @@ s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
         s32 count;
         Collider** list;
         PushBackMemoryMark();
-        GatherCollidersInSphere(self->world, self, CYCLER_LANDING_DROP, &hit, 0, 0, &count, &list);
+        GatherCollidersInSphere(self->world, self, CYCLER_LANDING_DROP, &hit, NULL, NULL, &count, &list);
         below = hit;
         below.z = below.z - CYCLER_LANDING_DROP;
         Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
-        if (ground != 0) {
+        if (ground != NULL) {
             *groundPoint = *(s128*)&span;
             return 1;
         }
@@ -621,8 +621,8 @@ s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
 s32 ChooseObjectCyclerNextState(ObjectCycler* self)
 {
     s32 touching = 0;
-    for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
-        if (row->head != 0) {
+    for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
+        if (row->head != NULL) {
             touching = 1;
             break;
         }
@@ -652,7 +652,7 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
 {
     Vec4 point;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
-    if (active != 0) {
+    if (active != NULL) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(CYCLER_APPROACH_LOOKAHEAD));
         s32 near = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
@@ -685,13 +685,13 @@ s32 IsObjectCyclerUnsupported(ObjectCycler* self)
     Vec4 below;
     s32 count;
     Collider** list;
-    GatherCollidersInSphere(self->world, 0, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))IsCyclerGroundCandidate, self, &count, &list);
+    GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))IsCyclerGroundCandidate, self, &count, &list);
     below = self->worldPos;
     below.z = below.z - self->searchRadius;
-    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, 0);
+    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, NULL);
     PopBackMemoryMark();
     self->lastLookTime = g_gameClock.time;
-    return ground == 0;
+    return ground == NULL;
 }
 
 // The file's .data.

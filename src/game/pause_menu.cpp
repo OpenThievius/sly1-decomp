@@ -340,26 +340,26 @@ MenuPage g_pauseMenuPages[35] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_QUIT, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NO_MEMORY_CARD, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "There is no Memory Card (PS2) inserted in Mem..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_UNFORMATTED, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 i..."
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_FORMATTING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Formatting the Memory Card (PS2) in Memory Ca..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_FORMATTING, 0.7f, 1.0f, 1, 0, NULL },  // US: "Formatting the Memory Card (PS2) in Memory Ca..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_FORMAT_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while formatting the Memory..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NO_SAVE_FILE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "No Sly Cooper Save File on the Memory Card (P..."
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CREATING_SAVE_FILE, 0.7f, 1.0f, 1, 0, 0 },  // US: "Creating the Sly Cooper Save File on the Memo..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CREATING_SAVE_FILE, 0.7f, 1.0f, 1, 0, NULL },  // US: "Creating the Sly Cooper Save File on the Memo..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CREATE_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while creating the Sly Coop..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_FULL, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) inserted in Memory Card..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVE_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Save Game"
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Saving...  Please do not turn off your system..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVING, 0.7f, 1.0f, 1, 0, NULL },  // US: "Saving...  Please do not turn off your system..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_GAME_SAVED, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Game Saved"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_OVERWRITE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to overwrite this game?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SAVE_FAILED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "An error occurred while writing to the Sly Co..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_NEW_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "New Game"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_LOAD_GAME, 1.0f, 0.7f, 1, 4, g_cardSlotItems },  // US: "Load Game"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_ERASE, 0.7f, 1.0f, 0, 2, g_yesNoItems },  // US: "Do you want to erase this game?"
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_ERASING, 0.7f, 1.0f, 1, 0, 0 },  // US: "Erasing...  Please do not turn off your syste..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_ERASING, 0.7f, 1.0f, 1, 0, NULL },  // US: "Erasing...  Please do not turn off your syste..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_AUTOSAVE_NOTICE, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "When the following icon appears, your progres..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CARD_REMOVED, 0.7f, 1.0f, 1, 1, g_messagePageItems },  // US: "The Memory Card (PS2) in Memory Card Slot 1 w..."
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_DISC_REMOVED, 0.8f, 1.0f, 1, 0, 0 },  // US: "The disc was removed  Please insert the Sly C..."
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_DISC_REMOVED, 0.8f, 1.0f, 1, 0, NULL },  // US: "The disc was removed  Please insert the Sly C..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_OPTIONS, 1.0f, 1.0f, 1, 9, g_optionsMenuItems },  // US: "Options"
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SCREEN_POSITION, 0.8f, 1.0f, 1, 0, 0 },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SCREEN_POSITION, 0.8f, 1.0f, 1, 0, NULL },  // US: "&2T&. : Cancel &2+&. : Move &2X&. : Accept"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_RACE_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Try again?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_BEATEN, 0.8f, 1.0f, 0, 1, g_messagePageItems },  // US: "CONGRATULATIONS!  You have beaten the Master..."
@@ -422,26 +422,26 @@ MenuPage g_pauseMenuPages[33] = {
     { "Really Quit?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
     { "There is no Memory Card (PS2) inserted in\nMemory Card Slot 1\n\nSly Cooper requires 49 KB of free space\n\nPlease insert a Memory Card (PS2) containing sufficient space or you will not be able to save your progress\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "The Memory Card (PS2) in Memory Card Slot 1 is unformatted\n\nIf you do not format it then you will not be able to save your progress\n\nDo you want to format?", 0.7f, 1.0f, 0, 2, g_yesNoItems },
-    { "\nFormatting the Memory Card (PS2) in Memory Card Slot 1\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, 0 },
+    { "\nFormatting the Memory Card (PS2) in Memory Card Slot 1\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, NULL },
     { "An error occurred while formatting the Memory Card (PS2) in Memory Card Slot 1\n\nYou will not be able to save your progress\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "No Sly Cooper Save File on the Memory Card (PS2) inserted in Memory Card Slot 1\n\nSly Cooper requires 49 KB of free space\n\nIf you do not create a Sly Cooper Save File then you will not be able to save your progress\n\nDo you want to create a Sly Cooper Save File?", 0.7f, 1.0f, 0, 2, g_yesNoItems },
-    { "\nCreating the Sly Cooper Save File on the Memory Card (PS2) in Memory Card Slot 1\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, 0 },
+    { "\nCreating the Sly Cooper Save File on the Memory Card (PS2) in Memory Card Slot 1\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, NULL },
     { "An error occurred while creating the Sly Cooper Save File on the Memory Card (PS2) in Memory Card Slot 1\n\nYour progress is not being saved\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "The Memory Card (PS2) inserted in Memory Card Slot 1 does not have enough free space to create a Sly Cooper Save File\n\nSly Cooper requires 49 KB of free space\n\nPlease insert a Memory Card (PS2) containing sufficient space or you will not be able to save your progress\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "Save Game", 1.0f, 0.7f, 1, 4, g_cardSlotItems },
-    { "\nSaving...\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, 0 },
+    { "\nSaving...\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, NULL },
     { "Game Saved", 1.0f, 1.0f, 1, 1, g_messagePageItems },
     { "Do you want to overwrite this game?", 0.7f, 1.0f, 0, 2, g_yesNoItems },
     { "An error occurred while writing to the Sly Cooper Save File on the Memory Card (PS2) in Memory Card Slot 1\n\nYour progress is not being saved\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "New Game", 1.0f, 0.7f, 1, 4, g_cardSlotItems },
     { "Load Game", 1.0f, 0.7f, 1, 4, g_cardSlotItems },
     { "Do you want to erase this game?", 0.7f, 1.0f, 0, 2, g_yesNoItems },
-    { "\nErasing...\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, 0 },
+    { "\nErasing...\n\nPlease do not turn off your system or remove the Memory Card (PS2)\n", 0.7f, 1.0f, 1, 0, NULL },
     { "When the following icon appears,\nyour progress is being saved\n\n^15&2a&.^.\n\nWhile this icon is on screen, please\ndo not turn off your system or remove\nthe Memory Card (PS2)\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
     { "The Memory Card (PS2) in Memory Card Slot 1 was removed\n\nAuto-save has been disabled\n\nUse the save game option to manually save your game and re-enable auto-save\n", 0.7f, 1.0f, 1, 1, g_messagePageItems },
-    { "The disc was removed\n\nPlease insert the Sly Cooper disc to continue playing", 0.8f, 1.0f, 1, 0, 0 },
+    { "The disc was removed\n\nPlease insert the Sly Cooper disc to continue playing", 0.8f, 1.0f, 1, 0, NULL },
     { "Options", 1.0f, 1.0f, 1, 9, g_optionsMenuItems },
-    { "&2T&. : Cancel\n&2+&. : Move\n&2X&. : Accept", 0.8f, 1.0f, 1, 0, 0 },
+    { "&2T&. : Cancel\n&2+&. : Move\n&2X&. : Accept", 0.8f, 1.0f, 1, 0, NULL },
     { "Try again?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
     { "Try again?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
     { "CONGRATULATIONS!\n\nYou have beaten the\nMaster Thief Sprint!\n\nReturn to this level at any time\nto hear the Bonus Commentary!", 0.8f, 1.0f, 0, 1, g_messagePageItems },
@@ -483,7 +483,7 @@ char* g_menuChoiceLabels[28] = {
     g_lookControlChoiceLabel,
     g_turretControlChoiceLabel,
     g_jetPackControlChoiceLabel,
-    0,
+    NULL,
 };
 char* g_newGameSlotText = "New Game";
 char* g_emptySlotText = "Empty";
@@ -496,30 +496,30 @@ char* g_turretControlChoiceTexts[2] = { "Turrets: &2(&. Up = Aim Down", "Turrets
 char* g_jetPackControlChoiceTexts[2] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
 u32 g_pauseStreamKey[8] = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
 ChoiceLabels g_choiceTextSets[27] = {
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
     { 2, g_quitChoiceTexts },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
     { 2, g_vibrationChoiceTexts },
-    { 0, 0 },
+    { 0, NULL },
     { 2, g_musicChoiceTexts },
     { 2, g_speakerChoiceTexts },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
-    { 0, 0 },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
+    { 0, NULL },
     { 2, g_lookControlChoiceTexts },
     { 2, g_turretControlChoiceTexts },
     { 2, g_jetPackControlChoiceTexts },
@@ -647,7 +647,7 @@ void DrawLoadProgressBar(LoadProgress* progress)
     EndGifPacket(&packet.f);
     AddDmaEndTag(&packet.f);
     CloseDmaTag(&packet.f);
-    DetachPacketBuffer(&packet.f, 0, 0);
+    DetachPacketBuffer(&packet.f, NULL, NULL);
     SendPacketToBothBuffers(&packet);
 }
 
@@ -676,7 +676,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
 {
     s32 textId = -1;
     MenuChoiceTexts* texts;
-    void* label = 0;
+    void* label = NULL;
     texts = &g_choiceTextIds[choice];
 
     switch (texts->count) {
@@ -686,7 +686,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     case 2:
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            textId = g_memoryCard.saveSlot != 0 ? texts->textIds[1] : texts->textIds[0];
+            textId = g_memoryCard.saveSlot != NULL ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
             textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
@@ -754,8 +754,8 @@ void FormatGameSummary(GameProgress* self, char* dst)
 // The walker of the race's state graph (id RACE_GRAPH_ID), or 0 outside a race level.
 StateWalker* FindRaceStateWalker(void)
 {
-    StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, 0);
-    return graph != 0 ? (StateWalker*)graph->walkers.head : 0;
+    StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+    return graph != NULL ? (StateWalker*)graph->walkers.head : NULL;
 }
 
 // The label of a two-state choice: its second text when the setting is on, else its first.
@@ -782,7 +782,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             s32 show = 1;
             switch (choice) {
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_currentWarpPage == 0) {
+                if (g_currentWarpPage == NULL) {
                     show = 0;
                 }
                 break;
@@ -797,7 +797,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 }
                 show = 0;
                 StateWalker* walker = FindRaceStateWalker();
-                if (walker != 0) {
+                if (walker != NULL) {
                     s32 raceState;
                     GetStateWalkerCurrentKey(walker, &raceState);
                     if (raceState < RACE_KEY_LOST) {
@@ -871,7 +871,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        if (g_memoryCard.saveSlot != 0) {
+        if (g_memoryCard.saveSlot != NULL) {
             self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
@@ -945,7 +945,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             switch (choice) {
             // View Map: only once a map page exists.
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_currentWarpPage == 0) {
+                if (g_currentWarpPage == NULL) {
                     show = 0;
                 }
                 break;
@@ -961,7 +961,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 }
                 show = 0;
                 StateWalker* walker = FindRaceStateWalker();
-                if (walker != 0) {
+                if (walker != NULL) {
                     s32 raceState;
                     GetStateWalkerCurrentKey(walker, &raceState);
                     if (raceState < RACE_KEY_LOST) {
@@ -1029,7 +1029,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         ChoiceLabels* texts = &g_choiceTextSets[choice];
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            if (g_memoryCard.saveSlot != 0) {
+            if (g_memoryCard.saveSlot != NULL) {
                 CopyString(label, texts->labels[1]);
             } else {
                 CopyString(label, texts->labels[0]);
@@ -1098,7 +1098,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        if (g_memoryCard.saveSlot != 0) {
+        if (g_memoryCard.saveSlot != NULL) {
             self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
             break;
         }
@@ -1126,7 +1126,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     f32 width = 0.0f;
     f32 itemsWidth = 0.0f;
     f32 height = 0.0f;
-    if (row->title != 0) {
+    if (row->title != NULL) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
         TextReader reader(row->title, self->font);
         f32 titleWidth, titleHeight;
@@ -1253,7 +1253,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-        } else if (g_activeStepSequence != 0) {
+        } else if (g_activeStepSequence != NULL) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else {
             if (g_elementStack.state == ELEMENT_STACK_PLAY) {
@@ -1271,7 +1271,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
-        } else if (g_activeStepSequence != 0) {
+        } else if (g_activeStepSequence != NULL) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
@@ -1302,7 +1302,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
-            void* controller = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, 0);
+            void* controller = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, NULL);
             SetChestHuntState((ChestHuntManager*)controller, CHEST_HUNT_EXIT_STATE);
         }
         return;
@@ -1407,12 +1407,12 @@ void UpdatePauseMenu(PauseMenu* self)
     // The cursor wraps around the page's items.
     if (step > 0) {
         self->cursor = (self->cursor + 1) % row->count;
-        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         return;
     }
     if (step < 0) {
         self->cursor = (self->cursor + row->count - 1) % row->count;
-        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         return;
     }
     if (!buttonsReady) {
@@ -1572,7 +1572,7 @@ void UpdatePauseMenu(PauseMenu* self)
             CancelPauseMenuPage(self);
         }
         icon = FindSubstring(row->title, "&2");
-        if (icon != 0) {
+        if (icon != NULL) {
             icon->glyph = GetSavingIconGlyph();
         }
 #endif
@@ -1625,7 +1625,7 @@ void UpdatePauseMenu(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_ERASING:
         if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
-            g_memoryCard.pickedSlot = 0;
+            g_memoryCard.pickedSlot = NULL;
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
@@ -1813,10 +1813,10 @@ void DrawPauseMenu(PauseMenu* self)
     if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padSecondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         TextBoxLayout layout;
         s32 backColor = 0xFF808080;
         layout.Pos(boxX, boxY);
@@ -1863,7 +1863,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
         PalSetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += self->lines.height;
         PopFontScale(self->font);
     }
@@ -1927,8 +1927,8 @@ void DrawPauseMenu(PauseMenu* self)
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight::Of(self->font);
         TextBoxLayout layout;
-        PalSetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, 0, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        PalSetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, NULL, 0);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
             boxY += PauseMenuLineHeight::Of(self->font);
@@ -1984,10 +1984,10 @@ void DrawPauseMenu(PauseMenu* self)
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padSecondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
-    if (self->frame != 0) {
+    if (self->frame != NULL) {
         TextBoxLayout layout;
         s32 backColor = 0xFF808080;
         layout.Pos(boxX, boxY);
@@ -2020,7 +2020,7 @@ void DrawPauseMenu(PauseMenu* self)
         *(Rgba4*)&self->frame->color = savedColor;
     }
     // The title, centered at the top; the items start under it.
-    if (menu->title != 0) {
+    if (menu->title != NULL) {
         TextBoxLayout layout;
         Rgba4 titleColor;
         f32 scale = menu->titleScale * self->blend;
@@ -2031,7 +2031,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
         SetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
-        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += MeasureTextHeight(&reader, 500.0f);
         PopFontScale(self->font);
     }
@@ -2095,7 +2095,7 @@ void DrawPauseMenu(PauseMenu* self)
         grownHeight = PauseMenuLineHeight::Of(self->font);
         TextBoxLayout layout;
         SetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, TEXT_ALIGN_START);
-        DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
+        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
             boxY += PauseMenuLineHeight::Of(self->font);
@@ -2105,7 +2105,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
     PopFontScale(self->font);
     // The rule between the title and the choices, across the box, in the menu style's color.
-    if (menu->title != 0 && menu->count != 0) {
+    if (menu->title != NULL && menu->count != 0) {
         Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
@@ -2149,12 +2149,12 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         // The map opens over the game once a map page exists.
         case PAUSE_MENU_CHOICE_VIEW_MAP: {
-            if (g_mapScreenList.current != 0) {
+            if (g_mapScreenList.current != NULL) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, &g_mapScreenList);
                 return;
             }
-            StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             return;
         }
         // While the race is on, the vehicle goes back to its last progress point and the race
@@ -2163,7 +2163,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             s32 raceKey;
             StateWalker* race = FindRaceStateWalker();
             void* vehicle = GetActiveSwitchedCollider();
-            if (race != 0 && vehicle != 0 && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
+            if (race != NULL && vehicle != NULL && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
                 GetStateWalkerCurrentKey(race, &raceKey);
                 // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {
@@ -2268,7 +2268,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // the save's end (UpdatePauseMenu) then fades out to the title.
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            if (g_memoryCard.saveSlot != 0) {
+            if (g_memoryCard.saveSlot != NULL) {
                 self->savePage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
                 if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
@@ -2384,7 +2384,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             ResumeAtSavedLevel();
             return;
         }
-        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         return;
     }
     case PAUSE_MENU_PAGE_LOAD_GAME:

@@ -88,9 +88,9 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's .data (0x2626E8 to 0x262714): the three object lists.
-ObjectList g_targetCurveList = { 0 };
-ObjectList g_targetPointList = { 0 };
-ObjectList g_partList = { 0 };
+ObjectList g_targetCurveList = { NULL };
+ObjectList g_targetPointList = { NULL };
+ObjectList g_partList = { NULL };
 
 // Sets the link offset of the three lists: each class's own list link.
 void SetObjectListLinkOffsets()
@@ -160,11 +160,11 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
     Vec4 pos;
     Vec4 tangent;
     PathCurve* curve = self->curve;
-    if (curve->vt->sampleAtLength != 0) {
+    if (curve->vt->sampleAtLength != NULL) {
         curve->vt->sampleAtLength(curve, length, &pos, &tangent);
     }
-    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &pos, &pos);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &tangent, &tangent);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &pos, &pos);
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &tangent, &tangent);
     f32 standOff;
     switch (self->sneakMode) {
     case PLAYER_CONTEXT_MODE_SNEAK:
@@ -202,10 +202,10 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* 
     PathCurve* curve = self->curve;
     // Ask in the curve's frame, measuring along the ground (up dropped).
     probe.anchor.kind = 1;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
-    if (curve->vt->findNearestPoint != 0) {
-        curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, 0, 0, 0, &probe.length);
+    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
+    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
+    if (curve->vt->findNearestPoint != NULL) {
+        curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
     }
     if (curve->wrap == 0) {
         f32 margin = TARGET_CURVE_END_MARGIN;
@@ -325,7 +325,7 @@ void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
     Quad16* src;
 
     LoadCollider(self, stream);
-    if (self->linkRecord == 0) {
+    if (self->linkRecord == NULL) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
     self->linkRecord->flags |= LINK_FIRST_OFFSET;
@@ -379,7 +379,7 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
     if (self->heldByPlayer != 0) {
         return;
     }
-    RotateMatrixUpright(&self->rot, 0, (Mat3*)&upright);
+    RotateMatrixUpright(&self->rot, NULL, (Mat3*)&upright);
     SteerColliderTowardRotation(self, (Mat3*)&upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
 
@@ -395,20 +395,20 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
         return;
     }
     if (self->heldByPlayer == 1) {
-        self->desc->reparent(self, 0);
-        SetColliderAnchors(self, 0, 0, 0, 0);
-        TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, 0);
+        self->desc->reparent(self, NULL);
+        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     }
     if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
         self->desc02()->setVelocity(self, &g_zeroVector);
         self->desc02()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, PART_ANCHOR_PINNED, 0, PART_ANCHOR_PINNED, 0);
-        RotateMatrixUpright(&g_player->worldRot, 0, &hold.playerUpright);
+        SetColliderAnchors(self, PART_ANCHOR_PINNED, NULL, PART_ANCHOR_PINNED, NULL);
+        RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
         MultiplyTransposedByMatrix3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
-        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     self->heldByPlayer = held;
     self->holdTime = g_gameClock.time;
@@ -421,7 +421,7 @@ s32 CountHeldPooledChildren(PlacedObject* self)
     ListWalk walk(&self->children);
     s32 count = 0;
     void* child = walk.Next();
-    while (child != 0) {
+    while (child != NULL) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
             s32 state = ((PooledObject*)child)->state;
             if (state == POOLED_STATE_SETTLING || state == POOLED_STATE_LANDED) {
@@ -438,10 +438,10 @@ s32 CountHeldPooledChildren(PlacedObject* self)
 PooledObject* FindEarliestPooledChild(PlacedObject* self)
 {
     ListWalk walk(&self->children);
-    void* earliest = 0;
+    void* earliest = NULL;
     f32 earliestTime = TARGET_NO_LIMIT;
     void* child = walk.Next();
-    while (child != 0) {
+    while (child != NULL) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
             PooledObject* pooled = (PooledObject*)child;
             if (pooled->state == POOLED_STATE_LANDED && pooled->stateTime < earliestTime) {

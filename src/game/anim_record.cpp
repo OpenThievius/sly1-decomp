@@ -114,20 +114,20 @@ extern "C" f32 RoundDown(f32 x);
 
 // The level's screen image records and their animators.
 s32 g_animRecordCount = 0;
-AnimRecord* g_animRecords = 0;
+AnimRecord* g_animRecords = NULL;
 s32 g_imageRecordCountA = 0;
-ImageRecord* g_imageRecordsA = 0;
+ImageRecord* g_imageRecordsA = NULL;
 s32 g_imageRecordCountB = 0;
-PaletteRecord* g_imageRecordsB = 0;
+PaletteRecord* g_imageRecordsB = NULL;
 s32 g_imageSlotsA = 0;
 s32 g_imageSlotsB = 0;
 s32 g_activeImageMask = 0;
-AnimCursor* g_pendingCursors = 0;
-void* g_maskImageUploads[6] = {0};
-void* g_maskedImagesPacket = 0;
+AnimCursor* g_pendingCursors = NULL;
+void* g_maskImageUploads[6] = {NULL};
+void* g_maskedImagesPacket = NULL;
 s32 g_cursorAnimatorCount = 0;
-CursorAnimator** g_cursorAnimators = 0;
-AnimCursor* g_lastPendingCursor = 0;
+CursorAnimator** g_cursorAnimators = NULL;
+AnimCursor* g_lastPendingCursor = NULL;
 
 // The TEX0 value of a texture table's image entry: the image's word ORed with the palette cell's
 // bits when the cell has a palette. A layered record's tables hold three cells (one per pass) for
@@ -139,7 +139,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
     if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = 3;
     PaletteRecord* palette = table->cells[entry * cellsPerEntry + cell];
     u64 bits = image->texWord;
-    if (palette != 0) bits |= palette->texWordBits;
+    if (palette != NULL) bits |= palette->texWordBits;
     return bits;
 }
 
@@ -283,7 +283,7 @@ void ReadTextureTable(void* stream, TextureTable* table)
         for (s32 i = 0; i < table->cellCount; i++) {
             u16 index = ReadBufferedU16((BufferedStream*)stream);
             if (index == TEXTURE_CELL_NONE) {
-                table->cells[i] = 0;
+                table->cells[i] = NULL;
             } else {
                 table->cells[i] = &g_imageRecordsB[index];
             }
@@ -413,7 +413,7 @@ void LoadScreenResources(BufferedStream* stream)
 
     // The resident images go first in GS memory, the rest of it is the shared allocator's.
     InitBumpAllocator(&residentBlocks, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
-    PlaceMaskedImages(IMAGE_MASK_RESIDENT, &residentBlocks, 0);
+    PlaceMaskedImages(IMAGE_MASK_RESIDENT, &residentBlocks, NULL);
     BuildAnimRecordGifPackets(IMAGE_MASK_RESIDENT);
     InitBumpAllocator(&g_bumpAllocator, residentBlocks.next, GS_MEMORY_BLOCKS);
     UploadAllFontImages();
@@ -514,7 +514,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             case ANIM_RECORD_TEXTURED_C:
             case ANIM_RECORD_FIXED_TEST:
                 StartFramePacket(&packet, entry, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, 0);
+                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 if (record->kind == ANIM_RECORD_FIXED_TEST) {
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
@@ -557,7 +557,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             case ANIM_RECORD_FOUR_PASS:
                 StartFramePacket(&packet, entry, frame);
                 if (record->flags & ANIM_RECORD_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, 0);
+                    ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
                     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
@@ -565,7 +565,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                     SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 } else {
-                    ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, 0);
+                    ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
                     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
@@ -574,14 +574,14 @@ void BuildAnimRecordGifPackets(s32 mask)
                 entry++;
                 StartNextFramePacket(&packet, entry, frame);
                 entry++;
-                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, 0);
+                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
                 AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(0, 0x20, 0, 0x80, 1));
                 StartNextFramePacket(&packet, entry, frame);
                 entry++;
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, 0);
+                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ));
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
                 blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
@@ -595,17 +595,17 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRgbaEntry(&packet, *(u32*)halfColor);
                 StartNextFramePacket(&packet, entry, frame);
                 if (record->flags & ANIM_RECORD_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, 0);
+                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
                 } else {
-                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 3, POSITION_VERTEX, 0);
+                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 3, POSITION_VERTEX, NULL);
                 }
-                ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, 0);
+                ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
                 if (record->flags & ANIM_RECORD_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED, 0, 1, GIF_REG_XYZF2, 0);
+                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED, 0, 1, GIF_REG_XYZF2, NULL);
                 } else {
-                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, 0);
+                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
                 }
-                ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, 0);
+                ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
                 CloseDmaTag(&packet);
                 break;
             // One textured packet without reserved tags: the destination-alpha test, and a normal
@@ -628,7 +628,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             case ANIM_RECORD_LAYERED: {
                 StartFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), 0);
+                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 if (record->flags & ANIM_RECORD_FLAG_OPAQUE) {
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
@@ -646,7 +646,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 StartNextFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
+                                     GIF_REGS4(GIF_REG_ST, GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 // Added: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
@@ -660,7 +660,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 1, record->kind, &packet);
                 StartNextFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), 0);
+                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 if (record->flags & ANIM_RECORD_FLAG_OPAQUE) {
@@ -681,7 +681,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             // One textured packet in drawing context 2, blended normally.
             case ANIM_RECORD_CONTEXT2:
                 StartFramePacket(&packet, entry, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, 0);
+                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
                 AddGifRegisterWrite(&packet, GS_ALPHA_2, GS_ALPHA_NORMAL);
@@ -692,7 +692,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             // packet (LoadScreenResources) [inference: such records have one frame].
             case ANIM_RECORD_UNTEXTURED:
                 StartFramePacket(&packet, entry, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, GIF_REGS3(GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
+                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, GIF_REGS3(GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
@@ -708,22 +708,22 @@ void BuildAnimRecordGifPackets(s32 mask)
 void ResetScreenResources(void)
 {
     g_animRecordCount = 0;
-    g_animRecords = 0;
+    g_animRecords = NULL;
     g_imageRecordCountA = 0;
-    g_imageRecordsA = 0;
+    g_imageRecordsA = NULL;
     g_imageRecordCountB = 0;
-    g_imageRecordsB = 0;
-    g_defaultFont = 0;
+    g_imageRecordsB = NULL;
+    g_defaultFont = NULL;
     g_fontCount = 0;
-    g_fontRecords = 0;
+    g_fontRecords = NULL;
     FillMemory(g_fonts, 0, sizeof(g_fonts));
     g_activeImageMask = 0;
     g_cursorAnimatorCount = 0;
-    g_cursorAnimators = 0;
-    g_pendingCursors = 0;
-    g_lastPendingCursor = 0;
+    g_cursorAnimators = NULL;
+    g_pendingCursors = NULL;
+    g_lastPendingCursor = NULL;
     FillMemory(g_maskImageUploads, 0, sizeof(g_maskImageUploads));
-    g_maskedImagesPacket = 0;
+    g_maskedImagesPacket = NULL;
     InitMeshQueue();
 }
 
@@ -852,14 +852,14 @@ LINKER_REMNANT(func_001B4670);
 AnimRecord* FindAnimRecord(s32 key)
 {
     if (key == -1) {
-        return 0;
+        return NULL;
     }
     for (s32 i = 0; i < g_animRecordCount; i++) {
         if (g_animRecords[i].key == key) {
             return &g_animRecords[i];
         }
     }
-    return 0;
+    return NULL;
 }
 
 // Moves the cursor to a frame (clamped to its record's frames) and, if it changed, queues it for
@@ -867,7 +867,7 @@ AnimRecord* FindAnimRecord(s32 key)
 // list's last (the first pushed).
 void SetCursorFrame(AnimCursor* cursor, s32 frame)
 {
-    if (cursor->record != 0) {
+    if (cursor->record != NULL) {
         s32 lastFrame = cursor->record->count - 1;
         if (frame < 0) {
             frame = 0;
@@ -878,9 +878,9 @@ void SetCursorFrame(AnimCursor* cursor, s32 frame)
             AnimCursor* next = cursor->next;
             cursor->frame = frame;
             // Queued unless it is already: it has a next one, or it is the list's last.
-            if (next == 0) {
+            if (next == NULL) {
                 if (cursor != g_lastPendingCursor) {
-                    if (g_lastPendingCursor == 0) {
+                    if (g_lastPendingCursor == NULL) {
                         g_lastPendingCursor = cursor;
                     }
                     cursor->next = g_pendingCursors;
@@ -895,14 +895,14 @@ void SetCursorFrame(AnimCursor* cursor, s32 frame)
 // FlushCursors as SetCursorFrame does.
 void SetCursorCoords(AnimCursor* cursor, f32 u, f32 v)
 {
-    if (cursor->record == 0) return;
+    if (cursor->record == NULL) return;
     if (cursor->u == u && cursor->v == v) return;
     cursor->u = u;
     AnimCursor* next = cursor->next;
     cursor->v = v;
-    if (next != 0) return;
+    if (next != NULL) return;
     if (cursor == g_lastPendingCursor) return;
-    if (g_lastPendingCursor == 0) g_lastPendingCursor = cursor;
+    if (g_lastPendingCursor == NULL) g_lastPendingCursor = cursor;
     cursor->next = g_pendingCursors;
     g_pendingCursors = cursor;
 }
@@ -913,19 +913,19 @@ void SetCursorCoords(AnimCursor* cursor, f32 u, f32 v)
 void FlushCursors(void)
 {
     AnimCursor* cursor = g_pendingCursors;
-    while (cursor != 0) {
-        for (FrameLink* link = cursor->links; link != 0; link = link->next) {
+    while (cursor != NULL) {
+        for (FrameLink* link = cursor->links; link != NULL; link = link->next) {
             if (cursor->flags & ANIM_CURSOR_FRAMES) {
                 link->dst->value = link->src->base + ((cursor->frame * link->src->stride) << 4);
             }
             SubmitMeshQueueEntry(link->dst);
         }
         AnimCursor* next = cursor->next;
-        cursor->next = 0;
+        cursor->next = NULL;
         cursor = next;
     }
-    g_pendingCursors = 0;
-    g_lastPendingCursor = 0;
+    g_pendingCursors = NULL;
+    g_lastPendingCursor = NULL;
 }
 
 // Steps every cursor animator by dt (its step method), each at most once per game
@@ -936,7 +936,7 @@ void StepAnimators(f32 dt)
         CursorAnimator* animator = g_cursorAnimators[i];
         if (ClaimAnimatorStep(animator) != 0) {
             void (*step)(CursorAnimator*, f32) = animator->methods->step;
-            if (step != 0) {
+            if (step != NULL) {
                 step(animator, dt);
             }
         }
@@ -978,7 +978,7 @@ void* GetAnimatorMethods(s32 type)
     case ANIMATOR_CIRCLE: return (void*)g_circleAnimatorMethods;
     case ANIMATOR_TRIANGLE: return (void*)g_triangleAnimatorMethods;
     }
-    return 0;
+    return NULL;
 }
 
 // Reads an animator from the level stream (LoadScreenResources, for each animated image record):
@@ -987,7 +987,7 @@ void* GetAnimatorMethods(s32 type)
 CursorAnimator* ReadAnimator(void* stream)
 {
     s32 type = ReadBufferedU16((BufferedStream*)stream);
-    CursorAnimator* result = 0;
+    CursorAnimator* result = NULL;
     if (type != ANIMATOR_NONE) {
         CursorAnimator* animator = (CursorAnimator*)AllocateZeroedFrontMemory(GetAnimatorSize(type));
         void* methods = GetAnimatorMethods(type);
@@ -1016,7 +1016,7 @@ void LoadAnimatorBase(CursorAnimator* self, const AnimatorParams* params)
 // The bind method's shared part: looks up the animator's record by its key if it has none yet.
 void BindAnimatorRecord(CursorAnimator* self)
 {
-    if (self->cursor.record == 0) {
+    if (self->cursor.record == NULL) {
         self->cursor.record = FindAnimRecord(self->recordKey);
     }
 }
@@ -1043,7 +1043,7 @@ AnimCursor* FindAnimatorCursor(CursorAnimator* self, const AnimRecord* record)
     if (record->key == self->recordKey) {
         return &self->cursor;
     }
-    return 0;
+    return NULL;
 }
 
 // Draws a frame-run animator's next run: its length (giving the rate, frames per second) and the
@@ -1072,7 +1072,7 @@ void LoadFrameRunAnimator(FrameRunAnimator* self, AnimatorParams* params)
 void BindFrameRunAnimator(FrameRunAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != 0) {
+    if (self->cursor.record != NULL) {
         ChooseFrameRun(self);
     }
 }
@@ -1082,7 +1082,7 @@ void BindFrameRunAnimator(FrameRunAnimator* self)
 // frame (wrapped).
 void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
 {
-    if (self->cursor.record == 0) {
+    if (self->cursor.record == NULL) {
         return;
     }
     if (self->cursor.record->count < 2) {
@@ -1134,7 +1134,7 @@ void LoadFramePingPongAnimator(FramePingPongAnimator* self, AnimatorParams* para
 void BindFramePingPongAnimator(FramePingPongAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != 0) {
+    if (self->cursor.record != NULL) {
         ChoosePingPongRun(self);
     }
 }
@@ -1145,7 +1145,7 @@ void BindFramePingPongAnimator(FramePingPongAnimator* self)
 void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
-    if (record == 0) return;
+    if (record == NULL) return;
     if (record->count < 2) return;
     if (0.0f < self->wait) {
         self->wait = self->wait - dt;
@@ -1194,7 +1194,7 @@ void LoadRandomJumpAnimator(RandomJumpAnimator* self, AnimatorParams* params)
 void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
-    if (record == 0)
+    if (record == NULL)
         return;
     s32 count = record->count;
     if (count < 2)
@@ -1227,7 +1227,7 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
 void BindAngleFrameAnimator(AngleFrameAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != 0) {
+    if (self->cursor.record != NULL) {
         s32 frameCount = self->cursor.record->count;
         if (frameCount >= 2) {
             self->step = self->sector / (f32)frameCount;
@@ -1240,7 +1240,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
 // start phase, wrapped to one sector, divided by one frame's angle.
 void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPartRequest* drawn)
 {
-    if (self->cursor.record == 0) {
+    if (self->cursor.record == NULL) {
         return;
     }
     if (self->cursor.record->count < 2) {
@@ -1279,7 +1279,7 @@ void LoadScrollAnimator(ScrollAnimator* self, AnimatorParams* params)
 // dt, wrapped.
 void StepScrollAnimator(ScrollAnimator* self, f32 dt)
 {
-    if (self->cursor.record != 0) {
+    if (self->cursor.record != NULL) {
         f32 u = FloatRemainder(self->cursor.u + self->velU * self->mulU * dt, self->wrapU);
         f32 v = FloatRemainder(self->cursor.v + self->velV * self->mulV * dt, self->wrapV);
         SetCursorCoords(&self->cursor, u, v);
@@ -1325,7 +1325,7 @@ void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
 // the game time and the angular speed give.
 void StepCircleAnimator(CircleAnimator* self)
 {
-    if (self->cursor.record != 0) {
+    if (self->cursor.record != NULL) {
         f32 coords[2];
         f32 angle = WrapAngle(g_gameTime * self->omega);
         ComputeSinCos(angle, &coords[0], &coords[1]);

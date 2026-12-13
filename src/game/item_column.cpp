@@ -69,7 +69,7 @@ void SetupItemColumn(ItemColumn* self)
     item = self->items;
     for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt->setUp(item);
-        item->frame = 0;
+        item->frame = NULL;
 #ifdef VERSION_EU
         SetScreenElementScale(item, 0.5f);
 #else

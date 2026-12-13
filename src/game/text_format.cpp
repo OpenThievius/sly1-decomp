@@ -413,7 +413,7 @@ void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
     s32 leading;
     u8 padChar;
 
-    if (str == 0) {
+    if (str == NULL) {
         str = "(null)";
     }
     trailing = 0;
@@ -897,7 +897,7 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
             // Copy the text up to the next '%' (or the end), then format that conversion
             char* percent = FindCharInString(cursor, '%');
             s32 textLength = percent - cursor;
-            if (percent == 0) {
+            if (percent == NULL) {
                 textLength = GetStringLength(cursor);
                 percent = (char*)cursor + textLength;
             }
@@ -1016,7 +1016,7 @@ char* FindCharInString(const char* s, s32 ch)
         }
         s++;
     }
-    return 0;
+    return NULL;
 }
 
 LINKER_REMNANT(func_001E2210);

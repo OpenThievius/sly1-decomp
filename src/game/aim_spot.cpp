@@ -11,7 +11,7 @@
 #include "functions/oscillator.h"
 #include "functions/object_list.h"
 
-AimSpotList g_aimSpotList = {0};
+AimSpotList g_aimSpotList = {NULL};
 
 // Sets up the aim spot list, linked through each spot's link (AimSpot::link).
 void InitAimSpotList()

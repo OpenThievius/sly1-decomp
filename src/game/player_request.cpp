@@ -75,8 +75,8 @@ s32 g_sixBlendKeyOffsets[2] = {offsetof(PlayerBlendItem, timeAtFirstKey), offset
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
 #define PLAYER_RING_ANCHOR_COUNT 7
 RingAnchor g_playerRingAnchors[8] = {
-    { 0x35, 30.0f, 0 }, { 0x36, 30.0f, 0 }, { 0x37, 30.0f, 0 }, { 0x3A, 30.0f, 0 },
-    { 0x50, 60.0f, 0 }, { 0x58, 30.0f, 0 }, { 0x170, 30.0f, 0 }, { 0, 0.0f, 0 }
+    { 0x35, 30.0f, NULL }, { 0x36, 30.0f, NULL }, { 0x37, 30.0f, NULL }, { 0x3A, 30.0f, NULL },
+    { 0x50, 60.0f, NULL }, { 0x58, 30.0f, NULL }, { 0x170, 30.0f, NULL }, { 0, 0.0f, NULL }
 };
 float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.00999999978f, 0.0f};
 f32 g_knockbackTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
@@ -120,8 +120,8 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     BlendAnimation* blend;
     s32 i;
 
-    if (items[0].anim == 0) {
-        *out = 0;
+    if (items[0].anim == NULL) {
+        *out = NULL;
         return;
     }
     items[0].weight = 1.0f;
@@ -132,18 +132,18 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     for (i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
         Animation* slotObject = item->anim;
-        if (slotObject != 0) {
+        if (slotObject != NULL) {
             PositionCurve* mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &startPos, 0);
+            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &startPos, NULL);
             mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, 0);
+            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, NULL);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->length)).q;
             Vec4 firstKeyPos;
             mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footA)->mover;
-            mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
+            mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, NULL);
             Vec4 secondKeyPos;
             mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footB)->mover;
-            mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
+            mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, NULL);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
         }
@@ -159,24 +159,24 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
                 continue;
             }
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_END) {
-                if (entry->mover != 0) {
+                if (entry->mover != NULL) {
                     ((BlendedPositionCurve*)entry->mover)->sequence = blend->sequences + 1;
                 }
-                if (entry->sub != 0) {
+                if (entry->sub != NULL) {
                     ((BlendedRotationCurve*)entry->sub)->sequence = blend->sequences + 1;
                 }
                 continue;
             }
         }
-        if (entry->mover != 0) {
-            ((BlendedPositionCurve*)entry->mover)->sequence = 0;
+        if (entry->mover != NULL) {
+            ((BlendedPositionCurve*)entry->mover)->sequence = NULL;
         }
-        if (entry->sub != 0) {
-            ((BlendedRotationCurve*)entry->sub)->sequence = 0;
+        if (entry->sub != NULL) {
+            ((BlendedRotationCurve*)entry->sub)->sequence = NULL;
         }
     }
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-    if (out != 0) {
+    if (out != NULL) {
         *out = blend;
     }
 }
@@ -238,11 +238,11 @@ s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio)
     start = *from;
     end = *to;
     PushBackMemoryMark();
-    GatherCollidersInBox(self->world, (Collider*)self, &start, &end, 0, 0, &count, &list);
+    GatherCollidersInBox(self->world, (Collider*)self, &start, &end, NULL, NULL, &count, &list);
     Collider* found = FindNearestSpanObject(0, &start, &end, count, list, &hit);
-    *ratio = found != 0 ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
+    *ratio = found != NULL ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
     PopBackMemoryMark();
-    return found != 0;
+    return found != NULL;
 }
 
 // Fills a table of rowCount by columnCount floats, spaced by stride bytes, with the products of two sets of
@@ -301,7 +301,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     Vec4 lastRowPos;
     f32 hitRatio;
     // Across the columns: where the heading speed lies between the first two items' speeds
-    if (items[1].anim == 0) {
+    if (items[1].anim == NULL) {
         columnWeight = 0.0f;
     } else {
         f32 firstGap = self->headingVelocity.x - items[0].velocity.x;
@@ -318,7 +318,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     }
     // The other two factors: the part of each key span still to come, replaced when a collider
     // stands between the item rows' interpolated positions
-    if (items[2].anim == 0) {
+    if (items[2].anim == NULL) {
         lastRowWeight = 0.0f;
         middleRowWeight = lastRowWeight;
     } else {
@@ -343,7 +343,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         if (FindObjectAlongSegment(self, &middleRowPos, &firstRowPos, &hitRatio)) {
             lastRowWeight = 0.0f;
             middleRowWeight = 1.0f - hitRatio;
-        } else if (items[4].anim != 0) {
+        } else if (items[4].anim != NULL) {
             InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 4, 5, &lastRowPos);
             if (FindObjectAlongSegment(self, &firstRowPos, &lastRowPos, &hitRatio)) {
                 lastRowWeight = hitRatio;
@@ -377,7 +377,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
 void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend)
 {
     self->heading = heading;
-    if (items[1].anim == 0) {
+    if (items[1].anim == NULL) {
         items[0].weight = 1.0f;
         items[1].weight = 0.0f;
     } else {
@@ -410,9 +410,9 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
         Animation* slotObject = slot->anim;
         if (slotObject->movedTrack && slotObject->movedTrack->pos) {
             PositionCurve* mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &here, 0);
+            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &here, NULL);
             mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &there, 0);
+            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &there, NULL);
             Vu0::Q(delta) = Vu0::Sub(Vu0::Q(there), Vu0::Q(here));
             Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->length);
             Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
@@ -424,7 +424,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 4:
             case 6: {
                 PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footA)->mover;
-                mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
             case 1:
@@ -432,13 +432,13 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 5:
             case 7: {
                 PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footB)->mover;
-                mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, 0, &slot->velocity);
+                mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
             }
         }
     }
-    BuildCombinedBlendAnimation(self, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, (u8*)slots, 0, 0, 0, out);
+    BuildCombinedBlendAnimation(self, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, (u8*)slots, 0, NULL, NULL, out);
     SetBlendItemWeights(*out, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, slots);
 }
 // The three weights of the slots slots[half], slots[half + 2] and slots[half + 4] that follow
@@ -589,7 +589,7 @@ void StepPlayerHurt(Player* self)
         Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
-        SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_hurtHoldVelocityGain, g_gameClock.dt);
+        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_hurtHoldVelocityGain, g_gameClock.dt);
         break;
     }
     // In a pit: gravity canceled, eased to rest but for the fall the heading velocity asks
@@ -603,7 +603,7 @@ void StepPlayerHurt(Player* self)
         aim = g_zeroVector;
         if (self->headingVelocity.z != 0.0f)
             aim.z = self->velocity.z;
-        SteerColliderTowardPosition(self, 0, 0, &aim, g_hurtHoldVelocityGain, g_gameClock.dt);
+        SteerColliderTowardPosition(self, NULL, NULL, &aim, g_hurtHoldVelocityGain, g_gameClock.dt);
         if (self->headingVelocity.z != 0.0f) {
             force = g_zeroVector;
             force.z = (-self->headingVelocity.z - aim.z) / g_gameClock.dt;
@@ -629,7 +629,7 @@ void UpdatePlayerHurt(Player* self)
     // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_knockbackTurnAwayRamp, 0);
+        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_knockbackTurnAwayRamp, NULL);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
@@ -640,11 +640,11 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject != NULL && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
-            if (self->pendingCallback != 0) {
+            if (self->pendingCallback != NULL) {
                 RunPlayerCallback(self);
             } else {
                 void* touched = self->touchedObject;
@@ -653,7 +653,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &self->selfPoseSource->pos, 0);
+            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
         }
         break;
     }
@@ -675,10 +675,10 @@ void RunPlayerCallback(Player* self)
     void (*fn)(Player* self) = self->pendingCallback;
 
     flags &= ~PLAYER_PENDING_CALLBACK;
-    self->pendingCallback = 0;
+    self->pendingCallback = NULL;
 
     self->pendingFlags = flags;
-    if (fn != 0) {
+    if (fn != NULL) {
         fn(self);
         return;
     }
@@ -737,16 +737,16 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             }
         }
     }
-    SetPlayerCallback(self, 0);
+    SetPlayerCallback(self, NULL);
     // The sub-state by the kind of hit
     switch (msg->kind) {
     // Knocked back: the hit's own reaction, or the knockback, then ContinueAfterPlayerKnockback
     case HIT_KIND_KNOCKBACK:
-        StartSoundEffect(SOUND_EFFECT_HURT_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         {
             PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
-            if (fn != 0) {
-                self->lastHit.onPlayerHit = 0;
+            if (fn != NULL) {
+                self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -758,15 +758,15 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     case HIT_KIND_KNOCKDOWN:
         {
             PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
-            if (fn != 0) {
-                self->lastHit.onPlayerHit = 0;
+            if (fn != NULL) {
+                self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
         if (400.0f < self->velocity.z) {
-            StartSoundEffect(SOUND_EFFECT_HURT_HIT, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
         break;
@@ -838,7 +838,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
-    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
+    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != NULL &&
         (IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
          IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
          IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
@@ -870,7 +870,7 @@ void ContinueAfterPlayerKnockback(Player* self)
         } else if (loudest < volume) {
             volume = loudest;
         }
-        StartSoundEffect(SOUND_EFFECT_LAND, 0, 0, 0, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, 0, 0);
+        StartSoundEffect(SOUND_EFFECT_LAND, NULL, NULL, NULL, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, NULL, NULL);
     }
 }
 
@@ -878,7 +878,7 @@ void ContinueAfterPlayerKnockback(Player* self)
 // (PLAYER_SUBSTATE_KNOCKED_DOWN) and sets RecoverPlayerOrDie as the callback for when that ends.
 void ContinueAfterPlayerKnockdown(Player* self)
 {
-    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_DOWN);
     SetPlayerCallback(self, RecoverPlayerOrDie);
 }
@@ -998,7 +998,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     Vec4 point;
     Vec4 center;
     f32 lowest = F32_MAX;
-    RingEntry* lowestEntry = 0;
+    RingEntry* lowestEntry = NULL;
     s32 count = 0;
     s32 i;
     s32 next;
@@ -1138,7 +1138,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     // by the angle from straight up) and scrolls with time
     for (s32 strip = 0; strip < 2; strip++) {
         AnimRecord* texture = params->textures[strip];
-        if (texture == 0) {
+        if (texture == NULL) {
             continue;
         }
         f32 prev = -PI;
@@ -1199,7 +1199,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, 0.0f, RingColor(0xFFFFFFFF) },
         },
     };
-    params.textures[0] = 0;
+    params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
     DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
@@ -1237,7 +1237,7 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
         },
     };
     RingAnchor anchor;
-    params.textures[0] = 0;
+    params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
     anchor.obj = (PlacedObject*)player;

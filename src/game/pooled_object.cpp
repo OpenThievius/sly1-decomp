@@ -92,7 +92,7 @@ void RemoveFromWorldQueue(PooledObject* self)
 {
     RegisterCollider(self);
     if (IsInList(&self->world->pooledObjects, self)) RemoveFromList(&self->world->pooledObjects, self);
-    if (self->parent != 0 && IsObjectOfKind(self->parent, CLASS_LISTED_COLLISION_PART) != 0) {
+    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_LISTED_COLLISION_PART) != 0) {
         self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     } else {
         self->colliderFlags &= ~COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -131,7 +131,7 @@ void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg)
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED) {
         if (msg == self->landingPlayer) {
-            self->landingPlayer = 0;
+            self->landingPlayer = NULL;
             SetPooledObjectState(self, POOLED_STATE_LANDED);
         }
     }
@@ -160,7 +160,7 @@ void UpdatePooledObject(PooledObject* self, f32 dt)
         break;
     case POOLED_STATE_LANDED:
         if (self->delay < g_gameClock.time - self->stateTime) {
-            if (g_player == 0 || self->parent != g_player->heldObject)
+            if (g_player == NULL || self->parent != g_player->heldObject)
                 SetPooledObjectState(self, POOLED_STATE_FADING);
         }
         break;
@@ -173,10 +173,10 @@ void SetPooledObjectState(PooledObject* self, s32 state)
 {
     if (self->state != state) {
         if (self->state == POOLED_STATE_THROWN) {
-            self->flightTarget = 0;
+            self->flightTarget = NULL;
             self->flightTime = 0.0f;
             self->aimHeight = 0.0f;
-            self->taker = 0;
+            self->taker = NULL;
         }
         self->state = state;
         self->stateTime = g_gameClock.time;
@@ -208,7 +208,7 @@ void LaunchObjectFromPooledObject(PlacedObject* self, PlacedObject* other)
 // A pooled object's sounds, heard from 3000 units and at full volume within 300.
 static inline void StartPooledObjectSound(s32 sound)
 {
-    StartSoundEffect(sound, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // UpdatePooledObject's step while the object flies at its target. On contact: Sly (unless in a
@@ -220,7 +220,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
     Collider* touched = (Collider*)FindContactingPart(self);
-    if (touched != 0) {
+    if (touched != NULL) {
         s32 lands = 1;
         if (touched == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
@@ -231,23 +231,23 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             // Caught: a sound (and a rumble when Sly carries the catcher), room made by fading
             // the earliest object it holds, then this one rests on it, playing its landing clip.
             StartPooledObjectSound(POOLED_SOUND_CAUGHT);
-            if (g_player != 0 && g_player->heldObject == touched) {
+            if (g_player != NULL && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, POOLED_RUMBLE_CAUGHT, 0.25f);
             }
             if (!(CountHeldPooledChildren(touched) < ((ListedCollisionPart*)touched)->heldLimit)) {
                 PooledObject* earliest = FindEarliestPooledChild((PooledObject*)touched);
-                if (earliest != 0) {
+                if (earliest != NULL) {
                     SetPooledObjectState(earliest, POOLED_STATE_FADING);
                 }
             }
             self->desc->reparent(self, touched);
             self->desc02()->setVelocity(self, &g_zeroVector);
             self->desc02()->setSpin(self, &g_zeroVector);
-            SetColliderAnchors(self, 3, 0, 3, 0);
+            SetColliderAnchors(self, 3, NULL, 3, NULL);
             SetPooledObjectState(self, POOLED_STATE_LANDED);
-            if (self->landingClip != 0) {
+            if (self->landingClip != NULL) {
                 CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
-                if (self->landingPlayer != 0) {
+                if (self->landingPlayer != NULL) {
                     SetPooledObjectState(self, POOLED_STATE_SETTLING);
                 }
             }
@@ -264,7 +264,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             case POOLED_STATE_LANDED:
             case POOLED_STATE_FADING:
                 lands = 0;
-                touched->desc->reparent(touched, 0);
+                touched->desc->reparent(touched, NULL);
                 touched->desc->removeFromParent(touched);
                 break;
             }
@@ -275,14 +275,14 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             ev.pos = self->worldPos;
             ev.velocity = self->velocity;
             ev.source = self;
-            DeliverObjectEvent(&ev, 0, 0);
+            DeliverObjectEvent(&ev, 0, NULL);
         }
         if (lands) {
             // Tell the member group where it landed (or the world's listener), then back to the
             // free queue.
             StartPooledObjectSound(POOLED_SOUND_LAND);
             BaseObject* group = (BaseObject*)self->memberGroup;
-            if (group != 0) {
+            if (group != NULL) {
                 SlotMessage ev;
                 ev.flags = POOLED_LAND_EVENT_KIND;
                 ev.vb = self->worldPos;
@@ -290,13 +290,13 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
             } else {
                 SendPointEventToWorldListener((Quad16*)&self->worldPos, self->landEventValue);
             }
-            self->desc->reparent(self, 0);
+            self->desc->reparent(self, NULL);
             self->desc->removeFromParent(self);
         }
         return;
     }
     // Frozen while Sly is hurt.
-    if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
+    if (g_player != NULL && g_player->state == PLAYER_STATE_HURT) {
         return;
     }
     // Aim where the target will be after the time it takes to get there (at most
@@ -313,7 +313,7 @@ void UpdateThrownPooledObject(PooledObject* self, f32 dt)
     } else if (maxLeadTime < leadTime) {
         leadTime = maxLeadTime;
     }
-    ComputeObjectFrameAtTime(self->flightTarget, 0, leadTime, &aimPoint, 0, 0, 0);
+    ComputeObjectFrameAtTime(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::ScalarAt(self->flightSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)), Vec::Of(g_zeroVector)).q, speed));
@@ -343,7 +343,7 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
             if (arrivedKey == HOLDER_KEY_IDLE) {
                 if (self->hold != 0) {
                     DestroyStateWalker(self->walker);
-                    self->walker = 0;
+                    self->walker = NULL;
                 } else {
                     self->aimPart->aimAttachment->hold = 1;
                     self->aimPart->aimAttachment->hasTarget = 0;
@@ -362,7 +362,7 @@ void PostLoadPooledHolder(PooledHolder* self)
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
         BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != 0 && IsObjectOfKind(item, CLASS_RAT) != 0) {
+        if (item != NULL && IsObjectOfKind(item, CLASS_RAT) != 0) {
             self->items[self->itemCount++] = (Rat*)item;
         }
     }
@@ -371,7 +371,7 @@ void PostLoadPooledHolder(PooledHolder* self)
 // Queued by StartPooledHolder to run once the world is up: Sly's rig becomes the throw target.
 void SyncPooledHolderWithPlayer(PooledHolder* self)
 {
-    if (g_player != 0) {
+    if (g_player != NULL) {
         self->throwTarget = g_player->rigObject;
     }
 }
@@ -391,14 +391,14 @@ void StartPooledHolder(PooledHolder* self)
     self->savedRot = original->initialRot;
     self->savedParent = original->parent;
     for (s32 made = 1; made < self->objectCount; made++) {
-        BaseObject* copy = (BaseObject*)CreateObjectCopy(original, original->world, 0);
-        if (copy->desc->postLoad != 0) {
+        BaseObject* copy = (BaseObject*)CreateObjectCopy(original, original->world, NULL);
+        if (copy->desc->postLoad != NULL) {
             copy->desc->postLoad(copy);
         }
         copy->desc->start(copy);
         copy->desc->removeFromParent(copy);
     }
-    original->desc->reparent(original, 0);
+    original->desc->reparent(original, NULL);
     original->desc->removeFromParent(original);
     AppendQueuedCall(self->world, (void*)SyncPooledHolderWithPlayer, self, 0, 0);
     self->walker = CreateStateWalker(self->stateGraph, self, HOLDER_KEY_IDLE, 1);
@@ -411,7 +411,7 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
 {
     s32 keys[2]; // the walker's current key, then the one to go to
     UpdateMaskedCollider(self, dt);
-    if (self->hold == 0 && self->throwTarget != 0 && self->walker != 0) {
+    if (self->hold == 0 && self->throwTarget != NULL && self->walker != NULL) {
         GetStateWalkerCurrentKey(self->walker, &keys[0]);
         GetStateWalkerTargetKey(self->walker, &keys[1]);
         if (keys[1] == -1) keys[1] = keys[0];
@@ -467,16 +467,16 @@ void ReleasePooledHolder(PooledHolder* self)
 {
     s32 currentKey;
 
-    if (self->heldObject != 0) {
-        self->heldObject->desc->reparent(self->heldObject, 0);
+    if (self->heldObject != NULL) {
+        self->heldObject->desc->reparent(self->heldObject, NULL);
         self->heldObject->desc->removeFromParent(self->heldObject);
     }
-    if (self->walker != 0) {
+    if (self->walker != NULL) {
         TeleportStateWalker(self->walker, HOLDER_KEY_IDLE);
         GetStateWalkerCurrentKey(self->walker, &currentKey);
         if (currentKey == HOLDER_KEY_IDLE) {
             DestroyStateWalker(self->walker);
-            self->walker = 0;
+            self->walker = NULL;
         }
     }
     AimAttachment* aim = self->aimPart->aimAttachment;
@@ -527,11 +527,11 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* key)
         }
         return;
     }
-    if (self->targetObject == 0 || IsObjectAttached(self->targetObject) == 0
+    if (self->targetObject == NULL || IsObjectAttached(self->targetObject) == 0
         || self->targetObject->state == POOLED_STATE_SETTLING || self->targetObject->state == POOLED_STATE_LANDED) {
         self->targetObject = FindFirstAttachedPooledObject(self);
     }
-    if (self->targetObject == 0) {
+    if (self->targetObject == NULL) {
         return;
     }
     AssignAimTarget((AimAttachment*)self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
@@ -550,15 +550,15 @@ s32 AcquirePooledObject(PooledHolder* self)
 {
     PooledObject* object;
 
-    if (self->heldObject != 0) {
+    if (self->heldObject != NULL) {
         return 1;
     }
-    if (self->reservedObject != 0) {
+    if (self->reservedObject != NULL) {
         if (self->reservedObject->state != POOLED_STATE_FADING) {
-            self->reservedObject = 0;
+            self->reservedObject = NULL;
         }
     }
-    if (IsListEmpty(&self->world->pooledObjects) != 0 || self->reservedObject != 0) {
+    if (IsListEmpty(&self->world->pooledObjects) != 0 || self->reservedObject != NULL) {
         SelectEarliestPooledObject(self);
         return 0;
     }
@@ -566,7 +566,7 @@ s32 AcquirePooledObject(PooledHolder* self)
     object->taker = self;
     object->desc->addToParent(object);
     object->desc->reparent(object, self->savedParent);
-    SetColliderAnchors(object, 3, 0, 3, 0);
+    SetColliderAnchors(object, 3, NULL, 3, NULL);
     object->desc03()->setPosition(object, &self->savedPos);
     object->desc03()->setRotation(object, &self->savedRot);
     object->desc03()->setVelocity(object, &g_zeroVector);
@@ -593,9 +593,9 @@ void ThrowHeldPooledObject(PooledHolder* self)
     void* args[1];
     PlacedObject* target;
     f32 height;
-    if (self->targetObject != 0 && self->aimPart->aimAttachment->hasTarget != 0) {
+    if (self->targetObject != NULL && self->aimPart->aimAttachment->hasTarget != 0) {
         if (IsObjectAttached(self->targetObject) == 0 || self->targetObject->state == POOLED_STATE_SETTLING || self->targetObject->state == POOLED_STATE_LANDED) {
-            self->targetObject = 0;
+            self->targetObject = NULL;
             return;
         }
         height = HOLDER_AIMED_THROW_HEIGHT;
@@ -605,11 +605,11 @@ void ThrowHeldPooledObject(PooledHolder* self)
         height = self->throwHeight;
     }
     thrown = (PooledObject*)self->heldObject;
-    self->targetObject = 0;
-    self->heldObject = 0;
-    thrown->desc->reparent(thrown, 0);
-    SetColliderAnchors(thrown, 0, 0, 0, 0);
-    if (thrown->baseAttachment != 0) {
+    self->targetObject = NULL;
+    self->heldObject = NULL;
+    thrown->desc->reparent(thrown, NULL);
+    SetColliderAnchors(thrown, 0, NULL, 0, NULL);
+    if (thrown->baseAttachment != NULL) {
         Attachment* attachment = thrown->baseAttachment;
         attachment->vt->release(attachment, 7);
     }
@@ -621,7 +621,7 @@ void ThrowHeldPooledObject(PooledHolder* self)
     BuildBasisFromX(&toAim, &facing);
     thrown->desc02()->setRotation(thrown, &facing);
     thrown->flightTime = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
-    TransformDirectionBetweenFrames(target->root, 0, &target->root->velocity, &targetVelocity);
+    TransformDirectionBetweenFrames(target->root, NULL, &target->root->velocity, &targetVelocity);
     Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(thrown->flightTime));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(aimPoint), Vu0::Q(lead));
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
@@ -643,17 +643,17 @@ void ThrowHeldPooledObject(PooledHolder* self)
 void SelectEarliestPooledObject(PooledHolder* self)
 {
     ListFrame frame;
-    if (self->reservedObject != 0) return;
+    if (self->reservedObject != NULL) return;
     ListedCollisionPart* catcher = (ListedCollisionPart*)g_partList.head;
-    PooledObject* earliest = 0;
+    PooledObject* earliest = NULL;
     f32 earliestTime = F32_MAX;
-    while (catcher != 0) {
+    while (catcher != NULL) {
         PooledObject* candidate = FindEarliestPooledChild(catcher);
         catcher = (ListedCollisionPart*)catcher->listLink.next;
 
-        if (candidate != 0 && candidate->stateTime < earliestTime) { earliest = candidate; earliestTime = candidate->stateTime; }
+        if (candidate != NULL && candidate->stateTime < earliestTime) { earliest = candidate; earliestTime = candidate->stateTime; }
     }
-    if (earliest != 0) { SetPooledObjectState(earliest, POOLED_STATE_FADING); self->reservedObject = earliest; }
+    if (earliest != NULL) { SetPooledObjectState(earliest, POOLED_STATE_FADING); self->reservedObject = earliest; }
 }
 
 // The first item in range that is still attached and not resting on a catcher, or null.
@@ -666,7 +666,7 @@ PooledObject* FindFirstAttachedPooledObject(PooledHolder* self)
         if (candidate->state == POOLED_STATE_LANDED) continue;
         return candidate;
     }
-    return 0;
+    return NULL;
 }
 
 // Adds an item's object id to the holder's list (PostLoadPooledHolder looks them up).

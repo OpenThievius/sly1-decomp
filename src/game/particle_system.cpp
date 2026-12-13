@@ -138,9 +138,9 @@ void BuildAlphaStatePacket(s32 index, void* outPacket)
     AddGifRegisterWrite(&writer, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, (u64)index, GS_BLEND_SOURCE, GS_BLEND_DEST));
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND, 0, 10,
                          GIF_REGS10(GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2,
-                                    GIF_REG_ST, GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2), 0);
+                                    GIF_REG_ST, GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2), NULL);
     CloseDmaTag(&writer);
-    DetachPacketBuffer(&writer, 0, (u8**)outPacket);
+    DetachPacketBuffer(&writer, NULL, (u8**)outPacket);
 }
 
 // Startup entry: builds the two alpha state packets (indices 1 and 2).
@@ -156,7 +156,7 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
 {
     ParticleChunk* record = (ParticleChunk*)PopFreeSlot(&owner->world->particleChunkPool);
     if (!record) {
-        return 0;
+        return NULL;
     }
     FillMemory(record, 0, sizeof(ParticleChunk));
     if (owner->motionMode != PARTICLE_MOTION_CURVED) {
@@ -170,7 +170,7 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
         } else {
             // No extra record left: the main one goes back too.
             PushFreeSlot(&owner->world->particleChunkPool, record);
-            return 0;
+            return NULL;
         }
     }
     AppendToList((ObjectList*)&owner->chunks, record);
@@ -191,10 +191,10 @@ void DetachParticleChunk(ParticleChunk* record)
 ParticleSystem* AcquireParticleSystem(World* self)
 {
     ParticleSystem* object = (ParticleSystem*)self->freeParticleSystems.head;
-    if (object != 0) {
+    if (object != NULL) {
         object->areaCullMode = 2;
         object->fadeCullMode = 2;
-        object->spawner = 0;
+        object->spawner = NULL;
         object->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
         object->particleCount = 0;
         object->desc->addToParent(object);
@@ -236,7 +236,7 @@ void UnregisterParticleSystem(ParticleSystem* self)
 {
     ListWalk walk(&self->chunks);
     ParticleChunk* record;
-    while ((record = (ParticleChunk*)walk.Next()) != 0) {
+    while ((record = (ParticleChunk*)walk.Next()) != NULL) {
         DetachParticleChunk(record);
     }
     RemoveFromList(&self->world->activeParticleSystems, self);
@@ -251,7 +251,7 @@ void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 {
     AnimRecord* record = FindAnimRecord(key);
     self->textureRecord = record;
-    if (record == 0) {
+    if (record == NULL) {
         self->textureRecord = g_animRecords;
     }
     if (self->colorCount == 0) {
@@ -465,7 +465,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
     SendPointsToScratchpad(points, record->count);
-    while (record != 0) {
+    while (record != NULL) {
         // Wait for this record's transfer, and start the next record's into the other half.
         DmaChannel* channel = g_toSprChannel;
         WaitDmaChannel(channel, 0, 0);
@@ -473,7 +473,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
         transfer->state = SPR_TRANSFER_WORKING;
         ParticleChunk* next = (ParticleChunk*)walk.Next();
-        if (next != 0) {
+        if (next != NULL) {
             points = next->points[next->bank];
             SendPointsToScratchpad(points, next->count);
         }
@@ -523,7 +523,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
     ListWalk walk(&self->chunks);
     ParticleChunk* node = (ParticleChunk*)walk.Next();
-    while (node != 0) {
+    while (node != NULL) {
         Vec4* from = node->points[node->bank];
         s32 kept = 0;
         s32 removed = 0;
@@ -550,7 +550,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             }
             case PARTICLE_MOTION_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->secondEnds[j].pos, &node->secondEnds[j].vel, newPos, newVel, 0);
+                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->secondEnds[j].pos, &node->secondEnds[j].vel, newPos, newVel, NULL);
                 if (kept != j) {
                     node->secondEnds[kept] = node->secondEnds[j];
                 }
@@ -598,7 +598,7 @@ void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledTransfor
     request.group = DRAW_GROUP_PARTICLES;
     request.callback = WriteParticlePacket;
     request.depth = 0.0f;
-    if (src != 0) {
+    if (src != NULL) {
         request.block.outerFade = src->outerFade;
     } else {
         request.block.outerFade = 1.0f;
@@ -626,22 +626,22 @@ void WriteParticlePacket(DeferredRequest* request)
     ParticleSystem* owner = request->particles;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
-    if (owner->spawner != 0 && IsListEmpty(&owner->spawner->feeders) == 0) {
+    if (owner->spawner != NULL && IsListEmpty(&owner->spawner->feeders) == 0) {
         count = 0;
         ListWalk walk(&owner->spawner->feeders);
         frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->spawner->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
         EffectSpawner* part;
-        while ((part = (EffectSpawner*)walk.Next()) != 0) {
+        while ((part = (EffectSpawner*)walk.Next()) != NULL) {
             if ((part->visibilityMask & g_camera->areaMask) == g_camera->areaMask && IsObjectAttached(part)) {
                 Vec4 pos;
                 Mat3 rot;
-                if (part->rec->target != 0) {
+                if (part->rec->target != NULL) {
                     pos = ((PlacedObject*)part->rec->target)->worldPos;
                     rot = ((PlacedObject*)part->rec->target)->worldRot;
                 } else {
                     pos = part->worldPos;
-                    if (part->parent != 0)
+                    if (part->parent != NULL)
                         rot = ((PlacedObject*)part->parent)->worldRot;
                     else
                         rot = g_identityMatrix;
@@ -676,18 +676,18 @@ void WriteParticlePacket(DeferredRequest* request)
     BeginDmaTag(&g_vifPacketWriter);
     ListWalk walk(&owner->chunks);
     ParticleChunk* record;
-    while ((record = (ParticleChunk*)walk.Next()) != 0) {
+    while ((record = (ParticleChunk*)walk.Next()) != NULL) {
         FlipVifBaseOffset();
         if (sent++ < 2) {
             f32* viewParams;
             s32* drawParams;
-            ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_VIEW, 0, (u8**)&viewParams);
+            ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_VIEW, NULL, (u8**)&viewParams);
             Camera* camera = g_camera;
             viewParams[0] = camera->projection.m[0][0];
             viewParams[1] = camera->projection.m[1][1];
             viewParams[2] = owner->stretchScale;
             viewParams[3] = g_gameClock.time;
-            ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_DRAW, 0, (u8**)&drawParams);
+            ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_DRAW, NULL, (u8**)&drawParams);
             drawParams[0] = 0;
             if (owner->pairedColors != 0)
                 drawParams[0] |= 1;
@@ -702,7 +702,7 @@ void WriteParticlePacket(DeferredRequest* request)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1), PARTICLE_VU_GS_STATE);
-            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, 0);
+            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);
         }
         // The record's layout in VU memory: where its points start, where the microprogram's
         // output (10 quadwords a point) starts, and the point count.
@@ -723,9 +723,9 @@ void WriteParticlePacket(DeferredRequest* request)
             // Each point's three vectors go into a 10-quadword slot.
             WriteVifStcycl(&g_vifPacketWriter, 1, 10);
             if (owner->spriteKind == PARTICLE_SPRITE_STRETCHED)
-                WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_VELOCITIES, layout[0] + 1, 0);
-            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_LOOKS, layout[0] + 2, 0);
-            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points, layout[0] + 3, 0);
+                WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_VELOCITIES, layout[0] + 1, NULL);
+            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_LOOKS, layout[0] + 2, NULL);
+            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points, layout[0] + 3, NULL);
             WriteVifStcycl(&g_vifPacketWriter, 1, 1);
             switch (owner->spriteKind) {
             case PARTICLE_SPRITE_PLAIN:
@@ -757,7 +757,7 @@ void RebuildParticleTexturesInAreas(s32 mask)
     if (mask != 0) {
         object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
 
-        if (object != 0) {
+        if (object != NULL) {
             do {
                 recordMask = object->textureRecord->maskC;
                 inArea = 0;
@@ -768,7 +768,7 @@ void RebuildParticleTexturesInAreas(s32 mask)
                     BuildParticleTextureFrames(object);
                 }
                 object = object->next;
-            } while (object != 0);
+            } while (object != NULL);
         }
     }
 }

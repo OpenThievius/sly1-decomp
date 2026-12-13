@@ -84,7 +84,7 @@ enum FollowerMarkerCode {
 // (0x2A). Its .data runs from 0x2629C8 to 0x262A30: the current follower, the two link tables of
 // class 0x47 and the two floats LaunchPoolItemAtTarget reads. Its .rodata, from 0x24A7F0, is the jump
 // tables and FLT_MAX literals of its VU0 functions.
-TargetFollower* g_currentTargetFollower = 0;
+TargetFollower* g_currentTargetFollower = NULL;
 s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, 0x550, 0x0, 0x2F8, 0x57C, 0x0, 0x2F9, 0x580, 0x0, 0x2FB, 0x588, 0x0, 0x2FC, 0x58C, 0x0 };
 s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, 0x584, 0x0, 0x2F7, 0x568 };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
@@ -103,7 +103,7 @@ void InitTargetFollower(TargetFollower* self)
     tuning->maxSpin = 25.0f;
     tuning->spinUpTime = 0.25f;
     tuning->startSpin = 0.0f;
-    g_currentTargetFollower = 0;
+    g_currentTargetFollower = NULL;
 }
 
 // Loads a target follower: the collider data, its links, and the lead time of the state graph's
@@ -143,7 +143,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, 0, 0x302, -1);
+    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, 0x302, -1);
 }
 
 // Remembers the id, finds that object and, if it exists, follows it and puts the follower on it,
@@ -152,10 +152,10 @@ void FollowObjectById(TargetFollower* self, s32 objectId)
 {
     self->followedObjectId = objectId;
     FollowableObject* followable = (FollowableObject*)FindNearestObjectById(self->world, objectId, self);
-    if (followable != 0) {
+    if (followable != NULL) {
         SetFollowedObject(self, followable);
         PlaceTargetFollowerOnFollowed(self);
-        if (followable->tuneObject != 0) {
+        if (followable->tuneObject != NULL) {
             SetTargetFollowerMode(self, FOLLOWER_MODE_ATTACK);
         } else {
             SetTargetFollowerMode(self, FOLLOWER_MODE_IDLE);
@@ -199,7 +199,7 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE:
         Collider* player = (Collider*)GetActiveSwitchedCollider();
-        if (player == 0) {
+        if (player == NULL) {
             return;
         }
         Vec4 toPlayer;
@@ -224,11 +224,11 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         // within 5 of a new one, it stays put; otherwise it turns to leap there.
         newest = (FollowableObject*)self->followables.tail;
         if (newest != self->followedObject) {
-            if (newest == 0) {
+            if (newest == NULL) {
                 mode = FOLLOWER_MODE_IDLE;
-            } else if (self->followedObject != 0 && newest->anchor == self->followedObject->anchor) {
+            } else if (self->followedObject != NULL && newest->anchor == self->followedObject->anchor) {
                 mode = FOLLOWER_MODE_IDLE;
-                if (newest->tuneObject != 0) {
+                if (newest->tuneObject != NULL) {
                     mode = FOLLOWER_MODE_ATTACK;
                 }
             } else {
@@ -238,7 +238,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
                 f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toAnchor, toAnchor)));
                 if (distance < 5.0f) {
                     mode = FOLLOWER_MODE_IDLE;
-                    if (newest->tuneObject != 0) {
+                    if (newest->tuneObject != NULL) {
                         mode = FOLLOWER_MODE_ATTACK;
                     }
                 } else {
@@ -249,10 +249,10 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         }
         // It attacks only while the player can be hit.
         player = (Collider*)GetActiveSwitchedCollider();
-        if (player != 0 && player == (Collider*)g_player) {
+        if (player != NULL && player == (Collider*)g_player) {
             if (((SwitchedCollider*)player)->desc05()->getHitPhase((SwitchedCollider*)player) == 0) {
-                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != 0) {
-                    if (self->followedObject->tuneObject != 0) {
+                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
+                    if (self->followedObject->tuneObject != NULL) {
                         mode = FOLLOWER_MODE_ATTACK;
                     }
                 }
@@ -261,10 +261,10 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             }
         }
         // When the launch interval is up and the pool has an item, launch at a target of the tune.
-        if (player != 0 && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
-            if (self->launchPool != 0 && HasObjectPoolChoice(self->launchPool) != 0) {
+        if (player != NULL && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
+            if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool) != 0) {
                 void* target = ChooseEntryTableObject(self->followedObject->tuneObject);
-                if (target != 0) {
+                if (target != NULL) {
                     self->lookTarget = (BaseObject*)target;
                     mode = FOLLOWER_MODE_LAUNCH;
                     break;
@@ -277,7 +277,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     case FOLLOWER_MODE_LEAP:
         if (self->arrivalTime <= g_gameTime) {
             mode = FOLLOWER_MODE_IDLE;
-            if (self->followedObject->tuneObject != 0) {
+            if (self->followedObject->tuneObject != NULL) {
                 mode = FOLLOWER_MODE_ATTACK;
             }
         }
@@ -302,8 +302,8 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* followable)
     if (followable == self->followedObject) {
         return;
     }
-    EntryTableObject* tune = 0;
-    if (followable != 0) {
+    EntryTableObject* tune = NULL;
+    if (followable != NULL) {
         tune = followable->tuneObject;
     }
     // A new tune: the trail countdown starts over; the tune picks the pool's item, and sound level
@@ -313,17 +313,17 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* followable)
         self->trailCountdown = 3;
     }
     self->followedObject = followable;
-    if (tune != 0) {
+    if (tune != NULL) {
         self->launchPool->entryIndex = followable->tuneObject->followerMode;
         ChooseObjectPoolItem(self->launchPool);
-        if (self->soundLevel != 0) {
+        if (self->soundLevel != NULL) {
             return;
         }
         self->soundLevel = PushSoundLevel(0x6B);
     } else {
-        if (self->soundLevel != 0) {
+        if (self->soundLevel != NULL) {
             RemoveSoundLevelAndRecompute(self->soundLevel);
-            self->soundLevel = 0;
+            self->soundLevel = NULL;
         }
     }
 }
@@ -342,10 +342,10 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     ContactListGlider* item = (ContactListGlider*)pool->chosenObject;
     ObjectPoolLaunch* launch = &pool->launch;
     ObjectPoolTarget* poolTarget = &pool->target;
-    if (item == 0) {
+    if (item == NULL) {
         return;
     }
-    GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, 0);
+    GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
     EntryTableObject* tune = self->followedObject->tuneObject;
     // A glider: straight at the target, its speed changing from start to end so that it arrives
     // after the flight time.
@@ -386,7 +386,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     // flight time.
     } else {
         Vec4 dir;
-        if (ComputeBallisticLaunchVelocity(tune->launchAngle, &launchPos, &targetPos, &dir, 0) == 0) {
+        if (ComputeBallisticLaunchVelocity(tune->launchAngle, &launchPos, &targetPos, &dir, NULL) == 0) {
             return;
         }
         // Gravity and velocity scaled so that the horizontal distance takes the flight time
@@ -410,7 +410,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
 void PlaceTargetFollowerOnFollowed(TargetFollower* self)
 {
     Vec3 anchorPos;
-    SetColliderAnchors(self, 3, 0, 3, 0);
+    SetColliderAnchors(self, 3, NULL, 3, NULL);
     self->desc02()->setVelocity(self, &g_zeroVector);
     self->desc02()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
@@ -429,7 +429,7 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     ConvertPositionToWorld(self->followedObject->anchor, &target);
     target.z = target.z + self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
-    SetColliderAnchors(self, 0, 0, 3, 0);
+    SetColliderAnchors(self, 0, NULL, 3, NULL);
     self->desc02()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
@@ -474,7 +474,7 @@ void PlayPendingFollowerSound(TargetFollower* self)
     if (self->voicePending != 0) {
         if (CheckStreamVoicePending() == 0) {
             self->voicePending = 0;
-            PlaceStreamVoiceAtObject(self, 0, self->soundFarRange, self->soundNearRange);
+            PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
         }
     }
 }
@@ -607,7 +607,7 @@ void SetCurrentTargetFollower(TargetFollower* follower)
 // Clears the current target follower, whichever it was.
 void ClearCurrentTargetFollower(TargetFollower* follower)
 {
-    g_currentTargetFollower = 0;
+    g_currentTargetFollower = NULL;
 }
 
 // Initializes the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
@@ -649,14 +649,14 @@ void* ChooseEntryTableObject(EntryTableObject* self)
     if (self->entryCount > 0) {
         if (self->pickMode != ENTRY_PICK_NEAREST) {
             if (self->pickMode != ENTRY_PICK_RANDOM) {
-                return 0;
+                return NULL;
             }
             s32 pick = RandomIntInRange(0, self->entryCount - 1);
             void** entries = (void**)self->entries;
             return entries[pick];
         }
         f32 nearest = F32_MAX;
-        void* found = 0;
+        void* found = NULL;
         Collider* player = (Collider*)GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
             void* candidate = ((void**)self->entries)[i];
@@ -671,7 +671,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
         }
         return found;
     }
-    return 0;
+    return NULL;
 }
 
 // Initializes the trigger volume and clears the zone duration and the two ids (anchor and tune
@@ -706,7 +706,7 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
     switch (kind)
     {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentTargetFollower != 0)
+        if (g_currentTargetFollower != NULL)
         {
             if (IsInList(&g_currentTargetFollower->followables, self) != 0)
             {
@@ -715,13 +715,13 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:
-        if (g_currentTargetFollower != 0)
+        if (g_currentTargetFollower != NULL)
         {
             AppendToList(&g_currentTargetFollower->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_DEACTIVATED:
-        if (g_currentTargetFollower != 0)
+        if (g_currentTargetFollower != NULL)
         {
             RemoveFromList(&g_currentTargetFollower->followables, self);
         }

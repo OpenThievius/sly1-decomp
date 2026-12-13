@@ -111,7 +111,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     // Turn the counts into each group's first request slot in out, after its marker; groupEnd[i]
     // becomes the end of group i
     groupFirst[0] = 0;
-    if (groupEnd[0] > 0 && g_groupMarkers[0].callback != 0) {
+    if (groupEnd[0] > 0 && g_groupMarkers[0].callback != NULL) {
         out[0] = &g_groupMarkers[0];
         groupFirst[0] = 1;
         groupEnd[0]++;
@@ -119,7 +119,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     nextSlot[0] = groupFirst[0];
     for (i = 1; i < GROUP_MARKER_COUNT; i++) {
         groupFirst[i] = groupEnd[i - 1];
-        if (groupEnd[i] > 0 && g_groupMarkers[i].callback != 0) {
+        if (groupEnd[i] > 0 && g_groupMarkers[i].callback != NULL) {
             out[groupFirst[i]] = &g_groupMarkers[i];
             groupFirst[i]++;
         }
@@ -336,9 +336,9 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     UploadCameraOncePerFrame();
 
     // On a warp page, call the page's mask image upload chain (a DMA CALL tag), when it has one.
-    if (g_currentWarpPage != 0) {
+    if (g_currentWarpPage != NULL) {
         void* maskUpload = g_maskImageUploads[g_currentWarpPage->slot];
-        if (maskUpload != 0) {
+        if (maskUpload != NULL) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
             writer->cur += 0x10;
         }
@@ -380,7 +380,7 @@ void SubmitDeferredRequests(World* world, void* camera)
     if (count == 0) {
         WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
     }
-    g_deferredQueue.next = 0;
+    g_deferredQueue.next = NULL;
 }
 
 // Writes a flat-colored rectangle sprite from (x0, y0) to (x1, y1) in screen coordinates and an
@@ -416,7 +416,7 @@ void InitGroupMarkers(void)
     InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 1, g_projectionExtraConstants);
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,
-                         GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
+                         GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
 
     g_groupMarkers[0].callback = PrepareBasicGroup;
     g_groupMarkers[1].callback = PrepareBackgroundGroup;

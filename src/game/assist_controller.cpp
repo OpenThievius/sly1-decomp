@@ -69,7 +69,7 @@ void ResetAssistForLevel(AssistController* self)
     s32 intervalMax = RoundedLerp::Of(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
     s32 drops = RandomIntInRange(intervalMin, intervalMax);
     s32 i = 0;
-    ThresholdRange* interval = 0;
+    ThresholdRange* interval = NULL;
     self->dropsUntilBonus = drops;
     // Drops until the next extra life: from the first interval the extra-life meter reaches (the
     // intervals go from the highest threshold down).
@@ -141,13 +141,13 @@ static inline s32 IsProgressMarked(LevelRecord* level, s32 ordinal)
 void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 {
     f32 step;
-    if (checkpoint != 0 && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
+    if (checkpoint != NULL && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
         step = self->tuning->repeatProgressStep;
     } else {
         step = self->tuning->newProgressStep;
     }
     SetAssistLevel(self, g_currentLevel->assistLevel + step);
-    if (checkpoint != 0) {
+    if (checkpoint != NULL) {
         LevelRecord* level = g_currentLevel;
         s32 ordinal = checkpoint->ordinal;
         if (IsProgressMarked(level, ordinal)) return;
@@ -181,7 +181,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             self->dropsUntilBonus--;
         }
         if (n > 0) {
-            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, 0);
+            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
         } else {
             // An extra life is due: spend the meter on it and draw the next countdown.
             if (self->dropsUntilLife < 0) {
@@ -190,7 +190,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                     g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterCostPerLife);
                 }
                 s32 i = 0;
-                ThresholdRange* interval = 0;
+                ThresholdRange* interval = NULL;
                 while (i < self->tuning->lifeIntervalCount) {
                     interval = &self->tuning->lifeIntervals[i];
                     if (g_currentLevel->extraLifeMeter >= interval->threshold) break;
@@ -212,7 +212,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             // Drop the life, else the bonus coins (and draw the next bonus countdown), else a
             // few coins.
             if (dropLife) {
-                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, (Vec4*)point, 1, 0);
+                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, (Vec4*)point, 1, NULL);
             } else {
                 s32 minCoins, maxCoins;
                 if (self->dropsUntilBonus < 0) {
@@ -226,7 +226,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                     maxCoins = self->coinsMax;
                 }
                 n = RandomIntInRange(minCoins, maxCoins);
-                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, 0);
+                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
             }
         }
     }

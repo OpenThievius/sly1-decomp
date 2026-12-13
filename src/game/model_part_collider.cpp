@@ -42,7 +42,7 @@ void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, 3, 0, 3, 0);
+    SetColliderAnchors(self, 3, NULL, 3, NULL);
 }
 
 // The parts streamed into the scratchpad at a time: 0x34 parts (0x16C0 bytes) and their states
@@ -128,7 +128,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             }
             if (target != state->fade) {
                 ModelPartState* home = self->partStates + (j + blockStart);
-                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, 0);
+                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, NULL);
                 state->fade = fade;
                 home->fade = fade;
             }
@@ -161,13 +161,13 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                     break;
                 }
             }
-            if (part->animator != 0) {
+            if (part->animator != NULL) {
                 AnimFollow adjust = part->animator->methods->followObject;
-                if (adjust != 0) {
+                if (adjust != NULL) {
                     adjust(part->animator, self, &request);
                 }
             }
-            if (part->matrix != 0) {
+            if (part->matrix != NULL) {
                 request.m = MultiplyMatrices(request.m, *part->matrix);
             }
             if (part->cameraFacing != 0) {
@@ -175,7 +175,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // A part that changed the matrix leaves it as the identity for the parts after it.
-            if (part->matrix != 0 || part->cameraFacing != 0) {
+            if (part->matrix != NULL || part->cameraFacing != 0) {
                 request.m = g_identityMatrix4.m;
             }
         }

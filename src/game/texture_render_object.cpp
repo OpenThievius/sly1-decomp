@@ -57,7 +57,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     s32 bottomHalf;
 
     self->drawRange = range;
-    if (range == 0) {
+    if (range == NULL) {
         return;
     }
     tex = (TextureHeader*)*range->link->elems->entries;
@@ -94,9 +94,9 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     ClearPacketBuffer(&gifWriter);
     UsePacketBufferMemory(&gifWriter, 1, &gifTag);
     // The clipper's GIF tag: blended gouraud fans of ST, RGBAQ and XYZF2 in context 2.
-    ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
+    ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
     CopyWordsToWriter(&vifWriter, 0xC, 1, (u32*)&gifTag, 0xC);
-    DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, 0, &self->firstPacket, 0x13);
+    DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, NULL, &self->firstPacket, 0x13);
     PopBackMemoryMark();
     // Second packet: draw the texture over itself three times per pass, shifted by half and
     // whole texels, two passes [inference: a soften].
@@ -138,7 +138,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     EndGifPacket(&gifWriter);
     WriteVifFlush(&vifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
-    DetachPacketBufferCopy(&vifWriter, &self->secondPacketQwc, 0, &self->secondPacket, 0x13);
+    DetachPacketBufferCopy(&vifWriter, &self->secondPacketQwc, NULL, &self->secondPacket, 0x13);
     PopBackMemoryMark();
 }
 
@@ -147,7 +147,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 // (DrawPlacedObjectParts, which sends the two packets) with a transform built from the given matrix.
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix)
 {
-    if (self->drawRange != 0) {
+    if (self->drawRange != NULL) {
         self->desc02()->updateAttachmentFrames(self, matrix);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));

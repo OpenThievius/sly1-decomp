@@ -29,6 +29,11 @@ typedef u32 uptr;
 #define offsetof(type, member) ((uptr)&((type*)0)->member)
 #endif
 
+// The null pointer, as <stddef.h> defines it for C++: a plain 0 converts to any pointer type.
+#ifndef NULL
+#define NULL 0
+#endif
+
 // Readable names for address-named symbols (docs/NAMING.md).
 #include "names.h"
 

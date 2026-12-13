@@ -112,7 +112,7 @@ void StartTurret(Turret* self)
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
     agent = (SeekingAgent*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
-    if (agent != 0) {
+    if (agent != NULL) {
         self->target = agent;
         self->agent = agent;
         agent->partner = self;
@@ -132,7 +132,7 @@ void StartTurret(Turret* self)
     resolved = 0;
     while (resolved < self->linkedCount) {
         linked = FindNearestObjectById(self->world, self->linkedIds[resolved], self);
-        if (linked != 0) {
+        if (linked != NULL) {
             self->linkedObjects[resolved] = linked;
             resolved++;
         }
@@ -152,13 +152,13 @@ void UpdateTurret(Turret* self, f32 dt)
 
     UpdateSwitchedCollider(self, dt);
     SwitchedCollider* target = self->target;
-    if (target != 0) {
+    if (target != NULL) {
         if (target->desc05()->getHitPhase(target)) {
-            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, 0, 8, guards);
+            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
             for (i = 0; i < found; i++) {
                 void* guard = guards[i];
                 if (guard != self->target && ((Agent*)guard)->state != AGENT_STATE_DEFEATED) {
-                    ChangeAgentState((Agent*)guard, AGENT_STATE_TAUNT, 0);
+                    ChangeAgentState((Agent*)guard, AGENT_STATE_TAUNT, NULL);
                 }
             }
             self->data.pickupReachActive = 0;
@@ -182,10 +182,10 @@ void ControlTurret(Turret* self, void* pad, f32 dt)
         ClearPadPressedBits((PadRecord*)pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }
-    if (g_player != 0 && g_player->entryQueue != 0 && IsObjectAttached(g_player)) {
+    if (g_player != NULL && g_player->entryQueue != NULL && IsObjectAttached(g_player)) {
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
         Player* player = g_player;
-        if (player->desc05()->control != 0) {
+        if (player->desc05()->control != NULL) {
             player->desc05()->control(player, dt, &emptyPad);
         }
     }
@@ -198,7 +198,7 @@ void ControlTurret(Turret* self, void* pad, f32 dt)
 void HandleTurretActivation(Turret* self, u8* on)
 {
     HandleSwitchedColliderActivation(self, on);
-    if (on != 0) {
+    if (on != NULL) {
         g_camera->targetController.maxMagnification = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
@@ -206,13 +206,13 @@ void HandleTurretActivation(Turret* self, u8* on)
         if (self->useOwnRotation != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }
-        PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
+        PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
         PushStackValue(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
         g_camera->targetController.maxMagnification = 10.0f;
         PopStackElement(&g_elementStack);
-        RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, 0);
+        RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
         PopStackValue(&g_camera->targetController);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_OFF);
     }
@@ -273,11 +273,11 @@ void AimTurret(Turret* self)
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
         // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, 0, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
+        GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
         Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
-        if (found != 0 && found->id != 1) {
+        if (found != NULL && found->id != 1) {
             target->frameObject = found;
-            TransformPointBetweenFrames(0, found, &hit.q[0], &pool->target.point);
+            TransformPointBetweenFrames(NULL, found, &hit.q[0], &pool->target.point);
             aimPoint = hit.q[0];
             if (IsObjectOfKind(found->root, CLASS_SEEKING_AGENT) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
@@ -286,7 +286,7 @@ void AimTurret(Turret* self)
             } else {
                 // Climb from the hit part toward the root until one of the linked objects
                 BaseObject* part = found;
-                while (part != 0) {
+                while (part != NULL) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
                         if (self->linkedObjects[i] == part) {
@@ -298,7 +298,7 @@ void AimTurret(Turret* self)
                     }
                     part = part->parent;
                 }
-                if (part != 0) {
+                if (part != NULL) {
                     g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
                 } else {
                     g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
@@ -306,7 +306,7 @@ void AimTurret(Turret* self)
             }
         } else {
             // Nothing hit: aim at the ray's far end
-            target->frameObject = 0;
+            target->frameObject = NULL;
             target->point = rayEnd;
             g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
             aimPoint = rayEnd;
@@ -316,7 +316,7 @@ void AimTurret(Turret* self)
         Vec4 launchPos;
         Mat3 launchRot;
         Vec4 toAim;
-        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, 0);
+        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
         Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
         heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
         heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
@@ -351,7 +351,7 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
             if (message->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
-        } else if (self->agent != 0 && source == self->agent->statePlayer) {
+        } else if (self->agent != NULL && source == self->agent->statePlayer) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
@@ -371,7 +371,7 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
     if (TestCollidersIgnoreContact(self, (Collider*)other)) {
         return 1;
     }
-    if (self->pool != 0) {
+    if (self->pool != NULL) {
         if (IsObjectInPool(self->pool, (BaseObject*)other) != 0) {
             return 1;
         }
@@ -383,7 +383,7 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
 // switched collider's.
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 {
-    if (self->agent != 0) {
+    if (self->agent != NULL) {
         self->agent->desc05()->startEffect(self->agent, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);

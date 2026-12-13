@@ -52,7 +52,7 @@ ScriptHostCall* NewScriptHostCall(void)
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
 {
     CloneScriptValue(&src->value, &dst->value, first);
-    if (src->next != 0) {
+    if (src->next != NULL) {
         ScriptValueNode* copy = NewScriptValueNode();
         CopyScriptValueChain(src->next, copy, first);
         dst->next = copy;
@@ -135,7 +135,7 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
         return a->f == b->f;
     // A bool: both zero or both not.
     case SCRIPT_TAG_BOOL:
-        return (a->p == 0 && b->p == 0) || (a->p != 0 && b->p != 0);
+        return (a->p == NULL && b->p == NULL) || (a->p != NULL && b->p != NULL);
     // A matrix: its 16 floats.
     case SCRIPT_TAG_MATRIX:
         return CompareMemory(a->p, b->p, sizeof(Mat4A)) == 0;
@@ -412,7 +412,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
 {
     s32 tagByte = ReadBufferedU8(stream);
     if (tagByte == SCRIPT_STREAM_END) {
-        return 0;
+        return NULL;
     }
     s32 hasNext = tagByte & SCRIPT_STREAM_HAS_NEXT;
     ScriptValueNode* node = NewScriptValueNode();
@@ -521,7 +521,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     if (hasNext) {
         node->next = ReadScriptValueChain(stream);
     } else {
-        node->next = 0;
+        node->next = NULL;
     }
     return node;
 }
@@ -544,7 +544,7 @@ ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue
 // a value with tag 0x22.
 ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    for (KeyedScriptValue* node = list->head; node != 0; node = node->next) {
+    for (KeyedScriptValue* node = list->head; node != NULL; node = node->next) {
         if (node->key == key) {
             ScriptValue result;
             node->value = *value;
@@ -562,9 +562,9 @@ ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptVa
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 {
     KeyedScriptValue* node = list->head;
-    while (node != 0) {
+    while (node != NULL) {
         if (node->key == key) {
-            if (out != 0) {
+            if (out != NULL) {
                 *out = node->value;
             }
             return 1;

@@ -131,7 +131,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 f32 score = 0.0f;
                 Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(*(Vec4*)&dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
                 // A wall within the first three quarters of the probe costs up to 4, the closer the more
-                if (self->pathGraph != 0) {
+                if (self->pathGraph != NULL) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
                     s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.faces, &self->worldPos, &probe, 8, spans);
@@ -169,7 +169,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 }
                 // Crossing the target's path over the next 3 seconds costs up to 3
                 Chicken* target = (Chicken*)self->desc08()->selectTarget(self);
-                if (target != 0) {
+                if (target != NULL) {
                     Vec4 pathEnd;
                     Vec from = Vec::Of(target->worldPos);
                     Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
@@ -190,7 +190,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 }
                 // Crossing another agent's path costs up to a half each
                 f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->listedAgents.head; other != 0;
+                for (Chicken* other = (Chicken*)self->world->listedAgents.head; other != NULL;
                      other = *(Chicken**)&other->listLink) {
                     if (other == self) {
                         continue;
@@ -251,7 +251,7 @@ s32 CanChickenSeeTarget(Chicken* self)
         return 0;
     }
     PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-    if (target == 0) {
+    if (target == NULL) {
         return 0;
     }
     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
@@ -296,9 +296,9 @@ s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev)
 template <class SpawnedAgent>
 static inline void FreeAgentSpawn(SpawnedAgent* agent)
 {
-    if (agent->slot != 0) {
+    if (agent->slot != NULL) {
         agent->slot->taken = 0;
-        agent->slot = 0;
+        agent->slot = NULL;
     }
 }
 
@@ -326,17 +326,17 @@ s32 ChooseBombRoosterState(BombRooster* self)
     s32 next = ChooseAgentState(self);
     if (next == AGENT_STATE_DEFEATED) return next;
     SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (player != 0 && IsContactBetweenParts(self, player) != 0) {
+    if (player != NULL && IsContactBetweenParts(self, player) != 0) {
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
         player->desc05()->applyHit(player, &hit);
     }
     // The chain reaction through the roosters it touches
-    for (WorldListedAgent* other = (WorldListedAgent*)self->world->listedAgents.head; other != 0;
+    for (WorldListedAgent* other = (WorldListedAgent*)self->world->listedAgents.head; other != NULL;
          other = *(WorldListedAgent**)&other->listLink) {
         if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) != 0 && IsContactBetweenParts(self, other) != 0) {
-            ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, 0);
+            ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
         }
     }
     return next;
@@ -421,7 +421,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_chickenHuntManagerLinks);
-    self->stageWalker = CreateStateWalker(self->stageGraph, 0, CHICKEN_HUNT_STAGE_START, 0);
+    self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_START, 0);
     GetStateWalkerCurrentKey(self->stageWalker, &self->lastStage);
     AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
     // Each spawn's object, its release animation and its anchor
@@ -588,7 +588,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             return;
         }
         ChooseObjectPoolItem(self->bombRoosterPool);
-        if (self->bombRoosterPool->chosenObject == 0) {
+        if (self->bombRoosterPool->chosenObject == NULL) {
             return;
         }
         player = (PlacedObject*)GetActiveSwitchedCollider();
@@ -600,7 +600,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         do {
             for (i = 0; i < self->spawnCount; i++) {
                 ChickenHuntSpawn* candidate = &self->spawns[i];
-                if (candidate->taken != 0 || candidate->key != 0) {
+                if (candidate->taken != 0 || candidate->key != NULL) {
                     continue;
                 }
                 GetObjectWorldPosition(candidate->anchor, &pos);
@@ -731,9 +731,9 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         s32 hitPhase = player->desc05()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, 0, CHICKEN_HUNT_GATHER_MAX, roosters);
+            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL, CHICKEN_HUNT_GATHER_MAX, roosters);
             for (s32 i = 0; i < roosterCount; i++) {
-                ChangeAgentState((Agent*)roosters[i], AGENT_STATE_DEFEATED, 0);
+                ChangeAgentState((Agent*)roosters[i], AGENT_STATE_DEFEATED, NULL);
             }
         }
         StopTimer(&g_timerElement);
@@ -762,7 +762,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             }
         }
         if (i < self->spawnCount) {
-            self->spawns[i].key = 0;
+            self->spawns[i].key = NULL;
         }
         break;
     }
@@ -782,7 +782,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             if (self->lastStage == CHICKEN_HUNT_STAGE_PLAYING) {
                 g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_timerElement.vt->hide(&g_timerElement);
-                SetWorldActiveFollower(self->world, 0);
+                SetWorldActiveFollower(self->world, NULL);
             }
             self->lastStage = out;
         }

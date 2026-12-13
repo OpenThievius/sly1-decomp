@@ -47,7 +47,7 @@ extern "C" void __rtti_user(void* at, const char* name)
 // target, else 0 (a class with no bases).
 void* __user_type_info::findBase(const type_info& target, int, void* object, const type_info*, void*) const
 {
-    return *this == target ? object : 0;
+    return *this == target ? object : NULL;
 }
 
 // The pointer to the target type inside an object of this single-inheritance class: the object when
@@ -72,7 +72,7 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
 
     if (*this == target)
         return object;
-    found = 0;
+    found = NULL;
     // Ask each base in turn, at its place in the object.
     for (i = 0; i < count_; i++) {
         void* inBase;
@@ -82,13 +82,13 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
         if (bases_[i].isVirtual)
             inBase = *(void**)inBase;
         inBase = bases_[i].type->findBase(target, publicOnly, inBase, sub, subObject);
-        if (inBase != 0) {
-            if (found == 0) {
+        if (inBase != NULL) {
+            if (found == NULL) {
                 found = inBase;
             } else if (found != inBase) {
                 // Found at two places: the cast is ambiguous unless the sub-object test shows
                 // which of the two holds subObject.
-                if (sub != 0) {
+                if (sub != NULL) {
                     const __user_type_info& targetInfo = static_cast<const __user_type_info&>(target);
                     void* subInFound = targetInfo.findBase(*sub, 1, found);
                     void* subInBase = targetInfo.findBase(*sub, 1, inBase);
@@ -101,7 +101,7 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
                         continue;
                     }
                 }
-                return 0;
+                return NULL;
             }
         }
     }

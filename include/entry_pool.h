@@ -45,7 +45,7 @@ struct EntryPool {
     PoolRemoveFn removeCallback; // 0x18: set by InitScriptValuePools; ReleaseDeadPoolEntries calls it on removal
     s32 pad1C;              // 0x1C
 
-    EntryPool() { removeCallback = 0; }
+    EntryPool() { removeCallback = NULL; }
     ~EntryPool() {}
 };
 

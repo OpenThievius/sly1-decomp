@@ -60,7 +60,7 @@ static inline void ReleasePayloadSlot(FreeListPool* pool, u8* refCount, void* pa
 static inline f32* AcquirePayloadSlot(FreeListPool* pool)
 {
     void* payload = PopFreeSlot(pool);
-    if (payload != 0) {
+    if (payload != NULL) {
         FillMemory(payload, 0, pool->size);
     } else {
         CollectScriptPools(&g_markStacks);
@@ -98,9 +98,9 @@ void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
         entry = (PoolEntryHeader*)GetPoolEntry(pool, i);
         prev->next = entry;
     }
-    entry->next = 0;
-    pool->liveHead = 0;
-    pool->liveMark = 0;
+    entry->next = NULL;
+    pool->liveHead = NULL;
+    pool->liveMark = NULL;
 }
 
 // Shutting an entry pool down: nothing to do (its memory is the level's front memory).
@@ -112,17 +112,17 @@ void ShutDownEntryPool(EntryPool* pool)
 // head of the live list and gives back its payload; 0 if still none.
 void* PopPoolFreeEntry(EntryPool* self)
 {
-    if (self->freeList == 0) {
+    if (self->freeList == NULL) {
         CollectScriptPools(&g_markStacks);
     }
     PoolEntryHeader* entry = self->freeList;
-    if (entry != 0) {
+    if (entry != NULL) {
         self->freeList = entry->next;
         entry->next = self->liveHead;
         self->liveHead = entry;
         return GetPoolEntryPayload(entry);
     }
-    return 0;
+    return NULL;
 }
 
 // Takes an entry (PopPoolFreeEntry) and clears its payload.
@@ -149,11 +149,11 @@ void MarkPoolLiveEnd(EntryPool* self)
 void ClearPoolLiveStates(EntryPool* self)
 {
     PoolEntryHeader* entry = self->liveHead;
-    if (entry == 0) return;
+    if (entry == NULL) return;
     do {
         entry->state = POOL_ENTRY_UNMARKED;
         entry = entry->next;
-    } while (entry != 0);
+    } while (entry != NULL);
 }
 
 // The sweep of the pool's collector: walks the live entries from the mark (MarkPoolLiveEnd) on
@@ -165,11 +165,11 @@ void ReleaseDeadPoolEntries(EntryPool* self)
     // head itself stands in as the entry before the first (its link is the header's first word).
     PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveHead;
     PoolEntryHeader* cur = self->liveHead;
-    if (cur != 0 && cur != self->liveMark) {
+    if (cur != NULL && cur != self->liveMark) {
         prev = cur;
         for (;;) {
             cur = cur->next;
-            if (cur == 0 || cur == self->liveMark) {
+            if (cur == NULL || cur == self->liveMark) {
                 break;
             }
             prev = cur;
@@ -178,14 +178,14 @@ void ReleaseDeadPoolEntries(EntryPool* self)
     PoolEntryHeader* lastLive = prev;
     cur = lastLive->next;
     // Free each unmarked entry from there on.
-    while (cur != 0) {
+    while (cur != NULL) {
         if (cur->state != POOL_ENTRY_UNMARKED) {
             prev = cur;
         } else {
             prev->next = cur->next;
             cur->next = self->freeList;
             self->freeList = cur;
-            if (self->removeCallback != 0) {
+            if (self->removeCallback != NULL) {
                 self->removeCallback(GetPoolEntryPayload(cur));
             }
         }
@@ -224,7 +224,7 @@ void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 c
 {
     dest->key = source->key;
     CloneScriptValue(&source->value, &dest->value, cloneMode);
-    if (source->next != 0) {
+    if (source->next != NULL) {
         KeyedScriptValue* nextCopy = NewKeyedValue();
         CopyKeyedValueChain(source->next, nextCopy, cloneMode);
         dest->next = nextCopy;

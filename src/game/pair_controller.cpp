@@ -318,13 +318,13 @@ void LoadSubmarine(Submarine* self, BufferedStream* stream)
 void StartSubmarine(Submarine* self)
 {
     StartPlacedObject(self);
-    if (self->controller != 0) {
+    if (self->controller != NULL) {
         ResolveObjectLinks(self, 6, g_submarineStartLinks);
-        SetColliderAnchors(self, 0, 0, 3, 0);
-        if (self->stateGraph != 0) {
+        SetColliderAnchors(self, 0, NULL, 3, NULL);
+        if (self->stateGraph != NULL) {
             self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
         }
-        if (self->aimStateGraph != 0) {
+        if (self->aimStateGraph != NULL) {
             self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, 1);
         }
         self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
@@ -347,7 +347,7 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
     RampParams ramp;
     if (self->stateAnimDone != 0) {
         StopAnimationPlayer(self->stateAnimPlayer);
-        self->stateAnimPlayer = 0;
+        self->stateAnimPlayer = NULL;
         self->stateAnimDone = 0;
     }
     ReadSubmarineInput(self, src);
@@ -355,9 +355,9 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
     ramp = g_submarineControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
-    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &ramp, 0);
+    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &ramp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
-    TransformRotationBetweenFrames(0, self, &rot, &rot);
+    TransformRotationBetweenFrames(NULL, self, &rot, &rot);
     self->aimedPart->desc02()->setRotation(self->aimedPart, &rot);
 }
 
@@ -398,7 +398,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             Vu0::Set(dir, NormalizeOrLength(offset, Vu0::Q(g_unitXVector), distance));
             // The attachment's speed toward it raises the ramp's speeds; the rest of its velocity
             // is kept as is
-            f32 along = SplitVectorAlongAxis(&vel, &dir, 0, &sideVel);
+            f32 along = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
             ramp.maxSpeed = limits->maxSpeed + along;
             ramp.endSpeed = limits->endSpeed + along;
@@ -455,7 +455,7 @@ s32 ChooseSubmarineState(Submarine* self)
         }
         break;
     case SUBMARINE_STATE_STARTING:
-        if (self->stateAnimPlayer == 0) {
+        if (self->stateAnimPlayer == NULL) {
             next = SUBMARINE_STATE_MOVING;
         }
         break;
@@ -471,7 +471,7 @@ void SetSubmarineState(Submarine* self, s32 state)
 {
     s32 old = self->state;
     if (old == state) return;
-    Animation* animation = 0;
+    Animation* animation = NULL;
     self->state = state;
     s32 walkerKey = -1;
     s32 stopSpawners = 0;
@@ -510,10 +510,10 @@ void SetSubmarineState(Submarine* self, s32 state)
     if (self->stateSound) {
         if (loopSound == *self->stateSound) return;
         StopSoundRecord((PlayingSound*)self->stateSound, 0);
-        self->stateSound = 0;
+        self->stateSound = NULL;
     }
     if (loopSound != -1) {
-        StartSoundEffect(loopSound, (PlayingSound**)&self->stateSound, (BaseObject*)self, 0, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(loopSound, (PlayingSound**)&self->stateSound, (BaseObject*)self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -559,30 +559,30 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         sound = SOUND_SUBMARINE_AIM_LOOP;
         break;
     }
-    if (self->aimStateWalker != 0) {
+    if (self->aimStateWalker != NULL) {
         if (old == -1) {
             TeleportStateWalker(self->aimStateWalker, stateKey);
         } else {
             SetStateWalkerTarget(self->aimStateWalker, stateKey);
         }
     }
-    if (self->aimStateSound != 0) {
+    if (self->aimStateSound != NULL) {
         if (sound == *self->aimStateSound) {
             return;
         }
         StopSoundRecord((PlayingSound*)self->aimStateSound, 0);
-        self->aimStateSound = 0;
+        self->aimStateSound = NULL;
     }
     if (sound == -1) {
         return;
     }
-    StartSoundEffect(sound, (PlayingSound**)&self->aimStateSound, self, 0, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(sound, (PlayingSound**)&self->aimStateSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Plays the spawner sound at the walker and lets that effect spawner spawn again.
 static inline void StartSubmarineSpawner(Submarine* self, EffectSpawner** spawner)
 {
-    StartSoundEffect(SOUND_SUBMARINE_SPAWNER_START, 0, 0, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(SOUND_SUBMARINE_SPAWNER_START, NULL, NULL, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
     ResumeEffectSpawner(*spawner);
 }
 
@@ -657,7 +657,7 @@ void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* con
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
     savedAnchorMode = self->linearAnchorModeQuad;
-    if (other != 0) {
+    if (other != NULL) {
         if (IsObjectOfKind((BaseObject*)other, CLASS_TREASURE_CHEST) || IsObjectOfKind((BaseObject*)other, CLASS_CRAB)) {
             self->linearAnchorMode = 1;
             self->linearAnchor = g_unitZVector;
@@ -815,7 +815,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
             s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
-            void* tube = 0;
+            void* tube = NULL;
             for (s32 j = 0; j < foundCount; j++) {
                 if (IsObjectOfKind((BaseObject*)found[j], CLASS_SOUND_STATE_OBJECT) != 0) {
                     tube = found[j];
@@ -897,7 +897,7 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         if (creator) {
             if (creator->state == CREATOR_WAITING) {
                 StepSequence* sequence = self->link;
-                if (sequence == 0 || sequence->state != SEQUENCE_STATE_RUNNING) {
+                if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
                     SetObjectCreatorState(creator, CREATOR_OPENING);
                 }
             }
@@ -961,7 +961,7 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
 // as the controller's link.
 static inline void ShowChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
 {
-    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, 0);
+    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
     self->link = (StepSequence*)sequence;
     if (sequence) {
         g_binocucomScreen.sequence = (StepSequence*)sequence;
@@ -984,7 +984,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     if (self->state == state) return;
     self->state = state;
     self->stateStartTime = g_gameClock.time;
-    self->link = 0;
+    self->link = NULL;
     switch (state) {
     case CHEST_HUNT_STATE_WAIT_SUBMARINE:
         break;
@@ -992,9 +992,9 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         if (self->entryVariant < 3) {
             if (self->entryVariant >= 0) {
                 if (g_currentLevel->chestHuntIntroPlayed) {
-                    self->link = 0;
+                    self->link = NULL;
                 } else {
-                    self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, 0);
+                    self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);
                 }
             }
         }
@@ -1022,7 +1022,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
         for (crab = self->activeCrabsHead; crab; crab = crab->nextActive) {
             BaseObject* partner = (BaseObject*)crab->partner;
-            if (partner == 0 || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
+            if (partner == NULL || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
         }
         RaiseAssistForFailure(&g_assistController, 1.0f);
         break;
@@ -1079,32 +1079,32 @@ void SpawnTreasureChest(ChestHuntManager* self)
         ComputePolarOffset((Vec3*)&spot, angle, radius, 0.0f);
         spot.y = spot.y * self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
-        if (collider != 0 && IsNearSpot(spot, collider, spawning)) {
+        if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
             continue;
         }
-        for (active = self->activeCrabsHead; active != 0; active = active->nextActive) {
+        for (active = self->activeCrabsHead; active != NULL; active = active->nextActive) {
             if (IsNearSpotOf(spot, active, spawning)) {
                 break;
             }
         }
-        if (active != 0) {
+        if (active != NULL) {
             continue;
         }
         // Claimed chests not carried away (no parent), then the other waiting ones
-        for (first = self->claimedChestsHead; first != 0; first = first->nextFree) {
-            if (first->parent == 0 && IsNearSpot(spot, first, spawning)) {
+        for (first = self->claimedChestsHead; first != NULL; first = first->nextFree) {
+            if (first->parent == NULL && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first != 0) {
+        if (first != NULL) {
             continue;
         }
-        for (first = self->waitingChestsHead; first != 0; first = first->nextFree) {
+        for (first = self->waitingChestsHead; first != NULL; first = first->nextFree) {
             if (first != spawning && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first == 0) {
+        if (first == NULL) {
             break;
         }
     }
@@ -1120,7 +1120,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         spawning->desc02()->setRotation(spawning, &turn);
         spawning->desc02()->setVelocity(spawning, &g_zeroVector);
         spawning->desc02()->setSpin(spawning, &g_zeroVector);
-        SetColliderAnchors(spawning, 2, (Vec4*)&g_unitZVector, 3, 0);
+        SetColliderAnchors(spawning, 2, (Vec4*)&g_unitZVector, 3, NULL);
         SetTreasureChestState((TreasureChest*)spawning, TREASURE_CHEST_UNTOUCHED);
         RemoveFromList((ObjectList*)self->spareChests, spawning);
         AppendToList((ObjectList*)self->waitingChests, spawning);
@@ -1165,8 +1165,8 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
             // The attach delay range, as a pair of floats
             f32* attachDelay = &self->crabDelayMin;
             self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, attachDelay[1]);
-            StartSoundEffect(-1, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, 0, (BaseObject*)tube, 0, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(-1, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, (BaseObject*)tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
     }
 }
@@ -1227,21 +1227,21 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
 {
     self->openedCount++;
     UpdateChestHuntTuning(self, (f32)self->openedCount / (f32)self->chestTotal);
-    if (target->partner != 0) {
+    if (target->partner != NULL) {
         RemoveFromList((ObjectList*)self->claimedChests, target);
     } else {
         RemoveFromList((ObjectList*)self->waitingChests, target);
     }
     AppendToList((ObjectList*)self->spareChests, target);
-    if (target->partner != 0) {
+    if (target->partner != NULL) {
         if (PairCrabWithNearestChest(self, target->partner) != 0) {
             SetCrabState((Crab*)target->partner, CRAB_CHASING);
         } else {
-            ((TreasureChest*)target->partner)->partner = 0;
+            ((TreasureChest*)target->partner)->partner = NULL;
             SetCrabState((Crab*)target->partner, CRAB_WANDERING);
         }
     }
-    target->partner = 0;
+    target->partner = NULL;
     target->desc->removeFromParent(target);
     if (self->chestsOut == self->chestLimit) {
         self->nextChestTime = g_gameClock.time + RandomFloatInRange(self->chestDelayMin, self->chestDelayMax);
@@ -1255,7 +1255,7 @@ void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
     RemoveFromList((ObjectList*)self->usedTubes, crab->tube);
     AppendToList((ObjectList*)self->freeTubes, crab->tube);
     SetSoundStateObjectState(crab->tube, TUBE_IDLE);
-    crab->tube = 0;
+    crab->tube = NULL;
 }
 
 // The vibration setting (g_padPatternSetting): unset, follow the option flag, or forced on or off
@@ -1285,7 +1285,7 @@ enum PadPatternSetting {
 // Plays a sound effect with no handle, with the given ranges.
 static inline void PlayChestHuntSound(s32 sound, Vec4* position, f32 farRange, f32 nearRange)
 {
-    StartSoundEffect(sound, 0, 0, position, farRange, nearRange, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(sound, NULL, NULL, position, farRange, nearRange, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // The crab's partner, as a collider.
@@ -1303,8 +1303,8 @@ void GrabCrabChest(void* controller, void* crab)
     PartnerOf(grabber)->desc->reparent(PartnerOf(grabber), grabber);
     PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), &g_zeroVector);
     PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), &g_zeroVector);
-    SetColliderAnchors(PartnerOf(grabber), 3, 0, 3, 0);
-    PlayChestHuntSound(SOUND_CRAB_GRABBED, 0, 3000.0f, 300.0f);
+    SetColliderAnchors(PartnerOf(grabber), 3, NULL, 3, NULL);
+    PlayChestHuntSound(SOUND_CRAB_GRABBED, NULL, 3000.0f, 300.0f);
 }
 
 // Drops the grabbed partner (a crab removed while holding it): the partner is unparented,
@@ -1312,10 +1312,10 @@ void GrabCrabChest(void* controller, void* crab)
 void DropCrabChest(ChestHuntManager* controller, Crab* crab)
 {
     Collider* partner = (Collider*)crab->partner;
-    partner->desc->reparent(partner, 0);
+    partner->desc->reparent(partner, NULL);
     partner->desc02()->setVelocity(partner, &g_zeroVector);
     partner->desc02()->setSpin(partner, &g_zeroVector);
-    SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, 0);
+    SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, NULL);
 }
 
 // Turns the tube active as the crab starts docking onto it (SetCrabState, on the
@@ -1339,13 +1339,13 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
     AppendToList((ObjectList*)self->spareCrabs, obj);
     RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
     AppendToList((ObjectList*)self->freeTubes, obj->tube);
-    PartnerOf(obj)->desc->reparent(PartnerOf(obj), 0);
+    PartnerOf(obj)->desc->reparent(PartnerOf(obj), NULL);
     PartnerOf(obj)->desc->removeFromParent(PartnerOf(obj));
     obj->desc->removeFromParent(obj);
     SetSoundStateObjectState(obj->tube, TUBE_IDLE);
-    obj->tube = 0;
-    ((Crab*)obj->partner)->partner = 0;
-    obj->partner = 0;
+    obj->tube = NULL;
+    ((Crab*)obj->partner)->partner = NULL;
+    obj->partner = NULL;
     if (self->chestsOut == self->chestLimit) {
         self->nextChestTime = g_gameClock.time + RandomFloatInRange(self->chestDelayMin, self->chestDelayMax);
     }
@@ -1354,7 +1354,7 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
         self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, self->crabDelayMax);
     }
     self->crabsOut--;
-    PlayChestHuntSound(SOUND_CRAB_DELIVERED, 0, 3000.0f, 300.0f);
+    PlayChestHuntSound(SOUND_CRAB_DELIVERED, NULL, 3000.0f, 300.0f);
 }
 
 // The crab's remove animation ended (it leaves CRAB_HIT): it goes back to spareCrabs
@@ -1365,24 +1365,24 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
 {
     RemoveFromList((ObjectList*)self->activeCrabs, obj);
     AppendToList((ObjectList*)self->spareCrabs, obj);
-    if (obj->tube != 0) {
+    if (obj->tube != NULL) {
         RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
         AppendToList((ObjectList*)self->freeTubes, obj->tube);
         SetSoundStateObjectState(obj->tube, TUBE_IDLE);
     }
     Crab* partner = (Crab*)obj->partner;
-    if (partner != 0) {
+    if (partner != NULL) {
         if (partner->parent == obj) {
             DropCrabChest(self, obj);
         }
         RemoveFromList((ObjectList*)self->claimedChests, partner);
         AppendToList((ObjectList*)self->waitingChests, partner);
         if (PairChestWithNearestCrab(self, partner) == 0) {
-            partner->partner = 0;
+            partner->partner = NULL;
         }
     }
-    obj->tube = 0;
-    obj->partner = 0;
+    obj->tube = NULL;
+    obj->partner = NULL;
     obj->desc->removeFromParent(obj);
     if (self->crabsOut == self->crabLimit) {
         self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, self->crabDelayMax);
@@ -1410,7 +1410,7 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     }
     f32 best = F32_MAX;
     Crab* found;
-    for (Crab* target = controller->waitingChestsHead; target != 0; target = target->nextFree) {
+    for (Crab* target = controller->waitingChestsHead; target != NULL; target = target->nextFree) {
         f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
         if (dist < best) {
             best = dist;
@@ -1431,24 +1431,24 @@ s32 PairCrabWithNearestChest(void* self, void* child)
 void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
 {
     Crab* oldTarget = (Crab*)obj->partner;
-    if (oldTarget != 0 && oldTarget == target) {
+    if (oldTarget != NULL && oldTarget == target) {
         return;
     }
     Crab* oldSeeker = (Crab*)target->partner;
     obj->partner = target;
     target->partner = obj;
-    if (oldSeeker == 0) {
+    if (oldSeeker == NULL) {
         RemoveFromList((ObjectList*)self->waitingChests, target);
         AppendToList((ObjectList*)self->claimedChests, target);
     }
-    if (oldTarget != 0) {
+    if (oldTarget != NULL) {
         RemoveFromList((ObjectList*)self->claimedChests, oldTarget);
         AppendToList((ObjectList*)self->waitingChests, oldTarget);
-        oldTarget->partner = 0;
+        oldTarget->partner = NULL;
         PairChestWithNearestCrab(self, oldTarget);
     }
-    if (oldSeeker != 0) {
-        oldSeeker->partner = 0;
+    if (oldSeeker != NULL) {
+        oldSeeker->partner = NULL;
         SetCrabState(oldSeeker, CRAB_WANDERING);
         if (PairCrabWithNearestChest(self, oldSeeker) != 0) {
             SetCrabState(oldSeeker, CRAB_CHASING);
@@ -1465,9 +1465,9 @@ s32 PairChestWithNearestCrab(void* self, void* child)
     ChestHuntManager* controller = (ChestHuntManager*)self;
     Crab* target = (Crab*)child;
     f32 best = F32_MAX;
-    Crab* found = 0;
-    for (Crab* seeker = controller->activeCrabsHead; seeker != 0; seeker = seeker->nextActive) {
-        if (seeker->partner == 0 && seeker->state == CRAB_WANDERING) {
+    Crab* found = NULL;
+    for (Crab* seeker = controller->activeCrabsHead; seeker != NULL; seeker = seeker->nextActive) {
+        if (seeker->partner == NULL && seeker->state == CRAB_WANDERING) {
             f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
             if (dist < best) {
                 best = dist;
@@ -1475,7 +1475,7 @@ s32 PairChestWithNearestCrab(void* self, void* child)
             }
         }
     }
-    if (found == 0) {
+    if (found == NULL) {
         return 0;
     }
     target->partner = found;
@@ -1495,8 +1495,8 @@ s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
         return 0;
     }
     f32 best = F32_MAX;
-    SoundStateObject* found = 0;
-    for (SoundStateObject* tube = self->freeTubesHead; tube != 0; tube = tube->listNext) {
+    SoundStateObject* found = NULL;
+    for (SoundStateObject* tube = self->freeTubesHead; tube != NULL; tube = tube->listNext) {
         f32 dist = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(obj->worldPos));
         if (dist < best) {
             best = dist;
@@ -1697,7 +1697,7 @@ s32 ChooseCrabState(Crab* self)
     switch (next) {
     case CRAB_LEAVING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != 0) {
+        if (target != NULL) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
             break;
@@ -1714,7 +1714,7 @@ s32 ChooseCrabState(Crab* self)
     case CRAB_WANDERING:
     case CRAB_CHASING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != 0) {
+        if (target != NULL) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
         }
@@ -1722,7 +1722,7 @@ s32 ChooseCrabState(Crab* self)
     }
     case CRAB_GRABBING: {
         AnimationPlayer* grab = self->activeHandle;
-        if (grab != 0 && grab->time < self->attachAnimation->length) {
+        if (grab != NULL && grab->time < self->attachAnimation->length) {
             next = CRAB_GRABBING;
             break;
         }
@@ -1771,11 +1771,11 @@ void SetCrabState(Crab* self, s32 mode)
     if (self->state == mode) return;
     if (self->activeHandle) {
         StopAnimationPlayer(self->activeHandle);
-        self->activeHandle = 0;
+        self->activeHandle = NULL;
     }
     if (self->graphWalker) {
         DestroyStateWalker(self->graphWalker);
-        self->graphWalker = 0;
+        self->graphWalker = NULL;
     }
     switch (self->state) {
     case CRAB_LEAVING:
@@ -1794,8 +1794,8 @@ void SetCrabState(Crab* self, s32 mode)
         break;
     }
     self->state = mode;
-    animation = 0;
-    stateGraph = 0;
+    animation = NULL;
+    stateGraph = NULL;
     self->stateTime = g_gameClock.time;
     binding = buf;
     switch (mode) {
@@ -1868,11 +1868,11 @@ void* FindTouchedTreasureChest(Collider* self)
 {
     ContactRow* cur = self->contacts->head;
     while (cur) {
-        if (cur->head != 0 && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST) != 0)
+        if (cur->head != NULL && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST) != 0)
             return cur->other;
         cur = cur->next;
     }
-    return 0;
+    return NULL;
 }
 
 // The treasure chest's init method: collider set-up, anchors that let it move along z only, no state
@@ -1881,7 +1881,7 @@ void* FindTouchedTreasureChest(Collider* self)
 void InitTreasureChest(TreasureChest* self)
 {
     InitCollider(self);
-    SetColliderAnchors(self, 2, (Vec4*)&g_unitZVector, 3, 0);
+    SetColliderAnchors(self, 2, (Vec4*)&g_unitZVector, 3, NULL);
     TimePolynomial* scale = &self->scalePoly;
     self->recoverDelay = 1.0f;
     scale->x = 1.0f;
@@ -1916,10 +1916,10 @@ void StartTreasureChest(TreasureChest* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, g_treasureChestStartLinks);
-    if (self->scaledObject != 0) {
+    if (self->scaledObject != NULL) {
         self->spawnerInterval = self->scaledObject->rateRange;
     }
-    if (self->soundGraph != 0) {
+    if (self->soundGraph != NULL) {
         self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 0);
     }
     SetTreasureChestState(self, TREASURE_CHEST_UNTOUCHED);
@@ -1936,7 +1936,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
     while ((next = ChooseTreasureChestState(self)) != self->state) {
         SetTreasureChestState(self, next);
     }
-    if (self->scaledObject != 0) {
+    if (self->scaledObject != NULL) {
         f32 fallSpeed = -self->velocity.z;
         if (0.0001f < fallSpeed) {
             ResumeEffectSpawner(self->scaledObject);
@@ -1968,9 +1968,9 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
 void StepTreasureChest(TreasureChest* self, f32 dt)
 {
     StepCollider(self, dt);
-    if (self->parent == 0) {
+    if (self->parent == NULL) {
         Mat3 upright;
-        RotateMatrixUpright(&self->worldRot, 0, &upright);
+        RotateMatrixUpright(&self->worldRot, NULL, &upright);
         TurnColliderTowardRotation(self, g_frameDt, &upright, g_treasureChestTurnRamp);
     }
 }
@@ -1987,14 +1987,14 @@ void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 // 1000 in z, and its position) and plays the break sound. Gives whether the event had any flags.
 s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
 {
-    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && self->parent == 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && self->parent == NULL) {
         s32 hits = self->state;
         if (hits != TREASURE_CHEST_BROKEN && !(g_gameClock.time < self->stateTime + self->hitInterval)) {
             hits += 1;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 MemberObject* listener = self->notifyRecord;
-                if (listener != 0) {
+                if (listener != NULL) {
                     SlotMessage message;
                     message.kind = MESSAGE_KIND_HIT;
                     message.va = ev->velocity;
@@ -2052,7 +2052,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     self->state = value;
     self->stateTime = g_gameClock.time;
     StateWalker* walker = self->soundWalker;
-    if (walker != 0) {
+    if (walker != NULL) {
         s32 stateKey = g_treasureChestStateIds[value];
         if (old == -1) {
             TeleportStateWalker(walker, stateKey);
@@ -2095,11 +2095,11 @@ void StartSoundStateObject(SoundStateObject* self)
 {
     ListFrame frame;
     StartPlacedObject(self);
-    if (self->soundGraph != 0) {
+    if (self->soundGraph != NULL) {
         self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 1);
     }
     BaseObject* child = (BaseObject*)self->children.head;
-    while (child != 0) {
+    while (child != NULL) {
         if (IsObjectOfKind(child, CLASS_POINT_OBJECT) != 0) {
             self->anchorChild = child;
             break;
@@ -2131,7 +2131,7 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 state)
     self->state = state;
     StateWalker* walker = self->soundWalker;
     self->stateTime = g_gameClock.time;
-    if (walker == 0) return;
+    if (walker == NULL) return;
     s32 sound = g_soundStateSoundIds[state];
     if (old == -1) TeleportStateWalker(walker, sound);
     else SetStateWalkerTarget(walker, sound);
@@ -2142,7 +2142,7 @@ void InitObjectCreator(ObjectCreator* self)
 {
     InitCollider(self);
     self->state = -1;
-    SetColliderAnchors(self, 3, 0, 3, 0);
+    SetColliderAnchors(self, 3, NULL, 3, NULL);
 }
 
 // The object creator's load method: loads the collider, resolves its object link and sets up its
@@ -2159,7 +2159,7 @@ void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
 void StartObjectCreator(ObjectCreator* self)
 {
     StartPlacedObject(self);
-    if (self->controller == 0) {
+    if (self->controller == NULL) {
         self->desc->removeFromParent(self);
         return;
     }
@@ -2196,7 +2196,7 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
         f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->created->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
-        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_frameDt, &ramp, 0);
+        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_frameDt, &ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
         self->created->desc02()->setVelocity(self->created, &vel);
         Mat3 basis;
@@ -2211,18 +2211,18 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
 void SetObjectCreatorState(ObjectCreator* self, s32 idx)
 {
     if (self->state != idx) {
-        if (self->activeHandle != 0) {
+        if (self->activeHandle != NULL) {
             StopAnimationPlayer(self->activeHandle);
-            self->activeHandle = 0;
+            self->activeHandle = NULL;
         }
         self->state = idx;
-        Animation* animation = 0;
+        Animation* animation = NULL;
         self->stateTime = g_gameClock.time;
         switch (idx) {
         case CREATOR_OPENING: {
             MemberObject* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
-            if (notifyRecord != 0) {
+            if (notifyRecord != NULL) {
                 SlotMessage message;
                 message.kind = MESSAGE_KIND_POSITION;
                 message.vb = self->worldPos;
@@ -2232,12 +2232,12 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
         }
         case CREATOR_FLYING: {
             // The reparent may change the link, so the key is read again
-            self->created->desc->reparent(self->created, 0);
+            self->created->desc->reparent(self->created, NULL);
             self->created->desc02()->setState(self->created, 1);
             break;
         }
         }
-        if (animation != 0) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
+        if (animation != NULL) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
     }
 }
 
@@ -2252,7 +2252,7 @@ s32 ChooseObjectCreatorState(ObjectCreator* self)
         break;
     case CREATOR_OPENING: {
         AnimationPlayer* opening = self->activeHandle;
-        if (opening == 0 || opening->anim->length <= opening->time) {
+        if (opening == NULL || opening->anim->length <= opening->time) {
             next = CREATOR_FLYING;
         }
     }

@@ -92,9 +92,9 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
 {
     StepMemoryChecksum();
     SwitchedCollider* controlled = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (controlled != 0) {
+    if (controlled != NULL) {
         const SwitchedColliderDescriptor* desc = controlled->desc05();
-        if (desc->control != 0) {
+        if (desc->control != NULL) {
             PadRecord* pad;
             if (g_padRouting & PAD_ROUTING_PLAYER)
                 pad = &g_padRecord;
@@ -107,7 +107,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     {
         ListFrame walk;
         BeginListWalk::Of(&walk, (ObjectList*)&self->activeRoots);
-        for (u8* tree = ListWalkNext::Of(&walk); tree != 0; tree = ListWalkNext::Of(&walk)) {
+        for (u8* tree = ListWalkNext::Of(&walk); tree != NULL; tree = ListWalkNext::Of(&walk)) {
             UpdateObjectTree(tree, dt);
         }
         ListWalkSteps::End(&walk);
@@ -115,7 +115,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     {
         ListFrame walk;
         BeginListWalk::Of(&walk, &self->animationPlayers);
-        for (u8* player = ListWalkNext::Of(&walk); player != 0; player = ListWalkNext::Of(&walk)) {
+        for (u8* player = ListWalkNext::Of(&walk); player != NULL; player = ListWalkNext::Of(&walk)) {
             UpdateAnimationPlayer((AnimationPlayer*)player, dt);
         }
         ListWalkSteps::End(&walk);
@@ -123,7 +123,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     {
         ListFrame walk;
         BeginListWalk::Of(&walk, &self->worldClockNodes);
-        for (u8* node = ListWalkNext::Of(&walk); node != 0; node = ListWalkNext::Of(&walk)) {
+        for (u8* node = ListWalkNext::Of(&walk); node != NULL; node = ListWalkNext::Of(&walk)) {
             StepObjectLevelRamp((WorldObjectNode*)node, dt);
         }
         ListWalkSteps::End(&walk);
@@ -141,20 +141,20 @@ void UpdateUnflaggedParts(World* self)
 {
     ListFrame unused;
     Collider* object = (Collider*)self->updatedObjects.head;
-    if (object != 0) {
+    if (object != NULL) {
         do {
             Collider* part = (Collider*)object->parts.head;
-            if (part != 0) {
+            if (part != NULL) {
                 do {
                     if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
                         ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
                     }
                     part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
                     part = (Collider*)part->partLink.next;
-                } while (part != 0);
+                } while (part != NULL);
             }
             object = (Collider*)object->updatedLink.next;
-        } while (object != 0);
+        } while (object != NULL);
     }
 }
 
@@ -187,9 +187,9 @@ void StepWorldValueTowardTarget(World* self, f32 dt)
     f32 value = self->value;
     f32 target = self->valueTarget;
     if (target < value) {
-        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueFallRamp, 0);
+        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueFallRamp, NULL);
     } else if (value < target) {
-        self->value = ApproachValueWithRamp(value, target, dt, (RampProfile*)g_worldValueRiseRamp, 0);
+        self->value = ApproachValueWithRamp(value, target, dt, (RampProfile*)g_worldValueRiseRamp, NULL);
     }
 }
 
@@ -224,8 +224,8 @@ void UpdateWorld(World* self, f32 dt)
         ProcessColliderGroups(self, 1, g_gameClock.dt);
         // Each object's update, then the contacts it causes.
         BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
-        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != 0;) {
-            if (obj->desc03()->updateBody != 0) {
+        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != NULL;) {
+            if (obj->desc03()->updateBody != NULL) {
                 obj->desc03()->updateBody(obj, g_gameClock.dt);
             }
         }
@@ -234,7 +234,7 @@ void UpdateWorld(World* self, f32 dt)
         ProcessColliderGroups(self, 6, g_gameClock.dt);
         // Count up to two frames that each awake root spends at rest; motion resets it.
         BeginListWalk::Of(&walk, (ObjectList*)&self->activeRoots);
-        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
+        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != NULL;) {
             if (obj->restFrames < 2) {
                 if (IsObjectTreeAtRest(obj) != 0) {
                     obj->restFrames++;
@@ -246,7 +246,7 @@ void UpdateWorld(World* self, f32 dt)
         g_activeListFrames = walk.prev;
         // Each object's post-update, and its touching parts when it tracks them (top flag bit).
         BeginListWalk::Of(&walk, (ObjectList*)&self->updatedObjects);
-        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != 0;) {
+        for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != NULL;) {
             obj->desc03()->notifyContactHandlers(obj);
             if (obj->colliderFlags & COLLIDER_FLAG_TRACKS_TOUCHING) {
                 UpdateTouchingParts(obj);
@@ -260,7 +260,7 @@ void UpdateWorld(World* self, f32 dt)
     NotifyWorldActiveFollower(self);
     // Release the animation players that ended this frame.
     BeginListWalk::Of(&walk, (ObjectList*)&self->endedAnimationPlayers);
-    for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != 0;) {
+    for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != NULL;) {
         ReleaseWorldListEntry(obj);
     }
     g_activeListFrames = walk.prev;
