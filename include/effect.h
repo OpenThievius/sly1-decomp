@@ -97,14 +97,6 @@ struct EffectKindMethods {
     s32 (*handleContact)(Effect* self, void* hitPart, void* hitPoint, void* hitNormal); // 0x1C: contact (CollideEffects; HandleEffectContact)
 };
 
-// What a record runs when it ends (+0x118, the list ReleaseEffect walks).
-struct EffectEndHook {
-    void (*fn)(void* payload, s32 kind, Effect* owner);     // 0x00
-    void* payload;                                          // 0x04: what fn is called with, of the kind fn takes: the listening object (AddEffectListener) or AddEffectCallback's payload
-    u8 pad08[0x10 - 0x08];                                  // 0x08
-    EffectEndHook* next;                                    // 0x10
-};
-
 // The parameter block a kind-16 effect (EFFECT_KIND_CAMERA_SPACE) points to (+0x130):
 // g_coinCollectEffectParams, g_extraLifeCollectEffectParams and g_clueBottleEffectParams, 0x70
 // bytes each, const data of the three owners that create such an effect (SetCoinPickupState,
@@ -162,7 +154,8 @@ struct Effect {
         f32 spinDrag;       // 0x110: its drag, per second (MoveEffect)
     };
     Oscillator* oscillator;     // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
-    EffectEndHook* hooks;       // 0x118: run at its end (ReleaseEffect)
+    ObjectCallback* hooks;      // 0x118: run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
+                                //        (AddEffectListener) and callbacks (AddEffectCallback)
     u8 pad11C[0x120 - 0x11C];   // 0x11C
     union {
         f32 radius;         // 0x120: kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)
@@ -211,7 +204,6 @@ struct HullPoint {
     u8 pad24[0x30 - 0x24];
 };
 
-typedef char check_EffectEndHook[sizeof(EffectEndHook) == 0x14 ? 1 : -1];
 typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];
 typedef char check_Effect[sizeof(Effect) == 0x140 ? 1 : -1];
 

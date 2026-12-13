@@ -537,11 +537,11 @@ void ReleaseEffect(Effect* self)
         release(self);
     }
     // The hooks are detached first, so none of them sees the list it is being run from.
-    EffectEndHook* hooks = self->hooks;
+    ObjectCallback* hooks = self->hooks;
     if (hooks != 0) {
         self->hooks = 0;
-        for (EffectEndHook* hook = hooks; hook != 0; hook = hook->next) {
-            hook->fn(hook->payload, OBJECT_NOTIFY_EFFECT_ENDED, self);
+        for (ObjectCallback* hook = hooks; hook != 0; hook = hook->next) {
+            hook->fn(hook->ctx, OBJECT_NOTIFY_EFFECT_ENDED, self);
         }
         ReleaseCallRecords(g_currentWorld, (QueuedCall*)hooks);
     }
@@ -826,22 +826,22 @@ void DrawEffect(Effect* self, void* camera)
 
 // Puts an object on the effect's end hooks with its own notification method (its descriptor's
 // handleNotification), so it hears the ended message.
-void AddEffectListener(void* effect, void* listener)
+void AddEffectListener(Effect* effect, BaseObject* listener)
 {
-    const BaseObjectDescriptor* desc = ((BaseObject*)listener)->desc;
-    AddCallbackNode(g_currentWorld, (ObjectCallback**)&((Effect*)effect)->hooks, (void*)desc->handleNotification, listener);
+    const BaseObjectDescriptor* desc = listener->desc;
+    AddCallbackNode(g_currentWorld, &effect->hooks, (void*)desc->handleNotification, listener);
 }
 
 // Adds fn(payload, message, effect) to the effect's end hooks (run when it ends).
-void AddEffectCallback(void* effect, void* fn, void* payload)
+void AddEffectCallback(Effect* effect, void* fn, void* payload)
 {
-    AddCallbackNode(g_currentWorld, (ObjectCallback**)&((Effect*)effect)->hooks, fn, payload);
+    AddCallbackNode(g_currentWorld, &effect->hooks, fn, payload);
 }
 
 // Takes fn with that payload off the effect's end hooks.
-void RemoveEffectCallback(void* effect, void* fn, void* payload)
+void RemoveEffectCallback(Effect* effect, void* fn, void* payload)
 {
-    RemoveCallbackNode(g_currentWorld, (ObjectCallback**)&((Effect*)effect)->hooks, fn, payload);
+    RemoveCallbackNode(g_currentWorld, &effect->hooks, fn, payload);
 }
 
 // Slot 0 (init) of the falling effect: lasts 5 s and falls with the world's gravity.
