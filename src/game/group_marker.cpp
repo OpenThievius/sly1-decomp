@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x19D410 to 0x19E040, built whole (layout/us/files.tsv): the deferred
 // requests (QueueDeferredRequest queues one in g_deferredRequests, BucketDeferredRequests sorts them by group), the VIF
-// set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup), a GS sprite writer
-// (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
+// set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup, called with the marker, which they do
+// not use), a GS sprite writer (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
 // markers (InitGroupMarkers). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
 // vectors below, then three uninitialized globals in the order group_marker.h declares them:
 // g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after which
@@ -45,12 +45,6 @@ extern u8 g_alternateMicroprogramEnd[];
 extern void* g_maskImageUploads[];
 extern s32 g_vu1BufferBase;
 
-void PrepareBasicGroup(void);
-void PrepareBackgroundGroup(void);
-void PreparePortraitGroup(void);
-void PrepareStandardGroup(void);
-void PrepareAlternateBlockGroup(void);
-void PrepareUnzoomedGroup(void);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void ClearFrameOnce(void);
@@ -63,7 +57,7 @@ f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f
 // The deferred request queue, a GIF tag and the group markers: no initializer.
 DeferredQueue g_deferredQueue;
 s32 g_projectionExtraConstants[4];
-GroupMarker g_groupMarkers[18];
+DeferredRequest g_groupMarkers[18];
 
 // The deferred request table holds this many entries; requests beyond it are dropped.
 #define DEFERRED_REQUEST_CAPACITY 0x400
@@ -101,7 +95,7 @@ static inline void SortGroupByDepth(void** out, s32* groupFirst, s32* groupEnd, 
 }
 
 // Sorts the frame's deferred draw requests by their group (0 to 17) into out: each non-empty
-// group begins with that group's marker (when it has a handler) followed by its requests in
+// group begins with that group's marker (when it has a callback) followed by its requests in
 // order, and groups 4, 8, DRAW_GROUP_TRANSLUCENT and DRAW_GROUP_BACKGROUND are then heap sorted by
 // depth, farthest first. Gives the total count.
 s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
@@ -117,7 +111,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     // Turn the counts into each group's first request slot in out, after its marker; groupEnd[i]
     // becomes the end of group i
     groupFirst[0] = 0;
-    if (groupEnd[0] > 0 && g_groupMarkers[0].handlerWord != 0) {
+    if (groupEnd[0] > 0 && g_groupMarkers[0].callback != 0) {
         out[0] = &g_groupMarkers[0];
         groupFirst[0] = 1;
         groupEnd[0]++;
@@ -125,7 +119,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     nextSlot[0] = groupFirst[0];
     for (i = 1; i < GROUP_MARKER_COUNT; i++) {
         groupFirst[i] = groupEnd[i - 1];
-        if (groupEnd[i] > 0 && g_groupMarkers[i].handlerWord != 0) {
+        if (groupEnd[i] > 0 && g_groupMarkers[i].callback != 0) {
             out[groupFirst[i]] = &g_groupMarkers[i];
             groupFirst[i]++;
         }
@@ -269,7 +263,7 @@ void ClearFrameOnce(void)
 }
 
 // Adds the group microprogram to the packet chain, with nothing else uploaded.
-void PrepareBasicGroup(void)
+void PrepareBasicGroup(DeferredRequest* marker)
 {
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
 }
@@ -280,7 +274,7 @@ void PrepareBasicGroup(void)
 // (g_maskedImagesPacket, uploaded from GS block 0x1400, over the z buffer's pages, which the depth
 // clear after this group writes over) start on PATH3 when the frame is drawn, and a FLUSHA waits
 // for them before the group draws.
-void PrepareBackgroundGroup(void)
+void PrepareBackgroundGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
@@ -296,7 +290,7 @@ void PrepareBackgroundGroup(void)
 // Prepares the portrait group (row 2: a portrait arc and the parts it shows): uploads the projection
 // constants, clears the frame (ClearFrameOnce) and adds the group microprogram without the camera,
 // and clears the camera-uploaded flag so the next group sends the camera again.
-void PreparePortraitGroup(void)
+void PreparePortraitGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     ClearFrameOnce();
@@ -306,7 +300,7 @@ void PreparePortraitGroup(void)
 
 // Uploads the projection constants, the camera (once per frame) and the group constants, then
 // adds the group microprogram.
-void PrepareStandardGroup(void)
+void PrepareStandardGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
@@ -316,7 +310,7 @@ void PrepareStandardGroup(void)
 
 // The same preparation as PrepareStandardGroup but with the other microprogram block (g_alternateMicroprogram
 // to g_alternateMicroprogramEnd).
-void PrepareAlternateBlockGroup(void)
+void PrepareAlternateBlockGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
@@ -334,7 +328,7 @@ void PrepareAlternateBlockGroup(void)
 // Prepares the last draw group: sends the group's microprogram and projection constants, the mask
 // image upload when there is one, and the camera matrices with the zoom temporarily set to
 // UNZOOMED_GROUP_ZOOM (restored afterwards).
-void PrepareUnzoomedGroup(void)
+void PrepareUnzoomedGroup(DeferredRequest* marker)
 {
     PacketWriter* writer = &g_vifPacketWriter;
     AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
@@ -408,9 +402,10 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 }
 
 // Sets up the draw groups: reserves a packet for the projection constants, gives each of the 18
-// group markers the function that prepares that group (basic, background, portrait, standard,
-// alternate block or unzoomed), and sets each marker's word at 0x08 to -1. Runs once at start-up
-// (g_startupInitializers).
+// group markers the function that prepares that group as its callback (basic, background,
+// portrait, standard, alternate block or unzoomed), and sets each marker's group to -1, no draw
+// group [inference: nothing reads a marker's group; BucketDeferredRequests reads only the
+// requests']. Runs once at start-up (g_startupInitializers).
 void InitGroupMarkers(void)
 {
     PacketWriter writer;
@@ -423,26 +418,26 @@ void InitGroupMarkers(void)
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,
                          GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
 
-    g_groupMarkers[0].handler = PrepareBasicGroup;
-    g_groupMarkers[1].handler = PrepareBackgroundGroup;
-    g_groupMarkers[2].handler = PreparePortraitGroup;
-    g_groupMarkers[3].handler = PrepareStandardGroup;
-    g_groupMarkers[4].handler = PrepareStandardGroup;
-    g_groupMarkers[5].handler = PrepareAlternateBlockGroup;
-    g_groupMarkers[6].handler = PrepareStandardGroup;
-    g_groupMarkers[7].handler = PrepareStandardGroup;
-    g_groupMarkers[8].handler = PrepareStandardGroup;
-    g_groupMarkers[9].handler = PrepareAlternateBlockGroup;
-    g_groupMarkers[12].handler = PrepareStandardGroup;
-    g_groupMarkers[11].handler = PrepareStandardGroup;
-    g_groupMarkers[10].handler = PrepareStandardGroup;
-    g_groupMarkers[13].handler = PrepareStandardGroup;
-    g_groupMarkers[14].handler = PrepareAlternateBlockGroup;
-    g_groupMarkers[15].handler = PrepareAlternateBlockGroup;
-    g_groupMarkers[16].handler = PrepareStandardGroup;
-    g_groupMarkers[17].handler = PrepareUnzoomedGroup;
+    g_groupMarkers[0].callback = PrepareBasicGroup;
+    g_groupMarkers[1].callback = PrepareBackgroundGroup;
+    g_groupMarkers[2].callback = PreparePortraitGroup;
+    g_groupMarkers[3].callback = PrepareStandardGroup;
+    g_groupMarkers[4].callback = PrepareStandardGroup;
+    g_groupMarkers[5].callback = PrepareAlternateBlockGroup;
+    g_groupMarkers[6].callback = PrepareStandardGroup;
+    g_groupMarkers[7].callback = PrepareStandardGroup;
+    g_groupMarkers[8].callback = PrepareStandardGroup;
+    g_groupMarkers[9].callback = PrepareAlternateBlockGroup;
+    g_groupMarkers[12].callback = PrepareStandardGroup;
+    g_groupMarkers[11].callback = PrepareStandardGroup;
+    g_groupMarkers[10].callback = PrepareStandardGroup;
+    g_groupMarkers[13].callback = PrepareStandardGroup;
+    g_groupMarkers[14].callback = PrepareAlternateBlockGroup;
+    g_groupMarkers[15].callback = PrepareAlternateBlockGroup;
+    g_groupMarkers[16].callback = PrepareStandardGroup;
+    g_groupMarkers[17].callback = PrepareUnzoomedGroup;
 
     for (i = GROUP_MARKER_COUNT - 1; i >= 0; i--) {
-        g_groupMarkers[i].f08 = -1;
+        g_groupMarkers[i].group = -1;
     }
 }

@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 18 rows of 0x80 bytes at g_groupMarkers (group_marker.cpp defines them): a function, a word
-// and the rest, which BucketDeferredRequests and InitGroupMarkers fill and call.
-// Written for this project from what retail's code does. The label runs 0x900
-// bytes to g_defaultEffectAlphaCurve.
-//
-// One row per group of the deferred requests: BucketDeferredRequests puts a group's row in front of its
-// requests in the sorted list when the row has a handler, and SubmitDeferredRequests calls the row
-// as it calls a request: a row has a request's size and its handler at the callback's place.
+// The 18 group markers at g_groupMarkers (group_marker.cpp defines them), one per draw group:
+// each is a DeferredRequest whose callback prepares its group (InitGroupMarkers).
+// BucketDeferredRequests puts a group's marker in front of the group's requests in the sorted list
+// when the marker has a callback, and SubmitDeferredRequests calls it as it calls a request.
+// Written for this project from what retail's code does. The label runs 0x900 bytes to
+// g_defaultEffectAlphaCurve.
 #ifndef GROUP_MARKER_H
 #define GROUP_MARKER_H
 
 #include "common.h"
+#include "deferred_request.h"
 
 // The draw groups, in the order SubmitDeferredRequests draws them (DeferredRequest::group): a
 // model part goes to the group of its kind (ModelPart::kind), a fading one of kinds 3, 4, 7 and 8
@@ -31,21 +30,8 @@ enum DrawGroup {
     DRAW_GROUP_UNZOOMED = 17,       // the camera at a fixed zoom (PrepareUnzoomedGroup)
 };
 
-struct GroupMarker {
-    union {
-        void (*handler)(void);  // 0x00: InitGroupMarkers sets it per group
-        s32 handlerWord;        // 0x00: BucketDeferredRequests tests it for zero
-    };
-    u8 pad04[0x08 - 0x04];  // 0x04: at DeferredRequest::depth's place; nothing reads or writes it
-    s32 f08;                // 0x08: at DeferredRequest::group's place; InitGroupMarkers sets it to -1
-    u8 pad0C[0x80 - 0x0C];
-};
-
-typedef char check_GroupMarker[sizeof(GroupMarker) == 0x80 ? 1 : -1];
-
 // The deferred request queue's cursor, a quadword of its own: the next free entry of
 // g_deferredRequests, or null while the queue is closed.
-struct DeferredRequest;
 struct DeferredQueue {
     DeferredRequest* next;  // 0x00
     u8 pad04[0x10 - 0x04];
@@ -58,6 +44,6 @@ typedef char check_DeferredQueue[sizeof(DeferredQueue) == 0x10 ? 1 : -1];
 // a GIF tag, the markers.
 extern DeferredQueue g_deferredQueue;
 extern s32 g_projectionExtraConstants[4];
-extern GroupMarker g_groupMarkers[18];
+extern DeferredRequest g_groupMarkers[18];
 
 #endif
