@@ -40,7 +40,7 @@
 #include "functions/chicken_hunt.h"
 #include "functions/hacking_avatar.h"
 #include "functions/item_column.h"
-#include "functions/link_constraint.h"
+#include "functions/two_bone_chain.h"
 #include "functions/main_loop.h"
 #include "functions/turret_van.h"
 #include "functions/movie_player.h"

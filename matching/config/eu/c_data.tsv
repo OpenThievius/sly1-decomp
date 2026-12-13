@@ -34,7 +34,7 @@ D_0024CB00	0024CB00	144	.rodata	src/game/game_progress.cpp
 D_0024CB90	0024CB90	132	.rodata	src/game/placed_object_model.cpp
 D_0024CC14	0024CC14	12	.rodata	src/game/target_lists.cpp
 D_0024CC20	0024CC20	1	.rodata	src/game/selection_menus.cpp
-D_0024CC24	0024CC24	12	.rodata	src/game/link_constraint.cpp
+D_0024CC24	0024CC24	12	.rodata	src/game/two_bone_chain.cpp
 D_0024CC30	0024CC30	88	.rodata	src/game/target_follower.cpp
 D_0024CC88	0024CC88	24	.rodata	src/game/pad_input.cpp
 D_0024CCA0	0024CCA0	1844	.rodata	src/game/player.cpp

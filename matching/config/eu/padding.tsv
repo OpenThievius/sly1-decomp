@@ -13,7 +13,7 @@ address	size	align	before
 0024C848	8	16	src/game/step_sequence.cpp .rodata
 0024C944	12	16	src/game/effect_spawner.cpp .rodata
 0024C9B4	12	16	src/game/object_cycler.cpp .rodata
-0024CC21	3	4	src/game/link_constraint.cpp .rodata
+0024CC21	3	4	src/game/two_bone_chain.cpp .rodata
 0024D3D4	12	16	src/game/target_arc.cpp .rodata
 0024D438	8	16	src/game/entry_queue.cpp .rodata
 0024D494	12	16	src/game/player_air.cpp .rodata

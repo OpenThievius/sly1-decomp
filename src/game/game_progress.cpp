@@ -49,7 +49,7 @@
 #include "functions/collider.h"
 #include "functions/signal_repeater.h"
 #include "functions/heap.h"
-#include "functions/link_constraint.h"
+#include "functions/two_bone_chain.h"
 #include "functions/matrix.h"
 #include "functions/movie_player.h"
 #include "functions/oscillator.h"

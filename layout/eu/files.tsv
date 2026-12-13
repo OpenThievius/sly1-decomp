@@ -50,7 +50,7 @@ src/game/display.cpp	00168790	00169358	-	002637B0	002C7BE0	-
 src/game/texture_upload.cpp	00169358	0016A2B0	-	00263A00	-	-
 src/game/target_lists.cpp	0016A2B0	0016B070	0024CC14	00263A18	-	-
 src/game/selection_menus.cpp	0016B070	0016CAB8	0024CC20	00263A48	-	-
-src/game/link_constraint.cpp	0016CAB8	0016D448	0024CC24	-	-	-
+src/game/two_bone_chain.cpp	0016CAB8	0016D448	0024CC24	-	-	-
 src/game/target_follower.cpp	0016D448	0016E710	0024CC30	00263C30	-	-
 src/game/pad_input.cpp	0016E710	0016FC58	0024CC88	00263C98	-	-
 src/game/player.cpp	0016FC58	00178920	0024CCA0	00264070	-	-

@@ -37,7 +37,7 @@
 #include "globals.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
-#include "functions/link_constraint.h"
+#include "functions/two_bone_chain.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/packet_writer.h"
