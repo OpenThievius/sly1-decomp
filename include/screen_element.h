@@ -511,8 +511,8 @@ struct BinocucomScreen : ScreenElement {
     Font* compassFont;          // 0x310: a copy of the font at 0.7 by 0.8, for the compass (SetupBinocucomScreen)
     f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
-    void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts (DetachPacketBufferCopy fills it
-                                //        through its void** for any packet; DrawBinocucomScreen sends it)
+    u8* lensMaskPacket;         // 0x31C: where the packet's copy in front memory starts (DetachPacketBufferCopy,
+                                //        SetupBinocucomScreen); DrawBinocucomScreen sends it
     s32 reticlePalette;         // 0x320: its ReticlePalette, the reticle's color pair (AimTurret, by what the sight aims at); while it is RETICLE_PALETTE_YELLOW the target camera does not zoom out (its label g_binocucomReticlePalette, UpdateTargetCameraController)
     StepSequence* sequence;     // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
                                 //        (its label g_activeStepSequence)

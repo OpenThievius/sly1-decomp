@@ -128,10 +128,10 @@ struct Font : FontBase {
         u64 texWordU;
     };
     s32 imageTagCount;      // 0x68
-    void* imageTagData;     // 0x6C: a copy of the images' DMA packet in front memory, which DetachPacketBufferCopy
-                            //       fills through its void** for any packet (UploadFontImages); AddFontImagesToFrame sends it
+    u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
+                            //       UploadFontImages); AddFontImagesToFrame sends it
     s32 paletteTagCount;    // 0x70
-    void* paletteTagData;   // 0x74: the same for the palettes' packet
+    u8* paletteTagData;     // 0x74: the same for the palettes' packet
     s32 glyphCount;         // 0x78
     FontGlyph* glyphs;      // 0x7C
     u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent

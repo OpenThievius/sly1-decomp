@@ -12,10 +12,10 @@
 struct TextureRenderObject : PlacedObject {
     RangeRecord* drawRange; // 0x2D0: the range record BuildTexturePackets builds for; QueuePlacedObjectDraw tests it before drawing
     s32 firstPacketQwc;     // 0x2D4: the size in quadwords of firstPacket
-    void* firstPacket;      // 0x2D8: a copy in front memory of the first DMA packet BuildTexturePackets builds, which
-                            // DetachPacketBufferCopy fills through its void** for any packet (DrawPlacedObjectParts sends it)
+    u8* firstPacket;        // 0x2D8: a copy in front memory of the first DMA packet BuildTexturePackets builds
+                            // (DetachPacketBufferCopy); DrawPlacedObjectParts sends it
     s32 secondPacketQwc;    // 0x2DC: the size in quadwords of secondPacket
-    void* secondPacket;     // 0x2E0: the same for the second packet
+    u8* secondPacket;       // 0x2E0: the same for the second packet
     u8 pad2E4[0x2F0 - 0x2E4];
 };
 

@@ -392,7 +392,7 @@ void* UploadImagesByMask(u32 mask)
     u8 scratch[0xA0];
     s32 packetCount;
     u8* packetBegin;
-    void* result;
+    u8* result;
     s32 i;
 
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);

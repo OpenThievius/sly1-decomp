@@ -134,7 +134,7 @@ void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin)
 
 // Closes the buffer's tag and gives its quadword count and start; with copy non-null a copy of the
 // data in front memory. The buffer is then cleared.
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** copy, s32 flags)
+void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 flags)
 {
     CloseDmaTag(self);
     u32 n = (self->curU - (u32)self->begin) >> 4;
@@ -145,7 +145,7 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** c
         *begin = self->begin;
     }
     if (copy != 0) {
-        *copy = CopyToFrontMemory(n << 4, self->begin);
+        *copy = (u8*)CopyToFrontMemory(n << 4, self->begin);
     }
     ClearPacketBuffer(self);
 }

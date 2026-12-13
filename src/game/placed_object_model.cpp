@@ -414,7 +414,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
                 u8* starts[3];
                 for (s32 n = 0; n < 3; n++) {
                     if (packets[n].cur != packets[n].begin) {
-                        DetachPacketBufferCopy((PacketWriter*)&packets[n], &strip->qwc[n], &starts[n], (void**)&strip->addr[n], 0x13);
+                        DetachPacketBufferCopy((PacketWriter*)&packets[n], &strip->qwc[n], &starts[n], &strip->addr[n], 0x13);
                         RemapMeshQueueValues(queued, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                         MovedPointer::Fix(outs.p[1], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                         MovedPointer::Fix(outs.p[2], strip->qwc[n] * 16, starts[n], strip->addr[n]);
@@ -478,7 +478,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
                 AllocateTempPacketBuffer((PacketWriter*)&packet, self->weightCount * 128 + 0x400);
                 BuildOutlinePacket(self, packetIndex++, outline, nvecs, vecs, nextra, extra, ents, verts, weights, (PacketWriter*)&packet);
                 u8* start;
-                DetachPacketBufferCopy((PacketWriter*)&packet, &outline->qwc, &start, (void**)&outline->addr, 0x13);
+                DetachPacketBufferCopy((PacketWriter*)&packet, &outline->qwc, &start, &outline->addr, 0x13);
                 RemapMeshQueueValues(queued, outline->qwc * 16, start, outline->addr);
                 // The unpack pointer moves with the packet.
                 outline->unpack = (u16*)((u8*)outline->unpack + (s32)(outline->addr - start));
@@ -1462,7 +1462,7 @@ void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, voi
             AddDmaRefTag(&writer, outline->qwc, outline->addr);
         }
         AddDmaReturnTag(&writer);
-        DetachPacketBufferCopy(&writer, &record->chainQwc[pass], 0, (void**)&record->chain[pass], 0x19);
+        DetachPacketBufferCopy(&writer, &record->chainQwc[pass], 0, &record->chain[pass], 0x19);
         PopBackMemoryMark();
         if (batchCount < 2) {
             record->chainQwc[1] = record->chainQwc[0];
