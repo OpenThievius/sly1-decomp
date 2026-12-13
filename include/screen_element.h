@@ -36,6 +36,7 @@ struct AnimRecord;      // cursor_animator.h
 struct ConeVolume;      // cone_volume.h
 struct Hideout; // hideout.h
 struct Effect;          // effect.h
+struct Collider;        // collider.h
 struct IdLinkedObject;  // id_linked_object.h
 struct PlacedObject;    // placed_object.h
 struct BaseObject;
@@ -446,8 +447,9 @@ struct PortraitArc : ScreenElement {
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
-    void* target;               // 0x00: the clue bottle or breakable the marker shows (an object of either class:
-                                //       UpdateBinocucomMarkersOfKind copies it from its candidates and only compares it)
+    Collider* target;           // 0x00: the clue bottle (ClueBottle : ObjectSet : Collider) or the class 0x21
+                                //       breakable (PlayerFlaggedCollider : MaskedCollider : Collider) the marker
+                                //       shows (UpdateBinocucomMarkersOfKind)
     Effect* effect;             // 0x04: its Effect
 };
 

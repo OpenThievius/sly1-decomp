@@ -112,7 +112,7 @@ struct AimRamp { u64 speeds __attribute__((packed)); u32 rampTime; };
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
 struct MarkerCandidate {
-    void* target;           // 0x00
+    Collider* target;       // 0x00: a clue bottle or a breakable (GatherObjectsOfClass by the kind)
     f32 distance;           // 0x04
     f32 radius;             // 0x08
     u8 pad0C[4];
@@ -1618,10 +1618,10 @@ typedef s32 (*MarkerPointsReader)(void* target, s32 maxPoints, void* points);
 // first.
 s32 CompareMarkerCandidates(MarkerCandidate* a, MarkerCandidate* b)
 {
-    if (IsObjectAttached((BaseObject*)a->target) == 0) {
+    if (IsObjectAttached(a->target) == 0) {
         return 1;
     }
-    if (IsObjectAttached((BaseObject*)b->target) == 0) {
+    if (IsObjectAttached(b->target) == 0) {
         return -1;
     }
     if (a->distance < b->distance) {
@@ -1658,7 +1658,7 @@ s32 CompareClueBottleCandidates(MarkerCandidate* a, MarkerCandidate* b)
 void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositionReader readPosition, MarkerPointsReader readPoints, s32 limit, BaseObject* markerObject, f32 range)
 {
     MarkerCandidate candidates[MAX_MARKER_CANDIDATES];
-    void* objects[MAX_MARKER_CANDIDATES];
+    Collider* objects[MAX_MARKER_CANDIDATES];
     Vec4 offset;
     s32 wanted;
     s32 i;
@@ -1686,7 +1686,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             GetClueBottleFound((ClueBottle*)candidate->target, &wanted);
             wanted = wanted == 0 && self->state == BINOCUCOM_STATE_LOOK && i < limit && candidate->distance < range;
         } else {
-            wanted = self->state == BINOCUCOM_STATE_LOOK && IsObjectAttached((BaseObject*)candidate->target) && i < limit && candidate->distance < range;
+            wanted = self->state == BINOCUCOM_STATE_LOOK && IsObjectAttached(candidate->target) && i < limit && candidate->distance < range;
         }
         // In view when its sphere is inside the camera's side planes.
         Camera* camera = g_camera;
@@ -1737,7 +1737,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
                 marker->vt->init(marker, &candidate->position, 1.0f, 0);
                 marker->object = markerObject;
                 marker->points = readPoints;
-                marker->source = (BaseObject*)candidate->target;
+                marker->source = candidate->target;
                 SetEffectPhase(marker, EFFECT_PHASE_FADE_IN);
                 self->lastMarkerTime = g_gameClock.time;
                 self->markers[self->markerCount].target = candidate->target;
