@@ -276,7 +276,7 @@ s32 CountFrameDescriptions(FrameDesc* desc)
     /* The block ends at a record of length 0. */
     if (length != 0) {
         for (;;) {
-            if (desc->commonDelta != 0 && desc->start != 0)
+            if (desc->commonDelta != 0 && desc->codeStart != 0)
                 count++;
             desc = (FrameDesc*)((u8*)desc + length + FRAME_LENGTH_SIZE);
             if (desc->length == 0)
@@ -295,10 +295,10 @@ void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
     s32 highest = *hi;
     if (cur->length != 0) {
         do {
-            if (cur->commonDelta != 0 && cur->start != 0) {
+            if (cur->commonDelta != 0 && cur->codeStart != 0) {
                 list->items[list->count++] = cur;
                 {
-                    s32 start = (s32)cur->start;
+                    s32 start = (s32)cur->codeStart;
                     s32 end = start + cur->range;
                     if ((u32)start < (u32)lowest)
                         lowest = start;
@@ -383,9 +383,9 @@ FrameDesc* FindFrameDescription(void* pc)
     while (lo < hi) {
         mid = (lo + hi) / 2;
         desc = table->sorted[mid];
-        if (pc < desc->start)
+        if (pc < desc->codeStart)
             hi = mid;
-        else if ((u32)pc >= (u32)desc->start + desc->range)
+        else if ((u32)pc >= (u32)desc->codeStart + desc->range)
             lo = mid + 1;
         else
             return desc;
@@ -605,7 +605,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
     }
 
     end = (u8*)desc + desc->length + FRAME_LENGTH_SIZE;
-    pc = desc->start;
+    pc = desc->codeStart;
     while (insn < end && pc <= target)
         insn = RunUnwindInstruction(insn, &work, &info, (u32*)&pc);
 

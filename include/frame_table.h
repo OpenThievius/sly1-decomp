@@ -9,12 +9,16 @@
 
 #include "common.h"
 
-// A frame description record: its length, the distance back to its common record, its range.
+// A frame description record: its length, the distance back to its common record, the code it
+// covers.
 typedef struct FrameDesc {
     u32 length;                 // 0x00
     s32 commonDelta;            // 0x04
-    void* start;                // 0x08
-    u32 range;                  // 0x0C
+    void* codeStart;            // 0x08: the first code address it covers, 0 for none (CountFrameDescriptions skips
+                                //       it); compared with and copied into the unwinder's void* pc
+                                //       (FindFrameDescription, FindFrameUnwindState), never dereferenced; the sort
+                                //       reads it as KeyedElem::key
+    u32 range;                  // 0x0C: the length of that code in bytes
 } FrameDesc;
 
 typedef struct FrameTable {
