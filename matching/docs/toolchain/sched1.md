@@ -1010,7 +1010,7 @@ The player's reach test against a point carried to time t (2026-11-10) went from
   argument moves (INSN_LUID) and sched2 then issued `move a3,zero` before the sum; declared
   `(self, top, t, pos, rot, vel, spin)`, as player.cpp's matched caller has it, the float's copy
   ties ahead of a3's and the head is retail's. func_001259D8 stays EXACT defined that way.
-- **The normalization as an inline with the fallback by reference** (player_path.cpp's
+- **The normalization as an inline with the fallback by reference** (player_climb.cpp's
   NormalizeVector): the fallback's address is formed before the length test, as retail has it.
 - **What is left is func_00186230's wall.** After the call, retail issues the radius's lwc1
   before the vsub and the `r * r` before the distance's qmfc2. With ToFloat every register is

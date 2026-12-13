@@ -100,7 +100,7 @@ src/game/agent.cpp	001C7C40	001CC2B0	0024EA10	0027E370	-	-
 src/game/guard_squad.cpp	001CC2B0	001CD108	0024EE54	0027E458	-	-
 src/game/player_link.cpp	001CD108	001CECB0	-	0027E490	-	-
 src/game/player_target.cpp	001CECB0	001D21D0	0024EE60	0027E550	-	-
-src/game/player_path.cpp	001D21D0	001D36A8	-	0027E650	-	-
+src/game/player_climb.cpp	001D21D0	001D36A8	-	0027E650	-	-
 src/game/power_up.cpp	001D36A8	001D43D8	0024EEE0	0027E688	-	-
 src/game/player_request.cpp	001D43D8	001D6FC8	0024EF20	0027E6F0	0060ECD0	-
 src/game/player_contact.cpp	001D6FC8	001D7998	-	0027E890	-	-

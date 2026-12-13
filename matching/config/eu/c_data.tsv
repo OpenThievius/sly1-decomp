@@ -224,7 +224,7 @@ D_0027E370	0027E370	232	.data	src/game/agent.cpp
 D_0027E458	0027E458	56	.data	src/game/guard_squad.cpp
 D_0027E490	0027E490	188	.data	src/game/player_link.cpp
 D_0027E550	0027E550	252	.data	src/game/player_target.cpp
-D_0027E650	0027E650	56	.data	src/game/player_path.cpp
+D_0027E650	0027E650	56	.data	src/game/player_climb.cpp
 D_0027E688	0027E688	104	.data	src/game/power_up.cpp
 D_0027E6F0	0027E6F0	412	.data	src/game/player_request.cpp
 D_0027E890	0027E890	72	.data	src/game/player_contact.cpp

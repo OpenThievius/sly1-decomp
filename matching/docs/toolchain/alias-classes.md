@@ -3361,7 +3361,7 @@ Read from the `-dr -ds -dG` dumps of ReadFile and WriteFile (src/sdk/iop_file_cl
   ToFloat's reload mtc1 the flop unit is busy at its cycle, the uuu product waits a cycle
   and the lui of the fallback's address (priority 4 to its 3) goes first; ToFloat's test
   also moves the second length's lqc2 of vf5 before its c.lt.s. So retail converted the
-  length with ToFloatMoved twice (player_path's NormalizeVector, ToFloat test and
+  length with ToFloatMoved twice (player_climb's NormalizeVector, ToFloat test and
   ToFloatMoved return, fixes the join but leaves those two swaps). Two ToFloatMoved reads
   make the length a TI_REGS pseudo in regclass (two "r" operands against the Sqrt's "=j"
   and DivX's "j": a tie, so the union) and global-alloc puts it in v1, with a qmtc2 back

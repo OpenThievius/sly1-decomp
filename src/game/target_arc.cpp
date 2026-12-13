@@ -45,7 +45,7 @@
 #include "functions/heap.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
-#include "functions/player_path.h"
+#include "functions/player_climb.h"
 #include "functions/climbable.h"
 #include "functions/target_lists.h"
 #include "functions/world.h"

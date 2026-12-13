@@ -38764,7 +38764,7 @@
    }
   },
   {
-   "name": "game/player_path",
+   "name": "game/player_climb",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "5324",
@@ -38860,7 +38860,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/player_path.cpp"
+    "source_path": "src/game/player_climb.cpp"
    }
   },
   {

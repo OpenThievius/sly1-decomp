@@ -218,7 +218,7 @@ src/game/range_record.cpp	001B1AC8	001B2988	0024D164	002744F0	-	-
 src/game/anim_record.cpp	001B2988	001B5588	0024D170	002744F8	-	-
 src/game/state_walker.cpp	001B5588	001B6EC8	0024D268	00274548	-	-
 src/game/flashlight_guard.cpp	001B6EC8	001B7968	-	00274620	-	-
-src/game/player_path.cpp	001D14F0	001D29C8	-	00274F00	-	-
+src/game/player_climb.cpp	001D14F0	001D29C8	-	00274F00	-	-
 src/game/player_target.cpp	001CDFB8	001D14F0	0024DAA0	00274E00	-	-
 src/game/player_link.cpp	001CC410	001CDFB8	-	00274D40	-	-
 src/game/class_descriptors.cpp	001000C8	001000C8	00217380	-	-	-

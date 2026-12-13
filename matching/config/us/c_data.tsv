@@ -223,7 +223,7 @@ D_00274C20	00274C20	232	.data	src/game/agent.cpp
 D_00274D08	00274D08	56	.data	src/game/guard_squad.cpp
 D_00274D40	00274D40	188	.data	src/game/player_link.cpp
 D_00274E00	00274E00	252	.data	src/game/player_target.cpp
-D_00274F00	00274F00	56	.data	src/game/player_path.cpp
+D_00274F00	00274F00	56	.data	src/game/player_climb.cpp
 D_00274F38	00274F38	104	.data	src/game/power_up.cpp
 D_00274FA0	00274FA0	412	.data	src/game/player_request.cpp
 D_00275140	00275140	72	.data	src/game/player_contact.cpp

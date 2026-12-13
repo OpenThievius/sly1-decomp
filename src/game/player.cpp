@@ -98,7 +98,7 @@
 #include "functions/player_aim.h"
 #include "functions/player_link.h"
 #include "functions/power_up.h"
-#include "functions/player_path.h"
+#include "functions/player_climb.h"
 #include "functions/player_request.h"
 #include "functions/player_air.h"
 #include "functions/player_target.h"
@@ -1795,7 +1795,7 @@ void UpdatePlayerSpin(Player* self)
 }
 
 // The contact kind that holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED): the pins that
-// hold Sly to a climbable (player_path.cpp) and the held axes of AddPlayerObjectContacts
+// hold Sly to a climbable (player_climb.cpp) and the held axes of AddPlayerObjectContacts
 // (player_link.cpp); hanging from a ledge, PrunePlayerContacts keeps such contacts.
 #define CONTACT_KIND_TWO_SIDED 0xB
 
@@ -3168,7 +3168,7 @@ static inline Vu0::Vec& AsStoredVec(T& v)
 }
 
 // v made unit length, or fallback when shorter than 0.0001, the fallback in the first arm
-// (as player_path.cpp's).
+// (as player_climb.cpp's).
 static inline Vu0::Vec NormalizeOrFallback(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);

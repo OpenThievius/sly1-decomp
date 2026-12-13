@@ -1029,7 +1029,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     return substate;
 }
 
-// v made unit length, or fallback when shorter than 0.0001 (as player_path.cpp's).
+// v made unit length, or fallback when shorter than 0.0001 (as player_climb.cpp's).
 static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);

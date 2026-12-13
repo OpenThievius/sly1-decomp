@@ -21,7 +21,7 @@ D_00262984	no reader	the float 0.0, the last of the six floats from g_hideoutCho
 D_002629A4	no reader	the float 0.5 after g_hideoutCaptionFrame (a FrameStyle of 0x1C bytes, all ConstructBoxStyles clears and fills), before g_movieSelectorFrame; no code or data of US or PAL refers to it
 D_00274B78	no reader	the float 2.0 in turning_collider.cpp's .data, between g_turningColliderContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it
 D_00274B7C	no reader	the float 1/30 after D_00274B78, before g_turningColliderTurnRampDefaults; no code or data of US or PAL refers to it
-D_00274F10	no reader	the float 10.0 in player_path.cpp's .data, between g_pathFlipDirectionLimit and g_pathProbeDistance; no code or data of US or PAL refers to it
+D_00274F10	no reader	the float 10.0 in player_climb.cpp's .data, between g_pathFlipDirectionLimit and g_pathProbeDistance; no code or data of US or PAL refers to it
 D_00275BF8	no reader	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's
 D_00275DC0	no reader	four words (1, 2, 0, 0) that end mz_ruby_boss.cpp's .data, after g_mzRubyPendingMusicSection; no code or data of US or PAL refers to them
 D_00276640	no reader	the float 0.3 (PAL's at 0x27FDA4) after g_warpKeyGlyphScale (also 0.3) in warp_menu.cpp's .data; no code or data of US or PAL refers to it

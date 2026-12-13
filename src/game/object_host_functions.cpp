@@ -64,7 +64,7 @@
 #include "functions/fire_slug.h"
 #include "functions/player.h"
 #include "functions/power_up.h"
-#include "functions/player_path.h"
+#include "functions/player_climb.h"
 #include "functions/point_graph.h"
 #include "functions/seeking_agent.h"
 #include "functions/climbable.h"
