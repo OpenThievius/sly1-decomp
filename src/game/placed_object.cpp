@@ -1384,7 +1384,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 }
 
 // PlacedObject's transform method, the base draw: the culling by the camera's planes and the
-// distance fades (into the transform's two scales), the world node's level, the parent's
+// distance fades (into the transform's outerFade and innerFade), the world node's level, the parent's
 // unscaling, the attachment's matrix, the draw method, then each child drawn with its transform.
 // The child's matrix is MultiplyMatrices by value, nested
 // where the child is relative to its parent.

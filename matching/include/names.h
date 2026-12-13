@@ -1081,7 +1081,7 @@
 #define g_followPullFootCurve                             D_00263870
 #define g_footProbeTopOffset                              D_00263880
 #define g_footProbeBottomOffset                           D_00263884
-#define g_scaleApproachRamp                               D_00263888
+#define g_playerFadeScaleRamp                             D_00263888
 #define g_invisibleOuterFadeScale                         D_00263894
 #define g_invisibleInnerFadeScale                         D_00263898
 #define g_spinRampParams                                  D_002638A0

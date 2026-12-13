@@ -405,7 +405,7 @@ f32 g_hookTurnRamp[6] = { 4.0f, 0.0f, 0.5f, 10.0f, 0.0f, 0.0f };
 f32 g_followPullFootCurve[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
 f32 g_footProbeTopOffset = 50.0f;
 f32 g_footProbeBottomOffset = -50.0f;
-f32 g_scaleApproachRamp[3] = { 5.0f, 0.0f, 0.100000001f };
+f32 g_playerFadeScaleRamp[3] = { 5.0f, 0.0f, 0.100000001f };
 f32 g_invisibleOuterFadeScale = 0.349999994f;
 f32 g_invisibleInnerFadeScale = 0.0f;
 SpinRamp g_spinRampParams = { { 50.0f, 0.0f, 0.25f, 0.0f }, 0x16F, 0x170 };
@@ -1654,10 +1654,10 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
         target = g_invisibleInnerFadeScale;
         self->outerFadeScale = blend * g_invisibleOuterFadeScale + (1.0f - blend) * outer;
     } else {
-        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, 1.0f, g_gameClock.dt, (RampProfile*)g_scaleApproachRamp, NULL);
+        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, 1.0f, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
         target = 1.0f;
     }
-    f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_scaleApproachRamp, NULL);
+    f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
     self->innerFadeScale = inner;
     if (self->outerFadeScale < 1.0f || inner < 1.0f) {
         BuildPlacedObjectTransform(self, (Quad16*)transform, &out);

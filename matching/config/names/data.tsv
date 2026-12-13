@@ -1073,9 +1073,9 @@ D_00263858	g_hookTurnRamp	ramp profile for ApproachValueClampingVelocity of f109
 D_00263870	g_followPullFootCurve	(0, 0.5, 0): PosePlayerTargetPart evaluates it (EvalCurve3) at each foot attachment's offset z and keeps the rig attachment's z at or below the results
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
-D_00263888	g_scaleApproachRamp	RampProfile for ApproachValueWithRamp of f2724/f2728 (player.cpp 1686, 1689)
+D_00263888	g_playerFadeScaleRamp	RampProfile BlendPlayerPose passes to ApproachValueWithRamp to ease outerFadeScale and innerFadeScale, the multipliers of Sly's two fades (alphas), toward their targets
 D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedGuardSquad holds
-D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_scaleApproachRamp) in that case; 1 otherwise
+D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_playerFadeScaleRamp) in that case; 1 otherwise
 D_002638A0	g_spinRampParams	The spin ramp (SpinRamp) passed to ApproachValueWithRamp to return the spin angle f2434 to a full turn (player.cpp 1829)
 D_002638B8	g_cameraPoseMaxOffset	75: upper clamp of the camera pose z relative to the player's pos.z (zhi)
 D_002638BC	g_cameraPoseMinOffset	-325: lower clamp of the camera pose z relative to the player's pos.z (zlo)

@@ -923,8 +923,8 @@ void EndEffectWithImpactOnExit(Effect* self, u32 inside)
     EndEffectWithImpact(self, inside < 1);
 }
 
-// The init method of the impact effect: its size is the given one capped at 200, shrinking to 0.6
-// of it per unit of life (the size curve's second term).
+// The init method of the impact effect: its size is the given one capped at 200, growing by 0.6
+// of it per unit of life (the size curve's second term), to 1.6 times it at the end of its 1 s.
 void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
