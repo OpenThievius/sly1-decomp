@@ -35,7 +35,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_aim.h"
-#include "functions/player_link.h"
+#include "functions/player_swing.h"
 #include "functions/player_request.h"
 #include "functions/player_air.h"
 #include "functions/climbable.h"

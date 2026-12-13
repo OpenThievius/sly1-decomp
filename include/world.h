@@ -53,7 +53,7 @@ enum ContactPairFlag {
     CONTACT_PAIR_OVERLAP_AXIS2 = 0x04,  // ... on sweep axis 2
     CONTACT_PAIR_NOT_EXCLUDED = 0x08,   // neither body's class ignores the other (the contact-ignore test, InitContactPairFlags)
     CONTACT_PAIR_ACTIVE = 0x0F,         // all four: the pair gets contact rows
-    CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do (explosive.cpp, player_link.cpp)
+    CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do (explosive.cpp, player_swing.cpp)
     CONTACT_PAIR_LINKED = 0x80,         // its contact rows are in both tables
 };
 

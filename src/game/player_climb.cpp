@@ -33,7 +33,7 @@
 #define PATH_BLEND_CLIP_COUNT 2
 
 // The kind of the contacts that hold the player on the path (PinPlayerToClimbable): two-sided, holding
-// both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_link.cpp's LINK_CONTACT_TWO_SIDED).
+// both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_swing.cpp's LINK_CONTACT_TWO_SIDED).
 #define CONTACT_KIND_TWO_SIDED 11
 
 

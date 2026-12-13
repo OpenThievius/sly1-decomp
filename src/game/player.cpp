@@ -96,7 +96,7 @@
 #include "functions/player_contact.h"
 #include "functions/explosive_hat.h"
 #include "functions/player_aim.h"
-#include "functions/player_link.h"
+#include "functions/player_swing.h"
 #include "functions/power_up.h"
 #include "functions/player_climb.h"
 #include "functions/player_request.h"
@@ -1796,7 +1796,7 @@ void UpdatePlayerSpin(Player* self)
 
 // The contact kind that holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED): the pins that
 // hold Sly to a climbable (player_climb.cpp) and the held axes of AddPlayerObjectContacts
-// (player_link.cpp); hanging from a ledge, PrunePlayerContacts keeps such contacts.
+// (player_swing.cpp); hanging from a ledge, PrunePlayerContacts keeps such contacts.
 #define CONTACT_KIND_TWO_SIDED 0xB
 
 // Filters Sly's contact list after collision: contacts with the held object go back to the pool

@@ -98,7 +98,7 @@ src/game/turning_collider.cpp	001C5150	001C6C10	0024E948	0027E220	-	-
 src/game/player_aim.cpp	001C6C10	001C7C40	0024E960	0027E2E0	-	-
 src/game/agent.cpp	001C7C40	001CC2B0	0024EA10	0027E370	-	-
 src/game/guard_squad.cpp	001CC2B0	001CD108	0024EE54	0027E458	-	-
-src/game/player_link.cpp	001CD108	001CECB0	-	0027E490	-	-
+src/game/player_swing.cpp	001CD108	001CECB0	-	0027E490	-	-
 src/game/player_target.cpp	001CECB0	001D21D0	0024EE60	0027E550	-	-
 src/game/player_climb.cpp	001D21D0	001D36A8	-	0027E650	-	-
 src/game/power_up.cpp	001D36A8	001D43D8	0024EEE0	0027E688	-	-
