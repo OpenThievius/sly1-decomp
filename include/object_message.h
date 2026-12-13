@@ -22,12 +22,12 @@ struct PatrolStop;      // patrol_stop.h
 //     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);
 //   OBJECT_NOTIFY_MASKED_RELEASED: the masked collider (source) and the object it released
 //     (object) (HandleMaskedColliderActivation);
-//   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player (player) and the event's value
-//     (secondArg) at 0x04 (RunAnimationEvent, ANIM_EVENT_NOTIFY_OBJECT);
+//   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player (player) and the event's value (value)
+//     (RunAnimationEvent, ANIM_EVENT_NOTIFY_OBJECT);
 //   OBJECT_NOTIFY_ANIMATION_MARKER: the animation player (player), the marker's time in its clip
 //     (time) and its code (code) (RunAnimationEvent, ANIM_EVENT_MARKER);
 //   OBJECT_NOTIFY_ANIMATION_OBJECT: the animation player (player), the object the clip reached
-//     (reached) and the event's time at 0x08 (RunAnimationEvent, ANIM_EVENT_OBJECT_CALLBACK);
+//     (reached) and the event's time (eventTime) (RunAnimationEvent, ANIM_EVENT_OBJECT_CALLBACK);
 //   OBJECT_NOTIFY_STATE_CHANGED: the patrol stop (stop), its old state (oldState) and its new
 //     one (state) (SetPatrolStopState).
 // The other kinds hand the object itself (a player, a walker, an effect), a zone record, or a record
@@ -43,10 +43,12 @@ struct ObjectNotice {
         PlacedObject* reached; // 0x04: OBJECT_NOTIFY_ANIMATION_OBJECT: the object the clip reached
                             //       (FindFirstObjectById; a patrol stop for an agent's patrol clip)
         f32 time;           // 0x04: OBJECT_NOTIFY_ANIMATION_MARKER
+        s32 value;          // 0x04: OBJECT_NOTIFY_ANIMATION_MESSAGE: the event's secondArg
         s32 oldState;       // 0x04: OBJECT_NOTIFY_STATE_CHANGED
     };
     union {
         s32 code;           // 0x08: the marker's code (OBJECT_NOTIFY_ANIMATION_MARKER)
+        f32 eventTime;      // 0x08: OBJECT_NOTIFY_ANIMATION_OBJECT
         s32 state;          // 0x08: OBJECT_NOTIFY_STATE_CHANGED
     };
 };

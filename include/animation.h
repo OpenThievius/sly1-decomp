@@ -98,8 +98,9 @@ struct AnimEvent {
         s32 i;
         f32 f;
         FadeRequest* fade;          // ANIM_EVENT_SCREEN_FADE, ANIM_EVENT_FADE_SKIP
-        void* p;                    // ANIM_EVENT_POST_CAPTION's string in US (ReadBufferedString; PAL reads a
-                                    // text id), and ANIM_EVENT_NOTIFY_OBJECT's id handed on as the message's word
+        char* caption;              // ANIM_EVENT_POST_CAPTION: the text PostItemColumnEntry posts: in US the string
+                                    // (ReadBufferedString), in PAL the text id read into i, which PostItemColumnEntry
+                                    // looks up (GetTextTableEntry)
         struct {
             s16 lo;
             s16 hi;

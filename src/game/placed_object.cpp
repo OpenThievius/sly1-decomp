@@ -279,12 +279,12 @@ ColorRecord g_defaultColorRecord[2] = {
 struct EndEventLocals { s32 stop; s32 eventArg; };
 
 // RunAnimationEvent's one scratch block in the frame, shared by the kinds: a request, a pose
-// sample's vectors, or a notification's words.
+// sample's vectors, a notification (ObjectNotice) or a script event's two pointers.
 union EventScratch {
     SlotMessage req;
     Vec4U v[3];
+    ObjectNotice notice;
     void* p[3];
-    s32 w[3];
 };
 
 // A TrackFollowAttachment with the inline setter of its second mode byte. Matching needs the
@@ -4432,7 +4432,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             // PAL's caption is a text id, where US reads a string.
             event->secondArg.i = ReadBufferedS16(stream);
 #else
-            ReadBufferedString(stream, (u8**)&event->secondArg.p);
+            ReadBufferedString(stream, (u8**)&event->secondArg.caption);
 #endif
             break;
         case ANIM_EVENT_SET_SPEED:
@@ -5422,16 +5422,16 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (target == 0) {
             break;
         }
-        scratch.p[1] = event->secondArg.p;
-        scratch.p[0] = self;
-        target->desc->sendNotification(target, OBJECT_NOTIFY_ANIMATION_MESSAGE, scratch.p);
+        scratch.notice.value = event->secondArg.i;
+        scratch.notice.player = self;
+        target->desc->sendNotification(target, OBJECT_NOTIFY_ANIMATION_MESSAGE, &scratch.notice);
         break;
     }
     case ANIM_EVENT_MARKER: {
-        *(f32*)&scratch.w[1] = event->time.f;
-        scratch.w[2] = event->firstArg.i;
-        scratch.p[0] = self;
-        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_MARKER, scratch.w);
+        scratch.notice.time = event->time.f;
+        scratch.notice.code = event->firstArg.i;
+        scratch.notice.player = self;
+        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_MARKER, &scratch.notice);
         break;
     }
     case ANIM_EVENT_SCRIPT_EVENT: {
@@ -5449,10 +5449,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (target == 0) {
             break;
         }
-        scratch.p[1] = target;
-        *(f32*)&scratch.w[2] = event->time.f;
-        scratch.p[0] = self;
-        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_OBJECT, scratch.w);
+        scratch.notice.reached = target;
+        scratch.notice.eventTime = event->time.f;
+        scratch.notice.player = self;
+        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_OBJECT, &scratch.notice);
         break;
     }
     case ANIM_EVENT_SELECT_VALUE_ENTRY: {
@@ -5557,7 +5557,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         ResetItemColumn(&g_itemColumn);
         break;
     case ANIM_EVENT_POST_CAPTION:
-        PostItemColumnEntry(&g_itemColumn, event->firstArg.h.lo, (char*)event->secondArg.p, (f32)event->firstArg.h.hi * 0.00390625f);
+        PostItemColumnEntry(&g_itemColumn, event->firstArg.h.lo, event->secondArg.caption, (f32)event->firstArg.h.hi * 0.00390625f);
         break;
     case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK:
     {
