@@ -26,7 +26,7 @@
 #include "functions/memory_card.h"
 #include "functions/screen_element_set.h"
 #include "functions/pad_input.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/game_progress.h"

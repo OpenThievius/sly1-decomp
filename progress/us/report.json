@@ -30157,7 +30157,7 @@
    }
   },
   {
-   "name": "game/pair_controller",
+   "name": "game/chest_hunt",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "17524",
@@ -31063,7 +31063,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/pair_controller.cpp"
+    "source_path": "src/game/chest_hunt.cpp"
    }
   },
   {

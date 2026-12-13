@@ -53,7 +53,7 @@
 #include "functions/matrix.h"
 #include "functions/movie_player.h"
 #include "functions/oscillator.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
 #include "functions/sound_system.h"

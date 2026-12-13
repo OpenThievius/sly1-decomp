@@ -114,7 +114,7 @@ src/game/link_constraint.cpp	0016C470	0016CE00	0024A7DC	-	-	-
 src/game/player_state2.cpp	0017D248	0017FE00	0024B060	00263E50	-	-
 src/game/clockwerk_boss.cpp	001793C0	0017B998	0024AFF4	00263AC0	-	-
 src/game/effect.cpp	0019E040	001A3AE0	0024C930	0026B530	-	-
-src/game/pair_controller.cpp	001A3AE0	001A7FE8	0024C9C0	0026B778	-	-
+src/game/chest_hunt.cpp	001A3AE0	001A7FE8	0024C9C0	0026B778	-	-
 src/game/entry.cpp	00100000	001000C8	-	-	-	-
 src/sdk/memory_compare.cpp	001F59C4	001F5A58	-	-	-	-
 src/sdk/memory_copy.cpp	001F5A58	001F5B08	-	-	-	-

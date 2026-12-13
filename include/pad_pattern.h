@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pad's vibration patterns (pair_controller.cpp): the table g_padPatterns, and the 0x20-byte
+// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns, and the 0x20-byte
 // player InitPadRecord (pad_input.cpp) reserves for each pad record (PadRecord::patternPlayer),
 // which UpdatePadConnection and StartPadRecordPattern drive and the element stack releases
 // (ResetElementStack). Written for this project from what retail's code does.

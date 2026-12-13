@@ -31,7 +31,7 @@
 #include "functions/object_gatherer.h"
 #include "functions/object_properties.h"
 #include "functions/oscillator.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/climbable.h"

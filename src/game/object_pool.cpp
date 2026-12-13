@@ -5,7 +5,7 @@
 // The range from here to 0x1AA268 was one file until 2026-12-10 and is now three, cut by role:
 // object_pool.cpp, panda_king_boss.cpp and screen_element_set.cpp. Evidence: the range's end, where
 // screen_element.cpp's .rodata starts on 16 at 0x24CBD0 (its first string, aligned to 8, would
-// follow the FLT_MAX at 0x24CBC8 in one file); its start, after pair_controller.cpp, is unchanged.
+// follow the FLT_MAX at 0x24CBC8 in one file); its start, after chest_hunt.cpp, is unchanged.
 // Choice: no signal shows a boundary inside the range. The FLT_MAX is the range's only .rodata and
 // screen_element_set.cpp's table and objects its only .data, and panda_king_boss.cpp has neither.
 // This file's end could be any function start from 0x1A80E0 (after InitObjectPool, the FLT_MAX's

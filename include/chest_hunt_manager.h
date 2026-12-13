@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x5F (descriptor g_chestHuntManagerClass, 0x660 bytes), the manager of Treasure in the
-// Depths [inference] (pair_controller.cpp says why; formerly named PairController): it drops the
+// Depths [inference] (chest_hunt.cpp says why; formerly named PairController): it drops the
 // treasure chests (class 0x43), sends the crabs (class 0x42) out of their tubes, counts the chests
 // opened against chestTotal and fails the job when a crab delivers one. A placed object with a
 // blended pose and a small state machine (ChooseChestHuntState picks the state,

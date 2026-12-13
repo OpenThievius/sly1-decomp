@@ -59,7 +59,7 @@
 #include "functions/object_properties.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/explosive_hat.h"
 #include "functions/fire_slug.h"
 #include "functions/player.h"
@@ -3609,7 +3609,7 @@ void FillObjectPropertyTable()
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 768; p->putter = 768; p->offset = 768; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 784; p->putter = 784; p->offset = 784; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 800; p->putter = 800; p->offset = 800; p++;
-    // Pair controllers.
+    // Chest hunt managers.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetChestHuntChestTemplateId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetChestHuntCrabTemplateId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetChestHuntSubmarineId; p++;

@@ -229,7 +229,7 @@ dumps of OpenPadPort (src/sdk/pad.c, 2.9-ee-991111, 2026-11-09):
 ### A stack record filled by an inline: only the constant-zero store loses the pointer (func_001A7800)
 
 Read from integrate.c (expand_inline_function, try_constants) and cse.c (find_best_addr), with
-the `-dr -ds` dumps of UpdateObjectCreator (src/game/pair_controller.cpp, 2026-11-09):
+the `-dr -ds` dumps of UpdateObjectCreator (src/game/chest_hunt.cpp, 2026-11-09):
 
 - **Retail's mark.** A local profile filled with three constants and passed by address: retail
   stores the first two fields frame-relative (`swc1 $f1,16(sp)`, `sw zero,20(sp)`) and the third

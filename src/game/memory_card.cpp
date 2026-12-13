@@ -21,7 +21,7 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/memory_card_client.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/state_walker.h"
 #include "functions/text_format.h"
 #include "functions/buffered_stream.h"

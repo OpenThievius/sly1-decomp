@@ -35,7 +35,7 @@ enum GameOptionFlag {
     GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED = 0x4, // a level's last clue bottle's scene, sequence 0x34A (RecordClueBottleFound)
     GAME_OPTION_VAULT_FIRST_SCENE_PLAYED = 0x8, // the first opened vault's line, sequence 0x39A (StartVault)
     GAME_OPTION_VAULT_SECOND_SCENE_PLAYED = 0x10, // the second opened vault's line, sequence 0x39B (StartVault)
-    GAME_OPTION_VIBRATION_OFF = 0x20,           // vibration switched off (pair_controller.cpp's pad settings)
+    GAME_OPTION_VIBRATION_OFF = 0x20,           // vibration switched off (chest_hunt.cpp's pad settings)
     GAME_OPTION_SPEAKERS_MONO = 0x40,
     GAME_OPTION_MUSIC_OFF = 0x80,
     GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,   // StartMemoryCardSave shows the autosave notice until set

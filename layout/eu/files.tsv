@@ -79,7 +79,7 @@ src/game/swamp_skiff.cpp	00197120	001996C8	0024DD28	0026BB40	-	-
 src/game/object_gatherer.cpp	001996C8	0019E158	0024DD40	0026BD40	-	-
 src/game/group_marker.cpp	0019E158	0019ED88	-	0026C020	-	-
 src/game/effect.cpp	0019ED88	001A4828	0024DE00	0026C960	-	-
-src/game/pair_controller.cpp	001A4828	001A8D30	0024DE90	0026CBA8	-	-
+src/game/chest_hunt.cpp	001A4828	001A8D30	0024DE90	0026CBA8	-	-
 src/game/object_pool.cpp	001A8D30	001AA640	0024E094	-	-	-
 src/game/panda_king_boss.cpp	001AA640	001AA9B0	-	-	-	-
 src/game/screen_element_set.cpp	001AA9B0	001AAFB0	-	0026D810	-	-

@@ -18,7 +18,7 @@
 #include "functions/heap.h"
 #include "functions/object_gatherer.h"
 #include "functions/on_off_object.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
 #include "functions/screen_element.h"

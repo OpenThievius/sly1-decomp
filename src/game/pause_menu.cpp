@@ -61,7 +61,7 @@
 #include "functions/memory_card.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/path_follower_helpers.h"
 #include "functions/placed_object.h"
 #include "functions/packet_writer.h"

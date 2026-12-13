@@ -1090,7 +1090,7 @@ struct HoverBlaster : TurningCollider {
 };
 typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
-// Class 0x15 (pair_controller.cpp), the submarine Sly drives in Treasure in the Depths
+// Class 0x15 (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths
 // [inference: the chest hunt manager watches it, and the job is the game's twin-stick submarine
 // job]: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
 // [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves

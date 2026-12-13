@@ -5,7 +5,7 @@
 // src/game/class_descriptors.cpp), with their VU0 helpers. It starts at an exact edge
 // (group_marker.cpp's end). Its end is NOT proved by retail: the cut at 0x1A3AE0 follows the change
 // of role only, from the effects to the submarine (class 0x15) and the unrelated families
-// of pair_controller.cpp, which no function on either side calls across. Retail's data allows it:
+// of chest_hunt.cpp, which no function on either side calls across. Retail's data allows it:
 // the last of this file's .rodata (FLT_MAX at 0x24C9BC) and .data (g_facingEffectFadeRange) are read before
 // 0x1A3598, the next file's first (0x24C9C0, g_submarineLoadLinks) from 0x1A3B20 on, and no gap of
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to

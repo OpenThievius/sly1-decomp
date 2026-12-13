@@ -51,7 +51,7 @@
 #include "functions/screen_element_set.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
-#include "functions/pair_controller.h"
+#include "functions/chest_hunt.h"
 #include "functions/path_curve.h"
 #include "functions/path_follower.h"
 #include "functions/player_contact.h"
