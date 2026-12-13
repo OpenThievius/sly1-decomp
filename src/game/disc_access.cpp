@@ -81,7 +81,11 @@ s32 GetKeyIdSecond(KeyId* key)
 s32 NormalizeDiscPath(s8* path)
 {
     // Upper-case the path and give a file name the version suffix ";1"
+#ifdef VERSION_EU
+    UppercaseByteString((u8*)path);
+#else
     UppercaseString((char*)path);
+#endif
     s32 len = GetStringLength((const char*)path);
     if (len != 0) {
         DiscPathChar last = path[len - 1];

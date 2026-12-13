@@ -851,7 +851,7 @@ void DrawCounterCaption(CounterCaption* self)
     layout.Size(width, height);
     color.w[0] = colorWord;
     layout.Color(&color.w[0]);
-    SetTextLayoutHorizontalAlign(&layout, lines);
+    layout.SetHorizontalAlign((s32)(uptr)lines);
     layout.SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(&layout, 0);
     PushFontScale(self->font, self->scale, self->scale);

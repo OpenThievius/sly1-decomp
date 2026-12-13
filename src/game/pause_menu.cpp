@@ -1763,7 +1763,7 @@ struct PalSetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, 
     LayoutRgba tmp;
     tmp.value = color;
     out->Color((s32*)&tmp);
-    SetTextLayoutHorizontalAlign(out, lines);
+    out->SetHorizontalAlign((s32)(uptr)lines);
     out->SetVerticalAlign(flag);
     SetTextLayoutVerticalPlacement(out, 0);
 } };

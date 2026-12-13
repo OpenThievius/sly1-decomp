@@ -50,12 +50,6 @@ struct TextBoxLayout {
 // PAL's setter of its vertical alignment (verticalPlacement), a free function, written out like the
 // methods by binocucom.cpp.
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
-
-struct PalTextLines;    // pal_text_lines.h
-// PAL hands the layout's word at 0x14 its line record (the lines it wraps) where US passes the
-// horizontal alignment: the setter of that word, declared as a free function on a pointer and not
-// a cast to the method's s32 (a 64-bit hazard for a port).
-void SetTextLayoutHorizontalAlign(TextBoxLayout* self, PalTextLines* lines);
 #endif
 
 #endif

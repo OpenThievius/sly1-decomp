@@ -123,6 +123,9 @@ s32 GetDecimalExponent(double value);
 char* FindCharInString(const char* s, s32 ch);
 void* CopyString(void* dst, const char* src);
 void UppercaseString(char* text);
+#ifdef VERSION_EU
+void UppercaseByteString(u8* s);
+#endif
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 extern "C" void SetThreadPriority(s32 thread, s32 priority);
 extern "C" s32 MakeThread(ThreadParams* params);
@@ -576,8 +579,13 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     }
     digits[digitCount] = 0;
     if (spec->upper) {
+#ifdef VERSION_EU
+        UppercaseByteString((u8*)prefix);
+        UppercaseByteString((u8*)digits);
+#else
         UppercaseString(prefix);
         UppercaseString(digits);
+#endif
     }
     // Pad to the width: spaces before or after, or zeros between the prefix and the digits
     total = prefixLength + zeros + digitCount;
@@ -757,7 +765,11 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     // (The capacity, 0x1B5, is passed but FormatFloatDigits does not check it.)
     digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);
     digits[digitCount] = 0;
+#ifdef VERSION_EU
+    if (spec->upper) UppercaseByteString((u8*)digits);
+#else
     if (spec->upper) UppercaseString(digits);
+#endif
     // Pad to the width: spaces before or after, or zeros after the sign
     width = spec->width;
     total = signLength + digitCount;

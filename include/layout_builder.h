@@ -8,6 +8,10 @@
 
 #include "text_box_layout.h"
 
+#ifdef VERSION_EU
+struct PalTextLines;    // pal_text_lines.h
+#endif
+
 struct LayoutBuilder : TextBoxLayout {
     void Pos(f32 x_, f32 y_) { TextBoxLayout::Pos(x_, y_); }
     void Size(f32 w_, f32 h_) { TextBoxLayout::Size(w_, h_); }
@@ -18,8 +22,8 @@ struct LayoutBuilder : TextBoxLayout {
 #ifdef VERSION_EU
     // PAL's vertical alignment (TextBoxLayout::verticalPlacement), through PAL's own setter.
     void SetVerticalPlacement(s32 value) { SetTextLayoutVerticalPlacement(this, value); }
-    // PAL's line record, in the word at 0x14 (SetTextLayoutHorizontalAlign).
-    void SetLines(PalTextLines* lines) { SetTextLayoutHorizontalAlign(this, lines); }
+    // PAL's line record, in the word at 0x14, through the setter of that word.
+    void SetLines(PalTextLines* lines) { SetHorizontalAlign((s32)(uptr)lines); }
 #endif
 };
 

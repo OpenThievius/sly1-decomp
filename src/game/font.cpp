@@ -1256,8 +1256,13 @@ s32 ReadTextChar(TextReader* self)
 s32 CountTextChars(TextReader* self)
 {
     s32 count = 0;
+#ifdef VERSION_EU
+    RewindTextReader((PalTextReader*)self);
+    while (ReadTextCharAnyWidth((PalTextReader*)self) != 0) {
+#else
     RewindTextReader(self);
     while (ReadTextChar(self) != 0) {
+#endif
         count++;
     }
     return count;

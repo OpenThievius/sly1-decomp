@@ -54,13 +54,3 @@ g_gameTime = g_timeScale + 0xC;
 g_frameDt = g_timeScale + 0x10;
 g_elapsedTime = g_timeScale + 0x18;
 g_frameStep = g_timeScale + 0x1C;
-
-/* Names PAL's code calls, through code it shares with NTSC-U, for what PAL writes as another
-   function: its 16-bit text functions in place of the 8-bit ones, and the text layout's setter
-   of the line record, the inline method SetHorizontalAlign (include/text_box_layout.h). */
-ReadTextChar__FP10TextReader = ReadTextCharAnyWidth__FP13PalTextReader;
-RewindTextReader__FP10TextReader = RewindTextReader__FP13PalTextReader;
-SetElementTextFromEntry__FP13ScreenElementii = SetElementWideTextFromEntry__FP13ScreenElementii;
-SetScreenElementText__FP13ScreenElementPCc = SetScreenElementWideText__FP13ScreenElementPUs;
-UppercaseString__FPc = UppercaseByteString__FPUc;
-SetTextLayoutHorizontalAlign__FP13TextBoxLayoutP12PalTextLines = SetHorizontalAlign__13TextBoxLayouti;

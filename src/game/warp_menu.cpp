@@ -366,12 +366,20 @@ void PostLoadWarpPage(WarpPage* self)
 void SelectWarpPageEntry(WarpPage* self, s32 entry)
 {
     if (entry == WARP_ENTRY_HIDEOUT) {
+#ifdef VERSION_EU
+        SetElementWideTextFromEntry(&g_copiedTextCaption, 0, 4);
+#else
         SetElementTextFromEntry(&g_copiedTextCaption, 0, 4);
+#endif
     } else {
         CopiedTextCaption* caption = &g_copiedTextCaption;
         s32 isLevel = entry < WARP_ENTRY_LEVEL_COUNT;
         s32 level = isLevel ? entry : -1;
+#ifdef VERSION_EU
+        SetElementWideTextFromEntry(caption, self->slot, level);
+#else
         SetElementTextFromEntry(caption, self->slot, level);
+#endif
     }
     SetWarpPageSelectedEntry(self, entry);
 }
@@ -397,7 +405,11 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     CopiedTextCaption* caption = &g_copiedTextCaption;
     caption->pending = 0;
     caption->vt->setMode(caption, 0);
+#ifdef VERSION_EU
+    SetElementWideTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+#else
     SetElementTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+#endif
     caption->announce = 1;
     SetScreenElementHoldTime(caption, 0.0f);
     caption->vt->setMode(caption, 2);
