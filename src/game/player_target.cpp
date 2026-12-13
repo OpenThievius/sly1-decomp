@@ -71,7 +71,6 @@ struct ClimbableScoreFrame {
     f32 score;
 };
 
-typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
 
 
@@ -80,7 +79,6 @@ extern s32 g_codeChecksumFailed;
 extern f32 g_phaseTimeOffset;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 #include "functions/sound_system.h"
 void SetPlayerSneakPhase(Player* self, s32 phase);
 

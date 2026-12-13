@@ -5,6 +5,7 @@
 #define FUNCTIONS_SCREEN_ELEMENT_H
 
 #include "common.h"
+#include <glyph_char.h>
 #include <screen_element.h>
 
 struct BeatGlyphElement;
@@ -115,6 +116,7 @@ void DrawLetterGlyphElement(ScreenElement* self);
 void InitSavingIconElement(SavingIconElement* self);
 void SetSavingIconElementMode(SavingIconElement* self, s32 mode);
 void DrawSavingIconElement(SavingIconElement* self);
+GlyphChar GetSavingIconGlyph(void);
 void ConstructScreenTextStyles(s32 initialize, s32 priority);
 void ConstructScreenTextStylesAtStartup(void);
 

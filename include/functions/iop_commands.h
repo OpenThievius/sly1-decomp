@@ -5,6 +5,7 @@
 #define FUNCTIONS_IOP_COMMANDS_H
 
 #include "common.h"
+#include <iop_callback.h>
 
 struct DiscReadMode;
 
@@ -17,6 +18,7 @@ s32 PollIopCommands(void);
 s32 IsIopReplyReady(void);
 void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
 s32 LoadSoundBankAtLocation(s32 location, s32 word1);
+void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 callbackArg);
 void NotifyIopBanksChanged(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
@@ -31,6 +33,7 @@ void ResumeIopVoice(s32 voice);
 void SuspendIopVoices(u32 voiceMask);
 void ResumeIopVoices(u32 voiceMask);
 s32 IsVoiceBusy(s32 voice);
+void RequestVoiceCallback(s32 voice, IopCallbackFn callback, u64 callbackArg);
 s32 TestSoundLoops(s32 bank, s32 sound);
 void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan);
 s32 GetSoundPitchBase(s32 bank, s32 sound);
@@ -40,6 +43,7 @@ void SetVoiceParam(s32 voice, s32 index, s32 value);
 s32 GetVoiceParam(s32 voice, s32 index);
 void SendIopSoundLevel(s32 level);
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
+void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg);
 void CommitQueuedIopCommand();
 void FlushIopCommandBuffer(void);
 s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3);
@@ -50,6 +54,7 @@ s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 
 s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6);
 #endif
 void QueryIopStreamVoice(s32 voice);
+void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
 void WaitForIopSoundStop(s32 value);
 s32 StartDiscRead(s32 sector, s32 count, void* buffer, DiscReadMode* mode);
 s32 SyncDiscRead(s32 pollOnly);

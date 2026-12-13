@@ -5,6 +5,7 @@
 #define FUNCTIONS_MATH_HELPERS_H
 
 #include "common.h"
+#include <minimum_fn.h>
 #include <vu0.h>
 
 struct Mat3;
@@ -37,5 +38,6 @@ s32 IsInsideAnyRange(s32 count, ValueRange* spans, f32 x);
 f32 ClampToRange(ValueRange* span, f32 x);
 s32 CompareFloats(f32* a, f32* b);
 void IgnoreStackLocal(Vec4* local);
+void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 #endif

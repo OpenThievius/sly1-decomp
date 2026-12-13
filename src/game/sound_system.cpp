@@ -28,6 +28,7 @@
 // - The sound level (sound_level.h), the highest of the levels objects and scripts push (an
 //   alerted guard squad 0x6B, the top), goes to the IOP as a number 0 to 127.
 #include "common.h"
+#include "iop_callback.h"
 #include "sound_effect_id.h"
 #include "game_clock.h"
 #include "sound_record.h"
@@ -106,7 +107,6 @@ enum LevelMusicState {
 
 // How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).
 typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
-typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
 #define RANDOM_WALK_CENTER 12
@@ -128,11 +128,6 @@ extern "C" f32 Cosine(f32 x);
 extern "C" f32 Sine(f32 x);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 WaitDiscReady(s32 mode);
-
-// The IOP commands (iop_commands.cpp).
-void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
-void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 callbackArg);
-void RequestVoiceCallback(s32 voice, IopCallbackFn callback, u64 callbackArg);
 
 // This file's functions, named before their definitions.
 void StopStreamVoice(void);

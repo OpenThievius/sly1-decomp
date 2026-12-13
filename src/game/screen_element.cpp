@@ -5,6 +5,7 @@
 // are each defined before the first function that reads them. Named after the screen elements
 // (screen_element.h) whose methods it holds.
 #include "common.h"
+#include "glyph_char.h"
 #include "rounded_lerp.h"
 #include "frame_style_box.h"
 #include "background_job.h"
@@ -150,12 +151,6 @@ void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
 #ifdef VERSION_EU
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
 void RebuildPromptWideText(PromptElement* self);
-#endif
-// The letter GetSavingIconGlyph picks: PAL reads the table's bytes unsigned.
-#ifdef VERSION_EU
-typedef u8 GlyphChar;
-#else
-typedef s8 GlyphChar;
 #endif
 GlyphChar GetSavingIconGlyph(void);
 void ConstructScreenTextStyles(s32 a, s32 b);

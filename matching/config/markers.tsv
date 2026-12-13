@@ -93,7 +93,7 @@ src/game/placed_object.cpp	}	751	void RunAnimationEvent(AnimationPlayer* self, A
 src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
 src/game/player.cpp	}	602		\nLINKER_REMNANT(func_001782A8);\n	
 src/game/ring_buffer.cpp	}	17		\nLINKER_REMNANT(func_0013CCF0);\n	
-src/game/screen_element.cpp	#endif	9	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
+src/game/screen_element.cpp	#endif	8	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
 src/game/screen_element.cpp	}	315	void ConstructScreenTextStylesAtStartup(void)	\nLINKER_REMNANT(func_001AEC80);\n\n	\n
 src/game/screen_fade.cpp	}	26	void SetScreenFadeMode(ScreenFade* self, s32 mode)	\nLINKER_REMNANT(func_001F0218);\n\n	\n
 src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	

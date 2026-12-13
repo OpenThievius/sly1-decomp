@@ -226,7 +226,6 @@ extern char g_jetPackControlChoiceLabel[];
 extern "C" s32 ConvertFloatToU32(f32 value);
 extern "C" f32 Sine(f32 x);
 #include "functions/substring.h"
-s32 GetSavingIconGlyph(void);
 
 // This file's functions, in the order they are defined.
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);

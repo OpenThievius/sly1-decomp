@@ -2,6 +2,7 @@
 // Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by CreatePathCurve,
 // with the method tables g_pathCurveKind0Methods and g_pathCurveKind1Methods), and the segment-length and lookup helpers.
 #include "common.h"
+#include "functions/math_helpers.h"
 #include "vu0.h"
 #include "path_curve.h"
 #include "shapes.h"
@@ -35,7 +36,6 @@ typedef void (*SplineSlot11Fn)(PathCurve* self, Vec4* pos, f32 t, VectorConstrai
 // A segment index and the fraction along it (FindNearestPathCurveSegment's two outputs).
 struct SegmentFraction { s32 idx; f32 t; };
 
-typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
 extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
@@ -52,7 +52,6 @@ extern const Vec4 g_unitXVector;
 #define INTERPOLATE_KEYS(keys, segment, fraction) \
     ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
 
-void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 // The length of the polyline through count points, giving the total and, when lengthData is not
 // null, writing the running length at each point there.

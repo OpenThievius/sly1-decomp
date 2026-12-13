@@ -4,6 +4,7 @@
 // files read (g_zeroQuad, g_unitXQuad, g_unitRange, g_signedUnitRange). Its name is ours, after
 // its role.
 #include "common.h"
+#include "minimum_fn.h"
 #include "fpu.h"
 #include "globals.h"
 #include "mul_rotation.h"
@@ -467,8 +468,6 @@ struct MinimumSample {
     f32 x;
     f32 y;
 };
-
-typedef f32 (*MinimumFn)(void* ctx, f32 x);
 
 // Finds a local minimum of fn(ctx, x) near x (outputs the position and the value in outX and outY):
 // with three samples x - step, x, x + step (clamped to lo..hi) it steps the three a spacing at a

@@ -114,7 +114,7 @@ extern const AimRamp g_binocucomAimIdleRamp;
 
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
+#include "functions/sort.h"
 
 // CopiedTextCaption::announce (screen_element.h) as an unaligned word, which SetBinocucomState
 // clears.

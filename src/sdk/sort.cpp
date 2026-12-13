@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C library's sort (qsort): one function, no data of its own.
 #include "common.h"
+#include "sort_compare_fn.h"
 
 // How elements are swapped: as one 64-bit word, as several, or byte by byte (unaligned).
 enum SortSwapKind { SORT_SWAP_ONE_WORD = 0, SORT_SWAP_WORDS = 1, SORT_SWAP_BYTES = 2 };
@@ -8,9 +9,6 @@ enum SortSwapKind { SORT_SWAP_ONE_WORD = 0, SORT_SWAP_WORDS = 1, SORT_SWAP_BYTES
 // median of three medians.
 #define SORT_INSERTION_LIMIT 7
 #define SORT_NINTHER_LIMIT 40
-
-// The caller's comparison: negative, zero or positive as first sorts before, with or after second.
-typedef s32 (*CompareFn)(const void* first, const void* second);
 
 // The sort's element moves: inline helpers the one function uses.
 struct SortHelpers {
@@ -39,7 +37,7 @@ struct SortHelpers {
     }
 
     // The middle one of three elements.
-    static inline char* Median(char* first, char* second, char* third, CompareFn compare)
+    static inline char* Median(char* first, char* second, char* third, ElementCompareFn compare)
     {
         return compare(first, second) < 0
             ? (compare(second, third) < 0 ? second : (compare(first, third) < 0 ? third : first))
@@ -72,7 +70,7 @@ struct SortHelpers {
 // comparison: insertion sort for small parts, a median of three (of nine for large ones) as the
 // pivot, elements equal to it gathered at both ends and moved to the middle afterwards.
 // GatherAxisCurveTimes and MergeOverlappingSpans sort with it.
-void SortElements(void* base, u32 n, u32 size, CompareFn compare)
+void SortElements(void* base, u32 n, u32 size, ElementCompareFn compare)
 {
     char *leftEqualEnd, *left, *right, *rightEqualStart, *lower, *middle, *upper;
     s32 step, delta, kind, swapped;

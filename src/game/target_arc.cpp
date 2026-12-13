@@ -37,7 +37,7 @@
 // Other files' functions.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
+#include "functions/sort.h"
 
 // This file's functions, called before their definitions.
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime);

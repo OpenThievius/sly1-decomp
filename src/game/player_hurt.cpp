@@ -55,7 +55,7 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
+#include "functions/sort.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.

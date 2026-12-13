@@ -39,7 +39,7 @@ enum SpanKind {
 #define NEAREST_SPAN_LEAVING 1 // a segment that starts inside a collider counts where it leaves
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
+#include "functions/sort.h"
 
 // Finds which of the colliders in list the segment between from and to meets first and gives it,
 // with the span in *out when out is given; null when none. With NEAREST_SPAN_LEAVING a segment

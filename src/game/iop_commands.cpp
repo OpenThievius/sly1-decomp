@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The IOP commands and sound channels. Its assert strings name it "989snd.c".
 #include "common.h"
+#include "iop_callback.h"
 #include "remote_call_client.h"
 #include "anim_curve.h"
 #include "world.h"
@@ -13,7 +14,6 @@
 
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
-typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // A callback and its argument, as the callback tables and the bank load keep them.
 struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
 // The callback of the queued commands' reply (g_iopReplyCallback); its argument is kept apart.
