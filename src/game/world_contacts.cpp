@@ -6,7 +6,6 @@
 // LoopOverMinCountNoOp, which BuildCombinedBlendAnimation calls, goes with the blend animations.
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "buffered_stream.h"
 #include "key_id.h"

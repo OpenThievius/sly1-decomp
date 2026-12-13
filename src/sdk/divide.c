@@ -3,7 +3,6 @@
  * division files, each its own object in retail with its own table (include/divide.h). C, built
  * by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this
  * project from retail's code. */
-#include "names.h"
 #include "divide.h"
 
 /* Signed 64-bit division: divides the magnitudes with divide() and negates the quotient when

@@ -4,7 +4,6 @@
 // 0x25C340 to 0x260E60. Its assert strings name it "989snd.c".
 #include "common.h"
 #include "remote_call_client.h"
-#include "asm_func.h"
 #include "anim_curve.h"
 #include "world.h"
 #include "entry_pool.h"
@@ -374,8 +373,6 @@ s32 PollIopCommands(void)
     return 0;
 }
 
-LINKER_REMNANT(func_0011D060);
-
 // True when no reply buffer is armed or the IOP has filled the armed one (both marker words now
 // IOP_RESULT_PENDING's all-ones); the buffer is then disarmed. Prints a message while the RPC is
 // idle but the reply has not arrived.
@@ -410,8 +407,6 @@ void ArmIopReplyBuffer(s32* buffer, s32 wordCount)
     buffer[wordCount + 1] = 0;
     buffer[0] = 0;
 }
-
-LINKER_REMNANT(func_0011D138);
 
 // Loads a sound bank into the IOP from the disc location (two words) and waits for it to finish:
 // gives the bank's handle, or 0 when another load or a disc read is under way or the call fails
@@ -486,8 +481,6 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
                       &g_soundBankLoadResult.result, sizeof(s32), NULL, NULL);
 }
 
-LINKER_REMNANT(func_0011D3E8);
-
 // Queues IOP command 8 (no data): tells the IOP the loaded sound banks changed.
 void NotifyIopBanksChanged(void)
 {
@@ -518,7 +511,6 @@ s32 GetIopVolumeChannel(s32 channel)
 }
 
 #ifdef VERSION_EU
-LINKER_REMNANT(func_eu_0011D540);
 #endif
 
 // Queues IOP command 11: the Speakers option, 1 for mono and 0 for stereo (the save data's
@@ -528,8 +520,6 @@ void SetIopMonoOutput(s32 flag)
     s32 args = flag;
     QueueIopCommand(IOP_CMD_SET_MONO_OUTPUT, sizeof(args), &args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D510);
 
 // Queues IOP command 0xD with two values (sound start-up sends 0 and 1).
 void QueueIopCommandD(s32 word0, s32 word1)
@@ -567,16 +557,12 @@ s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 w
     return SendIopCommandAndWait(IOP_CMD_START_VOICE, sizeof(args), args);
 }
 
-LINKER_REMNANT(func_0011D5D8);
-
 // Queues IOP command 0x15: stops a voice.
 void StopSoundVoice(s32 voice)
 {
     s32 args = voice;
     QueueIopCommand(IOP_CMD_STOP_VOICE, sizeof(args), &args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D630);
 
 // Queues IOP command 0x13: pauses a voice; the menus and panels call it when they open,
 // ResumeIopVoice when they close.
@@ -593,8 +579,6 @@ void ResumeIopVoice(s32 voice)
     args.value = voice;
     QueueIopCommand(IOP_CMD_RESUME_VOICE, sizeof(args), &args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D6A0);
 
 // Queues IOP command 0x16 for a mask of voices (all of them before the disc is synced).
 void SuspendIopVoices(u32 voiceMask)
@@ -635,8 +619,6 @@ s32 TestSoundLoops(s32 bank, s32 sound)
     return SendIopCommandAndWait(IOP_CMD_SOUND_LOOPS, sizeof(args), args);
 }
 
-LINKER_REMNANT(func_0011D790);
-
 // Queues IOP command 0x1B: voice volume (scaled by 1024) and pan.
 void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan)
 {
@@ -656,8 +638,6 @@ s32 GetSoundPitchBase(s32 bank, s32 sound)
     return SendIopCommandAndWait(IOP_CMD_GET_SOUND_PITCH_BASE, sizeof(args), &args);
 }
 
-LINKER_REMNANT(func_0011D808);
-
 // Queues IOP command 0x1E: sets a voice's pitch (callers clamp it to -0x8000..0x7FFF).
 void SetVoicePitch(s32 voice, s32 pitch)
 {
@@ -666,8 +646,6 @@ void SetVoicePitch(s32 voice, s32 pitch)
     args[1] = pitch;
     QueueIopCommand(IOP_CMD_SET_VOICE_PITCH, sizeof(args), args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D848);
 
 // Queues IOP command 0x22: fades a voice out, with its fade parameters; StopSoundRecord uses it
 // when the fade time is not 0.
@@ -680,8 +658,6 @@ void FadeOutSoundVoice(s32 voice, s32 word1, s32 fadeTime, s32 word3)
     args[3] = word3;
     QueueIopCommand(IOP_CMD_FADE_OUT_VOICE, sizeof(args), args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D8A0);
 
 // Queues IOP command 0x29: sets one parameter (by index) of a voice.
 void SetVoiceParam(s32 voice, s32 index, s32 value)
@@ -702,8 +678,6 @@ s32 GetVoiceParam(s32 voice, s32 index)
     return SendIopCommandAndWait(IOP_CMD_GET_VOICE_PARAM, sizeof(args), &args);
 }
 
-LINKER_REMNANT(func_0011D920);
-
 // Queues IOP command 0x27 with a sound level (callers pass the level plus 0x14).
 void SendIopSoundLevel(s32 level)
 {
@@ -711,8 +685,6 @@ void SendIopSoundLevel(s32 level)
     args.value = level;
     QueueIopCommand(IOP_CMD_SET_SOUND_LEVEL, sizeof(args), &args, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011D958);
 
 // Sends one command (id with size bytes of data) to the IOP and waits for the reply, polling the
 // other traffic meanwhile, then flushes a waiting command buffer. Gives the reply's result.
@@ -862,7 +834,6 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
 }
 
 #ifdef VERSION_EU
-LINKER_REMNANT(func_eu_0011E0C0);
 #endif
 
 // Queues IOP command 0x34: stops every sound.
@@ -870,8 +841,6 @@ void StopAllIopSounds()
 {
     QueueIopCommand(IOP_CMD_STOP_ALL_SOUNDS, 0, NULL, NULL, 0);
 }
-
-LINKER_REMNANT(func_0011E040);
 
 // Starts a streamed voice (IOP command 0x2C) from a disc location and returns its voice handle.
 // Word 2 packs the volume (1/1024ths, its high half) with word2Low, word 3 two more halfwords;
@@ -906,8 +875,6 @@ s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #endif
-
-LINKER_REMNANT(func_0011E0A8);
 
 // Queues IOP command 0x2E for a stream voice; CheckStreamVoicePending sends it while no reply is
 // pending.
@@ -1028,8 +995,6 @@ void QueueIopCommand51(s32 word0, s32 word1)
     QueueIopCommand(IOP_CMD_STARTUP_51, sizeof(args), args, NULL, 0);
 }
 
-LINKER_REMNANT(func_0011E3D8);
-
 // Opens the IOP's ring buffer for the movie stream (command 0x3B, five words; PAL's six) and returns
 // the reply, the ring's address.
 #ifdef VERSION_EU
@@ -1062,8 +1027,6 @@ void ResetIopRing(void)
 {
     SendIopCommandAndWait(IOP_CMD_RESET_RING, 0, NULL);
 }
-
-LINKER_REMNANT(func_0011E488);
 
 // Sends IOP command 0x3C and waits: stops the movie stream.
 void StopIopMovieStream(void)
@@ -1109,10 +1072,8 @@ s32 GetIopRingBlockIndex(void)
     return SendIopCommandAndWait(IOP_CMD_GET_RING_BLOCK_INDEX, 0, NULL);
 }
 
-LINKER_REMNANT(func_eu_0011E650);
 #else
 
-LINKER_REMNANT(func_0011E520);
 #endif
 
 // Converts a relative speed to a pitch offset (speed * 1524 / 741) for the Doppler effect.

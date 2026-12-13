@@ -20,7 +20,6 @@
 #include "game_clock.h"
 #include "agent_state.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "globals.h"
 #include "guard_squad.h"
 #include "alarm.h"
@@ -479,5 +478,3 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         }
     }
 }
-
-LINKER_REMNANT(func_001CC3F8);

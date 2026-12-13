@@ -61,6 +61,7 @@ CPP_DEFINES = ["-lang-c++", "-undef", "-D__GNUC__=2", "-D__GNUC_MINOR__=9", "-D_
 # What it passes for a C unit: the same, without the C++ ones.
 C_DEFINES = [d for d in CPP_DEFINES if d not in ("-lang-c++", "-D__GNUG__=2", "-D__cplusplus")]
 LAYOUT_FLAGS = ["-fdata-sections"]
+NAMES = ROOT / "include" / "names.h"
 # A compile takes a second or two; a run under the Windows runner can hang for good (seen with
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
@@ -398,7 +399,7 @@ def implementation_marker(ii):
 
 
 def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, keep_dumps=None, keep=None,
-                 defines=()):
+                 defines=(), strict=None):
     """Compile `src` to the object `out`. Returns the cc1plus assembly text.
 
     source: the file whose config/cflags.tsv row applies (a version's unit takes its shared file's).
@@ -409,9 +410,13 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
     keep_dumps: a folder to copy the compiler's RTL dumps into (unit.ii.lreg and the others the
     flags ask for with -d, the matching build's regalloc.py), with the final assembly as unit.s.
     defines: preprocessor options added to the file's (the matching build's SLY1_MATCHING).
+    strict: whether every compiler-made symbol and static the tables name must be made (by
+    default, for a file of src/).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
+    if strict is None:
+        strict = (ROOT / "src") in src.parents
     release = compiler_for(source)
     # Without the Linux build, its Windows companion builds the file: the
     # build still works, but what only the Linux build gives cannot match.
@@ -433,6 +438,8 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         else:
             compiler = run + [str(cc1plus)]
         # The Windows tools get paths relative to the repository root, where they run.
+        if NAMES.exists():
+            defines = ["-include", os.path.relpath(NAMES, ROOT)] + defines
         for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + defines + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
                           (compiler + ["-quiet"] + flags + ([] if whole else LAYOUT_FLAGS) + [str(ii), "-o", str(s)], "cc1plus")):
             proc = run_step(cmd, cwd=ROOT)
@@ -453,10 +460,10 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             asm = included_sections(asm)
         names = generated_names(source)
         if names:
-            asm = rename_generated(asm, names, strict=(ROOT / "src") in Path(src).resolve().parents)
+            asm = rename_generated(asm, names, strict=strict)
         statics = static_names(source)
         if statics:
-            asm = rename_statics(asm, statics, strict=(ROOT / "src") in Path(src).resolve().parents)
+            asm = rename_statics(asm, statics, strict=strict)
         if keep:
             asm = only_functions(asm, keep)
         if release == "2.9-ee-991111":

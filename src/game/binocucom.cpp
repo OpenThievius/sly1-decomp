@@ -17,7 +17,6 @@
 #include "functions/collider.h"
 #include "class_id.h"
 #include "game_clock.h"
-#include "asm_func.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/base_object.h"
@@ -1748,16 +1747,12 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     }
 }
 
-LINKER_REMNANT(func_00135E20);
-
 // The position callback of the Binocucom's markers: the object's position, and a radius of 0.
 void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius)
 {
     *position = self->worldPos;
     *radius = 0.0f;
 }
-
-LINKER_REMNANT(func_00135E40);
 
 // The points callback of a marker's effect: its one point, the object's position, seen from the
 // camera (ComputeHullSeenFromCamera); returns their count.
@@ -1766,8 +1761,6 @@ s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points)
     *points = self->worldPos;
     return ComputeHullSeenFromCamera((Vec4*)points, 1, (HullPoint*)points);
 }
-
-LINKER_REMNANT(func_00135E70);
 
 // When markersOn changes, ends every marker (removing its effect at once and clearing the arrows'
 // glow, or letting it fade out), clears the marker count, the last marker's time and the wanted

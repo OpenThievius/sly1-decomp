@@ -14,7 +14,6 @@
 #include "read_head_tail.h"
 #include "disc_read_mode.h"
 #include "command_channel.h"
-#include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
 
@@ -124,7 +123,7 @@ volatile s32 g_discNCommandBusy = 0;
 volatile u32 g_discReadFlags = 0;
 s32 g_discNBindState = -1;
 s32 g_discCallbackHandlerState = -1;
-s32 D_00279440 = -1;
+s32 g_discUnusedBindState = -1;
 s32 g_discModeBindState = -1;
 s32 g_discSBindState = -1;
 s32 g_discInitBindState = -1;
@@ -140,7 +139,7 @@ u8 g_discReceiveBuffer[1088] __attribute__((aligned(64))) = { 0 };
 u32 g_discSendBuffer[0x102] __attribute__((aligned(64))) = { 0 };
 RemoteCallClient g_discSClient = { NULL };
 
-static s32 D_0062A7C0;
+static s32 g_discCallbackEnabled;
 static void (*g_discCallback)(s32);
 /* The callback's argument: 8 bytes in retail, of which only the first word is read. */
 static s32 g_discCallbackArguments[2];
@@ -176,8 +175,6 @@ void WaitDiscTicks(u16 ticks)
     FreeSemaphore(sema);
 }
 
-LINKER_REMNANT(func_00202D98);
-
 /* The end of a command: called from the remote call's end callback, in the interrupt, with the
  * status it received. It releases the command's semaphore, and the callback's when one is set;
  * the words it reads and writes are shared with the threads, read and written as volatile. */
@@ -190,7 +187,7 @@ void EndDiscCommand(s32* code)
         g_discNCommandBusy = 0;
     } else {
         PostSemaphoreFromInterrupt(*(volatile s32*)&g_discNSemaphore);
-        if (g_discCallbackPending && D_0062A7C0) {
+        if (g_discCallbackPending && g_discCallbackEnabled) {
             PostSemaphoreFromInterrupt(*(volatile s32*)&g_discCallbackSemaphore);
         } else {
             g_discNCommandBusy = 0;
@@ -198,8 +195,6 @@ void EndDiscCommand(s32* code)
         g_discCommandResult = 0;
     }
 }
-
-LINKER_REMNANT(func_00202E40);
 
 /* The read's end callback, run from the remote call's completion: the IOP cannot DMA the
  * unaligned head and tail of a read, so it leaves up to two pieces of 0x40 bytes in uncached
@@ -259,8 +254,6 @@ void DeleteDiscSemaphores(void)
     EnableInterrupts();
 }
 
-LINKER_REMNANT(func_00203008);
-
 /* The handler of the callback command, run in the interrupt: calls the game's disc callback with
  *  its stored argument, unless there is none or the library is installing it. */
 void RunDiscCallback(void)
@@ -282,8 +275,6 @@ s32 InstallDiscCallbackHandler(void)
     g_discCallbackHandlerState = 1;
     return 1;
 }
-
-LINKER_REMNANT(func_002030B8);
 
 /* The messages of functions the linker stripped, which no code reads. */
 const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
@@ -448,7 +439,7 @@ s32 InitDiscLibrary(s32 mode)
     InitRemoteCalls(0);
     g_discThreadId = GetCurrentThreadId();
     *(volatile s32*)&g_discCallbackSuppressed = 1;
-    D_00279440 = -1;
+    g_discUnusedBindState = -1;
     g_discNBindState = -1;
     g_discSBindState = -1;
     g_discModeBindState = -1;

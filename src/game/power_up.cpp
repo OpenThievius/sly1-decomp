@@ -7,7 +7,6 @@
 #include "common.h"
 #include "power_up.h"
 #include "vu0.h"
-#include "asm_func.h"
 #include "decoy.h"
 #include "switched_collider.h"
 #include "explosive.h"

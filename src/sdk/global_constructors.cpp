@@ -8,9 +8,8 @@
 // registers and the flag of RunConstructorsOnce. Its name is ours, after its role: its C and its
 // assembly's second entry run the constructor list.
 #include "common.h"
-#include "asm_func.h"
 
-extern "C" void func_001FAD68(void);
+extern "C" void RunConstructorList(void);
 
 static u8 g_constructorSavedRegisters[0x200];
 static u64 g_constructorSavedHi;
@@ -21,14 +20,12 @@ static u64 g_constructorSavedShiftAmount;
 static s32 g_constructorSavedEpc;
 static s32 g_constructorsRun;
 
-ASM_FUNC(func_001FAC00);
-
 // Runs the program's global constructors the first time it is called (the second entry of the
 // original assembly walks the list g_constructorList backwards); later calls do nothing.
 void RunConstructorsOnce(void)
 {
     if (g_constructorsRun == 0) {
         g_constructorsRun = 1;
-        func_001FAD68();
+        RunConstructorList();
     }
 }

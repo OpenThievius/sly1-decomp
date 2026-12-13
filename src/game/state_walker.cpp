@@ -25,7 +25,6 @@
 #include "animation.h"
 #include "queued_call.h"
 #include "globals.h"
-#include "asm_func.h"
 #include "placed_object.h"
 #include "base_object.h"
 #include "vu0.h"
@@ -220,9 +219,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     SetCursorCoords(&self->cursor, cursorU, cursorV);
 }
 
-extern const char D_0024D278[8] = ".Kanji.";
-
-LINKER_REMNANT(func_001B5B48);
+extern const char g_unusedKanjiTag[8] = ".Kanji.";
 
 // Maps an ASCII character (0x20 to 0x7E) to its 16-bit code in the font's character table:
 // digits, upper case and lower case letters by a range base, punctuation by a table lookup; any
@@ -327,8 +324,6 @@ void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
     BuildFreeList(pool, size, count);
 }
 
-LINKER_REMNANT(func_001B5E98);
-
 // Takes the first slot off the pool's free list, or gives back 0 when it is empty.
 void* PopFreeSlot(FreeListPool* pool)
 {
@@ -361,8 +356,6 @@ void PushFreeSlot(FreeListPool* pool, void* slot)
         pool->head = (FreeSlot*)slot;
     }
 }
-
-LINKER_REMNANT(func_001B5F48);
 
 // Reads a state graph from a stream: its states (a key and a next target each, targets resolved to
 // indexes), its edges (animation flag, the two states, flags and a weight), its property records,

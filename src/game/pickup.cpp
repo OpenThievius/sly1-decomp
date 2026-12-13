@@ -13,7 +13,6 @@
 #include "asm_functions.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "asm_func.h"
 #include "pickup.h"
 #include "object_event.h"
 #include "world.h"

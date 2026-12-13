@@ -5,7 +5,6 @@
 // them: a vertex batch of two vertices a point, fading with the point's age, queued in the
 // translucent draw group. Its name is ours, after its role.
 #include "common.h"
-#include "asm_func.h"
 #include "packet_writer.h"
 #include "globals.h"
 #include "shapes.h"

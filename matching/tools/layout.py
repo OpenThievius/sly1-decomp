@@ -45,6 +45,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import layout_tables  # noqa: E402
+import markers  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -169,7 +170,7 @@ def source_names():
     names = set()
     for f in tracked:
         if f.endswith(SOURCE_SUFFIXES):
-            names |= set(ADDRESS_NAME.findall((ROOT / f).read_text(errors="replace")))
+            names |= set(ADDRESS_NAME.findall(markers.text(ROOT / f)))
     us = layout_tables.layout_dir("us")
     for name in ("generated.tsv", "statics.tsv", "libcalls.tsv", "checksums.tsv"):
         names |= set(ADDRESS_NAME.findall((us / name).read_text()))

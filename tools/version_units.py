@@ -83,11 +83,12 @@ def only_sources(key):
     return sorted(p for p in base.rglob("*") if p.suffix in (".c", ".cpp")) if base.exists() else []
 
 
-def only_text(path, key, markers=False):
-    """The translation unit of a whole file only the version links: its text with VERSION_<KEY>
-    defined and its markers left out (as unit_text leaves them out: the version's assembly is not
-    linked with the C), or kept (markers: the matching build's unit, which includes them)."""
-    text = Path(path).read_text()
+def only_text(path, key, markers=False, text=None):
+    """The translation unit of a whole file only the version links: its text (or `text` in its
+    place) with VERSION_<KEY> defined and its markers left out (as unit_text leaves them out: the
+    version's assembly is not linked with the C), or kept (markers: the matching build's unit,
+    which includes them)."""
+    text = Path(path).read_text() if text is None else text
     return "#define VERSION_%s 1\n" % key.upper() + (text if markers else MARKER.sub("", text))
 
 

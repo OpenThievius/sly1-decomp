@@ -7,7 +7,6 @@
 #include "common.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "memory_card.h"
 #include "thread_params.h"
 #include "background_job.h"
@@ -979,8 +978,6 @@ s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut)
     return count == 1 ? MEMORY_CARD_OK : MEMORY_CARD_NOT_FOUND;
 }
 
-LINKER_REMNANT(func_0018C9F8);
-
 // The header and icon files' names.
 extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };
 extern const IconFileName g_iconFileName = { "sly.ico" };
@@ -1244,8 +1241,6 @@ s32 CloseMemoryCardFile(void* owner, s32 fd)
     return FinishMemoryCardCall(CloseCardFile(fd), MEMORY_CARD_CALL_CLOSE, NULL);
 }
 
-LINKER_REMNANT(func_0018D2E0);
-
 // Reads size bytes from an open file; *got is the count read.
 s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got)
 {
@@ -1271,5 +1266,3 @@ s32 CreateMemoryCardFile(void* self, void* path, void* data, s32 size)
     CloseMemoryCardFile(self, file.id);
     return status;
 }
-
-LINKER_REMNANT(func_0018D408);

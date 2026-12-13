@@ -16,7 +16,6 @@
 #include "guard_squad.h"
 #include "attachment.h"
 #include "object_message.h"
-#include "asm_func.h"
 #include "functions/heap.h"
 #include "functions/switch.h"
 #include "functions/placed_object.h"
@@ -183,5 +182,3 @@ void QueuePatrolStopGroupUpdate(PatrolStopGroup* self)
         AppendQueuedCall(g_currentWorld, (void*)UpdatePatrolStopGroup, self, -1, 0);
     }
 }
-
-LINKER_REMNANT(func_001EFCE0);

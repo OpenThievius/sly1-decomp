@@ -43,7 +43,6 @@
 #include "bump_allocator.h"
 #include "camera.h"
 #include "path_curve_object.h"
-#include "asm_func.h"
 #include "hit_request.h"
 #include "transform_object.h"
 #include "list_iter.h"
@@ -4938,5 +4937,3 @@ void QueuePlayerSecondActivation(Player* self, Pickup* target)
         self->secondActivation = target;
     }
 }
-
-LINKER_REMNANT(func_001782A8);

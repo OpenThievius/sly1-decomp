@@ -144,7 +144,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad);
 void SetWarpMenuOpen(WarpPageList* self, s32 open);
 void DrawWarpMenu(WarpPageList* self);
 
-extern const ClassDescriptor<2> D_00217380 = { NULL, 0x0, 0x0, 0x0, {
+extern const ClassDescriptor<2> g_unusedClassDescriptor = { NULL, 0x0, 0x0, 0x0, {
     NULL, NULL,
 } };
 extern const Fn_Table g_cameraControllerMethods[6] = { NULL, NULL, NULL, NULL, (Fn_Table)UpdateIdleCameraController, NULL };
@@ -572,7 +572,7 @@ extern const ClassDescriptor<28> g_idLookupObjectClass = { &g_objectClass, CLASS
     NULL, (Fn_Table)ReparentObject, NULL, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<48> D_00219260 = { &g_placedObjectClass, CLASS_UNNAMED_4F, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
+extern const ClassDescriptor<48> g_unnamedClass4F = { &g_placedObjectClass, CLASS_UNNAMED_4F, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadPlacedObject, NULL,
@@ -586,7 +586,7 @@ extern const ClassDescriptor<48> D_00219260 = { &g_placedObjectClass, CLASS_UNNA
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, NULL, NULL,
 } };
-extern const ClassDescriptor<72> D_00219330 = { &g_colliderClass, CLASS_UNNAMED_2B, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
+extern const ClassDescriptor<72> g_unnamedClass2B = { &g_colliderClass, CLASS_UNNAMED_2B, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, NULL,
@@ -615,7 +615,7 @@ extern const ClassDescriptor<28> g_valueListObjectClass = { &g_objectClass, CLAS
     NULL, (Fn_Table)ReparentObject, NULL, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<28> D_002194E0 = { &g_objectClass, CLASS_UNNAMED_85, 0, 0x34, {
+extern const ClassDescriptor<28> g_unnamedClass85 = { &g_objectClass, CLASS_UNNAMED_85, 0, 0x34, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, NULL,

@@ -2,7 +2,6 @@
 // Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by CreatePathCurve,
 // with the method tables g_pathCurveKind0Methods and g_pathCurveKind1Methods), and the segment-length and lookup helpers.
 #include "common.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "path_curve.h"
 #include "shapes.h"
@@ -54,7 +53,6 @@ extern const Vec4 g_unitXVector;
     ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
 
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-void func_0014DB70(void);
 
 // The length of the polyline through count points, giving the total and, when lengthData is not
 // null, writing the running length at each point there.
@@ -375,8 +373,6 @@ f32 GetPathCurveEndLength(PathCurve* self)
     return self->lengths[self->count - 1];
 }
 
-LINKER_REMNANT(func_0014DB70);
-
 // The distance from the query's point to its segment first..second, measured from the curve's sample
 // (its sampleAtTime method); used when searching for the nearest time.
 f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 time)
@@ -416,8 +412,6 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec
         *outLength = self->vt->lengthAtTime(self, nearestTime);
     }
 }
-
-LINKER_REMNANT(func_0014DCF8);
 
 // The step for searches along the curve: a tenth of the first key interval.
 f32 GetPathCurveSearchStep(PathCurve* self)

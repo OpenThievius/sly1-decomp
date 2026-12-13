@@ -13,7 +13,6 @@
 // InitDmaChannels, the first reader of its .data); it ends at 0x152E28, after the leftover.
 // Its name is ours, after the writer.
 #include "common.h"
-#include "asm_func.h"
 #include "packet_writer.h"
 #include "globals.h"
 #include "dma_channel.h"
@@ -160,8 +159,6 @@ void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma)
     self->cur = self->begin;
 }
 
-LINKER_REMNANT(func_00152B30);
-
 // Opens a count tag at the cursor (its data follows it); CloseDmaTag fills in its size later.
 static inline void OpenCountTag(PacketWriter* self)
 {
@@ -267,8 +264,6 @@ void CloseDmaTag(PacketWriter* self)
 
 // An empty method.
 void SkipDisplayListWriterSlot() {}
-
-LINKER_REMNANT(func_00152E20);
 
 // The DMA channel records InitDmaChannels keeps.
 DmaChannel* g_vif0Channel = NULL;

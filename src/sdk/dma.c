@@ -6,7 +6,6 @@
  * message of its three waits. The linker stripped three of its functions and left remnants of
  * them. Written for this project from retail's code. */
 #include "common.h"
-#include "asm_func.h"
 #include "ee_registers.h"
 
 #define DMA_CTRL_ENABLE 0x1           /* D_CTRL's DMAE: the controller runs */
@@ -197,8 +196,6 @@ void StartDmaChain(DmaChannel* channel, void* tagAddress)
     channel->chcr = (channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_STR | DMA_CHCR_CHAIN | DMA_CHCR_FROM_MEMORY;
 }
 
-LINKER_REMNANT(func_00202B58);
-
 /* Waits for the channel as StartDmaChain does, then starts it in chain mode towards memory (the
  * direction bit cleared) with no tag address set; StartFromSprChain calls it. */
 void StartDmaChainToMemory(DmaChannel* channel)
@@ -207,8 +204,6 @@ void StartDmaChainToMemory(DmaChannel* channel)
     channel->qwc = 0;
     channel->chcr = ((((channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_CHAIN) & ~DMA_CHCR_FROM_MEMORY) | DMA_CHCR_STR);
 }
-
-LINKER_REMNANT(func_00202C30);
 
 /* Waits for the channel's transfer to end (mode 0, with timeout polls, DMA_SYNC_TIMEOUT when 0;
  * returns 0), or in mode 1 just returns whether it is still running (1) or not (0).
@@ -240,5 +235,3 @@ s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)
     }
     return 0;
 }
-
-LINKER_REMNANT(func_00202D00);

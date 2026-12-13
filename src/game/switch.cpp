@@ -6,7 +6,6 @@
 #include "pickup.h"
 #include "asm_functions.h"
 #include "flag_table.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "timed_state_object.h"
 #include "switch.h"
@@ -904,8 +903,6 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
 done:
     return answer;
 }
-
-LINKER_REMNANT(func_0013E650);
 
 // The node of a plane tree whose leaf region holds a point: walks behind each face's plane while
 // the point is behind it, in front otherwise; 0 when it leaves the tree in front.

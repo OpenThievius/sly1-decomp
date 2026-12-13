@@ -6,7 +6,6 @@
 #include "object_event.h"
 #include "player_state.h"
 #include "game_progress.h"
-#include "asm_func.h"
 #include "list_walk.h"
 #include "scaled_transform.h"
 #include "functions/anim_record.h"

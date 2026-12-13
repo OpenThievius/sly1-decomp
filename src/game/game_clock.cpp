@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "game_clock.h"
 

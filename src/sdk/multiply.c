@@ -3,7 +3,6 @@
  * by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). The low halves
  * multiply with MUL_WIDE (include/mul_wide.h), as the division files do. Written for this
  * project from retail's code. */
-#include "names.h"
 #include "mul_wide.h"
 #include "halves.h"
 

@@ -11,7 +11,6 @@
 // table of system call handlers; InitKernelLibrary runs the library's set-ups. Its
 // .rodata holds four "TTY:" messages no code reads.
 #include "common.h"
-#include "asm_func.h"
 #include "semaphore_params.h"
 #include "iop_dma_transfer.h"
 #include "functions/command_channel.h"
@@ -179,10 +178,6 @@ extern const char g_ttyReceiveErrorText[] = "TTY: receive error";
 extern const char g_ttySendErrorText[] = "TTY: send err %d\n";
 extern const char g_ttyWordLengthErrorText[] = "TTY: err ti->wlen=%08x\n";
 
-ASM_FUNC(func_001F9D60);
-
-ASM_FUNC(func_001F9DA8);
-
 // Creates the two semaphores g_librarySemaphore0 and g_librarySemaphore1 (InitKernelLibrary calls
 // it first).
 void CreateLibrarySemaphores(void)
@@ -205,8 +200,6 @@ s32* FindKernelWord(s32 value)
     return word;
 }
 
-ASM_FUNC(func_001F9E40);
-
 // Installs FindKernelWord as the system call g_kernelWordSearchCall names (0x83), runs it on its
 // own address and returns the word found less 0x20C (0x83 four-byte entries); InitKernelLibrary
 // ignores it. [inference: the first kernel word holding that address is call 0x83's entry in
@@ -218,10 +211,6 @@ s32 FindSystemCallTable(void)
     s32 found = RunKernelWordSearchSyscall(FindKernelWord);
     return found - 0x20C;
 }
-
-ASM_FUNC(func_001F9E90);
-
-LINKER_REMNANT(func_001F9EA0);
 
 // Sets up the EE kernel library: its two semaphores, the word-search system call, the three kernel
 // patches and the request thread. The program's entry runs it once, before RunMainLoop.

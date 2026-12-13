@@ -13,7 +13,6 @@
 #include "common.h"
 #include "effect_spawner.h"
 #include "vu0.h"
-#include "asm_func.h"
 #include "system.h"
 #include "effect_owner.h"
 #include "effect.h"
@@ -340,8 +339,6 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
     return lines;
 }
 #endif
-
-LINKER_REMNANT(func_0015C630);
 
 // Draws a string with a font in a layout rectangle: begins the draw (with the clip), finds the
 // first line's y from the vertical alignment, and for each line finds x from the horizontal
@@ -1702,8 +1699,6 @@ void UploadAllFontImages(void)
         UploadFontImages(&g_fontRecords[i], &allocator);
     }
 }
-
-LINKER_REMNANT(func_0015E678);
 
 // The file's .data, 0x262250 to 0x262280.
 // The key that follows '&' in a text for each font id (g_fonts' index): font 0, the default font

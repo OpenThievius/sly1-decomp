@@ -32,7 +32,6 @@
 // The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $2 is
 // $v0, $3 $v1, $28 $gp, $29 $sp and $31 $ra.
 #include "common.h"
-#include "names.h"
 #include "functions/command_channel.h"
 #include "functions/iop_reset.h"
 #include "functions/main_loop.h"

@@ -20,7 +20,6 @@
 #include "key_record.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "alarm.h"
 #include "world.h"
@@ -487,14 +486,8 @@ void DrawSprintCaption(SprintCaption* self)
 }
 #endif
 
-LINKER_REMNANT(func_001E0820);
-
 // Ends the Master Thief Sprint run: the caption goes to SPRINT_CAPTION_STATE_FINISHED.
 void FinishSprint(void* self)
 {
     SetSprintCaptionState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
 }
-
-// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup
-// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.
-LINKER_REMNANT_AFTER_INIT(func_001E08C8);

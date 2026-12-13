@@ -22,7 +22,6 @@
 #include "world.h"
 #include "animation.h"
 #include "sound_record.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "collider.h"
 #include "list_iter.h"
@@ -607,8 +606,6 @@ void RunResetGameSession()
     ResetGameSessionAndFade();
 }
 
-LINKER_REMNANT(func_00160090);
-
 #ifdef VERSION_EU
 // PAL only: picks the language that matches the system's language setting key, storing its index
 // among the languages offered in g_languageIndex (left as it is when none matches); the table of
@@ -673,7 +670,6 @@ u8* FindLevelInfoByAnyKey(u8* key)
     return NULL;
 }
 
-LINKER_REMNANT(func_eu_00160710);
 #endif
 
 #ifndef VERSION_EU
@@ -742,8 +738,6 @@ char* GetLevelName(s32 id)
 }
 #endif
 
-LINKER_REMNANT(func_00160178);
-
 // FindLevelInfo of the id (PAL: the key of the language being played in the level found, the
 // level's keys coming first in its entry).
 #ifdef VERSION_EU
@@ -772,8 +766,6 @@ s32 GetLevelIdByKey(LevelInfo* worldKey)
 #endif
     return level != NULL ? level->id : -1;
 }
-
-LINKER_REMNANT(func_001601D0);
 
 // What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
 u32 GetLevelFlags(s32 id)
@@ -1132,8 +1124,6 @@ s32 HasLuckyCharm()
 {
     return g_saveData->luckyCharms > 0 || (g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS);
 }
-
-LINKER_REMNANT(func_00160C90);
 
 // The step sequences whose played flag the level record keeps (ids 0x33B to 0x346, the sequences'
 // object ids), and where that table of 12 words sits in the record (LevelRecord, from +0x14).
@@ -1517,8 +1507,6 @@ void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data)
     entry[1] = reg;
 }
 
-LINKER_REMNANT(func_00161760);
-
 // Closes any open tag and starts a REGLIST-format GIF tag with registerCount registers (registers is
 // its register descriptor word); the entry count is reset.
 void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)
@@ -1546,8 +1534,6 @@ void AddGifRegListFloat(PacketWriter* self, s32 low, f32 value)
     *entry = lo | hi;
 }
 
-LINKER_REMNANT(func_00161858);
-
 // Appends one UV entry in a REGLIST tag, packed into one 64-bit word (u in the low half, v from
 // bit 16).
 void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v)
@@ -1570,8 +1556,6 @@ void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog)
     self->curDwords = entry + 1;
     *entry = (xy | (depth << 32)) | ((u64)fog << 56);
 }
-
-LINKER_REMNANT(func_00161950);
 
 // Closes any open tag and writes an IMAGE-format GIF tag for count quadwords.
 void AddGifImageTag(PacketWriter* self, s32 count)
@@ -1888,8 +1872,6 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position)
     batch->y = position->y;
     batch->z = position->z;
 }
-
-LINKER_REMNANT(func_001626A0);
 
 // Copies a packed 32-bit color into the batch as the color of the vertices that follow.
 void SetVertexColor(VertexBatch* batch, void* color)

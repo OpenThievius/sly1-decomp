@@ -27,7 +27,6 @@
 #include "key_id.h"
 #include "base_object.h"
 #include "fpu.h"
-#include "asm_func.h"
 #include "point_object.h"
 #include "id_linked_object.h"
 #include "game_progress.h"
@@ -767,5 +766,3 @@ void StartFromSprChain(void* first, ...)
     transfer = &g_sprTransfers[1 - g_sprTransferIndex];
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) transfer->state = SPR_TRANSFER_DONE;
 }
-
-LINKER_REMNANT(func_001C27A8);

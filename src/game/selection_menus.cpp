@@ -10,7 +10,6 @@
 #include "screen_fade.h"
 #include "movie.h"
 #include "pause_menu_page.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "alarm.h"
 #include "state_walker.h"
@@ -1164,15 +1163,11 @@ KeyRecord g_hideoutEnteredEpisodeSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0
 #endif
 // Six words of floats; the code reads only the first (SetHideoutChoice, InitHideoutCaption).
 f32 g_hideoutChoiceSoundGap = 20.0f;
-f32 D_00262974 = 0.5f;
-f32 D_00262978 = 2.0f;
-f32 D_0026297C = 0.0f;
-f32 D_00262980 = 0.1f;
-f32 D_00262984 = 0.0f;
+f32 g_hideoutChoiceUnusedFloat1 = 0.5f;
+f32 g_hideoutChoiceUnusedFloat2 = 2.0f;
+f32 g_hideoutChoiceUnusedFloat3 = 0.0f;
+f32 g_hideoutChoiceUnusedFloat4 = 0.1f;
+f32 g_hideoutChoiceUnusedFloat5 = 0.0f;
 BuiltFrameStyle g_hideoutCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
-f32 D_002629A4 = 0.5f;
+f32 g_hideoutCaptionUnusedFloat = 0.5f;
 BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its color
-
-// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left
-// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).
-LINKER_REMNANT_AFTER_INIT(func_0016C440);

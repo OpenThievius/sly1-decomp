@@ -23,7 +23,6 @@
 #include "color_fade.h"
 #include "render_frame.h"
 #include "warp_page.h"
-#include "asm_func.h"
 #include "functions/effect_spawner.h"
 #include "functions/main_loop.h"
 #include "functions/packet_writer.h"

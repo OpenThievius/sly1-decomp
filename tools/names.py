@@ -199,7 +199,9 @@ def header_text(rows):
 def known_functions():
     """Every US function, and every function only a version has (func_eu_XXXXXXXX)."""
     rows = (versions.LAYOUT / "functions.tsv").read_text().splitlines()[1:]
-    return {r.split("\t")[0] for r in rows if r} | {name for _, name, _ in own_functions()}
+    entries = [r.split("\t") for r in (versions.LAYOUT / "symbols.tsv").read_text().splitlines()[1:]]
+    return ({r.split("\t")[0] for r in rows if r} | {name for _, name, _ in own_functions()}
+            | {e[0] for e in entries if len(e) > 2 and e[2] == "func"})
 
 
 def own_keys():
@@ -306,51 +308,13 @@ SCAN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'
                   r"""|\b(?:%s)\s*\([^)\n]*\)"""
                   r"""|\#\s*(?:include|undef)[^\n]*|\#\s*define\s+[A-Za-z_]\w*"""
                   r"""|\b[A-Za-z_]\w*\b""" % "|".join(symbols.MARKERS), re.S)
-INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 SOURCE_SUFFIXES = (".c", ".cpp", ".h")
-def include_target(name, home):
-    """The file a quoted #include names: next to the includer, in include/, or from the root."""
-    for base in (Path(home), ROOT / "include", ROOT):
-        if (base / name).is_file():
-            return (base / name).resolve()
-    return None
-
-
-_REACHES = {}
-
-
-def reaches_names(path, seen=None):
-    """Whether including `path` brings in names.h (directly or through its own includes)."""
-    path = Path(path).resolve()
-    if seen is None and path in _REACHES:
-        return _REACHES[path]
-    found = _reaches(path, seen)
-    if seen is None:
-        _REACHES[path] = found
-    return found
-
-
-def _reaches(path, seen):
-    if path == HEADER.resolve():
-        return True
-    seen = set() if seen is None else seen
-    if path in seen:
-        return False
-    seen.add(path)
-    for m in INCLUDE.finditer(path.read_text(errors="replace")):
-        target = include_target(m.group(1), path.parent)
-        if target and reaches_names(target, seen):
-            return True
-    return False
 
 
 def names_from(path, text):
-    """The offset from which `text` (the file at `path`) has names.h in effect, or None."""
-    for m in INCLUDE.finditer(text):
-        target = include_target(m.group(1), Path(path).parent)
-        if target and reaches_names(target):
-            return m.end()
-    return None
+    """The offset from which `text` has names.h in effect: everywhere, as every compile of the
+    matching build includes it first (tools/compile.py)."""
+    return 0
 
 
 def convert(text, to_name, start=0):

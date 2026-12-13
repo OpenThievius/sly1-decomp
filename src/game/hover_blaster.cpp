@@ -11,7 +11,6 @@
 #include "hit_kind.h"
 #include "asm_functions.h"
 #include "vu0.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "alarm.h"
 #include "cone_volume.h"

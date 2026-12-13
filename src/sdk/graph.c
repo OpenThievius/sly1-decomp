@@ -6,7 +6,6 @@
  * string and the GS parameters; its .rodata its two messages. Only a remnant is left of the
  * function before the first. */
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
 #include "gs_registers.h"
@@ -121,10 +120,6 @@ u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { 0x01000404, 0x20000000,
 u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16))) = { 0x06000000, 0x03000000, 0x02000000, 0x04000000 };
 char g_graphLibraryVersion[16] = "PsIIlibgraph2400";
 VideoModeSettings g_videoModeSettings = { 1, 2, 1, 3, 0, 0 };
-
-LINKER_REMNANT(func_002018E0);
-ASM_FUNC(func_002018E8);
-ASM_FUNC(func_00201988);
 
 /* The GS's privileged registers are 64 bits wide. */
 #define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))
@@ -454,4 +449,3 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
     Sync();
     return GS_DRAW_ENV_REGISTER_COUNT;
 }
-ASM_FUNC(func_00202660);

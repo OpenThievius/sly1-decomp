@@ -14,7 +14,6 @@
 // code does.
 #include "common.h"
 #include "game_clock.h"
-#include "asm_func.h"
 #include "explosive.h"
 #include "object_message.h"
 #include "globals.h"
@@ -145,5 +144,3 @@ void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* 
 // Clears the 16 bytes of the request and fills in its kind and source (the source is also the
 // callback's context).
 void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = (PlacedObject*)source; self->kind = kind; self->context = source; }
-
-LINKER_REMNANT(func_001D70E8);

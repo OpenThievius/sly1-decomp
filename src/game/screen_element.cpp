@@ -39,7 +39,6 @@
 #include "cursor_animator.h"
 #include "warp_page.h"
 #include "ramp_profile.h"
-#include "asm_func.h"
 #include "fpu.h"
 #include "pad_record.h"
 #include "gs_registers.h"
@@ -490,8 +489,6 @@ void DrawScreenElementText(ScreenElement* self)
     }
 }
 #endif
-
-LINKER_REMNANT(func_001AA890);
 
 // The time the element takes to slide in (its slideInTime method).
 f32 GetScreenElementSlideInTime(ScreenElement* self)
@@ -3059,8 +3056,6 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         g_promptStyle.color = 0xFF7D4B00;
     }
 }
-
-LINKER_REMNANT(func_001AEC80);
 
 // Constructs the screen text styles once at startup.
 void ConstructScreenTextStylesAtStartup(void)

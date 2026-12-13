@@ -5,7 +5,6 @@
 #include "attack_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "camera_zone.h"
 #include "game_clock.h"

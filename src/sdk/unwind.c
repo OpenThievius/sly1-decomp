@@ -6,7 +6,6 @@
  * of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from the
  * game's code. */
 #include "common.h"
-#include "asm_func.h"
 #include "unaligned_word.h"
 #include "frame_table.h"
 

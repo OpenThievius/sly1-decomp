@@ -12,7 +12,6 @@
 // this project from retail's code.
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "system.h"
 #include "ee_registers.h"
 #include "remote_call_client.h"
@@ -165,7 +164,7 @@ static u32* g_cardInfoTypeOut;
 static u32* g_cardInfoFreeBlocksOut;
 static u32* g_cardInfoFormattedOut;
 // A 64-byte aligned buffer no code reads: the data of a function the linker stripped.
-static u8 D_0062AD80[0x40] __attribute__((aligned(64)));
+static u8 g_cardUnusedBuffer[0x40] __attribute__((aligned(64)));
 
 // The request sent to the server.
 static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));
@@ -231,8 +230,6 @@ s32 InitMemoryCardClient(void)
 
 // The message of a function the linker stripped.
 extern const char g_cardNewCardFailureMessage[] = "sceMcUdCheckNewCard RPC faild\n";
-
-LINKER_REMNANT(func_002095A8);
 
 // Sends the card server the open request for a path with a port, slot and open flags and records
 // it in flight (OpenMemoryCardFile calls it). Each request takes the semaphore without waiting;
@@ -300,8 +297,6 @@ s32 CloseCardFile(s32 fd)
     }
     return result;
 }
-
-LINKER_REMNANT(func_002097D8);
 
 // A read's completion handler: copies the destination's unaligned head and tail bytes, which the
 // server leaves in the transfer buffer, into the caller's buffer, reading them through uncached
@@ -493,8 +488,6 @@ s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFo
     return result;
 }
 
-LINKER_REMNANT(func_00209E40);
-
 // Sends the card server the directory request for a path into a table of entryCount entries
 // (ListMemoryCardDirectory and LoadMemoryCardSaveSlots call it); continueListing asks for the
 // entries after those the previous request gave. The reply's result is the number of entries.
@@ -533,8 +526,6 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing,
     return result;
 }
 
-LINKER_REMNANT(func_00209FA0);
-
 // Sends the card server the format request for a port and slot (FormatMemoryCard calls it).
 s32 RequestCardFormat(s32 port, s32 slot)
 {
@@ -555,8 +546,6 @@ s32 RequestCardFormat(s32 port, s32 slot)
     }
     return result;
 }
-
-LINKER_REMNANT(func_0020A070);
 
 // Sends the card server the space request for a port, slot and path, the blocks a file there
 // needs (CreateMemoryCardSaveFiles calls it).

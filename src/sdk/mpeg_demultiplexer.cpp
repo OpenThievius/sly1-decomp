@@ -8,7 +8,6 @@
 // .rodata is the packet header's table of field lengths and its one message, its .data the stream
 // table and, after it, the library's identification string (see the string's definition).
 #include "common.h"
-#include "asm_func.h"
 #include "mpeg_bit_reader.h"
 #include "mpeg_decoder.h"
 #include "functions/mpeg_decoder.h"
@@ -112,8 +111,6 @@ u64 GetStreamId(u32 kind, s32 number)
     }
     return id;
 }
-
-LINKER_REMNANT(func_0020A218);
 
 // Walks a buffer of packs (a ring buffer from ringStart, ringSize bytes long, read from data on)
 // and hands each packet to the handler registered for its stream (SetStreamCallback), or else to

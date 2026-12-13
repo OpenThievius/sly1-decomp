@@ -11,7 +11,6 @@
 #include "pad_library.h"
 #include "game_progress.h"
 #include "screen_element.h"
-#include "asm_func.h"
 #include "fpu.h"
 #include "libm.h"
 #include "functions/game_progress.h"
@@ -559,8 +558,6 @@ void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration)
     StartPadPatternFromTable(self->patternPlayer, pattern, duration);
 }
 
-LINKER_REMNANT(func_0016EC80);
-
 // Stops both stepping readers (GetPadHorizontalStep, GetPadVerticalStep), so the next press steps
 // at once.
 void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }
@@ -724,8 +721,6 @@ void AddButtonCode(ButtonCode* code)
     }
 }
 
-LINKER_REMNANT(func_0016F1F0);
-
 // Puts every button code back to its start.
 void ResetButtonCodes(void)
 {
@@ -824,8 +819,6 @@ void SetButtonCodeFlags(s32 flags)
         ReloadLevel(0);
     }
 }
-
-LINKER_REMNANT(func_0016F470);
 
 // The code ending in Square, Square, Square: a test left in the game. In A Perilous Ascent
 // (PASSWORD_LEVEL) once the story is done and every vault opened (ComputeCompletedGoals), with 99

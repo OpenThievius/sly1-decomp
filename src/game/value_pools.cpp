@@ -4,7 +4,6 @@
 // (0x25C2F0) and ends where the IOP command file's starts (0x25C340).
 #include "common.h"
 #include "mark_stacks.h"
-#include "asm_func.h"
 #include "entry_pool.h"
 #include "script_value.h"
 #include "functions/script_machine.h"
@@ -265,8 +264,6 @@ void ReleaseVectorPayload(void* payload)
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
-LINKER_REMNANT(func_0011C610);
-
 // The same as AcquireVectorPayload, for the matrix payload pool.
 f32* AcquireMatrixPayload(void)
 {
@@ -315,8 +312,6 @@ void ReleaseQuadraticPayload(void* payload)
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
-LINKER_REMNANT(func_0011C850);
-
 // The same as AcquireVectorPayload, for the pair payload pool.
 f32* AcquirePairPayload(void)
 {
@@ -337,8 +332,6 @@ void ReleasePairPayload(void* payload)
     u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_PAIR_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
-
-LINKER_REMNANT(func_0011C960);
 
 // The same as AcquireVectorPayload, for the triple payload pool (12-byte slots).
 f32* AcquireTriplePayload(void)

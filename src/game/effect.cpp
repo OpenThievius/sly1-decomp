@@ -46,7 +46,6 @@
 #include "pad_record.h"
 #include "animation.h"
 #include "attachment.h"
-#include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"
 #include "object_finder.h"
@@ -1442,8 +1441,6 @@ void InitEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->life = 2.0f;
 }
 
-LINKER_REMNANT(func_001A1028);
-
 // v limited to lo..hi.
 static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 {
@@ -2467,5 +2464,3 @@ void SendEffectMessagesAtRate(Effect* self, f32 dt)
         self->messageCarry = left;
     } while (1.0f <= left);
 }
-
-LINKER_REMNANT(func_001A3AC8);

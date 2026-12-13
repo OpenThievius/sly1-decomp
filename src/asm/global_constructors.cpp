@@ -9,7 +9,6 @@
 // express, so its code is a file-scope assembly block, generated from the C layout of the
 // saved context below. Written for this project from what retail's function does.
 #include "common.h"
-#include "names.h"
 
 extern void* g_constructorList[];
 
@@ -17,7 +16,7 @@ extern void* g_constructorList[];
 // their count, or -1 when the list instead ends with a null entry; the constructors are
 // g_constructorList[1] to g_constructorList[count]. The count is compared with zero only, as
 // retail does (a negative count other than -1 never occurs: the list is the linker's).
-extern "C" void func_001FAD68(void)
+extern "C" void RunConstructorList(void)
 {
     s32 count = (s32)g_constructorList[0];
     if (count == -1) {

@@ -12,7 +12,6 @@
 #include "remote_call_client.h"
 #include "semaphore_params.h"
 #include "command_channel.h"
-#include "asm_func.h"
 #include "functions/command_channel.h"
 #include "functions/request_thread.h"
 #include "ee_registers.h"
@@ -515,5 +514,3 @@ extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 pending:
     return 1;
 }
-
-LINKER_REMNANT(func_001F84C0);

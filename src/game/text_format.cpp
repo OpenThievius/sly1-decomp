@@ -10,7 +10,6 @@
 // .data (g_mainAndRenderThreads), where the camera zones begin. Its name is ours, after the text
 // formatter, which holds most of its code.
 #include "common.h"
-#include "asm_func.h"
 #include "camera_zone.h"
 #include "collider.h"
 #include "world.h"
@@ -975,8 +974,6 @@ s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
     return length;
 }
 
-LINKER_REMNANT(func_001E20B0);
-
 // Formats the arguments after fmt into dst, at most cap bytes; rebuilds the register-saved argument
 // list for FormatToStringBoundedVa.
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
@@ -984,8 +981,6 @@ s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
     void* ap = (char*)__builtin_next_arg(fmt) - 40;
     return FormatToStringBoundedVa(dst, cap, fmt, ap);
 }
-
-LINKER_REMNANT(func_001E20F8);
 
 // The length of a zero-terminated string (strlen).
 extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }
@@ -1018,8 +1013,6 @@ char* FindCharInString(const char* s, s32 ch)
     }
     return NULL;
 }
-
-LINKER_REMNANT(func_001E2210);
 
 #ifdef VERSION_EU
 // PAL's own string functions, in place of UppercaseString: 16-bit strings (GetWideStringLength to
@@ -1168,8 +1161,6 @@ s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
     return NewSemaphore(&params);
 }
 
-LINKER_REMNANT(func_001E22B8);
-
 // Sets up a lock with no holder and a binary semaphore.
 void InitRecursiveLock(RecursiveLock* self)
 {
@@ -1199,8 +1190,6 @@ void LeaveRecursiveLock(RecursiveLock* self)
         PostSemaphore(self->sema);
     }
 }
-
-LINKER_REMNANT(func_001E2390);
 
 // The threads' priorities (a lower number runs first) and the render thread's stack size.
 #define MAIN_THREAD_PRIORITY 4

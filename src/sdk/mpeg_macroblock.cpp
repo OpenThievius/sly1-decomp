@@ -8,7 +8,6 @@
 // explains), its end the hand-written object. Its .rodata is its messages. Written for this project
 // from retail's code.
 #include "common.h"
-#include "asm_func.h"
 #include "ee_registers.h"
 #include "mpeg_decoder.h"
 #include "functions/mpeg_decoder.h"

@@ -8,7 +8,6 @@
 // g_secondKernelPatchCode to 0x80074000 and sets the handlers g_secondKernelPatchHandlers lists. Its .data is the code and the
 // table.
 #include "common.h"
-#include "asm_func.h"
 #include "syscall_patch_slot.h"
 
 // The system configuration as ReadSystemConfig and WriteSystemConfig read and write it here: its
@@ -24,10 +23,6 @@ void CopyKernelWordsSyscallSecondPatch(s32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 mode);
 s32 FindPatchedHandlerSecondPatch(s32 key);
 
-ASM_FUNC(func_001F9EE8);
-
-ASM_FUNC(func_001F9EF8);
-
 // Copies bytes / 4 words from src to dst and returns 0; the second patch installer installs it as
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
@@ -39,8 +34,6 @@ s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
     }
     return 0;
 }
-
-ASM_FUNC(func_001F9F40);
 
 // The 3-bit field of the system configuration word IsSecondKernelPatchNeeded probes (bits 13-15).
 #define CONFIG_PROBED_FIELD_SHIFT 13

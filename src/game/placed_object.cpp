@@ -13,7 +13,6 @@
 #include "class_id.h"
 #include "player_state.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "game_clock.h"
@@ -2032,8 +2031,6 @@ void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src)
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_MOVED, &f);
 }
-
-LINKER_REMNANT(func_00127468);
 
 // Stores the rotation, runs the moved method (0x12), settles the orientation attachment's modes and
 // sends notification 4.
@@ -4086,8 +4083,6 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
     }
 }
 
-LINKER_REMNANT(func_0012B6A0);
-
 // Initializes an object that checksums the game's code: g_codeChecksumLength bytes from 0x100018
 // (a label whose address is the count; the range ends on the word that brings its CRC to 0), an
 // initial CRC of 0xFFFFFFFF and the 256-entry CRC-32 table for the polynomial 0xEDB88320.
@@ -5064,8 +5059,6 @@ TrackFollowAttachment* FindPlayerAttachmentByOwner(AnimationPlayer* self, s32 ow
     }
     return NULL;
 }
-
-LINKER_REMNANT(func_0012D5C8);
 
 // Runs one event of an animation player (self) as its time passes the event, switched on the
 // event's kind. Objects named by an id are searched in the world under the player's object (or
@@ -6359,8 +6352,6 @@ s32 OpenSectorStreamRange(StreamReader* self, KeyId* pair)
 {
     return OpenSectorStream(self, pair->first, pair->second);
 }
-
-LINKER_REMNANT(func_0012FD98);
 
 // Starts a stream of size bytes of disc data beginning at the given sector and starts reading its
 // first chunk; always returns 1.

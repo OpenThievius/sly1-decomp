@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "fpu.h"
 #include "shapes.h"
@@ -113,8 +112,6 @@ Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first) return out
     ((Quad16*)&out)[3] = r[3];
 }
 
-LINKER_REMNANT(func_001886F8);
-
 // The point v through m, with w as its fourth coordinate: v.x m[0] + v.y m[1] + v.z m[2] + w m[3]
 // (w 1 for a point, 0 for a direction).
 void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out)
@@ -156,8 +153,6 @@ void AddMatrices(f32* a, f32* b, f32* out)
         *out++ = *a++ + *b++;
     } while (--count >= 0);
 }
-
-LINKER_REMNANT(func_00188848);
 
 // Builds the rotation by angle radians about the unit axis v (Rodrigues' formula) into the 3x3
 // part of out: right-handed, so a quarter turn about z takes x to y. In the row convention it is
@@ -291,8 +286,6 @@ void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[
     out[3][3] = 1.0f;
 }
 
-LINKER_REMNANT(func_00188CC8);
-
 // The cosine of the matrix's rotation angle: (trace - 1) / 2, limited to -1..1.
 f32 GetMatrixRotationCosine(f32* m)
 {
@@ -357,8 +350,6 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         if (e[2][1] > e[1][2]) v[0] = -v[0];
     }
 }
-
-LINKER_REMNANT(func_00188FD0);
 
 // The Euler angles BuildEulerRotationMatrix takes, back from its matrix, in radians: y =
 // asin(-m[0][2]) (-pi/2 to pi/2), x = atan2(m[1][2], m[2][2]) and z = atan2(m[0][1], m[0][0]).
@@ -487,8 +478,6 @@ void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
         Vu0::Q(out->r[2]) = row2;
     }
 }
-
-LINKER_REMNANT(func_00189430);
 
 // Inverts the n-by-n row-major matrix a into b by Gauss-Jordan elimination with column operations
 // on a scratch copy in back memory: in row i the largest entry at or right of the diagonal is the

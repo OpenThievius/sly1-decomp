@@ -14,7 +14,6 @@
 #include "fpu.h"
 #include "globals.h"
 #include "mul_rotation.h"
-#include "asm_func.h"
 #include "functions/matrix.h"
 #include "functions/random.h"
 #include "functions/math_helpers.h"
@@ -139,8 +138,6 @@ f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, v
     if (outVelocity != NULL) *outVelocity = newVelocity;
     return result;
 }
-
-LINKER_REMNANT(func_001EA720);
 
 // ApproachValueWithRamp for an angle: steps along the wrapped difference to the target and wraps
 // the result to -pi..pi.
@@ -539,5 +536,3 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
         *outY = samples[2].y;
     }
 }
-
-LINKER_REMNANT(func_001EB458);

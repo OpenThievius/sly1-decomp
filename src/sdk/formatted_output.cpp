@@ -10,7 +10,6 @@
 // constants of FormatExponent and the formatter's jump table, its .data the line's length
 // g_outputLineLength and the hook, its .bss the line.
 #include "common.h"
-#include "asm_func.h"
 #include "functions/command_channel.h"
 
 typedef void (*OutputCharFn)(s32 c);

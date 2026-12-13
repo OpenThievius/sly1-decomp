@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "asm_func.h"
 #include "memory_reader.h"
 #include "stream_sink.h"
 #include "ring_buffer.h"
@@ -147,5 +146,3 @@ int ReadNothing()
 {
     return 0;
 }
-
-LINKER_REMNANT(func_0013CCF0);

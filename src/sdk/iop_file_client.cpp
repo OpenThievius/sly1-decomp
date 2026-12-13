@@ -15,7 +15,6 @@
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
-#include "asm_func.h"
 #include "system.h"
 #include "unaligned_word.h"
 #include "read_head_tail.h"
@@ -427,7 +426,6 @@ s32 IsFileServiceVersionUnknown(void)
     return ok;
 }
 #else
-LINKER_REMNANT(func_001F8BF0);
 #endif
 
 // Clears the file client's opened flag and its binding (LoadIopModules calls it before it resets
@@ -536,7 +534,6 @@ s32 OpenFile(const char* name, u32 flags, ...)
     return result;
 }
 #else
-LINKER_REMNANT(func_001F8C30);
 #endif
 
 // The smaller of two values.
@@ -823,8 +820,6 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     result = controlResult;
     return result;
 }
-
-LINKER_REMNANT(func_001F9638);
 
 // Its last word of .data, after the reply handler's jump table in .rodata: the version string the
 // client accepts besides the kernel library's own, read only by PAL's IsFileServiceVersionUnknown.

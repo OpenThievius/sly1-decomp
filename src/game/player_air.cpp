@@ -16,7 +16,6 @@
 #include "shapes.h"
 #include "mesh_hit_entry.h"
 #include "placed_object.h"
-#include "asm_func.h"
 #include "fpu.h"
 #include "vu0.h"
 #include "object_event.h"

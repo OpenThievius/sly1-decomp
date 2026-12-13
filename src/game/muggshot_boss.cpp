@@ -7,7 +7,6 @@
 #include "game_clock.h"
 #include "boss_stage.h"
 #include "object_pool.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "memory_card.h"
 #include "game_progress.h"

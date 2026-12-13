@@ -24,7 +24,6 @@
 #include "game_progress.h"
 #include "animation.h"
 #include "deferred_request.h"
-#include "asm_func.h"
 #include "object_finder.h"
 #include "layout_builder.h"
 #include "font_frame.h"
@@ -198,12 +197,12 @@ s32 (*g_warpCursorTables[6])[4] = { NULL, (s32(*)[4])g_warpCursorTable1, (s32(*)
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
 f32 g_warpKeyGlyphScale = 0.3f;
-f32 D_00276640 = 0.3f;   // unread
-f32 D_00276644 = 0.6f;   // unread
+f32 g_warpUnusedScale1 = 0.3f;   // unread
+f32 g_warpUnusedScale2 = 0.6f;   // unread
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 s32 g_pendingWarpEntryReversed = 0;
-char D_00276658[8] = "jojo";
+char g_warpUnusedText[8] = "jojo";
 // The build's date and time, and its stamp, as each version's bytes hold them.
 #ifdef VERSION_EU
 #define BUILD_DATE "11/21/02 21:05"
@@ -1158,8 +1157,3 @@ void DrawWarpMenu(WarpPageList* self)
     SnapCameraFieldOfView(g_camera, savedZoom);
     g_camera->fieldOfViewGoal = savedZoomGoal;
 }
-
-// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes
-// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left
-// of a function this file wrote out after it (tools/compile.py moves the block there).
-LINKER_REMNANT_AFTER_INIT(func_001F2728);

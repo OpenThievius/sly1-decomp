@@ -8,7 +8,6 @@
 // StartLowLevelDiscReadUntilAccepted. The name is ours, after its role.
 #include "common.h"
 #include "pause_menu_page.h"
-#include "asm_func.h"
 #include "key_id.h"
 #include "screen_element.h"
 #include "disc_read_mode.h"
@@ -282,5 +281,3 @@ s32 TestDiscReadDone(s32 value)
     s32 result = SyncDiscRead((u32)value < 1u);
     return result == 0;
 }
-
-LINKER_REMNANT(func_00140D88);

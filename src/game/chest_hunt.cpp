@@ -61,7 +61,6 @@
 #include "pad_record.h"
 #include "animation.h"
 #include "attachment.h"
-#include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"
 #include "object_finder.h"

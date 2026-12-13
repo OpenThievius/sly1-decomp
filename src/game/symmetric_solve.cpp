@@ -7,7 +7,6 @@
 // cut before could lie from 0x14AF38 to 0x14B0C0 and the one after at 0x14B550 or later, up to
 // 0x14B6A8. The name is ours, after its role.
 #include "common.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
 #include "world.h"

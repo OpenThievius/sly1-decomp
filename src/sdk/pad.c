@@ -8,7 +8,6 @@
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 #include "remote_call_client.h"
-#include "asm_func.h"
 #include "system.h"
 #include "pad_library.h"
 #include "iop_dma_transfer.h"
@@ -344,8 +343,6 @@ s32 GetPadSlotState(s32 port, s32 slot)
     return frame->state;
 }
 
-LINKER_REMNANT(func_00204608);
-
 /* Stores a PadRequestState as the result of an open slot's last command (busy once a command is
  * sent). */
 s32 StorePadCommandResult(s32 port, s32 slot, s32 result)
@@ -363,8 +360,6 @@ u32 ReadPadCommandResult(s32 port, s32 slot)
         return 0;
     return GetNewerPadFrame(port, slot)->requestState;
 }
-
-LINKER_REMNANT(func_002046C8);
 
 /* Tells of an open, identified controller's actuators: with index -1 how many it has, else byte
  * kind-1 (kind 1 to 4, PadActuatorInfo in pad_library.h) of actuator index; 0 for
@@ -398,8 +393,6 @@ s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
     }
     return 0;
 }
-
-LINKER_REMNANT(func_002047F0);
 
 /* Tells of an open controller that has replied and has no request running, by kind (PadInfoKind):
  * 1 its type (0 when unknown), 2 the id of its current mode, 3 that mode's index, 4 the id of
@@ -560,8 +553,6 @@ s32 SendFullPadMask(s32 port, s32 slot)
     return SendPadMaskRequest(port, slot, PAD_MASK_REQUESTED);
 }
 
-LINKER_REMNANT(func_00204DA0);
-
 /* Returns the module's version, major part in the second byte (InitPadLibrary checks it). */
 s32 GetPadModuleVersion(void)
 {
@@ -572,8 +563,6 @@ s32 GetPadModuleVersion(void)
         return 0;
     return request->result;
 }
-
-ASM_FUNC(func_00204E20);
 
 /* Writes the data cache back and invalidates it over a range (WriteBackDataCacheRangeByTag), its
  * ends rounded down to whole lines, with interrupts disabled around it when they are enabled, so
@@ -589,8 +578,6 @@ void RefreshPadFrames(void* start, void* end)
     if (enabled)
         EnableInterrupts();
 }
-
-LINKER_REMNANT(func_00204F48);
 
 /* The names of a slot's states and of a command's results, which no function of the game
  * reads. */

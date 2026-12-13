@@ -5,7 +5,6 @@
 // pairs end before it (world_contacts.cpp) and the alpha state packets and particle systems
 // begin after it (particle_system.cpp).
 #include "common.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "buffered_stream.h"
 #include "key_id.h"
@@ -333,8 +332,6 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
     }
     return i;
 }
-
-LINKER_REMNANT(func_001399F0);
 
 // Sets the weights of a blend animation's items (itemCount items stride bytes apart at items):
 // copies them into the blend, recomputes its duration for each key sequence

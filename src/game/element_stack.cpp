@@ -49,7 +49,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 ElementStack g_elementStack = {0};
 // Unread and unexplained: a table that ends the file's .data. GCC puts an array of 8 bytes or
 // more at a multiple of 8, so a word of padding comes between the stack and it.
-s32 D_00275BF8[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
+s32 g_elementStackUnusedWords[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 
 // Initializes the global element stack that the pause and map screens push to and pop from.
 void InitGlobalElementStack(void)

@@ -6,7 +6,6 @@
 // from 0x167F10 to 0x168130. The name is ours, after its role.
 #include "common.h"
 #include "class_id.h"
-#include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
 #include "pooled_object.h"

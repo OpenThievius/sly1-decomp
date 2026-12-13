@@ -8,7 +8,6 @@
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "switched_collider.h"

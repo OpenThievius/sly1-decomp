@@ -15,7 +15,6 @@
 #include "game_clock.h"
 #include "button_code.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "pad_record.h"
@@ -900,8 +899,6 @@ void ResetPathFollower(PathFollower* self)
     self->paceTarget = pace;
     self->pace = pace;
 }
-
-LINKER_REMNANT(func_001DB448);
 
 // The sum of two vectors, each scaled by the x of its weight.
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)
@@ -2161,8 +2158,6 @@ void HideLetterbox(World* self)
         g_letterboxElement.vt->hide(&g_letterboxElement);
     }
 }
-
-LINKER_REMNANT(func_001DDBF0);
 
 // For the script built-ins: pushes a sound level (PushSoundLevel).
 SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)

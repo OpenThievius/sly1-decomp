@@ -16,7 +16,6 @@
 #include "placed_object.h"
 #include "game_clock.h"
 #include "player_state.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
 #include "world.h"

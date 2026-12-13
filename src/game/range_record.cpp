@@ -18,7 +18,6 @@
 #include "collider.h"
 #include "game_clock.h"
 #include "cursor_animator.h"
-#include "asm_func.h"
 #include "mesh_collision.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"

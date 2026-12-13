@@ -10,7 +10,6 @@
 // 0x1EE5C8 to 0x1EF868; it is where the VIF codes end. Its name is ours, after its role.
 #include "common.h"
 #include "globals.h"
-#include "asm_func.h"
 #include "functions/packet_writer.h"
 #include "functions/vif_writer.h"
 
@@ -29,8 +28,6 @@ PacketWriter* InitPacketWriter(PacketWriter* self)
     self->registerCount = 0;
     return self;
 }
-
-LINKER_REMNANT(func_001EE360);
 
 // Zero-fills words from the packet cursor until it sits at word target (0 to 3) of a quadword.
 void PadPacketToQuadSlot(PacketWriter* writer, s32 target)

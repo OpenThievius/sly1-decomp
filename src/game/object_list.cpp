@@ -7,7 +7,6 @@
 // (assist_controller.cpp says why); they are where the list functions begin and end.
 // Its name is ours, after the type.
 #include "common.h"
-#include "asm_func.h"
 #include "base_object.h"
 #include "list_iter.h"
 
@@ -87,8 +86,6 @@ void InsertBeforeInList(ObjectList* self, void* before, void* item)
     beforeLinks->prev = item;
     previousLinks->next = item;
 }
-
-LINKER_REMNANT(func_001525F8);
 
 // Unlinks item from the intrusive list. Any live list walk (ListFrame) that stands on it is first
 // stepped back to the previous item, so the walk can go on safely; the item's links are cleared.

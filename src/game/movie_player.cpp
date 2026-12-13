@@ -7,7 +7,6 @@
 #include "screen_fade.h"
 #include "movie.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "explosive.h"
 #include "attachment.h"
@@ -1587,5 +1586,3 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
     return taken;
 }
 #endif
-
-LINKER_REMNANT(func_0018F938);

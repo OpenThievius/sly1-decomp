@@ -173,8 +173,16 @@ class Disassembly(FromDisc, c_layout.Flow):
     def __init__(self):
         c_layout.Flow.__init__(self, paths.MATCHING, paths.BUILD / "us")
 
+    def deps(self, src):
+        return super().deps(src) + [markers_table()]
+
     def compile(self, src, obj, **kw):
         asm_func.compile_file(src, obj, **kw)
+
+
+def markers_table():
+    import markers
+    return markers.TABLE
 
 
 class VersionDisassembly(FromDisc, c_layout.VersionFlow):
@@ -196,7 +204,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         self.only_asm = {"func_%s_%s" % (key, r[0][len("func_"):]): r[3] for r in rows}
 
     def deps(self, src):
-        return super().deps(src) + [paths.ASM / self.key / "text.s", paths.table(self.key, "original_asm.tsv"),
+        return super().deps(src) + [paths.ASM / self.key / "text.s", paths.table(self.key, "original_asm.tsv"), markers_table(),
                                     paths.table(self.key, "map.tsv")]
 
     def us_names(self):
@@ -216,11 +224,12 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
 
     def compile(self, src, obj, **kw):
         import compile as cc
+        import markers
         import version_units
         if version_units.only_of(src):
-            text = version_units.only_text(src, self.key, markers=True)
+            text = version_units.only_text(src, self.key, markers=True, text=markers.text(src))
         else:
-            text = version_units.unit_text(src, self.key, markers=True)
+            text = version_units.unit_text(src, self.key, markers=True, text=markers.text(src))
         included = {}
         address = version_units.version_layout(self.key)
 
@@ -237,7 +246,7 @@ class VersionDisassembly(FromDisc, c_layout.VersionFlow):
         asm_func.write_version(self.key, included, self.name_of)
         unit = self.out / "units" / src.relative_to(ROOT / "src")
         c_layout.write_if_changed(unit, text)
-        cc.compile_file(unit, obj, source=src, defines=[asm_func.MATCHING % self.key], **kw)
+        cc.compile_file(unit, obj, source=src, defines=asm_func.ASM_FUNC_H + [asm_func.MATCHING % self.key], **kw)
 
     def original_asm(self):
         """The primary's original assembly the version has (its map.tsv pairs it) and the

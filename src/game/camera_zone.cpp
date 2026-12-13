@@ -17,7 +17,6 @@
 #include "screen_fade.h"
 #include "player_state.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "camera_zone.h"
 #include "collider.h"
 #include "world.h"
@@ -1311,5 +1310,4 @@ void ReloadLevel(s32 mode)
 }
 
 #ifdef VERSION_EU
-LINKER_REMNANT(func_eu_001E6350);
 #endif

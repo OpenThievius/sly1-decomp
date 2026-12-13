@@ -7,7 +7,6 @@
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "explosive.h"

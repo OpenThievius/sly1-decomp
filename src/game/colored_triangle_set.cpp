@@ -4,7 +4,6 @@
 // ours, after the class that holds most of its code.
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "point_object.h"
 #include "colored_triangle_set.h"
 #include "camera.h"

@@ -18,7 +18,6 @@
 #include "world.h"
 #include "animation.h"
 #include "sound_record.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "collider.h"
 #include "list_iter.h"
@@ -161,7 +160,7 @@ void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
 // indexed by a mesh's bone count (1 to 4): the VIF UNPACK format of each vertex's weights (S-32 to
 // V4-32) and the STMASK that fills the fields past the count from the row register (zeros).
 ColorWord g_defaultOutlineColor(0x80101010);
-s32 D_002623E4 = 1;
+s32 g_unusedOutlineWord = 1;
 s32 g_outlineStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };
 s32 g_outlineWeightFormats[6] = { -1, 0, 4, 8, 12, 0 };
 s32 g_stripStmasks[6] = { 0, 1414812756, 1347440720, 1077952576, 0, 0 };

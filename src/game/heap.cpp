@@ -16,7 +16,6 @@
 // Nothing checks that the two meet (CheckAllocationSize accepts every size): an allocation past
 // the other cursor is not detected. Every block starts and ends on 16 bytes.
 #include "common.h"
-#include "asm_func.h"
 #include "key_id.h"
 #include "library_state.h"
 #include "recursive_lock.h"
@@ -90,8 +89,6 @@ void* ReservePermanentMemory(s32 size)
     g_frontResetMark = g_frontCursor = next;
     return result;
 }
-
-LINKER_REMNANT(func_0018D4F0);
 
 // Checks nothing: every allocation size is accepted, and no allocation looks at the other
 // cursor, so running out of memory goes unnoticed.

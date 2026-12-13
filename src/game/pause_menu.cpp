@@ -37,7 +37,6 @@
 #include "world.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "screen_element.h"
 #include "packet_writer.h"
@@ -88,7 +87,7 @@
 // a flag PAL's page 34, the boot-swap warning, sets (what it gates is not known).
 extern s8 g_fontEscapeKeys[];
 extern u16 g_fontEscapeWideKeys[];
-extern s32 D_eu_00263624;
+extern s32 g_bootSwapWarningClosed;
 
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
 #define PAL_AUTOSAVE_VOICE_RECORD 6
@@ -213,7 +212,7 @@ extern s32 g_sprintCaptionState;
 extern s32 g_pauseMenuItems[];
 extern s32 g_optionsMenuItems[];
 #ifdef VERSION_EU
-extern s32 D_eu_0026B510[];
+extern s32 g_languageMenuItems[];
 #endif
 extern char g_saveSlotLabel0[];
 extern char g_saveSlotLabel1[];
@@ -368,7 +367,7 @@ MenuPage g_pauseMenuPages[35] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_SPRINT_NOT_BEST, 0.8f, 1.0f, 0, 2, g_yesNoItems },  // US: "You didn't beat your best Master Thief Sprint..."
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONTROLS, 1.0f, 0.8f, 1, 4, g_controlsMenuItems },  // US: "Controls"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE, 1.0f, 1.0f, 1, 1, g_messagePageItems },  // US: "Please insert a Memory Card (PS2) in Memory C..."
-    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_LANGUAGE, 1.0f, 1.0f, 1, 8, D_eu_0026B510 },
+    { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_LANGUAGE, 1.0f, 1.0f, 1, 8, g_languageMenuItems },
     { PAL_TEXT_BOOT_SWAP_WARNING, 1.0f, 1.0f, 1, 1, g_messagePageItems },
 };
 // PAL only, after the pages where US has its labels' pointers: by pause menu choice, how many text
@@ -535,7 +534,7 @@ s32 g_pauseMenuItems[8] = { 0 };
 s32 g_optionsMenuItems[10] = { 0 };
 // PAL only: the items of the language page (page 0x21 of g_pauseMenuPages, 8 words to the next
 // label): PAL's BuildPauseMenuPage (0x1943D8) writes a choice per language on offer, then Back.
-s32 D_eu_0026B510[8] = { 0 };
+s32 g_languageMenuItems[8] = { 0 };
 // PAL only, where US has its label buffers: a 16-bit summary per save slot, 0x200 bytes apart,
 // that PAL's GetMenuChoiceLabel (0x194190) fills (FormatGameSummary) and returns.
 u16 g_wideSaveSlotLabels[3][0x100] = { 0 };
@@ -2319,7 +2318,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // PAL's boot-swap warning: closes and sets D_eu_00263624 (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-        D_eu_00263624 = 1;
+        g_bootSwapWarningClosed = 1;
         return;
 #endif
     // Overwrite? Yes saves to the picked slot, as the save page does for a free one.
@@ -2507,8 +2506,3 @@ void CancelPauseMenuPage(PauseMenu* self)
         break;
     }
 }
-
-// The style above is built by the file's static initializer (ConstructMenuBoxStyle), and its
-// startup entry (ConstructMenuBoxStyleAtStartup) follows the 16 bytes left of two layout setters
-// this file wrote out after it.
-LINKER_REMNANT_AFTER_INIT(func_001963A8);

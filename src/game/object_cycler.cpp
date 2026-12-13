@@ -11,7 +11,6 @@
 #include "asm_functions.h"
 #include "effect_spawner.h"
 #include "vu0.h"
-#include "asm_func.h"
 #include "system.h"
 #include "effect_owner.h"
 #include "effect.h"

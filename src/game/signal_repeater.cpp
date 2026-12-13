@@ -3,7 +3,6 @@
 #include "assist_controller.h"
 #include "screen_element.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "signal_repeater.h"
 #include "transform_object.h"

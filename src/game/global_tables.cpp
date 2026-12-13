@@ -6,7 +6,6 @@
 // holds.
 #include "common.h"
 #include "class_descriptor.h"
-#include "asm_func.h"
 #include "anim_curve.h"
 #include "level_info.h"
 #include "key_record.h"
@@ -68,10 +67,10 @@ extern const ClassDescriptor<74> g_latchedSwitchColliderClass;
 extern const ClassDescriptor<72> g_triggerVolumeClass;
 extern const ClassDescriptor<72> g_switchClass;
 extern const ClassDescriptor<28> g_idLookupObjectClass;
-extern const ClassDescriptor<48> D_00219260;
-extern const ClassDescriptor<72> D_00219330;
+extern const ClassDescriptor<48> g_unnamedClass4F;
+extern const ClassDescriptor<72> g_unnamedClass2B;
 extern const ClassDescriptor<28> g_valueListObjectClass;
-extern const ClassDescriptor<28> D_002194E0;
+extern const ClassDescriptor<28> g_unnamedClass85;
 extern const ClassDescriptor<28> g_animationClass;
 extern const ClassDescriptor<28> g_blendAnimationClass;
 extern const ClassDescriptor<28> g_stateGraphClass;
@@ -439,7 +438,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_switchClass,
     &g_triggerVolumeClass,
     &g_followableObjectClass,
-    &D_00219330,
+    &g_unnamedClass2B,
     &g_objectSetClass,
     &g_flaggedObjectSetClass,
     &g_clueBottleClass,
@@ -475,7 +474,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_decoyClass,
     &g_particleSystemClass,
     &g_lookupObjectClass,
-    &D_00219260,
+    &g_unnamedClass4F,
     &g_effectSpawnerClass,
     &g_coneVolumeClass,
     &g_drawForwardingObjectClass,
@@ -529,7 +528,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_textPointObjectClass,
     &g_animationClass,
     &g_blendAnimationClass,
-    &D_002194E0,
+    &g_unnamedClass85,
     &g_valueListObjectClass,
     &g_idLookupObjectClass,
     &g_stateGraphClass,
@@ -1181,7 +1180,7 @@ extern const f32 g_colliderBoundsStartMin[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f
 extern const u32 g_colliderBoundsStartMax[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, CHECKSUM_ZERO_WORD_VERIFY,
                                                  CHECKSUM_ZERO_WORD_MOVIE, CHECKSUM_ZERO_WORD_OBJECT, CHECKSUM_ZERO_WORD_MEMORY };
 // The file's .data.
-u8 D_00250580[56] = { 0 };
+u8 g_unusedLeadingData[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
 ClassHead g_emptyClass = { NULL, 0 };
 // The method table patrol_stop.cpp's groups take (patrol_stop.h), zero in the image.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "collider.h"
 #include "trigger_volume.h"
@@ -383,8 +382,6 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     return 1;
 }
 
-LINKER_REMNANT(func_00142990);
-
 // Sort comparison for span events: orders by time, treating times within 0.0001 as equal, then by
 // the end flag.
 s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
@@ -543,8 +540,6 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     return total;
 }
 
-LINKER_REMNANT(func_00142EC8);
-
 // The file's .rodata ends with a second FLT_MAX that no code loads: the constant of a function
 // the linker stripped (one of the two above), kept here as the value it is.
-extern const f32 D_00249E48 = F32_MAX;
+extern const f32 g_unusedSpanLimit = F32_MAX;

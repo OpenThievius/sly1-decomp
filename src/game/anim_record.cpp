@@ -37,7 +37,6 @@
 #include "model_part.h"
 #include "model_part_request.h"
 #include "state_walker.h"
-#include "asm_func.h"
 #include "color_quad.h"
 #include "gs_registers.h"
 #include "math_constants.h"
@@ -727,8 +726,6 @@ void ResetScreenResources(void)
     InitMeshQueue();
 }
 
-LINKER_REMNANT(func_001B4180);
-
 // A value clamped to [low, high].
 static inline f32 ClampTo(f32 value, f32 low, f32 high)
 {
@@ -845,8 +842,6 @@ void ConvertRgb255ToHsv255(ColorQuad* rgb, f32* hsv)
     hsv[1] = hsv[1] * 255.0f;
     hsv[2] = hsv[2] * 255.0f;
 }
-
-LINKER_REMNANT(func_001B4670);
 
 // Looks up the animated image record with this key; null for the key -1 (none) or no match.
 AnimRecord* FindAnimRecord(s32 key)

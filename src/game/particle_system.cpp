@@ -10,7 +10,6 @@
 #include "common.h"
 #include "game_clock.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "buffered_stream.h"

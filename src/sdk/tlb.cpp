@@ -9,7 +9,6 @@
 // examined"). Its .rodata (the four messages) and .data (the three tables and the record pointing
 // to them) are this object's.
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "functions/command_channel.h"
 #include "functions/formatted_output.h"
@@ -45,8 +44,6 @@ s32 QueryMemorySize(void);
 s32 SetUpTlbSyscall(void);
 s32 SetUpTlbEntries(void);
 void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
-
-ASM_FUNC(func_001FA9B0);
 
 // The EE's TLB has 48 entries; each maps an even/odd pair of pages.
 #define TLB_ENTRY_COUNT 48

@@ -7,7 +7,6 @@
 // has bit 8 set, copies the code g_firstKernelPatchCode to 0x80076000 and g_firstKernelPatchStub to 0x82000 and sets
 // the handlers g_firstKernelPatchHandlers lists. Its .data is the two pieces of code and the table.
 #include "common.h"
-#include "asm_func.h"
 #include "syscall_patch_slot.h"
 
 // Where the patch's code goes in the kernel's memory, and its small second piece.
@@ -22,10 +21,6 @@ void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 mode);
 s32 FindPatchedHandlerFirstPatch(s32 key);
 
-ASM_FUNC(func_001F6EE0);
-
-ASM_FUNC(func_001F6EF0);
-
 // Copies bytes / 4 words from src to dst and returns 0; the first patch installer installs it as
 // system call 0x5A and copies its code into the kernel through it.
 s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)
@@ -36,8 +31,6 @@ s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)
     }
     return 0;
 }
-
-ASM_FUNC(func_001F6F38);
 
 // The patch's code, copied to KERNEL_PATCH_CODE_ADDRESS. Its first routine, which system call
 // 0x5B is pointed at, looks a call number up in the six (number, handler) pairs that end the

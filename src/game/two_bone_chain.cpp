@@ -11,7 +11,6 @@
 #include "placed_object.h"
 #include "attachment.h"
 #include "fpu.h"
-#include "asm_func.h"
 #include "draw_forwarding_collider.h"
 #include "globals.h"
 #include "functions/aim_spot.h"
@@ -47,16 +46,14 @@ void InitHookSpot(void* object)
 // Two words no code reads, after InitHookSpot's literal: those of functions the linker stripped
 // (func_0016C4D8 is what it left of one). The zeros after them are the linker's padding before
 // target_follower's 16-aligned .rodata.
-extern const f32 D_0024A7E0 = -F32_MAX;
-extern const f32 D_0024A7E4 = -F32_MAX;
+extern const f32 g_unusedChainLimitLow = -F32_MAX;
+extern const f32 g_unusedChainLimitHigh = -F32_MAX;
 
 // A hook spot's load: a transform object's.
 void LoadHookSpot(TransformObject* self, void* stream)
 {
     ReadTransformObject(self, stream);
 }
-
-LINKER_REMNANT(func_0016C4D8);
 
 // Class 0x35's draw: the collider's.
 void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, ScaledTransform* quads)

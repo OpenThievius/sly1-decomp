@@ -57,7 +57,6 @@
 #include "key_id.h"
 #include "base_object.h"
 #include "fpu.h"
-#include "asm_func.h"
 #include "point_object.h"
 #include "id_linked_object.h"
 #include "game_progress.h"
@@ -449,8 +448,6 @@ s32 HasStreamVoice(void)
     return g_streamVoice != 0;
 }
 
-LINKER_REMNANT(func_001BE990);
-
 // Stops the stream voice (unless it is locked), waits until the IOP reports it stopped, spinning
 // a short delay between queries, and forgets it.
 void StopStreamVoice(void)
@@ -744,8 +741,6 @@ void InitSoundSystem(void)
     QueueIopChannelConfig(2, 0x18, 0x2F);
     QueueIopCommand51(2, 4);
 }
-
-LINKER_REMNANT(func_001BF1E8);
 
 // Whether UpdateSoundEmitters is switched off (it then leaves every playing sound as it is).
 s32 IsSoundEmitterUpdateDisabled(void) { return g_soundEmitterUpdateDisabled; }

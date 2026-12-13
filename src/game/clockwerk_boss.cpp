@@ -30,7 +30,6 @@
 #include "screen_element.h"
 #include "placed_object.h"
 #include "object_pool.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "game_progress.h"

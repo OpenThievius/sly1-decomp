@@ -13,7 +13,6 @@
 #include "game_clock.h"
 #include "button_code.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "contactless_collider.h"
 #include "object_link.h"
@@ -371,8 +370,6 @@ void ActivateSwitchedColliderIndex(s32 index)
         ((ActivationHook)desc->handleActivation)(*slot, 1, prev);
     }
 }
-
-LINKER_REMNANT(func_00192988);
 
 // Changes the enabled flag, adding the collider to the global list when it turns on and removing it
 // when it turns off.

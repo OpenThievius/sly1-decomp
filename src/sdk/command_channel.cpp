@@ -10,7 +10,6 @@
 // SendCommandFromInterrupt) sends a packet by DMA. WriteBackDataCacheRange is original assembly, and the six
 // leftovers are LINKER_REMNANT (layout/us/original_asm.tsv).
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "functions/system_calls.h"
 #include "functions/tlb.h"
@@ -121,8 +120,6 @@ void SetUpTlb(void)
     SetUpTlbForMemory();
 }
 
-LINKER_REMNANT(func_001FA070);
-
 // Ends the program with a status: the TLB set-up first, then the kernel's exit call.
 extern "C" void TerminateProgram(s32 status)
 {
@@ -137,8 +134,6 @@ void ClearHeapBaseRecordWord(void)
 {
     g_heapBaseRecord.word = 0;
 }
-
-LINKER_REMNANT(func_001FA0B0);
 
 // The program's process id, always 1.
 extern "C" s32 GetProcessId(void)
@@ -155,16 +150,12 @@ extern "C" s32 SignalProcess(s32 mode, s32 status)
     return 0;
 }
 
-LINKER_REMNANT(func_001FA108);
-
 // Hands a NUL-terminated line to the kernel's debug service (its print request, the pointer passed
 // by address); BufferOutputChar calls it when a line is complete.
 void PrintToDebugConsole(const u8* text)
 {
     CallDebugService(DEBUG_SERVICE_PRINT, &text);
 }
-
-LINKER_REMNANT(func_001FA168);
 
 // Command handler for system command 1: stores the packet's value into the channel's table of 32
 // words at the packet's index; the IOP uses these to pass numbers to the EE.
@@ -186,8 +177,6 @@ s32 GetChannelWord(s32 index)
 {
     return g_commandChannelWords[index];
 }
-
-LINKER_REMNANT(func_001FA1D8);
 
 // Sets up the command channel to the IOP, once (a flag guards it, tested with interrupts off):
 // clears the handler table and the 32 words, installs handlers for system commands 0 and 1, clears
@@ -411,7 +400,3 @@ s32 HandleCommandInterrupt(s32 cause)
     SyncAndEnableInterrupts();
     return 0;
 }
-
-ASM_FUNC(func_001FA7D8);
-
-LINKER_REMNANT(func_001FA884);

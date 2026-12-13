@@ -51,6 +51,7 @@
 #define g_groupMicroprogramEnd                            D_00215C50
 #define g_alternateMicroprogram                           D_00215C60
 #define g_alternateMicroprogramEnd                        D_00217348
+#define g_unusedClassDescriptor                           D_00217380
 #define g_cameraControllerMethods                         D_00217398
 #define g_targetCameraControllerMethods                   D_002173B0
 #define g_frameCameraControllerMethods                    D_002173C8
@@ -110,7 +111,10 @@
 #define g_triggerVolumeClass                              D_00218F80
 #define g_switchClass                                     D_002190B0
 #define g_idLookupObjectClass                             D_002191E0
+#define g_unnamedClass4F                                  D_00219260
+#define g_unnamedClass2B                                  D_00219330
 #define g_valueListObjectClass                            D_00219460
+#define g_unnamedClass85                                  D_002194E0
 #define g_ownerPoseSourceMethods                          D_00219560
 #define g_snapshotPoseSourceMethods                       D_00219588
 #define g_linkedPoseSourceMethods                         D_002195B0
@@ -337,6 +341,7 @@
 #define g_switchProperties                                D_0022E718
 #define g_triggerVolumeProperties                         D_0022EC40
 #define g_followableObjectProperties                      D_0022F158
+#define g_unnamedClass2BProperties                        D_0022F690
 #define g_objectSetProperties                             D_0022FB38
 #define g_flaggedObjectSetProperties                      D_0022FFF8
 #define g_clueBottleProperties                            D_002304B8
@@ -372,6 +377,7 @@
 #define g_decoyProperties                                 D_002399D8
 #define g_particleSystemProperties                        D_00239E98
 #define g_lookupObjectProperties                          D_0023A290
+#define g_unnamedClass4FProperties                        D_0023A6B8
 #define g_effectSpawnerProperties                         D_0023AAB0
 #define g_coneVolumeProperties                            D_0023B0F0
 #define g_drawForwardingObjectProperties                  D_0023B598
@@ -425,6 +431,7 @@
 #define g_textPointObjectProperties                       D_00243A00
 #define g_animationProperties                             D_00243AB8
 #define g_blendAnimationProperties                        D_00243BC0
+#define g_unnamedClass85Properties                        D_00243CC8
 #define g_valueListObjectProperties                       D_00243D70
 #define g_idLookupObjectProperties                        D_00243E18
 #define g_stateGraphProperties                            D_00243EC8
@@ -538,6 +545,7 @@
 #define g_discPathFormat                                  D_00249E28
 #define g_discDevicePrefix                                D_00249E30
 #define g_emptyPathPrefix                                 D_00249E38
+#define g_unusedSpanLimit                                 D_00249E48
 #define g_defaultChickenHuntParams                        D_00249F00
 #define g_packetWriterVtable                              D_0024A0E0
 #define g_cyclerNoLandingDistance                         D_0024A218
@@ -589,6 +597,8 @@
 #define g_levelNameSinkingPeril                           D_0024A678
 #define g_levelNameAStrangeReunion                        D_0024A688
 #define g_gifPacketMethods                                D_0024A6F8
+#define g_unusedChainLimitLow                             D_0024A7E0
+#define g_unusedChainLimitHigh                            D_0024A7E4
 #define g_passwordMessageFormat                           D_0024A848
 #define g_unitWQuad                                       D_0024B260
 #define g_cardRootPath                                    D_0024B340
@@ -606,6 +616,7 @@
 #define g_ringStreamSinkMethods                           D_0024B5B8
 #define g_submarineControlRamp                            D_0024C9C0
 #define g_chestHuntPoseTable                              D_0024C9D0
+#define g_unusedKanjiTag                                  D_0024D278
 #define g_randomWalkSteps                                 D_0024D2A8
 #define g_randomWalkRows                                  D_0024D350
 #define g_levelCredits0100                                D_0024DCB0
@@ -644,6 +655,7 @@
 #define g_charClassTable                                  D_0024E878
 #define g_charClassFlags                                  D_0024E879
 #define g_requestThreadErrorText                          D_0024E988
+#define g_unusedModuleLoaderAllText                       D_0024EB88
 #define g_ttyPacketSizeText                               D_0024EBC0
 #define g_ttyReceiveErrorText                             D_0024EBE8
 #define g_ttySendErrorText                                D_0024EC00
@@ -665,6 +677,7 @@
 #define g_cardNewCardFailureMessage                       D_00250008
 #define g_packetOptionalFieldLengths                      D_00250028
 #define g_mpegExtensionHandlers                           D_00250430
+#define g_unusedLeadingData                               D_00250580
 #define g_emptyClass                                      D_002505B8
 #define g_patrolStopGroupMethods                          D_002505C0
 #define g_objectPropertyDescriptors                       D_002505D8
@@ -937,6 +950,7 @@
 #define g_sprintSpeedUpCounter                            D_002623D8
 #define g_timerRateExponent                               D_002623DC
 #define g_defaultOutlineColor                             D_002623E0
+#define g_unusedOutlineWord                               D_002623E4
 #define g_outlineStmasks                                  D_002623E8
 #define g_outlineWeightFormats                            D_00262400
 #define g_stripStmasks                                    D_00262418
@@ -968,7 +982,13 @@
 #define g_hideoutChoiceSounds                             D_00262890
 #define g_hideoutEnteredEpisodeSound                      D_00262950
 #define g_hideoutChoiceSoundGap                           D_00262970
+#define g_hideoutChoiceUnusedFloat1                       D_00262974
+#define g_hideoutChoiceUnusedFloat2                       D_00262978
+#define g_hideoutChoiceUnusedFloat3                       D_0026297C
+#define g_hideoutChoiceUnusedFloat4                       D_00262980
+#define g_hideoutChoiceUnusedFloat5                       D_00262984
 #define g_hideoutCaptionFrame                             D_00262988
+#define g_hideoutCaptionUnusedFloat                       D_002629A4
 #define g_movieSelectorFrame                              D_002629A8
 #define g_movieSelectorFrameColor                         D_002629C0
 #define g_currentTargetFollower                           D_002629C8
@@ -1570,6 +1590,8 @@
 #define g_phaseTimeOffset                                 D_00274B64
 #define g_turningColliderHookRamp                         D_00274B68
 #define g_turningColliderContactFriction                  D_00274B74
+#define g_turningColliderUnusedFloat1                     D_00274B78
+#define g_turningColliderUnusedFloat2                     D_00274B7C
 #define g_turningColliderTurnRampDefaults                 D_00274B80
 #define g_attackItemDelay                                 D_00274B90
 #define g_attackADuration                                 D_00274B94
@@ -1664,6 +1686,7 @@
 #define g_pathStartMargin                                 D_00274F04
 #define g_steepSlopeThreshold                             D_00274F08
 #define g_pathFlipDirectionLimit                          D_00274F0C
+#define g_climbUnusedFloat                                D_00274F10
 #define g_pathProbeDistance                               D_00274F14
 #define g_pathSpeedEaseRate                               D_00274F18
 #define g_pathTurnThreshold                               D_00274F1C
@@ -1861,6 +1884,7 @@
 #define g_elementStackState                               D_00275BC4
 #define g_elementStackCount                               D_00275BEC
 #define g_elementStackResumeState                         D_00275BF0
+#define g_elementStackUnusedWords                         D_00275BF8
 #define g_worldValueFallRamp                              D_00275C18
 #define g_worldValueRiseRamp                              D_00275C28
 #define g_memoryChecksumFailed                            D_00275C34
@@ -1881,6 +1905,7 @@
 #define g_mzRubyBossRingAnchors                           D_00275D48
 #define g_mzRubyMusicSyncState                            D_00275DB8
 #define g_mzRubyPendingMusicSection                       D_00275DBC
+#define g_mzRubyUnusedWords                               D_00275DC0
 #define g_unpackBytesPerElement                           D_00275DD0
 #define g_patrolStopLinks                                 D_00275E10
 #define g_screenFade                                      D_00275F80
@@ -1901,9 +1926,12 @@
 #define g_warpCursorTables                                D_00276608
 #define g_warpTextStyle                                   D_00276620
 #define g_warpKeyGlyphScale                               D_0027663C
+#define g_warpUnusedScale1                                D_00276640
+#define g_warpUnusedScale2                                D_00276644
 #define g_warpCircleScale                                 D_00276648
 #define g_warpInnerCircleScale                            D_00276650
 #define g_pendingWarpEntryReversed                        D_00276654
+#define g_warpUnusedText                                  D_00276658
 #define g_buildDateText                                   D_00276660
 #define g_buildStampText                                  D_00276670
 #define g_libraryStateStorage                             D_00276680
@@ -1988,6 +2016,7 @@
 #define g_discReadFlags                                   D_00279434
 #define g_discNBindState                                  D_00279438
 #define g_discCallbackHandlerState                        D_0027943C
+#define g_discUnusedBindState                             D_00279440
 #define g_discModeBindState                               D_00279444
 #define g_discSBindState                                  D_00279448
 #define g_discInitBindState                               D_0027944C
@@ -2137,6 +2166,7 @@
 #define g_staticHandlerChain                              D_0062A7B0
 #define g_frameTableList                                  D_0062A7B8
 #define g_frameTableLock                                  D_0062A7BC
+#define g_discCallbackEnabled                             D_0062A7C0
 #define g_discCallback                                    D_0062A7C4
 #define g_discCallbackArguments                           D_0062A7C8
 #define g_discThreadId                                    D_0062A7D0
@@ -2153,6 +2183,7 @@
 #define g_cardInfoTypeOut                                 D_0062AD68
 #define g_cardInfoFreeBlocksOut                           D_0062AD6C
 #define g_cardInfoFormattedOut                            D_0062AD70
+#define g_cardUnusedBuffer                                D_0062AD80
 #define g_cardRequestBuffer                               D_0062ADC0
 #define g_cardPathRequestBuffer                           D_0062ADF0
 #define g_cardTransferBuffer                              D_0062B240
@@ -2175,6 +2206,7 @@
 #define g_daysPerMonth                                    D_eu_002512B0
 #define g_iopDebugPrintsOff                               D_eu_0025D6B8
 #define g_fontEscapeWideKeys                              D_eu_00263558
+#define g_bootSwapWarningClosed                           D_eu_00263624
 #define g_languageIds                                     D_eu_002636D8
 #define g_languageCount                                   D_eu_002636EC
 #define g_languageIndex                                   D_eu_00263710
@@ -2187,6 +2219,7 @@
 #define g_loadedKeyRecords                                D_eu_0027EEA0
 #define g_emptyText                                       D_eu_0027F0B0
 #define g_systemConfigLibraryVersion                      D_eu_00284638
+#define g_systemConfigUnusedWord                          D_eu_00284648
 #define g_toolRomLanguage                                 D_eu_0028464C
 #define g_romVersion                                      D_eu_00284650
 #define EnterProgram                                      func_00100008
@@ -6421,6 +6454,7 @@
 #define SetUpTlbForMemory                                 func_001FA9C0
 #define SetUpTlbEntries                                   func_001FAA00
 #define ResumeFromSavedContext                            func_001FAC00
+#define RunConstructorList                                func_001FAD68
 #define RunConstructorsOnce                               func_001FAE18
 #define DivideSigned64                                    func_001FAE38
 #define ConvertDoubleToU64                                func_001FB528

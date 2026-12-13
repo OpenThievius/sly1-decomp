@@ -8,7 +8,6 @@
 // helper below, and the loop around it is plain C. Retail surrounds every cache operation with
 // `sync` (sync.l: all earlier loads and stores complete), which this keeps.
 #include "common.h"
-#include "names.h"
 #include "system.h"
 
 // The EE's data cache line: 64 bytes (retail steps its cache operations by 0x40).

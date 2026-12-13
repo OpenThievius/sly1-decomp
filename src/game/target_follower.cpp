@@ -19,7 +19,6 @@
 #include "world.h"
 #include "game_progress.h"
 #include "shapes.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "class_id.h"

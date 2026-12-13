@@ -8,7 +8,6 @@
 // role.
 #include "common.h"
 #include "game_clock.h"
-#include "asm_func.h"
 #include "list_iter.h"
 #include "buffered_stream.h"
 #include "key_id.h"
@@ -487,8 +486,6 @@ u32 ReadBufferedU32(BufferedStream* self)
     return value;
 }
 
-LINKER_REMNANT(func_00137CB8);
-
 // Reads one signed byte from the stream.
 s32 ReadBufferedS8(BufferedStream* self)
 {
@@ -536,8 +533,6 @@ s32 ReadBufferedS32(BufferedStream* self)
     ReadBufferedStreamBytes(self, 4, &value);
     return value;
 }
-
-LINKER_REMNANT(func_00137DF0);
 
 // Reads a little-endian float from the stream.
 f32 ReadBufferedFloat(BufferedStream* self)
@@ -725,8 +720,6 @@ void ReadBufferedString(BufferedStream* self, u8** out)
     *out = buffer;
 }
 
-LINKER_REMNANT(func_00138510);
-
 // Skips a block stored as a 16-bit length followed by that many bytes.
 void SkipBufferedBlock(BufferedStream* self)
 {
@@ -746,7 +739,6 @@ void ReadBufferedWideString(BufferedStream* self, void** out)
     *out = text;
 }
 
-LINKER_REMNANT(func_eu_00138840);
 #endif
 
 // Reads a 32-byte key record (include/key_record.h: the disc data a level names, such as its

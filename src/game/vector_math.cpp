@@ -10,7 +10,6 @@
 #include "common.h"
 #include "fpu.h"
 #include "globals.h"
-#include "asm_func.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "math_constants.h"
@@ -115,8 +114,6 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
     u128 c = Vu0::Cross(Vu0::Q(*v), Vu0::Q(w));
     Vu0::Q(*out) = Vu0::DivX(c, Vu0::Length(c));
 }
-
-LINKER_REMNANT(func_001ED900);
 
 // Gives the angle between a and b in radians (arccosine of their normalized dot, 0 to pi), and in
 // axis the unit axis of the turn from a to b (a cross b normalized; ComputeUnitPerpendicular of a

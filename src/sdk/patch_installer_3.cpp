@@ -6,7 +6,6 @@
 // the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
 // and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.
 #include "common.h"
-#include "asm_func.h"
 
 // The file's system call stubs (original assembly, below), and the cache flush it calls.
 void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
@@ -26,8 +25,6 @@ extern "C" void ResumeFromSavedContext(void);
 #define CACHE_INVALIDATE_INSTRUCTIONS 2
 #define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
 
-ASM_FUNC(func_001FA890);
-
 // Copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
@@ -39,10 +36,6 @@ s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
     }
     return 0;
 }
-
-ASM_FUNC(func_001FA8D8);
-
-ASM_FUNC(func_001FA8E8);
 
 // The patch's code; its first THIRD_PATCH_CODE_BYTES are copied to THIRD_PATCH_CODE_ADDRESS.
 // Its first routine, which system call 0x5B is pointed at, looks a call number up in the five

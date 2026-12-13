@@ -20,7 +20,6 @@
 #include "common.h"
 #include "asm_functions.h"
 #include "chicken_hunt.h"
-#include "asm_func.h"
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "world.h"

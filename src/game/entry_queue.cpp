@@ -19,7 +19,6 @@
 #include "placed_object.h"
 #include "path_curve_object.h"
 #include "camera_zone.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "camera.h"

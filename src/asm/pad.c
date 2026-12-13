@@ -8,7 +8,6 @@
 // emit; they are one-instruction helpers below, and the walk over the cache is plain C. Retail
 // surrounds every cache operation with `sync` (sync.l), which this keeps.
 #include "common.h"
-#include "names.h"
 #include "system.h"
 
 // The EE's data cache: two ways of 64 sets of 64-byte lines, 4 KiB a way; an index operation

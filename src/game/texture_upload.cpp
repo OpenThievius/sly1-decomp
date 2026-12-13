@@ -8,7 +8,6 @@
 // to 0x168D00 and the one after from 0x169B18 to 0x169C58.
 // The name is ours, after its role.
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
 #include "pooled_object.h"

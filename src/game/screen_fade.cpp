@@ -15,7 +15,6 @@
 #include "game_clock.h"
 #include "pad_record.h"
 #include "screen_fade.h"
-#include "asm_func.h"
 #include "functions/colored_triangle_set.h"
 #include "functions/display.h"
 #include "functions/group_marker.h"
@@ -214,8 +213,6 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
     }
     return 0;
 }
-
-LINKER_REMNANT(func_001F0218);
 
 // Switches the screen fade to a mode (nothing if unchanged): leaving LOADING closes the warp page,
 // IDLE clears the opacity, FADING_OUT sets up the fade out (for the map style the warp cursor of

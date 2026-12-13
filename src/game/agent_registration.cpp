@@ -10,7 +10,6 @@
 // role: five of its six functions put an agent of class 0x10 on the world's list or give one of
 // class 0x11 its number; SetSinCosPair is the odd one out.
 #include "common.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
 #include "world.h"

@@ -2,7 +2,6 @@
 #include "common.h"
 #include "button_code.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "fpu.h"
 #include "vu0.h"
 #include "collider.h"

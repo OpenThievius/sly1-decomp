@@ -4,7 +4,6 @@
 // and FillObjectPropertyTable, which fills the property records of g_objectPropertyDescriptors,
 // this file's .data, with them and the property setters. Named after what it holds.
 #include "common.h"
-#include "asm_func.h"
 #include "property_descriptor.h"
 #include "script_value.h"
 #include "shapes.h"

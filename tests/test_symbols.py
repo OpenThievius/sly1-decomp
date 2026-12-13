@@ -65,13 +65,6 @@ class ConvertTest(unittest.TestCase):
         # idempotent
         self.assertEqual(names.convert(new, TO_NAME)[0], new)
 
-    def test_nothing_changes_before_names_h_is_in_effect(self):
-        text = "void func_0016F588();\n#include \"common.h\"\nvoid func_0016F588();\n"
-        start = text.index("#include")
-        new, done, kept = names.convert(text, TO_NAME, start)
-        self.assertEqual(new, "void func_0016F588();\n#include \"common.h\"\nvoid RegisterButtonCodes();\n")
-        self.assertEqual(len(kept), 1)
-
     def test_collisions_are_reported(self):
         self.assertEqual(names.collisions("x = obj->RegisterButtonCodes;\n", {"RegisterButtonCodes"}),
                          {"RegisterButtonCodes": "read as a field"})
@@ -82,7 +75,7 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(names.collisions("extern u32 g_buttonCodes[];\nvoid RegisterButtonCodes();\n"
                                           "void f() { RegisterButtonCodes(); }\n", set(dict(TO_NAME.items()).values())), {})
 
-    def test_a_file_is_converted_from_its_include_and_a_collision_is_left_alone(self):
+    def test_a_file_is_converted_and_a_collision_is_left_alone(self):
         rows = [{"symbol": s, "name": n} for s, n in PAIRS]
         with tempfile.TemporaryDirectory() as tmp:
             good, clash = Path(tmp) / "a.cpp", Path(tmp) / "b.cpp"
@@ -94,15 +87,6 @@ class ConvertTest(unittest.TestCase):
             self.assertIn("= func_0016F188;", clash.read_text())
             self.assertEqual(report[1][3], {"AdvanceButtonCodes": "read as a field"})
             self.assertEqual(names.apply_files([good, clash], rows)[0][1], 0)         # idempotent
-
-    def test_a_file_without_names_h_is_left_alone(self):
-        rows = [{"symbol": s, "name": n} for s, n in PAIRS]
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "a.h"
-            path.write_text("void func_0016F588();\n")
-            report = names.apply_files([path], rows)
-            self.assertEqual(path.read_text(), "void func_0016F588();\n")
-            self.assertEqual(report[0][1:3], (0, 1))
 
 
 if __name__ == "__main__":

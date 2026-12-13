@@ -5,7 +5,6 @@
 // the ground and plays the step sounds of a walking player.
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "fpu.h"
 #include "vu0.h"
@@ -65,8 +64,8 @@ f32 g_footstepSoundMinInterval[1] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
 f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
-f32 D_00274B78 = 2.0f;
-f32 D_00274B7C = 0.0333333351f;
+f32 g_turningColliderUnusedFloat1 = 2.0f;
+f32 g_turningColliderUnusedFloat2 = 0.0333333351f;
 RampProfileHead g_turningColliderTurnRampDefaults = { 25.0f, 0.0f, 0.25f };
 
 // Initializes the switched collider with a gravity scale of 1.0, its push factor, the ramp

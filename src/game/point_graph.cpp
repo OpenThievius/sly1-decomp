@@ -8,7 +8,6 @@
 // two setters end this file. Its name is ours, after the point graph.
 #include "common.h"
 #include "hit_request.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "point_graph_object.h"
 #include "world.h"

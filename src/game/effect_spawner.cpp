@@ -19,7 +19,6 @@
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "look_source.h"
-#include "asm_func.h"
 #include "system.h"
 #include "effect_owner.h"
 #include "effect.h"
@@ -1602,8 +1601,6 @@ void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail
     SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&record, &slot);
 }
 
-LINKER_REMNANT(func_00157FF0);
-
 // Sends every member of the current world's keyed group 0 (record members) a spawn message at the
 // point, where a collider falling fast has entered a liquid volume that splashes
 // (UpdateLiquidVolume): a member whose record makes impact effects (EFFECT_KIND_IMPACT) takes the
@@ -2254,8 +2251,6 @@ void DispatchDelayedMessages(World* self)
     g_activeListFrames = it.prev;
 }
 
-LINKER_REMNANT(func_00159668);
-
 // Loads the base animator, then the second record key, scale, low and high limits and the limit.
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src)
 {
@@ -2867,8 +2862,6 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
     }
     return NULL;
 }
-
-LINKER_REMNANT(func_0015A8B0);
 
 // The scaling volume's init method: initializes the placed object with current and target scale
 // 1, and a scale ramp (the RampProfile's first three fields) of at most 1 a second, slowing to 0.2

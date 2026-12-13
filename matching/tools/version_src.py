@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import asm_func  # noqa: E402
+import markers  # noqa: E402
 import version_units  # noqa: E402
 import versions  # noqa: E402
 
@@ -93,7 +94,7 @@ def only_problems(key):
     funcs = todo.functions(key)
     assembly = classify_asm.read_table(paths.table(key, "original_asm.tsv"))
     for f in sorted(set(table) & found):
-        row, text = table[f], (ROOT / f).read_text()
+        row, text = table[f], markers.text(ROOT / f)
         # the version's own name of each function of the range: its address name there
         inside = {"func_%s_%08X" % (key, a): n for n, a, *_ in funcs if row["text"] <= a < row["end"]}
         defined = {m.group(1) for m in version_units.definitions(text)}

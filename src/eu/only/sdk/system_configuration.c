@@ -17,7 +17,6 @@
  * docs/TOOLCHAIN.md): its identification string fills its 16 bytes with no terminator, which
  * only C accepts. Written for this project from PAL's code and bytes. */
 #include "common.h"
-#include "asm_func.h"
 
 /* The bytes of the ROM version file read. */
 #define ROM_VERSION_LENGTH 14
@@ -52,7 +51,7 @@ void ReadSystemConfig(SystemConfig* out);
 /* The library's identification string. */
 char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
 /* A word no code of PAL reads (a stripped function's [inference]). */
-s32 D_eu_00284648 = 0x21C;
+s32 g_systemConfigUnusedWord = 0x21C;
 /* The language GetSystemLanguage returns for a tool's ROM. */
 u8 g_toolRomLanguage = 0;
 /* The ROM version, read on first use: its first byte stays 0 until then. Its 16 bytes reach
@@ -107,8 +106,6 @@ u32 GetSystemLanguage(void)
     }
     return language;
 }
-
-LINKER_REMNANT(func_eu_0020A870);
 
 /* The days of each month of a common year. No code of PAL reads it (a stripped function's
  * [inference]). */

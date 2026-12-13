@@ -6,7 +6,6 @@
 #include "animation.h"
 #include "object_event.h"
 #include "player_state.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "fpu.h"
 #include "globals.h"

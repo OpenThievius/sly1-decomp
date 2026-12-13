@@ -24,7 +24,6 @@
 #include "collider.h"
 #include "vu0.h"
 #include "packet_writer.h"
-#include "asm_func.h"
 #include "clamp_helper.h"
 #include "mark_stacks.h"
 #include "functions/anim_record.h"
@@ -245,8 +244,6 @@ void GetObjectAttached(BaseObject* self, s32* attached)
 {
     *attached = IsObjectAttached(self);
 }
-
-LINKER_REMNANT(func_00183050);
 
 // Creates a new object of the same class and id under parent in world and has it copy this one's
 // data (method 8).

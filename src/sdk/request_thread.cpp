@@ -11,7 +11,6 @@
 // semaphore id and the ring, 0x625770 to 0x625F80.
 #include "common.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "system.h"
 #include "semaphore_params.h"
 #include "thread_params.h"
@@ -135,5 +134,3 @@ s32 WakeThreadOrQueueWake(s32 tid)
     PostSemaphoreFromInterrupt(g_requestSemaphore);
     return current;
 }
-
-LINKER_REMNANT(func_001F7268);

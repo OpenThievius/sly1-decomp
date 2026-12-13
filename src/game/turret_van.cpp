@@ -31,7 +31,6 @@
 #include "fpu.h"
 #include "collider.h"
 #include "state_walker.h"
-#include "asm_func.h"
 #include "transform_object.h"
 #include "attachment.h"
 #include "ramp_profile.h"

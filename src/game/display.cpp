@@ -8,7 +8,6 @@
 // are read by its functions only, in their order; the cut before lies at 0x168130 or a function
 // before it, the one after from 0x168B68 to 0x168D00. The name is ours, after its role.
 #include "common.h"
-#include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
 #include "pooled_object.h"

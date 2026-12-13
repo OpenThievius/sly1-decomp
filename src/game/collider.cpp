@@ -33,7 +33,6 @@
 #include "key_id.h"
 #include "base_object.h"
 #include "fpu.h"
-#include "asm_func.h"
 #include "point_object.h"
 #include "id_linked_object.h"
 #include "game_progress.h"
@@ -656,8 +655,6 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
     Vu0::Q(end->velocity) = Vu0::Add(Vec::Of(end->velocity), Vec::Of(sum)).q;
 }
 
-LINKER_REMNANT(func_001B8FE0);
-
 // Applies the inverse inertia to a world vector: into the body frame, through invInertia, and
 // back out to the world.
 void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)
@@ -940,8 +937,6 @@ void PlaceColliderClearOfContacts(Collider* self, Vec4* start, Vec4* step)
     } while (--triesLeft >= 0);
 }
 
-LINKER_REMNANT(func_001B9938);
-
 // Sets the velocity; when it differs from the old one by 2 or more in some axis, clears the
 // root's CONTACT_STATE_MOTION_CURRENT (the body is no longer at rest).
 void SetColliderVelocity(Collider* self, const Vec4* velocity)
@@ -965,8 +960,6 @@ void SetColliderSpin(Collider* self, const Vec4* spin)
         ClearRootObjectStateBits(self->world, self, CONTACT_STATE_MOTION_CURRENT);
     }
 }
-
-LINKER_REMNANT(func_001B9AA8);
 
 // Adds force to the collider's linear acceleration. No mass divides it: the "forces" of the
 // colliders (gravity, the steering helpers, buoyancy) are accelerations, which MovePlacedObject
@@ -1049,8 +1042,6 @@ void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
     SetColliderAnchors(self, self->linearAnchorMode, &linearAnchor, self->angularAnchorMode, &angularAnchor);
 }
 
-LINKER_REMNANT(func_001B9D08);
-
 // Adds a torque that turns the collider toward the target rotation without overshooting, in the
 // manner of a motor with a speed limit (gain[0]), a rate set by gain[1] and gain[2] and a braking
 // zone; also brakes the spin when it is above the limit.
@@ -1096,8 +1087,6 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
     }
     AddColliderTorque(self, &torque);
 }
-
-LINKER_REMNANT(func_001B9F28);
 
 // Writes a small pose record for the collider (position, velocity, the heading pointing back from
 // its facing, a look-ahead distance of 100.0 and the game time).

@@ -1910,7 +1910,7 @@ extern const PropertyEntry g_followableObjectProperties[167] = {
     PROP(0x1B4, 274), PROP(0x1B5, 277), PROP(0x1B6, 278), PROP(0x3A2, 894),
     PROP(0x3A3, 895), PROP(0x3A4, 896), PROP(0x3A5, 897),
 };
-extern const PropertyEntry D_0022F690[149] = {
+extern const PropertyEntry g_unnamedClass2BProperties[149] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3404,7 +3404,7 @@ extern const PropertyEntry g_lookupObjectProperties[133] = {
     PROP(0x1D1, 607), PROP(0x2A6, 602), PROP(0x2A7, 603), PROP(0x2A8, 604),
     PROP(0x2A9, 605),
 };
-extern const PropertyEntry D_0023A6B8[127] = {
+extern const PropertyEntry g_unnamedClass4FProperties[127] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4734,7 +4734,7 @@ extern const PropertyEntry g_blendAnimationProperties[33] = {
     PROP(0x129, 184), PROP(0x12A, 185), PROP(0x12B, 186), PROP(0x12C, 187),
     PROP(0x12D, 188),
 };
-extern const PropertyEntry D_00243CC8[21] = {
+extern const PropertyEntry g_unnamedClass85Properties[21] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4883,7 +4883,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_liquidVolumeProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
     { 184, g_fireSlugProperties }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
-    { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
+    { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_followableObjectProperties }, { 149, g_unnamedClass2BProperties },
     { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_alarmProperties },
     { 163, g_securityDeviceProperties }, { 167, g_laserProperties }, { 167, g_searchlightProperties }, { 179, g_floorSensorProperties },
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
@@ -4892,7 +4892,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 167, g_objectCyclerProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
-    { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },
+    { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_lookupObjectProperties }, { 127, g_unnamedClass4FProperties },
     { 200, g_effectSpawnerProperties }, { 149, g_coneVolumeProperties }, { 127, g_drawForwardingObjectProperties }, { 127, g_objectGroupProperties },
     { 128, g_cameraPositionedObjectProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },
     { 134, g_coinPickupProperties }, { 133, g_treasureKeyProperties }, { 134, g_sprintHourglassProperties }, { 133, g_nitroPickupProperties },
@@ -4906,7 +4906,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
     { 26, g_ratHoleProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_targetFindingPointProperties }, { 25, g_spirePointProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
-    { 33, g_blendAnimationProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
+    { 33, g_blendAnimationProperties }, { 21, g_unnamedClass85Properties }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_mzRubyTimelineProperties }, { 29, g_colorFadeProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },

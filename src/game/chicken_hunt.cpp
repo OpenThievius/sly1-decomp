@@ -17,7 +17,6 @@
 #include "game_clock.h"
 #include "minigame_stage.h"
 #include "hit_kind.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
 #include "world.h"

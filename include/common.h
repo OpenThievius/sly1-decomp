@@ -34,7 +34,4 @@ typedef u32 uptr;
 #define NULL 0
 #endif
 
-// Readable names for address-named symbols (docs/NAMING.md).
-#include "names.h"
-
 #endif

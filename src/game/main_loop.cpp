@@ -8,7 +8,6 @@
 #include "dma_channel.h"
 #include "render_frame.h"
 #include "screen_element.h"
-#include "asm_func.h"
 #include "functions/camera.h"
 #include "functions/aim_spot.h"
 #include "functions/disc_access.h"

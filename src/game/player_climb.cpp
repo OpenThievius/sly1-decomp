@@ -5,7 +5,6 @@
 #include "pad_record.h"
 #include "player_state.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "switched_collider.h"
 #include "game_clock.h"
 #include "globals.h"
@@ -45,7 +44,7 @@ float g_pathFinishMargin = 35.0f;
 float g_pathStartMargin = 100.0f;
 float g_steepSlopeThreshold = 0.5f;
 float g_pathFlipDirectionLimit = 0.3f;
-float D_00274F10 = 10.0f;   // unread
+float g_climbUnusedFloat = 10.0f;   // unread
 float g_pathProbeDistance = 50.0f;
 float g_pathSpeedEaseRate = 1.0f;
 float g_pathTurnThreshold = 0.400000006f;

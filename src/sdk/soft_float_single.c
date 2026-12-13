@@ -5,7 +5,6 @@
  * C, built by cc1 (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written
  * for this project from retail's code. */
 #include "common.h"
-#include "asm_func.h"
 #include "float_class.h"
 
 #define FLOAT_EXP_BIAS 0x7F       /* the exponent field's bias */
@@ -131,8 +130,6 @@ void UnpackFloat(u32* src, UnpackedFloat* out)
     out->kind = FLOAT_CLASS_NUMBER;
     out->mant = (mant << FLOAT_GUARD_BITS) | FLOAT_IMPLICIT_BIT;
 }
-
-LINKER_REMNANT(func_001FD770);
 
 /* Converts a float to an unsigned 32-bit integer (CancelPauseMenuPage calls it). */
 u32 ConvertFloatToU32(f32 value)

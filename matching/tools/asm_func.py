@@ -23,18 +23,41 @@ import paths  # noqa: E402
 ROOT = paths.ROOT
 # What the matching build compiles with: the markers of include/asm_func.h include the disassembly.
 MATCHING = "-DSLY1_MATCHING=%s"
+ASM_FUNC_H = ["-include", "include/asm_func.h"]
 
 
-def compile_file(src, out, *args, defines=(), **kw):
-    """tools/compile.py's compile_file, for the matching build: the original assembly the file
-    includes (include/asm_func.h) is written from the disassembly first, and the file is compiled
-    with SLY1_MATCHING, so that its markers include it."""
-    import compile as cc
+def unit_of(src, source=None, key="us"):
+    """(the file to compile, its text): a file of src/ with its assembly markers back in place
+    (matching/tools/markers.py), written to matching/build/<key>/units/; any other file as it is.
+    A candidate for a file (source) takes that file's markers where it still has their anchors."""
+    import markers
+    rel = markers.rel_of(source or src)
     text = Path(src).read_text()
+    if rel not in markers.rows():
+        return Path(src), text
+    exact = source is None or Path(src).resolve() == Path(source).resolve()
+    text = markers.restore(rel, text, strict=exact)
+    unit = paths.BUILD / key / "units" / Path(rel).relative_to("src")
+    unit.parent.mkdir(parents=True, exist_ok=True)
+    if not unit.exists() or unit.read_text() != text:
+        unit.write_text(text)
+    return unit, text
+
+
+def compile_file(src, out, *args, defines=(), source=None, **kw):
+    """tools/compile.py's compile_file, for the matching build: the file with its markers back in
+    place (unit_of), the original assembly they include (include/asm_func.h) written from the
+    disassembly first, compiled with SLY1_MATCHING, so that its markers include it."""
+    import compile as cc
+    unit, text = unit_of(src, source)
+    if unit != Path(src):
+        kw.setdefault("strict", source is None or Path(src).resolve() == Path(source).resolve())
+        source = source or src
     write(included(text))
     write_rodata(included_rodata(text))
     write_data(included_data(text))
-    return cc.compile_file(src, out, *args, defines=list(defines) + [MATCHING % "us"], **kw)
+    return cc.compile_file(unit, out, *args, source=source,
+                           defines=ASM_FUNC_H + list(defines) + [MATCHING % "us"], **kw)
 
 
 INCLUDE = re.compile(r"^\s*(?:INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT_AFTER_INIT|LINKER_REMNANT)\(\s*(func_[0-9A-F]{8})\s*\)", re.M)

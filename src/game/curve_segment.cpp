@@ -16,7 +16,6 @@
 // SetObjectCyclerState, in another file); it is cut where the role changes, from the object helpers
 // to the curves.
 #include "common.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "globals.h"

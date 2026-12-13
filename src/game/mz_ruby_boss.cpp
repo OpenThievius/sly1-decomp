@@ -33,7 +33,6 @@
 #include "mul_rotation.h"
 #include "ring_params.h"
 #include "deferred_request.h"
-#include "asm_func.h"
 #include "object_finder.h"
 #include "font_frame.h"
 #include "music_param.h"
@@ -536,7 +535,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
 // Mz. Ruby's beat clock's wait for the music (MzRubyMusicSync).
 s32 g_mzRubyMusicSyncState = 0;
 s32 g_mzRubyPendingMusicSection = 0;
-s32 D_00275DC0[4] = { 1, 2, 0, 0 };   // unread
+s32 g_mzRubyUnusedWords[4] = { 1, 2, 0, 0 };   // unread
 // Mz. Ruby's transform method: while hurt she builds her own placed-object transform with its inner
 // fade cleared and applies that, otherwise it applies the one given.
 void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf)
@@ -1178,5 +1177,3 @@ void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat)
 {
     AppendMzRubyTimelineEntry(self, MZ_RUBY_TIMELINE_CALL_END, bar, beat);
 }
-
-LINKER_REMNANT(func_001ED638);

@@ -6,7 +6,6 @@
  * two remnants of them. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
  * docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
-#include "asm_func.h"
 #include "library_state.h"
 
 typedef void (*SignalHandler)(s32 sig);
@@ -39,8 +38,6 @@ s32 MakeSignalTable(LibraryState* state)
     }
     return 0;
 }
-
-LINKER_REMNANT(func_00201570);
 
 /* Raises signal sig (0 to 31, else error 0x16 and -1) for a state record: the default handler (0)
  * sends it to this process, 1 ignores it, -1 is an error (0x16, returns 1), anything else is a
@@ -85,5 +82,3 @@ s32 RaiseSignal(s32 sig)
 {
     return RaiseSignalFor(g_libraryState, sig);
 }
-
-LINKER_REMNANT(func_00201690);

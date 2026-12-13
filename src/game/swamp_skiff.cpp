@@ -13,7 +13,6 @@
 #include "minigame_stage.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/agent.h"

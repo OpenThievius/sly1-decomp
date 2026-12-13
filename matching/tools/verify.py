@@ -30,6 +30,7 @@ import asm_func  # noqa: E402
 import build  # noqa: E402
 import rebuild  # noqa: E402
 import classify_asm  # noqa: E402
+import markers  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -39,7 +40,7 @@ def included_asm():
     """The functions the whole files (layout/us/files.tsv) include with INCLUDE_ASM."""
     names = set()
     for line in (paths.table("us", "files.tsv")).read_text().splitlines()[1:]:
-        names |= set(asm_func.included((ROOT / line.split("\t")[0]).read_text()))
+        names |= set(asm_func.included(markers.text(ROOT / line.split("\t")[0])))
     return names
 
 
@@ -63,7 +64,7 @@ def marker_errors(files=None, table=None):
     function still to match (include/asm_func.h)."""
     table = classify_asm.read_table() if table is None else table
     if files is None:
-        files = [(line.split("\t")[0], (ROOT / line.split("\t")[0]).read_text())
+        files = [(line.split("\t")[0], markers.text(ROOT / line.split("\t")[0]))
                  for line in (paths.table("us", "files.tsv")).read_text().splitlines()[1:]]
     errors = []
     for path, text in files:
@@ -87,7 +88,7 @@ def write_c_data(key, data_placed):
                       rel.with_suffix(".cpp")).as_posix()
         if section in (".rodata", ".data"):
             # A whole file's section: the labels it includes from the disassembly are not C.
-            text = (ROOT / source).read_text()
+            text = markers.text(ROOT / source)
             included = asm_func.included_rodata(text) if section == ".rodata" else asm_func.included_data(text)
             if included:
                 name_ = "rodata.rodata.s" if section == ".rodata" else "data.data.s"

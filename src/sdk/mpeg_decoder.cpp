@@ -9,7 +9,6 @@
 // the jump table of RunMpegPictureLoop, its .data (from 0x27AF80) the default quantizer matrices,
 // aligned on 64 bytes. Written for this project from retail's code.
 #include "common.h"
-#include "asm_func.h"
 #include "mpeg_decoder.h"
 #include "ee_registers.h"
 #include "functions/ipu_reset.h"
@@ -179,8 +178,6 @@ s32 DeleteMpegDecoder(MpegHandle* self)
     return 1;
 }
 
-LINKER_REMNANT(func_0020B050);
-
 // Sets the output address and size of a decoder and runs its picture loop (StepMovieFrame calls
 // it).
 s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)
@@ -193,8 +190,6 @@ s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)
     decoder->outputWidth = 0;
     return RunMpegPictureLoop(self);
 }
-
-LINKER_REMNANT(func_0020B0A0);
 
 // The first word of a decoder's state, its status (PlayMovie reads it).
 s32 GetMpegDecoderStatus(MpegHandle* device)
@@ -274,8 +269,6 @@ s32 RunMpegStallCallback(MpegHandle* self)
     signal.kind = MPEG_MESSAGE_STALL;
     return RunMpegCallback(self, &signal);
 }
-
-LINKER_REMNANT(func_0020B208);
 
 // Sets a ring buffer's start, size, read and write positions.
 void InitMpegRing(MpegRing* ring, u32 start, u32 size)

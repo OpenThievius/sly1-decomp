@@ -10,7 +10,6 @@
 #include "list_walk.h"
 #include "game_clock.h"
 #include "player_state.h"
-#include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
 #include "pooled_object.h"

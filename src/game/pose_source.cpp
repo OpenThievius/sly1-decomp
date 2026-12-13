@@ -25,7 +25,6 @@
 #include "common.h"
 #include "class_id.h"
 #include "asm_functions.h"
-#include "asm_func.h"
 #include "property_descriptor.h"
 #include "list_iter.h"
 #include "placed_object.h"

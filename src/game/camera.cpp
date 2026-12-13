@@ -7,7 +7,6 @@
 #include "camera.h"
 #include "pad_record.h"
 #include "fpu.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "ramp_profile.h"
 #include "placed_object.h"
@@ -996,8 +995,6 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
     }
     *out = WrapAngle(stickAngle + ArctangentOfRatio(self->forward.y, self->forward.x));
 }
-
-LINKER_REMNANT(func_00145080);
 
 // Moves the entries from the given one on up by one, to open a slot for a new entry.
 struct MoveEntriesUp {

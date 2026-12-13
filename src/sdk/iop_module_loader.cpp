@@ -11,7 +11,6 @@
 #include "common.h"
 #include "asm_functions.h"
 #include "remote_call_client.h"
-#include "asm_func.h"
 #include "unaligned_word.h"
 
 // A name or a block of data of the request: 0xFC bytes.
@@ -37,7 +36,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 g_moduleLoaderBound = -1;
 const char* g_moduleLoaderAnyVersion = "....";
 // A string no code reads.
-extern const char D_0024EB88[] = "all";
+extern const char g_unusedModuleLoaderAllText[] = "all";
 
 static ModuleLoadBuffer g_moduleLoaderBuffer __attribute__((aligned(64)));
 static RemoteCallClient g_moduleLoaderClient __attribute__((aligned(64)));
@@ -92,8 +91,6 @@ s32 ForgetModuleLoader(void)
     return 0;
 }
 
-LINKER_REMNANT(func_001F9858);
-
 // Sends the module loader a file name of up to 0xFB characters and up to 0xFC bytes of arguments
 // with a command, and returns the reply's size and word.
 s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* outReplyWord, s32 cmd)
@@ -140,5 +137,3 @@ s32 LoadIopModuleFile(ModuleBlob* name, s32 size, ModuleBlob* args)
     s32 replyWord[4];
     return SendModuleLoadRequest(name, size, args, replyWord, MODULE_LOADER_CMD_LOAD_FILE);
 }
-
-LINKER_REMNANT(func_001F9AB0);

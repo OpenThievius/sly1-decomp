@@ -32,7 +32,6 @@
 #include "switched_collider.h"
 #include "animation.h"
 #include "rat.h"
-#include "asm_func.h"
 #include "vu0.h"
 #include "fpu.h"
 #include "treasure_chest.h"

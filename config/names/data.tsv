@@ -42,6 +42,7 @@ D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vute
 D_00215C50	g_groupMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_groupMicroprogram, ...) call
 D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
 D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
+D_00217380	g_unusedClassDescriptor	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, before g_cameraControllerMethods), defined as a ClassDescriptor<2> (six words, the size of the five camera-controller method tables after it); no code or data of US or PAL refers to them (no reader)
 D_00217398	g_cameraControllerMethods	method table InitCamera stores in the vt of baseController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
 D_002173C8	g_frameCameraControllerMethods	method table InitCamera stores in the vt of frameController, the FrameCameraController
@@ -101,7 +102,10 @@ D_00218E48	g_latchedSwitchColliderClass	class descriptor of LatchedSwitchCollide
 D_00218F80	g_triggerVolumeClass	class descriptor of TriggerVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TriggerVolume methods and its parent chain is read from the descriptor)
 D_002190B0	g_switchClass	class descriptor of Switch (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Switch methods and its parent chain is read from the descriptor)
 D_002191E0	g_idLookupObjectClass	class descriptor of IdLookupObject, class 0x87 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to IdLookupObject methods and its parent chain is read from the descriptor)
+D_00219260	g_unnamedClass4F	class descriptor of class 0x4F: a child of the placed object (0x02) with no method, size (0x2D0) or property (D_0023A6B8) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (ReadSlotObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (0x4E g_lookupObjectClass, 0x50 g_effectSpawnerClass) say nothing of it (role not shown)
+D_00219330	g_unnamedClass2B	class descriptor of class 0x2B: a child of the collider (0x03) with no method, size (0x550) or property (D_0022F690) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (ReadSlotObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (0x2A g_followableObjectClass, 0x2C g_objectSetClass) say nothing of it (role not shown)
 D_00219460	g_valueListObjectClass	class descriptor of ValueListObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ValueListObject methods and its parent chain is read from the descriptor)
+D_002194E0	g_unnamedClass85	class descriptor of class 0x85: a child of the base object (0x01) with no method, size (0x34) or property (D_00243CC8) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (ReadSlotObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (0x84 g_blendAnimationClass, 0x86 g_valueListObjectClass) say nothing of it (role not shown)
 D_00219560	g_ownerPoseSourceMethods	pose-source table whose position, rotation, value and indexed value are GetOwnerPosition/GetOwnerRotation/GetOwnerValue/GetOwnerIndexedValue (class_descriptors.cpp)
 D_00219588	g_snapshotPoseSourceMethods	pose-source table built from InitSnapshotPoseSource, GetSnapshotPosition/Rotation/Value/Matrix
 D_002195B0	g_linkedPoseSourceMethods	pose-source table built from InitLinkedPoseSource, GetLinkedPosition/Rotation/Value/Matrix
@@ -328,6 +332,7 @@ D_0022E250	g_timedStateProperties	the 153 (property id, descriptor) pairs of cla
 D_0022E718	g_switchProperties	the 165 (property id, descriptor) pairs of class g_switchClass in g_classPropertyLists[40]; ObjectProperties indexes that registry by the object's class id
 D_0022EC40	g_triggerVolumeProperties	the 163 (property id, descriptor) pairs of class g_triggerVolumeClass in g_classPropertyLists[41]; ObjectProperties indexes that registry by the object's class id
 D_0022F158	g_followableObjectProperties	the 167 (property id, descriptor) pairs of class g_followableObjectClass in g_classPropertyLists[42]; ObjectProperties indexes that registry by the object's class id
+D_0022F690	g_unnamedClass2BProperties	property list of class 0x2B (g_classPropertyLists' entry 0x2B, which ApplyObjectClassDefaults and the property lookups read by class id): the 149 entries of g_colliderProperties, entry for entry; its descriptor D_00219330 stays unnamed (role not shown)
 D_0022FB38	g_objectSetProperties	the 152 (property id, descriptor) pairs of class g_objectSetClass in g_classPropertyLists[44]; ObjectProperties indexes that registry by the object's class id
 D_0022FFF8	g_flaggedObjectSetProperties	the 152 (property id, descriptor) pairs of class g_flaggedObjectSetClass in g_classPropertyLists[45]; ObjectProperties indexes that registry by the object's class id
 D_002304B8	g_clueBottleProperties	the 155 (property id, descriptor) pairs of class g_clueBottleClass in g_classPropertyLists[46]; ObjectProperties indexes that registry by the object's class id
@@ -363,6 +368,7 @@ D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of 
 D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
 D_00239E98	g_particleSystemProperties	the 127 (property id, descriptor) pairs of class g_particleSystemClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
 D_0023A290	g_lookupObjectProperties	the 133 (property id, descriptor) pairs of class g_lookupObjectClass in g_classPropertyLists[78]; ObjectProperties indexes that registry by the object's class id
+D_0023A6B8	g_unnamedClass4FProperties	property list of class 0x4F (g_classPropertyLists' entry 0x4F): the 127 entries of g_placedObjectProperties, entry for entry; its descriptor D_00219260 stays unnamed (role not shown)
 D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of class g_effectSpawnerClass in g_classPropertyLists[80]; ObjectProperties indexes that registry by the object's class id
 D_0023B0F0	g_coneVolumeProperties	the 149 (property id, descriptor) pairs of class g_coneVolumeClass in g_classPropertyLists[81]; ObjectProperties indexes that registry by the object's class id
 D_0023B598	g_drawForwardingObjectProperties	the 127 (property id, descriptor) pairs of class g_drawForwardingObjectClass in g_classPropertyLists[82]; ObjectProperties indexes that registry by the object's class id
@@ -416,6 +422,7 @@ D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of clas
 D_00243A00	g_textPointObjectProperties	the 23 (property id, descriptor) pairs of class g_textPointObjectClass in g_classPropertyLists[130]; ObjectProperties indexes that registry by the object's class id
 D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_classPropertyLists[131]; ObjectProperties indexes that registry by the object's class id
 D_00243BC0	g_blendAnimationProperties	the 33 (property id, descriptor) pairs of class g_blendAnimationClass in g_classPropertyLists[132]; ObjectProperties indexes that registry by the object's class id
+D_00243CC8	g_unnamedClass85Properties	property list of class 0x85 (g_classPropertyLists' entry 0x85): the 21 entries of g_objectProperties, entry for entry; its descriptor D_002194E0 stays unnamed (role not shown)
 D_00243D70	g_valueListObjectProperties	the 21 (property id, descriptor) pairs of class g_valueListObjectClass in g_classPropertyLists[134]; ObjectProperties indexes that registry by the object's class id
 D_00243E18	g_idLookupObjectProperties	the 22 (property id, descriptor) pairs of class g_idLookupObjectClass in g_classPropertyLists[0x87]; ObjectProperties indexes that registry by the object's class id
 D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_classPropertyLists[136]; ObjectProperties indexes that registry by the object's class id
@@ -529,6 +536,7 @@ D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDis
 D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
+D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindNearestSpanObject loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
 D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
 D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); packet_writer.cpp defines it
 D_0024A218	g_cyclerNoLandingDistance	{F32_MAX, 0}: FindObjectCyclerLandingPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
@@ -580,6 +588,8 @@ D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_leve
 D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelInfos
 D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelInfos
 D_0024A6F8	g_gifPacketMethods	method table InitGifPacket installs; slot 3 is CloseGifTag
+D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first of two words after InitHookSpot's F32_MAX (0x24A7DC) in two_bone_chain.cpp's .rodata; no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
+D_0024A7E4	g_unusedChainLimitHigh	-F32_MAX after D_0024A7E0, the last word of two_bone_chain.cpp's .rodata before the linker's padding; no code or data of US or PAL refers to it (no reader)
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
 D_0024B260	g_unitWQuad	the quadword (0, 0, 0, 1): ResetMatrixHomogeneous stores it as the matrix's last row q30 (the homogeneous origin)
 D_0024B340	g_cardRootPath	"/" the path CreateMemoryCardSaveFiles asks the card for its free space with (RequestCardSpaceForPath)
@@ -597,6 +607,7 @@ D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA cha
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
 D_0024C9C0	g_submarineControlRamp	ramp profile (30, 0, 0.2, 0) ControlSubmarine copies into its local ramp (f.ramp)
 D_0024C9D0	g_chestHuntPoseTable	pose table InitChestHuntManager copies into the controller after the base set-up
+D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_randomWalkSteps	table StepBiasedRandomWalk copies (steps of -5 or +1) and indexes by a random row and the walk position
 D_0024D350	g_randomWalkRows	table StepBiasedRandomWalk copies and indexes with the walk position plus 12 to pick the row
 D_0024DCB0	g_levelCredits0100	the credits text of the LevelEntry for level 0x0100 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
@@ -635,6 +646,7 @@ D_0024E808	g_warpMenuHint	text InitWarpMenu gives the screen element: the button
 D_0024E878	g_charClassTable	257-byte character class table (char_class_table.c)
 D_0024E879	g_charClassFlags	per-character class bits; UppercaseString shifts letters with bit 2, number parsing tests bit 1 and the text formatter tests bit 4
 D_0024E988	g_requestThreadErrorText	the message RunRequestThread prints with PrintToOutputHook for a request of an unknown kind
+D_0024EB88	g_unusedModuleLoaderAllText	the string "all", the last datum of iop_module_loader.cpp's .rodata, after the "...." g_moduleLoaderAnyVersion points to (iop_reset.cpp's "rom0:UDNL ", ResetIop's, follows); no code or data of US or PAL refers to it [inference: a string of a function the linker stripped, func_001F9858 or func_001F9AB0 being what is left of one] (no reader)
 D_0024EBC0	g_ttyPacketSizeText	string "TTY: packet size larger than expect": no code reads it (the library's .rodata holds four TTY messages)
 D_0024EBE8	g_ttyReceiveErrorText	string "TTY: receive error", unread like the other TTY messages
 D_0024EC00	g_ttySendErrorText	string "TTY: send err %d\n", unread like the other TTY messages
@@ -656,6 +668,7 @@ D_0024FF78	g_mathErrorMode	the math library's error mode, 1; the checked functio
 D_00250008	g_cardNewCardFailureMessage	the string "sceMcUdCheckNewCard RPC faild" the card library prints (memory_card_client.cpp 114)
 D_00250028	g_packetOptionalFieldLengths	16 byte lengths (0x00, 0x10, 0x08, 0x18, ...) ParsePacketHeader copies and indexes with the header's flags for the length of each optional field the header announces
 D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies
+D_00250580	g_unusedLeadingData	the 56 zero bytes that open .data (global_tables.cpp's first datum, before g_emptyClass); no code or data of US or PAL refers to them (no reader)
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (PatrolStopGroup::methods, patrol_stop.h; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
@@ -928,6 +941,7 @@ D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id
 D_002623D8	g_sprintSpeedUpCounter	a counter record whose count (+4) is g_timerRateExponent: SetAlarmState adds one (IncrementCounter) when an alarm starts sounding and takes one off (ReleaseCounterRef) when a sounding alarm is disabled, and the Master Thief Sprint countdown runs at -2 to that power, so each alarm that sounds doubles its speed until its alarm box is broken; ResetGameSession clears both words and RunPendingWorldLoad resets the count; the record's own first word has no reader
 D_002623DC	g_timerRateExponent	the exponent the sprint timer's rate is -2 to the power of (SetTimerRate(o, -Power(2, g_timerRateExponent)) in UpdateSprintCaption and its sibling; game_progress.cpp defines it as 0): the count of g_sprintSpeedUpCounter, one more for each alarm that starts sounding (SetAlarmState)
 D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildAttachmentDmaChain upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
+D_002623E4	g_unusedOutlineWord	the word 1 after g_defaultOutlineColor in placed_object_model.cpp's .data (ConstructDefaultOutlineColor writes only the color), before the weight tables; no code or data of US or PAL refers to it, through its own address or the color's (no reader)
 D_002623E8	g_outlineStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
 D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (CopyWordsToWriter's format argument)
 D_00262418	g_stripStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
@@ -959,7 +973,13 @@ D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the h
 D_00262890	g_hideoutChoiceSounds	the six KeyRecords (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord
 D_00262950	g_hideoutEnteredEpisodeSound	the KeyRecord SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetLoadedKeyRecord)
 D_00262970	g_hideoutChoiceSoundGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
+D_00262974	g_hideoutChoiceUnusedFloat1	the float 0.5, the second of six floats (20, 0.5, 2, 0, 0.1, 0) from g_hideoutChoiceSoundGap in selection_menus.cpp's .data, of which SetHideoutChoice and InitHideoutCaption read only the first; no code or data of US or PAL refers to it (no reader)
+D_00262978	g_hideoutChoiceUnusedFloat2	the float 2.0, the third of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
+D_0026297C	g_hideoutChoiceUnusedFloat3	the float 0.0, the fourth of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
+D_00262980	g_hideoutChoiceUnusedFloat4	the float 0.1, the fifth of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
+D_00262984	g_hideoutChoiceUnusedFloat5	the float 0.0, the last of the six floats from g_hideoutChoiceSoundGap, before g_hideoutCaptionFrame; no code or data of US or PAL refers to it (no reader)
 D_00262988	g_hideoutCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
+D_002629A4	g_hideoutCaptionUnusedFloat	the float 0.5 after g_hideoutCaptionFrame (a FrameStyle of 0x1C bytes, all ConstructBoxStyles clears and fills), before g_movieSelectorFrame; no code or data of US or PAL refers to it (no reader)
 D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
 D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
 D_002629C8	g_currentTargetFollower	set by SetCurrentTargetFollower, cleared by ClearCurrentTargetFollower; FollowableObject messages and InitTargetFollower use it
@@ -1561,6 +1581,8 @@ D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound 
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
 D_00274B68	g_turningColliderHookRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
 D_00274B74	g_turningColliderContactFriction	ComputeTurningColliderContactValue sets friction to it (bounce 0) when slot 0x168 says so
+D_00274B78	g_turningColliderUnusedFloat1	the float 2.0 in turning_collider.cpp's .data, between g_turningColliderContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
+D_00274B7C	g_turningColliderUnusedFloat2	the float 1/30 after D_00274B78, before g_turningColliderTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
 D_00274B80	g_turningColliderTurnRampDefaults	ScaleTurningColliderRamp resets turnGain and two more values from these three words
 D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
 D_00274B94	g_attackADuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
@@ -1655,6 +1677,7 @@ D_00274F00	g_pathFinishMargin	35.0: how far from the climbable's end (its start 
 D_00274F04	g_pathStartMargin	100.0: the same margin at the climbable's start (its end when flipped)
 D_00274F08	g_steepSlopeThreshold	0.5: a climbable is steep where its direction's z is beyond it: SetPlayerState flips the climb where the path runs down that steeply, and ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) where the flip no longer fits it
 D_00274F0C	g_pathFlipDirectionLimit	0.3: ControlPlayerClimbing turns a climbing player round when he moves against his facing (Player::pathSpeedEased past g_pathTurnThreshold) unless the path's z is beyond this the other way
+D_00274F10	g_climbUnusedFloat	the float 10.0 in player_climb.cpp's .data, between g_pathFlipDirectionLimit and g_pathProbeDistance; no code or data of US or PAL refers to it (no reader)
 D_00274F14	g_pathProbeDistance	50.0: how far ahead and behind the player's place the climbable is sampled for its direction (ComputeClimbFrameAt, ControlPlayerClimbing, SetPlayerState), and how far from the ends of the guide curve the stick is read against
 D_00274F18	g_pathSpeedEaseRate	1.0: times dt gives the share ControlPlayerClimbing moves Player::pathSpeedEased toward the climb's speed each frame
 D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) when Player::pathSpeedEased passes it against his facing
@@ -1852,6 +1875,7 @@ D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, HandleHideout
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateColorFade and GetPlayerInteractFlags read it through this label
 D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label
 D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the prompt element, the screen fade and the warp page read it through this label
+D_00275BF8	g_elementStackUnusedWords	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's (no reader)
 D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
@@ -1872,6 +1896,7 @@ D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss r
 D_00275D48	g_mzRubyBossRingAnchors	the burn ring's nine RingAnchor records (id, scale, object) StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...)) into ringAnchors; DrawMzRubyBossBurnRing draws around them
 D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the level music's parameter 1 (ReadBackMusicParam) to equal g_mzRubyPendingMusicSection, 2 once taken (UpdateMzRubyBoss)
 D_00275DBC	g_mzRubyPendingMusicSection	the music section the boss set into the level music's parameter 0
+D_00275DC0	g_mzRubyUnusedWords	four words (1, 2, 0, 0) that end mz_ruby_boss.cpp's .data, after g_mzRubyPendingMusicSection; no code or data of US or PAL refers to them (no reader)
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
@@ -1892,9 +1917,12 @@ D_00276558	g_warpCursorTable5	slot 5 of g_warpCursorTables
 D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbor tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
 D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initializer and set as the warp menu's frame (4897)
 D_0027663C	g_warpKeyGlyphScale	0.3, times the entry's ringScale the font scale DrawWarpMenu draws a key level's key glyph ("k" or "l", font 3) at
+D_00276640	g_warpUnusedScale1	the float 0.3 (PAL's at 0x27FDA4) after g_warpKeyGlyphScale (also 0.3) in warp_menu.cpp's .data; no code or data of US or PAL refers to it (no reader)
+D_00276644	g_warpUnusedScale2	the float 0.6 (PAL's at 0x27FDA8) after D_00276640, before g_warpCircleScale; no code or data of US or PAL refers to it (no reader)
 D_00276648	g_warpCircleScale	multiplies the size for the outer colored circle of a warp entry
 D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle
 D_00276654	g_pendingWarpEntryReversed	SetPendingWarpEntry's third argument: 1 when the pending entry's animation played in reverse (a warp to it), so AnnouncePendingWarpEntry holds it at its start; 0 holds it at its length
+D_00276658	g_warpUnusedText	the string "jojo" in warp_menu.cpp's .data, after g_pendingWarpEntryReversed and before g_buildDateText; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_00276660	g_buildDateText	the string "08/24/02 22:06" (PAL's "11/21/02 21:05"), a date and time each version holds its own of, after "jojo" in warp_menu.cpp's .data [inference: when the executable was built, PAL's three months after US's]; no code or data of US or PAL reads it
 D_00276670	g_buildStampText	the string "0824.2206" (PAL's "1121.2105"): the date and time of g_buildDateText as MMDD.HHMM, the last datum of warp_menu.cpp's .data; no code or data of US or PAL reads it
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
@@ -1979,6 +2007,7 @@ D_00279430	g_discNCommandBusy	cleared by CreateDiscSemaphores and EndDiscCommand
 D_00279434	g_discReadFlags	ReadDiscSectors skips the drive-state check when bit 0 is set and the buffer's cache write-back when bit 1 is; InitDiscLibrary clears it
 D_00279438	g_discNBindState	-1 until BeginDiscNCommand binds g_discNClient (then 0); the library's init sets it back to -1
 D_0027943C	g_discCallbackHandlerState	-1 after the library's init, 1 once InstallDiscCallbackHandler has installed RunDiscCallback as the callback command's handler (cdvd.c)
+D_00279440	g_discUnusedBindState	a word -1 in cdvd.c's .data among the clients' bind states, which InitDiscLibrary sets back to -1 with g_discNBindState, g_discSBindState, g_discModeBindState, g_discInitBindState and g_discCallbackHandlerState; no code of US or PAL reads it or sets it otherwise [inference: the bind state of a client only a stripped function used] (no reader)
 D_00279444	g_discModeBindState	-1 until the mode call binds g_discModeClient (then 0); the library's init sets it back to -1
 D_00279448	g_discSBindState	-1 until BeginDiscSCommand binds g_discSClient (then 0); the library's init sets it back to -1
 D_0027944C	g_discInitBindState	-1 at the start of InitDiscLibrary, 0 once it has bound g_discInitClient to the init service (cdvd.c)
@@ -2128,6 +2157,7 @@ D_0062A7A8	g_staticExceptionContextReady	set to 1 once g_staticExceptionContext 
 D_0062A7B0	g_staticHandlerChain	the handler chain storage g_staticExceptionContext's member b points to (138)
 D_0062A7B8	g_frameTableList	unwind: the head of the list of registered frame description tables, walked by the lookup
 D_0062A7BC	g_frameTableLock	unwind: the lock word passed to LockFrameTables/UnlockFrameTables
+D_0062A7C0	g_discCallbackEnabled	cdvd.c's first .bss word, which nothing in US or PAL writes (always 0): EndDiscCommand (PAL's too) posts the callback's semaphore only when it and g_discCallbackPending are both set, and otherwise clears g_discNCommandBusy, so with it 0 that branch never runs (role not shown)
 D_0062A7C4	g_discCallback	the user callback RunDiscCallback calls with g_discCallbackArguments[0]
 D_0062A7C8	g_discCallbackArguments	array whose first word RunDiscCallback passes to the callback
 D_0062A7D0	g_discThreadId	GetCurrentThreadId result saved at the init and given to QueryThreadStatus in the command starts
@@ -2144,6 +2174,7 @@ D_0062AD40	g_cardClient	the remote call client InitMemoryCardClient binds to the
 D_0062AD68	g_cardInfoTypeOut	where CopyCardInfoReply stores the card information's first word (the reply's word 0): GetCardInfo's first output, which PollMemoryCard and GetMemoryCardFreeBytes point at MemoryCard::cardType and PAL's PollMemoryCard tests against card type 2
 D_0062AD6C	g_cardInfoFreeBlocksOut	where CopyCardInfoReply stores the card information's word 1: GetCardInfo's second output, MemoryCard::freeBlocks, which GetMemoryCardFreeBytes multiplies by 1024 and CreateMemoryCardSaveFiles compares with the blocks a save needs
 D_0062AD70	g_cardInfoFormattedOut	where CopyCardInfoReply stores the card information's word 0x24: GetCardInfo's third output, MemoryCard::formatted, nonzero for which PollMemoryCard asks for the formatted state and zero for the unformatted one
+D_0062AD80	g_cardUnusedBuffer	64 bytes of memory_card_client.cpp's .bss, aligned to 64, between g_cardInfoFormattedOut and g_cardRequestBuffer; no code or data of US or PAL refers to them [inference: a buffer of a function the linker stripped] (no reader)
 D_0062ADC0	g_cardRequestBuffer	the 0x30-byte request every memory card call builds its arguments in before CallRemoteService (180, 239, 270-289, 371-393, 463)
 D_0062ADF0	g_cardPathRequestBuffer	the 0x414-byte request holding the path name at +0x14 for the file calls (138, 425, 504)
 D_0062B240	g_cardTransferBuffer	the 0x10C0-byte buffer the server leaves completion data in: ReadCardFile passes it as the read's reply table (the unaligned head and tail bytes CopyCardReadReply copies) and GetCardInfo as the information table CopyCardInfoReply reads
@@ -2166,6 +2197,7 @@ D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the con
 D_eu_002512B0	g_daysPerMonth	PAL only: the twelve bytes 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, the days of each month of a common year, in system_configuration.c's .rodata; no code or data of PAL reads it, so the name comes from its value alone
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, IsIopReplyReady, LoadSoundBankAtLocation, StartSoundBankLoad, SendIopCommandAndWait, FlushIopCommandBuffer) print their debug messages only while it is 0
 D_eu_00263558	g_fontEscapeWideKeys	PAL only: the 16-bit full-width digits 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14 right after g_fontEscapeKeys "02134", their wide forms; FindFontByKeyChar matches a key against either form, and the pause menu's text scan takes '&' followed by either form of key 1 as an escape
+D_eu_00263624	g_bootSwapWarningClosed	PAL only: a word in render_frame.cpp's .data after g_codeChecksumFailed that PAL's ActivatePauseMenuSelection (0x196618) sets to 1 when it closes page 34, the boot-swap warning; no code or data of PAL reads it (no reader)
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex
 D_eu_002636EC	g_languageCount	PAL only: how many languages are offered (5): the language page lists that many of g_languageIds, the prompt and the warp menu offer the language choice (Triangle) only when it is 2 or more, and InitMoviePlayback sets up the audio stream of each language's channel (1 to it) besides the common one (0)
 D_eu_00263710	g_languageIndex	PAL only: the index in g_languageIds of the language being played, set by SelectLanguage and SelectLanguageFromSystem and cleared by ResetGameSession; it picks the front-end level's, the hideout's and each level's key, the movie audio channel (it plus 1) and the language page's cursor
@@ -2178,5 +2210,6 @@ D_eu_0027EE8C	g_textTableCount	PAL only: the number of text table entries LoadTe
 D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalKeyRecord) after the level music; GetLoadedKeyRecord returns record i
 D_eu_0027F0B0	g_emptyText	PAL only: the empty string GetTextTableEntry returns for an entry out of range, GetLevelName for a missing level and GetMovieTitle for a movie out of range
 D_eu_00284638	g_systemConfigLibraryVersion	PAL only: the 16-byte string "PsIIlibscf  2400" that begins the .data of PAL's own system_configuration.c (GetSystemLanguage, ReadRomVersion); no code reads it, it names the library's version
+D_eu_00284648	g_systemConfigUnusedWord	PAL only: the word 0x21C in system_configuration.c's .data, between g_systemConfigLibraryVersion and g_toolRomLanguage; no code or data of PAL refers to it [inference: a stripped function's] (no reader)
 D_eu_0028464C	g_toolRomLanguage	PAL only: the byte GetSystemLanguage returns as the console's language when IsRomVersionRegionT finds a tool's ROM, instead of reading the system configuration
 D_eu_00284650	g_romVersion	PAL only: the ROM version string ReadRomVersion reads from "rom0:ROMVER" on first use (its first byte 0 until then) and returns; IsRomVersionRegionT tests its fifth byte
