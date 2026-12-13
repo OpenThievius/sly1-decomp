@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x47 (descriptor g_targetFollowerClass, 0x5E0 bytes): a collision object that keeps a path of
-// records it loads at +0x550, a list of the class 0x2A objects (include/zone_collider.h) at +0x55C, and a
+// records it loads at +0x550, a list of the class 0x2A objects (include/trigger_volume.h) at +0x55C, and a
 // few tuning values (+0x5B0). It is a pursuer, not part of the camera: it follows the newest
 // followable zone the player is in by leaping from anchor to anchor, and from an anchor launches
 // its pool's items at targets of the zone's entry table and now and then opens a random stream

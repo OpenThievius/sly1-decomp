@@ -5,8 +5,8 @@
 // it; like the switch (class 0x28) it then plays its clips and sends its walker targets. It
 // embeds the same 0x1CC-byte zone record as class 0x28 (TriggerZoneRecord, include/trigger_zone.h), at +0x5C0 instead
 // of +0x554. Written for this project from what retail's code does (matching/config/us/classes.tsv).
-#ifndef ZONE_COLLIDER_H
-#define ZONE_COLLIDER_H
+#ifndef TRIGGER_VOLUME_H
+#define TRIGGER_VOLUME_H
 
 #include "collider.h"
 #include "trigger_zone.h"

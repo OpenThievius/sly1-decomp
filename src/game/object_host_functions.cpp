@@ -15,7 +15,7 @@
 #include "liquid_volume.h"
 #include "masked_collider.h"
 #include "trigger_zone.h"
-#include "zone_collider.h"
+#include "trigger_volume.h"
 #include "object_set.h"
 #include "security_device.h"
 #include "contact_tracker.h"

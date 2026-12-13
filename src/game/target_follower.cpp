@@ -6,7 +6,7 @@
 #include "switched_collider.h"
 #include "draw_forwarding_object.h"
 #include "entry_table_object.h"
-#include "zone_collider.h"
+#include "trigger_volume.h"
 #include "explosive.h"
 #include "target_follower.h"
 #include "globals.h"

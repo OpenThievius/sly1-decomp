@@ -10,7 +10,7 @@
 #include "list_iter.h"
 #include "timed_state_object.h"
 #include "trigger_zone.h"
-#include "zone_collider.h"
+#include "trigger_volume.h"
 #include "masked_collider.h"
 #include "explosive.h"
 #include "switched_collider.h"
