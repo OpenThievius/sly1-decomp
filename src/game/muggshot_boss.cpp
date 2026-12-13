@@ -159,7 +159,7 @@ f32 g_muggshotBossShotRaise = 20.0f;
 
 // Slot 37 of Muggshot: draws him as an agent and, while he burns, queues his burn ring as a
 // deferred request sorted by his depth along the camera's view direction (its first rotation row).
-void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, void* transform)
+void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform)
 {
     DrawAgent(self, camera, transform);
     if (self->burning) {

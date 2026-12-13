@@ -16,6 +16,7 @@ struct Mat3;
 struct PadRecord;
 struct PlacedObject;
 struct Player;
+struct ScaledTransform;
 struct TurningCollider;
 struct Vec4;
 
@@ -25,7 +26,7 @@ void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set);
 void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObject* leg, f32 drop, FootProbe* out);
 void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
 void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject* foot, FootProbe* probe);
-void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2);
+void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
 void PlayFootstepSound(Player* self, f32* cues, f32 phase);
 void TrackTargetShapeVertexVelocities(TurningCollider* self);

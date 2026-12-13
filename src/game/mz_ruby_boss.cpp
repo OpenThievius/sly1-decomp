@@ -550,7 +550,7 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf)
 
 // Slot 37 of Mz. Ruby: draws the agent, and while hurt also queues a deferred request (group
 // 0xD, sorted by its distance along the camera's view) that draws her burn ring.
-void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* matrix)
+void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix)
 {
     DrawAgent(self, cam, matrix);
     if (self->state == AGENT_STATE_HURT) {

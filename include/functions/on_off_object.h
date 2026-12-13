@@ -16,6 +16,7 @@ struct FollowCameraController;
 struct IdentityKey;
 struct MeshHitEntry;
 struct PadRecord;
+struct ScaledTransform;
 struct Vec4;
 struct WorldLoadRequest;
 
@@ -29,7 +30,7 @@ void SetCameraZoneState(void* selfv, s32 state);
 void SetCameraZoneForcedState(void* selfv, s32 value);
 void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB);
 void UpdateCameraZone(CameraZone* self, f32 dt);
-void DrawCameraZone(CameraZone* self, void* camera, void* matrix);
+void DrawCameraZone(CameraZone* self, void* camera, ScaledTransform* matrix);
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
 void SetCameraZoneLookScale(CameraZone* self, f32 value);
 void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Vec4* dir);

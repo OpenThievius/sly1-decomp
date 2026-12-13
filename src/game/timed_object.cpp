@@ -477,7 +477,7 @@ void SetLaserFrozen(Laser* self, s32 frozen)
 // beam's reach (ComputeLaserBeamReach). The begin, armed and tripped states record the length
 // drawn (drawnLength), from which the ending states shrink the beam. The beam object is the
 // laser's idle or alarm one by its mode, or the world's default.
-void DrawLaser(Laser* self, void* camera, void* transform)
+void DrawLaser(Laser* self, void* camera, ScaledTransform* transform)
 {
     DrawCollider(self, camera, transform);
     s32 state = self->state;

@@ -221,9 +221,9 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
 }
 
 // Slot 37 (draw) of class 0x06: draws it as a plain collider.
-void DrawTurningCollider(TurningCollider* self, void* unused1, void* unused2)
+void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform)
 {
-    DrawCollider(self, unused1, unused2);
+    DrawCollider(self, camera, transform);
 }
 
 // Takes the heading of the pad's stick relative to the camera when the stick is pushed harder

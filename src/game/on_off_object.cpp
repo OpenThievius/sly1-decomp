@@ -306,7 +306,7 @@ void UpdateCameraZone(CameraZone* self, f32 dt)
 }
 
 // The object's draw method: the placed object's.
-void DrawCameraZone(CameraZone* self, void* camera, void* matrix)
+void DrawCameraZone(CameraZone* self, void* camera, ScaledTransform* matrix)
 {
     DrawPlacedObject(self, camera, matrix);
 }

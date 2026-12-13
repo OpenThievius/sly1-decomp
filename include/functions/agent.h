@@ -17,6 +17,7 @@ struct FaceTreeNode;
 struct HitRequest;
 struct ObjectEvent;
 struct PlacedObject;
+struct ScaledTransform;
 struct Vec4;
 
 void InitAgent(Agent* self);
@@ -60,7 +61,7 @@ s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other);
 void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
 s32 AnswerAgentSearchPoll(void);
 s32 CanAgentAttackTarget(Agent* self);
-void DrawAgent(Agent* self, void* camera, void* matrix);
+void DrawAgent(Agent* self, void* camera, ScaledTransform* matrix);
 s32 IsAgentSlotIndex(s32 index);
 void SetAgentStateClipId(Agent* self, s32 index, s32 value);
 void SetAgentStateClip(Agent* self, s32 index, s32 value);

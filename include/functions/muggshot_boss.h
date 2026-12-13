@@ -13,13 +13,14 @@ struct ColliderSpan;
 struct DeferredRequest;
 struct MessageBody;
 struct MuggshotBoss;
+struct ScaledTransform;
 struct Vec4;
 
 void InitMuggshotBoss(MuggshotBoss* self);
 void LoadMuggshotBoss(MuggshotBoss* self, void* reader);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossBurnRing(DeferredRequest* request);
-void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, void* transform);
+void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform);
 Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders, ColliderSpan* hitOut, f32 range);
 s32 IsMuggshotBossBlocker(void* boss, Collider* node);
 s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end);

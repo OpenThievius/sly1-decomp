@@ -122,7 +122,7 @@ struct LinkSourceObject : BaseObject {
 
 // The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
 // transform, and their product, which is copied back over the transform and drawn.
-struct ScaledDrawFrame { Quad16 scale[4]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
+struct ScaledDrawFrame { Quad16 scale[4]; ScaledTransform transform; Quad16 product[4]; };
 
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
@@ -2897,18 +2897,18 @@ void UpdateScalingVolume(ScalingVolume* self, f32 dt)
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
-void DrawScalingVolume(ScalingVolume* self, void* camera, void* transform)
+void DrawScalingVolume(ScalingVolume* self, void* camera, ScaledTransform* transform)
 {
     ScaledDrawFrame frame;
     BuildUniformScaleAboutPoint(0, frame.scale, self->currentScale);
-    BuildPlacedObjectTransform(self, (Quad16*)transform, (ScaledTransform*)frame.transform);
+    BuildPlacedObjectTransform(self, (Quad16*)transform, &frame.transform);
     // The product goes into the frame's own rows, then is copied over the transform.
-    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform, frame.scale);
-    frame.transform[0] = frame.product[0];
-    frame.transform[1] = frame.product[1];
-    frame.transform[2] = frame.product[2];
-    frame.transform[3] = frame.product[3];
-    DrawPlacedObject(self, camera, frame.transform);
+    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform.q, frame.scale);
+    frame.transform.q[0] = frame.product[0];
+    frame.transform.q[1] = frame.product[1];
+    frame.transform.q[2] = frame.product[2];
+    frame.transform.q[3] = frame.product[3];
+    DrawPlacedObject(self, camera, &frame.transform);
 }
 
 // Tests a world point against the volume's face tree: the point is moved into the volume's frame

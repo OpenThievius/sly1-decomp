@@ -12,6 +12,7 @@ struct FloorSensor;
 struct Laser;
 struct LaserBeam;
 struct Quad16;
+struct ScaledTransform;
 struct Searchlight;
 struct SecurityDevice;
 
@@ -34,7 +35,7 @@ void StartLaser(Laser* self);
 void StaggerLaserSteps();
 void UpdateLaser(Laser* self, f32 dt);
 void SetLaserFrozen(Laser* self, s32 frozen);
-void DrawLaser(Laser* self, void* camera, void* transform);
+void DrawLaser(Laser* self, void* camera, ScaledTransform* transform);
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider);
 void TraceLaserBeams(Laser* self, s32* state);
 void SetLaserAlarmMode(Laser* self, s32 alarmMode);

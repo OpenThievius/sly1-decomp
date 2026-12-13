@@ -30,6 +30,7 @@ struct ParticleRange;
 struct PlacedObject;
 struct Quad16;
 struct RecordMember;
+struct ScaledTransform;
 struct ScalingVolume;
 struct SpawnMesh;
 struct SpawnPlacement;
@@ -140,7 +141,7 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other);
 void InitScalingVolume(ScalingVolume* self);
 void LoadScalingVolume(ScalingVolume* self, BufferedStream* stream);
 void UpdateScalingVolume(ScalingVolume* self, f32 dt);
-void DrawScalingVolume(ScalingVolume* self, void* camera, void* transform);
+void DrawScalingVolume(ScalingVolume* self, void* camera, ScaledTransform* transform);
 s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point);
 
 #endif

@@ -9,12 +9,13 @@
 struct DrawForwardingCollider;
 struct DrawForwardingObject;
 struct PlacedObject;
+struct ScaledTransform;
 struct TransformObject;
 
 void InitHookSpot(void* object);
 void LoadHookSpot(TransformObject* self, void* stream);
-void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, void* quads);
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, void* quads);
+void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, ScaledTransform* quads);
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, ScaledTransform* quads);
 void SolveTwoBoneChain(PlacedObject* self);
 
 #endif

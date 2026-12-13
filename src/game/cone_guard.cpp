@@ -100,7 +100,7 @@ void StartConeGuard(ConeGuard* self)
 }
 
 // Slot 37 of the cone guard (class 0x0A): draws it as any agent.
-void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
+void DrawConeGuard(ConeGuard* self, void* camera, ScaledTransform* matrix)
 {
     DrawAgent(self, camera, matrix);
 }

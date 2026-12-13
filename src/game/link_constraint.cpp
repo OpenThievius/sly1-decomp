@@ -59,13 +59,13 @@ void LoadHookSpot(TransformObject* self, void* stream)
 LINKER_REMNANT(func_0016C4D8);
 
 // Class 0x35's draw: the collider's.
-void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, void* quads)
+void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, ScaledTransform* quads)
 {
     DrawCollider(self, camera, quads);
 }
 
 // Class 0x52's draw: the placed object's.
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, void* quads)
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, ScaledTransform* quads)
 {
     DrawPlacedObject(self, camera, quads);
 }

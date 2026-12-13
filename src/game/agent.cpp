@@ -1903,7 +1903,7 @@ s32 CanAgentAttackTarget(Agent* self)
 }
 
 // The agent's draw method: the turning collider's.
-void DrawAgent(Agent* self, void* camera, void* matrix)
+void DrawAgent(Agent* self, void* camera, ScaledTransform* matrix)
 {
     DrawTurningCollider(self, camera, matrix);
 }

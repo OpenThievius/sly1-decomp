@@ -118,7 +118,7 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*getPositionAt)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel); // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it)
     void (*getRotationAt)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin); // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it)
     void (*applyTransform)(PlacedObject* self, void* a, void* b); // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
-    void (*draw)(PlacedObject* self, void* a, void* m);      // 0xA4: slot 37 (DrawPlacedObject, DrawCollider and 17 overrides)
+    void (*draw)(PlacedObject* self, void* a, ScaledTransform* m); // 0xA4: slot 37, called by slot 36 with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides)
     void (*queueModelParts)(PlacedObject* self, void* a, ScaledTransform* m); // 0xA8: slot 38, queue the model parts' draws with the transform m, or 0 for the object's own frame; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m)
     void (*updateAttachmentFrames)(PlacedObject* self, void* frame); // 0xAC: slot 39 (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames)
     // 0xB0: slot 40, 0 in every class: the attachments that give a position (GetSnapshotPosition

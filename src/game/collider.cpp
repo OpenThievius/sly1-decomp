@@ -759,7 +759,7 @@ void StepCollider(Collider* self, f32 dt)
 }
 
 // Slot 37 of class 0x03 (draw): draws the collider as a placed object.
-void DrawCollider(Collider* self, void* camera, void* transform)
+void DrawCollider(Collider* self, void* camera, ScaledTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }

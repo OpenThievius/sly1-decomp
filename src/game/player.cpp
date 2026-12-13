@@ -1735,7 +1735,7 @@ void RecomputePlayerFrame(Player* self)
 // cane spins draws it four times at quarter steps back through the frame, each a quarter as
 // opaque (a motion blur). Then, on a hook, updates the link pose; draws the turning collider,
 // queues the cane trail ribbon if it is enabled and queues the effect ring.
-void DrawPlayer(Player* self, void* camera, void* transform)
+void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
 {
     Mat3 spinRotation;
     ScaledTransform matrix;

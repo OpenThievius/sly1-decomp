@@ -1561,24 +1561,23 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
 // PlacedObject's draw method: updates the link constraint, keeps the draw matrix in the link
 // record when it holds one (LINK_OWN_DRAW_QUADS; hasDrawQuads says whether there was a matrix),
 // then queues the model parts with it.
-void DrawPlacedObject(PlacedObject* self, void* cam, void* matrix)
+void DrawPlacedObject(PlacedObject* self, void* cam, ScaledTransform* src)
 {
-    Quad16* src = (Quad16*)matrix;
     self->desc02()->updateLinkConstraint(self);
     LinkRecord* rec = self->linkRecord;
     if (rec != 0 && (rec->flags & LINK_OWN_DRAW_QUADS) != 0) {
         if (src != 0) {
             rec->hasDrawQuads = 1;
             LinkRecord* kept = self->linkRecord;
-            kept->quads[0] = src[0];
-            kept->quads[1] = src[1];
-            kept->quads[2] = src[2];
-            kept->quads[3] = src[3];
+            kept->quads[0] = src->q[0];
+            kept->quads[1] = src->q[1];
+            kept->quads[2] = src->q[2];
+            kept->quads[3] = src->q[3];
         } else {
             rec->hasDrawQuads = 0;
         }
     }
-    self->desc02()->queueModelParts(self, cam, (ScaledTransform*)src);
+    self->desc02()->queueModelParts(self, cam, src);
 }
 
 // PlacedObject's queueModelParts method: queues one draw request (DrawModelPart) for each visible
