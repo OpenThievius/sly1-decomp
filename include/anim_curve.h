@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Animation curves (AnimCurve): the curves of a class 0x83 (animation.h), four families of objects with a
+// Animation curves: the curves of a class 0x83 (animation.h), four families of objects with a
 // table of functions each. Written for this project from what retail's code does
 // (matching/config/us/tables.tsv, docs/DISC.md "Animations").
 //
@@ -9,7 +9,7 @@
 // g_scaleCurveKind1Methods) and CreateScalarCurve the scalar curves (g_scalarCurveKind0Methods ... g_scalarCurveKind4Methods). AnimationTrack holds
 // them (LoadAnimation). Each family has its own base table (g_aimPoseSourceBases's words 10..25: four
 // tables of four slots nothing refers to), so the families are four classes of their own, with
-// no common type but the prefix every curve begins with, {table, kind}: AnimCurve.
+// no common type: each family's code reads a curve through its own type ({table, kind}).
 //
 // Every field line ends with its offset; the sizes are the factories' allocations.
 #ifndef ANIM_CURVE_H
@@ -23,13 +23,6 @@ struct PositionCurve;
 struct RotationCurve;
 struct ScaleCurve;
 struct ScalarCurve;
-
-// The prefix of every curve.
-struct AnimCurve {
-    const void* vt;         // 0x00: the family's table (ScalarCurveVt, PositionCurveVt, RotationCurveVt or
-                            // ScaleCurveVt); no code reads a curve through this prefix, each family's own type does
-    s32 kind;               // 0x04: the kind the factory was asked for
-};
 
 // ---------------------------------------------------------------------------------------------
 // The scalar curves: one float over time. CreateScalarCurve makes them, by kind 0..4: Hermite keys,
@@ -48,7 +41,7 @@ struct ScalarCurveVt {
     ScalarCurveEval eval;      // 0x00
     ScalarCurveRead read;      // 0x04
     ScalarCurveTimes times;    // 0x08
-    void* m3;                  // 0x0C: 0 in all five tables; no code calls it
+    void* m3;                  // 0x0C: 0 in all five tables and in the family's base table (g_aimPoseSourceBases.scalar); no code calls it
 };
 
 struct ScalarCurve {
@@ -167,7 +160,7 @@ struct PositionCurveVt {
     PositionCurveEval eval;         // 0x00
     PositionCurveRead read;         // 0x04
     PositionCurveTimes times;       // 0x08
-    void* m3;                       // 0x0C: 0 in all three tables; no code calls it
+    void* m3;                       // 0x0C: 0 in all three tables and in the family's base table (g_aimPoseSourceBases.position); no code calls it
 };
 
 struct PositionCurve {
@@ -270,7 +263,7 @@ struct ScaleCurveVt {
     ScaleCurveEval eval;       // 0x00
     ScaleCurveRead read;       // 0x04
     ScaleCurveTimes times;     // 0x08
-    void* m3;                  // 0x0C: 0 in both tables; no code calls it
+    void* m3;                  // 0x0C: 0 in both tables and in the family's base table (g_aimPoseSourceBases.scale); no code calls it
 };
 
 struct ScaleCurve {
@@ -292,7 +285,6 @@ struct KeyedScaleCurve : ScaleCurve {
     VectorKey* keys;            // 0x0C
 };
 
-typedef char check_AnimCurve[sizeof(AnimCurve) == 0x08 ? 1 : -1];
 typedef char check_HermiteScalarKey[sizeof(HermiteScalarKey) == 0x18 ? 1 : -1];
 typedef char check_BezierScalarKey[sizeof(BezierScalarKey) == 0x20 ? 1 : -1];
 typedef char check_LinearScalarKey[sizeof(LinearScalarKey) == 0x08 ? 1 : -1];
