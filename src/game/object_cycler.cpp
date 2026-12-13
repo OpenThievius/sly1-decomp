@@ -55,7 +55,7 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
-#include "delayed_message_body.h"
+#include "delayed_message.h"
 #include "object_event.h"
 #include "object_message.h"
 #include "cycler_draw_params.h"

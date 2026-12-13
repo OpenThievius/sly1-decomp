@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The delayed message: a spawn message held back for a record member.
-#ifndef DELAYED_MESSAGE_BODY_H
-#define DELAYED_MESSAGE_BODY_H
+#ifndef DELAYED_MESSAGE_H
+#define DELAYED_MESSAGE_H
 
 #include "common.h"
 #include "base_object.h"

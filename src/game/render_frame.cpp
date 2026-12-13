@@ -49,7 +49,7 @@
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
 #include "functions/vif_writer.h"
-#include "delayed_message_body.h"
+#include "delayed_message.h"
 #include "gs_registers.h"
 #include "ee_registers.h"
 #include "screen_to_gs.h"
