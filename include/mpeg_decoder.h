@@ -136,7 +136,8 @@ struct MpegStreamEntry {
     u64 mask;               // 0x08
     MpegStreamFn handler;   // 0x10
     void* arg;              // 0x14: the argument registered with the handler (SetStreamCallback), handed back to it
-                            // by DemultiplexPacks: the caller's own, which the library never reads
+                            // by DemultiplexPacks: the caller's own, which the library never reads (the game's
+                            // one caller, movie_player.cpp, registers its MoviePlayer for every stream)
 };
 
 // The two words the decoder keeps for one picture it outputs: its time stamps and the flags of

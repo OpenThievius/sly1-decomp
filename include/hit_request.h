@@ -17,7 +17,13 @@ struct Player;
 struct HitRequest {
     s32 kind;               // 0x00: the HitKind (hit_kind.h)
     PlacedObject* source;   // 0x04: the sender
-    void* context;          // 0x08: what the callback is called with, of the kind the callback takes: the sender (InitHitRequest), or the record of the object that took the hit over (PrepareTrackedNodeHit)
+    void* context;          // 0x08: the callback's first argument, of the kind the callback takes: the sender, which
+                            //       InitHitRequest stores (LaunchObjectWithAgentVelocity, ApplyExplosiveKnockback,
+                            //       ThrowPlayerFromTurretVan, ThrowPlayerFromHoverBlaster,
+                            //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromPooledObject, and
+                            //       PushRequesterAwayFromSender with SendHackingAvatarRequest's requester), or the
+                            //       ContactTrackerRecord that took the hit over (PrepareTrackedNodeHit, for
+                            //       ReturnPlayerToTrackedNode). The receivers call the callback with it untouched
     union {
         void (*callback)(void);                             // 0x0C: stored through a cast
         void (*onHit)(void* context, void* receiver);       // 0x0C: called by a receiver other than the player

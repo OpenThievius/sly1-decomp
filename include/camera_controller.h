@@ -145,10 +145,13 @@ struct CameraControllerEntry {
     s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
     CameraController* ctl;  // 0x04: the controller
     Collider* target;       // 0x08: an object it works on (UpdateCamera calls its slot 73)
-    void* arg;              // 0x0C: passed to the controller's slots, its kind chosen by the pusher: the LookupObject
-                            //       (PushObjectCameraController) for the value controller, the CameraZone when
-                            //       SetCameraZoneState pushes the follow controller, else 0
-                            //       (HandleSwitchedColliderActivation pushes the follow controller with 0)
+    void* arg;              // 0x0C: passed to the controller's slots (CameraControllerFn), its kind the
+                            //       controller's: the LookupObject PushObjectCameraController pushes the value
+                            //       controller with (ActivateValueCameraController keeps it), the CameraZone
+                            //       SetCameraZoneState pushes the follow controller with
+                            //       (ActivateFollowCameraController reads it); 0 from the other pushers
+                            //       (ResetCamera's idle controller, the target controller's pushers,
+                            //       HandleSwitchedColliderActivation's follow controller)
 };
 
 typedef char check_CameraController[sizeof(CameraController) == 0xC ? 1 : -1];
