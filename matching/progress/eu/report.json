@@ -83,8 +83,7 @@
     "complete": true,
     "progress_categories": [
      "game"
-    ],
-    "source_path": "src/game/entry.cpp"
+    ]
    }
   },
   {
@@ -16771,7 +16770,7 @@
      "address": "1304",
      "metadata": {
       "virtual_address": "1397144",
-      "demangled_name": "ReadCappedWordList"
+      "demangled_name": "ReadSpawnRecordColors"
      }
     },
     {
@@ -45889,8 +45888,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/memory_compare.cpp"
+    ]
    }
   },
   {
@@ -45929,8 +45927,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/memory_copy.cpp"
+    ]
    }
   },
   {
@@ -45969,8 +45966,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/memory_move.cpp"
+    ]
    }
   },
   {
@@ -46009,8 +46005,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/memory_set.cpp"
+    ]
    }
   },
   {
@@ -46139,8 +46134,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/string_compare.cpp"
+    ]
    }
   },
   {
@@ -50761,8 +50755,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/strncpy.c"
+    ]
    }
   },
   {
@@ -54095,8 +54088,7 @@
     "complete": true,
     "progress_categories": [
      "lib"
-    ],
-    "source_path": "src/sdk/mpeg_motion_compensation.cpp"
+    ]
    }
   },
   {
