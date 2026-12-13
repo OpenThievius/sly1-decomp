@@ -37,7 +37,7 @@ enum PickupWalkerKey {
 // pulled (UpdatePickup).
 struct PickupListenerMessage {
     s32 state;              // 0x00
-    void* sender;           // 0x04
+    Pickup* sender;         // 0x04: the pickup
     u8 pad08[0x40 - 0x08];
     s32 units;              // 0x40: the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
     u8 pad44[0x50 - 0x44];
