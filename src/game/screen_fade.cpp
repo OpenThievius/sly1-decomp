@@ -130,21 +130,23 @@ void DrawScreenFade(ScreenFade* self)
 {
     if (g_currentWorld != NULL && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
         // Only the quick and slow styles draw; the slow one uses the triangle set when there is one.
-        s32 style = self->style;
-        if (style != SCREEN_FADE_STYLE_SLOW) {
-            if (style < SCREEN_FADE_STYLE_MAP) {
-                if (style == SCREEN_FADE_STYLE_QUICK) goto drawSprite;
+        switch (self->style) {
+        case SCREEN_FADE_STYLE_SLOW:
+            if (g_coloredTriangleSet != NULL) {
+                DrawColoredTriangles(g_coloredTriangleSet, self->opacity);
+                return;
             }
-            return;
+            // without one, the quick style's sprite
+        case SCREEN_FADE_STYLE_QUICK: {
+            // A black sprite over the whole screen.
+            f32 alpha = self->opacity * 255.0f;
+            WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &g_gsPacketWriter);
+            break;
         }
-        if (g_coloredTriangleSet != NULL) {
-            DrawColoredTriangles(g_coloredTriangleSet, self->opacity);
-            return;
+        case SCREEN_FADE_STYLE_MAP:
+        case SCREEN_FADE_STYLE_CUT:
+            break;
         }
-    drawSprite:
-        // A black sprite over the whole screen.
-        f32 alpha = self->opacity * 255.0f;
-        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &g_gsPacketWriter);
     }
 }
 

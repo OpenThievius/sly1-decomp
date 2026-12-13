@@ -777,43 +777,36 @@ void StepPlayer(Player* self, f32 dt)
 // friction, with a bounce unless sinking. The friction is divided by the gravity scale at the end.
 void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
 {
-    f32 friction;
-    f32 bounce;
     if (self->state == PLAYER_STATE_ROLL) {
-        friction = g_rollContactFriction;
-        bounce = g_rollContactBounce;
+        out->friction = g_rollContactFriction;
+        out->bounce = g_rollContactBounce;
     } else if (self->state == PLAYER_STATE_CLIMB) {
-        goto zero_both;
+        out->friction = 0.0f;
+        out->bounce = 0.0f;
     } else if (self->desc06()->isGroundContact(self, out, end) != 0) {
         // On ground, but a sliding rail keeps no friction.
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->rail->slides != 0) {
-            goto zero_both;
-        }
-        friction = g_standContactFriction;
-        out->bounce = 0.0f;
-        out->friction = friction;
-        goto divide;
-    } else {
-        if (self->state != PLAYER_STATE_HURT) {
-            goto zero_both;
-        }
-        s32 subState = self->subState;
-        if (subState == PLAYER_SUBSTATE_SINK_SURVIVE || subState == PLAYER_SUBSTATE_DEATH_SINK) {
-            friction = g_hurtContactFriction;
+            out->friction = 0.0f;
+            out->bounce = 0.0f;
+        } else {
+            f32 friction = g_standContactFriction;
             out->bounce = 0.0f;
             out->friction = friction;
-            goto divide;
         }
-        friction = g_hurtContactFriction;
-        bounce = g_hurtContactBounce;
+    } else if (self->state == PLAYER_STATE_HURT) {
+        s32 subState = self->subState;
+        if (subState == PLAYER_SUBSTATE_SINK_SURVIVE || subState == PLAYER_SUBSTATE_DEATH_SINK) {
+            f32 friction = g_hurtContactFriction;
+            out->bounce = 0.0f;
+            out->friction = friction;
+        } else {
+            out->friction = g_hurtContactFriction;
+            out->bounce = g_hurtContactBounce;
+        }
+    } else {
+        out->friction = 0.0f;
+        out->bounce = 0.0f;
     }
-    out->friction = friction;
-    out->bounce = bounce;
-    goto divide;
-zero_both:
-    out->friction = 0.0f;
-    out->bounce = 0.0f;
-divide:
     out->friction = out->friction / self->gravityScale;
 }
 
@@ -1193,29 +1186,28 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
         break;
     // The object Sly holds (hook, path, spire or rail) goes away: drop him.
     case OBJECT_NOTIFY_DETACHED: {
-        void* held;
         // Each hold has its own object; on a rail, the track is the object that goes away.
         switch (self->state) {
         case PLAYER_STATE_SWING:
-            held = self->swingHook;
-            goto drop_if_held;
-        case PLAYER_STATE_CLIMB:
-            held = self->climbable;
-            goto drop_if_held;
-        case PLAYER_STATE_CONTEXT:
-            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                goto drop_if_on_track;
-            }
-            if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
-                break;
-            }
-            held = self->spire;
-        drop_if_held:
-            if (held == (void*)msg) {
+            if (self->swingHook == (void*)msg) {
                 DropPlayerFromHold(self);
             }
             break;
-        drop_if_on_track:
+        case PLAYER_STATE_CLIMB:
+            if (self->climbable == (void*)msg) {
+                DropPlayerFromHold(self);
+            }
+            break;
+        case PLAYER_STATE_CONTEXT:
+            if (self->contextMode != PLAYER_CONTEXT_MODE_RAIL) {
+                if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
+                    break;
+                }
+                if (self->spire == (void*)msg) {
+                    DropPlayerFromHold(self);
+                }
+                break;
+            }
             if (self->rail == (void*)msg) {
                 DropPlayerFromHold(self);
             }
@@ -4717,7 +4709,7 @@ void ApplyPlayerAttackHits(Player* self)
             } else {
                 volume->desc->removeFromParent(volume);
             }
-            goto done;
+            break;
         }
         // Remember the object so this attack does not hit it again.
         if ((u32)self->foundNodeCount < sizeof(self->foundNodes) / sizeof(self->foundNodes[0])) {
@@ -4763,8 +4755,9 @@ void GetPlayerInteractFlags(Player* self, StepSequence* other, s32* out)
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_RUN:
     case PLAYER_STATE_WALK_EIGHT_WAY:
-        flag = 1;
-        goto both;
+        out[0] = 1;
+        out[1] = 1;
+        break;
     case PLAYER_STATE_AIR:
     case PLAYER_STATE_LEDGE_HANG:
     case PLAYER_STATE_DIVE:
@@ -4779,7 +4772,6 @@ void GetPlayerInteractFlags(Player* self, StepSequence* other, s32* out)
     case PLAYER_STATE_CONTEXT:
     case PLAYER_STATE_CLIMB:
         flag = other->mode == SEQUENCE_MODE_FRAMED_CAPTION;
-    both:
         out[0] = flag;
         out[1] = flag;
         break;
@@ -4851,51 +4843,50 @@ void RunPlayerQueuedActivations(Player* self)
         return;
     }
     // Start a queued activation object.
-    Pickup* activation = self->firstActivation;
-    if (activation != NULL) {
+    Pickup* first = self->firstActivation;
+    if (first != NULL) {
         self->firstActivation = NULL;
-    } else {
-        activation = self->secondActivation;
-        if (activation == NULL) {
-            goto walker;
+        if (first->state == PICKUP_STATE_IDLE) {
+            first->desc02()->setState(first, PICKUP_STATE_COLLECTED);
         }
+        return;
+    }
+    Pickup* second = self->secondActivation;
+    if (second != NULL) {
         self->secondActivation = NULL;
+        if (second->state == PICKUP_STATE_IDLE) {
+            second->desc02()->setState(second, PICKUP_STATE_COLLECTED);
+        }
+        return;
     }
-    if (activation->state == PICKUP_STATE_IDLE) {
-        activation->desc02()->setState(activation, PICKUP_STATE_COLLECTED);
+    StateWalkerGroup* host = self->walkerActivation;
+    if (host == NULL) {
+        return;
     }
-    return;
-walker:
-    {
-        StateWalkerGroup* host = self->walkerActivation;
-        if (host == NULL) {
-            return;
-        }
-        self->walkerActivation = NULL;
-        s32 cur;
-        s32 target;
-        // A key door waiting for Sly: with keys found he plays the unlock scene; without, the locks
-        // refuse (STATE_WALKER_GROUP_KEY_MISSING) and he turns to face the door.
-        GetStateWalkerCurrentKey(host->walker, &cur);
-        GetStateWalkerTargetKey(host->walker, &target);
-        if (cur != STATE_WALKER_GROUP_KEY_LOCKED) {
-            return;
-        }
-        if (target != cur && target != -1) {
-            return;
-        }
-        if (g_currentEpisode->keysFound > 0) {
-            g_player->walkerHost = host;
-            SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
-            return;
-        }
-        for (s32 i = 0; i < host->objectCount; i++) {
-            SetStateWalkerTarget(host->objects[i]->walker, STATE_WALKER_GROUP_KEY_MISSING);
-        }
-        Vec4 toHost;
-        Vu0::Q(toHost) = Vu0::Sub(Vu0::Q(host->worldPos), Vu0::Q(g_player->worldPos));
-        g_player->heading = ArctangentOfRatio(toHost.y, toHost.x);
+    self->walkerActivation = NULL;
+    s32 cur;
+    s32 target;
+    // A key door waiting for Sly: with keys found he plays the unlock scene; without, the locks
+    // refuse (STATE_WALKER_GROUP_KEY_MISSING) and he turns to face the door.
+    GetStateWalkerCurrentKey(host->walker, &cur);
+    GetStateWalkerTargetKey(host->walker, &target);
+    if (cur != STATE_WALKER_GROUP_KEY_LOCKED) {
+        return;
     }
+    if (target != cur && target != -1) {
+        return;
+    }
+    if (g_currentEpisode->keysFound > 0) {
+        g_player->walkerHost = host;
+        SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
+        return;
+    }
+    for (s32 i = 0; i < host->objectCount; i++) {
+        SetStateWalkerTarget(host->objects[i]->walker, STATE_WALKER_GROUP_KEY_MISSING);
+    }
+    Vec4 toHost;
+    Vu0::Q(toHost) = Vu0::Sub(Vu0::Q(host->worldPos), Vu0::Q(g_player->worldPos));
+    g_player->heading = ArctangentOfRatio(toHost.y, toHost.x);
 }
 
 // Remembers a key door's group as the pending walker activation when the player is not in the key

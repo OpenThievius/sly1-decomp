@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct AnimRecord;
+struct AttachmentCopy;
 struct Collider;
 struct CollisionMesh;
 struct Counter;
@@ -19,7 +20,6 @@ struct MeshEdge;
 struct MeshTree;
 struct PacketWriter;
 struct PlacedObject;
-struct RefOwner;
 struct U64P;
 struct Vec3;
 struct VertexBatch;
@@ -110,7 +110,7 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position);
 void SetVertexColor(VertexBatch* batch, void* color);
 void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord);
 void AddVertex(VertexBatch* batch, s32 flag);
-void CollectNonNullRefs(RefOwner* owner);
+void CollectNonNullRefs(AttachmentCopy* owner);
 
 #ifdef VERSION_EU
 void SelectLanguageFromSystem(s32 key);

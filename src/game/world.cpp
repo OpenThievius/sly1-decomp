@@ -1851,7 +1851,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
     frame.buf[1].w = 1.0f;
     point = clipped;
     for (k = 0; k < 2; k++) {
-        *(UQuadword*)point = TransformVector4(&((Camera*)camera)->viewProjection, *(UQuadword*)(point - 2));
+        Vu0::Q(*point) = TransformVector4(&((Camera*)camera)->viewProjection, Vu0::Q(point[-2]));
         point++;
     }
 

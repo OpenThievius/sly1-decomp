@@ -1013,7 +1013,7 @@ void SendPointEventToWorldListener(Quad16* point, f32 value)
     if (obj != NULL) {
         SlotMessage message;
         message.kind = 12;
-        message.vb = *(Vec4*)point;
+        Vu0::Q(message.vb) = Vu0::Q(*point);
         message.radius = value;
         message.scale = 0.0f;
         obj->desc->receiveMessage(obj, &message);
@@ -1343,10 +1343,10 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
                 effect->scaleCurve[1] = sizeLinear;
                 effect->scaleCurve[2] = params->sizeSquare;
             }
-            *(Quad16*)&effect->velocity = dirs[i];
+            Vu0::Q(effect->velocity) = Vu0::Q(dirs[i]);
             effect->start = starts[i];
             effect->life = ends[i] - starts[i];
-            *(Quad16*)&effect->alphaCurve = self->effectAlphaCurve;
+            Vu0::Q(effect->alphaCurve) = Vu0::Q(self->effectAlphaCurve);
             FillVelocityStep((VelocityStep*)&effect->drag, (LookSource*)self);
             if (params->shownObject) effect->object = params->shownObject;
             // Turned as the followed object is.
@@ -1438,8 +1438,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             }
             if (owner->motionMode == 2) {
                 ParticleSecondEnd* end = &chunk->secondEnds[index];
-                end->pos = *(Vec4*)&secondPos[i];
-                end->vel = *(Vec4*)&secondVel[i];
+                Vu0::Q(end->pos) = Vu0::Q(secondPos[i]);
+                Vu0::Q(end->vel) = Vu0::Q(secondVel[i]);
             }
             // The other bank gets the same particle.
             other->pos[index] = *particlePos;
@@ -1778,8 +1778,8 @@ void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* first
     SlotMessage message;
     message.kind = kind;
     message.owner = (BaseObject*)owner;
-    message.va = *(Vec4*)firstVector;
-    message.vb = *(Vec4*)secondVector;
+    Vu0::Q(message.va) = Vu0::Q(*firstVector);
+    Vu0::Q(message.vb) = Vu0::Q(*secondVector);
     message.scale = scale;
     message.radius = radius;
     self->desc->receiveMessage(self, &message);

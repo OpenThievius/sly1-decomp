@@ -558,9 +558,9 @@ void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    f32* payload = (f32*)AcquireQuadraticPayload();
-    *(Quad16*)payload = *(Quad16*)src;
-    SetScriptValueQuadratic(&value, payload);
+    Quad16* payload = (Quad16*)AcquireQuadraticPayload();
+    *payload = *(Quad16*)src;
+    SetScriptValueQuadratic(&value, (f32*)payload);
     SetExtraObjectProperty(self, key, &value);
 }
 
@@ -587,9 +587,9 @@ void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
 void SetExtraObjectPropertyVector(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    f32* payload = (f32*)AcquireVectorPayload();
-    *(Quad16*)payload = *(Quad16*)src;
-    SetScriptValueVector(&value, payload);
+    Quad16* payload = (Quad16*)AcquireVectorPayload();
+    *payload = *(Quad16*)src;
+    SetScriptValueVector(&value, (f32*)payload);
     SetExtraObjectProperty(self, key, &value);
 }
 

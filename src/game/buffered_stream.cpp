@@ -185,13 +185,11 @@ s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 
 // Starts reading len sectors from sector into dst, through the low-level or the stream reader as
 // the stream's flag 2 says, retrying until the request is accepted.
-struct SectorReadIssue {
-    static void Read(BufferedStream* self, s32 sector, s32 sectorCount, void* dst)
-    {
-        if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) StartLowLevelDiscReadUntilAccepted(sector, sectorCount, dst);
-        else StartDiscReadUntilAccepted(sector, sectorCount, dst);
-    }
-};
+static inline void IssueSectorRead(BufferedStream* self, s32 sector, s32 sectorCount, void* dst)
+{
+    if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) StartLowLevelDiscReadUntilAccepted(sector, sectorCount, dst);
+    else StartDiscReadUntilAccepted(sector, sectorCount, dst);
+}
 
 // Refills a stream that reads the disc in whole sectors from a ring of chunks: moves the position
 // past what was consumed, wraps it to the next chunk of the ring when it reaches the end of one,
@@ -243,7 +241,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
                         s32 sectorCount = SectorsFor(self->readSize - readDone);
                         self->readStart = readDone;
                         s32 sector = self->sector + readDone / DISC_SECTOR_BYTES;
-                        SectorReadIssue::Read(self, sector, sectorCount, dst);
+                        IssueSectorRead(self, sector, sectorCount, dst);
                     }
                 }
             }
@@ -260,7 +258,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
             u8* dst = self->bufferBytes + chunk * chunkBytes;
             s32 sector = self->sector;
             self->writeChunk = chunk;
-            SectorReadIssue::Read(self, sector, sectorCount, dst);
+            IssueSectorRead(self, sector, sectorCount, dst);
         }
         // What can be consumed now: the rest of the current chunk (only what has arrived while it
         // is the one being read), at most BUFFERED_STREAM_REFILL_MAX bytes.
@@ -288,7 +286,7 @@ void RefillBufferedStreamFromFile(BufferedStream* self)
 }
 
 // The larger of two counts.
-struct MaxOf { static s32 Of(s32 a, s32 b) { return a < b ? b : a; } };
+static inline s32 MaxOf(s32 a, s32 b) { return a < b ? b : a; }
 
 // Refills the stream's buffer from its file or from its sectors (by mode), lowers the count of
 // bytes still to read and reports the load progress.
@@ -299,7 +297,7 @@ void RefillBufferedStream(BufferedStream* self)
     case BUFFERED_STREAM_MODE_SECTORS: RefillBufferedStreamFromSectors(self); break;
     }
     s32 toRead = self->bytesToRead - self->nextCount;
-    toRead = MaxOf::Of(0, toRead);
+    toRead = MaxOf(0, toRead);
     self->bytesToRead = toRead;
     if (self->progress) UpdateLoadProgress(self->progress, toRead);
 }

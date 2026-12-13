@@ -30,8 +30,6 @@
 #include "functions/vector_math.h"
 #include "math_constants.h"
 
-typedef u64 Quad128 __attribute__((mode(TI)));
-
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
@@ -666,7 +664,7 @@ void UpdateHookArmPose(Player* self)
     Mat3 armRot;
     Mat3 caneRot;
     ComputeHookArmPose(self, &armPos, &armRot, &caneRot);
-    *(Quad128*)&self->linkPoseOffset = ApproachPointWithRamp(*(Quad128*)&self->linkPoseOffset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, NULL);
+    Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, NULL);
     ApproachRotationWithRamp(&self->linkArmRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
     ApproachRotationWithRamp(&self->linkCaneRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
     Vu0::Q(self->snapshotPoseFirst->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));

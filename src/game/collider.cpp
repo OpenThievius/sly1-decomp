@@ -1270,28 +1270,24 @@ void AddColliderAttachment(Collider* self, ColliderAttachment* node)
 void RemoveColliderAttachment(Collider* self, ColliderAttachment* node)
 {
     ColliderAttachment** link = &self->attached;
-    if (*link == NULL) {
-        goto done;
-    }
-    if (self->attached == node) {
-        self->attached = node->next;
-    } else {
-        ColliderAttachment* prev;
-        for (;;) {
-            prev = *link;
-            ColliderAttachment* next = prev->next;
-            link = &prev->next;
-            if (next == NULL) {
-                goto done;
-            }
-            if (next == node) {
-                break;
+    if (*link != NULL) {
+        if (self->attached == node) {
+            self->attached = node->next;
+            node->next = NULL;
+        } else {
+            ColliderAttachment* prev;
+            ColliderAttachment* next;
+            do {
+                prev = *link;
+                next = prev->next;
+                link = &prev->next;
+            } while (next != NULL && next != node);
+            if (next != NULL) {
+                prev->next = node->next;
+                node->next = NULL;
             }
         }
-        prev->next = node->next;
     }
-    node->next = NULL;
-done:
     ResetRootRestFrames(self);
 }
 

@@ -314,15 +314,17 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     case SEQUENCE_STATE_REPLAY_OFFERED:
         if (interact[0] == 0) {
             nextState = SEQUENCE_STATE_REPLAY_HIDDEN;
-            break;
+        } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
+            nextState = SEQUENCE_STATE_IDLE;
         }
-        goto timeout;
+        break;
     case SEQUENCE_STATE_REPLAY_HIDDEN:
         if (interact[0] != 0) {
             nextState = SEQUENCE_STATE_REPLAY_OFFERED;
-            break;
+        } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
+            nextState = SEQUENCE_STATE_IDLE;
         }
-        goto timeout;
+        break;
     case SEQUENCE_STATE_WAITING:
         // Show the text once no other sequence runs (skipping a running one that allows it);
         // time out while Sly does not allow it.
@@ -336,10 +338,9 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
                     SkipRemainingSteps(active);
                 }
             }
-            break;
+        } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
+            nextState = SEQUENCE_STATE_IDLE;
         }
-    timeout:
-        if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) nextState = SEQUENCE_STATE_IDLE;
         break;
     case SEQUENCE_STATE_RUNNING:
         // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it);

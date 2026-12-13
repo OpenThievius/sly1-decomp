@@ -214,28 +214,21 @@ void StepJetpack(Jetpack* self, f32 dt)
 {
     Vec4 anchor;
     Vec4 anchorVel;
-    s32 mode = self->mode;
-    if (mode < JETPACK_MODE_FLY) {
-        goto plainStep;
+    switch (self->mode) {
+    default:
+        StepCollider(self, dt);
+        return;
+    case JETPACK_MODE_FLY:
+    case JETPACK_MODE_CHARM_HIT:
+        ComputeJetpackAnchor(self, &anchor, &anchorVel);
+        anchorVel = g_zeroVector;
+        TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
+        break;
+    case JETPACK_MODE_FALL:
+        anchor = self->pos;
+        anchorVel = g_zeroVector;
+        break;
     }
-    if (mode < JETPACK_MODE_FALL) {
-        goto towardAnchor;
-    }
-    if (mode == JETPACK_MODE_FALL) {
-        goto holdPosition;
-    }
-plainStep:
-    StepCollider(self, dt);
-    return;
-towardAnchor:
-    ComputeJetpackAnchor(self, &anchor, &anchorVel);
-    anchorVel = g_zeroVector;
-    TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
-    goto steer;
-holdPosition:
-    anchor = self->pos;
-    anchorVel = g_zeroVector;
-steer:
     SteerColliderTowardPosition(self, &anchor, g_jetpackAnchorPositionGain, &anchorVel, g_jetpackAnchorVelocityGain, dt);
     TurnColliderTowardRotation(self, dt, &self->targetRot, g_jetpackRotationGain);
 }

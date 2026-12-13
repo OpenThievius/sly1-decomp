@@ -64,10 +64,8 @@ struct HitRequestBuffer : HitRequest {
 
 // The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a
 // quadratic and a blend.
-struct ChickenHuntCurve {
-    static f32 Eval(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
-    static f32 Lerp(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
-};
+static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
+static inline f32 LerpChickenHuntRate(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
@@ -453,19 +451,19 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     ChickenHuntParams* params = &self->blend;
     f32 weight;
 
-    weight = ClampHelper::Of(ChickenHuntCurve::Eval(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->chickenDelayMin = ChickenHuntCurve::Lerp(weight, params->delayFrom.min, params->delayTo.min);
-    self->chickenDelayMax = ChickenHuntCurve::Lerp(weight, params->delayFrom.max, params->delayTo.max);
+    weight = ClampHelper::Of(EvalChickenHuntCurve(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
+    self->chickenDelayMin = LerpChickenHuntRate(weight, params->delayFrom.min, params->delayTo.min);
+    self->chickenDelayMax = LerpChickenHuntRate(weight, params->delayFrom.max, params->delayTo.max);
 
-    weight = ClampHelper::Of(ChickenHuntCurve::Eval(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->roosterWaitMin = ChickenHuntCurve::Lerp(weight, params->waitFrom.min, params->waitTo.min);
-    self->roosterWaitMax = ChickenHuntCurve::Lerp(weight, params->waitFrom.max, params->waitTo.max);
+    weight = ClampHelper::Of(EvalChickenHuntCurve(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
+    self->roosterWaitMin = LerpChickenHuntRate(weight, params->waitFrom.min, params->waitTo.min);
+    self->roosterWaitMax = LerpChickenHuntRate(weight, params->waitFrom.max, params->waitTo.max);
 
-    self->roosterRunSpeed = ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
+    self->roosterRunSpeed = LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
 
-    self->chickenRunSpeed = ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
+    self->chickenRunSpeed = LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
 
-    self->maxChickens = (s32)ChickenHuntCurve::Lerp(ClampHelper::Of(ChickenHuntCurve::Eval(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
+    self->maxChickens = (s32)LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
 
     // Past the trigger fraction, the first roosters come at once
     if (params->roosterTrigger < progress && self->roostersStarted == 0) {

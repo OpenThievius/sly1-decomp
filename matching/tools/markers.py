@@ -113,9 +113,9 @@ def restore(rel, text, strict=True):
     following = {i: (code[k + 1][1] if k + 1 < len(code) else None) for k, (i, _c) in enumerate(code)}
     for r in rows().get(rel, []):
         hits = [i for i, c in code if c == r["anchor"]]
-        # The one anchor line its next code line names, wherever the edits around it moved it;
-        # else the anchor's occurrence.
-        named = [i for i in hits if r["next"] and following[i] == r["next"]]
+        # The one anchor line its next code line names (none: the file's last), wherever the
+        # edits around it moved it; else the anchor's occurrence.
+        named = [i for i in hits if following[i] == (r["next"] or None)]
         if len(named) == 1:
             placed.append((named[0], r))
             continue

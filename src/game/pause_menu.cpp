@@ -109,12 +109,6 @@ struct DisplayPositionRegs {
 // The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
 
-// The glyph mark FindSubstring finds in a page title: the glyph is its third byte.
-struct GlyphMark {
-    u8 pad0[2];
-    u8 glyph;
-};
-
 // The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX); the
 // second word is never read.
 struct ScreenAdjustRate { f32 verticalRate; f32 unused; };
@@ -257,7 +251,7 @@ void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
 // Places a text box: position, size, color, the given horizontal alignment and top alignment.
-struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
+static inline void SetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
     out->Pos(x, y);
     out->Size(w, h);
@@ -266,10 +260,10 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
     out->Color(colorWords.w);
     out->SetHorizontalAlign(horizontalAlign);
     out->SetVerticalAlign(TEXT_ALIGN_START);
-} };
+}
 
 // Blends two colors channel by channel (RoundedLerp), the colors taken by value.
-struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
+static inline void LerpColor(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 {
     Rgba4 r;
     r.r = RoundedLerp::Of(a.r, b.r, t);
@@ -277,7 +271,7 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
     r.b = RoundedLerp::Of(a.b, b.b, t);
     r.a = RoundedLerp::Of(a.a, b.a, t);
     *out = r;
-} };
+}
 
 // The loading bar (DrawLoadProgressBar): 6 rows tall at the screen's row scale, starting at
 // pixel 10, twice the first count's width at its full scale.
@@ -1561,13 +1555,13 @@ void UpdatePauseMenu(PauseMenu* self)
             scan[2] = GetSavingIconGlyph();
         }
 #else
-        GlyphMark* icon;
+        char* icon;
         if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
-        icon = (GlyphMark*)FindSubstring(row->title, "&2");
+        icon = FindSubstring(row->title, "&2");
         if (icon != NULL) {
-            icon->glyph = GetSavingIconGlyph();
+            icon[2] = GetSavingIconGlyph();  // the glyph is the mark's third byte
         }
 #endif
         break;
@@ -1734,16 +1728,16 @@ void HidePauseMenu(PauseMenu* self)
 #define PAUSE_MENU_CURSOR_GROWTH 0.1f       // how much larger the cursor's item is at the pulse's low
 
 // The gap between two items of a row: two spaces at the font's scale.
-struct PauseMenuItemGap { template <class F> static f32 Of(F* font)
+static inline f32 PauseMenuItemGap(Font* font)
 {
     return (f32)font->advance * font->sx + (f32)font->advance * font->sx;
-} };
+}
 
 // The height of a line at the font's scale.
-struct PauseMenuLineHeight { template <class F> static f32 Of(F* font)
+static inline f32 PauseMenuLineHeight(Font* font)
 {
     return (f32)font->height * font->sy;
-} };
+}
 
 // Its draw method: the box, grown from its center by the slide, the title, the items (the cursor's
 // pulsing and slightly larger) and a rule under the title.
@@ -1755,7 +1749,7 @@ struct PauseMenuLineHeight { template <class F> static f32 Of(F* font)
 // SetupLayout on PAL's layout, its line record handed on. PAL hands the layout's word at 0x14 the
 // lines it wraps where US passes flags: left as the free function it was on that word (a 64-bit
 // hazard for a port), not a cast to the method's s32.
-struct PalSetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
+static inline void PalSetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
 {
     out->Pos(x, y);
     out->Size(w, h);
@@ -1765,7 +1759,7 @@ struct PalSetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, 
     out->SetHorizontalAlign((s32)(uptr)lines);
     out->SetVerticalAlign(flag);
     SetTextLayoutVerticalPlacement(out, 0);
-} };
+}
 
 void DrawPauseMenu(PauseMenu* self)
 {
@@ -1837,7 +1831,7 @@ void DrawPauseMenu(PauseMenu* self)
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
             Rgba4 pulsed;
-            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
+            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
         FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -1856,7 +1850,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        PalSetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
+        PalSetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += self->lines.height;
         PopFontScale(self->font);
@@ -1868,12 +1862,12 @@ void DrawPauseMenu(PauseMenu* self)
         f32 scale = menu->itemScale * self->blend;
         PushFontScale(self->font, scale, scale);
     }
-    lineHeight = PauseMenuLineHeight::Of(self->font);
+    lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
             if (item != 0) {
-                rowWidth += PauseMenuItemGap::Of(self->font);
+                rowWidth += PauseMenuItemGap(self->font);
             }
             void* label = GetMenuChoiceLabel(page, menu->items[item]);
             PalTextReader reader((u16*)label, self->font, 0);
@@ -1919,15 +1913,15 @@ void DrawPauseMenu(PauseMenu* self)
         }
         PalTextReader reader((u16*)label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
-        grownHeight = PauseMenuLineHeight::Of(self->font);
+        grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        PalSetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, NULL, 0);
+        PalSetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, NULL, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
-            boxY += PauseMenuLineHeight::Of(self->font);
+            boxY += PauseMenuLineHeight(self->font);
         } else {
-            itemX += width + PauseMenuItemGap::Of(self->font);
+            itemX += width + PauseMenuItemGap(self->font);
         }
     }
     PopFontScale(self->font);
@@ -2007,7 +2001,7 @@ void DrawPauseMenu(PauseMenu* self)
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
             Rgba4 pulsed;
-            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
+            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
         FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
@@ -2024,7 +2018,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        SetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
+        SetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += MeasureTextHeight(&reader, 500.0f);
         PopFontScale(self->font);
@@ -2036,12 +2030,12 @@ void DrawPauseMenu(PauseMenu* self)
         f32 scale = menu->itemScale * self->blend;
         PushFontScale(self->font, scale, scale);
     }
-    lineHeight = PauseMenuLineHeight::Of(self->font);
+    lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
             if (item != 0) {
-                rowWidth += PauseMenuItemGap::Of(self->font);
+                rowWidth += PauseMenuItemGap(self->font);
             }
             TextReader reader(GetMenuChoiceLabel(menu->items[item]), self->font);
             rowWidth += SumTextWidth(&reader);
@@ -2086,15 +2080,15 @@ void DrawPauseMenu(PauseMenu* self)
         }
         TextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
-        grownHeight = PauseMenuLineHeight::Of(self->font);
+        grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        SetupLayout::Do(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, TEXT_ALIGN_START);
+        SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, TEXT_ALIGN_START);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
-            boxY += PauseMenuLineHeight::Of(self->font);
+            boxY += PauseMenuLineHeight(self->font);
         } else {
-            itemX += width + PauseMenuItemGap::Of(self->font);
+            itemX += width + PauseMenuItemGap(self->font);
         }
     }
     PopFontScale(self->font);
@@ -2119,12 +2113,12 @@ void SetPauseMenuPage(PauseMenu* self, s32 page)
 }
 
 // Rebuilds the page on view (its toggles' labels changed) with the cursor left where it was.
-struct RebuildPauseMenuPageInPlace { template <class Menu> static void Do(Menu* self)
+static inline void RebuildPauseMenuPageInPlace(PauseMenu* self)
 {
     s32 keep = self->cursor;
     BuildPauseMenuPage(self);
     self->cursor = keep;
-} };
+}
 
 // Carries out the highlighted choice of the page on view (Cross, UpdatePauseMenu). "Back"
 // cancels the page as Triangle does.
@@ -2214,17 +2208,17 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         case PAUSE_MENU_CHOICE_VIBRATION:
             TogglePadPatternSetting(g_saveData);
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_MUSIC:
             g_saveData->optionBits ^= GAME_OPTION_MUSIC_OFF;
             ApplyMusicOption(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_SPEAKERS:
             g_saveData->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
             ApplySpeakersOption(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_CENTER_SCREEN:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_SCREEN_POSITION);
@@ -2283,15 +2277,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         switch (choice) {
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
             g_saveData->optionBits ^= GAME_OPTION_INVERT_LOOK;
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
             g_saveData->optionBits ^= GAME_OPTION_INVERT_TURRET;
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
             g_saveData->optionBits ^= GAME_OPTION_INVERT_JET_PACK;
-            RebuildPauseMenuPageInPlace::Do(self);
+            RebuildPauseMenuPageInPlace(self);
             return;
         }
         return;
@@ -2338,7 +2332,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             return;
         }
-        goto closeCardDialog;
+        // fall through
     // The notices: close the card dialog and stop reporting; from the save, new and load
     // pages, which need the card, go back to options.
     case PAUSE_MENU_PAGE_NO_MEMORY_CARD:

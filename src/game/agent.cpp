@@ -1606,17 +1606,9 @@ s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other)
     case AGENT_STATE_ATTACK:
         return 1;
     }
-    if (!other)
-        goto no;
-    if (other->root == self->root)
-        goto yes;
-    if (!self->projectilePool)
-        goto no;
-    if (!IsObjectInPool(self->projectilePool, other))
-        goto no;
-yes:
-    return 1;
-no:
+    if (other != NULL && (other->root == self->root || (self->projectilePool != NULL && IsObjectInPool(self->projectilePool, other)))) {
+        return 1;
+    }
     return 0;
 }
 

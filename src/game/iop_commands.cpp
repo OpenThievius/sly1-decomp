@@ -1059,7 +1059,7 @@ void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace)
     s32 args[2];
     args[0] = blockSize;
     args[1] = ringPlace;
-    (void)SendIopCommandAndWait(IOP_CMD_SET_RING_BLOCK_SLOT, sizeof(args), args);
+    SendIopCommandAndWait(IOP_CMD_SET_RING_BLOCK_SLOT, sizeof(args), args);
 }
 
 // Only in PAL: asks the IOP (command 0x5B) for the block of the ring it plays

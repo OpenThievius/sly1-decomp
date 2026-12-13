@@ -681,18 +681,18 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
     Vu0::Q(a) = Vu0::NormalizeOr(Vu0::Q(a), Vu0::Q(g_unitZVector));
     u128 bn = Vu0::NormalizeOr(Vu0::Q(b), Vu0::Q(g_unitZVector));
     Vu0::Set(b, bn);
-    *(u128*)&axis = Vu0::Cross(Vu0::Q(a), bn);
-    f32 len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
+    Vu0::Set(axis, Vu0::Cross(Vu0::Q(a), bn));
+    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(axis)));
     if (len < 0.0001f) {
-        *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitXVector), Vu0::Q(a));
-        len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
+        Vu0::Set(axis, Vu0::Cross(Vu0::Q(g_unitXVector), Vu0::Q(a)));
+        len = Vu0::ToFloat(Vu0::Length(Vu0::Q(axis)));
         if (len < 0.0001f) {
-            *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitYVector), Vu0::Q(a));
-            len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
+            Vu0::Set(axis, Vu0::Cross(Vu0::Q(g_unitYVector), Vu0::Q(a)));
+            len = Vu0::ToFloat(Vu0::Length(Vu0::Q(axis)));
         }
     }
     u128 cosine = Vu0::Dot(Vu0::Q(a), Vu0::Q(b));
-    *(u128*)&axis = Vu0::DivX(*(u128*)&axis, Vu0::Scalar(len));
+    Vu0::Set(axis, Vu0::DivX(*(u128*)&axis, Vu0::Scalar(len)));
     f32 angle = Arccosine(Vu0::ToFloatMoved(cosine));
     BuildAxisAngleMatrix(&axis, angle, out);
 }

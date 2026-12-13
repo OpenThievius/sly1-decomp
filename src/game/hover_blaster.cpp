@@ -162,7 +162,7 @@ void StartChainLink(ChainLink* self)
             ((ChainLink*)link)->head = self;
             step->node = link;
             step->pos = link->worldPos;
-            *(u32*)&step->length = Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos)));
+            Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
             next = (BaseObject*)link->children.head;
             while (next != NULL && IsObjectOfKind(next, CLASS_CHAIN_LINK) == 0) {
                 next = next->next;
@@ -194,9 +194,9 @@ static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(row0, row1, row2, q[0]);
-    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(row0, row1, row2, q[1]);
-    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
+    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, q[0]);
+    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, q[1]);
+    Vu0::Q(r.r[2]) = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
 }
 
 // The same, with b's rows read as its members.
@@ -209,9 +209,9 @@ static inline Mat3 MulRotationValue2(const Mat3& a, const Mat3& b) return r
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    *(u128*)&r.r[0] = Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
-    *(u128*)&r.r[1] = Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
-    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
+    Vu0::Set(r.r[0], Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0])));
+    Vu0::Set(r.r[1], Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1])));
+    Vu0::Set(r.r[2], Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2])));
 }
 
 // Steps the chain of links (once per frame): each link after the first is a point with a

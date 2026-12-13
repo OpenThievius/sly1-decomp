@@ -231,24 +231,20 @@ extern char g_emptyText[];
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
 // gives a length.
-struct KeyIdOfMovie {
-    static s32 Of(KeyId* keyId, IdentityKey* key)
-    {
-        ClearKeyId(keyId);
-        if (!key) {
-            return 0;
-        }
-        u32 high = key->words[1] ^ key->words[7];
-        keyId->k1 = high;
-        keyId->k0 = key->words[0] ^ key->words[5];
-        return high != 0;
+static inline s32 KeyIdOfMovie(KeyId* keyId, IdentityKey* key)
+{
+    ClearKeyId(keyId);
+    if (!key) {
+        return 0;
     }
-};
+    u32 high = key->words[1] ^ key->words[7];
+    keyId->k1 = high;
+    keyId->k0 = key->words[0] ^ key->words[5];
+    return high != 0;
+}
 
 // Whether the reader has used all the data it holds.
-struct ReaderEmpty {
-    static bool Of(StreamReaderWindow* reader) { return reader->readyLength == reader->usedLength; }
-};
+static inline bool ReaderEmpty(StreamReaderWindow* reader) { return reader->readyLength == reader->usedLength; }
 
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
@@ -1348,7 +1344,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     self->movieIndex = FindKeyIndex(key);
     // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
     InitStreamReader(&reader, g_packetBufferMemory);
-    if (KeyIdOfMovie::Of(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
+    if (KeyIdOfMovie(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
         InitMoviePlayback(self, &reader);
         // Step the decoder a frame at a time; a movie watched before may be skipped.
         while (!GetMpegDecoderStatus(&self->decoder)) {
@@ -1574,9 +1570,9 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 #else
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 {
-    while (ReaderEmpty::Of(self->reader)) {
+    while (ReaderEmpty(self->reader)) {
         PumpStreamReader(self->reader);
-        if (ReaderEmpty::Of(self->reader) && !wait) return 0;
+        if (ReaderEmpty(self->reader) && !wait) return 0;
     }
     SyncDataCache(0);
     StreamReaderWindow* window = self->reader;

@@ -272,28 +272,20 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     }
     // Only the first two fights check the line; the third fires without one
     GetStateWalkerCurrentKey(self->walker, &stage);
-    if (stage != MUGGSHOT_STAGE_FIGHT_2) {
-        if (stage < MUGGSHOT_STAGE_RETREAT_2) {
-            if (stage != MUGGSHOT_STAGE_FIGHT_1) {
-                return 0;
-            }
-        } else {
-            if (stage == MUGGSHOT_STAGE_FIGHT_3) {
-                goto clear;
-            }
-            return 0;
+    switch (stage) {
+    case MUGGSHOT_STAGE_FIGHT_1:
+    case MUGGSHOT_STAGE_FIGHT_2:
+        // A clear line to the target now, or else to where it will be a moment ahead
+        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos) == 0) {
+            return 1;
         }
-    }
-    // A clear line to the target now, or else to where it will be a moment ahead
-    if (IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos) != 0) {
-        goto ahead;
-    }
-clear:
-    return 1;
-ahead:
-    ComputeObjectFrameAtTime((PlacedObject*)target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
-    if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos) == 0) {
-        goto clear;
+        ComputeObjectFrameAtTime((PlacedObject*)target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
+        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos) != 0) {
+            break;
+        }
+        return 1;
+    case MUGGSHOT_STAGE_FIGHT_3:
+        return 1;
     }
     return 0;
 }
@@ -303,21 +295,17 @@ ahead:
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
     s32 stage;
-    if (IsPadSelectFlagHeld(self->world) != 0) goto no;
-    if (self->disabled != 0) goto no;
-    if (self->state == AGENT_STATE_HURT) goto no;
-    if (self->state == AGENT_STATE_DEFEATED) goto no;
-    if (self->desc08()->selectTarget(self) == NULL) goto no;
-    GetStateWalkerCurrentKey(self->walker, &stage);
-    if (stage == MUGGSHOT_STAGE_FIGHT_2) goto yes;
-    if (stage < MUGGSHOT_STAGE_RETREAT_2) {
-        if (stage == MUGGSHOT_STAGE_FIGHT_1) goto yes;
-        goto no;
+    if (IsPadSelectFlagHeld(self->world) != 0 || self->disabled != 0 || self->state == AGENT_STATE_HURT
+        || self->state == AGENT_STATE_DEFEATED || self->desc08()->selectTarget(self) == NULL) {
+        return 0;
     }
-    if (stage == MUGGSHOT_STAGE_FIGHT_3) goto yes;
-no:
-    return 0;
-yes:
+    GetStateWalkerCurrentKey(self->walker, &stage);
+    if (stage != MUGGSHOT_STAGE_FIGHT_2) {
+        if (stage == (stage < MUGGSHOT_STAGE_RETREAT_2 ? MUGGSHOT_STAGE_FIGHT_1 : MUGGSHOT_STAGE_FIGHT_3)) {
+            return 1;
+        }
+        return 0;
+    }
     return 1;
 }
 

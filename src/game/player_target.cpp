@@ -1487,7 +1487,6 @@ void PinPlayerToSpireOrRail(Player* self)
                     Vu0::Q(scaleSlot) = Vu0::FromFloat(-1.0f);
                     Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Q(scaleSlot));
                     contactAxes = PLAYER_CONTACT_RAIL_END;
-                    goto addContacts;
                 }
             }
         }

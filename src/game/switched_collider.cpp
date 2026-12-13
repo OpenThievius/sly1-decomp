@@ -71,14 +71,12 @@ void ActivateSwitchedCollider(void* value);
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
 void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
 
-struct ClampInt {
-    static s32 Of(s32 v, s32 lo, s32 hi)
-    {
-        if (v < lo) return lo;
-        if (hi < v) return hi;
-        return v;
-    }
-};
+static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
+{
+    if (v < lo) return lo;
+    if (hi < v) return hi;
+    return v;
+}
 
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
@@ -431,7 +429,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
 
-    s32 shown = ClampInt::Of(g_saveData->luckyCharms, 0, 2);
+    s32 shown = ClampInt(g_saveData->luckyCharms, 0, 2);
 
     for (s32 i = 0; i < 3; i++) {
         BaseObject* display = self->data.charmDisplays[i];

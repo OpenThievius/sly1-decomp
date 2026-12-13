@@ -55,7 +55,7 @@
 #include "delayed_message.h"
 #include "object_event.h"
 #include "object_message.h"
-#include "cycler_draw_params.h"
+#include "scaled_transform.h"
 #include "math_constants.h"
 
 // The ids of the objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
@@ -309,7 +309,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
                 if (self->nextCheckTime <= g_gameClock.time) {
                     s128 groundPoint;
                     if (FindObjectCyclerLandingPoint(self, &groundPoint)) {
-                        *(s128*)&self->targetPos = groundPoint;
+                        Vu0::Q(self->targetPos) = groundPoint;
                         SetObjectCyclerState(self, OBJECT_CYCLER_STATE_LAND);
                     } else {
                         self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
@@ -395,16 +395,16 @@ static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* 
 // mode in the last swapTail of the state, the swap kind's object.
 void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads)
 {
-    CyclerDrawParams params;
-    BuildPlacedObjectTransform(self, (Quad16*)quads, (ScaledTransform*)&params);
+    ScaledTransform params;
+    BuildPlacedObjectTransform(self, (Quad16*)quads, &params);
     switch (self->state) {
     case OBJECT_CYCLER_STATE_STRUCK: {
-        params.scale = params.scale * EvaluateObjectCyclerStateCurve(self, g_cyclerShrinkCurve);
+        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerShrinkCurve);
         self->struckObject->desc02()->applyTransform(self->struckObject, camera, &params);
         break;
     }
     case OBJECT_CYCLER_STATE_APPEAR: {
-        params.scale = params.scale * EvaluateObjectCyclerStateCurve(self, g_cyclerGrowCurve);
+        params.outerFade = params.outerFade * EvaluateObjectCyclerStateCurve(self, g_cyclerGrowCurve);
         self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], camera, &params);
         break;
     }
@@ -603,7 +603,7 @@ s32 FindObjectCyclerLandingPoint(ObjectCycler* self, s128* groundPoint)
         Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
         if (ground != NULL) {
-            *groundPoint = *(s128*)&span;
+            *groundPoint = Vu0::Q(span.q[0]);
             return 1;
         }
         return 0;

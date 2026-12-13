@@ -109,7 +109,6 @@ void ResetGameProgress(void* self);
 void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
 void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);
 void AddGifXyzfEntry(PacketWriter* self, s32 x, s32 y, s32 z, s32 fog);
-void CollectNonNullRefs(AttachmentCopy* o);
 
 // This file's functions.
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
@@ -189,17 +188,14 @@ void SetVertexPosition(VertexBatch* body, Vec3* v);
 void SetVertexColor(VertexBatch* batch, void* src);
 void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
-void CollectNonNullRefs(RefOwner* owner);
 
 // An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampHelper is the float one.
-struct PercentClampS32 {
-    static s32 Of(s32 v, s32 lo, s32 hi)
-    {
-        if (v < lo) return lo;
-        if (v > hi) return hi;
-        return v;
-    }
-};
+static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
+{
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
+}
 
 // The game's progress, the block a memory card slot saves.
 GameProgress g_saveDataBlock __attribute__((aligned(32)));
@@ -1106,7 +1102,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     }
     if (done == 0) return 0;
     if (done == total) return 100;
-    return PercentClampS32::Of(done * 100 / total, 1, 99);
+    return PercentClampS32(done * 100 / total, 1, 99);
 }
 
 // Sets the number of lucky charms Sly wears.
@@ -1265,7 +1261,7 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
             MeshFace* face = &dst->faces[i];
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
             Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
-            *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex)));
+            Vu0::StoreX(face->dist, Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex))));
             Vec4* point = &dst->faceCenters[i];
             TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
         }
@@ -1914,13 +1910,13 @@ void AddVertex(VertexBatch* batch, s32 flag)
 
 // Allocates an array of capacity pointers and fills it with the animators of the owner's parts
 // that have one, in order.
-void CollectNonNullRefs(RefOwner* owner)
+void CollectNonNullRefs(AttachmentCopy* owner)
 {
-    owner->refs = (CursorAnimator**)AllocateFrontMemory(owner->capacity * sizeof(void*));
+    owner->animators = (CursorAnimator**)AllocateFrontMemory(owner->animatorCount * sizeof(void*));
     s32 found = 0;
     for (s32 i = 0; i < owner->count; i++) {
         CursorAnimator* animator = owner->parts[i].animator;
         if (animator != NULL)
-            owner->refs[found++] = animator;
+            owner->animators[found++] = animator;
     }
 }

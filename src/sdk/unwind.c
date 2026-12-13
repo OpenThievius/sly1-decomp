@@ -15,8 +15,10 @@ typedef struct CommonInfo {
     void* handlerData;
     s32 codeAlign;
     s32 dataAlign;
-    u16 returnColumn;
-    u16 pad12;
+    union {
+        s32 word;   /* as the record is parsed */
+        u16 column; /* as the caller reads it */
+    } returnColumn;
     s32 pad14[3];
 } CommonInfo;
 
@@ -413,7 +415,7 @@ u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
     }
     cursor = ReadUnsignedLeb128(cursor, (u32*)&info->codeAlign);
     cursor = ReadSignedLeb128(cursor, &info->dataAlign);
-    *(s32*)&info->returnColumn = *cursor++;
+    info->returnColumn.word = *cursor++;
     if (info->augmentation[0] == 'z') {
         cursor = ReadUnsignedLeb128(cursor, &len);
         cursor += len;
@@ -581,7 +583,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
         return NULL;
 
     FillMemory(&work, 0, sizeof(work));
-    work.state.returnColumn = info.returnColumn;
+    work.state.returnColumn = info.returnColumn.column;
     work.state.handlerData = info.handlerData;
 
     {

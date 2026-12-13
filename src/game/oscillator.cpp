@@ -80,21 +80,19 @@ struct MarkedValue { u8 pad[0x98]; s32 state; f32 value; };
 
 // Holds a contact with a rat (its point and normal) in the tracker's slots, unless they are
 // full or the rat is caught.
-struct AddRatContact {
-    static void Of(ContactTracker* self, Rat* rat, Vec4* point, Vec4* normal)
-    {
-        s32 count = self->count;
-        if ((u32)count < TRACKER_CONTACT_CAPACITY) {
-            if (rat->state != RAT_STATE_CAUGHT) {
-                HeldContact* slot = &self->slots[count];
-                self->count = count + 1;
-                slot->obj = (Collider*)rat;
-                slot->point = *point;
-                slot->normal = *normal;
-            }
+static inline void AddRatContact(ContactTracker* self, Rat* rat, Vec4* point, Vec4* normal)
+{
+    s32 count = self->count;
+    if ((u32)count < TRACKER_CONTACT_CAPACITY) {
+        if (rat->state != RAT_STATE_CAUGHT) {
+            HeldContact* slot = &self->slots[count];
+            self->count = count + 1;
+            slot->obj = (Collider*)rat;
+            slot->point = *point;
+            slot->normal = *normal;
         }
     }
-};
+}
 
 extern u8 g_hideoutLevelKey[];
 
@@ -247,10 +245,10 @@ void RefreshOscillatorFrames(Oscillator* self)
                 *weight = rampClamp.Clamp(ramp.Eval(distance));
             }
             // The part's world matrix (and its mesh's), and the pivot in the world.
-            Mat4R toWorld;
-            BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, (Mat4A*)&toWorld);
+            Mat4A toWorld;
+            BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, &toWorld);
             if (mesh->matrix != NULL) {
-                *(Mat4A*)&toWorld = MultiplyMatrices(*(Mat4A*)&toWorld, *mesh->matrix);
+                toWorld = MultiplyMatrices(toWorld, *mesh->matrix);
             }
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, pivotInPart));
             // For each entry, each vertex's weighted terms: a wave's cosine and sine at the
@@ -260,7 +258,7 @@ void RefreshOscillatorFrames(Oscillator* self)
                 OscOut* out = (OscOut*)data->streamData[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
-                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.r[0]), Vu0::Q(toWorld.r[1]), Vu0::Q(toWorld.r[2]), Vu0::Q(toWorld.r[3]), Vu0::Q(*vert), 1.0f);
+                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]), Vu0::Q(toWorld.m[3]), Vu0::Q(*vert), 1.0f);
                     u128 worldCopy = Vu0::Copy(world);
                     switch (entry->kind) {
                     // A wave: the vertex's own phase, its distance along the axis in wavelengths,
@@ -1250,7 +1248,7 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
                 Collider* otherPart = other->part;
                 if (IsObjectOfKind(otherPart, CLASS_RAT)) {
                     rat = (Rat*)otherPart;
-                    AddRatContact::Of(self, rat, &other->point, &contact->normal);
+                    AddRatContact(self, rat, &other->point, &contact->normal);
                 }
             }
         }

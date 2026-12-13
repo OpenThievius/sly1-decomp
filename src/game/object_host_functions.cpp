@@ -1956,7 +1956,7 @@ ScriptValue AddScriptPatrolStopWalkerTarget(PatrolStop* obj, s32 count, ScriptVa
     s32 state;
     kinds = g_setScriptTransformObjectKeyedValueArgKinds;
     result = StoreScriptArgumentsVa(4, args, &kinds, &flag, &id, &key, &state);
-    (void)AddPatrolStopWalkerTarget(obj, flag, id, key, state);
+    AddPatrolStopWalkerTarget(obj, flag, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

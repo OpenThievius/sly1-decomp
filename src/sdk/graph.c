@@ -261,7 +261,7 @@ void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s
 {
     /* The first word of g_videoModeSettings: interlace in bits 0-15, the field (frame mode) flag in 32-47,
      * tested together below. */
-    u64* mode = (u64*)GetVideoModeSettings();
+    VideoModeSettings* settings = GetVideoModeSettings();
     s32 pages;
 
     FillDisplayRegisterWords(&self->display0, psm, w, h, 0, 0);
@@ -289,7 +289,7 @@ void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s
     /* Interlaced frame mode, or no interlacing: the second display buffer and the first drawing
      * buffer start half the counted pages in */
     pages = CountFrameBufferPages(psm, w, h);
-    if ((*mode & VIDEO_SETTINGS_INTERLACE_FIELD_MASK) == VIDEO_SETTINGS_INTERLACED_FRAME || *(s16*)mode == 0) {
+    if ((*(u64*)settings & VIDEO_SETTINGS_INTERLACE_FIELD_MASK) == VIDEO_SETTINGS_INTERLACED_FRAME || settings->interlace == 0) {
         s16 halfPages = pages >> 1;
         self->display1.dispfb.fbp.page = halfPages;
         self->draw0.fbp.page = pages >> 1;

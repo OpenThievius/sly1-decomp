@@ -69,7 +69,7 @@ f32 g_pathFollowerDefaultBlendEnds[16] = {
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f,
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f
 };
-f32 g_pathFollowerDefaultPaceBlendCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+Vec4 g_pathFollowerDefaultPaceBlendCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ObjectLink g_pathFollowerLinks[20] = {
     { 4, 0x416, offsetof(PathFollower, wheels[0].obj) },
     { 4, 0x417, offsetof(PathFollower, wheels[1].obj) },
@@ -161,7 +161,7 @@ void InitPathFollower(PathFollower* self)
     self->sideLimit = 1300.0f;
     self->grip = 2.0f;
     self->lapCount = 3;
-    (*(Quad16*)&self->paceBlendCurve) = *(Quad16*)g_pathFollowerDefaultPaceBlendCurve;
+    self->paceBlendCurve = g_pathFollowerDefaultPaceBlendCurve;
     CopyMemory(self->blendEnds, g_pathFollowerDefaultBlendEnds, sizeof(g_pathFollowerDefaultBlendEnds));
     ResetPathFollower(self);
 }

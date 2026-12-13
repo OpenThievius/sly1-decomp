@@ -6,10 +6,7 @@
 
 #include "common.h"
 
-struct AnimatorOwner;
-struct AttachmentBlock;
 struct AttachmentCopy;
-struct AttachmentTargets;
 struct MeshRangeCache;
 struct MeshUv;
 struct ModelOutline;
@@ -32,11 +29,11 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
 void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt, s32** outs);
 void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketSlot* pkt, s32** outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
-void StartAttachments(AttachmentBlock* self, PlacedObject* ctx);
-void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx);
+void StartAttachments(AttachmentCopy* self, PlacedObject* ctx);
+void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx);
 void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);
 void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg);
-void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime);
+void UpdateAttachments(AttachmentCopy* self, PlacedObject* sub, f32 frameTime);
 void UpdateLinkConstraint(PlacedObject* self);
 void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent);
 void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx);

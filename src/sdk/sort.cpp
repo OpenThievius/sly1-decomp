@@ -10,40 +10,37 @@ enum SortSwapKind { SORT_SWAP_ONE_WORD = 0, SORT_SWAP_WORDS = 1, SORT_SWAP_BYTES
 #define SORT_INSERTION_LIMIT 7
 #define SORT_NINTHER_LIMIT 40
 
-// The sort's element moves: inline helpers the one function uses.
-struct SortHelpers {
-    // Exchanges count bytes at first and second, by 64-bit words when kind allows it.
-    static inline void Exchange(char* first, char* second, s32 count, s32 kind)
-    {
-        if (kind <= SORT_SWAP_WORDS) {
-            s64 i = count / sizeof(s64);
-            s64* left = (s64*)first;
-            s64* right = (s64*)second;
-            do {
-                s64 held = *left;
-                *left++ = *right;
-                *right++ = held;
-            } while (--i > 0);
-        } else {
-            s64 i = count / sizeof(char);
-            char* left = first;
-            char* right = second;
-            do {
-                char held = *left;
-                *left++ = *right;
-                *right++ = held;
-            } while (--i > 0);
-        }
+// Exchanges count bytes at first and second, by 64-bit words when kind allows it.
+static inline void ExchangeBytes(char* first, char* second, s32 count, s32 kind)
+{
+    if (kind <= SORT_SWAP_WORDS) {
+        s64 i = count / sizeof(s64);
+        s64* left = (s64*)first;
+        s64* right = (s64*)second;
+        do {
+            s64 held = *left;
+            *left++ = *right;
+            *right++ = held;
+        } while (--i > 0);
+    } else {
+        s64 i = count / sizeof(char);
+        char* left = first;
+        char* right = second;
+        do {
+            char held = *left;
+            *left++ = *right;
+            *right++ = held;
+        } while (--i > 0);
     }
+}
 
-    // The middle one of three elements.
-    static inline char* Median(char* first, char* second, char* third, ElementCompareFn compare)
-    {
-        return compare(first, second) < 0
-            ? (compare(second, third) < 0 ? second : (compare(first, third) < 0 ? third : first))
-            : (compare(second, third) > 0 ? second : (compare(first, third) < 0 ? first : third));
-    }
-};
+// The middle one of three elements.
+static inline char* MedianOfThree(char* first, char* second, char* third, ElementCompareFn compare)
+{
+    return compare(first, second) < 0
+        ? (compare(second, third) < 0 ? second : (compare(first, third) < 0 ? third : first))
+        : (compare(second, third) > 0 ? second : (compare(first, third) < 0 ? first : third));
+}
 
 // Swaps two elements (on SortElements' kind and size).
 #define SWAP_ELEMENTS(first, second) \
@@ -52,7 +49,7 @@ struct SortHelpers {
         *(s64*)(first) = *(s64*)(second); \
         *(s64*)(second) = held; \
     } else \
-        SortHelpers::Exchange(first, second, size, kind)
+        ExchangeBytes(first, second, size, kind)
 
 // Sorts the n elements at base by insertion (small or nearly sorted parts), on the caller's
 // locals.
@@ -64,7 +61,7 @@ struct SortHelpers {
 
 // Swaps two runs of count bytes, if any.
 #define BLOCK_SWAP(first, second, count) \
-    if ((count) > 0) SortHelpers::Exchange(first, second, count, kind)
+    if ((count) > 0) ExchangeBytes(first, second, count, kind)
 
 // Sorts n elements of a given size in place with a three-way-partition quicksort and the caller's
 // comparison: insertion sort for small parts, a median of three (of nine for large ones) as the
@@ -91,11 +88,11 @@ again:
         upper = (char*)base + (n - 1) * size;
         if (n > SORT_NINTHER_LIMIT) {
             step = (n / 8) * size;
-            lower = SortHelpers::Median(lower, lower + step, lower + 2 * step, compare);
-            middle = SortHelpers::Median(middle - step, middle, middle + step, compare);
-            upper = SortHelpers::Median(upper - 2 * step, upper - step, upper, compare);
+            lower = MedianOfThree(lower, lower + step, lower + 2 * step, compare);
+            middle = MedianOfThree(middle - step, middle, middle + step, compare);
+            upper = MedianOfThree(upper - 2 * step, upper - step, upper, compare);
         }
-        middle = SortHelpers::Median(lower, middle, upper, compare);
+        middle = MedianOfThree(lower, middle, upper, compare);
     }
     SWAP_ELEMENTS((char*)base, middle);
     // Partition, gathering elements equal to the pivot at both ends.

@@ -172,7 +172,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     s32 list = (s32)&self->children;
     frame.cursor = list;
     frame.list = list;
-    s32 old = *(s32*)&g_activeListFrames;
+    s32 old = (s32)g_activeListFrames;
     s32 link = ((ObjectList*)list)->offset;
     *(s32*)&g_activeListFrames = (s32)&frame;
     frame.prev = old;
@@ -217,7 +217,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         child->desc->removeFromParent(child);
     nextChild:;
     }
-    *(s32*)&g_activeListFrames = frame.prev;
+    g_activeListFrames = (ListFrame*)frame.prev;
 }
 
 // The update method: updates the collider; a collider marked busy (already broken when its children

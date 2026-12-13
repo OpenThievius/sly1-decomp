@@ -409,7 +409,7 @@ s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec
     s32 dropped = 0;
     f32 now = g_gameTime;
     Vu0::ParticleFilter::Start(*(u128*)stepMatrix, *(u128*)(stepMatrix + 4), *(u128*)(stepMatrix + 8), *(u128*)(stepMatrix + 12), dtBits,
-                               *(u128*)lowBound, *(u128*)highBound, *(u128*)vel, *(u128*)pos);
+                               *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
     for (s32 i = 0; i < count; i++) {
         if (vel[i].w <= now) {
             dropped++;
@@ -421,9 +421,9 @@ s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec
                 looks[kept].w = WrapAngle(looks[i].w + looks[i].z * Vu0::ToFloatMoved(dtBits));
             }
             Vu0::ParticleFilter::Wait();
-            Vu0::ParticleFilter::Results(*(u128*)&vel[kept], *(u128*)&pos[kept]);
+            Vu0::ParticleFilter::Results(Vu0::Q(vel[kept]), Vu0::Q(pos[kept]));
         }
-        Vu0::ParticleFilter::Next(*(u128*)&vel[i + 1], *(u128*)&pos[i + 1]);
+        Vu0::ParticleFilter::Next(Vu0::Q(vel[i + 1]), Vu0::Q(pos[i + 1]));
     }
     Vu0::ParticleFilter::Bounds(*(u128*)lowBound, *(u128*)highBound);
     return dropped;

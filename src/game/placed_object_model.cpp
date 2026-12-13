@@ -78,18 +78,16 @@ struct StripOutputs {
     StripOutputs() { FillMemory(this, 0, sizeof(*this)); }
 };
 
-// A pointer into a packet buffer moved with its copy.
+// Moves a pointer into a packet buffer with its copy.
 // Its arguments are in RemapMeshQueueValues's order (size, start, to).
-struct MovedPointer {
-    static void Fix(s32* p, u32 size, u8* start, u8* to)
-    {
-        if (p) {
-            u8*& v = *(u8**)p;
-            if (v >= start && v < start + size)
-                v += to - start;
-        }
+static inline void FixMovedPointer(s32* p, u32 size, u8* start, u8* to)
+{
+    if (p) {
+        u8*& v = *(u8**)p;
+        if (v >= start && v < start + size)
+            v += to - start;
     }
-};
+}
 
 // The VU1 microprograms the packet builders name, the mesh queue's count and the light count.
 extern u8 g_flushBatchProgram[];
@@ -413,15 +411,15 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
                     if (packets[n].cur != packets[n].begin) {
                         DetachPacketBufferCopy((PacketWriter*)&packets[n], &strip->qwc[n], &starts[n], &strip->addr[n], 0x13);
                         RemapMeshQueueValues(queued, strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                        MovedPointer::Fix(outs.p[1], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                        MovedPointer::Fix(outs.p[2], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                        FixMovedPointer(outs.p[1], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                        FixMovedPointer(outs.p[2], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                         if (strip->extra != NULL) {
                             StripExtra* extra = strip->extra;
-                            MovedPointer::Fix(&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                            FixMovedPointer(&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             for (s32 slot = 0; slot < part->link->extraCount; slot++) {
-                                MovedPointer::Fix(&extra->secondStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                                MovedPointer::Fix(&extra->firstStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                                MovedPointer::Fix(&extra->streamData[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                FixMovedPointer(&extra->secondStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                FixMovedPointer(&extra->firstStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                                FixMovedPointer(&extra->streamData[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             }
                         }
                     }
@@ -483,7 +481,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
             }
         }
     }
-    CollectNonNullRefs((RefOwner*)self);
+    CollectNonNullRefs(self);
 }
 
 // Writes the VIF MSCAL that starts a strip-mesh microprogram for a drawn part: mode 0 starts one
@@ -577,7 +575,7 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
         hdr->unpack[4] = off;
         off += hdr->nbones * 4;
         hdr->unpack[5] = off;
-        QuadClear::Clear(buf);
+        ClearQuad(buf);
         off += vertexCount;
         WriteVifStrow(pkt, buf);
         WriteVifStmask(pkt, g_outlineStmasks[hdr->nbones]);
@@ -1130,17 +1128,17 @@ void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* pac
 // Starts the object's attachments (when the object starts): each part's animator is bound and the
 // part's DMA chain is built into its 0x28-byte record, then each link record's oscillator (found
 // by the record's id near the object) is attached to the object at the record's part.
-void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
+void StartAttachments(AttachmentCopy* self, PlacedObject* ctx)
 {
-    for (s32 i = 0; i < self->partCount; i++) {
+    for (s32 i = 0; i < self->count; i++) {
         ModelPart* part = self->parts + i;
         CursorAnimator* animator = part->animator;
         if (animator != NULL) {
             animator->methods->bind(animator);
         }
-        BuildAttachmentDmaChain(self, part, self->chainData + i * 0x28, ctx);
+        BuildAttachmentDmaChain(self, part, (u8*)self->poses + i * 0x28, ctx);
     }
-    for (ModelLink* link = self->links; link != NULL; link = link->next) {
+    for (ModelLink* link = self->head; link != NULL; link = link->next) {
         void* oscillator = FindFirstObjectById(ctx->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->id, ctx);
         if (oscillator != NULL) {
             AttachPartToOscillator((Oscillator*)oscillator, ctx, link->part);
@@ -1151,20 +1149,20 @@ void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
 // Binds each attachment target to the object its key names (found near the owner): the target
 // keeps the owner's frame expressed in that object's space, the inverse of the object's frame
 // times the owner's.
-void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx)
+void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx)
 {
     Mat4A ownerFrame;
     Mat4A targetInverse;
     s32 i;
 
-    for (i = 0; i < self->count; i++) {
-        AttachmentTarget* entry = &self->elems[i];
-        TargetObject* found = (TargetObject*)FindNearestObjectById(ctx->world, self->keys[i], ctx);
+    for (i = 0; i < self->targetCount; i++) {
+        AttachmentTarget* entry = &self->targets[i];
+        PlacedObject* found = (PlacedObject*)FindNearestObjectById(ctx->world, self->targetIds[i], ctx);
         entry->target = found;
         if (found != NULL) {
             BuildMatrixFromRotationAndTranslation(&ctx->worldPos, &ctx->worldRot, &ownerFrame);
             InvertRigidTransform(&entry->target->worldPos, &entry->target->worldRot, (Quad16*)&targetInverse);
-            entry->m = MultiplyMatrices(targetInverse, ownerFrame);
+            entry->offsetMatrix = MultiplyMatrices(targetInverse, ownerFrame);
         }
     }
 }
@@ -1191,7 +1189,7 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
 {
     s32 i = 0;
     ModelLink** tail;
-    CopyMemory(self, src, 0x58); // the whole block (AttachmentCopy names its fields up to 0x54)
+    CopyMemory(self, src, sizeof(AttachmentCopy)); // the whole block
     self->animatorCount = 0;
     self->targets = (AttachmentTarget*)AllocateZeroedFrontMemory(self->targetCount * sizeof(AttachmentTarget));
     self->weights = (f32*)CopyToFrontMemory(self->weightCount << 2, self->weights);
@@ -1219,7 +1217,7 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
     for (i = 0; i < self->count; i++) {
         CopyAttachmentPart(self, &self->parts[i], (u8*)self->poses + i * 0x28);
     }
-    CollectNonNullRefs((RefOwner*)self);
+    CollectNonNullRefs(self);
 }
 
 // Copies an attachment's model part into front memory: its packet table and, when the part is
@@ -1311,9 +1309,9 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
 }
 
 // Per-frame update of an object's animators: steps every animator in the object's list that the
-// frame claims (its step method, with the frame time), then evaluates the oscillator of each step
-// on the owner's list from firstStep.
-void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime)
+// frame claims (its step method, with the frame time), then evaluates the oscillator of each
+// of the model's link records (from head).
+void UpdateAttachments(AttachmentCopy* self, PlacedObject* sub, f32 frameTime)
 {
     AnimatorStep* step;
     s32 i;
@@ -1327,7 +1325,7 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 frameTime)
             }
         }
     }
-    for (step = self->firstStep; step != NULL; step = step->nextStep) {
+    for (step = (AnimatorStep*)self->head; step != NULL; step = step->nextStep) {
         EvaluateOscillator(step->oscillator);
     }
 }
@@ -1349,9 +1347,9 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
     Mat4A attachedFrame;
     Mat4A inObjectSpace;
     s32 i;
-    FramedAttachmentList* list = (FramedAttachmentList*)self->model;
+    AttachmentCopy* model = (AttachmentCopy*)self->model;
 
-    if (list->count > 0) {
+    if (model->targetCount > 0) {
         InvertRigidTransform(&self->worldPos, &self->worldRot, (Quad16*)&toObject);
         if (parent != NULL) {
             InvertRigidTransform(&parent->pos, &parent->rot, (Quad16*)&toParent);
@@ -1360,16 +1358,16 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
         }
         // Each attachment's matrix in the object's space: from its own drawn matrix relative to the
         // parent when it has one, else from its world placement.
-        for (i = 0; i < list->count; i++) {
-            FramedAttachment* entry = &list->items[i];
-            if (entry->obj != NULL) {
-                entry->obj->vt->f(entry->obj);
-                LinkRecord* link = entry->obj->link;
+        for (i = 0; i < model->targetCount; i++) {
+            AttachmentTarget* entry = &model->targets[i];
+            if (entry->target != NULL) {
+                entry->target->desc02()->updateLinkConstraint(entry->target);
+                LinkRecord* link = entry->target->linkRecord;
                 if (link != NULL && (link->flags & LINK_OWN_DRAW_QUADS) && link->hasDrawQuads != 0) {
                     attachedFrame = *(Mat4A*)link->quads;
                     inObjectSpace = MultiplyMatrices(toParent, attachedFrame);
                 } else {
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)entry->obj->worldPos, (const Mat3*)entry->obj->worldRot, &attachedFrame);
+                    BuildMatrixFromRotationAndTranslation(&entry->target->worldPos, &entry->target->worldRot, &attachedFrame);
                     inObjectSpace = MultiplyMatrices(toObject, attachedFrame);
                 }
                 entry->ownerSpaceMatrix = MultiplyMatrices(inObjectSpace, entry->offsetMatrix);
@@ -1502,9 +1500,9 @@ struct PartHeaderBatch {
 // The header batch's size in quadwords (PartHeaderBatch).
 #define PART_HEADER_QWORDS 0xB
 
-struct VifPacketWriter {
+namespace VifPacketWriter {
     // Opens a CNT tag whose count Close fills in.
-    static u32* Open(PacketWriter* w)
+    static inline u32* Open(PacketWriter* w)
     {
         u32* tag = (u32*)w->cur;
         *(u64*)w->cur = DMA_TAG_CNT;
@@ -1512,46 +1510,46 @@ struct VifPacketWriter {
         return tag;
     }
     // A CNT tag of one quadword (its four VIF codes follow).
-    static void Cnt1(PacketWriter* w)
+    static inline void Cnt1(PacketWriter* w)
     {
         *(u64*)w->cur = DMA_TAG_CNT | 1;
         w->cur += 16;
     }
-    static void Word(PacketWriter* w, u32 v)
+    static inline void Word(PacketWriter* w, u32 v)
     {
         *(u32*)w->cur = v;
         w->cur += 4;
     }
-    static void Copy(PacketWriter* w, void* src, s32 size)
+    static inline void Copy(PacketWriter* w, void* src, s32 size)
     {
         WordCopy::Words(w->cur, src, size >> 2);
         w->cur += size;
     }
     // Pads the packet with NOPs to a quadword.
-    static void Pad(PacketWriter* w)
+    static inline void Pad(PacketWriter* w)
     {
         while (w->curU & 0xF) {
             *(u32*)w->cur = 0;
             w->cur += 4;
         }
     }
-    static void Close(PacketWriter* w, u32* tag)
+    static inline void Close(PacketWriter* w, u32* tag)
     {
         *tag |= ((w->cur - (u8*)tag) >> 4) - 1;
     }
-    static void Refs(PacketWriter* w, s32 qwc, void* addr)
+    static inline void Refs(PacketWriter* w, s32 qwc, void* addr)
     {
         *(u64*)w->cur = (s64)(qwc | DMA_TAG_REFS) | ((s64)addr << 32);
         w->cur += 16;
     }
-    static void Call(PacketWriter* w, void* addr)
+    static inline void Call(PacketWriter* w, void* addr)
     {
         *(u64*)w->cur = ((s64)addr << 32) | DMA_TAG_CALL;
         w->cur += 16;
     }
     // A quadword of its own that starts a microprogram (mscal is VIF_CODE_MSCAL or _MSCALF),
     // followed by the code `then` and two NOPs.
-    static void StartMicroprogram(PacketWriter* w, u32 mscal, u8* program, u32 then)
+    static inline void StartMicroprogram(PacketWriter* w, u32 mscal, u8* program, u32 then)
     {
         Cnt1(w);
         Word(w, ((u32)program >> 3) | mscal);
@@ -1560,19 +1558,19 @@ struct VifPacketWriter {
         Word(w, 0);
     }
     // A V4-32 unpack of num quadwords to addr (flags 0xC000), followed by the data.
-    static void UnpackV4(PacketWriter* w, void* src, s32 num, u32 addr)
+    static inline void UnpackV4(PacketWriter* w, void* src, s32 num, u32 addr)
     {
         *(u32*)w->cur = (num << 16) | addr | VIF_UNPACK_V4_TO_BUFFER;
         w->cur += 4;
         Copy(w, src, num << 4);
     }
     // An unpack of size bytes with its command word and address.
-    static void UnpackAt(PacketWriter* w, void* src, s32 size, u32 cmd, u32 addr)
+    static inline void UnpackAt(PacketWriter* w, void* src, s32 size, u32 cmd, u32 addr)
     {
         Word(w, cmd | addr);
         Copy(w, src, size);
     }
-};
+}
 // The alpha a model is drawn with: up to 0x40 as it is, 0x41 to 0x7F as 0x40, and 0x80 or more as
 // 0x80.
 static inline u8 LimitModelAlpha(u8 a)

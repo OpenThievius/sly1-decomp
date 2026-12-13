@@ -92,24 +92,21 @@ struct PopCurve {
 };
 
 // A float clamped to [lo, hi] as one conditional expression.
-struct ClampFloatSelect {
-    static f32 Of(f32 x, f32 lo, f32 hi)
-    {
-        return x < lo ? lo : (hi < x ? hi : x);
-    }
-};
+static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
+{
+    return x < lo ? lo : (hi < x ? hi : x);
+}
 
-struct LerpRgba4 {
-    static void Do(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
-    {
-        Rgba4 r;
-        r.r = RoundedLerp::Of(a->r, b->r, t);
-        r.g = RoundedLerp::Of(a->g, b->g, t);
-        r.b = RoundedLerp::Of(a->b, b->b, t);
-        r.a = RoundedLerp::Of(a->a, b->a, t);
-        *out = r;
-    }
-};
+// Each channel of out a rounded blend from a to b by t.
+static inline void LerpRgba4(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
+{
+    Rgba4 r;
+    r.r = RoundedLerp::Of(a->r, b->r, t);
+    r.g = RoundedLerp::Of(a->g, b->g, t);
+    r.b = RoundedLerp::Of(a->b, b->b, t);
+    r.a = RoundedLerp::Of(a->a, b->a, t);
+    *out = r;
+}
 
 extern ScreenElement* const g_screenElements[];
 extern Font* g_defaultFont;
@@ -225,7 +222,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     case SCREEN_ELEMENT_MODE_SLIDING_OUT: {
         f32 length = self->vt->slideOutTime(self);
         if (length != 0.0f) {
-            f32 gone = ClampFloatSelect::Of((now - self->since + self->offset) / length, 0.0f, 1.0f);
+            f32 gone = ClampFloatSelect((now - self->since + self->offset) / length, 0.0f, 1.0f);
             self->blend = 1.0f - gone;
         }
         if (self->blend <= 0.0f) {
@@ -312,19 +309,19 @@ void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
     char buf[0x200];
     char* dst = buf;
     u8 c;
-    while (*s != 0) {
+    for (; *s != 0; s++) {
         // A character the font lacks borrows font 3 or 4
         Font* font = self->font;
         if (font->Has(*s) == 0) {
             Font* fallbackA = GetFontById(FONT_ID_FALLBACK_A);
             if (fallbackA->Has(*s) != 0) {
                 dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_A], *s);
-                goto next;
+                continue;
             }
             Font* fallbackB = GetFontById(FONT_ID_FALLBACK_B);
             if (fallbackB->Has(*s) != 0) {
                 dst += FormatToString(dst, "&%c%c&.", (u8)g_fontEscapeKeys[FONT_ID_FALLBACK_B], *s);
-                goto next;
+                continue;
             }
         }
         // A '/' before digits: the digits in the small style
@@ -344,8 +341,6 @@ void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
         } else {
             *dst++ = c;
         }
-    next:
-        s++;
     }
     *dst = 0;
     SetScreenElementByteText(self, buf);
@@ -1442,7 +1437,6 @@ void InitGauge(GaugeBar* self)
     default:
         return;
     }
-    f32 gap = 5.0f;
     self->barX = g_gaugeBarX * self->scale;
     self->barY = g_gaugeBarY * self->scale;
     self->barW = g_gaugeBarWidth * self->scale;
@@ -1451,12 +1445,12 @@ void InitGauge(GaugeBar* self)
     f32 lineHeight = (f32)self->font->height * self->font->sy;
     f32 iconWidth = self->font->Width(GAUGE_GLYPH_ICON);
     f32 letterHeight = (f32)self->font->height * self->font->sy;
-    SetScreenElementSize(self, lineHeight, iconWidth + letterHeight + gap);
+    SetScreenElementSize(self, lineHeight, iconWidth + letterHeight + 5.0f);
     PopFontScale(self->font);
     self->changedAt = 0;
     count = StartGaugeCount(self);
     self->letterX = lineHeight * 0.5f;
-    self->letterY = iconWidth + gap + letterHeight * 0.5f;
+    self->letterY = iconWidth + 5.0f + letterHeight * 0.5f;
     self->cellCount = count;
 }
 
@@ -1534,7 +1528,7 @@ void DrawGauge(GaugeBar* self)
             Rgba4 settled, flashed;
             settled.r = 0x60; settled.g = 0; settled.b = 0; settled.a = 0xC0;
             flashed.r = 0xC0; flashed.g = 0xC0; flashed.b = 0xC0; flashed.a = 0xFF;
-            LerpRgba4::Do(&fillColor, &settled, &flashed, flash);
+            LerpRgba4(&fillColor, &settled, &flashed, flash);
         }
         WriteColoredSpritePacket(fillColor.r, fillColor.g, fillColor.b, fillColor.a, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     }
@@ -1817,7 +1811,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     // The frame starts with the first character and stretches from the hidden x as the blend rises
     shownX = self->shownX;
     hiddenX = self->hiddenX;
-    progress = ClampFloatSelect::Of(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
+    progress = ClampFloatSelect(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
     rest = 1.0f - progress;
     if (self->frame != NULL) {
         s32 gray = (s32)TEXT_COLOR_NO_TINT;
@@ -1845,7 +1839,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         s32 ch = self->text[i];
 #endif
         f32 advance;
-        progress = ClampFloatSelect::Of(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
+        progress = ClampFloatSelect(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
         self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color, &g_gsPacketWriter);
         advance = self->font->Width(ch);
@@ -2805,7 +2799,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
         color = colorBits;
-        layout.Color((s32*)&color);
+        layout.Color(&color);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         layout.SetVerticalPlacement(TEXT_ALIGN_START);
@@ -2859,16 +2853,15 @@ f32 g_savingIconElementScale = 0.7f;
 // 16-bit character.
 void InitSavingIconElement(SavingIconElement* self)
 {
-    f32 slideTime = 0.25f;
     u16 glyphText[2];
     s32 glyph;
 
     SetupScreenElementText(self);
-    SetScreenElementSlideInTime(self, slideTime);
-    SetScreenElementSlideOutTime(self, slideTime);
+    SetScreenElementSlideInTime(self, 0.25f);
+    SetScreenElementSlideOutTime(self, 0.25f);
     SetScreenElementHoldTime(self, 0.0f);
     Font* font = GetFontById(FONT_ID_ICONS);
-    f32 scale = *(f32*)&g_savingIconElementScale;
+    f32 scale = g_savingIconElementScale;
     self->font = font;
     SetScreenElementScale(self, scale);
     glyph = GetSavingIconGlyph();
@@ -2880,12 +2873,11 @@ void InitSavingIconElement(SavingIconElement* self)
 #else
 void InitSavingIconElement(SavingIconElement* self)
 {
-    f32 slideTime = 0.25f;
     char glyphText[2];
 
     SetupScreenElementText(self);
-    SetScreenElementSlideInTime(self, slideTime);
-    SetScreenElementSlideOutTime(self, slideTime);
+    SetScreenElementSlideInTime(self, 0.25f);
+    SetScreenElementSlideOutTime(self, 0.25f);
     SetScreenElementHoldTime(self, 0.0f);
     self->font = GetFontById(FONT_ID_ICONS);
     SetScreenElementScale(self, g_savingIconElementScale);

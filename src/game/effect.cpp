@@ -673,7 +673,8 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
 // The four rows MoveEffect builds a turn in: first the spin's unit axis and its rotation matrix,
 // then the three rows BuildVelocityStepMatrix fills to carry the velocity through a step.
 struct EffectFrame {
-    Vec4 r[4];
+    Vec4 axis;
+    Mat3 turn;
 };
 
 // The move method of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
@@ -690,9 +691,9 @@ void MoveEffect(Effect* self, f32 dt)
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
         rate = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->spin)));
         if (0.0001f < rate) {
-            Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
-            BuildAxisAngleMatrix(&frame.r[0], rate * dt, (Mat3*)&frame.r[1]);
-            MulRotationRowsIndexed(&turned, *(Mat3*)&frame.r[1], *(Mat3*)self->rotation);
+            Vu0::Q(frame.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
+            BuildAxisAngleMatrix(&frame.axis, rate * dt, &frame.turn);
+            MulRotationRowsIndexed(&turned, frame.turn, *(Mat3*)self->rotation);
             *(Mat3*)self->rotation = turned;
         }
     }

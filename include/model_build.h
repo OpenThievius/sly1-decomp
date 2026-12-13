@@ -19,8 +19,6 @@ struct StripExtra {
     s32 streamData[4];      // 0x24: per extra stream, its unpacked vertex data (ReserveVifUnpack)
 };
 
-struct AttachmentBlock { u8 pad0[0xC]; s32 partCount; ModelPart* parts; u8* chainData; u8 pad1[0x4C - 0x18]; ModelLink* links; };
-
 typedef void (*AnimatorStepFn)(void* self, f32 f);
 struct AnimatorStep {
     AnimatorStepFn* vtbl;

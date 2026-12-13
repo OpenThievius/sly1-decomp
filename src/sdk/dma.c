@@ -105,7 +105,7 @@ DmaChannel* GetDmaChannel(u32 index)
 s32 ResetDmaController(s32 mode)
 {
     DmaSettings settings;
-    s32 wasEnabled = *(volatile u32*)DMA_CTRL & DMA_CTRL_ENABLE;
+    s32 wasEnabled = EE_REGISTER(DMA_CTRL) & DMA_CTRL_ENABLE;
     s32 i;
     u32 pending;
 
@@ -122,12 +122,12 @@ s32 ResetDmaController(s32 mode)
         }
     }
     /* Clear the channels' interrupt status bits, then write the set mask bits back to clear them */
-    *(volatile u32*)DMA_STAT = DMA_STAT_STATUS_BITS;
-    *(u32*)DMA_STAT = *(volatile u32*)DMA_STAT & DMA_STAT_MASK_BITS;
+    EE_REGISTER(DMA_STAT) = DMA_STAT_STATUS_BITS;
+    *(u32*)DMA_STAT = EE_REGISTER(DMA_STAT) & DMA_STAT_MASK_BITS;
     ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
     if (mode == 1) {
-        *(volatile u32*)DMA_CTRL |= DMA_CTRL_ENABLE;
+        EE_REGISTER(DMA_CTRL) |= DMA_CTRL_ENABLE;
     }
     return wasEnabled;
 }
@@ -138,11 +138,11 @@ s32 ResetDmaController(s32 mode)
  * (nothing is written). */
 s32 SetDmaSettings(DmaSettings* settings)
 {
-    u32 ctrl = *(volatile u32*)DMA_CTRL;
-    u32 pcr = *(volatile u32*)DMA_PCR;
-    u32 sqwc = *(volatile u32*)DMA_SQWC;
-    u32 rbor = *(volatile u32*)DMA_RBOR;
-    u32 rbsr = *(volatile u32*)DMA_RBSR;
+    u32 ctrl = EE_REGISTER(DMA_CTRL);
+    u32 pcr = EE_REGISTER(DMA_PCR);
+    u32 sqwc = EE_REGISTER(DMA_SQWC);
+    u32 rbor = EE_REGISTER(DMA_RBOR);
+    u32 rbsr = EE_REGISTER(DMA_RBSR);
     /* Check every field before writing any register */
     if (settings->release >= DMA_CHANNEL_COUNT) return -1;
     if (settings->mfifo >= DMA_CHANNEL_COUNT) return -2;
@@ -163,12 +163,12 @@ s32 SetDmaSettings(DmaSettings* settings)
     pcr = (settings->channelEnables << DMA_PCR_CDE_SHIFT) | settings->copControl;
     sqwc = (settings->transferCount << DMA_SQWC_TQWC_SHIFT) | settings->skipCount;
     rbsr = settings->ringSize;
-    *(volatile u32*)DMA_CTRL = ctrl;
-    *(volatile u32*)DMA_PCR = pcr;
+    EE_REGISTER(DMA_CTRL) = ctrl;
+    EE_REGISTER(DMA_PCR) = pcr;
     rbor = (u32)settings->ring;
-    *(volatile u32*)DMA_SQWC = sqwc;
-    *(volatile u32*)DMA_RBOR = rbor;
-    *(volatile u32*)DMA_RBSR = rbsr;
+    EE_REGISTER(DMA_SQWC) = sqwc;
+    EE_REGISTER(DMA_RBOR) = rbor;
+    EE_REGISTER(DMA_RBSR) = rbsr;
     g_dmaSettings = *settings;
     return 0;
 }

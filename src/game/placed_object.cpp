@@ -209,22 +209,18 @@ f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
 f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 
 // The set-up's small setters: the default orientation mode, and a matrix copy.
-struct SetupStores {
-    static void SetOrientationMode(PlacedObject* o, s32 value) { o->defaultOrientationMode = value; }
-    static void Copy(Mat3* dst, const Mat3* src) { *dst = *src; }
-};
+static inline void SetDefaultOrientationMode(PlacedObject* o, s32 value) { o->defaultOrientationMode = value; }
+static inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 
 // The animation an object starts: the context's own, else the nearest unattached object with the
 // context's key (StartAnimationFromContext).
-struct FindStartAnimation {
-    static Animation* Of(PlacedObject* self, AnimationStart* ctx)
-    {
-        if (ctx->anim != NULL) {
-            return ctx->anim;
-        }
-        return (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, ctx->key, self);
+static inline Animation* FindStartAnimation(PlacedObject* self, AnimationStart* ctx)
+{
+    if (ctx->anim != NULL) {
+        return ctx->anim;
     }
-};
+    return (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, ctx->key, self);
+}
 
 // The one target CreateAnimationPlayer binds when an object starts its animation, and the time it
 // starts from.
@@ -248,14 +244,13 @@ struct EulerLocals { f32 radians[4]; Mat3 rotation; };
 
 s32 g_checksumMismatch[4];
 
-#define F32(x) (*(f32*)&(x))
-#define H0(x) (*(s16*)&(x))
-#define H2(x) (*((s16*)&(x) + 1))
-
 // Sets an attachment's valueMode and tells whether it changed.
-struct SetMode3 {
-    static s32 Of(Attachment* a, s32 v) { s32 o = a->valueMode; a->valueMode = v; return o != v; }
-};
+static inline s32 SetValueMode(Attachment* a, s32 v)
+{
+    s32 o = a->valueMode;
+    a->valueMode = v;
+    return o != v;
+}
 
 ColorRecord g_colorPresets[4] = {
     { { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42F00000, 0x433E0000, 0x42E60000, 0x00000000, 0x42F00000, 0x433E0000, 0x42700000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
@@ -640,7 +635,7 @@ void InitPlacedObject(PlacedObject* self)
     self->fadeDistanceFar = FADE_DISTANCE_UNSET;
     self->visibilityMask = ALL_VISIBILITY_BITS;
     self->fadeDistanceNear = FADE_DISTANCE_UNSET;
-    SetupStores::SetOrientationMode(self, -1);
+    SetDefaultOrientationMode(self, -1);
     self->defaultPositionMode = -1;
     self->positionSpring = &g_defaultPositionSpring;
     self->velocitySpring = &g_defaultVelocitySpring;
@@ -649,9 +644,9 @@ void InitPlacedObject(PlacedObject* self)
     self->positionRamp = &g_defaultPositionRamp;
     self->rotationRamp = &g_defaultRotationRamp;
     self->surfaceKind = 0;
-    SetupStores::Copy(&self->rot, &g_identityMatrix);
-    SetupStores::Copy(&self->worldRot, &g_identityMatrix);
-    SetupStores::Copy(&self->initialRot, &g_identityMatrix);
+    CopyMat3(&self->rot, &g_identityMatrix);
+    CopyMat3(&self->worldRot, &g_identityMatrix);
+    CopyMat3(&self->initialRot, &g_identityMatrix);
     SetListLinkOffset(&self->attachments, offsetof(Attachment, link));
 }
 
@@ -902,7 +897,7 @@ void PostLoadPlacedObject(PlacedObject* self)
             SetAimTarget(self, target);
         }
     }
-    BindAttachmentTargets((AttachmentTargets*)self->model, self);
+    BindAttachmentTargets((AttachmentCopy*)self->model, self);
     for (BaseObject* child = (BaseObject*)self->children.head; child != NULL; child = child->next) {
         void (*postLoad)(BaseObject* self) = child->desc->postLoad;
         if (postLoad != NULL) {
@@ -928,7 +923,7 @@ void StartPlacedObject(PlacedObject* self)
             AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
         }
     }
-    StartAttachments((AttachmentBlock*)self->model, self);
+    StartAttachments((AttachmentCopy*)self->model, self);
     if (self->rangeRecord != NULL) {
         if (HasRangeRecordRanges(self->rangeRecord) == 0) {
             StoreRangeRecordNear(self->rangeRecord, self->boundRadius);
@@ -985,7 +980,7 @@ void StartPlacedObject(PlacedObject* self)
 void StartAnimationFromContext(PlacedObject* self)
 {
     AnimationStart* start = self->animationStart;
-    Animation* anim = FindStartAnimation::Of(self, start);
+    Animation* anim = FindStartAnimation(self, start);
     if (anim == NULL) {
         return;
     }
@@ -1070,7 +1065,7 @@ void UpdateObjectTree(void* object, f32 dt)
 // time (script event 1).
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
-    UpdateAttachments((AnimatorOwner*)self->model, self, dt);
+    UpdateAttachments((AttachmentCopy*)self->model, self, dt);
     if (self->rangeRecord != NULL) {
         UpdateRangeRecord(self->rangeRecord, dt);
     }
@@ -3952,7 +3947,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
     if (key == -1) {
         attachment = self->keyedValueAttachment;
         if (attachment != NULL) {
-            changed = SetMode3::Of(attachment, -1);
+            changed = SetValueMode(attachment, -1);
         }
     } else {
         for (i = 0; i < self->keyedValueCount; i++) {
@@ -3965,7 +3960,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
                 self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_linkedPoseSourceMethods);
                 InsertAttachment(self, self->keyedValueAttachment);
             }
-            changed = SetMode3::Of(self->keyedValueAttachment, 3);
+            changed = SetValueMode(self->keyedValueAttachment, 3);
             self->keyedValueAttachment->count = &self->valueCount;
             self->keyedValueAttachment->values = self->keyedValues[i].values;
         }

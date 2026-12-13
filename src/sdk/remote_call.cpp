@@ -284,28 +284,25 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
     RemoteCallClient* client;
     // By the command answered: a call (run its end callback), a lookup (keep the service found),
     // or another.
-    u32 cmd = reply->cmd;
-    if (cmd == REMOTE_CMD_CALL) goto answered_call;
-    if (cmd > REMOTE_CMD_CALL) {
+    switch (reply->cmd) {
+    case REMOTE_CMD_IOP_CALL:
+    default:
         client = (RemoteCallClient*)reply->client;
-        goto wake_client;
-    }
-    if (cmd == REMOTE_CMD_BIND) goto answered_lookup;
-    client = (RemoteCallClient*)reply->client;
-    goto wake_client;
-answered_call:
-    client = (RemoteCallClient*)reply->client;
-    if (client->callback != 0) {
-        ((RemoteCallEndFn)client->callback)((void*)client->callbackArg);
+        break;
+    case REMOTE_CMD_CALL:
         client = (RemoteCallClient*)reply->client;
+        if (client->callback != 0) {
+            ((RemoteCallEndFn)client->callback)((void*)client->callbackArg);
+            client = (RemoteCallClient*)reply->client;
+        }
+        break;
+    case REMOTE_CMD_BIND:
+        client = (RemoteCallClient*)reply->client;
+        client->server = reply->sendBytes;
+        client->callAddr = reply->recvAddr;
+        client->f18 = reply->recvBytes;
+        break;
     }
-    goto wake_client;
-answered_lookup:
-    client = (RemoteCallClient*)reply->client;
-    client->server = reply->sendBytes;
-    client->callAddr = reply->recvAddr;
-    client->f18 = reply->recvBytes;
-wake_client:
     // Wake the waiting client and give its packet back.
     s32 sema = client->sema;
     if (sema >= 0) PostSemaphoreFromInterrupt(sema);

@@ -704,16 +704,14 @@ s32 ChoosePlayerNextState(Player* self)
 // (list_iter.h) and each step reads the next item through the link (as effect_spawner.cpp's).
 // Kept beside list_walk.h's BeginListWalk because it reads the offset back through the frame
 // (it->list->offset): SendDiveLandingEvents needs that load (with BeginListWalk it differs).
-struct BeginListWalkFromFrame {
-    static void Of(ListFrame* it, ObjectList* list)
-    {
-        it->list = list;
-        it->link = (u8*)list;
-        it->offset = it->list->offset;
-        it->prev = g_activeListFrames;
-        g_activeListFrames = it;
-    }
-};
+static inline void BeginListWalkFromFrame(ListFrame* it, ObjectList* list)
+{
+    it->list = list;
+    it->link = (u8*)list;
+    it->offset = it->list->offset;
+    it->prev = g_activeListFrames;
+    g_activeListFrames = it;
+}
 
 // vec made unit length, or fallback when vec is shorter than 0.0001, over vector values.
 static inline Vu0::Vec NormalizedOr(Vu0::Vec vec, Vu0::Vec fallback)
@@ -755,7 +753,7 @@ void SendDiveLandingEvents(Player* self)
     band[0] = self->groundContactPoint.z + g_diveLandingHeightBand[0];
     band[1] = self->groundContactPoint.z + g_diveLandingHeightBand[1];
     // Aim spots in range (a wider one for coins) within the height band of the landing.
-    BeginListWalkFromFrame::Of(&frame, &g_aimSpotList.list);
+    BeginListWalkFromFrame(&frame, &g_aimSpotList.list);
     spot = NextInList<AimSpot>::Of(&frame);
     while (spot != NULL) {
         ObjectEvent ev;

@@ -8,25 +8,12 @@
 
 struct CursorAnimator;     // cursor_animator.h
 
-// A model (PlacedObject::model) as CollectNonNullRefs fills its animator list.
-struct RefOwner
-{
-    u8 pad0[0xC];
-    s32 count;
-    ModelPart* parts;
-    u8 pad1[0x50 - 0x14];
-    s32 capacity;
-    CursorAnimator** refs;  // 0x54: the parts' animators, capacity of them: PlacedObject::elems, which
-                            // placed_object.h views as PlacedObjectElement (cursor animators)
-};
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct QuadClear
+// Clears the quadword at q.
+static inline void ClearQuad(u32* q)
 {
-    static void Clear(u32* q)
-    {
-        FillMemory(q, 0, 0x10);
-    }
-};
+    FillMemory(q, 0, 0x10);
+}
 // A vertex as the vertex batch builds it (VertexBatch from x at 0xFC; AddVertex appends it): the
 // same 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
@@ -71,14 +58,11 @@ struct StripUnpack {
     u16 litScale;       // 0x12: the lit builder's ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
     u16 pad14[2];
 };
-struct TargetObject { u8 pad0[0x110]; u8 worldRot[0x30]; u8 worldPos[0x40]; };
-struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; Mat4A m; Mat4A ownerSpaceMatrix; };
+// An entry of a model's links (AttachmentCopy::targets, 0x90 bytes): the object found by id
+// (BindAttachmentTargets), a matrix (0x10), and ownerSpaceMatrix (0x50), the object's frame in the
+// owner's space times that matrix, written by UpdateAttachmentFrames.
+struct AttachmentTarget { PlacedObject* target; u8 pad4[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
-struct AttachmentTargets { s32 count; AttachmentTarget* elems; s32* keys; };
-struct AnimatorOwner {
-    u8 pad0[0x4C];
-    AnimatorStep* firstStep;
-};
 // A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level stream,
 // CopyAttachmentBlock copies it when the object is cloned.
 struct AttachmentCopy {
@@ -97,19 +81,9 @@ struct AttachmentCopy {
     ModelLink* head;        // 0x4C: the parts' link records
     s32 animatorCount;      // 0x50: the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
                             // count them)
+    CursorAnimator** animators; // 0x54: the parts' animators, animatorCount of them (CollectNonNullRefs):
+                            // PlacedObject::elems, which placed_object.h views as PlacedObjectElement
 };
-struct FramedObject;
-typedef void (*FramedObjectFn)(FramedObject* self);
-struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };
-struct LinkRecord;     // attachment.h
-// A placed object as UpdateAttachmentFrames reads it: its link record at 0x224 is PlacedObject::linkRecord.
-struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 worldRot[0x30]; u8 worldPos[0x40]; u8 pad180[0xA4]; LinkRecord* link; };
-// An entry of a model's links (AttachmentCopy::targets, 0x90 bytes): the object found by id, a matrix
-// (0x10), and ownerSpaceMatrix (0x50), the object's frame in the owner's space times that matrix,
-// written by UpdateAttachmentFrames.
-struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
-typedef char check_FramedAttachment[sizeof(FramedAttachment) == 0x90 ? 1 : -1];
-struct FramedAttachmentList { s32 count; FramedAttachment* items; };
 struct PacketSlot {
     u8 pad[0x24];
 };
