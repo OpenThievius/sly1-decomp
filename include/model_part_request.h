@@ -15,7 +15,7 @@ struct ModelPart;           // model_part.h
 struct ModelPartState;      // model_part.h
 
 struct __attribute__((aligned(16))) ModelPartRequest {
-    void* fn;               // 0x00: DrawModelPart
+    void (*fn)(ModelPartRequest* self); // 0x00: DrawModelPart, which SubmitDeferredRequests calls as a DeferredRequest's callback
     f32 dist;               // 0x04: the sort depth: the part's own, or its squared distance from the camera
     s32 kind;               // 0x08: the draw group (ModelPart::kind)
     u8 pad0C[0x10 - 0x0C];

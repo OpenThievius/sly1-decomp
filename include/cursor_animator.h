@@ -19,6 +19,8 @@
 struct CursorAnimator;
 struct AnimRecord;
 struct TextureTable;
+struct PlacedObject;        // placed_object.h
+struct ModelPartRequest;    // model_part_request.h
 
 // The 0x1C bytes slot 0 reads from the stream (ReadBufferedStreamBytes(stream, 0x1C, block)). The
 // words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
@@ -178,10 +180,9 @@ struct CursorAnimatorMethods {
     void (*bind)(CursorAnimator* self); // 0x04: bind the record (BindAnimatorRecord caches it)
     void (*step)(CursorAnimator* self, f32 dt); // 0x08: step; called every frame
     f32 (*getProgress)(CursorAnimator* self); // 0x0C: a value in [0, 1] (GetAnimatorZeroProgress: 0)
-    void (*followObject)(CursorAnimator* self, void* unused, void* other); // 0x10: types 4 and 8 (FollowObjectAngle,
-                            // UpdateTriangleAnimatorCursor): the object and its part's draw request (FollowObjectAngle
-                            // reads it as ModelPartRequest, UpdateTriangleAnimatorCursor as words, and
-                            // model_part_collider.cpp passes its PartRequest), so the slot keeps void*
+    void (*followObject)(CursorAnimator* self, PlacedObject* obj, ModelPartRequest* request); // 0x10: types 4 and 8
+                            // (FollowObjectAngle, UpdateTriangleAnimatorCursor): the object and its part's draw
+                            // request, from QueuePlacedObjectModelParts and QueueModelPartDraws
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec); // 0x14: the cursor of a record, or 0
     void (*getOutputs)(CursorAnimator* self, void** out); // 0x18: type 8: pointers to its outputs (GetTriangleOutputs);
                             // the model reader calls it as AnimatorBindFn, with three more arguments
@@ -193,7 +194,7 @@ typedef void (*AnimLoad)(CursorAnimator* self, const AnimatorParams* src);
 typedef void (*AnimBind)(CursorAnimator* self);
 typedef void (*AnimStep)(CursorAnimator* self, f32 dt);
 typedef f32 (*AnimProgress)(CursorAnimator* self);
-typedef void (*AnimFollow)(CursorAnimator* self, void* unused, void* other);
+typedef void (*AnimFollow)(CursorAnimator* self, PlacedObject* obj, ModelPartRequest* request);
 typedef AnimCursor* (*AnimFind)(CursorAnimator* self, const AnimRecord* rec);
 typedef void (*AnimOutputs)(CursorAnimator* self, void** out);
 

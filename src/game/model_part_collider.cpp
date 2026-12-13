@@ -26,27 +26,10 @@
 #include "object_event.h"
 #include "dma_channel.h"
 #include "math_constants.h"
+#include "model_part_request.h"
 
 // One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
 #include "spr_block.h"
-
-// The request queued for a part: the part drawer, the depth and group, the transform and the
-// fades, the part's center, the object and the part.
-struct __attribute__((aligned(16))) PartRequest {
-    void* callback;         // 0x00: DrawModelPart
-    f32 depth;              // 0x04
-    s32 group;              // 0x08: the part's, 0xD or 0xE while it fades
-    u8 pad0C[4];
-    Mat4A m;                // 0x10
-    f32 outerFade;          // 0x50: as ModelPartRequest::block.outerFade
-    f32 alpha;              // 0x54: as ModelPartRequest::block.innerFade
-    u8 pad58[8];
-    Vec4 at;                // 0x60
-    PlacedObject* owner;    // 0x70
-    void* state;            // 0x74: the owner's record at +0x22C
-    ModelPart* part;        // 0x78
-    ModelPartState* partState; // 0x7C
-};
 
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
@@ -82,15 +65,15 @@ void InitContactlessCollider(ContactlessCollider* self)
 // (worldPos, worldRot) at their stored positions.
 void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused)
 {
-    PartRequest request;
+    ModelPartRequest request;
     s32 blockStart = 0;
     s32 blockCount;
     u32 views = cam->areaMask;
-    FillMemory(&request, 0, sizeof(PartRequest));
+    FillMemory(&request, 0, sizeof(ModelPartRequest));
     blockCount = PART_BLOCK_COUNT;
-    request.callback = (void*)DrawModelPart;
-    request.state = self->model;
-    request.owner = self;
+    request.fn = DrawModelPart;
+    request.model = (AttachmentCopy*)self->model;
+    request.obj = self;
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.m);
     if (self->drawPartCount < PART_BLOCK_COUNT) {
         blockCount = self->drawPartCount;
@@ -125,16 +108,16 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             if (outside != 0) {
                 continue;
             }
-            if (!ComputeCameraDistanceFade(cam, toPart, &request.outerFade, radius, part->outerFadeDistance)) {
+            if (!ComputeCameraDistanceFade(cam, toPart, &request.block.outerFade, radius, part->outerFadeDistance)) {
                 continue;
             }
             if (part->noutlines != 0) {
                 if (part->innerFadeDistance < part->outerFadeDistance) {
-                    if (!ComputeCameraDistanceFade(cam, toPart, &request.alpha, part->radius, part->innerFadeDistance)) {
-                        request.alpha = 0.0f;
+                    if (!ComputeCameraDistanceFade(cam, toPart, &request.block.innerFade, part->radius, part->innerFadeDistance)) {
+                        request.block.innerFade = 0.0f;
                     }
                 } else {
-                    request.alpha = 1.0f;
+                    request.block.innerFade = 1.0f;
                 }
             }
             // The part's own fade: toward half until state->until, then back to full; the new value
@@ -149,32 +132,32 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 state->fade = fade;
                 home->fade = fade;
             }
-            request.outerFade *= state->fade;
-            if (request.outerFade <= 0.0f) {
+            request.block.outerFade *= state->fade;
+            if (request.block.outerFade <= 0.0f) {
                 continue;
             }
             request.part = self->drawParts + (j + blockStart);
-            request.partState = (ModelPartState*)self->partStates + (j + blockStart);
-            request.at = part->pos;
+            request.state = (ModelPartState*)self->partStates + (j + blockStart);
+            request.pos = part->pos;
             if (part->dist != PART_DIST_FROM_CAMERA) {
-                request.depth = part->dist;
+                request.dist = part->dist;
             } else {
-                request.depth = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
+                request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
             }
             // A part fading out draws with the see-through groups.
-            request.group = part->kind;
-            request.alpha *= request.outerFade;
-            if (request.outerFade < 1.0f) {
-                switch (request.group) {
+            request.kind = part->kind;
+            request.block.innerFade *= request.block.outerFade;
+            if (request.block.outerFade < 1.0f) {
+                switch (request.kind) {
                 case 3:
                 case 4:
                 case 7:
                 case 8:
-                    request.group = PART_GROUP_FADING;
+                    request.kind = PART_GROUP_FADING;
                     break;
                 case 5:
                 case 9:
-                    request.group = PART_GROUP_FADING_ALT;
+                    request.kind = PART_GROUP_FADING_ALT;
                     break;
                 }
             }
@@ -188,7 +171,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 request.m = MultiplyMatrices(request.m, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.at, &request.m);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.m);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // A part that changed the matrix leaves it as the identity for the parts after it.

@@ -1592,7 +1592,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     s32 drawn = 0;
     FillMemory(&request, 0, 0x80);
     BuildPlacedObjectTransform(self, (Quad16*)src, &request.block);
-    request.fn = (void*)DrawModelPart;
+    request.fn = DrawModelPart;
     request.obj = self;
     request.model = (AttachmentCopy*)self->model;
     f32 baseOuterFade = request.block.outerFade;

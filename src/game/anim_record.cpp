@@ -1237,7 +1237,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
 // Slot 4 of an angle frame: for a part drawn by DrawModelPart, shows the frame of the angle it
 // faces (its own facing, or the camera's when it faces the camera): the angle from the start
 // phase, wrapped to one sector, divided by one frame's angle.
-void FollowObjectAngle(AngleFrameAnimator* self, void* unused, ModelPartRequest* drawn)
+void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPartRequest* drawn)
 {
     if (self->cursor.record == 0) {
         return;
@@ -1245,7 +1245,7 @@ void FollowObjectAngle(AngleFrameAnimator* self, void* unused, ModelPartRequest*
     if (self->cursor.record->count < 2) {
         return;
     }
-    if (drawn->fn != (void*)DrawModelPart) {
+    if (drawn->fn != DrawModelPart) {
         return;
     }
     const Vec4* facing;

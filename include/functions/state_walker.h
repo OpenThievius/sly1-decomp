@@ -10,6 +10,7 @@ struct AnimationPlayer;
 struct BufferedStream;
 struct CameraPositionedObject;
 struct FreeListPool;
+struct ModelPartRequest;
 struct PlacedObject;
 struct Point2;
 struct StateGraph;
@@ -19,7 +20,7 @@ struct Vec3;
 
 void CopyVec3(Vec3* dst, Vec3* src);
 void CopyVec2(Point2* dst, Point2* src);
-void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, void** part);
+void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
 u16 MapCharToCode(u8 ch);
 void ConvertStringToCharCodes(u8* src, u16* dst);
 void StartCameraPositionedObject(CameraPositionedObject* self);

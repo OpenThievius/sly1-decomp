@@ -32,6 +32,7 @@
 #include "game_clock.h"
 #include "object_finder.h"
 #include "point2.h"
+#include "model_part_request.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
@@ -117,9 +118,9 @@ static inline f32 ClampBetween(f32 value, f32 low, f32 high)
 // Slot 4 of the triangle animator (g_triangleAnimatorMethods): where the segment between the
 // objects at LinkRecord::second and followed crosses the strip, the strip's coordinates there, offset,
 // clamped and eased into the cursor.
-void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, void** part)
+void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
-    if (self->cursor.record == 0 || *part != (void*)DrawModelPart) {
+    if (self->cursor.record == 0 || drawn->fn != DrawModelPart) {
         return;
     }
     Vec4 segmentStart;
