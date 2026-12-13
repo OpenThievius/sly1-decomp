@@ -3,7 +3,7 @@
 // its request): the tries, the speed and the sector pattern (2048, 2328 or 2340 bytes a sector).
 // The game passes the word g_discReadMode (global_tables.cpp, 0x17F: 0x7F tries, speed 1, 2048-byte
 // sectors) as one (disc_access.cpp, StartDiscRead in iop_commands.cpp). C and C++. Written for
-// this project from retail's code.
+// this project from the game's code.
 #ifndef DISC_READ_MODE_H
 #define DISC_READ_MODE_H
 

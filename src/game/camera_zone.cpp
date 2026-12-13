@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E2420 to 0x1E5378 (its .rodata from 0x24E5F0, its .data from 0x275970): the
-// camera zone and its camera controller, the mesh tables and face tree test, and the world load
-// request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup, in the game's constructor list). Its .data
-// provably starts at 0x275970: the word before it, g_movieDecodeThread, ends at
-// 0x275968, where g_followCameraMoveCooldown (a float, aligned to 4) would follow in one file; the image has 8 bytes
-// of zeros and puts it on 16, the linker's padding before a new file's .data. Its start in the
-// code is a choice, any function start from 0x1E1DB8 to 0x1E2420 (text_format.cpp says why); the
-// cut is at 0x1E2420, the first camera zone function. It holds several families; its name is
-// ours, after the largest, the camera zone and its camera controller.
+// The camera zone and its camera controller, the mesh tables and face tree test, and the world
+// load request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup). It holds
+// several families; its name is ours, after the largest, the camera zone and its camera
+// controller.
 #include "common.h"
 #include "mesh_hit_entry.h"
 #include "sound_volume_channel.h"
@@ -87,8 +82,7 @@ struct MeshLink {
     MeshLink* next[2];
 };
 
-// The level stream RunPendingWorldLoad reads, given its load progress through a setter: kept for
-// matching (storing BufferedStream::progress directly changes that function's code).
+// The level stream RunPendingWorldLoad reads, given its load progress through a setter.
 struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
@@ -134,8 +128,6 @@ Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0,
 void* GetCameraZoneSettings(CameraZone* self) { return self ? (void*)&self->cameraSettings : (void*)g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
-// Kept for matching: a plain f32[12] cleared by FillMemory gives BlendFollowCameraLookPoint a
-// larger frame.
 struct OrbitPoly {
     f32 f[12];
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }

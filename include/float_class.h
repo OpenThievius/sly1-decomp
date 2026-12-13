@@ -2,7 +2,7 @@
 /* What a floating-point number taken apart holds, as the toolchain runtime's software floating
  * point classes it, single (src/sdk/soft_float_single.c) and double precision (soft_float.c), which
  * pass the class to each other's packing entries (PackFloatFromParts, PackDoubleFromParts). C, for
- * cc1 (docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * cc1 (docs/TOOLCHAIN.md). Written for this project from the game's code. */
 #ifndef FLOAT_CLASS_H
 #define FLOAT_CLASS_H
 

@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The build's original-assembly function of src/sdk/global_constructors.cpp:
-// ResumeFromSavedContext (ResumeFromSavedContext), and RunConstructorList, the second entry retail's
-// assembly holds, which RunConstructorsOnce calls to run the constructor list.
+// The parts of src/sdk/global_constructors.cpp that need assembly: ResumeFromSavedContext,
+// and RunConstructorList, which RunConstructorsOnce calls to run the constructor list.
 //
 // RunConstructorList is ordinary code and is written in C below. ResumeFromSavedContext returns from
 // the kernel into a saved register context with eret; it writes COP0 registers, the 128-bit
 // general registers and the R5900's special registers (HI1, LO1, SA), none of which C can
 // express, so its code is a file-scope assembly block, generated from the C layout of the
-// saved context below. Written for this project from what retail's function does.
+// saved context below. Written for this project from what the game's function does.
 #include "common.h"
 
 extern void* g_constructorList[];
 
 // Calls the program's global constructors, from the last to the first. g_constructorList[0] is
 // their count, or -1 when the list instead ends with a null entry; the constructors are
-// g_constructorList[1] to g_constructorList[count]. The count is compared with zero only, as
-// retail does (a negative count other than -1 never occurs: the list is the linker's).
+// g_constructorList[1] to g_constructorList[count]. The count is compared with zero only
+// (a negative count other than -1 never occurs: the list is the linker's).
 extern "C" void RunConstructorList(void)
 {
     s32 count = (s32)g_constructorList[0];
@@ -33,8 +32,8 @@ extern "C" void RunConstructorList(void)
 // ResumeFromSavedContext.
 //
 // The saved context, in a layout of our own: nothing outside this file reads or writes it (no
-// code of retail's executable stores to retail's frame, so it holds zeros, and so does this one;
-// its writer would be outside the program [inference]). The resume address and the special
+// code of the program stores to it, so it holds zeros; its writer would be outside the program
+// [inference]). The resume address and the special
 // registers come first, then one quadword per general register, slot n holding register n as
 // `sq` stores it (slots 0, 26 and 27, for $zero, $k0 and $k1, are not read).
 typedef unsigned int u128 __attribute__((mode(TI)));
@@ -97,16 +96,15 @@ static SavedContext s_savedContext;
 // whose top is 0x1000, and when it returns issues system call -0x54. Nothing in the program
 // calls the entry; it is kept because the restore must sit at offset 0x40 (see below) and
 // because it is the restore's caller: whether system call -0x54 reaches the restore as its
-// handler or returns, it runs the restore (it falls through the zeros, nops, before it), as
-// retail's does.
+// handler or returns, it runs the restore (it falls through the zeros, nops, before it).
 //
 // Offset 0x40, the restore: the handler of system call 0x54 (InstallThirdKernelPatch installs
 // ResumeFromSavedContext + 0x40, src/sdk/patch_installer_3.cpp), so it must stay exactly at
 // that offset. Running in kernel mode, it
 //   1. clears Status's IE, EXL and KSU: interrupts off and kernel mode while it restores. This
 //      comes first, as the hardware requires: an exception taken later would overwrite EPC
-//      and the registers being restored. (Why EXL is cleared too, rather than left set, retail
-//      does not show; it is kept.)
+//      and the registers being restored. (Why EXL is cleared too, rather than left set, is not
+//      known; it is kept.)
 //   2. loads the general registers;
 //   3. loads LO, LO1, HI, HI1 and SA (any order works; none depends on another);
 //   4. sets EPC (COP0 $14) to the resume address: after step 1, so that no exception can
@@ -115,11 +113,7 @@ static SavedContext s_savedContext;
 //      user mode and the enabled interrupts take effect only as eret clears EXL and jumps to
 //      EPC, so nothing runs between the switch and the resumed code.
 // After each write of a COP0 register, and after the special registers, sync.p waits for the
-// write to take effect before what depends on it, as retail does.
-//
-// Retail's assembly has, after the eret, a variant of the entry (a call through a word indexed
-// by $v0, then `break`) and four bytes no path reaches; nothing refers to them, and they are
-// left out.
+// write to take effect before what depends on it.
 //
 // The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $3 is
 // $v1, $25 $t9, $26 $k0, $27 $k1 and $29 $sp.

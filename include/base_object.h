@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x01, the root of every object class (descriptor g_objectClass, 0x34 bytes), and the
-// class descriptor every object points to. Written for this project from what retail's code
-// does (matching/config/us/classes.tsv, docs/DISC.md "Objects").
+// class descriptor every object points to. Written for this project from what the game's code
+// does (docs/DISC.md "Objects").
 //
 // The fields are the ones the class's own methods (src/game/base_object.cpp, pose_source.cpp) and its
 // subclasses read; 0x0C, 0x10 and 0x24 stay padding until a reader names them.
@@ -58,10 +58,10 @@ struct ObjectAlias {
     s32 id;         // 0x04: the group's id
 };
 
-// A class descriptor (matching/tools/classes.py): parent, id, flags, object size, then the method slots.
-// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (matching/config/us/classes.tsv
-// lists every class's methods, config/names/ their evidence). The types are those of class
-// 0x01's own methods (and 0x02's where 0x01 has none); a slot no matched method fixes stays
+// A class descriptor: parent, id, flags, object size, then the method slots.
+// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (config/names/ gives the
+// evidence). The types are those of class
+// 0x01's own methods (and 0x02's where 0x01 has none); a slot no known method fixes stays
 // `void*`.
 struct BaseObjectDescriptor {
     const BaseObjectDescriptor* parent;             // 0x00: the parent class's descriptor (class 0x01's is the ClassHead g_classRoot); IsObjectOfKind reads its id and parent
@@ -79,8 +79,8 @@ struct BaseObjectDescriptor {
     void (*cloneFrom)(BaseObject* self, BaseObject* src); // 0x30: slot 8, copy src through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it
     void (*copyFrom)(BaseObject* self, BaseObject* src); // 0x34: slot 9, copy src's data (CopyObjectData, CopyPlacedObject and 39 overrides)
     void (*load)(BaseObject* self, void* stream);   // 0x38: slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
-    void* m0B;                                      // 0x3C: slot 11, 0 in all 145 classes (classes.tsv); nothing calls it
-    void* m0C;                                      // 0x40: slot 12, 0 in all 145 classes (classes.tsv); nothing calls it
+    void* m0B;                                      // 0x3C: slot 11, 0 in all 145 classes; nothing calls it
+    void* m0C;                                      // 0x40: slot 12, 0 in all 145 classes; nothing calls it
     void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // 0x44: slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed
     void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // 0x48: slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
     void (*postLoad)(BaseObject* self);             // 0x4C: slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
@@ -101,7 +101,7 @@ struct BaseObjectDescriptor {
     };
 };
 
-// A class descriptor that is only a head (matching/tools/classes.py's `head`): the parent's descriptor
+// A class descriptor that is only a head: the parent's descriptor
 // and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
 // of zeros).
 struct ClassHead {

@@ -3,8 +3,8 @@
 // with nine objects of its own, found through the table g_souvenirDisplayLinks after loading:
 // an episode's souvenirs in the hideout, the objects that appear in front of its map, one for
 // each of its levels done and one for its boss beaten [inference: from that progress test and
-// the hideout's look; retail names none]. Written for this project from what retail's code
-// does (matching/config/us/classes.tsv).
+// the hideout's look; the game names none]. Written for this project from what the game's code
+// does.
 //
 // Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -30,7 +30,7 @@ struct SouvenirDisplay : PlacedObject {
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void StartSouvenirDisplay(SouvenirDisplay* self);                       // 0x6A's start
 
 #endif

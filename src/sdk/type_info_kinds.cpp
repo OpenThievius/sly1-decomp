@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's type information, second part, the whole object 0x200750-0x2014D0: the
-// ordering of two types, the match of a thrown type against a handler's, the routines the compiler
-// calls to fill in the type information of pointers, qualified types, functions, members and
-// arrays, the dynamic cast, and the type information of the builtin types; the compiler writes
-// out the classes of those kinds (defined here, so their constructors stay inline), their
-// vtables and type information. C++, built by the Linux cc1plus of 2.9-ee-991111
-// (config/cflags.tsv, docs/TOOLCHAIN.md); the classes are named as retail's type-name strings
-// spell them (docs/NAMING.md). Written for this project from retail's code.
+// The C++ runtime's type information, second part: the ordering of two types, the match of a
+// thrown type against a handler's, the routines the compiler calls to fill in the type
+// information of pointers, qualified types, functions, members and arrays, the dynamic cast, and
+// the type information of the builtin types; the compiler writes out the classes of those kinds
+// (defined here, so their constructors stay inline), their vtables and type information. C++,
+// built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md); the classes
+// are named as the program's type-name strings spell them (docs/NAMING.md).
 #include "common.h"
 #include "placement.h"
 #include "new.h"

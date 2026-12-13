@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1B5588 to 0x1B6EC8 (its .rodata from 0x24D268, its .data from 0x274548): the
-// vector copies, the triangle animator's cursor over a strip's triangles, the mapping of Shift-JIS
-// text to the font's character codes, the object kept at the camera, the free-list slot pools,
-// and the state graph with its walkers, which move an object along the graph's edges by their
-// animations toward a target state and tell the script of each change. Its end is a choice:
-// retail shows no file edge between the state walker and the flashlight guard after it
-// (flashlight_guard.cpp, whose head gives the range the cut could lie in), and the cut is by role,
-// where the class 0x09 methods begin. Its name is ours, after its largest family, the state
-// walker. Written for this project from what retail's code does.
+// The vector copies, the triangle animator's cursor over a strip's triangles, the mapping of
+// Shift-JIS text to the font's character codes, the object kept at the camera, the free-list slot
+// pools, and the state graph with its walkers, which move an object along the graph's edges by
+// their animations toward a target state and tell the script of each change. Its name is ours,
+// after its largest family, the state walker.
 #include "common.h"
 #include "asm_functions.h"
 #include "transform_object.h"
@@ -60,7 +56,7 @@ extern const ClassHead g_stateWalkerMethods;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The file's .data.
+// The file's globals.
 s32 g_stripOrderEven[4] = { 0, 1, 2, 0 };
 s32 g_stripNextEven[4] = { 2, 0, 1, 0 };
 s32 g_stripOrderOdd[4] = { 0, 2, 1, 0 };

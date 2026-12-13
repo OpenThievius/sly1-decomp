@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library bounded string copy (CopyStringBounded, strncpy), in place of the
- * hand-written assembly kept by src/sdk/strncpy.c. Written for this project. */
+/* The C library bounded string copy (CopyStringBounded, strncpy) of
+ * src/sdk/strncpy.c. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
 
@@ -35,10 +35,10 @@ void* FillMemory(void* dst, s32 value, u32 n);
  * holding the NUL is stored with the bytes after the NUL cleared, which are the first of the
  * zeros that follow. The rest, and any bytes left, go byte by byte, and the zeros after the NUL
  * are set by FillMemory. src is read only in aligned doublewords up to the one holding the NUL,
- * as retail's reads it (retail moves the first 16 bytes with 128-bit instructions when both
+ * as the game's routine reads it (that routine moves the first 16 bytes with 128-bit instructions when both
  * addresses are 16-byte aligned, then doublewords when both are 8-byte aligned, and bytes
  * otherwise, and sets the zeros byte by byte). Each doubleword is read before it is written, so
- * overlapping ranges end as a copy byte by byte from the front would leave them, as retail's do,
+ * overlapping ranges end as a copy byte by byte from the front would leave them, as the game's do,
  * when dst does not lie 1 to 7 bytes after src: such a copy goes byte by byte. */
 char* CopyStringBounded(char* dst, const char* src, u32 n)
 {

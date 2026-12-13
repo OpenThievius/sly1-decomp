@@ -3,7 +3,7 @@
 // startup (src/game/object_host_functions.cpp). ApplyPropertyRecord reads a
 // value of the record's type from a stream and stores it in the object at the record's offset,
 // or hands it to the record's setter; ApplyObjectClassDefaults applies the
-// records flagged 0x800 from the four bytes at +8. Written for this project from what retail's
+// records flagged 0x800 from the four bytes at +8. Written for this project from what the game's
 // code does.
 #ifndef PROPERTY_DESCRIPTOR_H
 #define PROPERTY_DESCRIPTOR_H

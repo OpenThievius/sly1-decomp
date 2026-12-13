@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x6C (descriptor g_worldClass, 0x2360 bytes): the world, the object every level object
-// has as its level (BaseObject::world). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// has as its level (BaseObject::world). Written for this project from what the game's code does.
 //
 // The fields follow the parent's and end at the size the descriptor gives; the pads keep
-// every field at its retail offset. Only the fields the matched methods read are named, and
+// every field at its offset. Only the fields the methods read are named, and
 // the lists and pools other classes' methods reach through BaseObject::world; the many sub-records
 // InitWorldPools sets up are reached by offset (its SUB macro).
 #ifndef WORLD_H

@@ -4,10 +4,10 @@
 // goal, a table of spawns (+0x2E0), the pools of chickens and roosters, its stage walker
 // (ChickenHuntStage, minigame_stage.h), and two sets of parameters, blended by the level's assist
 // level into the set whose curves of the count set the hunt's rates. Written for this project
-// from what retail's code does (matching/config/us/classes.tsv).
+// from what the game's code does.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef CHICKEN_HUNT_H
 #define CHICKEN_HUNT_H
 

@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rest of the MPEG library's decoder, from 0x20DEE8
-// to 0x2115C0, built whole (layout/us/files.tsv): the IPU's control (SetIpuMpeg1Mode), the slice and
-// macroblock layer that drives the IPU's decoding (WaitIpuDecodeDone to ReadMotionVector), the IPU's
-// commands and its bit reading (SendIpuCommand to ReadIpuBits), the picture header and its
-// extensions, dispatched through the table g_mpegExtensionHandlers (FindNextStartCode to DecodePictureData), the
-// pictures' output and their buffers (OutputPictureIfDecoded to OutputFieldPicturePair), and the color conversion by
-// DMA and its interrupt handlers (StartBlockChainToScratchpad to ConvertPictureColors). Its start is exact: the
-// hand-written prediction object ends at 0x20DEE8, and this file's .rodata starts at 0x250300 and
-// its .data at 0x27B040, after src/sdk/mpeg_macroblock.cpp's. Its end is chosen: the bit reader of
-// src/sdk/mpeg_bit_reader.cpp follows, which nothing here calls. Its .rodata is its messages and
-// the extension table, its .data the IPU commands' table g_ipuCommandWindowInvalid and the table g_displayFieldCounts (which
-// ends at 0x27B0A8, before the padding to the IPU library's .data), its .bss StartBlockChainToScratchpad's
-// buffer. One file between those edges, with no evidence of a boundary inside it; it could be
-// several. Written for this project from retail's code.
+// The rest of the MPEG library's decoder: the IPU's control (SetIpuMpeg1Mode), the slice and
+// macroblock layer that drives the IPU's decoding (WaitIpuDecodeDone to ReadMotionVector), the
+// IPU's commands and its bit reading (SendIpuCommand to ReadIpuBits), the picture header and its
+// extensions, dispatched through the table g_mpegExtensionHandlers (FindNextStartCode to
+// DecodePictureData), the pictures' output and their buffers (OutputPictureIfDecoded to
+// OutputFieldPicturePair), and the color conversion by DMA and its interrupt handlers
+// (StartBlockChainToScratchpad to ConvertPictureColors). Its data is its messages, the extension
+// table, the IPU commands' table g_ipuCommandWindowInvalid, the table g_displayFieldCounts and
+// StartBlockChainToScratchpad's buffer.
 #include "common.h"
 #include "ee_registers.h"
 #include "mpeg_decoder.h"

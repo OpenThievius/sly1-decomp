@@ -2,7 +2,7 @@
 /* A 64-bit integer as its two 32-bit halves, as the toolchain runtime's 64-bit multiply
  * (src/sdk/multiply.c) and divisions (include/divide.h) take their operands apart, with the
  * runtime's own integer types: its C, built by cc1, does not include common.h (docs/TOOLCHAIN.md).
- * Written for this project from retail's code. */
+ * Written for this project from the game's code. */
 #ifndef HALVES_H
 #define HALVES_H
 

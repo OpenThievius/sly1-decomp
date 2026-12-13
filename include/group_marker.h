@@ -3,8 +3,7 @@
 // each is a DeferredRequest whose callback prepares its group (InitGroupMarkers).
 // BucketDeferredRequests puts a group's marker in front of the group's requests in the sorted list
 // when the marker has a callback, and SubmitDeferredRequests calls it as it calls a request.
-// Written for this project from what retail's code does. The label runs 0x900 bytes to
-// g_defaultEffectAlphaCurve.
+// Written for this project from what the game's code does.
 #ifndef GROUP_MARKER_H
 #define GROUP_MARKER_H
 

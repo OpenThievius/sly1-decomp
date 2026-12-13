@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1D62E0 to 0x1D6CB0 (its .data from 0x275140): the player's hits and contacts
+// The player's hits and contacts
 // (class 0x07): the hurt rings and the charm pulse queued for drawing, the hurt phase, the
-// recovery from a hit, the ground object under him and the probe of it, and his reaction to an
-// liquid volume. Its start is the edge after player_hurt.cpp (layout/us/files.tsv). Its end is
-// a choice: retail shows no file edge from here to path_follower_helpers.cpp (0x1D8E40), whose
-// .rodata and .data run on with no padding of a file's own and no static initializer, and the
-// cut before the explosive hat is by role (explosive_hat.cpp, whose head gives the range). Its
-// name is ours, after what its functions handle. Written for this project from what retail's
-// code does.
+// recovery from a hit, the ground object under him and the probe of it, and his reaction to a
+// liquid volume. Its name is ours, after what its functions handle.
 #include "common.h"
 #include "oscillator.h"
 #include "game_clock.h"

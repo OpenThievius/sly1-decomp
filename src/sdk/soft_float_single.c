@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's software floating point, single precision: the whole object,
- * 0x1FD5D0-0x1FD8A8 (pack, unpack, the conversion to an unsigned integer, and the entry that
- * packs from loose parts and the one that widens to a double). A single travels as its 32 bits.
- * C, built by cc1 (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written
- * for this project from retail's code. */
+/* The toolchain runtime's software floating point, single precision (pack, unpack, the
+ * conversion to an unsigned integer, and the entry that packs from loose parts and the one that
+ * widens to a double). A single travels as its 32 bits. C, built by cc1 (config/cflags.tsv), as
+ * the runtime was compiled (docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_class.h"
 

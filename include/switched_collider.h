@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x05 (descriptor g_switchedColliderClass, 0x610 bytes) and the 24 classes under it: 0x06 (0x07,
 // 0x08 with 0x09..0x13, 0x14), 0x15, 0x16, 0x17, 0x18, 0x19 (0x1A), 0x1B, 0x1C, 0x1D. Written
-// for this project from what retail's code does (matching/config/us/classes.tsv); one struct per class,
+// for this project from what the game's code does; one struct per class,
 // named by class id until the naming step, each derived from its parent's with its fields at
-// their retail offsets. Fields are named by offset where no reader shows more.
+// their offsets. Fields are named by offset where no reader shows more.
 #ifndef SWITCHED_COLLIDER_H
 #define SWITCHED_COLLIDER_H
 
@@ -98,11 +98,9 @@ struct Turret; // below
 // (SwitchedColliderData) is built and copied whole as: class 0x17's activation handler copies it as
 // one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
 // no collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
-// (include/shapes.h: retail's initializer has the CLOBBER of a union member before each one's first
-// float); those at 0x20 and 0x50 have a first float too and no CLOBBER, so they are plain.
-// SpawnSurfaceContactEffects (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its
-// initializer has a CLOBBER before them: one of the two is a union's member (either gives retail's
-// code; 0x44 is kept).
+// (include/shapes.h); those at 0x20 and 0x50 are plain. SpawnSurfaceContactEffects
+// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles; one of the two is a union's member
+// (0x44 is kept).
 struct EffectSpawnData {
     Quadratic16 speed;      // 0x00: x and y the range of each spawn's speed, z the flatten of its velocity's z
                             // (SpawnPlacement::speed, flatten)
@@ -269,7 +267,7 @@ struct __attribute__((packed)) AgentListLink {
 };
 
 // Class 0x05's descriptor: 0x03's slots, then twelve more (slot n at 0x10 + 4n), named for what
-// their methods do (matching/config/us/classes.tsv, config/names/).
+// their methods do (config/names/).
 struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*handleActivation)(SwitchedCollider* self, s32 mode);  // 0x130: slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...)
     void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad); // 0x134: slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)
@@ -350,7 +348,7 @@ struct TurningCollider : SwitchedCollider {
     Vec4 groundContactNormal; // 0x6B0
     Collider* groundContactPart; // 0x6C0
     f32 stepPhase;          // 0x6C4
-    f32 stepSoundHoldTime;  // 0x6C8: PlayFootstepSound plays no step sound until g_footstepSoundMinInterval after this clock time (no writer found in retail's code)
+    f32 stepSoundHoldTime;  // 0x6C8: PlayFootstepSound plays no step sound until g_footstepSoundMinInterval after this clock time (no writer found in the game's code)
     f32 probeDepth;         // 0x6CC: how far below the lowest vertex the probe vertex is put
     s32 probeIndex;         // 0x6D0: the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
     Vec4* probeVertex;      // 0x6D4: the probe vertex in the mesh copy

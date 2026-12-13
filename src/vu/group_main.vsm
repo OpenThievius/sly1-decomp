@@ -71,8 +71,8 @@ g_flushBatchProgram:
 ; g_stripMeshMode1Program: the prologue of mode 1. The other batch buffer (BASE alternates
 ; between 0x28 and 0x214, so it is at 0x23C - TOP) already holds a header and a combined
 ; transform; copy its quadwords 14..21 and 0..10 into this buffer (four in flight, so no
-; store waits for its load). Quadwords 18 to 21 go last, so that vf2 to vf5 hold them as
-; retail's copy leaves them (a later program reads vf2.w before writing it).
+; store waits for its load). Quadwords 18 to 21 go last, so that vf2 to vf5 hold them
+; afterwards (a later program reads vf2.w before writing it).
 ; ------------------------------------------------------------------------------------------
 g_stripMeshMode1Program:
         nop                             | xtop vi4
@@ -285,7 +285,7 @@ A_litSkinExit:
         nop                             | bal vi13, A_FlushNormalGroup
         nop                             | nop
 ; The loop's last pass made the bone images of the vertex after the two past the end; it is
-; blended as well, as retail's loop does, which leaves it in vf29 for a tail.
+; blended as well, which leaves it in vf29 for a tail.
         mulax.xyz acc, vf20, vf3        | nop
         madday.xyz acc, vf21, vf3       | nop
         maddaz.xyz acc, vf22, vf3       | nop
@@ -407,8 +407,8 @@ A_Deltas:
         nop                             | nop
         nop                             | ibne vi1, vi0, A_DeltasDone
         nop                             | nop
-; The delta goes through vf4 and the sum through vf2, which keep the last ones as retail's
-; loop leaves them.
+; The delta goes through vf4 and the sum through vf2, which keep the last ones when the loop
+; ends.
 A_DeltasNext:
         nop                             | lqi.xyzw vf4, (vi9++)
         nop                             | lq.xyz vf2, 0(vi6)
@@ -430,7 +430,7 @@ A_DeltasDone:
 ; to the vertex's stream quadword (TOP+11.w, one a vertex). The first stream goes to the
 ; vertex's first quadword with the matrix as sent; the second goes to the third (unlit) or
 ; fourth (lit) quadword. The matrix is first combined with the rigid inverse (TOP+4..7) when
-; the vi5 the program before left is not zero: retail tests vi5 in the pair after the one that
+; the vi5 the program before left is not zero: the test reads vi5 in the pair after the one that
 ; sets it to the stream's slot, and the hardware's branch still sees the old value. So in
 ; practice the first stream (after a program that leaves a pointer in vi5) is combined and the
 ; second (after the first, which leaves its slot, 0) is not; vi5 is left as the slot here too.
@@ -1057,7 +1057,7 @@ A_GroupsKeepAhead:
 ;   (min(a, 1) * g, 255 * v), all as integers.
 ; With no light added yet the terms and accumulators are set first, as for the lights.
 ; A pass converts vertex i and prepares vertex i + 1; it loads vertex i + 2 from vi12 and its
-; accumulator from vi15, which stop one past the last vertex, as far as retail's reads go.
+; accumulator from vi15, which stop one past the last vertex.
 g_litBatchSecondProgram:
         nop                             | xtop vi4
         nop                             | ilw.w vi8, 13(vi4)
@@ -1149,7 +1149,7 @@ A_ColorsAhead:
 ; pipeline, and the loop ends two blocks past the last vertex, after its stores. A triangle
 ; with a vertex outside the view leaves its block for the test (A_*Test*) and comes back. A
 ; dropped restart triangle that A_DropIfOutside marks with 2 leaves its edge as the register
-; held it: the edge registers are retail's (vf19, vf24, vf29, vf14 for vertices 0, 1, 2, 3
+; held it: the edge registers are fixed (vf19, vf24, vf29, vf14 for vertices 0, 1, 2, 3
 ; modulo four), so what a program before left there (Mat4Product: vf24 and vf29) counts.
 ; ------------------------------------------------------------------------------------------
 g_unlitBatchProgram:
@@ -1566,9 +1566,9 @@ A_TailFront:
 ; a result is copied out before the next test; no branch or jump reads a VI the pair just
 ; before it writes (the hardware's branch would see the old value).
 ; A_DropIfOutside: a restart, or all three vertices outside one plane. A restart whose
-; triangle lies wholly beyond +z goes to Late (retail's test returns two pairs further for
+; triangle lies wholly beyond +z goes to Late (the test returns two pairs further for
 ; it, so the tail then leaves the edge of the vertex before uncomputed and adds the winding
-; term to the one before that regardless); retail decides it only after the -z plane, but no
+; term to the one before that regardless); the test decides it only after the -z plane, but no
 ; vertex is beyond both.
 A_DropIfOutside:
         nop                             | ibne vi1, vi0, A_OutBeyond

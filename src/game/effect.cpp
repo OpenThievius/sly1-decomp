@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x19E040 to 0x1A3AE0 (its .rodata from 0x24C930, its .data from 0x26B530): the
-// effect owner (class 0x1E) and the effects it runs (CreateEffect makes one; GetEffectKindTable
-// picks its kind's table of functions, the 27 tables at 0x219C20 in
-// src/game/class_descriptors.cpp), with their VU0 helpers. It starts at an exact edge
-// (group_marker.cpp's end). Its end is NOT proved by retail: the cut at 0x1A3AE0 follows the change
-// of role only, from the effects to the submarine (class 0x15) and the unrelated families
-// of chest_hunt.cpp, which no function on either side calls across. Retail's data allows it:
-// the last of this file's .rodata (FLT_MAX at 0x24C9BC) and .data (g_facingEffectFadeRange) are read before
-// 0x1A3598, the next file's first (0x24C9C0, g_submarineLoadLinks) from 0x1A3B20 on, and no gap of
-// padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
-// 0x1A3B20, or the two could be one file. Its name is ours, after its role.
+// The effect owner (class 0x1E) and the effects it runs (CreateEffect makes one;
+// GetEffectKindTable picks its kind's table of functions, the 27 tables in
+// src/game/class_descriptors.cpp), with their VU0 helpers. Its name is ours, after its role.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
@@ -137,7 +129,7 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 d
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
-// The file's .data (0x26B530 to 0x26C3E0), all initialized, in address order.
+// The file's globals, all initialized.
 
 // Every effect's alpha curve until its kind sets its own (InitEffect).
 f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };

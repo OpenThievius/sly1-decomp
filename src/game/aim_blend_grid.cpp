@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x19C440 to 0x19D410: the aim blend grid (class 0x8B, aim_blend_grid.h), a grid of poses
-// the player's aim blends between, with the VU0 helpers only it and TrackAimTargetObject and
-// TrackAimTargetPoint call. It has no .rodata; its .data (0x26ABD0 to 0x26ABF0) is the globals
-// below.
-// Evidence: its end is the range's (group_marker.cpp starts at 0x19D410, its .data at 0x26ABF0).
-// Choice: its start is by role (2026-12-13); it could be any function start from 0x19C3D0 to
-// 0x19C728 (rat.cpp says why), and is where the grid's methods begin.
+// The aim blend grid (class 0x8B, aim_blend_grid.h), a grid of poses the player's aim blends
+// between, with the VU0 helpers only it and TrackAimTargetObject and TrackAimTargetPoint call.
 // Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"
@@ -28,7 +23,7 @@
 // point table at 0xA8 and the record table at 0xC4.
 struct GridCell { s32 corner[4]; };
 
-// The file's .data, read by StartAimBlendGrid.
+// The file's globals, read by StartAimBlendGrid.
 s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
 s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
 s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };

@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1A9C68 to 0x1AA268: the 37 screen elements as a set (g_screenElements): their installation
+// The 37 screen elements as a set (g_screenElements): their installation
 // (InstallScreenElements, once at start-up), their set-up, update, hiding, reset and drawing in
 // turn, and the set-up of one from its placement record (InitScreenElement), with the objects
-// themselves. It has no .rodata; its .data (0x26C3E0 to 0x274398) is the placement table
-// g_elementPlaces, then the 37 screen objects.
-// Evidence: the end of its .data. The objects have no initializer, so they end their file's .data,
-// and screen_element.cpp's initialized globals follow them at 0x2743A0.
-// Choice: its start, cut by role out of object_pool.cpp on 2026-12-10 (object_pool.cpp says why no
-// signal shows it), could be any function start from 0x1A80E0 to 0x1A9C68; it is at
-// InstallScreenElements, the first of the functions that work on the set. By the data its end in
-// the code is 0x1AA268 or 0x1AA298: InitScreenElement reads this file's g_elementPlaces,
-// UpdateScreenElementSlide screen_element.cpp's first global, and SetupScreenElementText between
-// them neither. It is at 0x1AA268, after InitScreenElement.
+// themselves: the placement table g_elementPlaces, then the 37 screen objects.
 // Its name is ours, after the set (g_screenElements).
 #include "common.h"
 #include "screen_element.h"

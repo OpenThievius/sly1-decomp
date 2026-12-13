@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x18B580 to 0x18D410: the background job (include/background_job.h) and the
+// The background job (include/background_job.h) and the
 // memory card (include/memory_card.h): the background job the card's calls run on (a thread of
 // its own), the card object and its states, the save files (the directory, its icon and header,
 // the three slots) and the wrappers of the card library's calls, each finished through

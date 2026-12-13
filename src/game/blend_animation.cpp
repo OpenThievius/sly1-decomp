@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The combined blend animations, 0x138FF0 to 0x139B70 (no .rodata, .data or .bss of its own):
-// LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the duration, weight and range helpers
-// it uses, and SetBlendRotationsComposed. Its edges follow the change of role: the world's contact
-// pairs end before it (world_contacts.cpp) and the alpha state packets and particle systems
-// begin after it (particle_system.cpp).
+// The combined blend animations: LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the
+// duration, weight and range helpers it uses, and SetBlendRotationsComposed.
 #include "common.h"
 #include "list_iter.h"
 #include "buffered_stream.h"

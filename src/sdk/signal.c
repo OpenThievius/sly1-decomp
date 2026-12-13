@@ -1,10 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's signals, its own object in retail: the table of 32 handlers a state record
- * keeps at +0x1D4, made on first use, and the raising of a signal through it (0 the default,
- * which sends the signal to this process; 1 ignored; -1 an error; else the handler, reset to
- * the default before it is called). The linker stripped the object's other functions and left
- * two remnants of them. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The C library's signals: the table of 32 handlers a state record keeps at +0x1D4, made on
+ * first use, and the raising of a signal through it (0 the default, which sends the signal to
+ * this process; 1 ignored; -1 an error; else the handler, reset to the default before it is
+ * called). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "library_state.h"
 

@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1D4848 to 0x1D62E0 (its .rodata from 0x24DBF0, its .data from 0x274FC0, its .bss from
-// 0x605550): the player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and
+// The player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and
 // update, the hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a
 // recovery or a death, and the rings drawn around those anchors on a shocked, burned or
 // electric-rolling Sly (DrawAngleSortedRing, which the bosses' burn rings use too).
-// Evidence: its end is the edge before player_contact.cpp (layout/us/files.tsv). The hurt state
-// and the rings are one file: the .data runs on from the hurt callbacks' g_hurtLandingSoundPitch
-// (0x275068) to g_hullAngleStep (0x27506C), which only DrawAngleSortedRing reads, and on to
-// g_ringSevenPoints (0x275070). A unit holding that array has its .data on 8 (objdump -h: .data
-// 2**3), so a file of the rings could start its .data only at 0x275070, leaving
-// g_hullAngleStep in the file before it: built as a file of their own from 0x1D5650
-// (2026-12-13), the rings put g_hullAngleStep at 0x275070 and the build differed.
-// Choice: its start, the cut from player_blend.cpp, is by role (2026-12-13); player_blend.cpp's
-// head gives the range the data allows. Its name is ours, after the hurt state.
+// Its name is ours, after the hurt state.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"

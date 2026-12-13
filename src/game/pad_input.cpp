@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x16E0B8 to 0x16F608: the pads (set-up, connection, polling, repeat steps and
+// The pads (set-up, connection, polling, repeat steps and
 // analog values, include/pad_record.h) and the button codes (include/button_code.h). Its name
 // is ours, after the pad input it reads.
 #include "common.h"
@@ -103,8 +103,8 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
 
 // The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its
-// nine slots. Its .rodata is the password message (0x24A848); its .data runs from 0x262A30 to
-// 0x262E10, in this order: the stick-response floats ReadAnalogStick reads, the button masks,
+// nine slots. Its globals, in this order: the password message, the stick-response floats
+// ReadAnalogStick reads, the button masks,
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
 extern const char g_passwordMessageFormat[24] = "The password is: %s";
@@ -149,13 +149,12 @@ s32 g_padRouting = 0;
 // size: s32 flags, word accesses only
 s32 g_padSelectFlags = 0;
 PadRecord g_padRecord = {};
-// size: chosen with g_padRecord as the same pad pointer (conditional), 0xC4 to the next label
+// size: chosen with g_padRecord as the same pad pointer (conditional)
 PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = NULL;
 
-// The time the button code sequence in progress is judged at, 0 when none is in progress; the
-// zeros after it, up to player.cpp's 16-aligned .data, are the linker's padding.
+// The time the button code sequence in progress is judged at, 0 when none is in progress.
 f32 g_buttonCodeTimer = 0.0f;
 
 // Sets the pad routing, initializes the pad library and the main pad record (port 0, slot 0).
@@ -840,7 +839,7 @@ void ShowPasswordMessage(void)
                 }
                 FormatToString(text, g_passwordMessageFormat, password);
 #ifdef VERSION_EU
-                SetScreenElementByteText(&g_buttonHintElement, text);  // PAL's own (func_eu_001AB238), where US calls setText
+                SetScreenElementByteText(&g_buttonHintElement, text);  // PAL's own, where US calls setText
 #else
                 g_buttonHintElement.vt->setText(&g_buttonHintElement, text);
 #endif

@@ -1,21 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x191EC0 to 0x1921A8 (its .rodata from 0x24B650, its .data from 0x269BA8): the
-// climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
+// The climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
 // their global list; then the point objects (class 0x7E) and the text point objects (class
-// 0x82). Its end is a choice:
-// switched_collider.cpp's .data provably starts at 0x269BC0 (that file says why), and this
-// file's last global, g_climbables (read by UnregisterClimbable at 0x191FA0), ends before
-// it, so any function start from 0x191FD8 to 0x192380 (CaptureSwitchedColliderPose, the first
-// reader of 0x269BC0) can begin the next file; the cut is at 0x1921A8, where the switched
-// collider's functions begin. Its start is a choice too: retail shows no file edge between the
-// point graph and the climbables, whose .rodata and .data run on with no padding of a file's
-// own and no static initializer, so they could be one file. Cut by role, it can lie only at
-// 0x191EC0 with each unit's data its own: SetClimbableListLinkOffset there is the first reader
-// of g_climbables (0x269BA8, a record on 8), and the screen owner's word before it
-// (g_screenOwner, 0x269BA4, read by SetScreenOwner and ClearScreenOwner) cannot start a unit that
-// holds the record, so it and its two functions stay in point_graph.cpp; InitClimbable's
-// FLT_MAX (0x24B650) follows the point graph's last .rodata (0x24B64C). Its name is ours, after
-// its first class (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file").
+// 0x82). Its name is ours, after its first class.
 #include "common.h"
 #include "transform_object.h"
 #include "path_curve_object.h"

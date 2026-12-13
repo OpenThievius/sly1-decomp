@@ -68,6 +68,8 @@ STORES = "    handle->pictureWidth = w;\n    handle->pictureHeight = h;\n"
 DECL_AFTER = "    s32 rows;\n"
 ASSIGN_BEFORE = "    RewindMpegRingToMark(&st->ring);\n"
 SIZE = "    size = (u32)(w * 0x180 * h) >> 8;\n"
+# The comment over the stand-in test in src/.
+STAND_IN_NOTE = "    // A test that is never true"
 
 
 def bb18_neutral(text):
@@ -76,7 +78,7 @@ def bb18_neutral(text):
     s = text.index("void AllocatePictureBuffers(MpegHandle* handle)\n{")
     e = text.index("\n}\n", s) + 3
     body = text[s:e]
-    k = body.find("    // NOT THE ORIGINAL'S STATEMENT")
+    k = body.find(STAND_IN_NOTE)
     if k >= 0:
         body = body[:k] + body[body.index(STORES, k):]
     # Any statement between the early return and the picture stores is the site's: drop it.

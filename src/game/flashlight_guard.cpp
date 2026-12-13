@@ -1,18 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1B6EC8 to 0x1B7968 (its .data from 0x274620): the flashlight guard (class 0x09,
-// FlashlightGuard), a guard that sees only what its beam takes in or what comes close to it. Its
-// set-up, the look-at objects it turns its beam to in each state, its sight test, the aiming of
-// the beam, its attack test, its answer to the squad's search poll and its freeze. Its end is an
-// edge collider.cpp gives (layout/us/files.tsv). Retail shows no file edge between it and the
-// state walker before it: their .data runs on with no padding of a file's own, neither has a
-// static initializer, and this file has no .rodata, so the two could have been one file; the cut
-// is by role, and it is a choice (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file").
-// state_walker.cpp's last data (g_sjisCharRanges) is read by MapCharToCode, which ends at
-// 0x1B5C40, and this file's first (g_flashlightSightPointsAlerted) by CanFlashlightGuardSeeTarget
-// at 0x1B7280, so the cut could lie at any function start from 0x1B5C40 to 0x1B7280; it is at
-// 0x1B6EC8, InitFlashlightGuard, where the class 0x09 methods begin
-// (matching/config/us/methods.tsv). Its name is ours, after the class [inference: from its beam].
-// Written for this project from what retail's code does.
+// The flashlight guard (class 0x09, FlashlightGuard), a guard that sees only what its beam takes
+// in or what comes close to it. Its set-up, the look-at objects it turns its beam to in each
+// state, its sight test, the aiming of the beam, its attack test, its answer to the squad's search
+// poll and its freeze. Its name is ours, after the class [inference: from its beam].
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -43,13 +33,13 @@
 
 extern u8 g_aimSwitchPoseSourceMethods[];
 
-// The file's .data. The sight points, four (x, y, z, w) points in the target's own frame: below
+// The file's data. The sight points, four (x, y, z, w) points in the target's own frame: below
 // and above its center and to either side of it. A calm or searching guard tests a tight cross
 // (20 below to 70 above, 30 to either side), an alerted one a wider one (80 below to 100 above,
 // 70 to either side): any one of the four in clear view is enough, so once alerted the guard keeps
 // Sly in sight behind cover that would have hidden him. g_defaultLookPoint's first point is 1000
 // ahead of the guard, where the beam points when it has nothing to look at; no code reads the
-// rest of the label.
+// rest of the array.
 f32 g_flashlightSightPointsAlerted[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
 f32 g_flashlightSightPointsCalm[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
 f32 g_defaultLookPoint[8] = { 1000.0f, 0.0f, 0.0f, 0.0f, 2.0f, -2.0f, 0.0f, 0.0f };

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's second patch installer, its own object from 0x1F9EE8 to 0x1FA068, built
-// whole (layout/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
-// (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch, FindPatchedHandlerSecondPatch, original assembly: layout/us/original_asm.tsv),
-// which only InstallSecondKernelPatch calls; the word copy CopyKernelWordsSecondPatch that the table g_secondKernelPatchHandlers hands
-// the kernel; IsSecondKernelPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
+// The kernel library's second patch installer: file-local copies of the system call stubs 0x74,
+// 0x5A and 0x5B (SetSystemCallHandlerSecondPatch, CopyKernelWordsSyscallSecondPatch,
+// FindPatchedHandlerSecondPatch, in assembly), which only InstallSecondKernelPatch calls; the word
+// copy CopyKernelWordsSecondPatch that the table g_secondKernelPatchHandlers hands the kernel;
+// IsSecondKernelPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
 // 0x4A; and the installer InstallSecondKernelPatch, which, when that check passes, copies the code
-// g_secondKernelPatchCode to 0x80074000 and sets the handlers g_secondKernelPatchHandlers lists. Its .data is the code and the
-// table.
+// g_secondKernelPatchCode to 0x80074000 and sets the handlers g_secondKernelPatchHandlers lists.
+// Its data is the code and the table.
 #include "common.h"
 #include "syscall_patch_slot.h"
 

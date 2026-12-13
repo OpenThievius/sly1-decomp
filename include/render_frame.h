@@ -2,7 +2,7 @@
 // The two 0x48-byte records at g_renderFrames (render_frame.cpp defines both as zeros) and the
 // pointer g_buildFrame to the one in use: three lists and the words InitRenderFrames,
 // BeginRenderFrame, ActivateRenderFrame, RunRenderThread and ReleaseFrameNodes (render_frame.cpp) keep. Written
-// for this project from what retail's code does.
+// for this project from what the game's code does.
 //
 // The size: g_renderFrames runs 0x90 bytes to the next label, two records.
 //

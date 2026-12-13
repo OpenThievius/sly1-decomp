@@ -6,11 +6,11 @@
 // that see it go after it (SetAgentDecoyTarget) and hit it with their attack parts
 // (CollideAgentWithObject), and it goes away when its hits run out (a bump counts as one hit),
 // when Sly hits it, when he goes more than DECOY_RELEASE_DISTANCE away, or when another power-up
-// is selected (TakeDecoyHit). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/power_up.cpp).
+// is selected (TakeDecoyHit). Written for this project from what the game's code does
+// (src/game/power_up.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef DECOY_H
 #define DECOY_H
 
@@ -26,7 +26,7 @@ struct Decoy : Collider {
 
 typedef char check_Decoy[sizeof(Decoy) == 0x560 ? 1 : -1];
 
-// The methods that take only types known here (matching/config/us/classes.tsv); a slot's function takes
+// The methods that take only types known here; a slot's function takes
 // its class's object. The others (the notification handler, update, world-frame and event handler) are
 // declared in functions/power_up.h.
 void StartDecoy(Decoy* self);                       // class 0x4C's start method

@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E08F8 to 0x1E2420 (its .rodata from 0x24E1C0, its .data from 0x275940): the
-// text formatter (ParseFormatSpec to FormatToStringBounded, its digits g_hexDigits, its jump
-// tables and strings), the string functions, the recursive lock and the render thread. It starts
-// at an exact edge (commentary_best_time.cpp's end) and could itself be several files. Its end in
-// the code is a choice: camera_zone.cpp's .data provably starts at 0x275970 (that file says why);
-// this file's .rodata ends with FormatConversionArg's jump table (0x24E4A0), and no function from
-// 0x1E1DB8 to 0x1E2420 reads the next file's data, so any function start in that range can begin
-// the next file. The cut is at 0x1E2420, after CreateRenderThread, the last reader of this file's
-// .data (g_mainAndRenderThreads), where the camera zones begin. Its name is ours, after the text
-// formatter, which holds most of its code.
+// The text formatter (ParseFormatSpec to FormatToStringBounded, its digits g_hexDigits, its jump
+// tables and strings), the string functions, the recursive lock and the render thread. Its name
+// is ours, after the text formatter, which holds most of its code.
 #include "common.h"
 #include "camera_zone.h"
 #include "collider.h"
@@ -105,8 +98,7 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
 
-// A character as the formatter and the string functions read it: PAL reads it as an unsigned byte
-// (matching/docs/VERSIONS.md).
+// A character as the formatter and the string functions read it: PAL reads it as an unsigned byte.
 #ifdef VERSION_EU
 typedef u8 FormatChar;
 #else
@@ -154,7 +146,7 @@ extern "C" double SubtractDoubles(double a, double b);
 extern "C" double MultiplyDoubles(double a, double b);
 extern "C" s32 CompareDoubles(double a, double b);
 
-// The file's .data.
+// The file's globals.
 u8 g_hexDigits[0x18] = "0123456789abcdef";
 ThreadIds g_mainAndRenderThreads = { 0, 0 };
 u8 g_backgroundJobThread[4] = { 0 };

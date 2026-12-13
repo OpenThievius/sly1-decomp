@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EE318 to 0x1EE900 (its .data from 0x275DD0, g_unpackBytesPerElement): the packet
-// writer's set-up and the VIF codes it writes (base and offset, MSCAL, the flushes, STCYCL, STROW,
-// STMASK, UNPACK, DIRECT). The range 0x1E88D0 to 0x1F2758 has one static initializer,
-// warp_menu.cpp's at its end, and retail shows no padding or other file edge inside it, so it could
-// have been one file; it is cut by role, and each cut is a choice (matching/docs/AGENT_WORKFLOW.md,
-// "Finding and proving a file"). Its start could lie from 0x1ED558 to 0x1EE560 (mz_ruby_boss.cpp
-// says why). Its data is read last by WriteVifUnpackHeader, which ends at 0x1EE5C8, and the patrol
-// stops' (g_patrolStopLinks) from 0x1EF868, with no data between, so its end could lie from
-// 0x1EE5C8 to 0x1EF868; it is where the VIF codes end. Its name is ours, after its role.
+// The packet writer's set-up and the VIF codes it writes (base and offset, MSCAL, the flushes,
+// STCYCL, STROW, STMASK, UNPACK, DIRECT), with the unpack sizes g_unpackBytesPerElement. Its name
+// is ours, after its role.
 #include "common.h"
 #include "globals.h"
 #include "functions/packet_writer.h"

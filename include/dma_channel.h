@@ -4,7 +4,7 @@
 // write the control register and the scratchpad address. InitDmaChannels
 // takes the channels and packet_writer.cpp defines the pointers. The DMA library (src/sdk/dma.c)
 // describes the whole block itself, with the control register volatile, as its waits need it.
-// Written for this project from what retail's code does.
+// Written for this project from what the game's code does.
 #ifndef DMA_CHANNEL_H
 #define DMA_CHANNEL_H
 

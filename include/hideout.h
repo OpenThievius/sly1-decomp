@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x69 (descriptor g_hideoutClass, 0x350 bytes): the hideout's episode choice, a placed object
-// (class 0x02) that records itself in the hideout caption (g_hideoutCaption.hideout, label
-// g_hideoutCaptionHideout) after loading. Its choices are Bentley's movie selector and the five
+// (class 0x02) that records itself in the hideout caption (g_hideoutCaption.hideout)
+// after loading. Its choices are Bentley's movie selector and the five
 // episodes; state walkers move between the choices' states (g_hideoutChoiceKeys). Written for this
-// project from what retail's code does (matching/config/us/classes.tsv).
+// project from what the game's code does.
 //
 // Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -62,7 +62,7 @@ struct Hideout : PlacedObject {
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void StartHideout(Hideout* self);                       // class 0x69's start method
 
 #endif

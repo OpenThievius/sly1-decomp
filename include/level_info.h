@@ -3,7 +3,7 @@
 // entries, stride 0x2C). Each holds the key of the level's world file, the level's id
 // ((episode << 8) | its number in the episode, the indexes of its records in the saved game,
 // include/game_progress.h), its name and the LevelFlag bits for what it has: a key, a vault, a
-// Master Thief Sprint. Written for this project from what retail's code does. PAL's table differs
+// Master Thief Sprint. Written for this project from what the game's code does. PAL's table differs
 // (FindLevelInfoByAnyKey).
 #ifndef LEVEL_INFO_H
 #define LEVEL_INFO_H
@@ -15,9 +15,9 @@
 
 struct LevelInfo {
 #ifdef VERSION_EU
-    // PAL: a key per language. FindLevelInfoByAnyKey (PAL 0x160680) compares all five, 0x20 apart,
-    // with entries 0xAC apart up to +0x1EE8; the reader at PAL 0x160718 reads the id at +0xA0.
-    // The shared code PAL keeps (ConfirmHideoutChoice, PAL 0x16B788) reads the first key's words 1 and 7.
+    // PAL: a key per language. FindLevelInfoByAnyKey compares all five, 0x20 apart,
+    // with entries 0xAC apart up to +0x1EE8; another reader reads the id at +0xA0.
+    // The shared code PAL keeps (ConfirmHideoutChoice) reads the first key's words 1 and 7.
     union {
         IdentityKey keys[PAL_LANGUAGE_COUNT];   // 0x00
         IdentityKey key;    // 0x00: the first language's key

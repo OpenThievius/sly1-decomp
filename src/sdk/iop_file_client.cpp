@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object of the kernel library from 0x1F84D8 to 0x1F9690, built whole (layout/us/files.tsv):
-// the client of the IOP's file service over the command channel. OpenFileClient opens it once
+// The kernel library's client of the IOP's file service over the command channel.
+// OpenFileClient opens it once
 // (the flag g_fileClientOpen): the reply handler HandleFileReply and the command handler RunFileClientCallback
 // are set for the commands 0x80000011 and 0x80000013, the client g_fileClient is bound to the
 // service, the table of 32 open handles g_fileHandleTable is cleared and the reply buffer g_fileReplyBuffer is
@@ -9,7 +9,7 @@
 // take and release the request lock. CloseFile, ReadFile, WriteFile and ControlFile
 // send a request on a handle and wait for its reply; FindFileHandle gives a handle's entry. The
 // reply handler copies the reply out of g_fileReplyBuffer's uncached address and frees the waiter's
-// slot in g_semaphoreSlots. Its .data ends with the pointer g_fileClientAnyVersion to the string
+// slot in g_semaphoreSlots. Its data ends with the pointer g_fileClientAnyVersion to the string
 // "....", the file service's version this client accepts besides the kernel library's own (only
 // PAL's IsFileServiceVersionUnknown reads it).
 #include "common.h"
@@ -408,7 +408,7 @@ s32 OpenFileClient(void)
 }
 
 #ifdef VERSION_EU
-// Only in PAL; US keeps a word of it, the remnant below [inference]. True when the file service's
+// Only in PAL. True when the file service's
 // answer (g_fileClientResult, the word the client got from the IOP) differs from both words this
 // client knows: the kernel library's version digits and the string g_fileClientAnyVersion points
 // at, which also differ from each other, as IsModuleLoaderMismatched tests the module loader's.
@@ -456,7 +456,7 @@ struct FileOpenRequest {
     s32 index;
 };
 
-// Only in PAL; US keeps a word of it, the remnant below [inference]. Opens a file on the IOP:
+// Only in PAL. Opens a file on the IOP:
 // claims a handle of the file table (ClaimFreeFileHandle), sends the open request (the flags
 // without their top bits, the mode, the name up to 0x400 bytes) and waits for the reply; the
 // handle's id and flags are set under the table's lock (g_fileHandleTableSemaphore, the one
@@ -821,6 +821,6 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     return result;
 }
 
-// Its last word of .data, after the reply handler's jump table in .rodata: the version string the
+// The version string the
 // client accepts besides the kernel library's own, read only by PAL's IsFileServiceVersionUnknown.
 const char* g_fileClientAnyVersion = "....";

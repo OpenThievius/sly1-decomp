@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Role: a guard's patrol stop: OFF/READY/ON (0/1/2); ON plays its animation on the guard and turns its keyed walker targets on; an animation-less ON stop times out (UpdatePatrolStopGroup).
 // Class 0x62 (descriptor g_patrolStopClass, 0x330 bytes), a placed object that watches for one object
-// id. Written for this project from what retail's code does (matching/config/us/classes.tsv).
+// id. Written for this project from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef PATROL_STOP_H
 #define PATROL_STOP_H
 
@@ -47,7 +47,7 @@ struct PatrolStopGroup {
 
 typedef char check_PatrolStopGroup[sizeof(PatrolStopGroup) == 0x30 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitPatrolStop(PatrolStop* self);                       // class 0x62's init method
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, BaseObject* msg); // class 0x62's notification handler
 void StartPatrolStop(PatrolStop* self);                      // class 0x62's start method

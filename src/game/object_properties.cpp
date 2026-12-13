@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1C1190 to 0x1C29E8 (its .rodata from 0x24D3C0, its .data from 0x2748F0): the
-// script entries and object properties (their jump tables are its .rodata), and the scratchpad
-// transfers with the static initializer that builds them (ConstructScratchpadTransfers, its _GLOBAL_$I$
-// ConstructScratchpadTransfersAtStartup in retail's constructor list). It ends at an exact edge. Its start is NOT proved
-// by retail: the cut at 0x1C1190 follows the change of role, inside the range retail's .rodata
-// allows (sound_system.cpp says why: from 0x1C10D8 to 0x1C15D8), and its two families could be
-// two files. Its name is ours, after the script entries and object properties, which hold most of
-// its code.
+// The script entries and object properties, and the scratchpad transfers with the static
+// initializer that builds them (ConstructScratchpadTransfers, run at startup through
+// ConstructScratchpadTransfersAtStartup). Its name is ours, after the script entries and object
+// properties, which hold most of its code.
 #include "common.h"
 #include "sound_record.h"
 #include "script_value.h"

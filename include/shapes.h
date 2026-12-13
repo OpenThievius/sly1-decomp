@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
 // matrices of floats, an unaligned word and a color. Written for this project from what
-// retail's code does with them.
+// the game's code does with them.
 //
-// The alignment is part of each shape: GCC 2.95 copies a 16-aligned block with lq/sq, a
-// 4-aligned one with four lw/sw, a packed one with lwl/lwr (ldl/ldr for a doubleword), and it
-// gives a 16-aligned local a 16-aligned stack slot. So a view takes the shape whose alignment
+// The alignment is part of each shape: a 16-aligned block is copied as a quadword, a 4-aligned
+// one as four words, a packed one as unaligned words, and a 16-aligned local gets a 16-aligned
+// stack slot. So a view takes the shape whose alignment
 // it has, never another one of the same size. The 16-aligned four floats and the three-row
 // matrix are Vec4 and Mat3 (placed_object.h); this header does not repeat them.
 #ifndef SHAPES_H
@@ -19,10 +19,7 @@ struct __attribute__((aligned(16))) Quad16 {
 };
 
 // The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
-// 16-aligned. Its first float is a union's member, which retail's brace initializers show: the
-// compiler puts a CLOBBER of a union member's storage before its non-zero initializer's store,
-// and the scheduler orders the object's other stores around it (matching/docs/toolchain/large-functions.md,
-// "A brace initializer's union member is a CLOBBER": a ring's rows, the spawn block's first and
+// 16-aligned. Its first float is a union's member (a ring's rows, the spawn block's first and
 // last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
@@ -36,8 +33,7 @@ struct __attribute__((aligned(16))) Quadratic16 {
 
 // A quadratic in t, c[0] + t * (c[1] + t * c[2]), as the three coefficients its readers pass as an
 // f32* (agent.cpp's EvaluateQuadratic, the hacking avatar's step curve), padded to a 16-aligned
-// quadword like Quadratic16: retail's .data puts each on a 16-byte line (agent.cpp,
-// hacking_avatar.cpp).
+// quadword like Quadratic16 (agent.cpp, hacking_avatar.cpp).
 struct __attribute__((aligned(16))) PaddedQuadratic {
     f32 c[3];               // 0x00
 };

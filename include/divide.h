@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its
  * statement macros, which each of the runtime's division files compiles in (src/sdk/divide.c,
- * remainder.c, divide_unsigned.c, remainder_unsigned.c), as retail has one copy of the code, and
- * of its table of significant bits, per routine: each file that includes this gets its own copy
- * of the table. C, for cc1 (docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * remainder.c, divide_unsigned.c, remainder_unsigned.c), with its table of significant bits:
+ * each file that includes this gets its own copy of the table. C, for cc1 (docs/TOOLCHAIN.md).
+ * Written for this project from the game's code. */
 #ifndef DIVIDE_H
 #define DIVIDE_H
 
@@ -14,7 +14,7 @@ typedef unsigned char u8;
 typedef unsigned long long u64;
 
 /* The number of significant bits of each byte value. Static: each division file has its own
- * copy, as each of retail's objects has its own table in .rodata. */
+ * copy. */
 static const u8 bits_table[256] = {
     0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,

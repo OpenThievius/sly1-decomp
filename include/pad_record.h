@@ -2,7 +2,7 @@
 // The two 0xC4-byte records g_padRecord and g_blankPadRecord (pad_input.cpp defines both as zeros):
 // one type, read by the functions of pad_input.cpp (InitPadRecord, UpdatePadConnection, SetPadConnectionState,
 // PollPadInput, ClearPadPressedBits, StartPadRecordPattern, ResetPadStepRepeat, GetPadVerticalStep, GetPadButtonAnalog,
-// AdvanceButtonCodes) and by twelve other files. Written for this project from what retail's code
+// AdvanceButtonCodes) and by twelve other files. Written for this project from what the game's code
 // does.
 //
 // The size is the labels': each runs 0xC4 bytes to the next one.

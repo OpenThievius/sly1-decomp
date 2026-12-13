@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x152E28 to 0x1533A8: the texture render object (class 0x61, texture_render_object.h), which
-// renders its model parts into a texture. It has no .rodata and no .data.
-// Its start is 0x152E20 or 0x152E28 (packet_writer.cpp says why), and the choice is 0x152E28,
-// after the stripped function's leftover; its end is the range's (active_set_solver.cpp). It was
-// cut out of pooled_object.cpp on 2026-12-10 (pooled_object.cpp says why no signal shows the cuts
-// inside the range).
-// Its name is ours, after the class.
+// The texture render object (class 0x61, texture_render_object.h), which renders its model parts
+// into a texture. Its name is ours, after the class.
 #include "common.h"
 #include "packet_writer.h"
 #include "texture_render_object.h"

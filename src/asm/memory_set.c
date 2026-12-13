@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library memory fill (FillMemory, memset), in place of the toolchain's
- * hand-written assembly kept by src/sdk/memory_set.cpp. Written for this project. */
+/* The C library memory fill (FillMemory, memset) of
+ * src/sdk/memory_set.cpp. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
 
@@ -33,7 +33,7 @@ static __inline__ u128 CopyLowDword(u64 value)
  * and covers the bytes before that boundary and after the last whole quadword with 16 bytes
  * stored at the start and at the end (these overlap the quadwords, which only sets bytes to the
  * same value again). Shorter fills are covered the same way by two doublewords, two words, or
- * bytes. Only the n bytes are written, as by retail's, which stores quadwords, then doublewords,
+ * bytes. Only the n bytes are written, as by the game's routine, which stores quadwords, then doublewords,
  * then bytes when dst is 16-byte aligned and bytes otherwise; this one is faster at any size and
  * alignment. */
 void* FillMemory(void* dst, s32 value, u32 n)

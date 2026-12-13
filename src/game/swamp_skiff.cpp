@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1963D8 to 0x198980: the object group's methods, Piranha Lake's swamp skiff, its piranhas
+// The object group's methods, Piranha Lake's swamp skiff, its piranhas
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
@@ -121,7 +121,7 @@ void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
 
-// The file's .data, in retail's order.
+// The file's globals.
 f32 g_swampSkiffAfloatTopSpeed = 2200.0f;
 f32 g_swampSkiffAfloatPushStrength = 4000.0f;
 f32 g_swampSkiffFloorTopSpeed = 2000.0f;

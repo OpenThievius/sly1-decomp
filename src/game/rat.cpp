@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x19B038 to 0x19C440: the rat (class 0x41, rat.h), which idles and wanders, flees to a rat
+// The rat (class 0x41, rat.h), which idles and wanders, flees to a rat
 // hole when the active collider comes near, hides and comes out again, and drops coins when
 // caught; and the rat holes (class 0x7C), which keep themselves in the world's list the rats
-// choose from. Its .rodata (0x24C8D0 to 0x24C924) is the jump tables of UpdateRat and
-// SetRatState; its .data (0x26AB90 to 0x26ABD0) is the globals below.
-// Choice: both its ends are by role (2026-12-13). Its start could be any function start from
-// 0x19AF38 to 0x19B0A0 (rail.cpp says why); its end any from 0x19C3D0 (after SetRatState, the
-// last reader of its .rodata) to 0x19C728 (StartAimBlendGrid, the first reader of the aim blend
-// grid's .data, which starts on 8 right after its own): the functions between read neither
-// file's data. Both cuts are where the rat's methods begin and the rat holes' end.
+// choose from.
 // Its name is ours, after the class [inference: the game's rats, from its behavior alone].
 #include "common.h"
 #include "assist_controller.h"
@@ -37,7 +31,7 @@
 #include "functions/sound_system.h"
 #include "math_constants.h"
 
-// The file's .data. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
+// The file's globals. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
 ObjectLink g_ratLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
 ObjectLink g_ratStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
 f32 g_ratTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };

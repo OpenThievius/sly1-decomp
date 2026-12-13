@@ -1,21 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1D36F0 to 0x1D4848 (its .rodata CreateEightEntryBlend's jump table from 0x24DBD0 to
-// 0x24DBF0, its .data from 0x274FA0 to 0x274FC0): the player's locomotion blends: the six-entry
+// The player's locomotion blends: the six-entry
 // run blend, whose two first items the stick's level weighs (CreateSixEntryBlend,
 // UpdateSixEntryBlendWeights, SetPlayerBlendWeights, with its helpers), the eight-entry walk
 // blend (CreateEightEntryBlend, UpdateEightEntryBlendWeights), and the planar velocity the
 // heading gives through the eight-entry blend's slots (SetPlayerVelocityFromHeading).
-// Evidence: its start is player_hurt.cpp's former start, the edge after power_up.cpp.
-// Choice: its end, the cut from player_hurt.cpp, is by role (2026-12-13); no signal shows it.
-// Each side's .rodata and .data are read only by its own functions: the last of this file's
-// that reads any is CreateEightEntryBlend (0x1D4148, jtbl_0024DBD0), the first of
-// player_hurt.cpp's ResolvePlayerRingAnchors (0x1D4848, g_playerRingAnchors at 0x274FC0) or,
-// without it, StepPlayerHurt (0x1D48E8, jtbl_0024DBF0 and g_hurtHoldVelocityGain at 0x275020).
-// The next .rodata, a jump table, is on 16 at 0x24DBF0, and both possible .data starts are on 16
-// (each unit's .data is on 8), so by the data the cut could be at any function start from
-// 0x1D4348 to 0x1D48E8; built whole, the cuts at 0x1D4348, 0x1D4848 and 0x1D48E8 all printed
-// MATCH (2026-12-13). It is at 0x1D4848, where the blends end; the ring anchors go with the
-// rings they hold (player_hurt.cpp). Its name is ours, after the blends.
+// Its name is ours, after the blends.
 #include "common.h"
 #include "switched_collider.h"
 #include "attachment.h"

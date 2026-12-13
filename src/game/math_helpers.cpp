@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EA408 to 0x1EB460 (its .data from 0x275C40): the scalar helpers (angles,
-// approaches with ramp profiles, random numbers, quadratics, sine and cosine, truncation, ranges, a
-// local minimum search) and the constant vectors and ranges other files read (g_zeroQuad,
-// g_unitXQuad, g_unitRange, g_signedUnitRange). The range 0x1E88D0 to 0x1F2758 has one static
-// initializer, warp_menu.cpp's at its end, and retail shows no padding or other file edge inside
-// it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Only InitMzRubyDodgeCollider
-// (mz_ruby_boss.cpp, from 0x1EB460) of the range reads this file's data (g_unitRange), so both its
-// cuts could lie anywhere from 0x1EA118 to 0x1EB460 (world_update.cpp says why); they are where the
-// helpers begin and end, and the data between the two neighbors' is put with the helpers. Its name
-// is ours, after its role.
+// The scalar helpers (angles, approaches with ramp profiles, random numbers, quadratics, sine and
+// cosine, truncation, ranges, a local minimum search) and the constant vectors and ranges other
+// files read (g_zeroQuad, g_unitXQuad, g_unitRange, g_signedUnitRange). Its name is ours, after
+// its role.
 #include "common.h"
 #include "fpu.h"
 #include "globals.h"

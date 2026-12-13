@@ -41,8 +41,7 @@ enum FrameLine {
 // The screen elements' styles are FrameStyle itself, built by a function written out with the
 // same stores (ConstructScreenTextStyles) until their file's static initializer is written with
 // these constructors. The paddings are integers converted where they are stored, and the glyph is
-// chosen from the kind of line: retail loads both after the clear, where a float or a character
-// passed in would be held across the call.
+// chosen from the kind of line.
 struct BuiltFrameStyle : FrameStyle {
     BuiltFrameStyle(FrameLine line, s32 paddingX_, f32 scale)
     {

@@ -2,7 +2,7 @@
 // The 0x30-byte hit CollectMeshHits (collider_contact.cpp) gives: the contact point, the normal,
 // the depth, a kind (6 a face, 5 an edge, 4 a vertex) and the mesh feature hit. The camera's
 // push-out, the player's probe, the explosive's blast and the pickups read it. Written for this
-// project from what retail's code does.
+// project from what the game's code does.
 #ifndef MESH_HIT_ENTRY_H
 #define MESH_HIT_ENTRY_H
 

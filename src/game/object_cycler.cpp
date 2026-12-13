@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The object cycler (class 0x40), 0x15AAE0 to 0x15C178 (its .rodata from 0x24A190, its .data
-// from 0x262180): its set-up, load, copy, start, step, update, draw, events, states and the
-// ground and support tests, between effect_spawner.cpp's scaling volume (class 0x60) and the
-// fonts (font.cpp). Its .rodata (four jump tables, a double and FLT_MAX) and .data (its ranges,
-// link tables and vectors) are read by its functions only. The name is ours, after its role.
+// The object cycler (class 0x40): its set-up, load, copy, start, step, update, draw, events,
+// states and the ground and support tests. Its constants (ranges, link tables and vectors) are
+// read by its functions only. The name is ours, after its role.
 #include "common.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
@@ -94,7 +92,7 @@
 // The active collider's velocity is looked ahead by this many seconds.
 #define CYCLER_APPROACH_LOOKAHEAD 0.5f
 
-// The file's .data, defined at its end.
+// The file's data, defined at its end.
 extern PackedFloatPair g_cyclerTargetRadiusRange;
 extern PackedFloatPair g_cyclerTargetHeightRange;
 extern PackedFloatPair g_cyclerTangentRadiusRange;
@@ -693,7 +691,7 @@ s32 IsObjectCyclerUnsupported(ObjectCycler* self)
     return ground == NULL;
 }
 
-// The file's .data.
+// The file's data.
 PackedFloatPair g_cyclerTargetRadiusRange = { 0x4348000043480000ULL };
 PackedFloatPair g_cyclerTargetHeightRange = { 0x42C8000042C80000ULL };
 PackedFloatPair g_cyclerTangentRadiusRange = { 0x4448000043FA0000ULL };

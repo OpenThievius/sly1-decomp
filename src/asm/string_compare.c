@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library string comparison (CompareStrings, strcmp), in place of the
- * toolchain's hand-written assembly kept by src/sdk/string_compare.cpp. Written for this
- * project. */
+/* The C library string comparison (CompareStrings, strcmp) of
+ * src/sdk/string_compare.cpp. Written for this project.
+ */
 #include "common.h"
 
 /* Nonzero when one of x's eight bytes is zero, and then the lowest byte it marks (with its top
@@ -29,7 +29,7 @@ static __inline__ u64 CopyHalfword(u32 value)
  * first 8-byte boundary, then whole doublewords (two at a time, the two of a quadword, when
  * both addresses are then 16-byte aligned) while they are equal and a's hold no NUL; the first
  * byte of the first one that differs or ends a gives the result. Such aligned reads stay inside
- * the doubleword (quadword, two at a time) holding the terminator, as retail's do (which read
+ * the doubleword (quadword, two at a time) holding the terminator, as the game's routine does (it reads
  * quadwords when both addresses are 16-byte aligned, doublewords when both are 8-byte aligned,
  * and bytes otherwise). Other strings are compared byte by byte. */
 s32 CompareStrings(const char* a, const char* b)

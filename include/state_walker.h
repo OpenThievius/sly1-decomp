@@ -8,7 +8,7 @@
 // (SCRIPT_EVENT_STATE_CHANGED) and to its listeners. On arriving at its target it goes on to the
 // state's nextTarget, if any. The bosses' phases, the minigames' stages, vaults, alarms, turrets,
 // hover blasters and other objects run their own sequences this way; the guards' AgentState machine
-// does not. Written for this project from what retail's code does.
+// does not. Written for this project from what the game's code does.
 #ifndef STATE_WALKER_H
 #define STATE_WALKER_H
 

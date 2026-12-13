@@ -3,7 +3,7 @@
 // bytes, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive
 // waits for its blast time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
 // explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its start method). Written for this
-// project from what retail's code does (matching/config/us/classes.tsv).
+// project from what the game's code does.
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H
 

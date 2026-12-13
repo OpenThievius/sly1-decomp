@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* Whether a float is finite. One of the math library's files, each its own object in retail
- * (layout/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* Whether a float is finite. One of the math library's files, built as C by the Linux cc1 of
+ * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 

@@ -6,11 +6,11 @@
 // stuck. Hit, it plays its catch sound, drops coins (DropRewardPickups) and leaves. It draws
 // itself as a flipbook: an idle object, then a cycle of frames (ids 0x269 to 0x278 wandering,
 // 0x279 to 0x287 fleeing) that steps each time it has moved a set distance. [inference: the
-// game's rats, from this behavior alone; retail names none] Written for this project from
-// what retail's code does (matching/config/us/classes.tsv; src/game/rat.cpp).
+// game's rats, from this behavior alone; the game names none] Written for this project from
+// what the game's code does (src/game/rat.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef RAT_H
 #define RAT_H
 

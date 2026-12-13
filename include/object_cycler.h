@@ -2,10 +2,10 @@
 // Class 0x40 (descriptor g_objectCyclerClass, 0x6A0 bytes), a part with collision that moves between
 // states (the freeze method and the event handler set one, the update method steps it) and shows one
 // of up to sixteen objects (or one of eight, in mode 1) at a time. Written for this project from
-// what retail's code does (matching/config/us/classes.tsv; src/game/object_cycler.cpp).
+// what the game's code does (src/game/object_cycler.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef OBJECT_CYCLER_H
 #define OBJECT_CYCLER_H
 
@@ -94,7 +94,7 @@ struct ObjectCycler : Collider {
 
 typedef char check_ObjectCycler[sizeof(ObjectCycler) == 0x6A0 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 // (The event handler, HandleObjectCyclerObjectEvent, takes a message record only that file knows.)
 void InitObjectCycler(ObjectCycler* self);                       // class 0x40's init method
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);    // class 0x40's copy method

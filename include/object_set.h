@@ -2,10 +2,10 @@
 // Class 0x2C (descriptor g_objectSetClass, 0x5A0 bytes), an object with collision that looks up a few
 // objects of its world when it is loaded and keeps them (PostLoadObjectSet finds them by id,
 // StartObjectSet lets go of them), and its two subclasses 0x2D (0x5B0) and 0x2E (0x5C0), whose
-// loaders keep one more value each. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/object_set.cpp).
+// loaders keep one more value each. Written for this project from what the game's code does
+// (src/game/object_set.cpp).
 //
-// Each class derives from its parent's, with every field at its retail offset and the pads
+// Each class derives from its parent's, with every field at its offset and the pads
 // that keep it there, up to the size the descriptor gives.
 #ifndef OBJECT_SET_H
 #define OBJECT_SET_H

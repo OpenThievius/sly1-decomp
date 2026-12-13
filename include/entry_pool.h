@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The five pools of fixed-size entries at g_valueNodePool .. g_hostCallPool (value.cpp defines them;
 // the values of the script machine are taken from them, TakePoolEntry). Written for this
-// project from what retail's code does.
+// project from what the game's code does.
 //
 // InitEntryPool(pool, size, count) sets one up: the stride is the entry's size plus 8, the
 // memory comes from AllocateFrontMemory, and the entries are chained into the free list through
 // their first word (GetPoolEntry gives entry n: mem + n * stride). MarkPoolLiveEnd,
 // ClearPoolLiveStates and ReleaseDeadPoolEntries walk and unlink the live entries. The constructor and
 // destructor are value.cpp's: its static initializer builds the five (ConstructValuePools, with
-// ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit, layout/us/generated.tsv), so they stay as it has them.
+// ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit).
 #ifndef ENTRY_POOL_H
 #define ENTRY_POOL_H
 

@@ -540,6 +540,5 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     return total;
 }
 
-// The file's .rodata ends with a second FLT_MAX that no code loads: the constant of a function
-// the linker stripped (one of the two above), kept here as the value it is.
+// A second FLT_MAX that no code loads.
 extern const f32 g_unusedSpanLimit = F32_MAX;

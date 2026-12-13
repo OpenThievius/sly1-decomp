@@ -9,7 +9,7 @@
 // (SplinePathCurve, table g_pathCurveKind1Methods) keeps in and out tangents as well (a Hermite spline) and a
 // cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the abstract base
 // with lengthAtTime to endLength only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
-// functions). Written for this project from what retail's code does (docs/DISC.md).
+// functions). Written for this project from what the game's code does (docs/DISC.md).
 #ifndef PATH_CURVE_H
 #define PATH_CURVE_H
 

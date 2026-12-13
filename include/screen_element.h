@@ -5,7 +5,7 @@
 // icon): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
 // g_screenElements in ScreenElementIndex order), each with a 20-slot table of functions
 // (ScreenElementMethods; g_livesCaptionMethods ... g_sprintCaptionMethods). Written for this
-// project from what retail's code does (matching/config/us/tables.tsv, dispatch.tsv).
+// project from what the game's code does.
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
@@ -358,7 +358,7 @@ struct PromptElement : ScreenElement {
     s32 offersResume;                         // 0x264: the newest save slot has time played (g_memoryCardNewestSlot); RebuildPromptText then offers Resume Game rather than New Game
 #ifndef VERSION_EU
     s32 pending;                              // 0x268: a rebuild waits for the slide out (SetElementModeRebuildingText reads and clears it; no code sets it)
-                                              // (PAL has no such word: its g_promptElement is 0x578 bytes, from PAL's labels 0x27A458 and 0x27A9D0)
+                                              // (PAL has no such word: its g_promptElement is 0x578 bytes)
 #endif
 };
 
@@ -428,7 +428,7 @@ struct PortraitArc : ScreenElement {
     ConeVolume* light;          // 0x27C: the cone volume CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
 #ifdef VERSION_EU
     PortraitArcPoint pts[69];   // PAL 0x590: 69 points (ARC_POINT_COUNT), the fields after them at 0x116C; the
-                                // object is 0x1198 bytes (PAL's labels 0x276B20, 0x277CB8)
+                                // object is 0x1198 bytes
 #else
     PortraitArcPoint pts[57];   // 0x280: the half circle's points
 #endif
@@ -526,9 +526,9 @@ struct BinocucomScreen : ScreenElement {
     s32 markerCount;            // 0x354: the markers below
     BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
 #ifdef VERSION_EU
-    u8 pad6DC[0x6E8 - 0x6DC];   // PAL 0x6DC: up to g_spinningSpriteElement, the next object (PAL's labels 0x275E98, 0x276580)
+    u8 pad6DC[0x6E8 - 0x6DC];   // PAL 0x6DC: padding to the object's end
 #else
-    u8 pad450[0x458 - 0x450];   // up to g_spinningSpriteElement, the next object
+    u8 pad450[0x458 - 0x450];   // padding to the object's end
 #endif
 };
 
@@ -643,8 +643,7 @@ void PlaceScreenElement(ScreenElement* self);
 void PlaceAnchoredScreenElements(ScreenElement* changed);
 void SetScreenElementClock(ScreenElement* self, f32* clock);
 
-// The 37 objects, in .data in address order (GCC writes uninitialized globals in the order
-// they are first declared; g_screenElements lists them in its own order). Each is of the variant of
+// The 37 objects (g_screenElements lists them in its own order). Each is of the variant of
 // its table (g_buttonHintElement and the four sub-elements of g_itemColumn have the base's table g_buttonHintElementMethods).
 extern CounterCaption g_livesCaption;        // g_livesCaptionMethods
 extern CounterCaption g_clueBottleCaption;   // g_clueBottleCaptionMethods

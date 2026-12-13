@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x64 (descriptor g_entryTableObjectClass, 0x340 bytes), a placed object with a table of up to
-// sixteen entries and seven tuning values. Written for this project from what retail's code
-// does (matching/config/us/classes.tsv).
+// sixteen entries and seven tuning values. Written for this project from what the game's code
+// does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef ENTRY_TABLE_OBJECT_H
 #define ENTRY_TABLE_OBJECT_H
 
@@ -38,7 +38,7 @@ struct EntryTableObject : PlacedObject {
 
 typedef char check_EntryTableObject[sizeof(EntryTableObject) == 0x340 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitEntryTableObject(EntryTableObject* self);                       // class 0x64's init method
 void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);     // class 0x64's load method
 void StartEntryTableObject(EntryTableObject* self);                      // class 0x64's start method

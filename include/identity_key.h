@@ -2,10 +2,10 @@
 // A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
 // FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
-// ResumeAtSavedLevel inline. Written for this project from what retail's code does.
+// ResumeAtSavedLevel inline. Written for this project from what the game's code does.
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
-// g_logoMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
+// g_logoMovieKey is one (global_tables.cpp defines it), g_loadedLevelKey another (0x1C bytes: its
 // readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
 // SameIdentityKey is the test as FindKeyIndex, PlayMovie, ResumeAtSavedLevel, RunPendingWorldLoad,
 // StartScreenFade and StartFadeSkip write it (RunPendingWorldLoad's first key is a local, so its null
@@ -41,11 +41,11 @@ typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
 extern const IdentityKey g_logoMovieKey;    // global_tables.cpp
 #ifdef VERSION_EU
-// PAL: a key per language; PAL's readers (0x160F64, 0x160FD4, 0x194FB4) add the language index << 5.
+// PAL: a key per language; PAL's readers add the language index << 5.
 extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
 extern const IdentityKey g_frontEndLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
 #endif
-extern IdentityKey g_loadedLevelKey;           // screen_fade.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
+extern IdentityKey g_loadedLevelKey;           // screen_fade.cpp, oscillator.cpp, game_progress.cpp (0x1C bytes)
 
 #endif

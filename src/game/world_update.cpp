@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E9B30 to 0x1EA408 (its .data from 0x275C18): the background memory checksum
-// (StepMemoryChecksum) and the world's update each frame (UpdateWorld and its lists of objects).
-// The range 0x1E88D0 to 0x1F2758 has one static initializer, warp_menu.cpp's at its end, and retail
-// shows no padding or other file edge inside it, so it could have been one file; it is cut by role,
-// and each cut is a choice (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its
-// start could lie from 0x1E98E8 to 0x1E9B30 (element_stack.cpp says why). Its last data (the world
-// value's ramps) is read by StepWorldValueTowardTarget, which ends at 0x1EA118, and Mz. Ruby's
-// first from 0x1EB460, while the math helpers' data between them is read only by other files, so
-// its end could lie from 0x1EA118 to 0x1EB460; it is where the math helpers begin. Its name is
-// ours, after the world's update.
+// The background memory checksum (StepMemoryChecksum) and the world's update each frame
+// (UpdateWorld and its lists of objects). Its name is ours, after the world's update.
 #include "common.h"
 #include "crc32.h"
 #include "list_iter.h"

@@ -3,7 +3,7 @@
 // ApplyPlacedObjectTransform and DrawCollider draw with it): a matrix of four quads, then the two
 // fades a part is drawn with at 0x40 and 0x44, alpha factors that the distance fades
 // (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply (the outer
-// one is also the fade a beam is drawn with). Written for this project from what retail's code
+// one is also the fade a beam is drawn with). Written for this project from what the game's code
 // does.
 #ifndef SCALED_TRANSFORM_H
 #define SCALED_TRANSFORM_H

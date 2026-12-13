@@ -9,7 +9,7 @@
 
 // Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
 // constructor for camera_zone.cpp are ConstructWorldLoadRequestGlobal and
-// ConstructWorldLoadRequestGlobalAtStartup (layout/us/generated.tsv).
+// ConstructWorldLoadRequestGlobalAtStartup.
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued
     IdentityKey* key;       // 0x04: the level to load, or 0 to stay (the key of its sector range is

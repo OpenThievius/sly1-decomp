@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1233C0 to 0x130168: the alarm boxes and alarms (classes 0x22 and 0x2F), the placed object's set-up,
+// The alarm boxes and alarms (classes 0x22 and 0x2F), the placed object's set-up,
 // update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the
 // code checksum, the animation players and their events, the id filter object, the sector stream
-// reader and three object helpers. Its .rodata runs from 0x2499F0 to 0x249C90, its .data from
-// 0x260E70. Its start is an edge retail proves; its end is a choice, the cut before
-// curve_segment.cpp made on loop.c's threshold (that file's head), which no boundary signal shows.
-// Between the two it could still be several files.
+// reader and three object helpers.
 #include "common.h"
 #include "mark_stacks.h"
 #include "clamp_helper.h"
@@ -286,17 +283,14 @@ union EventScratch {
     void* p[3];
 };
 
-// A TrackFollowAttachment with the inline setter of its second mode byte. Matching needs the
-// setter: RunAnimationEvent's freeze stores through it (a direct store of the s8 field is one
-// instruction shorter).
+// A TrackFollowAttachment with the inline setter of its second mode byte, which
+// RunAnimationEvent's freeze stores through.
 struct TrackAttachment : TrackFollowAttachment {
     void SetMode(s32 mode) { rotationMode = mode; }
 };
 
 // A TrackFollowAttachment (attachment.h) with its four mode bytes as bitfields, with its key,
-// player and index. Matching needs the view: retail's chained store of 3 to the first two modes
-// loads 3 twice, as these int bitfields do (with TrackFollowAttachment's s8 fields the compiler
-// stores one register twice and CreateAnimationPlayer differs).
+// player and index, the view CreateAnimationPlayer stores the first two modes through.
 struct TrackAttachmentBits {
     u8 pad0[0x10]; s32 mode0 : 8; s32 mode1 : 8; s32 mode2 : 8; s32 mode3 : 8; s32 key;
     u8 pad1[0x1C - 0x18]; AnimationPlayer* player;
@@ -1402,17 +1396,8 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // The child's matrix is MultiplyMatrices by value, nested
 // where the child is relative to its parent.
 //
-// The offset from the camera is in two variables, offset and its copy q. Retail spills offset (the vsub's
-// output reload, 0x1C0, read again for the second fade call) and holds q in $vf6 for the plane
-// test and the first fade call (`lqc2 $vf6,448(sp)`, `qmfc2 a1,$vf6`). cse keeps a copy only
-// while it is its class's first register: q has to be named after offset's last use, and its
-// equivalence has to end between the two calls (matching/docs/toolchain/cse.md, "A copy that must
-// outlive its source"). The two assignments to q marked DEAD below do that and nothing else:
-// each recomputes the offset from the rebuilt transform, as the statement that sets offset does, and
-// is never read, so flow deletes it. No live form was found (matching/docs/toolchain/cse.md lists what
-// was tried: an inline's by-value parameter, a reference to a temporary, a record, one variable
-// recomputed), and the maintainer allowed these two dead stores for this function on
-// 2026-11-12 (matching/AGENTS.md).
+// The offset from the camera is in two variables, offset and its copy q; the two assignments to q
+// marked DEAD below recompute the offset from the rebuilt transform and are never read.
 s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -1473,7 +1458,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
             xf = &faded;
             faded.outerFade *= fade;
-            // DEAD: ends q's equivalence with offset before the second call (see above).
+            // DEAD: not read (see above).
             q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
         }
         if (self->fadeDistanceNear < self->fadeDistanceFar) {
@@ -1484,7 +1469,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
                 xf = &faded;
                 faded.innerFade *= fade;
-                // DEAD: names q after offset's last use (see above).
+                // DEAD: not read (see above).
                 q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
             }
         }
@@ -4083,8 +4068,8 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
     }
 }
 
-// Initializes an object that checksums the game's code: g_codeChecksumLength bytes from 0x100018
-// (a label whose address is the count; the range ends on the word that brings its CRC to 0), an
+// Initializes an object that checksums the game's code: g_codeChecksumLength bytes from the code's start
+// (the count is g_codeChecksumLength; the range ends on the word that brings its CRC to 0), an
 // initial CRC of 0xFFFFFFFF and the 256-entry CRC-32 table for the polynomial 0xEDB88320.
 #define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)  // the first address checksummed
 #define CODE_CHECKSUM_WORDS_PER_FRAME 64

@@ -1,20 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x14EE40 to 0x1504E0: the pooled objects (class 0x46, the objects a holder's pool throws) and
-// their holder (class 0x23), which aims and throws them and records the items it collects. Its
-// .rodata (0x249FE0 to 0x24A018) is the jump tables of UpdatePooledObject and UpdatePooledHolder
-// and SelectEarliestPooledObject's FLT_MAX; its .data (0x261CC8 to 0x261D04) is their link tables
-// and launch speeds.
-// The range from here to 0x1533A8 was one file until 2026-12-10 and is now six, cut by role:
-// pooled_object.cpp, step_sequence.cpp, assist_controller.cpp, object_list.cpp, packet_writer.cpp
-// and texture_render_object.cpp. Evidence: the range's end (active_set_solver.cpp says why its
-// .rodata and .data start a file); its start, after path_curve.cpp, is unchanged.
-// Choice: no signal shows a boundary inside the range: no static initializer, and no gap in its
-// .rodata or .data that one file would not leave too (each is a jump table's 16 or an aggregate's
-// 8). Within the range each part's .rodata and .data are read only by its own functions, so each
-// cut lies where the data separates with no global crossing it. This file's end could be any
-// function start from 0x150338 (after SelectEarliestPooledObject, the reader of its FLT_MAX) to
-// 0x150570 (ReadSequenceSteps, the first reader of step_sequence.cpp's .rodata); it is at
-// 0x1504E0, the first step sequence method.
+// The pooled objects (class 0x46, the objects a holder's pool throws) and
+// their holder (class 0x23), which aims and throws them and records the items it collects, with
+// their link tables and launch speeds.
 // Its name is ours, after its first class.
 #include "listed_collision_part.h"
 #include "common.h"
@@ -712,7 +699,7 @@ void RecordCollectedItem(PooledHolder* self, void* object)
     }
 }
 
-// The file's .data, 0x261CC8 to 0x261D04: the globals its functions read.
+// The file's globals: those its functions read.
 ObjectLink g_pooledObjectLinks[1] = { { 2, 0x2BC, offsetof(PooledObject, landingClip) } };
 f32 g_launchHorizontalSpeed = 500.0f;
 f32 g_launchLiftSpeed = 800.0f;

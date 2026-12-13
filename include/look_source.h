@@ -2,7 +2,7 @@
 // The spawn record an effect spawner shares with its copies (+0x2D0, EffectSpawnerRecord), as the
 // code that reads the look and motion of its particles (particle_system.cpp's
 // ApplySpawnRecordLook, effect_spawner.cpp's FillVelocityStep) sees it. Written for this
-// project from what retail's code does.
+// project from what the game's code does.
 //
 // The four curves are quadratics k0 + k1 t + k2 t^2 of the fraction t of a particle's life gone;
 // ApplySpawnRecordLook remaps them to its age in seconds (t = age / life), the form the

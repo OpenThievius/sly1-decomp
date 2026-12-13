@@ -195,7 +195,7 @@ Alt_particleKick:
         nop
         nop
         nop                             | xgkick vi1
-        ; (the E bit only ever on an empty pair with an empty pair after it, as in retail)
+        ; (the E bit only ever on an empty pair with an empty pair after it)
         nop[e]
         nop
 
@@ -673,7 +673,7 @@ Alt_blendFour:
         nop                             | b Alt_blendFour
         nop                             | sqi.xyz vf11, (vi6++)
         ; (a branch never tests a VI register written by the pair just before it: the
-        ; pairs between are retail's rule too, and the hardware's result may not be ready)
+        ; hardware's result may not be ready)
 Alt_blendRest:
         nop                             | iaddi vi12, vi12, 4
         nop
@@ -888,9 +888,8 @@ Alt_tailOut:
         nop                             | sq.xyzw vf27, 6(vi10)
         nop                             | sq.xyzw vf28, 3(vi10)
         nop                             | sq.xyzw vf28, 7(vi10)
-        ; The kick comes four cycles after the last store into its packet, as in all of
-        ; retail's kicks: a store goes through the FMAC pipeline, and the GIF must not read the
-        ; quadword before it has landed.
+        ; The kick comes four cycles after the last store into its packet: a store goes
+        ; through the FMAC pipeline, and the GIF must not read the quadword before it has landed.
         nop                             | iadd vi1, vi10, vi0
         nop                             | isub vi10, vi12, vi10
         nop

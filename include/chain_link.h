@@ -5,10 +5,10 @@
 // moves the links each frame with gravity, drag and a bend limit (SimulateChain): the player's two
 // chains (Player::tailChain, secondChain) are of this class [inference: same layout].
 // Written for this project
-// from what retail's code does (matching/config/us/classes.tsv).
+// from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef CHAIN_LINK_H
 #define CHAIN_LINK_H
 

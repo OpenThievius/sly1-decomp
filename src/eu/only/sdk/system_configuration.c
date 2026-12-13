@@ -2,20 +2,12 @@
 /* Only in PAL: a library object US does not link, which reads the console's configuration: the
  * ROM version string (ReadRomVersion, from the file "rom0:ROMVER"), whether that ROM is a tool's
  * (IsRomVersionRegionT) and the console's language setting (GetSystemLanguage, which PAL's
- * reset of the game session passes to SelectLanguageFromSystem). The whole object
- * (matching/config/eu/files_only.tsv, matching/docs/VERSIONS.md "Files only one version links"):
- *   .text   0x20A730-0x20A8B8: the three functions, then func_eu_0020A870, the last words a
- *           stripped function left (matching/config/eu/original_asm.tsv: remnant);
- *   .rodata 0x251270-0x2512BC: the three strings ReadRomVersion reads (its code loads them at
- *           0x20A758, 0x20A778 and 0x20A798), then a table of the days of each month no code of
- *           PAL reads; the 4 zero bytes to 0x2512C0 are the alignment of memory_card_client's .rodata;
- *   .data   0x284638-0x284660: the library's identification string, a word no code of PAL reads,
- *           the byte GetSystemLanguage returns for a tool's ROM (read at 0x20A834) and the ROM
- *           version buffer (read at 0x20A740, 0x20A7DC and returned at 0x20A7AC).
- * It lies between the math library's copy_sign.c and memory_card_client.cpp in every section.
+ * reset of the game session passes to SelectLanguageFromSystem). It also holds the
+ * library's identification string, a word and a table of the days of each month that no code
+ * of PAL reads, the byte GetSystemLanguage returns for a tool's ROM and the ROM version buffer.
  * C, built by the cc1 of 2.9-ee-991111 like Sony's other C libraries (config/cflags.tsv,
  * docs/TOOLCHAIN.md): its identification string fills its 16 bytes with no terminator, which
- * only C accepts. Written for this project from PAL's code and bytes. */
+ * only C accepts. Written for this project from PAL's code. */
 #include "common.h"
 
 /* The bytes of the ROM version file read. */
@@ -50,7 +42,7 @@ void ReadSystemConfig(SystemConfig* out);
 
 /* The library's identification string. */
 char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
-/* A word no code of PAL reads (a stripped function's [inference]). */
+/* A word no code of PAL reads. */
 s32 g_systemConfigUnusedWord = 0x21C;
 /* The language GetSystemLanguage returns for a tool's ROM. */
 u8 g_toolRomLanguage = 0;
@@ -107,6 +99,5 @@ u32 GetSystemLanguage(void)
     return language;
 }
 
-/* The days of each month of a common year. No code of PAL reads it (a stripped function's
- * [inference]). */
+/* The days of each month of a common year. No code of PAL reads it. */
 const u8 g_daysPerMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

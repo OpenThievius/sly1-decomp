@@ -3,10 +3,10 @@
 // player enters it, shows its destination, plays its animations and fades out of the level
 // (LevelExitState, UpdateLevelExit, StartLevelExitFinish, BeginLevelExit). It holds the objects it
 // creates from the level stream (LoadLevelExit loads them; StartLevelExit starts each one).
-// Written for this project from what retail's code does (matching/config/us/classes.tsv).
+// Written for this project from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef LEVEL_EXIT_H
 #define LEVEL_EXIT_H
 
@@ -58,7 +58,7 @@ struct LevelExit : PlacedObject {
 
 typedef char check_LevelExit[sizeof(LevelExit) == 0x330 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void LoadLevelExit(LevelExit* self, BufferedStream* stream); // class 0x7D's load method
 void StartLevelExit(LevelExit* self);                  // class 0x7D's start method
 

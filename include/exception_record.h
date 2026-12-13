@@ -4,7 +4,7 @@
 // (PushThrownException; its ThrownException starts with these words); src/sdk/throw.c calls the
 // matcher of the exception in flight (ActiveExceptionMatches, FindHandlerInSpanTable) and reads
 // the kind and subkind (GetExceptionRecordKind, GetExceptionRecordSubkind). C and C++. Written
-// for this project from retail's code.
+// for this project from the game's code.
 #ifndef EXCEPTION_RECORD_H
 #define EXCEPTION_RECORD_H
 

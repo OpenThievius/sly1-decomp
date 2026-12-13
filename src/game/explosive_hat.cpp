@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1D6CB0 to 0x1D7100 (its .data from 0x275188): the explosive hat (class 0x3F,
-// ExplosiveHat), the Mine power-up: the player's drop of it, its contact test, its run (a spin and
-// a forward push until it touches something) and its stop; then InitHitRequest. Both edges are
-// choices: retail shows no file edge from player_contact.cpp's start (0x1D62E0) to
-// path_follower_helpers.cpp (0x1D8E40), whose .data runs on with no padding of a file's own and
-// no static initializer. The player's last data (g_swimSurfaceRamp) is read by
-// ApplyPlayerLiquidContact, which ends at 0x1D6CB0, and this file's first
-// (g_explosiveHatSpinRate) by StepExplosiveHat at 0x1D6DD8, so the cut before it could lie at
-// 0x1D6CB0, 0x1D6DA0 or 0x1D6DD8; it is at 0x1D6CB0, DropPlayerExplosiveHat, where the hat's
-// functions begin. The cut after it is at the output buffer's start (output_buffer.cpp, whose
-// head gives the range), after the linker remnant func_001D70E8, so InitHitRequest, which reads no
-// data, stays here. Its name is ours, after the class. Written for this project from what retail's
-// code does.
+// The explosive hat (class 0x3F, ExplosiveHat), the Mine power-up: the player's drop of it, its
+// contact test, its run (a spin and a forward push until it touches something) and its stop; then
+// InitHitRequest. Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"
 #include "explosive.h"

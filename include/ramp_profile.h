@@ -2,7 +2,7 @@
 // How ApproachValueWithRamp moves a value to a target: at most maxSpeed a
 // second, slowing to endSpeed over the last rampTime seconds; ApproachValueClampingVelocity also limits the
 // change of speed to maxAccel. The 16-byte records of .data (g_worldValueFallRamp, g_warpMarkRampFromMenu ...) are
-// read as these. Written for this project from what retail's code does.
+// read as these. Written for this project from what the game's code does.
 #ifndef RAMP_PROFILE_H
 #define RAMP_PROFILE_H
 

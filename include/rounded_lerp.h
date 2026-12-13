@@ -2,7 +2,7 @@
 // An integer taken a fraction t (0 to 1) of the way from `from` to `to`, the span widened by
 // 0.999 so that the truncation still reaches the far end: how the game blends a color's channels
 // (GsColor::Blend, TriangleColor::Blend) and draws a count between two bounds by the assist
-// level (assist_controller.cpp). Written for this project from what retail's code does.
+// level (assist_controller.cpp). Written for this project from what the game's code does.
 #ifndef ROUNDED_LERP_H
 #define ROUNDED_LERP_H
 

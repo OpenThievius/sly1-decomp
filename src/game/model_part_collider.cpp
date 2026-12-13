@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x18F988 to 0x18FEF8 (its .rodata from 0x24B5E0, its .data from 0x269B50): the
-// contactless collider's set-up (class 0x49) and the model part collider's draw (class 0x04,
-// QueueModelPartDraws), each its class's one own method; the draw streams the object's model
-// parts through the scratchpad and queues a draw for each part the camera sees. Its start is an
-// exact edge (movie_player.cpp's end, that file's _GLOBAL_$I$). Its end is a choice: retail
-// shows no file edge between it and the seeking agent, whose .rodata and .data run on with no
-// padding of a file's own and no static initializer, so they could be one file. This file's last
-// data (g_pointFadeRamp, the jump table at 0x24B5F0) is read by QueueModelPartDraws, which ends at
-// 0x18FEF8, and the seeking agent's first (g_seekingAgentStartLinks) by StartSeekingAgent at
-// 0x18FF28, so the cut could lie at 0x18FEF8 or 0x18FF28; it is at 0x18FEF8, InitSeekingAgent,
-// where class 0x0E's methods begin (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a
-// file"). Its name is ours, after the class whose method is most of its code.
+// The contactless collider's set-up (class 0x49) and the model part collider's draw (class 0x04,
+// QueueModelPartDraws), each its class's one own method; the draw streams the object's model parts
+// through the scratchpad and queues a draw for each part the camera sees. Its name is ours, after
+// the class whose method is most of its code.
 #include "common.h"
 #include "game_clock.h"
 #include "contactless_collider.h"

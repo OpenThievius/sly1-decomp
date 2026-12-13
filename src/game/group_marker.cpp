@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x19D410 to 0x19E040, built whole (layout/us/files.tsv): the deferred
-// requests (QueueDeferredRequest queues one in g_deferredRequests, BucketDeferredRequests sorts them by group), the VIF
-// set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup, called with the marker, which they do
-// not use), a GS sprite writer (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
-// markers (InitGroupMarkers). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
-// vectors below, then three uninitialized globals in the order group_marker.h declares them:
-// g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after which
-// it is named.
+// The deferred requests (QueueDeferredRequest queues one in g_deferredRequests,
+// BucketDeferredRequests sorts them by group), the VIF set-up each group's marker runs
+// (PrepareBasicGroup ... PrepareUnzoomedGroup, called with the marker, which they do not use), a
+// GS sprite writer (WriteColoredSpritePacket) and the init function of the game's table
+// g_startupInitializers that fills the 18 group markers (InitGroupMarkers). Its data is the two
+// projection vectors below, then three uninitialized globals in the order group_marker.h declares
+// them: g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after
+// which it is named.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"

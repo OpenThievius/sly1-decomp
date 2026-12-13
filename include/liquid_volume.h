@@ -11,11 +11,10 @@
 // whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
 // Safety page or a Lucky Charm survives (he is put back at one of trackedNodes,
 // ReturnPlayerToTrackedNode) and which otherwise drowns him; swimming, a force holds him at the
-// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; retail
-// names none of these] Its list of the colliders floating in it (+0x550, each link also in the
+// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the
+// code names none of these] Its list of the colliders floating in it (+0x550, each link also in the
 // floater's list at Collider::attached) and itself are registered with the world as one group
-// (RegisterLiquidVolumeGroup). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// (RegisterLiquidVolumeGroup). Written for this project from what the game's code does.
 #ifndef LIQUID_VOLUME_H
 #define LIQUID_VOLUME_H
 

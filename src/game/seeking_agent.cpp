@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x18FEF8 to 0x1907E0 (its .rodata from 0x24B610, its .data from 0x269B60): the
-// seeking agent (class 0x0E), the friendly agent a turret covers (SeekingAgent, switched_collider.h),
-// with its states, goals, hits, objects and notifications. Both edges are choices. Its start is the cut
-// after the model part collider (model_part_collider.cpp, whose head gives the range). Retail
-// shows no file edge between it and the point graph after it: the .rodata and .data run on with
-// no padding of a file's own and no static initializer, so they could be one file. This file's
-// last data is read by 0x1903F0 (g_seekingAgentStartLinks by StartSeekingAgent at 0x18FF28, its
-// jump table at 0x24B610 by UpdateSeekingAgentState, which ends at 0x1903F0), and the point
-// graph's first from 0x191570 (its literal at 0x24B64C by SnapPointToPointGraph there,
-// g_turnAngleSearchOrder by FitStepToPointGraph at 0x191AC8), so the cut could lie at any
-// function start from 0x1903F0 to 0x191570; it is at 0x1907E0, GetNeighborFace, where class 0x0E's
-// methods end (matching/config/us/methods.tsv). Its name is ours, after the class. Written for
-// this project from what retail's code does.
+// The seeking agent (class 0x0E), the friendly agent a turret covers (SeekingAgent,
+// switched_collider.h), with its states, goals, hits, objects and notifications. Its name is
+// ours, after the class.
 #include "common.h"
 #include "object_message.h"
 #include "class_id.h"

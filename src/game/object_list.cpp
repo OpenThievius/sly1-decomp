@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x152438 to 0x152810: the intrusive object lists (ObjectList, base_object.h): items linked
-// through a pair of pointers at the list's offset into each, appended, prepended, inserted,
-// removed, tested, spliced and counted. It has no .rodata and no .data.
-// Choice: cut by role out of pooled_object.cpp on 2026-12-10 (pooled_object.cpp says why no signal
-// shows the cuts). Both its ends could be any function start from 0x151D28 to 0x152810
-// (assist_controller.cpp says why); they are where the list functions begin and end.
-// Its name is ours, after the type.
+// The intrusive object lists (ObjectList, base_object.h): items linked through a pair of pointers
+// at the list's offset into each, appended, prepended, inserted, removed, tested, spliced and
+// counted. Its name is ours, after the type.
 #include "common.h"
 #include "base_object.h"
 #include "list_iter.h"

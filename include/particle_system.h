@@ -6,10 +6,10 @@
 // frames, colors, the curves of size, opacity, frame and color weight over a particle's age, the
 // sprite kind) comes from the spawner's record (ApplySpawnRecordLook). The unused ones wait
 // on the world's list at +0x1CC0, the ones in use on the list at +0x1CB4. Written for this project
-// from what retail's code does (matching/config/us/classes.tsv).
+// from what the game's code does.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset. Its methods also use two of class 0x02's fields (include/placed_object.h):
+// field at its offset. Its methods also use two of class 0x02's fields (include/placed_object.h):
 // the float at 0x80 and the flags word at 0x2C8.
 #ifndef PARTICLE_SYSTEM_H
 #define PARTICLE_SYSTEM_H

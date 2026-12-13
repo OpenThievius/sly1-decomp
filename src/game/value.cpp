@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x11AE78 to 0x11C128 (.rodata from 0x2492F0, .data from 0x25C250): the script machine's value
+// The script machine's value
 // (ScriptValue, include/script_value.h), a tag and one word, its constructors, setters,
 // comparison, deep copy and conversions; the chain and keyed-value records built of it; the
 // reader of stored value chains (a level's scripts); and the five entry pools of the script
@@ -30,9 +30,10 @@ extern u32 g_scriptStreamExtras;
 // The size of a ScriptHostCall entry (three words: object, function, argument count).
 #define SCRIPT_HOST_CALL_SIZE 12
 
-// The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
-// empties them all. Built at startup: the compiler's initializer, constructor and destructor for this
-// file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (layout/us/generated.tsv).
+// The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up,
+// ShutDownScriptValuePools empties them all. Built at startup: the file's static initializer,
+// constructor and destructor are ConstructValuePools, ConstructValuePoolsAtStartup and
+// DestroyValuePoolsAtExit.
 EntryPool g_valueNodePool;
 EntryPool g_scopePool;
 EntryPool g_keyedValuePool;

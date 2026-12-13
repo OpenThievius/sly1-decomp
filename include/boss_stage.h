@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The stages of two boss fights: keys of the state walkers their levels give them (StateWalker),
-// which the bosses' code steps and tests. Written for this project from what retail's code does;
+// which the bosses' code steps and tests. Written for this project from what the game's code does;
 // the phases follow the fights as the game plays them.
 #ifndef BOSS_STAGE_H
 #define BOSS_STAGE_H

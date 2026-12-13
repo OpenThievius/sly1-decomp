@@ -2,7 +2,7 @@
 // The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): EnsureSoundRecord has InitSoundParams make it when the
 // field is empty, class 0x02's copy method (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
 // and the notification handler (HandlePlacedObjectNotification) and the freeze method (SetPlacedObjectFrozen) read it. Written for this project from
-// what retail's code does. InitSoundParams makes it with its
+// what the game's code does. InitSoundParams makes it with its
 // defaults.
 #ifndef SOUND_RECORD_H
 #define SOUND_RECORD_H

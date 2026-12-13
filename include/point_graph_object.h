@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8A (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of 0x01: a graph of points,
 // links and faces read from the level stream (LoadPointGraph). Written for this project from
-// what retail's code does (matching/config/us/classes.tsv).
+// what the game's code does.
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -53,7 +53,7 @@ typedef char check_PointGraphObject[sizeof(PointGraphObject) == 0x58 ? 1 : -1];
 typedef char check_PointGraph[sizeof(PointGraph) == 0x24 ? 1 : -1];
 typedef char check_GraphLink[sizeof(GraphLink) == 12 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void LoadPointGraph(PointGraphObject* o, Stream8A* in);     // class 0x8A's load method
 
 #endif

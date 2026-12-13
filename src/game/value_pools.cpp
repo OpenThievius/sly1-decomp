@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
-// 0x11C128-0x11CBB8. Its .data, the payload pools' slot counts, starts where value.cpp's ends
-// (0x25C2F0) and ends where the IOP command file's starts (0x25C340).
+// with the payload pools' slot counts.
 #include "common.h"
 #include "mark_stacks.h"
 #include "entry_pool.h"

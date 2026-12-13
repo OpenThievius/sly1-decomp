@@ -3,7 +3,7 @@
 // both): the error number GetErrorNumberAddress gives the address of (errno.c) and the signals set
 // (signal.c, signal_calls.c), the random seed (random.cpp) and the signal handlers' table
 // (signal.c), with the three stream records at its end. C and C++. Written for this project from
-// retail's code and data.
+// the game's code and data.
 #ifndef LIBRARY_STATE_H
 #define LIBRARY_STATE_H
 

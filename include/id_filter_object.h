@@ -5,11 +5,10 @@
 // TestIdFilterIgnoresContact). At set-up it takes the placement of a child object
 // (StartIdFilterObject, its start method) or finds an object by id, and its update method
 // (UpdateIdFilterObject) hands that placement on to an object it keeps at +0x5A0. Written for this
-// project from what retail's code does (matching/config/us/classes.tsv;
-// src/game/placed_object.cpp).
+// project from what the game's code does (src/game/placed_object.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset. The class adds no slot to 0x03's descriptor.
+// field at its offset. The class adds no slot to 0x03's descriptor.
 #ifndef ID_FILTER_OBJECT_H
 #define ID_FILTER_OBJECT_H
 
@@ -42,7 +41,7 @@ enum IdFilterMode {
     ID_FILTER_AT_FOUND = 2,  // at the position of the object its id names
 };
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitIdFilterObject(IdFilterObject* self);                      // class 0x34's init method
 void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src); // class 0x34's copy method
 void StartIdFilterObject(IdFilterObject* self);                     // class 0x34's start method

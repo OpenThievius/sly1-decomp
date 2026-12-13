@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The item column, 0x14ABD0 to 0x14B0C0 (no .rodata, .data or .bss of its own): a screen
-// element (its method table g_itemColumnMethods) that stacks four items, their set-up, update, slide,
-// draw, resize and clear, and PostItemColumnEntry. Its edges are not proved by retail, only by
-// the change of role: the camera's controllers before it (camera_controller.cpp) and the
-// symmetric solve after it (symmetric_solve.cpp). The functions from 0x14A7B8 to 0x14B6A8 read
-// no .rodata or .data of either neighbor (chicken_hunt.cpp's head), so the cut before could lie
-// from 0x14A7B8 to 0x14ABD0 and the one after from 0x14AF38 to 0x14B0C0. The name is ours,
+// The item column: a screen element (its method table g_itemColumnMethods) that stacks four items,
+// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry. The name is ours,
 // after its role.
 #include "common.h"
 #include "switched_collider.h"

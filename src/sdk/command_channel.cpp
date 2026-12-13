@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's code from 0x1FA068 to 0x1FA890 (layout/us/files.tsv). It holds the small
-// calls SetUpTlb to SignalProcess (TerminateProgram runs the TLB set-up SetUpTlbForMemory through
-// SetUpTlb, then the system call stub 4, ExitProgramSyscall) and the request PrintToDebugConsole,
-// then the command channel to
-// the IOP: InitCommandChannel sets it up once (the flag g_commandChannelReady: the control record g_commandChannel,
-// the table of 32 handler slots g_commandSystemSlots and the 32 words g_commandChannelWords, the receive buffers
-// g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler HandleCommandInterrupt), SetCommandHandler and
-// ClearCommandHandler set and clear a command's handler, and SendCommandPacket (through SendCommand and
-// SendCommandFromInterrupt) sends a packet by DMA. WriteBackDataCacheRange is original assembly, and the six
-// leftovers are LINKER_REMNANT (layout/us/original_asm.tsv).
+// The kernel library's small calls SetUpTlb to SignalProcess (TerminateProgram runs the TLB
+// set-up SetUpTlbForMemory through SetUpTlb, then the system call stub 4, ExitProgramSyscall) and
+// the request PrintToDebugConsole, then the command channel to the IOP: InitCommandChannel sets it
+// up once (the flag g_commandChannelReady: the control record g_commandChannel, the table of 32
+// handler slots g_commandSystemSlots and the 32 words g_commandChannelWords, the receive buffers
+// g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler
+// HandleCommandInterrupt), SetCommandHandler and ClearCommandHandler set and clear a command's
+// handler, and SendCommandPacket (through SendCommand and SendCommandFromInterrupt) sends a packet
+// by DMA. WriteBackDataCacheRange is written in assembly.
 #include "common.h"
 #include "system.h"
 #include "functions/system_calls.h"

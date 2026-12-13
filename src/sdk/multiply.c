@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The 64-bit product the compiler calls for a long long multiply, its own object in retail. C, built
- * by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). The low halves
- * multiply with MUL_WIDE (include/mul_wide.h), as the division files do. Written for this
- * project from retail's code. */
+/* The 64-bit product the compiler calls for a long long multiply. C, built by the Linux cc1 of
+ * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). The low halves multiply with MUL_WIDE
+ * (include/mul_wide.h), as the division files do. */
 #include "mul_wide.h"
 #include "halves.h"
 

@@ -4,7 +4,7 @@
 // InitWorldPools) and clears, with a 0x580-byte record of second ends from the pool at +0x1B4C (0x20
 // of them) for a curved system. Each frame moves the particles from one bank into the other
 // (MoveParticleSystem, StepMovingParticles), which also drops the expired ones. Written
-// for this project from what retail's code does.
+// for this project from what the game's code does.
 #ifndef PARTICLE_CHUNK_H
 #define PARTICLE_CHUNK_H
 

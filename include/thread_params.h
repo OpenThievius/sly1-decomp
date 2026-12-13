@@ -3,7 +3,7 @@
 // global pointer and priority. memory_card.cpp's background job (StartBackgroundJob), movie_player.cpp's
 // decode thread and the render thread (CreateRenderThread) clear 0x30 bytes of one on the stack and fill
 // these; the kernel library's request thread (StartRequestThread, src/sdk/request_thread.cpp) fills
-// them without the clear. Written for this project from what retail's code does.
+// them without the clear. Written for this project from what the game's code does.
 #ifndef THREAD_PARAMS_H
 #define THREAD_PARAMS_H
 

@@ -5,7 +5,7 @@
 // id and its subclasses (IsObjectOfKind), through the world's per-class chains. Each collects up to
 // max objects into found, the caller's array of object pointers, the low byte of flags naming the
 // scope relative to scope (the object asking) and 0x200 asking for the true count. One
-// declaration for every file, where each had its own. Written for this project from what retail's
+// declaration for every file, where each had its own. Written for this project from what the game's
 // code does.
 #ifndef OBJECT_FINDER_H
 #define OBJECT_FINDER_H

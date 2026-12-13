@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class ids of matching/config/us/classes.tsv, as IsObjectOfKind, the object searches and the class descriptors take
+// Class ids, as IsObjectOfKind, the object searches and the class descriptors take
 // them, named from the descriptors' names (config/names/data.tsv); and the bits of BaseObjectDescriptor::flags.
 #ifndef CLASS_ID_H
 #define CLASS_ID_H
@@ -47,7 +47,7 @@ enum ClassId {
     CLASS_SWITCH = 0x28,                            // g_switchClass: a slider, lever, pressure plate, struck or hook switch (switch.h)
     CLASS_TRIGGER_VOLUME = 0x29,                    // g_triggerVolumeClass: the trigger volume (TriggerVolume, trigger_volume.h)
     CLASS_FOLLOWABLE_OBJECT = 0x2A,                 // g_followableObjectClass
-    CLASS_UNNAMED_2B = 0x2B,                        // D_00219330: a child of the collider with nothing of its own; no code makes or tests one, only level data or a script's class id
+    CLASS_UNNAMED_2B = 0x2B,                        // a child of the collider with nothing of its own; no code makes or tests one, only level data or a script's class id
     CLASS_OBJECT_SET = 0x2C,                        // g_objectSetClass
     CLASS_FLAGGED_OBJECT_SET = 0x2D,                // g_flaggedObjectSetClass
     CLASS_CLUE_BOTTLE = 0x2E,                       // g_clueBottleClass
@@ -83,7 +83,7 @@ enum ClassId {
     CLASS_DECOY = 0x4C,                             // g_decoyClass: the Decoy power-up's cutout (decoy.h)
     CLASS_PARTICLE_SYSTEM = 0x4D,                   // g_particleSystemClass: particle_system.h
     CLASS_LOOKUP_OBJECT = 0x4E,                     // g_lookupObjectClass
-    CLASS_UNNAMED_4F = 0x4F,                        // D_00219260: a child of the placed object with nothing of its own; no code makes or tests one, only level data or a script's class id
+    CLASS_UNNAMED_4F = 0x4F,                        // a child of the placed object with nothing of its own; no code makes or tests one, only level data or a script's class id
     CLASS_EFFECT_SPAWNER = 0x50,                    // g_effectSpawnerClass: effect_spawner.h
     CLASS_CONE_VOLUME = 0x51,                       // g_coneVolumeClass
     CLASS_DRAW_FORWARDING_OBJECT = 0x52,            // g_drawForwardingObjectClass: draw_forwarding_object.h
@@ -137,7 +137,7 @@ enum ClassId {
     CLASS_TEXT_POINT_OBJECT = 0x82,                 // g_textPointObjectClass
     CLASS_ANIMATION = 0x83,                         // g_animationClass: animation.h
     CLASS_BLEND_ANIMATION = 0x84,                   // g_blendAnimationClass: a BlendAnimation mixing several animations (BuildCombinedBlendAnimation)
-    CLASS_UNNAMED_85 = 0x85,                        // D_002194E0: a child of the base object with nothing of its own; no code makes or tests one, only level data or a script's class id
+    CLASS_UNNAMED_85 = 0x85,                        // a child of the base object with nothing of its own; no code makes or tests one, only level data or a script's class id
     CLASS_VALUE_LIST_OBJECT = 0x86,                 // g_valueListObjectClass
     CLASS_ID_LOOKUP_OBJECT = 0x87,                  // g_idLookupObjectClass
     CLASS_STATE_GRAPH = 0x88,                       // g_stateGraphClass

@@ -8,7 +8,7 @@
 // RunStepSequence starts each step (StartSequenceStep) once the previous one's waits are over
 // (TestStepWaitConditions), and on to closing and idle. Pre-rendered movies are not played here: a
 // STEP_MOVIE step only queues one, which the main loop plays (PlayQueuedMovies).
-// Written for this project from what retail's code does (matching/config/us/classes.tsv).
+// Written for this project from what the game's code does.
 //
 // Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
 // 0x08 and the flags word at 0x2C8.

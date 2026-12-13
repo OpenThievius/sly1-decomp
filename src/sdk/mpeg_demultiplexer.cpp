@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's program stream demultiplexer, the whole object, 0x20A190-0x20ADA0
-// (layout/us/files.tsv): the table of stream ids (g_streamIds) and the lookup that turns a stream
-// number into its id (GetStreamId), the registration of a callback for a stream
-// (SetStreamCallback), the walk over a buffer of packs that hands each packet to its stream's callback
-// (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers of a pack header
-// (ParsePackHeader), a system header (ParseSystemHeader) and a packet header (ParsePacketHeader). Its
-// .rodata is the packet header's table of field lengths and its one message, its .data the stream
-// table and, after it, the library's identification string (see the string's definition).
+// The MPEG library's program stream demultiplexer: the table of stream ids (g_streamIds) and the
+// lookup that turns a stream number into its id (GetStreamId), the registration of a callback for
+// a stream (SetStreamCallback), the walk over a buffer of packs that hands each packet to its
+// stream's callback (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers
+// of a pack header (ParsePackHeader), a system header (ParseSystemHeader) and a packet header
+// (ParsePacketHeader). Its data is the packet header's table of field lengths, its one message,
+// the stream table and the library's identification string.
 #include "common.h"
 #include "mpeg_bit_reader.h"
 #include "mpeg_decoder.h"
@@ -218,11 +217,7 @@ StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
     { 0xBD90000000ULL, 0xFFFF000000ULL },
 };
 
-// The library's identification string, 16 characters without a terminator. It ends this file's
-// .data, before the 64-byte aligned quantizer matrices that start mpeg_decoder.cpp's: in US the
-// string ends on 64 bytes (0x27AF80), in PAL, with the same code, it ends 24 bytes short of them
-// (0x284728, matrices at 0x284740). Were it the first datum of the decoder's .data, that section
-// would start on 64 bytes in both, or (unaligned) have the matrices 16 bytes after the string in both.
+// The library's identification string, 16 characters without a terminator.
 char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
 // Registers a handler and its argument for the stream of a kind and number (GetStreamId) in the

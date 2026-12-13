@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library from 0x1F9AD8 to 0x1F9EE8, built whole (layout/us/files.tsv) as one file
-// between two exact edges; it could be several objects. SendIopReset sends the IOP a reset
+// The kernel library's reset of the IOP and its set-ups. SendIopReset sends the IOP a reset
 // command (0x80000003) with its argument in the packet g_iopResetPacket and waits for the IOP to come
 // back; IsIopResetDone tells whether it has; ResetIop resets it with "rom0:UDNL " followed by
-// an argument of up to 69 characters. The original assembly DisableInterrupts and EnableInterrupts
+// an argument of up to 69 characters. DisableInterrupts and EnableInterrupts, written in assembly,
 // disable and enable the interrupts. CreateLibrarySemaphores creates two semaphores (g_librarySemaphore0,
 // g_librarySemaphore1); FindSystemCallTable installs FindKernelWord, which finds a word in the kernel's memory,
 // as the system call g_kernelWordSearchCall names (0x83), through the file-local system call stubs
 // SetSystemCallHandlerForWordSearch (0x74) and RunKernelWordSearchSyscall (0x83), and uses it to find the kernel's
-// table of system call handlers; InitKernelLibrary runs the library's set-ups. Its
-// .rodata holds four "TTY:" messages no code reads.
+// table of system call handlers; InitKernelLibrary runs the library's set-ups. Its data includes
+// four "TTY:" messages no code reads.
 #include "common.h"
 #include "semaphore_params.h"
 #include "iop_dma_transfer.h"

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The IPU library's initialization, from 0x211B40 to 0x211DE0: the start of the transfer to the
+// The IPU library's initialization: the start of the transfer to the
 // IPU (StartIpuInputForReset, this file's own copy of src/sdk/ipu_transfer.cpp's
 // StartIpuInputTransfer for channel 4) and the reset of the IPU with its default quantizer
-// matrices and color table (ResetIpu, which the MPEG library's initialization calls). Its .data
+// matrices and color table (ResetIpu, which the MPEG library's initialization calls). Its data
 // is the library's identification string, the matrices and the table.
 #include "common.h"
 #include "asm_functions.h"

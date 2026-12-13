@@ -2,7 +2,7 @@
 // The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns, and the 0x20-byte
 // player InitPadRecord (pad_input.cpp) reserves for each pad record (PadRecord::patternPlayer),
 // which UpdatePadConnection and StartPadRecordPattern drive and the element stack releases
-// (ResetElementStack). Written for this project from what retail's code does.
+// (ResetElementStack). Written for this project from what the game's code does.
 #ifndef PAD_PATTERN_H
 #define PAD_PATTERN_H
 

@@ -1,20 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x130168 to 0x130F48: the curve segment helpers (a Bezier segment solved for its parameter,
-// Hermite segments of values and of vectors, two rotations blended with their spins, points
-// sampled along a segment and its length, the earliest time within a set of curve limits). Built
-// at -mvu0-use-vf0-vf30 (config/cflags.tsv), a threshold of 94 for loop.c, where placed_object.cpp
-// before it takes the default (79).
-// Evidence: FindEarliestTimeWithinCurveLimits's near miss comes within 6 lines of retail only at N = 29 to 31 (179
-// lines at the default), while SampleAnimationFrameChain in placed_object.cpp matches only up to N = 25 and
-// AccumulateFrameChain up to 21 (matching/docs/toolchain/loops.md, "The threshold by function"); the other
-// functions here match at any N.
-// Choice: no boundary signal shows the edge; the cut was decided on 2026-11-12 on the threshold
-// evidence. By the data it could lie at any function start from 0x12E5D0 to 0x130C58 (.rodata
-// from FindEarliestTimeWithinCurveLimits's FLT_MAX at 0x249C90, on 16 after RunSeekAnimationEvents's jump table; no .data,
-// which placed_object.cpp's functions up to UpdateCodeChecksum alone read; no .bss), and N allows any
-// start after SampleAnimationFrameChain. The calls bind nothing to FindEarliestTimeWithinCurveLimits (its one caller is
-// SetObjectCyclerState, in another file); it is cut where the role changes, from the object helpers
-// to the curves.
+// The curve segment helpers (a Bezier segment solved for its parameter, Hermite segments of
+// values and of vectors, two rotations blended with their spins, points sampled along a segment
+// and its length, the earliest time within a set of curve limits). Built with its own flags
+// (config/cflags.tsv).
 #include "common.h"
 #include "vu0.h"
 #include "mul_rotation.h"
@@ -198,7 +186,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
     f32 u = time / duration;
     f32 v = 1.0f - u;
     // The rotation: each end turned along its own spin, then the turn between the two blended in
-    // by the basis. A cubic Hermite's end weight is 3u^2 - 2u^3 = 3 u^2 v + u^3; retail's factor is
+    // by the basis. A cubic Hermite's end weight is 3u^2 - 2u^3 = 3 u^2 v + u^3; the game's factor is
     // (3 - duration) u^2 v + u^3, the duration in seconds where the 3 stands. It is still 0 at
     // u = 0 and 1 at u = 1, so the blend begins at `from` and ends at `to`; in between it is the
     // Hermite curve only for a duration of 0, and for a duration over 3 s it first turns back.
@@ -268,10 +256,7 @@ f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, co
 }
 
 // The search's start, a statement macro: how many window ends there are, and the cursor before
-// the first. It is the original's run-once loop: its loop notes make flow count the count's
-// references at loop depth 2 and keep the next insn behind it, which is retail's block after the
-// loops, and no other form gives it (matching/docs/toolchain/loops.md, "Where a loop's notes count").
-// The maintainer judged a macro of this form plausible for this function on 2026-11-13.
+// the first.
 #define BEGIN_WINDOW_SCAN(count, cursor, end, base) do { (count) = (end) - (base); (cursor) = -1; } while (0)
 
 // The earliest time from 0 on outside every window the given curves spend beyond their limits:

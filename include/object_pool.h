@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
-// no class under it. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv). Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
+// no class under it. Written for this project from what the game's code does. Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
 // CopyObjectPool (copy), StartObjectPool (start) and ClearObjectPoolChoiceIfFlag (freeze); the functions
 // LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
 // and nodes of other classes) and are not this class's.
 //
-// Fields follow the root's and end at the descriptor's size; pads keep each at its retail offset.
+// Fields follow the root's and end at the descriptor's size; pads keep each at its offset.
 #ifndef OBJECT_POOL_H
 #define OBJECT_POOL_H
 

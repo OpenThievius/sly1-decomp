@@ -3,10 +3,10 @@
 // makes effects (include/effect.h) or particles (the particle system, class 0x4D) from a 0x200-byte
 // spawn record (+0x2D0) shared with its copies, at a rate it paces by its mode
 // (UpdateEffectSpawner), and resolves the objects its ids name after loading. Written for this
-// project from what retail's code does (matching/config/us/classes.tsv).
+// project from what the game's code does.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every field at
-// its retail offset. Class 0x4D's add-listener method also copies class 0x02's float at 0x80
+// its offset. Class 0x4D's add-listener method also copies class 0x02's float at 0x80
 // (include/placed_object.h) from it.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H

@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* A double converted to an unsigned 64-bit integer, one of the toolchain runtime's conversion
- * files, each its own object in retail. C, built by the Linux cc1 of 2.9-ee-991111
- * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 
 /* 1 / 2^32: takes a double's high word down to the units. */

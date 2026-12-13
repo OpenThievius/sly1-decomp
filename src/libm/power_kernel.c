@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, each its
- * own object (layout/us/files.tsv), built as C (config/cflags.tsv). */
+/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, built as C
+ * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 

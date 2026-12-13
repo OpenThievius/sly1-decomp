@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: CC0-1.0
 #
-# The label macros of the disassembly (matching/asm/<version>/), for GNU as. Every listing splat writes
-# starts with `.include "macro.inc"`, and matching/tools/rebuild.py assembles it with include/ on the
-# path. splat's own copy (generate_asm_macros_files) is off in matching/config/splat/: these are the
-# project's, written for the forms our listings use and nothing else. The toolchain's 1999
-# assembler does not read them; matching/tools/asm_func.py writes them out for the functions a whole file
-# includes.
+# Label macros for assembly listings, for GNU as. A listing starts with `.include "macro.inc"`
+# and is assembled with include/ on the path. They cover the forms the project's listings use
+# and nothing else.
 
 .ifndef SLY1_MACRO_INC
 .set SLY1_MACRO_INC, 1
@@ -50,8 +47,7 @@
     .size "\name", . - "\name"
 .endm
 
-# nonmatching NAME[, SIZE]: splat marks each symbol that is not yet C. The build takes every
-# symbol without C from the disassembly anyway (matching/tools/rebuild.py), so the marker emits nothing.
+# nonmatching NAME[, SIZE]: marks a symbol that is not yet C; it emits nothing.
 .macro nonmatching name, size=1
 .endm
 

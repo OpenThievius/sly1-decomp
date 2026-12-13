@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x4E (descriptor g_lookupObjectClass, 0x320 bytes), a placed object that looks up another
 // object by id (StartLookupObject finds it in its level and keeps it in one of two fields by the
-// kind of object it is). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// kind of object it is). Written for this project from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef LOOKUP_OBJECT_H
 #define LOOKUP_OBJECT_H
 
@@ -28,7 +27,7 @@ struct LookupObject : PlacedObject {
 
 typedef char check_LookupObject[sizeof(LookupObject) == 0x320 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitLookupObject(LookupObject* self);                       // class 0x4E's init method
 void StartLookupObject(LookupObject* self);                      // class 0x4E's start method
 

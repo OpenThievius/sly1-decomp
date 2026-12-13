@@ -4,8 +4,8 @@
 // quadratics of the fraction of their life gone (DrawEffectAt), or a beam between two points
 // (DrawBeamBetweenPoints: streaks, trails, shots). An effect owner (class 0x1E, include/effect_owner.h)
 // keeps a list of them, moves, updates and draws them, and for an exclusive owner collides them
-// with what it touches (CollideEffects). Written for this project from what retail's code does
-// (matching/config/us/tables.tsv, src/game/class_descriptors.cpp, effect.cpp).
+// with what it touches (CollideEffects). Written for this project from what the game's code does
+// (src/game/class_descriptors.cpp, effect.cpp).
 //
 // CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records
 // of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is g_basicEffectMethods, kind
@@ -106,8 +106,7 @@ struct EffectKindMethods {
 // (InitCameraSpaceEffect), rows[16..19] the axis it spins about (DrawCameraSpaceEffect) and
 // rows[20..23] its size curve; then the function run with its owner (+0x134) when it arrives
 // (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth row
-// (+0x50) with one lq. So g_clueBottleEffectParams starts object_set.cpp's .data on 16, 8
-// bytes after swamp_skiff.cpp's ends (the linker's padding).
+// (+0x50) with one lq.
 struct __attribute__((aligned(16))) CollectFlightParams {
     f32 rows[24];                   // 0x00
     void (*onArrive)(void* owner);  // 0x60: hands the player what was collected

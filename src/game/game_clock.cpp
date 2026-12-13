@@ -18,7 +18,7 @@ extern "C" f32 ConvertS64ToFloat(s64 x);
 #define GAME_CLOCK_MAX_STEP 0.033333335f
 #endif
 
-// The file's .data: the two scale factors, the clock, and the tick count
+// The file's data: the two scale factors, the clock, and the tick count
 // ResetGameClockTick and ReadCycleCounter keep. The time scale is the pause's and the scripts':
 // the element stack eases it to 0 and back (ApplyStackTimeScale), an entry queue's clock-scale
 // entry sets it, and a world load puts it back to 1 (SetGameClockScale, which stops the clock at
@@ -29,7 +29,7 @@ f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 GameClock g_gameClock = { 0 };
 u64 g_lastCycleCount = 0;
-// The file's .bss: how many times the cycle counter has wrapped (ReadCycleCounter).
+// How many times the cycle counter has wrapped (ReadCycleCounter).
 static s64 g_cycleCounterWraps;
 
 // Sets the time scale and turns the game clock on when it is above 0, off otherwise.

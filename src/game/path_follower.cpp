@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1D73A8 to 0x1D8E40 (its .rodata from 0x24DC94, its .data from 0x2751D0): the
-// path follower's set-up, start and steps (class 0x19, a vehicle on four wheel slots that follows
-// a curve: its pace, its progress along the path and its steering). Its start is a choice: retail
-// shows no file edge from player_contact.cpp's start (0x1D62E0) to here, and the cut before it
-// is by role, after the output buffer (output_buffer.cpp, whose head gives the range). Its end is
-// a choice too: the cut before path_follower_helpers.cpp, made on loop.c's threshold (that
-// file's head), which no boundary signal shows. Its name is ours, after the class, whose other
-// functions follow in path_follower_helpers.cpp and world.cpp.
+// The path follower's set-up, start and steps (class 0x19, a vehicle on four wheel slots that
+// follows a curve: its pace, its progress along the path and its steering). Its name is ours,
+// after the class, whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"

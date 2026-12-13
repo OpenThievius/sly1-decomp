@@ -2,7 +2,7 @@
 // Class 0x20 (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
 // 0x24) and 0x25 (0x26). A collision object with a queue of commands (+0x550), a mask of the
 // objects it reacts to (+0x63C, with the lists it names) and a flag it sets while it is busy
-// (+0x678). Written for this project from what retail's code does (matching/config/us/classes.tsv); one
+// (+0x678). Written for this project from what the game's code does; one
 // struct per class, named by class id until the naming step, each derived from its parent's.
 #ifndef MASKED_COLLIDER_H
 #define MASKED_COLLIDER_H
@@ -141,7 +141,7 @@ struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
 // Class 0x24, a fire slug [inference: the fire slugs that crawl up toward Sly in A Temporary
-// Truce, the one level where its hit burns; retail names none]: an object that runs along a path
+// Truce, the one level where its hit burns; the game names none]: an object that runs along a path
 // curve in a set time and then strikes the player (UpdateFireSlug): the script sets the path and
 // the time (BuildPathSpeedProfile), which spreads the time over the path by the speed its bends
 // allow; at the end, or near it within g_fireSlugHitRange of the player, it hits him and leaves.

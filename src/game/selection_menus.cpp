@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x16AA18 to 0x16C470: the hideout's choices, the hideout caption and Bentley's movie
+// The hideout's choices, the hideout caption and Bentley's movie
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initializer builds. Its name is ours, after that role.
 #include "common.h"
@@ -1118,10 +1118,8 @@ void DrawMovieSelector(MovieSelector* self)
 }
 #endif
 
-// The file's .data, from 0x262718. The two styles are built by the file's static initializer
-// (ConstructBoxStyles); their bytes are zero until then.
-// The rodata from 0x24A7A0 is ShowHideoutCaptions's strings ("" to the mission prompt) and
-// DrawMovieSelector's "???", all literals.
+// The two styles are built by the file's static initializer (ConstructBoxStyles); their bytes are
+// zero until then.
 SouvenirDisplayLinks g_souvenirDisplayLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
       { 2, 0x51E, 0x2E0 }, { 2, 0x51F, 0x2E4 }, { 2, 0x520, 0x2E8 }, { 2, 0x521, 0x2EC },
@@ -1143,7 +1141,7 @@ ChoiceKeys g_hideoutChoiceKeys[6] = {
     { 0x504, 0x50A }
 };
 #ifdef VERSION_EU
-// PAL: by choice, the id of the key record whose voice line SetHideoutChoice (0x16B8F8) opens
+// PAL: by choice, the id of the key record whose voice line SetHideoutChoice opens
 // through GetLoadedKeyRecord, where US holds the records themselves.
 s32 g_hideoutChoiceSounds[6] = { -1, 0, 1, 2, 3, 4 };
 #else
@@ -1157,7 +1155,7 @@ KeyRecord g_hideoutChoiceSounds[6] = {
 };
 #endif
 // The one-time line of an episode already entered (GAME_OPTION_CHOICE_LINE_PLAYED). PAL has no
-// record here: it passes the literal id 5 (SetHideoutChoice, 0x16B8F8).
+// record here: it passes the literal id 5 (SetHideoutChoice).
 #ifndef VERSION_EU
 KeyRecord g_hideoutEnteredEpisodeSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 #endif

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The ring of points a trail ribbon keeps (trail_ribbon.cpp): the player's cane trail is one, at
-// 0x1520 of class 0x07 (switched_collider.h). Written for this project from what retail's code
+// 0x1520 of class 0x07 (switched_collider.h). Written for this project from what the game's code
 // does.
 #ifndef TRAIL_RING_H
 #define TRAIL_RING_H

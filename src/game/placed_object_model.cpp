@@ -155,7 +155,7 @@ void ReadBufferedVector3(BufferedStream* src, void* dst);
 void ReadBufferedVector4(BufferedStream* self, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
 
-// The file's .data, from 0x2623E0. g_defaultOutlineColor (a near-black) is built at startup, by
+// The file's globals. g_defaultOutlineColor (a near-black) is built at startup, by
 // ConstructDefaultOutlineColor and ConstructDefaultOutlineColorAtStartup. The weight tables are
 // indexed by a mesh's bone count (1 to 4): the VIF UNPACK format of each vertex's weights (S-32 to
 // V4-32) and the STMASK that fills the fields past the count from the row register (zeros).

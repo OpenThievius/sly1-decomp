@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1D9AC8 to 0x1DDCE0: the rest of class 0x19 (contacts, update, control, screen elements),
-// the world (class 0x6C) and its script functions. Its .data runs from 0x275600 to the zeroed
-// globals g_currentWorld to g_levelImageTailBytes that close it; its .rodata is the pairs of
-// FillPickupDropPool (0x24DC98 to 0x24DCA8). Its end is an edge retail proves. Its start is a choice:
-// the cut after path_follower_helpers.cpp (that file's head), which no boundary signal shows. It reads
-// g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
-// family, the world and its script functions; it opens with the rest of the path follower.
+// The rest of class 0x19 (contacts, update, control, screen elements), the world (class 0x6C) and
+// its script functions, with the zeroed globals g_currentWorld to g_levelImageTailBytes and the
+// pairs of FillPickupDropPool. It reads g_pathFollowerTallyGoal and g_nitroCooldown, which
+// path_follower.cpp defines. Its name is ours, after its largest family, the world and its script
+// functions; it opens with the rest of the path follower.
 #include "common.h"
 #include "mark_stacks.h"
 #include "sound_volume_channel.h"

@@ -40,7 +40,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define LINK_CONTACT_ONE_SIDED 10           // BodyContact::kind: pushes apart only
 #define LINK_CONTACT_TWO_SIDED 11           // holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED)
 
-// The file's .data: the link's tuning constants.
+// The file's globals: the link's tuning constants.
 float g_linkAlongDrag = -0.25f;
 float g_linkSwingAcrossDrag = -2.5f;
 float g_linkRestAcrossDrag = -1.0f;

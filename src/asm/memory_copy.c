@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library memory copy (CopyBytes), in place of the toolchain's hand-written
- * assembly kept by src/sdk/memory_copy.cpp. Written for this project. */
+/* The C library memory copy (CopyBytes) of src/sdk/memory_copy.cpp.
+ * Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
 
@@ -10,12 +10,12 @@ typedef unsigned int u128 __attribute__((mode(TI)));
 /* Copies n bytes from src to dst, front to back, and returns dst; n is an unsigned count.
  *
  * The result is that of a copy one byte at a time from the first byte to the last, also when
- * the ranges overlap; retail's gives the same (it copies quadwords, doublewords, then bytes when
+ * the ranges overlap; the game's routine gives the same (it copies quadwords, doublewords, then bytes when
  * both addresses are 16-byte aligned and n is at least 32, and bytes otherwise).
  *
  * When dst lies inside the source range after its start, a byte copy repeats the source's first
  * bytes through dst, reading back what it wrote: such a copy (and one onto itself) goes as
- * retail's does. Otherwise the result is the source's bytes as they were before the copy
+ * a byte copy does. Otherwise the result is the source's bytes as they were before the copy
  * (memmove's), whatever the order of the moves, as long as each piece is read before the bytes
  * after it in dst are written (dst may lie before src): up to the first 16-byte boundary of dst
  * by 1, 2, 4 and 8 bytes, then a 16-byte piece and 32-byte blocks as quadwords when src is

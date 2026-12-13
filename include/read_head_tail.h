@@ -5,7 +5,7 @@
 // copies them through the uncached address: the disc library's (CopyDiscReadTail, src/sdk/cdvd.c),
 // the file client's (HandleFileReply, iop_file_client.cpp) and the memory card client's
 // (CopyCardReadReply, memory_card_client.cpp). C and C++. Written for this project from
-// retail's code.
+// the game's code.
 #ifndef READ_HEAD_TAIL_H
 #define READ_HEAD_TAIL_H
 

@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1E5E70 to 0x1E88D0: the portrait arc (PortraitArc: a speaker's portrait window, a screen
+// The portrait arc (PortraitArc: a speaker's portrait window, a screen
 // element of 57 points on a half circle, with its outline and ticks) and the gray color its
-// static initializer builds. That initializer's _GLOBAL_$I$ ends the file (retail's constructor
-// list). It has no .rodata (its constants are in the code); its .data (0x275B50 to 0x275B60) is
-// g_arcGrayColor and g_arcLightRange.
-// Choice: its start, the cut from turret.cpp before it, is by role (2026-12-10); turret.cpp says
-// why no signal shows it and the range it could lie in.
+// static initializer builds (g_arcGrayColor), with g_arcLightRange.
 // Its name is ours, after the class.
 #include "common.h"
 #include "clamp_helper.h"
@@ -881,7 +877,7 @@ void SetArcTarget(PortraitArc* self, void* target)
     if (target == self->target) return;
     if (self->target == NULL) {
 #ifdef VERSION_EU
-        SetScreenElementByteText(&g_binocucomScreen, NULL);    // PAL's own (func_eu_001AB238), where US calls its setText method
+        SetScreenElementByteText(&g_binocucomScreen, NULL);    // PAL's own, where US calls its setText method
 #else
         g_binocucomScreen.vt->setText(&g_binocucomScreen, NULL);
 #endif

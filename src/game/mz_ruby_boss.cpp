@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EB460 to 0x1ED650 (its .rodata from 0x24E6D0, its .data from 0x275C70, its .bss
-// from 0x6256E0): Mz. Ruby's fight, the dodge collider that judges Sly's beat presses (class 0x1C),
-// the boss (class 0x13) and her timelines (class 0x90). It holds the range's only .bss and its only
-// function-local static (DrawMzRubyBossBurnRing's). The range 0x1E88D0 to 0x1F2758 has one static
-// initializer, warp_menu.cpp's at its end, and retail shows no padding or other file edge inside
-// it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its start could lie from
-// 0x1EA118 to 0x1EB460 (world_update.cpp says why). Its last data is read by
-// AppendMzRubyTimelineEntry, which ends at 0x1ED558, and the VIF writer's (g_unpackBytesPerElement)
-// from 0x1EE560, so its end could lie from 0x1ED558 to 0x1EE560; it is where her timelines end. Its
-// name is ours, after Mz. Ruby.
+// Mz. Ruby's fight: the dodge collider that judges Sly's beat presses (class 0x1C), the boss
+// (class 0x13) and her timelines (class 0x90). Its name is ours, after Mz. Ruby.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "animation_marker.h"
@@ -69,8 +60,8 @@
 extern u8 g_mzRubySpareTimelineEntry[];
 extern f32 g_ringSevenPoints[14];
 
-// Defined after DrawMzRubyBossBurnRing, with the data that follows its static's guard
-// (D_00275DB4); declared here for the functions above that.
+// Defined after DrawMzRubyBossBurnRing, with the data that follows its static's guard; declared
+// here for the functions above that.
 extern s32 g_mzRubyMusicSyncState;
 extern s32 g_mzRubyPendingMusicSection;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);

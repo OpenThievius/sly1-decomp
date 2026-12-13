@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature, the
 // record of their table, the host function a tag 0x21 value points to, and the scope every
-// evaluation runs in. Written for this project from what retail's code does; the value itself is
+// evaluation runs in. Written for this project from what the game's code does; the value itself is
 // ScriptValue (script_value.h).
 #ifndef SCRIPT_BUILTIN_H
 #define SCRIPT_BUILTIN_H
@@ -16,9 +16,9 @@ struct ScriptScope;
 // evaluated in.
 typedef ScriptValue (*ScriptBuiltinFn)(s32 count, ScriptValue* args, ScriptScope* scope);
 
-// A record of the built-ins' table: 125 records from g_scriptBuiltins (AddScriptValues's) to 0x259F34;
-// retail's second label, D_00259DE8, falls on the count of record 97 (ScheduleScriptCall's, which
-// reads it). A tag 0x1D value holds a record's index; EvalScriptCall reads `count` and `rest`,
+// A record of the built-ins' table: 125 records from g_scriptBuiltins (AddScriptValues's);
+// g_scheduleScriptCallArgCount is the count of record 97 (ScheduleScriptCall's, which reads
+// it). A tag 0x1D value holds a record's index; EvalScriptCall reads `count` and `rest`,
 // evaluates `count` arguments, and when `rest` is set gathers the remaining ones into one tag
 // 0x1E chain (tag 0 when there are none) after them.
 struct ScriptBuiltin {

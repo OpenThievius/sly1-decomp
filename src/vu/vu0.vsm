@@ -30,9 +30,8 @@ V0_particleStep:
         ; stores $vf26 and $vf25 after its last `vcallms 0x10` without waiting for the program,
         ; so which run's bounds it stores depends on the cycle each is written (that last run is
         ; on the slot after the last particle, whose bounds the EE must not get). The bounds are
-        ; therefore written on the same cycles as retail's program writes them, and everything
-        ; else the EE can see afterwards (ACC, the flags) is left as retail leaves it. Only the
-        ; copies of the w fields are free.
+        ; therefore written on fixed cycles, and everything else the EE can see afterwards (ACC,
+        ; the flags) is left as the EE expects it. Only the copies of the w fields are free.
         mulax.xyz acc, vf31, vf24           | move.w vf22, vf24      ; the w fields go along
         madday.xyz acc, vf30, vf24
         maddaz.xyz acc, vf29, vf24          | move.w vf21, vf23
@@ -41,7 +40,7 @@ V0_particleStep:
         add.xyz vf21, vf21, vf23
         mini.xyz vf26, vf26, vf21
         max.xyz vf25, vf25, vf21
-        ; (the E bit only ever on an otherwise empty pair, as retail's programs have it)
+        ; (the E bit only ever on an otherwise empty pair)
         nop[e]
         nop
 
@@ -93,7 +92,7 @@ V0_pointGroup:
         addz.x vf13, vf13, vf13             | iadd vi2, vi2, vi2
         addz.x vf14, vf14, vf14             | iadd vi2, vi2, vi14
         ; - s^2: negative when the light reaches the sphere. Again while lights are left
-        ; (only branch opcodes retail's programs use: iblez out, b back; the exit repeats the
+        ; (only the branch opcodes iblez out, b back; the exit repeats the
         ; last two subtractions, which sit in the delay slots here)
         subw.x vf11, vf11, vf11             | iblez vi4, V0_pointEnd
         subw.x vf12, vf12, vf12             | iaddi vi4, vi4, -4
@@ -129,7 +128,7 @@ V0_pointEnd:
 ; on the exact flag latency.
 ;
 ; Lights alternate between two banks: a light in bank A is held whole in vf1..vf6, and a light in
-; bank B has its normals in vf11..vf16 (x, y, z only: retail's test leaves their w alone) and its
+; bank B has its normals in vf11..vf16 (x, y, z only: the test leaves their w alone) and its
 ; distances in the w of vf1..vf6, loaded there once the light before has added its own. While
 ; one light's sums are folded, the next light (loaded meanwhile) has its products started, so a
 ; light takes 32 cycles and nothing waits. A light's answer is read in the next light's pass and

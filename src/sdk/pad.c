@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The pad library, one object in retail from 0x203FD0 to the math library: the remote calls to
- * the IOP's pad module (bind, version, setup, opening a port's slot and the commands on it), the
- * readers of the two frames each open slot's buffer holds, and their data cache write-back
- * (assembly). Its .data begins with the library's identification string and ends with the two
- * tables of state names; its .bss holds the two clients, the slots' state, each slot's DMA
+/* The pad library: the remote calls to the IOP's pad module (bind, version, setup, opening a
+ * port's slot and the commands on it), the readers of the two frames each open slot's buffer
+ * holds, and their data cache write-back (assembly). Its data: the library's identification
+ * string, the two tables of state names, the two clients, the slots' state, each slot's DMA
  * words and the request buffer. C, built by the cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "remote_call_client.h"
 #include "system.h"
@@ -193,7 +192,7 @@ s32 SendPadDma(s32 port, s32 slot)
     return 1;
 }
 
-/* The message of a function the linker stripped. */
+/* A message no code reads. */
 const char g_padDmaInvalidMessage[] = "libpad: tPadDma Structure Invalid\n";
 
 /* Binds the two pad clients to the pad module's services, retrying until bound, checks the

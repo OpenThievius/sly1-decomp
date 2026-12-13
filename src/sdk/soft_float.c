@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's software floating point, double precision: the whole object,
- * 0x1FC910-0x1FD5D0 (pack, add, subtract, compare, multiply, divide, and the conversions to and
- * from integers and single precision). A double travels as its 64 bits. C, built by cc1
- * (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written for this project.
+/* The toolchain runtime's software floating point, double precision (pack, add, subtract,
+ * compare, multiply, divide, and the conversions to and from integers and single precision). A
+ * double travels as its 64 bits. C, built by cc1 (config/cflags.tsv), as the runtime was compiled
+ * (docs/TOOLCHAIN.md).
  * FLUSH_TINY is the runtime's build switch that reads denormals as zero. */
 #include "common.h"
 #include "float_class.h"

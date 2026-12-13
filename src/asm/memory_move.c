@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library overlapping memory copy (MoveMemory), in place of the toolchain's
- * hand-written assembly kept by src/sdk/memory_move.cpp. Written for this project. */
+/* The C library overlapping memory copy (MoveMemory) of
+ * src/sdk/memory_move.cpp. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
 
@@ -15,10 +15,10 @@ void* CopyBytes(void* dst, const void* src, u32 n);
  * When dst lies inside the source range after its start, it copies back to front (as it does
  * when the two are the same, which changes nothing); otherwise front to back, which is safe
  * there: whole quadwords itself when both addresses are 16-byte aligned and n is a multiple of
- * 16, through CopyBytes otherwise (retail's front-to-back half is the same code as CopyBytes,
+ * 16, through CopyBytes otherwise (the game's front-to-back half is the same code as CopyBytes,
  * written out again).
  *
- * Retail copies back to front byte by byte. Here the bytes go back to front in pieces, each read
+ * The game's routine copies back to front byte by byte. Here the bytes go back to front in pieces, each read
  * whole before it is written, which leaves the same bytes (a piece's stores only reach source
  * bytes after it, which are already copied): down to the last 16-byte boundary of dst by 1, 2, 4
  * and 8 bytes, then a 16-byte piece and 32-byte blocks as quadwords when src is aligned too

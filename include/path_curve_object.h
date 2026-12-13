@@ -2,10 +2,10 @@
 // Class 0x6E (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object that keeps a
 // key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
 // and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
-// Written for this project from what retail's code does (matching/config/us/classes.tsv).
+// Written for this project from what the game's code does.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its retail offset. Fields are named for what the code does with
+// pads keep every field at its offset. Fields are named for what the code does with
 // them.
 #ifndef PATH_CURVE_OBJECT_H
 #define PATH_CURVE_OBJECT_H
@@ -17,7 +17,7 @@ struct CameraZone;    // class 0x63 (camera_zone.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
 // g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
-// parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
+// parent's copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
 
@@ -42,7 +42,7 @@ struct TargetCurve : PathCurveObject {
     s32 revealsPlayer;      // 0x54: nonzero, the player sneaking along it is not hidden from agents on either
                             // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
-                            // target, the largest float at setup (D_0024A794, ChoosePlayerTargetByCost)
+                            // target, the largest float at setup (a constant of target_lists.cpp, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
@@ -93,7 +93,7 @@ typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // class 0x6E's load method
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // class 0x6E's reparent method
 void InitTargetCurve(TargetCurve* self);                          // class 0x6F's init method

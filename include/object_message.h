@@ -2,7 +2,7 @@
 // What an object is told about another object (ObjectNotice, the third parameter of the
 // notification handler, BaseObjectDescriptor::handleNotification, for the kinds listed there), and
 // the messages of its receive-message method (SlotMessage). Both are built on the senders' stacks.
-// Written for this project from what retail's code does.
+// Written for this project from what the game's code does.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 

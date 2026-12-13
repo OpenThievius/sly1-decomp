@@ -3,9 +3,8 @@
 // initializers of the files that have one (their _GLOBAL_$I$ functions), then a zero; after it,
 // in the same run of words, the destructor list (its count, 3, the three exit functions, a zero)
 // and the count of the frame information list (6), whose six objects g_frameInfoList lists, ending in
-// a zero, to the end of .data. g_destructorFunctions, the destructor list's first function, is a label inside
-// g_constructorList (tlb.cpp takes its address): only an object starting there would be aligned to 8,
-// which 0x27B184 is not. Its name is ours, after that role (it was the window file 001F8000.cpp).
+// a zero. g_destructorFunctions, the destructor list's first function, is a label inside
+// g_constructorList (tlb.cpp takes its address). Its name is ours, after that role.
 #include "common.h"
 #include "functions/portrait_arc.h"
 #include "functions/frame_info_registration.h"

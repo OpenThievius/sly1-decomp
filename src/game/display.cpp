@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The display, 0x168130 to 0x168D00 (its .data from 0x262480, its .bss from 0x2BE460): the
-// field and flip handling, the vertical-blank and GS interrupt handlers with their semaphores,
-// the GS packets sent and waited on, the screen fill and the fade to black. Its edges are not
-// proved by retail, only by the change of role: the cone guard's methods before it
-// (cone_guard.cpp) and the texture upload after it (texture_upload.cpp) read no .data of this
-// file, and this file's .data and .bss (the display records, the flip state, the semaphores)
-// are read by its functions only, in their order; the cut before lies at 0x168130 or a function
-// before it, the one after from 0x168B68 to 0x168D00. The name is ours, after its role.
+// The display: the field and flip handling, the vertical-blank and GS interrupt handlers with
+// their semaphores, the GS packets sent and waited on, the screen fill and the fade to black. The
+// name is ours, after its role.
 #include "common.h"
 #include "system.h"
 #include "listed_collision_part.h"
@@ -88,13 +83,13 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" void WriteDisplayRegisters(void* self);
 
-// The file's .data (0x262480 to 0x2626D0): the word HandleVblankStart reads, then the double buffer
-// FillDisplayDoubleBuffer fills (graph.c's DisplayDoubleBuffer, 0x230 bytes from g_displayRegisters, in retail's
-// labels): the two display register records (0x28 bytes each, read by ApplyFieldDisplayOffset,
+// The file's globals: the word HandleVblankStart reads, then the double buffer
+// FillDisplayDoubleBuffer fills (graph.c's DisplayDoubleBuffer, 0x230 bytes from
+// g_displayRegisters): the two display register records (0x28 bytes each, read by ApplyFieldDisplayOffset,
 // aligned to 16 after the 4-byte g_displayFieldCountdown), then each drawing register packet: its GIF
 // tag (what SendDrawRegisterWrites sends), its FRAME_1 write (the packet's start, which
 // SetFieldDrawOffset is given) and the rest from its ZBUF_1 write on; then the frame counter and
-// modes. Then its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with
+// modes. Then the statics the display code shares with
 // HandleVblankStart and HandleGsFinish.
 s32 g_displayFieldReload = 0xF;
 s32 g_displayFieldCountdown = 0;

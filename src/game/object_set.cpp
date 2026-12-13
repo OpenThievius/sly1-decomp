@@ -1,28 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x198980 to 0x19A148: the object sets (class 0x2C) and the flagged object sets built on
-// them (class 0x2D), the state walker objects and groups (classes 0x5C and 0x5D), the clue
-// bottles (class 0x2E, object sets too), and three of the button codes (pad_input.cpp) with the
-// game-progress queries beside them: every clue bottle found (CollectAllClueBottles), every
-// vault reward (SetVaultRewards), whether the last vault stays locked (IsLastVaultLocked) and
-// every episode visited (MarkEpisodeVisited, UnlockAllLevels). It has no .rodata; its .data
-// (0x26A910 to 0x26A9E0) is the globals below, all initialized.
-// Evidence: its start is the range's (swamp_skiff.cpp ends there, its .data at 0x26A908).
-// Its .data starts on 16, 8 bytes after swamp_skiff.cpp's ends, and of the globals from there
-// on only g_clueBottleEffectParams (a CollectFlightParams, aligned to 16: effect.h) asks for
-// more than 8: the object sets' two floats built as a unit of their own give a .data aligned to
-// 4 (objdump -h: 2**2), which would start at 0x26A908. So the object sets' globals, the state
-// walkers' links and the clue bottles' data up to g_clueBottleEffectParams are one unit's .data,
-// and the code that reads them, from UpdateObjectSet (0x198BD8) to CollectClueBottle
-// (0x1999D0), one file: the state walker objects and groups lie between the object sets and the
-// clue bottles in the code and the data alike.
-// Choice: its end, the cut from vault.cpp, is by role (2026-12-13). The functions from 0x199AF0
-// (after CollectClueBottle) to 0x19A1E0 (StartVault, the first reader of the vault's .data) read
-// no .rodata or .data of either file, and the vault's .rodata starts on 16 at its first jump
-// table whichever file comes before it, so the cut could be at any function start in that range;
-// it is at 0x19A148, where the vault's methods begin, keeping the button codes with the clue
-// bottles and the episode flags the state walker groups follow.
-// Its name is ours, after its first family, the object sets and the classes built on them (the
-// clue bottles among them).
+// The object sets (class 0x2C) and the flagged object sets built on them (class 0x2D), the state
+// walker objects and groups (classes 0x5C and 0x5D), the clue bottles (class 0x2E, object sets
+// too), and three of the button codes (pad_input.cpp) with the game-progress queries beside them:
+// every clue bottle found (CollectAllClueBottles), every vault reward (SetVaultRewards), whether
+// the last vault stays locked (IsLastVaultLocked) and every episode visited (MarkEpisodeVisited,
+// UnlockAllLevels). Its data is the globals below, all initialized. Its name is ours, after its
+// first family, the object sets and the classes built on them (the clue bottles among them).
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -99,7 +82,7 @@ extern s32 g_memoryChecksumFailed;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// The file's .data. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
+// The file's data. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
 // UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle.
 f32 g_objectSetPushSpeed = 100.0f;
 f32 g_objectSetLiftSpeed = 0.0f;

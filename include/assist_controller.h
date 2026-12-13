@@ -7,8 +7,8 @@
 // lucky charms (ApplyLevelEntryAssist); bosses, minigames and races blend their difficulty by it;
 // and it makes the controller's bigger coin drops come more often. A second meter,
 // LevelRecord::extraLifeMeter, rises with failures too and lets a drop now and then be an extra
-// life instead of coins (DropRewardPickups). Written for this project from what retail's code
-// does. The size is the label's (0x24).
+// life instead of coins (DropRewardPickups). Written for this project from what the game's code
+// does. The record is 0x24 bytes.
 #ifndef ASSIST_CONTROLLER_H
 #define ASSIST_CONTROLLER_H
 

@@ -4,11 +4,10 @@
 // treasure chests (class 0x43), sends the crabs (class 0x42) out of their tubes, counts the chests
 // opened against chestTotal and fails the job when a crab delivers one. A placed object with a
 // blended pose and a small state machine (ChooseChestHuntState picks the state,
-// UpdateChestHuntManager acts on it, BlendChestHuntManagerPose blends two poses). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// UpdateChestHuntManager acts on it, BlendChestHuntManagerPose blends two poses). Written for this project from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset. Fields are named for what the code does with them; the naming
+// field at its offset. Fields are named for what the code does with them; the naming
 // step may rename them.
 #ifndef CHEST_HUNT_MANAGER_H
 #define CHEST_HUNT_MANAGER_H
@@ -141,7 +140,7 @@ struct ChestHuntManager : PlacedObject {
 
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitChestHuntManager(ChestHuntManager* self);                       // class 0x5F's init method
 void BlendChestHuntManagerPose(ChestHuntManager* self);                  // class 0x5F's start method
 void UpdateChestHuntManager(ChestHuntManager* self, f32 dt);             // class 0x5F's update method

@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The target lists, 0x169C58 to 0x16AA18 (its .rodata from 0x24A794, its .data from 0x2626E8):
-// the three object lists SetObjectListLinkOffsets sets up and their classes, the target curve
-// (0x6F), the target point (0x7F) and the listed collision part (0x3A), then the pooled
-// children's hold helpers and FindRingPointTowardCollider. Its end is selection_menus.cpp's
-// start; its start follows the change of role from the texture upload (texture_upload.cpp): the
-// lists are this file's .data and only its functions read them, so the cut could lie anywhere
-// from 0x169B18 to 0x169C58. The name is ours, after its role.
+// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes,
+// the target curve (0x6F), the target point (0x7F) and the listed collision part (0x3A), then the
+// pooled children's hold helpers and FindRingPointTowardCollider. The name is ours, after its role.
 #include "common.h"
 #include "list_walk.h"
 #include "game_clock.h"
@@ -86,7 +82,7 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The file's .data (0x2626E8 to 0x262714): the three object lists.
+// The three object lists.
 ObjectList g_targetCurveList = { NULL };
 ObjectList g_targetPointList = { NULL };
 ObjectList g_partList = { NULL };

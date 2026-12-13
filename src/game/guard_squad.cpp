@@ -1,20 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1CB5B8 to 0x1CC410 (its .rodata from 0x24DA94, its .data from 0x274D08): the
-// guard squad (class 0x89, GuardSquad), the group of guards that shares one alert. It creates the
-// squad, keeps its member and search spot lists, groups the patrol stops its members reach, picks
-// its state (calm, searching, alerted) from whether any member sees the target, and sends the
-// members to their search spots. Its end is agent.cpp's end before this cut (layout/us/files.tsv).
-// Retail shows no file edge between the guards and their squad: the .rodata and .data of
-// agent.cpp and this file run on with no padding of a file's own and neither has a static
-// initializer, so the two could have been one file; the cut is by role, and it is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). The agent's last data
-// (PickAgentSecondaryTarget's FLT_MAX at 0x24DA90, DeliverAgentAttackHits' g_agentHitMaxSpeed) is
-// read before 0x1CB328 and this file's first (g_guardSearchTimeRange) from 0x1CBEE8, so the cut
-// could lie at any function start from 0x1CB328 to 0x1CBEE8; it is at 0x1CB5B8, CreateGuardSquad,
-// where the class 0x08 methods end and the class 0x89 ones begin (matching/config/us/methods.tsv).
-// Its .data does not start on 16, so it holds nothing aligned further than 8: the search radius
-// scale, a range read as two floats, is four floats here (retail's label is 16 bytes). Its name is
-// ours, after the class. Written for this project from what retail's code does.
+// The guard squad (class 0x89, GuardSquad), the group of guards that shares one alert. It creates
+// the squad, keeps its member and search spot lists, groups the patrol stops its members reach,
+// picks its state (calm, searching, alerted) from whether any member sees the target, and sends
+// the members to their search spots. The search radius scale, a range read as two floats, is four
+// floats here. Its name is ours, after the class.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -46,7 +35,7 @@ struct GatheredPatrolStops {
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The file's .data: the random ranges SetGuardSquadState and AssignGuardSquadSearchSpots draw from.
+// The file's data: the random ranges SetGuardSquadState and AssignGuardSquadSearchSpots draw from.
 f32 g_guardSearchTimeRange[2] = { 0.0f, 4.0f };
 f32 g_guardAlertReactDelayRange[2] = { 0.0f, 1.5f };
 f32 g_guardLoseTargetDelayRange[2] = { 0.0f, 0.3f };

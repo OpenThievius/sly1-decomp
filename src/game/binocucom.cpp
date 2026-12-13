@@ -4,14 +4,6 @@
 // edges, the rim, the reticle, the compass, the zoom gauge, the vault rewards' markers and
 // labels), the text box the step sequences' conversations type their messages into, and the
 // turret sight's reticle. At its end, the text layout's setters (text_box_layout.h).
-// The file runs from 0x130F48 to 0x137290 (its .rodata from 0x249CA0, its .data from 0x261090).
-// Evidence: its static initializer's _GLOBAL_$I$ (ConstructBinocucomStaticsAtStartup, in retail's
-// constructor list) ends it, and its .rodata starts a file on 16 at 0x249CA0 (the compass's first
-// string, aligned to 8, would follow curve_segment.cpp's FLT_MAX at 0x249C98 in one file). By the
-// data its start in the code could be any function start from 0x130F48 (after
-// FindEarliestTimeWithinCurveLimits, the FLT_MAX's reader) to 0x131198
-// (SetupBinocucomScreen, the first reader of its .data); it is at InitNotchedEdge, whose notched
-// edges only the Binocucom draws. All of it is the Binocucom screen, and no signal shows a cut.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"
@@ -103,9 +95,8 @@ struct NotchedEdge {
 };
 
 // A RampProfile's (ramp_profile.h) first three words, its two speeds read as one doubleword: the
-// aim's two ramps in .rodata (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp). Matching needs
-// the view: HandleBinocucomPad copies each ramp to its frame as 12 bytes (an unaligned doubleword
-// and a word); as a RampProfile the copy takes two doublewords and the function differs.
+// aim's two ramps (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp), which HandleBinocucomPad
+// copies to its frame as 12 bytes.
 struct AimRamp { u64 speeds __attribute__((packed)); u32 rampTime; };
 
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
@@ -125,9 +116,8 @@ extern "C" f32 Cosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
-// CopiedTextCaption::announce (screen_element.h) as an unaligned word. Matching needs the view:
-// SetBinocucomState clears the field with an unaligned store (through the field itself the
-// compiler stores an aligned word).
+// CopiedTextCaption::announce (screen_element.h) as an unaligned word, which SetBinocucomState
+// clears.
 #ifdef VERSION_EU
 struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
 #else
@@ -181,7 +171,7 @@ struct TargetZoomStore {
 // a, or b once a reaches b - 1.
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
-// The file's .data, from 0x261090. The colors and the two frame styles are
+// The file's globals. The colors and the two frame styles are
 // built by the static initializer (ConstructBinocucomStatics); their bytes are zero until then.
 s32 g_binocucomStickLabelOffset[4] = { 75, 0, 0, 0 };
 Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f, 0.0f };          // y 80 at the sides, 8 at the middle
@@ -653,7 +643,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
 #endif
 
 #ifdef VERSION_EU
-// PAL: four bytes; PAL's float literals follow it at 0x24C524 (its label is four bytes long).
+// PAL: four bytes.
 extern const char g_characterFormat[4] = "%c";
 #else
 extern const char g_characterFormat[8] = "%c";
@@ -2103,13 +2093,7 @@ struct PlacedLayout {
 // the layout has a fourth word (SetTextLayoutVerticalPlacement), the text's layout takes the copied record in
 // its first word, and the screen is PAL's 468.6 units (256 lines a field) high.
 //
-// The record is copied first and its address taken after, before the cut: retail sets the pointer
-// from the block move's own destination register (`addiu a2,sp,0x520 ... move s5,a2`), the copy
-// PRE makes of a frame address computed again after the move. That needs the first CSE to see the
-// pointer's set and the walk in different paths, or it folds the walk's base into the frame
-// (`addiu a0,sp,0x538`) and nothing is left for PRE. Retail's code holds no label there; the
-// compiled-out assertion before the walk ends the path with its loop notes (matching/docs/toolchain/gcse.md,
-// "A frame address computed after a block move").
+// The record is copied first and its address taken after.
 
 struct PalPlacedLayout {
     static s32* Words(Quad4& q)
@@ -2235,8 +2219,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         if (height < self->h) {
             s32 typedLength = GetTextReaderLength(&typed);
             PalTextLines* p = &lines;
-            // The walk reads at most the record's 32 lines. Retail's code keeps the compiled-out
-            // macro's loop notes (matching/docs/toolchain/gcse.md, "A frame address computed after a block move").
+            // The walk reads at most the record's 32 lines.
             ASSERT(p->count <= 32);
             s32 i = 1;
             for (s32* start = &p->lines[1].start; i < lines.count; i++, start += 2) {
@@ -2536,9 +2519,7 @@ inline void TextBoxLayout::SetVerticalAlign(s32 value)
 
 #ifdef VERSION_EU
 // Only in PAL: sets the vertical alignment of PAL's text layout, the word it adds at 0x1C
-// (text_box_layout.h). Inline, as the layout's setters are: retail has it after them, past the
-// file's static initializer, where GCC writes out the inline functions a file still calls
-// (its callers come before it, so none can inline it).
+// (text_box_layout.h). Inline, as the layout's setters are.
 inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
 {
     self->verticalPlacement = v;

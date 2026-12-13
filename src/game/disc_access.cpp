@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game's disc access, 0x140790 to 0x140D90: the drive's status, the check that the disc in the
+// The game's disc access: the drive's status, the check that the disc in the
 // drive is still the game's (a CRC-32 of one sector, after a disc change that leaves the drive not
 // ready), the disc paths of the few files the game opens by name (the IOP image and modules,
 // LoadIopModules) and the sector reads that retry until the drive takes them. Every other read is
@@ -14,10 +14,10 @@
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 
-// The sector check's state, the word just before this file's .data.
+// The sector check's state.
 extern s32 g_discSectorCheckState;
 
-// In another stretch of .rodata (global_tables.cpp defines them): the read mode every read here
+// Defined in global_tables.cpp: the read mode every read here
 // passes, the checked sector and its CRC-32.
 extern const u32 g_discReadMode;
 extern const u32 g_discCheckSector;
@@ -35,7 +35,7 @@ extern "C" s32 GetDiscStatus();
 s32 TestDiscReadDone(s32 value);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-// The file's .data: the drive's state, the last result of a read request and the read errors (only
+// The file's globals: the drive's state, the last result of a read request and the read errors (only
 // word 0 is ever written, with the error after a refused read, and nothing reads them).
 s32 g_discStatus = -1;
 s32 g_lastDiscReadResult = 0;
@@ -225,7 +225,7 @@ void StepDiscSectorCheck(void)
     }
 }
 
-// The path pieces FormatDiscPath formats with, after NormalizeDiscPath's ";1" in .rodata.
+// The path pieces FormatDiscPath formats with, after NormalizeDiscPath's ";1".
 extern const u16 g_discPathRootPrefix[4] = { 0x5C, 0, 0, 0 };
 extern const char g_discPathFormat[8] = "%s\\%s";
 extern const char g_discDevicePrefix[8] = "cdrom0:";

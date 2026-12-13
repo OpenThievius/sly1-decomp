@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// A text layout (text_box_layout.h) filled through inline forwarders to its setters. Retail's
-// callers form the layout's address again for each setter call, as integration does with an
-// inline function's unchanged `this`; calling the setters directly keeps the address in a
-// register instead. Not in text_box_layout.h: the file that writes that header's functions out
+// A text layout (text_box_layout.h) filled through inline forwarders to its setters, so callers
+// form the layout's address again for each setter call. Not in text_box_layout.h: the file that
+// writes that header's functions out
 // would write these out too.
 #ifndef LAYOUT_BUILDER_H
 #define LAYOUT_BUILDER_H

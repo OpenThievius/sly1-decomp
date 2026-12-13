@@ -4,7 +4,7 @@
 // (its effect spawner runs by its fall speed), and breaks open after hitLimit hits (8 by default;
 // the level may load another), which counts it as opened; a crab may grab it and carry it off. A direct child of class 0x03: a state (0x550) that
 // counts up through eight steps (0x568) as it is hit, then is done at 9. Written
-// for this project from what retail's code does (matching/config/us/classes.tsv); one struct.
+// for this project from what the game's code does; one struct.
 // Its descriptor has class 0x03's slots (desc03()).
 #ifndef TREASURE_CHEST_H
 #define TREASURE_CHEST_H

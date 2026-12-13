@@ -52,7 +52,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define STEP_SOUND_LAST 0x4A
 #define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
 
-// The file's .data.
+// The file's globals.
 f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
 ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
 f32 g_turningColliderPushFactor = 0.5f;

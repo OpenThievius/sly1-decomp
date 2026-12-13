@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's third patch installer, its own object from 0x1FA890 to 0x1FA9B0, built
-// whole (layout/us/files.tsv): file-local copies of the system call stubs 0x5A, 0x5B and 0x74
-// (CopyKernelWordsSyscallThirdPatch, FindPatchedHandlerThirdPatch, SetSystemCallHandlerThirdPatch, original assembly: layout/us/original_asm.tsv),
-// which only InstallThirdKernelPatch calls; the word copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands
-// the kernel; and the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to 0x80075000
-// and sets the handlers g_thirdKernelPatchHandlers lists. Its .data is the code and the table.
+// The kernel library's third patch installer: file-local copies of the system call stubs 0x5A,
+// 0x5B and 0x74 (CopyKernelWordsSyscallThirdPatch, FindPatchedHandlerThirdPatch,
+// SetSystemCallHandlerThirdPatch, in assembly), which only InstallThirdKernelPatch calls; the word
+// copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands the kernel; and
+// the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to
+// 0x80075000 and sets the handlers g_thirdKernelPatchHandlers lists. Its data is the code and the
+// table.
 #include "common.h"
 
-// The file's system call stubs (original assembly, below), and the cache flush it calls.
+// The file's system call stubs (assembly), and the cache flush it calls.
 extern "C" void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
 extern "C" u32 FindPatchedHandlerThirdPatch(u32 call);
 extern "C" void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
 extern "C" void SyncDataCache(s32 mode);
-// Original assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
+// Assembly in global_constructors.cpp; the restoring half, at +0x40, is the handler of
 // system call 0x54.
 extern "C" void ResumeFromSavedContext(void);
 #define RESUME_FROM_SAVED_CONTEXT_RESTORE 0x40

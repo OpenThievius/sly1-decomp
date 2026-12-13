@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1549C8 to 0x15AAE0 (its .rodata from 0x24A120, its .data from 0x261F70): the
-// effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
-// and their delayed messages, the crossfade animator, the color fade, the object gathering by
-// id and the scaling volume (class 0x60). Its start is exact; it ends where the object cycler
-// begins (object_cycler.cpp), a cut by role only, which that file's head explains. The spawner
-// and the member objects share the spawn record and its helpers, so they are not cut apart; the
-// smaller groups after them could be files of their own. Its name is ours, after its largest
-// family, the effect spawner, whose spawn record the member objects share.
+// The effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
+// and their delayed messages, the crossfade animator, the color fade, the object gathering by id
+// and the scaling volume (class 0x60). The spawner and the member objects share the spawn record
+// and its helpers. Its name is ours, after its largest family, the effect spawner, whose spawn
+// record the member objects share.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
@@ -1289,8 +1286,7 @@ void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 
 }
 
 // The part of the spawn record that SpawnRecordEffects reads, from 0x120 on (EffectSpawnerRecord,
-// effect_spawner.h). Kept for matching: retail holds a pointer to 0x120 in its own register, which
-// reading the fields through the record does not give (tried: DIFFER).
+// effect_spawner.h).
 struct SpawnEffectParams {
     u8 pad00[0x90];
     s32 effectKind;         // 0x1B0: the kind of effect made for each point
@@ -2920,10 +2916,7 @@ s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
     return IsPointInsideFaceTree(self->links, &localPoint);
 }
 
-// The file's .data, 0x261F70 to 0x262180. The two packet streams (globals.h), whose labels are
-// shorter than PacketWriter, are included from the disassembly. The spawn record's table is
-// copied whole by InitSpawnRecord; the guards of that function's two statics (D_00261F70,
-// D_00261F74) come ahead of it.
+// The file's globals. The spawn record's table is copied whole by InitSpawnRecord.
 SpawnTable g_spawnRecordDefaults = { {
     { { 0, 0, 0, 0 } },
     { { 0, 45, 0, 0 } },

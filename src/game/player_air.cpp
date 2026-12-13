@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x17D248 to 0x17FE00: the player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
+// The player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
 // UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
 // Its name is ours, after the player in the air (mode 2), which holds nearly all of its code.
 #include "common.h"
@@ -53,10 +53,9 @@
 #include "functions/heap.h"
 #include "math_constants.h"
 
-// From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
-// point-object list of class 0x80. Its .data runs from 0x263E50 to 0x264094 (tuning floats the
-// VU0 functions read, vectors, the probe segments and the list head g_pointObjects); its
-// .rodata from 0x24B060 to 0x24B164 is the jump tables of its VU0 functions.
+// Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
+// point-object list of class 0x80. Its globals: tuning floats the
+// VU0 functions read, vectors, the probe segments and the list head g_pointObjects.
 
 extern f32 g_contactSideSigns[];
 

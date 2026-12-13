@@ -1,22 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's evaluator, scopes and collector, 0x118D48 to 0x11AE78 (its .rodata from
-// 0x249200, its .data from 0x259F38 to 0x25C250; no .bss): the special forms EvalScriptVariable
+// The script machine's evaluator, scopes and collector: the special forms EvalScriptVariable
 // to EvalScriptImportScope and EvalScriptExpression, which dispatches to them by the expression's
 // kind; the scope chain (SetScriptScopeParent to ReleaseScriptScope); the collector's roots and
 // mark stacks (g_markStacks) with CollectScriptPools; and the static initializer, which constructs
 // g_markStacks. The evaluator and its handlers take an expression (a chain of ScriptValueNode) and
 // the scope, and return the value; the built-ins EvalScriptCall calls are in script_builtins.cpp.
-// Its .rodata provably starts a file: EvalScriptAssert's message "Splice assert: " lies on 16 at
-// 0x249200 after 12 zero bytes following GetScriptVectorElement's jump table (ending at
-// 0x2491F4), where a string literal of the same file, aligned to 8, would lie at 0x2491F8 (as one
-// file built whole with the literal puts it); the zeros are the linker's padding. Its end is
-// proved by retail's constructor list (g_constructorList), which names its _GLOBAL_$I$ (0x11AE38). Its
-// start in the code is a choice: the data allows any start after GetScriptVectorElement
-// (0x1159B8) up to EvalScriptAssert (0x118F48), the string's reader; the cut is at
-// EvalScriptVariable (0x118D48), where the evaluator begins after the built-ins and their
-// quadword helpers. Its .data starts with g_markStacks, built by this file's static initializer
-// (the 4 zero bytes before it pad to its 8); where the built-ins' table goes is a choice
-// (script_builtins.cpp). The name is ours, after its role.
+// The name is ours, after its role.
 #include "common.h"
 #include "mark_stacks.h"
 #include "entry_pool.h"
@@ -32,9 +21,10 @@
 #include "functions/script_builtins.h"
 
 // The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
-// CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
-// their places; the compiler's initializer, constructor and destructor for this file are
-// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (layout/us/generated.tsv).
+// CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are
+// defined below; the file's static initializer, constructor and destructor are
+// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and
+// DestroyScriptMachineStaticsAtExit.
 // The pools (value.cpp).
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;

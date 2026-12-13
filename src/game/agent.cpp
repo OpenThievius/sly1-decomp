@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1C6F48 to 0x1CB5B8 (its .rodata from 0x24D650, its .data from 0x274C20): the
-// guards (class 0x08, Agent). An agent's set-up, loading and per-frame update, its state machine
+// The guards (class 0x08, Agent). An agent's set-up, loading and per-frame update, its state machine
 // (patrol, idle, patrol action, search, notice, chase, face target, attack, taunt, hurt, defeated),
-// its paths and leaps, its clips and the markers in them, and its attacks on the player. Its end
-// is a choice: retail shows no file edge between the guards and their squad (guard_squad.cpp,
-// whose head gives the range the cut could lie in), and the cut is by role, where the class 0x08
-// methods end. Written for this project from what retail's code does.
+// its paths and leaps, its clips and the markers in them, and its attacks on the player. Their squad is in
+// guard_squad.cpp. Written for this project from what the game's code does.
 #include "common.h"
 #include "class_id.h"
 #include "assist_controller.h"

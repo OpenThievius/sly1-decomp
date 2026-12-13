@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The memory card library's client, the whole object, 0x2093F0-0x20A190 (layout/us/files.tsv):
-// the binding to the IOP's memory card server and its version checks (InitMemoryCardClient), the calls
-// that each send one request to the server through the SIF remote call (CallRemoteService) and record
-// it as the one in flight (g_cardRequestInFlight), the wait for its end (SyncCardRequest), and the two
-// completion handlers that copy the server's results out of uncached memory (CopyCardReadReply,
-// CopyCardInfoReply). Its .rodata is the binding's three messages and a fourth no code reads (the
-// message of a function the linker stripped); its .data the library's identification string, the
-// request in flight and the semaphore; its .bss the client record, the result pointers, and the
-// 64-byte aligned request, name, transfer and reply buffers. The bytes of the stripped functions'
-// last words (func_002095A8, ...) are linker remnants. Written for
-// this project from retail's code.
+// The memory card library's client: the binding to the IOP's memory card server and its version
+// checks (InitMemoryCardClient), the calls that each send one request to the server through the
+// SIF remote call (CallRemoteService) and record it as the one in flight (g_cardRequestInFlight),
+// the wait for its end (SyncCardRequest), and the two completion handlers that copy the server's
+// results out of uncached memory (CopyCardReadReply, CopyCardInfoReply). Its data: the binding's
+// messages, the library's identification string, the request in flight and the semaphore, the
+// client record, the result pointers, and the 64-byte aligned request, name, transfer and reply
+// buffers.
 #include "common.h"
 #include "asm_functions.h"
 #include "system.h"
@@ -163,7 +160,7 @@ static RemoteCallClient g_cardClient __attribute__((aligned(64)));
 static u32* g_cardInfoTypeOut;
 static u32* g_cardInfoFreeBlocksOut;
 static u32* g_cardInfoFormattedOut;
-// A 64-byte aligned buffer no code reads: the data of a function the linker stripped.
+// A 64-byte aligned buffer no code reads.
 static u8 g_cardUnusedBuffer[0x40] __attribute__((aligned(64)));
 
 // The request sent to the server.
@@ -228,7 +225,7 @@ s32 InitMemoryCardClient(void)
     return g_cardReplyBuffer.result;
 }
 
-// The message of a function the linker stripped.
+// A message no code reads.
 extern const char g_cardNewCardFailureMessage[] = "sceMcUdCheckNewCard RPC faild\n";
 
 // Sends the card server the open request for a path with a port, slot and open flags and records

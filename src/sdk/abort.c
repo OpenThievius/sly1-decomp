@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's abort: raises SIGABRT and leaves the program with status 1. Written for this
- * project from retail's code. */
+/* The C library's abort: raises SIGABRT and leaves the program with status 1. */
 #include "common.h"
 
 #define SIGABRT 6           /* the C library's abort signal number */

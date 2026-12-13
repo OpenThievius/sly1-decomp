@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x83 (descriptor g_animationClass, 0xB0 bytes), an animation, and class 0x84 (0xD0) under it.
-// Written for this project from what retail's code does (matching/config/us/classes.tsv, docs/DISC.md
+// Written for this project from what the game's code does (docs/DISC.md
 // "Animations").
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its retail offset. Fields are named for what the code does with
+// pads keep every field at its offset. Fields are named for what the code does with
 // them; step 6 of the roadmap may rename them.
 #ifndef ANIMATION_H
 #define ANIMATION_H
@@ -263,7 +263,7 @@ typedef char check_Animation[sizeof(Animation) == 0xB0 ? 1 : -1];
 typedef char check_BlendAnimation[sizeof(BlendAnimation) == 0xD0 ? 1 : -1];
 typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitAnimation(Animation* self);                      // class 0x83's init method
 void CopyAnimation(void);                                 // class 0x83's copy method (the base class's copy)
 void LoadAnimation(Animation* self, BufferedStream* stream); // class 0x83's load method

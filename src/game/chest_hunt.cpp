@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1A3AE0 to 0x1A7FE8 (its .rodata from 0x24C9C0, its .data from 0x26B778): class
-// 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
+// Class 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
 // 0x43, 0x44 and 0x45 (the treasure chest, the sound state object, the object creator) and the
 // pad pattern player.
 //
@@ -12,16 +11,11 @@
 // nearest free chest, grab it and carry it back to the nearest free tube. A crab hit on the way
 // drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's creator, class 0x45, is
 // started); one chest delivered to a tube fails the job (the try-again page). The pause menu
-// leaves level (1, 6), an episode 1 level, through this manager (LEVEL_KEY_CHEST_HUNT). It
-// ends at an exact edge (object_pool.cpp's start). Its
-// start is NOT proved by retail: the cut from effect.cpp at 0x1A3AE0 follows the change of role
-// only (effect.cpp says what range retail's data allows), and these families could themselves
-// be several files. Its .rodata is the FLT_MAX constants of its functions (literals in their code),
-// the jump tables, the triangle ControlSubmarine copies and the pose table InitChestHuntManager copies; its
-// .data is the globals below. Its name is ours, after the chest hunt: every family but the pad
-// pattern player (the submarine, the manager, the treasure chests, the crabs and their tubes,
-// the treasure key's creator) plays a part in it, and together they hold nearly all of its
-// code.
+// leaves level (1, 6), an episode 1 level, through this manager (LEVEL_KEY_CHEST_HUNT).
+// The families here could themselves be several files. Its name is ours, after the chest hunt:
+// every family but the pad pattern player (the submarine, the manager, the treasure chests, the
+// crabs and their tubes, the treasure key's creator) plays a part in it, and together they hold
+// nearly all of its code.
 #include "common.h"
 #include "class_id.h"
 #include "assist_controller.h"
@@ -89,8 +83,7 @@
 #include "pad_pattern.h"
 
 // The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
-// The first three fields of RampProfile, kept for matching: ControlSubmarine copies only these 12
-// bytes (a RampProfile copy makes it 8 bytes longer).
+// The first three fields of RampProfile: ControlSubmarine copies only these 12 bytes.
 struct RampParams {
     f32 maxSpeed;   // 0x00
     f32 endSpeed;   // 0x04: the speed at the target

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1C5F18 to 0x1C6F48: the two pose sources that sum their children's offsets and rotations,
+// The two pose sources that sum their children's offsets and rotations,
 // the player's cane modes (the cane attacks and their combo on Square), and the turn toward the
 // nearest aim spot ahead. Its name is ours, after the player's aim, which holds most of its code.
 #include "common.h"
@@ -56,7 +56,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define CANE_AIM_LOW_HEIGHT -50.0f
 #define CANE_AIM_HEIGHT_SCALE 0.0090909088f // 1 / 110
 
-// The file's .data.
+// The file's globals.
 f32 g_attackItemDelay = 0.06666667f;
 f32 g_attackADuration = 0.16666667f;
 f32 g_attackBDuration = 0.116666675f;

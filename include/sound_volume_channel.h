@@ -2,7 +2,7 @@
 // The IOP's volume channels the game sets by number (SetIopVolumeChannel, iop_commands.cpp), and
 // the rows of factors whose product makes the volume of each of the first four
 // (g_volumeChannelFactors, SetVolumeChannelFactor in sound_system.cpp). Written for this project
-// from what retail's code does.
+// from what the game's code does.
 #ifndef SOUND_VOLUME_CHANNEL_H
 #define SOUND_VOLUME_CHANNEL_H
 

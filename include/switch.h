@@ -7,8 +7,8 @@
 // sends state walkers to their on states and steps a step sequence; turning off plays the other
 // side's clips and sends the walkers to their off states. Four lists of ids and kinds say which
 // objects press it (PassesSwitchFilters). The trigger volume (class 0x29, trigger_volume.h) embeds
-// the same record. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/switch.cpp).
+// the same record. Written for this project from what the game's code does
+// (src/game/switch.cpp).
 #ifndef SWITCH_H
 #define SWITCH_H
 
@@ -23,7 +23,7 @@ struct IdQueue {
     s32 values[16];         // 0x04
 };
 
-// The objects queued for one side of the zone (AppendToQueuedObjects appends, func_0013EDC8 runs them).
+// The objects queued for one side of the zone (AppendToQueuedObjects appends, a function of the zone code runs them).
 struct ZoneObjectQueue {
     s32 count;              // 0x00
     BaseObject* values[16]; // 0x04

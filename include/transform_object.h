@@ -2,10 +2,10 @@
 // Class 0x73 (descriptor g_transformObjectClass, 0x80 bytes), an object with a place of its own, and the
 // classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to eight
 // members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0). Written for this
-// project from what retail's code does (matching/config/us/classes.tsv).
+// project from what the game's code does.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its retail offset. Fields are named for what the code does with
+// pads keep every field at its offset. Fields are named for what the code does with
 // them; step 6 of the roadmap may rename them.
 #ifndef TRANSFORM_OBJECT_H
 #define TRANSFORM_OBJECT_H
@@ -37,7 +37,7 @@ struct MeshObject : TransformObject {
 };
 
 // 0x7C (0xA0 bytes): a rat hole, the place a rat (class 0x41) runs to and hides inside [inference:
-// a hiding place of the rats; retail names none]: its position in its parent's frame (ChooseRatHole
+// a hiding place of the rats; the game names none]: its position in its parent's frame (ChooseRatHole
 // reads both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers
 // itself in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
@@ -174,7 +174,7 @@ typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitTransformObject(TransformObject* self);                       // 0x73's init
 void ReadTransformObject(TransformObject* self, void* stream);         // 0x73's load
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73's reparent

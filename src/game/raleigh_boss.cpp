@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E88D0 to 0x1E9088 (its .rodata from 0x24E600, its .data from 0x275B60): Sir
-// Raleigh's fight (class 0x0B), a cone guard that leaps around his ring of platforms. Its start is
-// an edge retail proves (portrait_arc.cpp's _GLOBAL_$I$ ends there). The range 0x1E88D0 to 0x1F2758
-// has one static initializer, warp_menu.cpp's at its end, and retail shows no padding or other file
-// edge inside it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its last data
-// (ChooseRaleighBossState's FLT_MAX at 0x24E66C, g_raleighBossLinks) is read before 0x1E8DB0 and
-// the next file's first (g_elementStack) from 0x1E9088, so this cut could lie at any function start
-// from 0x1E8DB0 to 0x1E9088; it is at 0x1E9088, where the element stack begins. Its name is ours,
-// after Sir Raleigh.
+// Sir Raleigh's fight (class 0x0B), a cone guard that leaps around his ring of platforms. Its
+// name is ours, after Sir Raleigh.
 #include "common.h"
 #include "assist_controller.h"
 #include "agent_state.h"

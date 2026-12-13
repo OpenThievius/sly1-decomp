@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's formatted output, its own object from 0x1F7270 to 0x1F7BE8, built whole
-// (layout/us/files.tsv): the serial port's character output WriteSerialChar (it waits on the
-// status word at 0x1000F130 and writes to 0x1000F180), BufferOutputChar, which gathers characters
-// in the line g_outputLine and hands each full line to PrintToDebugConsole, WriteConsoleChar, which writes
-// a newline as a carriage return and a line feed, the output hook g_outputHook (WriteConsoleChar by
-// default), RoundDoubleToInteger and FormatExponent, which write a double in the form 0.ddddddde+n,
-// the formatter FormatOutput, and the two entries PrintToOutputHook (through the hook) and
-// PrintBuffered (through BufferOutputChar for the call). Its .rodata is the three formats, the
-// constants of FormatExponent and the formatter's jump table, its .data the line's length
-// g_outputLineLength and the hook, its .bss the line.
+// The kernel library's formatted output: the serial port's character output WriteSerialChar (it
+// waits on the status word at 0x1000F130 and writes to 0x1000F180), BufferOutputChar, which
+// gathers characters in the line g_outputLine and hands each full line to PrintToDebugConsole,
+// WriteConsoleChar, which writes a newline as a carriage return and a line feed, the output hook
+// g_outputHook (WriteConsoleChar by default), RoundDoubleToInteger and FormatExponent, which write
+// a double in the form 0.ddddddde+n, the formatter FormatOutput, and the two entries
+// PrintToOutputHook (through the hook) and PrintBuffered (through BufferOutputChar for the call).
+// Its data is the three formats, the constants of FormatExponent, the line's length
+// g_outputLineLength, the hook and the line.
 #include "common.h"
 #include "functions/command_channel.h"
 

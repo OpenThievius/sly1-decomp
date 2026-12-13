@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The build's C library memory comparison (CompareMemory), in place of the toolchain's
- * hand-written assembly kept by src/sdk/memory_compare.cpp. Written for this project. */
+/* The C library memory comparison (CompareMemory) of
+ * src/sdk/memory_compare.cpp. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
 
@@ -64,7 +64,7 @@ static __inline__ s32 DwordDifference(u64 x, u64 y)
  * 16-byte aligned; as doublewords read from any address otherwise), then compares one of 8, one
  * of 4 and up to 3 bytes as n requires; the result comes from the first unequal piece's first
  * unequal byte, which is the result of comparing byte by byte. Only the n bytes are compared,
- * and no load reaches beyond the aligned doublewords that hold them. Retail skips 16 bytes at a
+ * and no load reaches beyond the aligned doublewords that hold them. The game's routine skips 16 bytes at a
  * time with 128-bit loads when both are 16-byte aligned and n is at least 16, and compares bytes
  * otherwise. */
 s32 CompareMemory(const void* a, const void* b, u32 n)

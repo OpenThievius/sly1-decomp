@@ -1,24 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's built-in functions, 0x112698 to 0x118D48 (its .rodata from 0x248FE0 to
-// 0x2491F4, its .data from 0x259938 to 0x259F34; no .bss of its own): AddScriptValues to
-// SampleScriptAnimation, the functions the table g_scriptBuiltins lists (EvalScriptCall, in
-// script_machine.cpp, calls through it), their helpers, and after the last of them four small
-// quadword helpers (StoreFloatAsQuadword to ScaleQuadword) that look like inline functions GCC
-// emitted out of line at the end of the file, which has no static initializer. A built-in has
-// ScriptBuiltinFn's signature (script_builtin.h).
-// Its .rodata provably ends a file: GetScriptVectorElement's jump table ends at 0x2491F4, and
-// EvalScriptAssert's message "Splice assert: " lies on 16 at 0x249200 after 12 zero bytes. A
-// string literal is aligned to 8, so in one file it would follow the table at 0x2491F8 (built as
-// one file with the string as a literal, it does, 8 bytes short); it starts the next file's
-// .rodata, and the zeros are the linker's padding to that file's 16. The end in the code is a
-// choice inside what the data allows: after GetScriptVectorElement (0x1159B8), the last reader of
-// this .rodata, and at or before EvalScriptAssert (0x118F48); the functions between read no
-// .rodata of either file. The cut is at 0x118D48: SampleScriptAnimation (0x118988), the last
-// built-in the table lists, and the quadword helpers after it end this file, and the evaluator
-// begins the next. The .data cut is a choice too: g_markStacks (0x259F38), which
-// script_machine.cpp's static initializer constructs, belongs to that file, and the tables before
-// it, g_scriptMathFunctions and g_scriptBuiltins, stay here with the built-ins they list. The name
-// is ours, after its role.
+// The script machine's built-in functions: AddScriptValues to SampleScriptAnimation, the
+// functions the table g_scriptBuiltins lists (EvalScriptCall, in script_machine.cpp, calls
+// through it), their helpers, and four small quadword helpers (StoreFloatAsQuadword to
+// ScaleQuadword). A built-in has ScriptBuiltinFn's signature (script_builtin.h). The tables
+// g_scriptMathFunctions and g_scriptBuiltins stay here with the built-ins they list. The name is
+// ours, after its role.
 #include "common.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -64,9 +50,8 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
 // Other files' functions the built-ins call.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The table's records (script_builtin.h): g_scheduleScriptCallArgCount (0x259DE8) is the count word of
-// the last record of the first label (ScheduleScriptCall's, 0x259DE4), the one word ScheduleScriptCall
-// reads.
+// The table's records (script_builtin.h): g_scheduleScriptCallArgCount is the count word of the
+// last record of ScheduleScriptCall's entry, the one word ScheduleScriptCall reads.
 extern s32 g_scheduleScriptCallArgCount;
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
@@ -518,7 +503,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
 extern "C" void CopyBytes(void* dst, void* src, s32 n);
 
 // The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes (the call
-// retail's matrix built-ins make for a copy) and assigned member by member.
+// the matrix built-ins make for a copy) and assigned member by member.
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
     ScriptMatrixPayload() {}

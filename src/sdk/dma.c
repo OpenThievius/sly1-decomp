@@ -1,10 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The DMA library, from 0x202768 to 0x202D08: the table of the EE's ten DMA channels, the reset
- * of the controller and its settings, the start of a channel's transfer and the wait for its end.
- * Its .data holds the table of channels, the library's identification string, which channels
- * the reset clears, the controller's priority codes and the last settings; its .rodata the one
- * message of its three waits. The linker stripped three of its functions and left remnants of
- * them. Written for this project from retail's code. */
+/* The DMA library: the table of the EE's ten DMA channels, the reset of the controller and its
+ * settings, the start of a channel's transfer and the wait for its end. Its data holds the table
+ * of channels, the library's identification string, which channels the reset clears, the
+ * controller's priority codes and the last settings, and the one message of its three waits. */
 #include "common.h"
 #include "ee_registers.h"
 

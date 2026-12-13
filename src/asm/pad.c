@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// The build's original-assembly function of src/sdk/pad.c: WriteBackDataCacheRangeByTag,
+// A cache routine of the pad code (src/sdk/pad.c), in C with inline asm: WriteBackDataCacheRangeByTag,
 // which writes back and invalidates every data cache line whose memory lies in a range, found
 // by reading the tag of every line of the cache. The pad code uses it on the buffer the pad's DMA
 // writes, so that the CPU's next reads come from memory.
 //
 // The cache operations and the read of the tag (COP0 TagLo) are single instructions C cannot
-// emit; they are one-instruction helpers below, and the walk over the cache is plain C. Retail
-// surrounds every cache operation with `sync` (sync.l), which this keeps.
+// emit; they are one-instruction helpers below, and the walk over the cache is plain C. Every
+// cache operation is surrounded with `sync` (sync.l), which this keeps.
 #include "common.h"
 #include "system.h"
 
 // The EE's data cache: two ways of 64 sets of 64-byte lines, 4 KiB a way; an index operation
-// selects the set by the address's bits 6-11 and the way by its bit 0 (as retail's loop steps
-// them).
+// selects the set by the address's bits 6-11 and the way by its bit 0.
 #define DATA_CACHE_LINE_SIZE 64
 #define DATA_CACHE_WAY_SIZE 0x1000
 // The physical address bits of a line, as TagLo holds them after an index load tag.
@@ -44,13 +43,13 @@ static __inline__ void WriteBackInvalidateDataIndex(u32 index, s32 way)
 // For every line of both ways, reads its tag and, when the line's address (the tag's address
 // bits plus the set's offset) lies in [start, end], writes it back and invalidates it. start
 // and end are line addresses; the comparison is unsigned and includes both ends. A line's valid
-// bit is not looked at, as in retail: an invalid line whose stale tag falls in the range is
+// bit is not looked at: an invalid line whose stale tag falls in the range is
 // invalidated again, which changes nothing.
 //
 // The test is one unsigned comparison of the address's distance from start with the range's
 // length, which needs start <= end (the caller's range never is empty); with start > end no line
 // lies in the range, and the walk, which then changes nothing, is skipped. The two ways of a set
-// are written out one after the other, as in retail.
+// are written out one after the other.
 void WriteBackDataCacheRangeByTag(u32 start, u32 end)
 {
     u32 span = end - start;

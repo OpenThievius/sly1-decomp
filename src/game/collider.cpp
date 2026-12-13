@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1B7968 to 0x1BE1E8 (its .rodata from 0x24D280, its .data from 0x2746C0): the
-// collider (class 0x03): its registration, bounds, motion, anchors, attachments, contacts and the
-// solving of collider groups, then the heap sort of records (SwapSortRecords, HeapSortRecords)
-// that other files call. It starts at an exact edge (flashlight_guard.cpp's end). Its end is NOT
-// proved by retail: the cut at 0x1BE1E8 follows the change of role only, from the collider to the
-// sound system of sound_system.cpp. Retail's data allows it (this file's last .rodata, 0x24D2A0,
-// is read by 0x1BB290 and its last .data, g_anchorPresets, by 0x1BB028; the next file's first,
-// 0x24D2A8 and 0x274720, from 0x1BE1E8 on, with no gap of padding at either), so the cut could
-// lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
-// file), or the two could be one file. Its name is ours, after its class.
+// The collider (class 0x03): its registration, bounds, motion, anchors, attachments, contacts and
+// the solving of collider groups, then the heap sort of records (SwapSortRecords,
+// HeapSortRecords) that other files call. Its name is ours, after its class.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "class_id.h"
@@ -101,7 +94,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
 
-// The file's .data.
+// The file's globals.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
 f32 g_colliderRotationGains[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
 AnchorPreset g_anchorPresets[8] = {
@@ -420,8 +413,8 @@ void UpdateColliderBounds(Collider* self)
     Vu0::Q(self->boundsCenter) = center.q;
     f32 radius = 0.0f;
     // Set by the first part that reaches past radius. A first part with no reach (at the center,
-    // with no radius) compares against it unset: retail reads whatever $f3 holds there, and
-    // initializing it changes retail's code. A port sets it to 0 (docs/PORTING.md).
+    // with no radius) compares against it unset, reading whatever the register holds. A port sets it to 0
+    // (docs/PORTING.md).
     f32 radiusSquared;
     for (part = (Collider*)self->parts.head; part != NULL; part = (Collider*)part->partLink.next) {
         if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == NULL) {

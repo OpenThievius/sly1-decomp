@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1ED650 to 0x1EE318 (no .rodata, .data or .bss of its own): the vector helpers
-// (polar offsets and directions, perpendiculars, the angle between two vectors, the closest points
-// of two segments, ballistic launch velocities, a length clamp). The range 0x1E88D0 to 0x1F2758 has
-// one static initializer, warp_menu.cpp's at its end, and retail shows no padding or other file
-// edge inside it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Having no data, both its cuts
-// could lie anywhere from 0x1ED558 to 0x1EE560 (mz_ruby_boss.cpp says why); they are where these
-// helpers begin and end. Its name is ours, after its role.
+// The vector helpers (polar offsets and directions, perpendiculars, the angle between two
+// vectors, the closest points of two segments, ballistic launch velocities, a length clamp). Its
+// name is ours, after its role.
 #include "common.h"
 #include "fpu.h"
 #include "globals.h"

@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The system instructions the libraries' C (and a few game functions) used through
-// inline-assembly helpers, around frames the compiler made. Written for this project from
-// retail's code (matching/docs/toolchain/mmi-system-helpers.md).
+// The system instructions the libraries' C (and a few game functions) use, as inline-assembly
+// helpers. Written for this project from the game's code.
 //
-// Each helper is one __asm__ statement for an instruction or a short sequence that recurs across
-// retail's functions and that the compiler cannot emit. They are volatile, as matching/AGENTS.md allows
-// hardware access to be: each reads or changes the processor's state (the COP0 registers, the
-// interrupt enable, the order of memory operations), so the compiler must neither drop nor
-// move them, and retail never schedules anything across them. C and C++ both include it (the
-// libraries have .c files), so the helpers are plain static inline functions.
+// Each helper is one __asm__ statement for an instruction or a short sequence the compiler
+// cannot emit. They are volatile: each reads or changes the processor's state (the COP0
+// registers, the interrupt enable, the order of memory operations), so the compiler must
+// neither drop nor move them. C and C++ both include it (the libraries have .c files), so the
+// helpers are plain static inline functions.
 #ifndef SYSTEM_H
 #define SYSTEM_H
 
@@ -41,8 +39,8 @@ static __inline__ u32 ReadCop0Status(void)
 
 // mfc0 r, $9: the COP0 Count register, the processor's cycle counter (game_clock.cpp's start
 // time). The same instruction as ReadCop0Status, on another register. mfc0 sign-extends the
-// 32-bit register into the GPR, and retail stores the result as a doubleword straight away
-// (sd, no extension of its own), so the value is a 64-bit one.
+// 32-bit register into the GPR, and the caller stores the result as a doubleword, so the value
+// is a 64-bit one.
 static __inline__ u64 ReadCop0Count(void)
 {
     u64 r;
@@ -52,9 +50,7 @@ static __inline__ u64 ReadCop0Count(void)
 
 // mtc0 n, $6; sync.p: sets the TLB's Wired register (COP0 $6), the number of entries a random
 // replacement never overwrites, and waits for the pipeline. Only the TLB set-up SetUpTlbEntries
-// uses it, once with 0 and once with the count it wrote; it is one of the two system sequences
-// matching/AGENTS.md lets a helper hold although it occurs in one function only (matching/docs/ASM_CLASSIFICATION.md,
-// "Two kernel-library functions examined").
+// uses it, once with 0 and once with the count it wrote.
 static __inline__ void SetTlbWired(u32 n)
 {
     __asm__ volatile("mtc0 %z0, $6\n\tsync.p" : : "dJ"(n));

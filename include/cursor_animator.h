@@ -10,7 +10,7 @@
 // The 0x2C-byte base is the same for all eight tables: a frame stamp, the type, the id of the
 // record, and a cursor (the animated position the object drives: a frame index, or a pair of
 // texture coordinates). Each variant adds its own parameters after it. Written for this
-// project from what retail's code does.
+// project from what the game's code does.
 #ifndef CURSOR_ANIMATOR_H
 #define CURSOR_ANIMATOR_H
 

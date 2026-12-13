@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x19AF00 to 0x19B038: the rail (class 0x71, path_curve_object.h), a path curve the world
-// keeps in its list of rails, with an optional steering guide and height limit. Its .rodata is
-// InitRail's FLT_MAX (0x24C8C4); it has no .data.
-// Choice: both its ends are by role (2026-12-13). Its start could be any function start from
-// 0x19AB78 to 0x19AF00 (vault.cpp says why); its end any from 0x19AF38 (after InitRail) to
-// 0x19B0A0 (LoadRat, the first reader of the rat's .data): the functions between read neither
-// file's data, and the 8 zero bytes before the rat's first jump table, which is on 16, are there
-// whether or not a file starts at it. Both cuts are where the rail's methods begin and end.
+// The rail (class 0x71, path_curve_object.h), a path curve the world
+// keeps in its list of rails, with an optional steering guide and height limit.
 // Its name is ours, after the class.
 #include "common.h"
 #include "switched_collider.h"

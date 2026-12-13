@@ -7,7 +7,7 @@
 // design: twenty functions are queued, and each chooses the type of its argument
 // (UpdatePatrolStopGroup a PatrolStopGroup, SpawnObjectPoolCopies an object pool,
 // UpdateCameraZoneState a CameraZone, RunScriptEventHandler an object, ...), so `code` and `arg`
-// stay untyped. Written for this project from what retail's code does.
+// stay untyped. Written for this project from what the game's code does.
 #ifndef QUEUED_CALL_H
 #define QUEUED_CALL_H
 

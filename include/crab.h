@@ -2,8 +2,8 @@
 // Class 0x42 (descriptor g_crabClass, 0x5C0 bytes), a crab of Treasure in the Depths [inference]
 // (formerly named PairedObject): it leaves a tube, chases and grabs a treasure chest and carries it
 // back to a tube (CrabState, chest_hunt.cpp). A direct child of class 0x03 with one state
-// (0x550) and the objects of that state. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv); one struct. Its descriptor
+// (0x550) and the objects of that state. Written for this project from what the game's code does;
+// one struct. Its descriptor
 // has class 0x03's slots, so desc03() is the accessor.
 #ifndef CRAB_H
 #define CRAB_H

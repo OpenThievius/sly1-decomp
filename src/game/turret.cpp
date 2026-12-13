@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1E5378 to 0x1E5E70: the turret (class 0x16), the fixed launcher aimed through the
-// Binocucom's turret sight. It has no .rodata (its constants are in the code); its .data is its
-// link table g_turretLinks (0x275B28 to 0x275B4C).
-// Evidence: it starts where camera_zone.cpp's static initializer ends that file.
-// Choice: its end, the cut from portrait_arc.cpp, is by role (2026-12-10); no signal shows it.
-// Neither file has .rodata, each one's .data is read only by its own functions (g_turretLinks by
-// StartTurret, the arc's two globals by CreateArcLight and WriteArcPointVertices), and the 4
-// zero bytes before the arc's 8-aligned g_arcGrayColor are there whether or not a file starts at
-// it. By the data the cut could be at any function start from 0x1E55D0 (after StartTurret) to
-// 0x1E6188 (CreateArcLight); it is at 0x1E5E70, where the turret's methods end and the arc's begin.
-// Its name is ours, after the class.
+// The turret (class 0x16), the fixed launcher aimed through the Binocucom's turret sight, with its
+// link table g_turretLinks. Its name is ours, after the class.
 #include "common.h"
 #include "animation_marker.h"
 #include "class_id.h"

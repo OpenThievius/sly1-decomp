@@ -8,8 +8,7 @@
 // sneaking along a target curve or round a target point, the zone the target names or, when it
 // names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
 // collecting a key, the zone the player's link names (Player::keyCollectedCameraZone). Written
-// for this project from what retail's code does (matching/config/us/classes.tsv;
-// src/game/camera_zone.cpp).
+// for this project from what the game's code does (src/game/camera_zone.cpp).
 //
 // Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
 // placement matrix and position the loader reads at 0xD0 and 0x100.

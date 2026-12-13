@@ -3,7 +3,7 @@
 // tells the object playing it) that the objects act on, named by what the player or the guards (the
 // agents) do on them. Other objects act on the same codes: the turret, the turret van, the hover
 // blaster and the jetpack on the two press markers, Mz. Ruby on the projectile marker.
-// Written for this project from what retail's code does.
+// Written for this project from what the game's code does.
 #ifndef ANIMATION_MARKER_H
 #define ANIMATION_MARKER_H
 

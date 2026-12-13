@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's request thread, its own object from 0x1F7020 to 0x1F7270, built whole
-// (layout/us/files.tsv): the thread RunRequestThread, which waits on the semaphore g_requestSemaphore and
-// carries out the requests of the ring g_requestRing (the system calls 0x33, 0x2B and 0x37 on
-// their argument, a message for any other kind); the set-up StartRequestThread, which creates the
-// semaphore and the thread on the stack g_requestThreadStack and starts it once; and WakeThreadOrQueueWake
-// (C with the kernel's interrupt-time thread-id call: matching/docs/ASM_CLASSIFICATION.md), which
-// wakes a thread from an interrupt handler, or, when that thread is the one running, queues the
-// wake on the ring and signals the semaphore, with the word the linker left after it. Its
-// .rodata is the message, its .data the thread id g_requestThreadId and its .bss the stack, the
-// semaphore id and the ring, 0x625770 to 0x625F80.
+// The kernel library's request thread: the thread RunRequestThread, which waits on the semaphore
+// g_requestSemaphore and carries out the requests of the ring g_requestRing (the system calls
+// 0x33, 0x2B and 0x37 on their argument, a message for any other kind); the set-up
+// StartRequestThread, which creates the semaphore and the thread on the stack
+// g_requestThreadStack and starts it once; and WakeThreadOrQueueWake (C with the kernel's
+// interrupt-time thread-id call), which wakes a thread from an interrupt handler, or, when that
+// thread is the one running, queues the wake on the ring and signals the semaphore. Its data: the
+// message, the thread id g_requestThreadId, the stack, the semaphore id and the ring.
 #include "common.h"
 #include "asm_functions.h"
 #include "system.h"
@@ -29,7 +27,7 @@ struct RequestEntry { u8 kind; u8 operand; };
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
 struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]; };
 // StartRequestThread's stack: the thread's parameters (include/thread_params.h) and the
-// semaphore's after them, at the offsets retail's frame gives them.
+// semaphore's after them.
 struct StartFrame { ThreadParams ctx; SemaphoreParams init; };
 
 extern u8 g_globalPointer[];

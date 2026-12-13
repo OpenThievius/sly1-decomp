@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The build's original-assembly functions of src/game/entry.cpp: the program's entry
+// The parts of the program's start-up (src/game/entry.cpp) that need assembly: the entry
 // EnterProgram, the exit ExitProgram, and EndMainThread, the main thread's return address.
-// Written for this project from what retail's entry does (the C library's start-up of a PS2
+// Written for this project from what the game's entry does (the C library's start-up of a PS2
 // program: clear .bss, make the main thread and the heap, start the kernel library, run the
 // game), in our own structure.
 //
@@ -23,11 +23,11 @@
 // The kernel calls without a stub in src/sdk/system_calls.cpp (system calls 0x3C, 0x3D and
 // 0x23) have stubs of the same form here, at file scope: C cannot issue `syscall`.
 //
-// Symbols the linker script defines (tools/c_layout.py; retail's values in brackets):
-//   _bss_start   start of .bss, 16-byte aligned                                  [0x27B300]
-//   _stack       lowest address of the main thread's stack, inside .bss           [0x62C700]
-//   _stack_size  the stack's size, an absolute symbol                             [0x20000]
-//   _end         _stack + _stack_size: the end of .bss and the start of the heap  [0x64C700]
+// Symbols the linker script defines:
+//   _bss_start   start of .bss, 16-byte aligned
+//   _stack       lowest address of the main thread's stack, inside .bss
+//   _stack_size  the stack's size, an absolute symbol
+//   _end         _stack + _stack_size: the end of .bss and the start of the heap
 //
 // The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $2 is
 // $v0, $3 $v1, $28 $gp, $29 $sp and $31 $ra.
@@ -70,7 +70,7 @@ extern "C" void EndMainThread(void);
 extern "C" u8* KernelSetUpMainThread(u8* globalPointer, u8* stack, s32 stackSize,
                                      ProgramArguments* arguments, void (*end)(void));
 // System call 0x3D: the heap starts at `start`; a size of -1 gives it the rest of memory
-// [inference: the kernel's meaning of -1, as retail passes it].
+// [inference: the kernel's meaning of -1].
 extern "C" void KernelSetUpHeap(u8* start, s32 size);
 // System call 0x23: ends the calling thread. It does not return.
 extern "C" void KernelEndThread(void) __attribute__((noreturn));
@@ -122,14 +122,14 @@ extern "C" u8* SetUpMainThread(void)
                                  EndMainThread);
 }
 
-// EnterProgram's second part, on the main thread's stack. The order is retail's:
-//   - the boot stack is cleared, so that the heap's start holds zeros as retail leaves it (its
+// EnterProgram's second part, on the main thread's stack. The order matters:
+//   - the boot stack is cleared, so that the heap's start holds zeros (the
 //     clear of .bss runs 16 bytes past _end) and nothing of the boot stack stays behind;
 //   - the heap is set up before the kernel library starts, which may use it [inference];
 //   - the whole data cache is written back once the clears above are done;
 //   - interrupts are enabled only once the kernel library has installed its handlers;
 //   - RunMainLoop gets the arguments the kernel wrote. It never returns; were it to, the
-//     program would end with status 0 (retail passes on whatever RunMainLoop leaves in $v0).
+//     program would end with status 0.
 extern "C" void RunProgram(void)
 {
     ZeroRange(_end, _end + BOOT_STACK_SIZE);
@@ -141,8 +141,7 @@ extern "C" void RunProgram(void)
     TerminateProgram(0);
 }
 
-// Ends the program with status 0, whatever status it is given (the C library's abort passes 1),
-// as retail does.
+// Ends the program with status 0, whatever status it is given (the C library's abort passes 1).
 extern "C" void ExitProgram(s32 status)
 {
     TerminateProgram(0);

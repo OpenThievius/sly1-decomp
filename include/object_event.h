@@ -4,7 +4,7 @@
 // (collider.h) and their overrides (the guards', the bosses', clue bottles', treasure chests'...).
 // Its senders (the player's attacks, guards, shots, blasts, held and blinking objects) build it on
 // their stacks, 0x40 bytes cleared, and hand it to DeliverObjectEvent, which picks the object it
-// reaches and its flags. Written for this project from what retail's code does.
+// reaches and its flags. Written for this project from what the game's code does.
 #ifndef OBJECT_EVENT_H
 #define OBJECT_EVENT_H
 

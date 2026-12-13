@@ -10,7 +10,7 @@
 // fades toward two thirds (VOLUME_ROW_SOUND_LEVEL) and the player's footsteps add a drone
 // (PlaySoundWithWanderingPitch). A script can also set World::soundLevel, which SetWorldSoundLevel
 // sends to the IOP as it is (no +20), overriding the stepping. Written for this project from what
-// retail's code does.
+// the game's code does.
 #ifndef SOUND_LEVEL_H
 #define SOUND_LEVEL_H
 

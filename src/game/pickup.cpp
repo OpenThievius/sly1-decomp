@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x146100 to 0x149398 (its .rodata from 0x249E50, its .data from 0x2619A0):
-// class 0x39's methods (0x146100 to 0x146340), then class 0x55 and the classes 0x56 to 0x5B
+// Class 0x39's methods, then class 0x55 and the classes 0x56 to 0x5B
 // derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after
 // them.
 #include "common.h"
@@ -79,8 +78,7 @@ struct NotifyFrame {
 };
 
 // g_coinCountCaption's rate (CounterCaption::rate) as a byte-packed field, the view CollectCoin
-// sets it through when the coins buy a lucky charm. Matching needs the view: through the field
-// itself CollectCoin stores an aligned word and differs.
+// sets it through when the coins buy a lucky charm.
 struct __attribute__((packed)) CaptionBoxView {
     u8 pad0[offsetof(CounterCaption, rate)];
     f32 rate;

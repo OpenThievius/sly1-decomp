@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's unwinder, the whole object, 0x1FF048-0x1FFFD0: the readers of the frame
- * tables' encoded numbers, the sort of each registered table's records, the lookup of a code
- * address's record, the reading of its common record and instructions, and the registration of a
- * table, which throw (src/sdk/throw.c) relies on to unwind each frame. C, built by the Linux cc1
- * of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from the
- * game's code. */
+/* The toolchain runtime's unwinder: the readers of the frame tables' encoded numbers, the sort of
+ * each registered table's records, the lookup of a code address's record, the reading of its
+ * common record and instructions, and the registration of a table, which throw (src/sdk/throw.c)
+ * relies on to unwind each frame. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "unaligned_word.h"
 #include "frame_table.h"
@@ -114,8 +113,7 @@ typedef struct KeyedArray {
 /* The head of the blocks of frame descriptions. */
 static FrameTable* g_frameTableList;
 /* The lock of the list, in a runtime built for one thread: its functions do nothing, and nothing
- * reads it; FindFrameDescription takes it around its walk. It is initialized, so it is the file's
- * one word of .data (0x2789D4, between exception.cpp's and new_handler.cpp's). */
+ * reads it; FindFrameDescription takes it around its walk. */
 static s32 g_frameTableLock = 0;
 
 static inline s32 LockFrameTables(s32* lock) { return 0; }

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1DFE80 to 0x1E08F8 (its .rodata from 0x24DCB0, its .data from 0x2758E0): the
-// bonus commentary and the Master Thief Sprint, as the sprint caption (g_sprintCaption, above the
-// timer) shows them. Its .rodata opens with the names the commentary table (g_levelEntries, read
-// only by FindLevelEntry here) points to; its .data is the style its static initializer builds and
-// the buffer the best time is written into.
+// The bonus commentary and the Master Thief Sprint, as the sprint caption (g_sprintCaption, above
+// the timer) shows them. Its read-only data opens with the names the commentary table
+// (g_levelEntries, read only by FindLevelEntry here) points to; its globals are the style its
+// static initializer builds and the buffer the best time is written into.
 //
 // As a level starts (InitSprintCaption) its LevelEntry gives the sprint's time, the commentary's
 // voice and the credits. A level whose sprint is beaten prompts "Press L for Bonus Commentary" for
@@ -114,7 +113,7 @@ BuiltFrameStyle g_sprintCaptionStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 #ifndef VERSION_EU
 BestTimeTextBuffer g_bestTimeText = {};
 #else
-// PAL only: the empty text GetTextTableEntry (func_eu_001DDAB0), GetLevelName and GetMovieTitle
+// PAL only: the empty text GetTextTableEntry, GetLevelName and GetMovieTitle
 // return. PAL formats the best time on SetSprintCaptionState's stack and has no buffer here.
 char g_emptyText[8] = "";
 #endif

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1D8E40 to 0x1D9AC8: five of class 0x19's helpers (the wheels' particles, the laps, the
+// Five of class 0x19's helpers (the wheels' particles, the laps, the
 // entry markers and the sound), called from UpdatePathFollower and ControlPathFollower in
 // world.cpp but RecordPathFollowerProgress, which AdvancePathFollowerEntry and
-// ActivatePauseMenuSelection call. Built with its own flags (config/cflags.tsv). Its .data runs
-// from 0x275500 (the wheels' particle ranges) to 0x2755FC (the sound's curves);
-// g_nitroBoostTime and g_nitroEffectFadeCurve belong to path_follower.cpp. No .rodata, no .bss.
+// ActivatePauseMenuSelection call. Built with its own flags (config/cflags.tsv). Its data runs
+// from the wheels' particle ranges to the sound's curves;
+// g_nitroBoostTime and g_nitroEffectFadeCurve belong to path_follower.cpp.
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"

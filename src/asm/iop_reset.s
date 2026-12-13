@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: CC0-1.0
-# The build's original-assembly functions of src/sdk/iop_reset.cpp: the interrupt switches
+# The assembly functions of src/sdk/iop_reset.cpp: the interrupt switches
 # DisableInterrupts and EnableInterrupts, and the file's two kernel call stubs.
 #
 # The switches work on the COP0 Status register ($12): bit 16, EIE, enables interrupts as a
-# whole; `di` clears it and `ei` sets it (as retail's switches read it back). C cannot read
+# whole; `di` clears it and `ei` sets it. C cannot read
 # COP0 or issue di/ei, and the whole of each switch is those instructions, so they are written
 # here in assembly rather than as C around helpers.
 #
@@ -14,9 +14,9 @@
 	.text
 
 # s32 DisableInterrupts(void): disables interrupts and returns 1 if they were enabled, 0 if
-# they already were not. Like retail, it does not trust a single `di`: it repeats di, waits for
+# they already were not. It does not trust a single `di`: it repeats di, waits for
 # it with sync.p and reads Status again until EIE reads clear [inference: a di can be lost when an
-# interrupt is taken at the same moment; retail's loop exists only for that]. The loop's branch
+# interrupt is taken at the same moment; the loop exists only for that]. The loop's branch
 # keeps a nop in its delay slot, the safe form of a short loop on the R5900 (the short-loop
 # erratum GNU binutils' -mfix-r5900 works around).
 	.globl	DisableInterrupts

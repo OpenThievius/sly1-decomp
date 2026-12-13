@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1D7100 to 0x1D73A8 (its .rodata from 0x24DC90): the output buffer
-// (output_buffer.h), a buffered writer into memory, a file or the debug print. Both edges are
-// choices: retail shows no file edge from player_contact.cpp's start (0x1D62E0) to
-// path_follower_helpers.cpp (0x1D8E40). The explosive hat's last data is read by
-// StepExplosiveHat, which ends at 0x1D7018, and the path follower's first by InitPathFollower
-// at 0x1D73A8; the buffer's one datum, the "%s" FlushOutputBuffer prints with (0x24DC90), comes
-// before the path follower's .rodata (0x24DC94), so the buffer could belong to either neighbor's
-// file. It is cut by role (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"), from
-// InitOutputBuffer to FlushOutputBuffer. Its name is ours, after the type. Written for this
-// project from what retail's code does.
+// The output buffer (output_buffer.h), a buffered writer into memory, a file or the debug print,
+// from InitOutputBuffer to FlushOutputBuffer. Its name is ours, after the type.
 #include "common.h"
 #include "output_buffer.h"
 #include "functions/formatted_output.h"

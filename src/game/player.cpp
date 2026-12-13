@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x16F608 to 0x1782C0 (its .rodata from 0x24A860 to 0x24AF94, its .data from
-// 0x262E10 to 0x2639C0): the player, class 0x07 (struct Player in include/switched_collider.h), its
-// methods, its state changes and its activation queue. Its .rodata ends with the jump table of
-// GetPlayerInteractFlags (0x24AF50 to 0x24AF94): ChooseTargetArcTime's FLT_MAX lies on 16 at
-// 0x24AFA0, after 12 zero bytes one file's literals and jump tables never leave, so it starts the
-// next file's .rodata (target_arc.cpp, which says why its start in the code, 0x1782C0, is a
-// choice). Its code ends with a linker remnant (func_001782A8). Its .data ends with the two words
-// SetPlayerState reads (0x2639B8, 0x2639BC). Its name is ours, after the class.
+// The player, class 0x07 (struct Player in include/switched_collider.h), its methods, its state
+// changes and its activation queue. Its name is ours, after the class.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "animation_marker.h"
@@ -137,7 +131,7 @@
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
-// (UpdatePlayerSpin), followed in .data by two link ids no code reads: those of Player::cane (0x16F)
+// (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
 // and Player::caneTip (0x170).
 struct SpinRamp { RampProfile ramp; s32 f10; s32 f14; };
 

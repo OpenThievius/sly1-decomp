@@ -1,27 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's leaps to a target, 0x1782C0 to 0x1793C0 (its .rodata from 0x24AFA0, its .data from
-// 0x2639C0 to 0x263AC0; no .bss of its own): the arc that carries the player to a target
+// The player's leaps to a target: the arc that carries the player to a target
 // (ComputeTargetArc), the toss along it (TossPlayerAtTarget), the choice of its flight time, the
 // scoring and choice of a landing target, and the memo of places Sly stood that the choice falls
-// back on. Its .rodata provably starts a file: ChooseTargetArcTime's FLT_MAX lies on 16 at
-// 0x24AFA0, 12 zero bytes after the jump table of player.cpp's GetPlayerInteractFlags (0x24AF50 to
-// 0x24AF94), and one file's literals and jump tables leave no gap of their own (a float literal is
-// aligned to 4), so those bytes are the linker's padding before a new file's .rodata, as before
-// UpdateChickenFleeGoal's FLT_MAX at 0x249EF0 (chicken_hunt.cpp). ChooseBestTargetCandidate's
-// FLT_MAX (0x24AFA4) and RecordPlayerTargetMemo's jump table (0x24AFB0) follow it. Its start in the
-// code is a choice: the .rodata puts it after GetPlayerInteractFlags (0x177EE0) and at or before
-// ChooseTargetArcTime (0x178678); the functions between read no .rodata of either file, and the
-// .data allows every function start of that range (this file's .data would start at 0x2639C0, on
-// 16, for a cut up to ComputeTargetArc, and at g_targetArcDurations, 0x2639E8, an array on 8, for a
-// later one). The cut is at ComputeTargetArc, where the role changes: the functions before it are
-// class 0x07's methods (ReceivePlayerNode, SetPlayerPosition, RegisterPlayer;
-// matching/config/us/methods.tsv) and the player's activation queue, followed by a linker remnant
-// (func_001782A8, a stripped vector function's tail, not an inline function emitted at the end of a
-// file) that ends player.cpp as remnants end effect.cpp and guard_squad.cpp; from it on, every
-// function computes, times, scores or chooses a leap to a target, none is a class method, and
-// ComputeTargetArc's end offset at 0x2639C0, on 16, starts this file's .data. Its name is ours,
-// after ComputeTargetArc, which every other function here reaches and which player_hurt.cpp also
-// uses for the player's ordinary leaps to a target, so the file is more than the toss to safety.
+// back on. Its name is ours, after ComputeTargetArc, which every other function here reaches and
+// which player_hurt.cpp also uses for the player's ordinary leaps to a target, so the file is more
+// than the toss to safety.
 #include "common.h"
 #include "target_hit.h"
 #include "class_id.h"

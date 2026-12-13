@@ -1,19 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1BE1E8 to 0x1C1190 (its .rodata from 0x24D2A8, its .data from 0x274720): the
-// sound system (the level music's bank and the stream voices, the sound levels, the sound records
-// and their listener, attenuation and Doppler, the volume channels, the world's sound entries and
-// the music's parameters, whose statics g_levelMusicState to g_soundLevelBelowZero only these functions
-// read, apart from g_previousSoundLevel), then class 0x66 (an object linked by id) and class 0x81
-// (a spire point). Neither edge is proved by retail; both cuts follow the change of role,
-// and retail's .rodata constrains them. This file's .rodata cannot hold a jump table: it starts at
-// 0x24D2A8, off 16, where a file with one would be aligned to 16, so the jump tables from 0x24D3C0
-// on begin another file and the cut after this file lies between InitSpirePoint (0x1C10A8,
-// whose FLT_MAX at 0x24D3B4 is the last of this .rodata) and 0x1C15D8 (the first jump table's
-// function); it is at 0x1C1190, where the script entries begin. The cut from collider.cpp at
-// 0x1BE1E8 is the change from the collider to sound (collider.cpp says what range retail's data
-// allows). The sound system alone cannot be a file: a cut at 0x1C0F30 would begin the next file's
-// .rodata with that FLT_MAX, off 16, so classes 0x66 and 0x81 stay here unless they were a file
-// of their own. Its name is ours, after the sound system, which holds most of its code.
+// The sound system (the level music's bank and the stream voices, the sound levels, the sound
+// records and their listener, attenuation and Doppler, the volume channels, the world's sound
+// entries and the music's parameters, whose statics g_levelMusicState to g_soundLevelBelowZero
+// only these functions read, apart from g_previousSoundLevel), then class 0x66 (an object linked
+// by id) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
+// most of its code.
 //
 // How the game's sound works, from the EE's side (the IOP's sound server, reached through
 // iop_commands.cpp, does the mixing):

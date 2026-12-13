@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The texture upload, 0x168D00 to 0x169C58 (its .data from 0x2626D0): the mesh queue and its
-// bump allocator, the image and palette records' GS registers and transfers, the masked image
-// packets, the mesh queue's entries and the texture render target. Its edges follow the change of
-// role: the display before it (display.cpp) and the target lists after it (target_lists.cpp). Its
-// .data (the mesh queue's count and the allocator) lies between theirs in the same order as the
-// code, and none of the three reads another's, so the cut before could lie anywhere from 0x168B68
-// to 0x168D00 and the one after from 0x169B18 to 0x169C58.
-// The name is ours, after its role.
+// The texture upload: the mesh queue and its bump allocator, the image and palette records' GS
+// registers and transfers, the masked image packets, the mesh queue's entries and the texture
+// render target. The name is ours, after its role.
 #include "common.h"
 #include "system.h"
 #include "listed_collision_part.h"
@@ -64,7 +59,7 @@ extern s32 g_imageRecordCountA;
 extern s32 g_imageRecordCountB;
 extern DmaChannel* g_gifChannel;
 
-// The file's .data (0x2626D0 to 0x2626E8): the mesh queue's count and the bump allocator.
+// The mesh queue's count and the bump allocator.
 s32 g_meshQueueCount = 0;
 BumpAllocator g_bumpAllocator = { 0 };
 

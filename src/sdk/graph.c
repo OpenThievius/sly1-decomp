@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The graphics library, from 0x2018E0 to 0x202768: the reset of the paths to the GS and their
- * wait (assembly: they drive VU0 and VIF1 with macro instructions), the reset of the GS and its
- * parameters, the display and drawing register packets and their transfer through DMA channel 2. Its
- * .data holds the two groups of VIF1 codes the path reset sends, the library's identification
- * string and the GS parameters; its .rodata its two messages. Only a remnant is left of the
- * function before the first. */
+/* The graphics library: the reset of the paths to the GS and their wait (assembly: they drive
+ * VU0 and VIF1 with macro instructions), the reset of the GS and its parameters, the display and
+ * drawing register packets and their transfer through DMA channel 2. Its data holds the two
+ * groups of VIF1 codes the path reset sends, the library's identification string, the GS
+ * parameters and its two messages. */
 #include "common.h"
 #include "system.h"
 #include "ee_registers.h"

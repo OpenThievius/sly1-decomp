@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The render frames, 0x15E6A8 to 0x15F678 (its .data from 0x262280; no .rodata or .bss of its
-// own): the two render frames and their lists, building, closing and submitting a frame's GS
-// and VIF buffers, the code checksum, the render thread and the blit to the display, ending with
-// the static initializer that sets up the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter,
-// this file's first .data. Its end is certain (the constructor list names ResetPacketWriters); its
-// start only follows from the change of role from the fonts and text (font.cpp): the font's .data
-// ends before g_gsPacketWriter and its functions read this file's packet writers only as globals,
-// so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
+// The render frames: the two render frames and their lists, building, closing and submitting a
+// frame's GS and VIF buffers, the code checksum, the render thread and the blit to the display,
+// ending with the static initializer that sets up the GS and VIF packet writers,
+// g_gsPacketWriter and g_vifPacketWriter. The name is ours, after its role.
 #include "common.h"
 #include "particle_chunk.h"
 #include "crc32.h"
@@ -334,7 +330,7 @@ void ActivateRenderFrame(RenderFrame* self)
     }
 }
 
-// Runs a table-driven CRC-32 over the program's code in memory from 0x100000
+// Runs a table-driven CRC-32 over the program's code in memory from its start
 // (g_codeChecksumSize bytes, a byte at a time, lowest first) and sets the failure flag if the
 // result is not 0 (the code ends with the word that brings a whole CRC to 0).
 void VerifyCodeChecksum(void)
@@ -568,7 +564,7 @@ void ResetPacketWriters(void)
     ConstructPacketWriters(1, 0xFFFF);
 }
 
-// The file's .data, 0x262280 to 0x2623C0.
+// The file's globals.
 GsWriterState g_gsPacketWriter = {NULL};
 VifWriterState g_vifPacketWriter = {NULL};
 s32 g_frameCount = 1;
@@ -582,9 +578,8 @@ ObjectList g_deferredReleaseListC = {};
 void* g_lastDmaRefStart = NULL;
 s32 g_codeChecksumFailed = 0;
 #ifdef VERSION_EU
-// A flag only PAL has (PAL's ActivatePauseMenuSelection at 0x196618 sets it at 0x196B6C, on its
-// page 34; what it gates is not known), which moves the rest of the file's .data 4 bytes on, and
-// 8 with the frames' alignment.
+// A flag only PAL has (PAL's ActivatePauseMenuSelection sets it on its page 34; what it gates is
+// not known).
 s32 g_bootSwapWarningClosed = 0;
 #endif
 u32 g_renderFrameIndex = 0;

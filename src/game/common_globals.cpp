@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The game's uninitialized globals that no file defines: the heap's cursors, the thread stacks,
-// the packet and movie buffers, the sound and drawing flags. The game kept them as common
-// symbols, which the linker places at the end of .bss; config/cflags.tsv builds this file with
-// -fconserve-space, so they are common symbols here too and take no space in the executable.
-// Each keeps the alignment its readers need: the buffers DMA reads or writes sit on 64 or 128
-// bytes, a thread stack on 16.
+// the packet and movie buffers, the sound and drawing flags. config/cflags.tsv builds this file
+// with -fconserve-space, so they are common symbols and take no space in the executable. Each
+// keeps the alignment its readers need: the buffers DMA reads or writes sit on 64 or 128 bytes, a
+// thread stack on 16.
 #include "common.h"
 #include "cursor_animator.h"
 #include "deferred_request.h"

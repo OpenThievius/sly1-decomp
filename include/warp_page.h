@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x67 (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
 // eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
-// shows and closes it (SetWarpPageMode). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// shows and closes it (SetWarpPageMode). Written for this project from what the game's code does.
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef WARP_PAGE_H
 #define WARP_PAGE_H
 
@@ -99,7 +98,7 @@ typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 // that screen_fade.cpp, group_marker.cpp, player.cpp and pause_menu.cpp read; no C defines it.
 extern WarpPage* g_currentWarpPage;
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67's notification handler
 void PostLoadWarpPage(WarpPage* self);                                 // 0x67's post-load
 void StartWarpPage(WarpPage* self);                                    // 0x67's start

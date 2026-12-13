@@ -100,7 +100,7 @@ enum PlayerTargetKind {
 
 #define MAX_GUARD_SQUADS 64
 
-// The file's .data, in this order.
+// The file's globals, in this order.
 float g_nearbyTargetRange = 150.0f;
 float g_railEdgeInset = 50.0f;
 float g_caneReach = 250.0f;

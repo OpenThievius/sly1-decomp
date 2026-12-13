@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The build's motion compensation for the MPEG library: the eighteen routines that retail
-// wrote in the EE's 128-bit multimedia instructions (src/sdk/mpeg_motion_compensation.cpp), here
-// in C over 128-bit values. Written for this project from what retail's code does.
+// The motion compensation for the MPEG library (src/sdk/mpeg_motion_compensation.cpp): eighteen
+// routines built on the EE's 128-bit multimedia instructions, here in C over 128-bit values.
+// Written for this project from what the game's code does.
 //
 // Sixteen of them predict one block of a macroblock from the reference picture. PredictMacroblock
 // (src/sdk/mpeg_macroblock.cpp) picks one from g_lumaBlockFunctions or g_chromaBlockFunctions by
@@ -31,7 +31,7 @@
 // -1 instead of adding its shifted 1; and the clamps do four rows a pass, all read before any is
 // written (their destination is the picture, never one of their sources).
 //
-// The code keeps every detail of retail's results, including those no caller exercises:
+// The code keeps every detail of the game's results, including those no caller exercises:
 // - The 16-byte loads and stores (lq, sq) ignore an address's low four bits, and the shift its
 //   amount's high bits. The chroma sources are read as two 8-byte words (ld), which fault on an
 //   address that is not a multiple of 8; the callers' addresses are aligned in any case.
@@ -46,7 +46,7 @@
 //   pixel in only one direction round up only when the 16-bit sum is positive as a signed
 //   halfword. For the pixels a Fetch routine leaves there (sums 0..510) both are (a + b + 1) / 2.
 // - BlendLumaBlockHalfBoth rounds its first row's mean of four pixels with + 2, then every later
-//   row with + 1: retail sets its rounding register to 1 for the blend inside the loop.
+//   row with + 1: the game sets its rounding register to 1 for the blend inside the loop.
 #include "common.h"
 #include "mpeg_block_part.h"
 
@@ -91,8 +91,8 @@ static __inline__ void FunnelShiftBoth(u128 high, u128 low, s32 bytes, u128* for
     *backward = b;
 }
 
-// A routine that shifts every row by the same amount sets the shift amount register (SA) once,
-// as retail's do: SetShift is mtsab alone, and Funnel qfsrv alone. C does not see SA, so SetShift
+// A routine that shifts every row by the same amount sets the shift amount register (SA) once:
+// SetShift is mtsab alone, and Funnel qfsrv alone. C does not see SA, so SetShift
 // returns a value that stands for it and Funnel takes that value as an input it does not read:
 // a qfsrv then cannot be placed before the mtsab whose amount it uses. Only routines with one
 // amount use them (no other mtsab can come between).

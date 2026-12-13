@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C library's sort, its own object from 0x1F5CD0 to 0x1F66F4, padded to 0x1F66F8 where the
-// next object starts on 8 (layout/us/files.tsv): one function, word for word a member of the
-// toolchain's libc.a built from a .c source. No data of its own.
+// The C library's sort (qsort): one function, no data of its own.
 #include "common.h"
 
 // How elements are swapped: as one 64-bit word, as several, or byte by byte (unaligned).

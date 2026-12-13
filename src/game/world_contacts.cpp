@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The world's contact pairs, 0x1385A0 to 0x138FF0 (no .rodata, .data or .bss of its own):
-// SetContactPairFlags and the contact rows, the three sweep axes (add, remove, sort) and
-// UpdateWorldContacts. Its edges follow the change of role: the buffered stream reader ends
-// before it (buffered_stream.cpp) and the blend animations begin after it (blend_animation.cpp);
-// LoopOverMinCountNoOp, which BuildCombinedBlendAnimation calls, goes with the blend animations.
+// The world's contact pairs: SetContactPairFlags and the contact rows, the three sweep axes (add,
+// remove, sort) and UpdateWorldContacts.
 #include "common.h"
 #include "asm_functions.h"
 #include "list_iter.h"
@@ -268,8 +265,8 @@ void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
     }
 }
 
-// NotifyContactEnds' list of one contact, as the pass passes it. Matching needs the struct: the
-// contact pointer sits at 4 in an 8-byte stack slot (a lone BodyContact* is placed at 0).
+// NotifyContactEnds' list of one contact, as the pass passes it: the contact pointer follows the
+// previous one.
 struct ContactCursor
 {
     BodyContact* prev;

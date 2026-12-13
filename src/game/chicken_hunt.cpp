@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x14B6A8 to 0x14D0A8 (its .rodata from 0x249EF0, its .data from 0x261C90, its
-// .bss from 0x27C00C): the rest of the chickens (class 0x11, from UpdateChickenFleeGoal), the bomb roosters
-// (class 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Its .rodata provably starts here: UpdateChickenFleeGoal's FLT_MAX lies on 16 at
-// 0x249EF0, after 12 bytes of zeros that follow UpdateTargetCameraController's last jump table, the linker's
-// padding before a new file's .rodata. Its start in the code is a choice: any function start
-// from 0x14A7B8 to 0x14B6A8 links to the same bytes, and the functions between them could belong
-// to camera_controller.cpp, to this file or to a third (camera_controller.cpp says why; they
-// are now item_column.cpp, symmetric_solve.cpp and agent_registration.cpp, cut by role only). Classes 0x11, 0x12
-// and 0x68 share it, since all three read the static g_chickenHuntManager. Its name is ours, after its
+// The rest of the chickens (class 0x11, from UpdateChickenFleeGoal), the bomb roosters (class
+// 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Classes 0x11, 0x12 and
+// 0x68 share it, since all three read the static g_chickenHuntManager. Its name is ours, after its
 // largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
@@ -63,8 +57,7 @@
 #include "math_constants.h"
 
 // The 32-byte stack slot ChooseBombRoosterState builds its hit request in: a HitRequest, which
-// InitHitRequest fills, and 16 bytes past it. Matching needs the 32 bytes: a HitRequest local
-// gives a frame 16 bytes smaller (tried).
+// InitHitRequest fills, and 16 bytes past it.
 struct HitRequestBuffer : HitRequest {
     u8 pad10[0x20 - 0x10];
 };
@@ -97,7 +90,7 @@ void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 #define COLLIDER_HIT_PHASE_DOWN 2               // getHitPhase's answer while the player goes down
 #define TIMER_END_EXPIRED 1                     // the onEnd mode of a timer that ran out
 
-// The file's statics (.bss from 0x27C00C).
+// The file's statics.
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
 
 s32 g_chickenGoalPeriod = 4;

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EFCE8 to 0x1F0468 (its .data from 0x275F80, g_screenFade): the screen fade (its
-// reset, update, draw, start, skip and modes) and StartLevelFade, which starts one. The range
-// 0x1E88D0 to 0x1F2758 has one static initializer, warp_menu.cpp's at its end, and retail shows no
-// padding or other file edge inside it, so it could have been one file; it is cut by role, and each
-// cut is a choice (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its start could
-// lie from 0x1EF8C0 to 0x1EFEE0 (patrol_stop.cpp says why). Its data is read last by
-// StartLevelFade, which ends at 0x1F0468, and warp_menu.cpp's first from 0x1F0490
-// (IsWarpEntryAvailable), so its end is at 0x1F0468 or 0x1F0490, either side of
-// GetCurrentWarpEntry; it is at 0x1F0468, with the warp entries. Its name is ours, after the fade.
+// The screen fade (its reset, update, draw, start, skip and modes, with the fade's state
+// g_screenFade) and StartLevelFade, which starts one. Its name is ours, after the fade.
 #include "common.h"
 #include "world_load_request.h"
 #include "warp_page.h"
@@ -30,8 +23,7 @@
 #include "screen_to_gs.h"
 
 // A FadeRequest (screen_fade.h) as SetFadeSkipRequest and StartFadeSkip copy it: its first 16 bytes
-// as one unaligned quadword, then its last word. Kept as a view: FadeRequest's own members would be
-// copied word by word.
+// as one unaligned quadword, then its last word.
 struct FadeRequestBlock {
     QuadP pair;
     s32 mid;

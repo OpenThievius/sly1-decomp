@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it. Written for
-// this project from what retail's code does.
+// this project from what the game's code does.
 //
 // The block is the saved game: a save slot file on the memory card holds exactly one
 // (WriteMemoryCardSlotFile writes it, ReadMemoryCardSlotFile reads it back, memory_card.cpp), a
@@ -26,7 +26,7 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetSprintCaptionState sets it on a win)
 };
 
-// The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them),
+// The options page's settings in GameProgress::optionFlags (the pause menu's captions show them),
 // and the scenes played once, which the same word remembers [inference: Bentley's lines].
 // The three control bits flip the default up/down: clear, Up looks, aims or flies down.
 enum GameOptionFlag {
@@ -68,7 +68,7 @@ enum VaultReward {
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_STUN = 0x8000,             // the last page
     VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten); Circle with nothing to act on (PLAYER_CONTEXT_MODE_INVISIBLE)
-    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // a clue bottle near Sly and not moving away is collected, as Coin Magnet does for coins (UpdateClueBottle); outside VAULT_REWARD_ALL and given by no code, so never had in retail, though g_vaultRewardTable keeps a row and a sequence link for it
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // a clue bottle near Sly and not moving away is collected, as Coin Magnet does for coins (UpdateClueBottle); outside VAULT_REWARD_ALL and given by no code, so never had in the game, though g_vaultRewardTable keeps a row and a sequence link for it
     VAULT_REWARD_BLUEPRINTS_4 = 0x10000000, // an episode's blueprints, from its third vault: in that episode the Binocucom marks the nearest clue bottles and breakables (UpdateBinocucomMarkers) and points toward them (DrawBinocucomRewardOverlays)
     VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
     VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,
@@ -168,7 +168,7 @@ struct GameProgress {
 #define GAME_PROGRESS_FORMAT 0x12
 
 // A counter record (ResetCounter, IncrementCounter, ReleaseCounterRef): a word nothing reads, then
-// the count. g_sprintSpeedUpCounter is one, its count the next label, g_timerRateExponent: alarms
+// the count. g_sprintSpeedUpCounter is one, its count g_timerRateExponent: alarms
 // add one as they start sounding and take it off when disabled (SetAlarmState, placed_object.cpp).
 struct Counter {
     u8 pad00[4];
@@ -179,8 +179,8 @@ typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
-extern GameProgress g_saveDataBlock;      // .bss: the head (label g_saveDataBlock, 0x10) and g_saveEpisodes (0x19F0)
-extern EpisodeRecord g_saveEpisodes[];     // .bss: g_saveDataBlock.episodes, the label the two record pointers name
+extern GameProgress g_saveDataBlock;      // .bss: the head (g_saveDataBlock, 0x10) and g_saveEpisodes (0x19F0)
+extern EpisodeRecord g_saveEpisodes[];     // .bss: g_saveDataBlock.episodes, the name the two record pointers use
 extern GameProgress* g_saveData;          // game_progress.cpp: = g_saveDataBlock
 extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = g_saveEpisodes
 extern LevelRecord* g_currentLevel;       // game_progress.cpp: = g_saveEpisodes

@@ -5,8 +5,7 @@
 // followable zone the player is in by leaping from anchor to anchor, and from an anchor launches
 // its pool's items at targets of the zone's entry table and now and then opens a random stream
 // voice line [inference: Carmelita in the chase jobs, who leaps between perches out of reach and
-// shoots at windows and rooftops around Sly]. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// shoots at windows and rooftops around Sly]. Written for this project from what the game's code does.
 #ifndef TARGET_FOLLOWER_H
 #define TARGET_FOLLOWER_H
 

@@ -3,7 +3,7 @@
 // none for a point on the ground, and the point the arc goes to. ChooseBestTargetCandidate sorts
 // and scores candidates of this shape (ScoreTargetCandidate) and gives the best one;
 // ComputeTargetArc computes the arc to it; the player keeps one at Player::contactQuads (0x2B70).
-// Written for this project from what retail's code does.
+// Written for this project from what the game's code does.
 #ifndef TARGET_HIT_H
 #define TARGET_HIT_H
 

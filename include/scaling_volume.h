@@ -2,10 +2,10 @@
 // Role: a volume of face meshes (ReadMeshTables) whose uniform scale eases toward a target (UpdateScalingVolume); it draws with that scale and tests whether a point is inside its face tree (IsPointInsideObjectFaces).
 // Class 0x60 (descriptor 0x300 bytes, parent 0x02), an object with a three-float value at
 // +0x2E0 and two floats after it that its update and draw methods read. Written for this
-// project from what retail's code does (matching/config/us/classes.tsv).
+// project from what the game's code does.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef SCALING_VOLUME_H
 #define SCALING_VOLUME_H
 

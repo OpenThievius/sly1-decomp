@@ -14,7 +14,7 @@ struct PalTextLine {
     f32 width;                  // its width, less its trailing spaces
 };
 
-// The line breaks of a laid-out text (BreakTextIntoLines, func_eu_0015E4A8, fills it from a reader
+// The line breaks of a laid-out text (BreakTextIntoLines, fills it from a reader
 // and a width limit; PAL's text layout takes it in its word at 0x14, text_box_layout.h).
 struct PalTextLines {
     f32 limit;                  // 0x00: the width limit it was laid out to, 0 for none

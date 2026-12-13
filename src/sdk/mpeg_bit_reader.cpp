@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's bit reader over a ring buffer, from 0x2115C0 to 0x2117D0, built whole
-// (layout/us/files.tsv): its set-up (InitBitReader), the peek at the next bits (PeekBits), the
-// advance that refills the 64-bit window a byte at a time, wrapping at the buffer's end
-// (AdvanceBits), the read of n bits and of one bit (ReadBits, ReadBit), the skip of whole bytes
-// (SkipBytes) and the position a number of bits ahead (GetPositionAhead). The demultiplexer
-// (src/sdk/mpeg_demultiplexer.cpp) is its only user; it reads no IPU register and has no data.
-// Both edges are chosen: the MPEG library's DMA code before it never calls it and the IPU
-// library's transfers after it start at 0x2117D0, but no data or padding decides either edge.
-// Written for this project from retail's code.
+// The MPEG library's bit reader over a ring buffer: its set-up (InitBitReader), the peek at the
+// next bits (PeekBits), the advance that refills the 64-bit window a byte at a time, wrapping at
+// the buffer's end (AdvanceBits), the read of n bits and of one bit (ReadBits, ReadBit), the skip
+// of whole bytes (SkipBytes) and the position a number of bits ahead (GetPositionAhead). The
+// demultiplexer (src/sdk/mpeg_demultiplexer.cpp) is its only user; it reads no IPU register and
+// has no data.
 #include "common.h"
 #include "mpeg_bit_reader.h"
 

@@ -49,14 +49,11 @@ enum SignalRepeaterStateKey {
     SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,      // activated again
 };
 
-// The file's .rodata: the FLT_MAX literal of ResetFlagTable, then the literal of
-// UpdateSignalRepeater.
-
-// The file's .data: the loader's link table of class 0x38, then the flag table (its bitmap and
-// the snapshot SaveFlagTableSnapshot saves, 0x430 bytes in two labels).
+// The loader's link table of class 0x38, then the flag table (its bitmap and the snapshot
+// SaveFlagTableSnapshot saves, 0x430 bytes).
 u32 g_signalRepeaterLinks[4] = { 2, 0x545, 0x5A8, 0 };
-// The one FlagTable has a second label at its point (0x210), so it is defined as two byte
-// arrays; the other files declare it as FlagTable.
+// The one FlagTable is defined as two byte arrays, split at its point (0x210); the other files
+// declare it as FlagTable.
 u8 g_flagTable[528] = {0};
 u8 g_flagTableSaved[544] = {0};
 

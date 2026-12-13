@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parameters of the level music's voice that the game reads and writes by index (SetMusicParam,
 // GetMusicParam, ReadBackMusicParam in sound_system.cpp; the level's scripts pass any index, and
-// ClearMusicParams resets the first eight). Written for this project from what retail's code
+// ClearMusicParams resets the first eight). Written for this project from what the game's code
 // does.
 #ifndef MUSIC_PARAM_H
 #define MUSIC_PARAM_H

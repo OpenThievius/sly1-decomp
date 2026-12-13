@@ -1,13 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The CD/DVD library, one object in retail from 0x202D08 to the pad library (0x203FD0), as its
- * identification string names it: the remote calls to the IOP's CD/DVD modules (bind, the
- * commands of its two clients, the read and its end callback), the semaphores that keep one
- * command of each kind at a time, the wait on an alarm, and the handler of the interrupt it
- * installs. Its .data begins with the identification string, then the library's state words and
- * the buffers it sends and receives (on 64 bytes); its .bss holds the callback, the thread's
- * status and the other clients. Its .rodata holds the messages of its functions, after those of
- * functions the linker stripped (their remnants are here too). Written for this project from
- * retail's code. */
+/* The CD/DVD library, as its identification string names it: the remote calls to the IOP's
+ * CD/DVD modules (bind, the commands of its two clients, the read and its end callback), the
+ * semaphores that keep one command of each kind at a time, the wait on an alarm, and the handler
+ * of the interrupt it installs. Its data is the identification string, the library's state words
+ * and the buffers it sends and receives (on 64 bytes), the callback, the thread's status and the
+ * other clients, and the messages of its functions. */
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
@@ -108,8 +105,8 @@ s32 SyncDiscNCommand(s32 mode);
 s32 SyncDiscSCommand(s32 mode);
 s32 BeginDiscSCommand(s32 command);
 
-/* The .data starts on 64 bytes (0x14 bytes of padding after the DMA library's); the words the
- * end callback writes in the interrupt (whether a command is busy, its status) are volatile. */
+/* The data starts on 64 bytes; the words the end callback writes in the interrupt (whether a
+ * command is busy, its status) are volatile. */
 char g_discLibraryIdentification[16] __attribute__((aligned(64))) = "PsIIlibcdvd 2420";
 s32 g_discMessagesEnabled = 0;
 s32 g_discCallbackPending = 0;
@@ -141,14 +138,14 @@ RemoteCallClient g_discSClient = { NULL };
 
 static s32 g_discCallbackEnabled;
 static void (*g_discCallback)(s32);
-/* The callback's argument: 8 bytes in retail, of which only the first word is read. */
+/* The callback's argument: 8 bytes, of which only the first word is read. */
 static s32 g_discCallbackArguments[2];
 static s32 g_discThreadId;
 static u8 g_discThreadStatus[0x210];
 static RemoteCallClient g_discInitClient;
 static RemoteCallClient g_discModeClient;
 static s32 g_discInitModeBuffer[4] __attribute__((aligned(64)));
-/* What WaitDiscReady sends: its one word, in a buffer that runs to the pad library's .bss. */
+/* What WaitDiscReady sends: its one word. */
 static s32 g_discModeBuffer[12];
 
 /* The alarm handler of WaitDiscTicks: posts the waiter's semaphore and ends the handler. */
@@ -276,7 +273,7 @@ s32 InstallDiscCallbackHandler(void)
     return 1;
 }
 
-/* The messages of functions the linker stripped, which no code reads. */
+/* Messages no code reads. */
 const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
 const char g_discSearchBindErrorText[] = "Libcdvd bind err CdSearchFile\n";
 const char g_discSearchCallFormat[] = "ee call cmd search %s\n";

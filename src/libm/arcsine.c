@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The checked arcsine of a float: the kernel's result, or a domain error reported through
- * the error hook. One of the math library's files, each its own object in retail
- * (layout/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The checked arcsine of a float: the kernel's result, or a domain error reported through the
+ * error hook. One of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01
+ * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "libm.h"
 
 f32 ArcsineKernel(f32 x);

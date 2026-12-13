@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x14B550 to 0x14B6A8 (its .bss from 0x27C008): class 0x10's register, unregister
-// and copy, class 0x11's first two methods (InitChicken and StartChicken, which share
-// the running count g_chickenCounter) and SetSinCosPair. Its start is not proved by retail, only by the
-// change of role from the symmetric solve (symmetric_solve.cpp). Its end is chicken_hunt.cpp's
-// .rodata start, the one edge here retail proves in the data; but any function start from
-// 0x14A7B8 to 0x14B6A8 links to the same bytes (chicken_hunt.cpp says why), so these functions
-// could as well open chicken_hunt.cpp, which holds the rest of class 0x11: g_chickenCounter can be
-// either file's .bss, since a file of words aligns its .bss to 4. Its name is ours, by its main
-// role: five of its six functions put an agent of class 0x10 on the world's list or give one of
-// class 0x11 its number; SetSinCosPair is the odd one out.
+// Class 0x10's register, unregister and copy, class 0x11's first two methods (InitChicken and
+// StartChicken, which share the running count g_chickenCounter) and SetSinCosPair. Its name is
+// ours, by its main role: five of its six functions put an agent of class 0x10 on the world's list
+// or give one of class 0x11 its number; SetSinCosPair is the odd one out.
 #include "common.h"
 #include "switched_collider.h"
 #include "pickup.h"
@@ -38,7 +32,7 @@
 // What SetSinCosPair fills: a direction from the two results of ComputeSinCos.
 #include "sin_cos_pair.h"
 
-// The file's statics (.bss from 0x27C008).
+// The file's statics.
 static s32 g_chickenCounter;  // a running count, reset by InitChicken
 
 // Registers the agent and appends it to the world's list at 0x1CCC; UnregisterWorldListedAgent

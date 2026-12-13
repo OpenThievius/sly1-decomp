@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x15F678 to 0x162890 (its .rodata from 0x24A2D0, its .data from 0x2623C0): the
-// level names, the game progress pointers and the code around them, the GIF packet writer with
-// its method table g_gifPacketMethods, and the vertex batch. Its .rodata ends with that table at
-// 0x24A710 (a file's vtables follow all of its functions' literals and jump tables), so the
-// FLT_MAX after it starts the next file (placed_object_model.cpp, which says why its start in
-// the code is a choice). One file between two edges otherwise; it could be several. Its name is
-// ours, after its largest family, the game progress (the level entries, the completion and the
-// saved counts); the object groups, the GIF packet writer and the vertex batch share it.
+// The level names, the game progress pointers and the code around them, the GIF packet writer
+// with its method table g_gifPacketMethods, and the vertex batch. Its name is ours, after its
+// largest family, the game progress (the level entries, the completion and the saved counts); the
+// object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
 #include "world_load_request.h"
 #include "class_id.h"
@@ -208,18 +204,17 @@ struct PercentClampS32 {
 
 #ifdef VERSION_EU
 #include "pal_language.h"
-// PAL only: the file's .data begins with the languages its menus offer, before the game progress
-// pointers. The language page lists g_languageIds (the game's language ids, in the order offered:
-// English, French, German, Spanish, Italian, the order of each level's keys), SelectLanguage and
-// SelectLanguageFromSystem (func_eu_00160568) search it, and g_languageCount (read at 0x18FFC0,
-// 0x1946A4, 0x1AEDF4) says how many it holds.
+// PAL only: the languages its menus offer. The language page lists g_languageIds (the game's
+// language ids, in the order offered: English, French, German, Spanish, Italian, the order of each
+// level's keys), SelectLanguage and SelectLanguageFromSystem search it, and g_languageCount says
+// how many it holds.
 s32 g_languageIds[PAL_LANGUAGE_COUNT] = {
     PAL_LANGUAGE_ID_ENGLISH, PAL_LANGUAGE_ID_FRENCH, PAL_LANGUAGE_ID_GERMAN, PAL_LANGUAGE_ID_SPANISH, PAL_LANGUAGE_ID_ITALIAN
 };
 s32 g_languageCount = PAL_LANGUAGE_COUNT;
 #endif
 
-// The file's .data, in order. It begins with the game progress pointers
+// The file's data. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
 GameProgress* g_saveData = &g_saveDataBlock;
 EpisodeRecord* g_currentEpisode = g_saveEpisodes;
@@ -234,7 +229,7 @@ s32 g_timerRateExponent = 0;
 s32 g_languageIndex = 0;
 #endif
 
-// The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
+// The 46 level names of g_levelInfos (level_info.h), which this file's functions walk.
 #ifndef VERSION_EU
 // PAL has no level-name strings: g_levelInfos holds text ids.
 extern const char g_levelNameSplash[8] = "Splash";
@@ -285,7 +280,7 @@ extern const char g_levelNameSinkingPeril[16] = "Sinking Peril";
 extern const char g_levelNameAStrangeReunion[24] = "A Strange Reunion";
 #else
 // PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it
-// stands for, which SelectLanguageFromSystem (func_eu_00160568) copies to its stack.
+// stands for, which SelectLanguageFromSystem copies to its stack.
 struct PalSystemLanguageCodes {
     s32 codes[PAL_LANGUAGE_ID_COUNT];
 };

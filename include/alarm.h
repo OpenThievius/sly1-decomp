@@ -8,8 +8,8 @@
 // guards (class 8), whose squad sets it sounding while alerted, idle once calm and disabled once
 // empty (SetGuardSquadAlarmStates). While sounding it plays the siren (sound 0x15) and the alert
 // sound level 0x6B, sends its walker targets to their on states, and falls back to idle after
-// resetDelay. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv; src/game/placed_object.cpp).
+// resetDelay. Written for this project from what the game's code does
+// (src/game/placed_object.cpp).
 #ifndef ALARM_H
 #define ALARM_H
 

@@ -21,7 +21,7 @@ class HeadTest(unittest.TestCase):
 
     def test_neutral_has_no_site_statement(self):
         n = sitesearch.bb18_neutral(self.text)
-        self.assertNotIn("NOT THE ORIGINAL'S STATEMENT", n)
+        self.assertNotIn(sitesearch.STAND_IN_NOTE, n)
         self.assertNotIn("u32* p3;", n)
         self.assertIn("        return;\n" + sitesearch.STORES, n)
         self.assertEqual(sitesearch.bb18_neutral(n), n)
@@ -32,7 +32,7 @@ class HeadTest(unittest.TestCase):
         landed = re.search(r"\n    if \(\(u32\)p3 & \(w & 15\)\)\n        handle->pictureWidth = 0;\n", self.text)
         if landed is None:
             self.skipTest("the stand-in is no longer in the file")
-        want = re.sub(r"    // NOT THE ORIGINAL'S STATEMENT.*?\n(?=    if )", "", self.text, flags=re.S)
+        want = re.sub(re.escape(sitesearch.STAND_IN_NOTE) + r".*?\n(?=    if )", "", self.text, flags=re.S)
         n = sitesearch.bb18_neutral(self.text)
         got = sitesearch.bb18_insert(sitesearch.bb18_name(n, [3]), landed.group(0)[1:])
         self.assertEqual(got, want)

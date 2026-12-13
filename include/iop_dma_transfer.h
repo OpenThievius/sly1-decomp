@@ -5,7 +5,7 @@
 // (SendCommandPacket, src/sdk/command_channel.cpp), the IOP reset its reset packet (SendIopReset,
 // iop_reset.cpp), the pad library a slot's DMA words (SendPadDma, pad.c) and the movie player its
 // audio blocks (WriteIopRingBlock, src/game/movie_player.cpp). C and C++. Written for this
-// project from retail's code.
+// project from the game's code.
 #ifndef IOP_DMA_TRANSFER_H
 #define IOP_DMA_TRANSFER_H
 

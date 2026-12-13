@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player's states (Player::state) and sub-states (Player::subState), which SetPlayerState
-// changes (player.cpp). Written for this project from what retail's code does. Sub-state numbers
+// changes (player.cpp). Written for this project from what the game's code does. Sub-state numbers
 // are shared by all the states, each belonging to one (Player::subStateAnims is indexed by them);
 // the ones whose role is not shown keep their numbers.
 #ifndef PLAYER_STATE_H

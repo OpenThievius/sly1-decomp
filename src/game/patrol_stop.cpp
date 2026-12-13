@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EF838 to 0x1EFCE8 (its .data from 0x275E10, g_patrolStopLinks): a guard's patrol
-// stop (class 0x62, include/patrol_stop.h) and the groups that update them. The range 0x1E88D0 to
-// 0x1F2758 has one static initializer, warp_menu.cpp's at its end, and retail shows no padding or
-// other file edge inside it, so it could have been one file; it is cut by role, and each cut is a
-// choice (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its start could lie from
-// 0x1EE5C8 to 0x1EF868 (vif_writer.cpp says why). Its data is read only by StartPatrolStop, which
-// ends at 0x1EF8C0, and the screen fade's (g_screenFade) from 0x1EFEE0, so its end could lie from
-// 0x1EF8C0 to 0x1EFEE0; it is where the patrol stops' functions end. PAL's label runs 16 zero bytes
-// longer (PATROL_STOP_LINKS_WORDS). Its name is ours, after the class.
+// A guard's patrol stop (class 0x62, include/patrol_stop.h) and the groups that update them.
+// PAL's link table runs 16 zero bytes longer (PATROL_STOP_LINKS_WORDS). Its name is ours, after
+// the class.
 #include "common.h"
 #include "asm_functions.h"
 #include "globals.h"

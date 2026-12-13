@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1000C8 to 0x112698 (.rodata from 0x248D80, .data from 0x2505D8): the script host functions
-// on objects (each a tag 0x21 function taking its object, the argument count and the arguments)
-// and FillObjectPropertyTable, which fills the property records of g_objectPropertyDescriptors,
-// this file's .data, with them and the property setters. Named after what it holds.
+// The script host functions on objects (each a tag 0x21 function taking its object, the argument
+// count and the arguments) and FillObjectPropertyTable, which fills the property records of
+// g_objectPropertyDescriptors with them and the property setters. Named after what it holds.
 #include "common.h"
 #include "property_descriptor.h"
 #include "script_value.h"
@@ -99,7 +98,7 @@
 // (one that gives nothing back tags the result SCRIPT_TAG_NOTHING) and returns the result.
 
 // The kinds a property's arguments are read as (StoreScriptArgumentsVa's third argument): one word per
-// argument, copied from the file's .rodata into the frame as one block.
+// argument, copied from the file's constants into the frame as one block.
 struct Kinds2 { s32 k[2]; };
 struct Kinds3 { s32 k[3]; };
 struct Kinds4 { s32 k[4]; };
@@ -113,7 +112,7 @@ struct PaddedKinds5 { Kinds5 kinds; s32 padding; };
 // declared here because their files' headers do not.
 void SetConeVolumeUpVector(ConeVolume* self, Quad16* src);
 
-// The file's .rodata: the argument signatures its functions copy, in the order they are used.
+// The file's constants: the argument signatures its functions copy, in the order they are used.
 extern const Kinds2 g_createScriptObjectCopyArgKinds = { { ARG_OBJECT, ARG_OBJECT } };
 extern const Kinds2 g_setScriptExtraObjectPropertyBoolArgKinds = { { ARG_PROPERTY_ID, ARG_BOOL } };
 extern const Kinds2 g_setScriptExtraObjectPropertyIntArgKinds = { { ARG_PROPERTY_ID, ARG_INT } };
@@ -162,7 +161,7 @@ extern const Kinds2 g_appendScriptMzRubyTimelineResponseStartArgKinds = { { ARG_
 extern const PaddedKinds3 g_setScriptPandaKingBossValuesArgKinds = { { { ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } }, 0 };
 extern const Kinds2 g_takeScriptDecoyHitArgKinds = { { ARG_OBJECT, ARG_BOOL } };
 
-// The file's .data: the property descriptors, filled at startup by FillObjectPropertyTable.
+// The file's data: the property descriptors, filled at startup by FillObjectPropertyTable.
 PropertyDescriptor g_objectPropertyDescriptors[1179];
 
 // Script function: whether the object is of the given kind (class or one of its parents), as a

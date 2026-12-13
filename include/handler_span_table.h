@@ -3,7 +3,7 @@
 // then the spans of code with their handlers, ended by one whose start is 0xFFFFFFFF.
 // FindHandlerInSpanTable (src/sdk/throw.c) walks the spans and hands the table to the matcher of
 // the exception in flight, which takes only a table of its own kind (MatchPendingThrowType,
-// src/sdk/exception.cpp). C and C++. Written for this project from retail's code.
+// src/sdk/exception.cpp). C and C++. Written for this project from the game's code.
 #ifndef HANDLER_SPAN_TABLE_H
 #define HANDLER_SPAN_TABLE_H
 

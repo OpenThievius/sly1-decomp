@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The turret van (class 0x1A: the Cooper Van with its roof turret in A Hazardous Path [inference];
-// TurretVan in switched_collider.h gives the evidence), 0x180F68 to 0x181ED0 (its .rodata from
-// 0x24B164, its .data from 0x2640B0 to 0x264194): its methods, its walker's modes and the throw that
-// ends a hit taken without a charm. Both edges are choices by role, between the perch curve before
-// it (perch_curve.cpp) and the reticle it aims with after it (aim_reticle.cpp); each of those
-// files' heads gives the range its cut could lie in. Its name is ours, after the class.
+// TurretVan in switched_collider.h gives the evidence): its methods, its walker's modes and the
+// throw that ends a hit taken without a charm. Its name is ours, after the class.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"
@@ -96,9 +93,8 @@ void ThrowPlayerFromTurretVan(void* walker, void* player);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
-// The file's .data, 0x2640B0 to 0x264194: the walker's links and tuning values. Objects of eight
-// bytes or more sit on 8, so the words after g_turretVanRecoverPressWindow and
-// g_turretVanRotationSpring are padding, and the three vectors at 0x264160 are on 16 (Vec4).
+// The walker's links and tuning values. The words after g_turretVanRecoverPressWindow and
+// g_turretVanRotationSpring are padding, and the three vectors are aligned to 16 (Vec4).
 ObjectLink g_turretVanLinks[10] = {
     { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
     { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }

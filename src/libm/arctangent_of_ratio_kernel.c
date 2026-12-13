@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The arctangent of y / x for floats, in the right quadrant (the kernel, unchecked).
- * One of the math library's files, each its own object (layout/us/files.tsv). Written for
- * this project from retail's code. */
+/* The arctangent of y / x for floats, in the right quadrant (the kernel, unchecked). One of the
+ * math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 

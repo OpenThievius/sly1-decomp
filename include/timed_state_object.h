@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x27 (descriptor g_timedStateClass, 0x570 bytes): a collision object with three states that
 // moves on to the next after a time or when it is hit (SetTimedState sets the state, its update
-// method UpdateTimedState runs it). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// method UpdateTimedState runs it). Written for this project from what the game's code does.
 #ifndef TIMED_STATE_OBJECT_H
 #define TIMED_STATE_OBJECT_H
 

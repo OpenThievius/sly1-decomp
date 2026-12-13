@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x193210 to 0x1963D8 (its .rodata from 0x24B660, its .data from 0x269CD8): the
+// The
 // loading bar drawn while the game starts (LoadProgress), and the pause menu (g_pauseMenuElement,
 // PauseMenu in screen_element.h), with the static initializer that builds its box style.
 //
@@ -95,9 +95,7 @@ extern s32 g_bootSwapWarningClosed;
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
 // 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones: the display fields
-// of display.cpp's two DisplayRegs (gs_display.h, GsDisplay at +0x18 and +0x40). Matching needs
-// this view: with GsDisplay (4-aligned) for the first, UpdatePauseMenu and CancelPauseMenuPage
-// differ.
+// of display.cpp's two DisplayRegs (gs_display.h, GsDisplay at +0x18 and +0x40).
 struct DisplayReg64 { u64 x : 12; u64 y : 11; u64 rest : 41; };
 struct DisplayReg32 { u32 x : 12; u32 y : 11; u32 rest : 9; u32 hi; } __attribute__((aligned(8)));
 struct DisplayPositionRegs {
@@ -301,7 +299,7 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 // The loading bar's row on screen: its row before the row scale, truncated, then scaled.
 #define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * LOAD_BAR_ROW_SCALE)
 
-// The file's .data, from 0x269CD8, and the strings of its menus, which open its .rodata. The
+// The file's globals and the strings of its menus. The
 // style (ConstructMenuBoxStyle, the static initializer, builds it) and the buffers the menus'
 // labels are written into at run time are zeros until then.
 // The main page's choices, of which BuildPauseMenuPage keeps those the game allows (Exit Level
@@ -331,7 +329,7 @@ s32 g_controlsMenuItems[4] = {
 // PAL: 35 pages, their titles text ids (0x53 to 0x74, then 0xBD), where US has 33 with pointers
 // to the strings: page n's title is PAL_TEXT_PAGE_TITLES + n, the same message as US's title (with
 // the game's PAL name, and "console" for "system"), up to page 0x21, which lists the languages
-// (g_languageMenuItems, filled by PAL's BuildPauseMenuPage, 0x1943D8) under "Language...", and page 0x22
+// (g_languageMenuItems, filled by PAL's BuildPauseMenuPage) under "Language...", and page 0x22
 // is PAL's boot-swap warning.
 MenuPage g_pauseMenuPages[35] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_PAUSED, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
@@ -372,7 +370,7 @@ MenuPage g_pauseMenuPages[35] = {
 };
 // PAL only, after the pages where US has its labels' pointers: by pause menu choice, how many text
 // ids it has and the ids. 0 ids: a save slot's summary; 1: that text; 2: one of the two, by a
-// setting. PAL's GetMenuChoiceLabel (0x194190) and BuildPauseMenuPage (0x1943D8) read it.
+// setting. PAL's GetMenuChoiceLabel and BuildPauseMenuPage read it.
 struct MenuChoiceTexts {
     s32 count;
     s32 textIds[2];
@@ -530,13 +528,13 @@ f32 g_screenAdjustRateX = 5.0f;
 ScreenAdjustRate g_screenAdjustRateY = { 2.0f, 0.0f };
 s32 g_pauseMenuItems[8] = { 0 };
 #ifdef VERSION_EU
-// PAL: the options page's items run 10 words, to PAL's next label (0x26B510), where US's run 138.
+// PAL: the options page's items run 10 words, where US's run 138.
 s32 g_optionsMenuItems[10] = { 0 };
-// PAL only: the items of the language page (page 0x21 of g_pauseMenuPages, 8 words to the next
-// label): PAL's BuildPauseMenuPage (0x1943D8) writes a choice per language on offer, then Back.
+// PAL only: the items of the language page (page 0x21 of g_pauseMenuPages, 8 words):
+// PAL's BuildPauseMenuPage writes a choice per language on offer, then Back.
 s32 g_languageMenuItems[8] = { 0 };
 // PAL only, where US has its label buffers: a 16-bit summary per save slot, 0x200 bytes apart,
-// that PAL's GetMenuChoiceLabel (0x194190) fills (FormatGameSummary) and returns.
+// that PAL's GetMenuChoiceLabel fills (FormatGameSummary) and returns.
 u16 g_wideSaveSlotLabels[3][0x100] = { 0 };
 #else
 s32 g_optionsMenuItems[138] = { 0 };
@@ -651,8 +649,7 @@ void DrawLoadProgressBar(LoadProgress* progress)
 }
 
 #ifdef VERSION_EU
-// PAL orders these two the other way round (0x194120, then 0x194190), and writes each function's
-// literals as it compiles it, so each version's run is written in its own order.
+// PAL's own versions of the two label functions.
 
 // Writes a save slot's summary in PAL as a 16-bit string: completion percent and level name.
 // PAL: the line is built as a 16-bit string: the percentage formatted as "%d%% - " on the stack,
@@ -2315,7 +2312,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
         StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
         return;
-    // PAL's boot-swap warning: closes and sets D_eu_00263624 (what that flag gates is not known).
+    // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         g_bootSwapWarningClosed = 1;

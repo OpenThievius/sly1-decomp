@@ -4,8 +4,7 @@
 // Sprint's time (replacing the world's when nonzero), and its commentary stream and credits text (only
 // where the world has none of its own; PAL's entries have no commentary).
 // FindLevelEntry (commentary_best_time.cpp) looks one up by the level's id. Written for this project
-// from what retail's code does. The label runs 0x5B8 bytes to g_unitXVector: 33 entries
-// and the padding to 16 bytes.
+// from what the game's code does. The table holds 33 entries.
 #ifndef LEVEL_ENTRY_H
 #define LEVEL_ENTRY_H
 
@@ -15,7 +14,7 @@ struct LevelEntry {
     s32 levelId;            // 0x00: FindLevelEntry's key, (episode << 8) | level
     f32 timerDuration;      // 0x04: the sprint's time, seconds (World::timerDuration; 0 keeps the world's)
 #ifdef VERSION_EU
-    // PAL has no record: FindLevelEntry (PAL 0x1E0CB0) steps 12 bytes up to +0x18C.
+    // PAL has no record: FindLevelEntry steps 12 bytes up to +0x18C.
     const char* credits;    // 0x08
 #else
     // 0x08: the key record (KeyRecord's layout) of the level's commentary, streamed as a voice

@@ -2,7 +2,7 @@
 // A client of a service on the IOP, reached through the remote calls of src/sdk/remote_call.cpp:
 // BindRemoteService binds it to a service id and CallRemoteService sends its requests. Each
 // library keeps one for every service it uses (the disc, pad, memory card, file and module
-// loader clients). Written for this project from retail's code.
+// loader clients). Written for this project from the game's code.
 #ifndef REMOTE_CALL_CLIENT_H
 #define REMOTE_CALL_CLIENT_H
 
@@ -14,10 +14,7 @@ struct RemoteCallPacket;
 typedef void (*RemoteCallEndFn)(void* arg);
 
 // The client's packet word: the request packet in flight, 0 when none. It is a member of a
-// union because CallRemoteService's code needs its store to conflict with every other store,
-// which only a union member's does (matching/docs/toolchain/alias-classes.md, "A store that conflicts
-// with two classes"). The pointer is the member the code uses; the plain word is our choice of
-// a second member.
+// union with a plain word; the pointer is the member the code uses.
 typedef union RemoteCallPacketRef {
     struct RemoteCallPacket* ptr;
     u32 word;

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The square root as the game computed it: one sqrt.s, written in place. Written for this
-// project. Retail's bare sqrt.s instructions behave as an inline-assembly helper does: the
-// compiler never moves code past them and never gives the result its input's register, which
-// neither __builtin_sqrtf (a NaN check and a call to sqrtf) nor -ffast-math reproduces
-// (matching/docs/toolchain/still-to-qualify.md). matching/AGENTS.md allows it as one of the shared inline-assembly helpers. (max.s
-// and min.s need none: they are g++'s `>?` and `<?` operators.)
+// The square root as the game computes it: one sqrt.s, written in place as an inline-assembly
+// helper, so the compiler never moves code past it. Written for this project. (max and min need
+// none: they are g++'s `>?` and `<?` operators.)
 #ifndef FPU_H
 #define FPU_H
 

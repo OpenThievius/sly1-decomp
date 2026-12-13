@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x03 (descriptor g_colliderClass, 0x550 bytes), the parent of every object with collision:
 // what its load method LoadCollider reads before the common block is the collision prefix of
-// docs/DISC.md ("Collision"). Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// docs/DISC.md ("Collision"). Written for this project from what the game's code does.
 //
 // The fields are the ones the class's own methods (src/game/collider.cpp, collider_contact.cpp,
 // game_progress.cpp) and the families under it read. A 0x03 object is a part of a body: the
@@ -241,7 +240,7 @@ struct TouchedObjectLink {
 };
 
 // Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n), named for
-// what their methods do (matching/config/us/classes.tsv, config/names/). Slots 58 and 60 to 66 are empty
+// what their methods do (config/names/). Slots 58 and 60 to 66 are empty
 // in 0x03; ResolveContactHandler looks for the nearest object with a contact-value, resolve-contact,
 // clamp-contact-limit or contact-handler method set.
 struct ColliderDescriptor : PlacedObjectDescriptor {
@@ -277,7 +276,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*collectContacts)(Collider* self); // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt)
     void (*releaseContacts)(Collider* self); // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same)
     ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
-    void (*updateBody)(Collider* self, f32 dt); // 0x118: slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down (classes.tsv)
+    void (*updateBody)(Collider* self, f32 dt); // 0x118: slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out); // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
@@ -368,7 +367,7 @@ struct Collider : PlacedObject {
         MeshTree tree2;       // 0x530: mesh2Copy's tree
         struct {
             u8 pad530[0x538 - 0x530];
-            // 0x538: flags from bit 32 up (retail reaches them as one doubleword, whose low
+            // 0x538: flags from bit 32 up (read as one doubleword, whose low
             // word is tree2.nodes): 32-35, 36-39, 40, 41, 42, 43, 44, 47, 48, 50 (in the
             // body's parts), 51, 52, 54 (the body: linearAnchor and angularAnchor in mode 3), 55, 56, 63
             u64 colliderFlags;

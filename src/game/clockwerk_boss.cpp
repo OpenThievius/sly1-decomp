@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1793C0 to 0x17B998: Clockwerk's fight, the last of the game: Sly's jetpack (class 0x1B),
+// Clockwerk's fight, the last of the game: Sly's jetpack (class 0x1B),
 // the flying Clockwerk (0x4A) and his head (0x4B). Its name is ours, after the boss.
 //
 // The level's script runs the fight; this code gives it its pieces. In the air, Sly flies the
@@ -60,8 +60,7 @@
 #include "functions/anim_record.h"
 #include "math_constants.h"
 
-// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is SetJetpackMode's FLT_MAX literal
-// at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34.
+// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head).
 
 extern s32 g_binocucomScreenState;
 extern s32 g_leftArcSpeaker;
@@ -74,7 +73,7 @@ void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled);
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
-// The float UpdateClockwerkBoss reads as zero; the word after it is padding before the link table.
+// The float UpdateClockwerkBoss reads as zero.
 f32 g_clockwerkFourthBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[26] = {
@@ -341,8 +340,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
 }
 
-// The first three floats of a ramp profile (RampProfile), copied whole. Matching needs the 12-byte
-// copy: a whole RampProfile, copied or filled through RampProfile::Set, does not match (tried).
+// The first three floats of a ramp profile (RampProfile), copied whole as 12 bytes.
 struct RampProfile3 {
     f32 maxSpeed;
     f32 endSpeed;

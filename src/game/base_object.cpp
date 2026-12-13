@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x182C18 to 0x184D78: the methods of class 0x01, the root of every object class
-// (include/base_object.h), with its callbacks, properties and script events, then the cone
-// volume and its fitting helpers. Its name is ours, after the class.
+// The methods of class 0x01, the root of every object class (include/base_object.h), with its
+// callbacks, properties and script events, then the cone volume and its fitting helpers. Its name
+// is ours, after the class.
 #include "common.h"
 #include "class_id.h"
 #include "render_frame.h"
@@ -481,8 +481,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
                 if (key >= SCRIPT_EVENT_AFTER_TOUCH) return 1;
                 else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return call->eventArg->value.i == *value; }
                 else return 1;
-                // Not reached. Retail's code keeps the loop notes of the compiled-out macro
-                // (matching/docs/toolchain/cse.md, "A reload after an if whose body returns").
+                // Not reached.
                 ASSERT(0);
             }
             // The opposite event is still queued: the two cancel, so unlink it and release it.

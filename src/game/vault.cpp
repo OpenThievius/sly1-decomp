@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x19A148 to 0x19AF00: the vault (class 0x17): its three combination dials, worked from
-// the pad, the reaction lines its trigger plays by the share of clue bottles found, and its
-// opening, which gives the reward (a Thievius Raccoonus page, an episode's blueprints or the
-// Police File). Its .rodata (0x24C870 to 0x24C8C4) is ControlVaultDials' two jump tables; its
-// .data (0x26A9E0 to 0x26AB90) is the reward table and the link table below.
-// Choice: both its ends are by role (2026-12-13). Its start could be any function start from
-// 0x199AF0 to 0x19A1E0 (object_set.cpp says why). Its end could be any from 0x19AB78 (after
-// ControlVaultDials, the last reader of its .rodata) to 0x19AF00 (InitRail, the reader of the
-// FLT_MAX right after its jump tables): its functions from 0x19AB78 read neither file's data,
-// and a file whose .rodata is one float starts it on 4 (object_pool.cpp's at 0x24CBC4), so that
-// FLT_MAX can start rail.cpp's .rodata or end this file's. It is at 0x19AF00, where the vault's
-// methods end and the rail's begin.
-// Its name is ours, after the class.
+// The vault (class 0x17): its three combination dials, worked from the pad, the reaction lines
+// its trigger plays by the share of clue bottles found, and its opening, which gives the reward (a
+// Thievius Raccoonus page, an episode's blueprints or the Police File), with the reward table and
+// the link table below. Its name is ours, after the class.
 #include "common.h"
 #include "switched_collider.h"
 #include "globals.h"

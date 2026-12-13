@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A color as the GS takes it, one byte a channel (r, g, b, a), and the channel-by-channel blend
 // of two (RoundedLerp). The Binocucom's colors (binocucom.cpp) are these. Written for this project
-// from what retail's code does.
+// from what the game's code does.
 #ifndef GS_COLOR_H
 #define GS_COLOR_H
 

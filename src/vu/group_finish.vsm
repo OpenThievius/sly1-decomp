@@ -20,10 +20,10 @@
 ; vi14 of the ones those call, vi13 of the clipper's own; vf1 = (1, 1, 1, 1) is read, never
 ; written.
 ;
-; A conditional branch never reads an integer register written by the pair just before it (as
-; in all of retail's code); where nothing else fits between them, a nop pair does.
+; A conditional branch never reads an integer register written by the pair just before it;
+; where nothing else fits between them, a nop pair does.
 ;
-; Left for later programs: vf2 holds what retail's programs leave there, since later programs
+; Left for later programs: vf2 holds what later programs expect there, since they
 ; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (kind 4), the
 ; projection offset and fog (B_ClipSetup's vf16) once a triangle was clipped, the outline's
 ; count or tag (B_FillOutline), or the slab's first row (g_rangeRecordProgram).
@@ -31,9 +31,9 @@
 ; what the last clipped triangle left there: its last screen edge from vertex 0 when culling is
 ; on (B_CullBackface), else the plane terms of the last vertex B_ClipPlane tested (x: its
 ; distance). No other routine here writes vf14. The tails may also read what was left in
-; vf24 and vf29 (their edge registers, which retail's finishing programs never write): no
-; routine here writes them, and the color loops keep to registers the same paths of retail's
-; code also write.
+; vf24 and vf29 (their edge registers, which the finishing programs never write): no
+; routine here writes them, and the color loops keep to registers the same paths always
+; write.
 
 ; =============================================================================================
 ; Programs
@@ -164,7 +164,7 @@ B_k4Frame1:
         nop                             | bal vi15, B_KickState
         nop                             | nop
         nop                             | bal vi15, B_ToggleRestarts
-        nop                             | move.xyzw vf2, vf3          ; the tag, where retail leaves it
+        nop                             | move.xyzw vf2, vf3          ; the tag, left in vf2
         nop                             | bal vi15, B_KickVertices
         nop                             | nop
         nop                             | ilw.z vi1, 13(vi4)
@@ -292,7 +292,7 @@ B_rrEnd:
 ; B_ScaleBaseColors: each vertex's color (+1, integers) gets its rgb times the world value
 ; (TOP+0xA.w) and its alpha times the batch's alpha scale (TOP+9.x), unless both are 1. Lit vertices
 ; (stride 4) go four a turn while four or more are left, interleaving their four chains.
-; Leaves vf2 = (world, world, world, alpha scale), as retail's code does (later programs read
+; Leaves vf2 = (world, world, world, alpha scale) (later programs read
 ; vf2.w). Uses vi1..vi3, vi10..vi12, vf2..vf4, vf20..vf22. Link vi15.
 ; ---------------------------------------------------------------------------------------------
 B_ScaleBaseColors:
@@ -500,7 +500,7 @@ B_trStore:
 ; XGKICK waits until the first transfer is done: so the arrays of a kicked vertex packet are
 ; changed only after the next kick (kind 4's B_ToggleRestarts after B_KickState). A store
 ; reaches memory through the pipeline, so a kick comes at least 4 cycles after the last store
-; into its packet (as everywhere in retail).
+; into its packet.
 ; ---------------------------------------------------------------------------------------------
 B_KickState:
         nop                             | lq.xyzw vf3, 0(vi2)
@@ -663,7 +663,7 @@ B_csKick:
 B_csNext:
         nop                             | iaddiu vi5, vi5, 2
         nop                             | ibne vi8, vi9, B_csScanStart
-        nop                             | move.xyzw vf2, vf16         ; as retail's clipper leaves vf2
+        nop                             | move.xyzw vf2, vf16         ; the clipper leaves vf2 = vf16
 B_csDone:
         nop                             | ibeq vi3, vi0, B_Return15
         nop                             | nop
@@ -776,7 +776,7 @@ B_FillOutline:
         itof0.w vf2, vf2                | isubiu vi2, vi1, 3
         nop                             | nop
         nop                             | ibltz vi2, B_Return14
-        nop                             | div q, vf0.w, vf2.w         ; vf2 and Q left as retail's
+        nop                             | div q, vf0.w, vf2.w         ; vf2 and Q left for later programs
 B_foSum:
         nop                             | lqi.xy vf3, (vi11++)
         add.xy vf4, vf4, vf3            | nop

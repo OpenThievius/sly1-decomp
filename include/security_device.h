@@ -5,8 +5,8 @@
 // devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
 // (g_floorSensorClass, 0x620 bytes), the floor sensor [inference], three frame ranges and a blink.
-// Written for this project from what retail's code does (matching/config/us/classes.tsv;
-// src/game/security_device.cpp).
+// Written for this project from what the game's code does
+// (src/game/security_device.cpp).
 //
 // A device runs in one of two modes. In idle mode (states 0 to 3) touching it is harmless: an
 // accepted object (Sly) trips it, which sets its alarm sounding. The alarm then switches every
@@ -17,7 +17,7 @@
 // every device down (shutDown).
 //
 // Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef SECURITY_DEVICE_H
 #define SECURITY_DEVICE_H
 
@@ -188,7 +188,7 @@ typedef char check_Searchlight[sizeof(Searchlight) == 0x5F0 ? 1 : -1];
 typedef char check_FrameRange[sizeof(FrameRange) == 0x10 ? 1 : -1];
 typedef char check_FloorSensor[sizeof(FloorSensor) == 0x620 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitSecurityDevice(SecurityDevice* self);                            // 0x30's init
 void UpdateSecurityDevice(SecurityDevice* self, f32 dt);                  // 0x30's update
 void SetSecurityDeviceAlarm(SecurityDevice* self, void* value);          // 0x30's alarm setter

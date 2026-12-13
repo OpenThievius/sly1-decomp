@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's decoder front end, from 0x20ADA0 to 0x20C1A0, built whole
-// (layout/us/files.tsv): the library's initialization (InitMpegLibrary), the decoder's creation,
-// reset and deletion and the setters the game calls (CreateMpegDecoder to SetMpegCallback), its message
-// queue, ring buffer and error reporting, the picture loop (RunMpegPictureLoop to OutputPendingPicture), the
-// sequence header and the extensions it reads (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA
-// stop and restart around a picture (SaveMpegDmaState, RestoreMpegDmaState). One file between two edges,
-// with no evidence of a boundary inside it; it could be several. Its .rodata is its messages and
-// the jump table of RunMpegPictureLoop, its .data (from 0x27AF80) the default quantizer matrices,
-// aligned on 64 bytes. Written for this project from retail's code.
+// The MPEG library's decoder front end: the library's initialization (InitMpegLibrary), the
+// decoder's creation, reset and deletion and the setters the game calls (CreateMpegDecoder to
+// SetMpegCallback), its message queue, ring buffer and error reporting, the picture loop
+// (RunMpegPictureLoop to OutputPendingPicture), the sequence header and the extensions it reads
+// (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA stop and restart
+// around a picture (SaveMpegDmaState, RestoreMpegDmaState). Its data is the default quantizer
+// matrices, aligned on 64 bytes.
 #include "common.h"
 #include "mpeg_decoder.h"
 #include "ee_registers.h"
@@ -60,10 +58,7 @@ void RestoreMpegDmaState(MpegHandle* self);
 #define MPEG_PICTURE_LOOP_END 0            // RunMpegPictureLoop's header: the stream ended
 #define MPEG_PICTURE_D 4                   // a D picture (MPEG-1's DC-only pictures), decoded as a B
 
-// The default quantizer matrices: intra, and non-intra (all 16). They start the file's .data on
-// 64 bytes: in US right after the library's identification string, which ends
-// mpeg_demultiplexer.cpp's .data on 64 bytes (0x27AF80); in PAL, whose code is the same, 24 zero
-// bytes after it, the linker's alignment (string at 0x284718, matrices at 0x284740).
+// The default quantizer matrices: intra, and non-intra (all 16), aligned on 64 bytes.
 u8 g_defaultIntraQuantizer[64] __attribute__((aligned(64))) = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
 u8 g_defaultNonIntraQuantizer[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
 
@@ -653,16 +648,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
     w = st->mbWidth << 4;
     if (w == handle->pictureWidth && h == handle->pictureHeight)
         return;
-    // NOT THE ORIGINAL'S STATEMENT: a stand-in for it. This test reads p3 before it has a
-    // value and is never true (w is a multiple of 16), and it leaves no instruction. Retail's
-    // code shows that the original had, at this point, a test only combine could fold whose
-    // condition held the last reference to a variable that later lives on the stack: combine
-    // then leaves a USE of that variable at the body's head, which the two picture stores
-    // must wait for, so the last plane's address issues alone in the body's first cycle
-    // (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). Eight passes,
-    // an independent re-decompilation and a sweep of 2,247 build settings found no other
-    // form; what the original's statement was is not known. Allowed for this one function
-    // (matching/AGENTS.md's named exceptions).
+    // A test that is never true (w is a multiple of 16) and has no effect.
     if ((u32)p3 & (w & 15))
         handle->pictureWidth = 0;
     handle->pictureWidth = w;

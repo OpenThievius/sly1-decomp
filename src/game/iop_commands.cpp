@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The IOP command and sound channel file, 0x11CBB8-0x11E560: its .rodata (the strings, among
-// them those of functions the linker stripped) runs from 0x249428 to 0x249868, its .data from
-// 0x25C340 to 0x260E60. Its assert strings name it "989snd.c".
+// The IOP commands and sound channels. Its assert strings name it "989snd.c".
 #include "common.h"
 #include "remote_call_client.h"
 #include "anim_curve.h"
@@ -13,12 +11,12 @@
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
 
-// Set while a sound bank load is under way (g_soundBankLoadBusy), and the rest of its label.
+// Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // A callback and its argument, as the callback tables and the bank load keep them.
 struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
-// The callback of the queued commands' reply (g_iopReplyCallback); its argument has its own label.
+// The callback of the queued commands' reply (g_iopReplyCallback); its argument is kept apart.
 struct ReplyCallback { IopCallbackFn fn; s32 pad; };
 // The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker and the result.
 struct IopCommandReply { s32 head; s32 result; s32 pad[14]; };
@@ -152,14 +150,14 @@ extern const char g_bankLoadInProgressMessage[48] = "snd_BankLoadByLoc: Load alr
 extern const char g_bankLoadCdBusyMessage[32] = "snd_BankLoadByLoc: CD BUSY!\n";
 #ifdef VERSION_EU
 // PAL's sound library has no "CD BUSY!" texts for the bank loads from EE and IOP and adds those of
-// the MMD loads; 640 bytes, to PAL's next label (0x24C060).
+// the MMD loads.
 extern const char g_bankLoadFailureMessages[640] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoad: Load already in progress!\n\000snd_MMDLoad_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoadByLoc: Load already in progress!\n\000\000\000\000snd_MMDLoadByLoc: CD BUSY!\n\000\000\000\000\000snd_MMDLoadByLoc_CB: Load already in progress!\n\000snd_MMDLoadByLoc_CB: CD BUSY!\n";
 #else
 extern const char g_bankLoadFailureMessages[536] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000snd_BankLoadFromEE: CD BUSY!\n\000\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: CD BUSY!\n\000\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000snd_BankLoadFromIOP: CD BUSY!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_BankLoadFromIOP_CB: CD BUSY!\n";
 #endif
 extern const char g_iopBufferFullMessage[96] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
 #ifdef VERSION_EU
-// PAL spells "continuing" right; 48 bytes, to PAL's next label (0x24C0F0).
+// PAL spells "continuing" right.
 extern const char g_iopContinueMessage[48] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
 #else
 extern const char g_iopContinueMessage[56] = "snd_SendIOPCommandNoWait: continueing (%d).\n";
@@ -207,10 +205,9 @@ s32 g_soundBankLoadArgs[8] = { 0 };
 // PAL only: InitIopCommandChannels sets it from bit 1 of its flags; the debug messages are printed
 // only while it is 0.
 extern s32 g_iopDebugPrintsOff;
-// Prints one of the file's debug messages; PAL only while g_iopDebugPrintsOff is 0. A statement
-// that differs between the versions the same way at many sites, defined once per version
-// (matching/docs/VERSIONS.md, rule 3): each expands to exactly that version's statement, and no
-// `else` may follow a use, since PAL's unbraced `if` would take it.
+// Prints one of the file's debug messages; PAL only while g_iopDebugPrintsOff is 0. Defined once
+// per version: each expands to exactly that version's statement, and no `else` may follow a use,
+// since PAL's unbraced `if` would take it.
 #define PRINT_IOP_DEBUG(args...) if (g_iopDebugPrintsOff == 0) PrintFormatted(args)
 #else
 #define PRINT_IOP_DEBUG(args...) PrintFormatted(args)

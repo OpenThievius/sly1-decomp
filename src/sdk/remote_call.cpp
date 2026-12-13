@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object of the kernel library from 0x1F7BE8 to 0x1F84D8, built whole (layout/us/files.tsv):
-// a client of the command channel to the IOP. InitRemoteCalls sets it up once (the flag
-// g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record g_remoteCallState with its three pools of
-// 0x40-byte packets in .bss (g_remoteRequestPackets, g_remoteReplyPackets, g_remoteThirdPackets, used through their uncached
-// addresses) and the handlers of the commands 0x80000008 to 0x8000000C. TakeRequestPacket takes a
-// free packet of the first pool and FreeRequestPacket frees it; NextReplyPacket takes the next packet of
-// the reply ring; HandleRemoteCallReply, AnswerIopCall, AnswerServiceLookup and QueueServerRequest are the command
-// handlers; BindRemoteService and CallRemoteService open a client and send its request; IsRemoteCallPending
-// checks that a client's packet is still its own. The leftover func_001F84C0 ends the object.
+// The kernel library's remote calls: a client of the command channel to the IOP. InitRemoteCalls
+// sets it up once (the flag g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record
+// g_remoteCallState with its three pools of 0x40-byte packets (g_remoteRequestPackets,
+// g_remoteReplyPackets, g_remoteThirdPackets, used through their uncached addresses) and the
+// handlers of the commands 0x80000008 to 0x8000000C. TakeRequestPacket takes a free packet of the
+// first pool and FreeRequestPacket frees it; NextReplyPacket takes the next packet of the reply
+// ring; HandleRemoteCallReply, AnswerIopCall, AnswerServiceLookup and QueueServerRequest are the
+// command handlers; BindRemoteService and CallRemoteService open a client and send its request;
+// IsRemoteCallPending checks that a client's packet is still its own.
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
@@ -84,7 +84,7 @@ struct IopCallPacket {
 struct ServiceGroup;
 
 // A service this side serves: the list of them, which the IOP's lookup (REMOTE_CMD_BIND)
-// searches, is made of groups of records, each record keyed by its first word. Nothing in retail
+// searches, is made of groups of records, each record keyed by its first word. Nothing in the game
 // writes g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered
 // with zeros. A record is also what a call from the IOP (REMOTE_CMD_CALL) is queued on: a lookup
 // reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that address
@@ -114,7 +114,7 @@ struct ServiceRecord {
 // records and its link; QueueServerRequest queues a call on the group a record's word 0x40 points
 // to and wakes its thread. [inference: that both are one record rests on their layout: the words
 // QueueServerRequest uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
-// fill 0x00 to 0x17 without overlapping, and no code of retail makes either.]
+// fill 0x00 to 0x17 without overlapping, and no code of the game makes either.]
 struct ServiceGroup {
     s32 threadId;           // 0x00: the thread QueueServerRequest wakes, negative for none
     s32 threadBusy;         // 0x04: set while the thread is busy, which is then not woken
@@ -125,7 +125,7 @@ struct ServiceGroup {
 };
 
 // The client's state: the next packet id, the pool of request packets, the reply ring and the
-// groups of services this side serves (never set in retail).
+// groups of services this side serves (never set in the game).
 struct RemoteCallState {
     s32 nextId;
     RemoteCallPacket* packets;

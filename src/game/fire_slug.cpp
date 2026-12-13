@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The fire slug (class 0x24, under 0x21), 0x182470 to 0x182C18 (its .data from
-// 0x264230): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
-// travel-time table its motion steps through. Its end is base_object.cpp's proved start; its
-// start is not proved by the binary, only by the change of role from aim_reticle.cpp's reticle,
-// the spinning sprite element: none of these functions reads the other side's .data,
-// which follows the code's order (this file's from g_fireSlugLinks, its link table), and neither
-// side has .rodata here, so the cut could lie from 0x1821B0 to 0x182470. The name is ours,
-// after its role.
+// The fire slug (class 0x24, under 0x21): its set-up, start, update and per-frame motion, and
+// BuildPathSpeedProfile, the travel-time table its motion steps through. The name is ours, after
+// its role.
 #include "common.h"
 #include "hit_kind.h"
 #include "vu0.h"
@@ -48,7 +43,7 @@
 #define FIRE_SLUG_KEY_START 0x36E
 #define FIRE_SLUG_KEY_NEAR_END 0x36F
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
-// retail's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
+// the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
 #define FIRE_SLUG_BURN_LEVEL 0x505
 // The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.
@@ -56,7 +51,7 @@
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
 #define FIRE_SLUG_CURVE_BYTES 0xC00
 
-// The file's .data, 0x264230 to 0x264260.
+// The file's data.
 ObjectLink g_fireSlugLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
 f32 g_fireSlugNearEndTime = 2.5f;
 f32 g_fireSlugHitRange = 300.0f;

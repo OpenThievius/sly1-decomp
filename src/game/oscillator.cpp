@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x1F2758 to 0x1F59C4, built whole (layout/us/files.tsv): it starts where
-// warp_menu.cpp's _GLOBAL_$I$ ends and ends where the libraries begin (layout/us/layout.tsv).
-// Its .rodata is the two jump tables of its assembly at 0x24E840 and 0x24E860; it has no .data
-// or .bss. Its .rodata range runs to 0x24E980, where src/sdk/library_state.c's begins, and holds
-// after the jump tables the character class table (0x24E878 to 0x24E979, from the disassembly),
-// which could be this file's, library_state.c's or a library file's of its own. Its name is ours,
-// after its first and largest family, the oscillator; the transform objects, arrival points,
-// level exits and contact trackers after it are smaller.
+// The oscillator, the transform objects, arrival points, level exits and contact trackers. Its
+// name is ours, after its first and largest family, the oscillator.
 #include "transform_object.h"
 #include "asm_functions.h"
 #include "warp_page.h"

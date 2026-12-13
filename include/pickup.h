@@ -3,7 +3,7 @@
 // collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a
 // coin, 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper
 // Van races [inference]. 0x57 and 0x58 add a lifetime for dropped ones (0x3A0 bytes). Written for
-// this project from what retail's code does (matching/config/us/classes.tsv; pickup.cpp).
+// this project from what the game's code does (pickup.cpp).
 //
 // A pickup lies at rest, falls and bounces when dropped, and is collected on touch or by a
 // strike. A placed extra life sets its flag-table bit when collected (collectedFlagIndex), so a
@@ -12,7 +12,7 @@
 // FillPickupDropPool makes (0x23 coins, 5 charms); every pickup that goes gone with notPooled
 // clear joins the same pool, the only source of dropped extra lives (GatherFreePickups,
 // ScatterPickups). Each class's fields follow its parent's; the pads keep every field at its
-// retail offset. Class 0x55 sits under 0x02 (include/placed_object.h).
+// offset. Class 0x55 sits under 0x02 (include/placed_object.h).
 #ifndef PICKUP_H
 #define PICKUP_H
 
@@ -135,7 +135,7 @@ typedef char check_TreasureKey[sizeof(TreasureKey) == 0x390 ? 1 : -1];
 typedef char check_SprintHourglass[sizeof(SprintHourglass) == 0x390 ? 1 : -1];
 typedef char check_NitroPickup[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
-// The methods (matching/config/us/classes.tsv); a slot's function takes its class's object.
+// The methods; a slot's function takes its class's object.
 void InitPickup(Pickup* self);                               // class 0x55's init method
 void LoadPickup(Pickup* self, void* stream);                 // class 0x55's load method
 void CopyPickup(Pickup* self, void* other);                  // class 0x55's copy method

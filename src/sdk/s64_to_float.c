@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* A signed 64-bit integer converted to a float, rounded once, one of the toolchain runtime's
- * conversion files, each its own object in retail. C, built by the Linux cc1 of 2.9-ee-991111
- * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * conversion files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 
 /* The magnitudes a double holds exactly: below 2^53. */

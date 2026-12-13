@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x151A58 to 0x152438: the assist controller g_assistController (assist_controller.h): the
-// level's assist level, raised after failures and lowered with progress, and the extra-life
-// countdowns, lucky charms and coin drops that follow from it. It has no .rodata; its .data
-// (0x261D40 to 0x261F14) is the extra-life intervals, the four tunings and the controller.
-// Choice: cut by role out of pooled_object.cpp on 2026-12-10 (pooled_object.cpp says why no signal
-// shows the cuts). Its start could be any function start from 0x1517C0 to 0x151A58; its end, and
-// both ends of object_list.cpp after it, which has no data, any from 0x151D28 (after
-// ResetAssistForLevel, the last reader of this file's .data) to 0x152810 (InitDmaChannels, the
-// first reader of packet_writer.cpp's). It ends after SetAssistLevel, the controller's last method.
-// Its name is ours, after the controller.
+// The assist controller g_assistController (assist_controller.h): the level's assist level,
+// raised after failures and lowered with progress, and the extra-life countdowns, lucky charms and
+// coin drops that follow from it. Its globals are the extra-life intervals, the four tunings and
+// the controller. Its name is ours, after the controller.
 #include "common.h"
 #include "screen_fade.h"
 #include "pooled_object.h"
@@ -241,7 +235,7 @@ void SetAssistLevel(AssistController* self, f32 level)
     g_currentLevel->assistLevel = ClampToRange(&self->tuning->levelRange, level);
 }
 
-// The file's .data, 0x261D40 to 0x261F14: the globals its functions read
+// The globals its functions read
 // (g_assistController is read by many files, which keep it extern).
 ThresholdRange g_extraLifeIntervals[4] = {
     { 0.8f, 2, 5 }, { 0.4f, 6, 10 }, { 0.2f, 15, 25 }, { 0.0f, 50, 100 }

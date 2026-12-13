@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's exception handling, the whole object 0x1FE8F0-0x1FF048: terminate and
-// unexpected and their setters, the routines the compiler's throw, catch and exception
-// specifications call (the current exception, its allocation, push and pop, the handler entry,
-// the specification check), the throws of bad_cast and bad_typeid, uncaught_exception and
-// exception::what; the compiler writes out (`#pragma implementation`) the inline members of
-// include/exception.h, the vtables of exception and bad_exception and their type information.
-// C++, built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md); the
-// functions the compiler makes keep their address names (layout/us/generated.tsv). Written for
-// this project from the game's code.
+// The C++ runtime's exception handling: terminate and unexpected and their setters, the routines
+// the compiler's throw, catch and exception specifications call (the current exception, its
+// allocation, push and pop, the handler entry, the specification check), the throws of bad_cast
+// and bad_typeid, uncaught_exception and exception::what; the compiler writes out (`#pragma
+// implementation`) the inline members of include/exception.h, the vtables of exception and
+// bad_exception and their type information. C++, built by the Linux cc1plus of 2.9-ee-991111
+// (config/cflags.tsv, docs/TOOLCHAIN.md).
 #include "common.h"
 #pragma implementation "exception.h"
 #include "exception.h"

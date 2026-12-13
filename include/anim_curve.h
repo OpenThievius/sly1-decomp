@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Animation curves: the curves of a class 0x83 (animation.h), four families of objects with a
-// table of functions each. Written for this project from what retail's code does
-// (matching/config/us/tables.tsv, docs/DISC.md "Animations").
+// table of functions each. Written for this project from what the game's code does
+// (docs/DISC.md "Animations").
 //
 // Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
 // position curves (tables g_positionCurveKind0Methods, g_positionCurveKind1Methods, g_positionCurveKind2Methods), CreateRotationCurve the rotation
@@ -33,7 +33,7 @@ struct ScalarCurve;
 // either may be 0; `scale` multiplies the slope, the player's speed, so it comes out per second of
 // game time), the read method reads the curve from the stream (0 for the blends), the times method
 // gives the key times (a count and a new array, which may be 0). The floats come right after the
-// owner: retail's callers set $f12 and $f13 before $a2 (EvaluateAxisCurves).
+// owner.
 typedef void (*ScalarCurveEval)(ScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
 typedef void (*ScalarCurveRead)(ScalarCurve* self, BufferedStream* stream);
 typedef void (*ScalarCurveTimes)(ScalarCurve* self, s32* outCount, f32** outTimes);
@@ -150,10 +150,7 @@ struct ValueBlendScalarCurve : AngleBlendScalarCurve {
 
 // The eval method evaluates (owner, key, scale, mode, out value, out slope), then tells the owner (its
 // adjust-attached-position method); the read method reads the curve; the times method gives the key
-// times. The order is the weight curves' (ScalarCurveEval): retail's callers set $f12 and $f13 before
-// $a3 (ReadAxisPositionCurve), and $f12 or $f13 before the mode's $a2 where nothing else orders them
-// (RefineNearestAnimationPathTime, HandleAgentNotification; matching/docs/toolchain/alias-classes.md, "A
-// prototype's parameter order").
+// times. The order is the weight curves' (ScalarCurveEval).
 typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
 typedef void (*PositionCurveRead)(PositionCurve* self, BufferedStream* stream);
 typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);

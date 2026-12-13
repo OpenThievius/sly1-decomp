@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x17B998 to 0x17D248: the entry queue, class 0x8F (include/entry_queue.h), and
+// The entry queue, class 0x8F (include/entry_queue.h), and
 // the adders of each kind of entry. Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"
@@ -52,9 +52,8 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor
 
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
-// and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
-// of StartNextQueueEntry and CheckQueueEntryDone; its .data (0x263E34-0x263E48) the five floats its VU0
-// functions read; its .bss the spare entry g_queueOverflowEntry.
+// and the script commands that add entries. Its globals are the five floats its VU0 functions read and
+// the spare entry g_queueOverflowEntry.
 f32 g_queueHookGoalDrop = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;

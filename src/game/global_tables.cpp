@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file of data only, after src/game/property_registry.cpp in the link and before
-// src/game/object_host_functions.cpp (.rodata 0x244F40 to 0x248D80, .data 0x250580 to 0x2505D8):
-// tables code all over the game reads, the sound table, the class descriptors by class id, the
-// checksum table of the disc check, keys, the level table, unit vectors. Named after what it
-// holds.
+// A file of data only: tables code all over the game reads, the sound table, the class
+// descriptors by class id, the checksum table of the disc check, keys, the level table, unit
+// vectors. Named after what it holds.
 #include "common.h"
 #include "class_descriptor.h"
 #include "anim_curve.h"
@@ -376,7 +374,7 @@ extern const SoundEntry g_soundEntries[771] = {
     { 6, 77 }, { 6, 78 }, { 6, 79 },
 };
 extern const s32 g_soundEntryForcedLoops[772] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-extern ClassHead g_emptyClass;  // in .data, below
+extern ClassHead g_emptyClass;  // defined below
 extern const void* const g_classDescriptorTable[149] = {
     &g_classRoot,
     &g_objectClass,
@@ -581,8 +579,8 @@ extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT] = {
 extern const IdentityKey g_frontEndLevelKey = { { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 } } };
 #endif
 #ifdef VERSION_EU
-// PAL: the hideout's key in each of the five languages; PAL's readers (0x160BD8, 0x1967F4,
-// 0x1F5448) add the language index << 5.
+// PAL: the hideout's key in each of the five languages; PAL's readers add the language index
+// << 5.
 extern const u32 g_hideoutLevelKey[8 * PAL_LANGUAGE_COUNT] = {
     0x3D739C34, 0x78BA0F58, 0x0AD3CAEA, 0xBADD6AC1, 0xEE4567BC, 0x3D7B87AC, 0x0AD3CACF, 0x78952F65,
     0x0CD13663, 0xCB1AA138, 0x924B7722, 0x79F68171, 0x9FC94DD1, 0x0CD66A97, 0x924B7704, 0xCB35BEFA,
@@ -1163,7 +1161,7 @@ extern const u32 g_colliderBoundsStartMax[4] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FF
 // checks' ends: VerifyCodeChecksum's, the movie player's, the CodeChecksum object's and
 // StepMemoryChecksum's (link/sly1.ld). The build writes them after the link (tools/checksums.py).
 extern const u32 g_codeChecksumWords[4] = { 0, 0, 0, 0 };
-// The file's .data.
+// The file's data.
 u8 g_unusedLeadingData[56] = { 0 };
 // The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
 ClassHead g_emptyClass = { NULL, 0 };

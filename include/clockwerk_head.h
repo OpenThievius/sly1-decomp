@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x4B (descriptor g_clockwerkHeadClass, 0x570 bytes), Clockwerk's head at the end of the fight: 16
 // hits on its power meter (4 segments of 4), then the boss is beaten (MarkBossBeaten(5)) and the
-// ending movie plays (ClockwerkHeadState, boss_stage.h). Written for this project from what retail's code does (matching/config/us/classes.tsv;
-// src/game/clockwerk_boss.cpp).
+// ending movie plays (ClockwerkHeadState, boss_stage.h). Written for this project from what the game's code does
+// (src/game/clockwerk_boss.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset.
+// field at its offset.
 #ifndef CLOCKWERK_HEAD_H
 #define CLOCKWERK_HEAD_H
 

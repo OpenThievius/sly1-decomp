@@ -2,7 +2,7 @@
 // The vehicle contests that class 0x19, the path follower (switched_collider.h's PathFollower),
 // drives: its kinds and modes, and the keys of the race's state walker, which the object of id
 // RACE_GRAPH_ID holds (world.cpp, path_follower_helpers.cpp and pause_menu.cpp read it). Written for
-// this project from what retail's code does.
+// this project from what the game's code does.
 #ifndef PATH_RACE_H
 #define PATH_RACE_H
 

@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The fonts and text, 0x15C178 to 0x15E6A8 (its .rodata from 0x24A220, its .data from
-// 0x262250): the font registry, measuring, wrapping and drawing strings, the font's methods
-// (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading and
-// image upload, and the text reader with its color, font and scale codes. Its .rodata is the two
-// vtables the compiler writes for the font's classes (g_fontMethods), which come after a file's
-// literals and jump tables (matching/docs/AGENT_WORKFLOW.md, "Finding
-// and proving a file"): they end the range's .rodata at 0x24A2D0, consistent with this file but
-// not proving its start. Its edges are cut by role only, from the object cycler
-// (object_cycler.cpp) and to the render frames (render_frame.cpp); the cut before could lie
-// from 0x15C0A0 to 0x15C178, the one after from 0x15E5F0 to 0x15E6A8. The name is ours, after
-// its role.
+// The fonts and text: the font registry, measuring, wrapping and drawing strings, the font's
+// methods (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading
+// and image upload, and the text reader with its color, font and scale codes. The name is ours,
+// after its role.
 #include "common.h"
 #include "effect_spawner.h"
 #include "vu0.h"
@@ -1700,7 +1693,7 @@ void UploadAllFontImages(void)
     }
 }
 
-// The file's .data, 0x262250 to 0x262280.
+// The file's data.
 // The key that follows '&' in a text for each font id (g_fonts' index): font 0, the default font
 // (g_defaultFont), by '0'; font 1, the buttons' and sticks' glyphs ("&2X&." draws Cross), by '2';
 // font 2, the counters' and the frames' font ("&1%d" in a count), by '1'; fonts 3 and 4, which lend
@@ -1708,8 +1701,7 @@ void UploadAllFontImages(void)
 s8 g_fontEscapeKeys[8] = "02134";
 #ifdef VERSION_EU
 // PAL: the escape keys are followed by their full-width forms, data only PAL has (FindFontByKeyChar
-// matches a key against either form; PAL's UpdatePauseMenu at 0x195010 reads key 1's), which moves
-// the rest of the file's .data 12 bytes on.
+// matches a key against either form; PAL's UpdatePauseMenu reads key 1's).
 u16 g_fontEscapeWideKeys[6] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
 #endif
 s32 g_glyphUOffset = -8;

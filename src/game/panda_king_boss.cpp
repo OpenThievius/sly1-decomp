@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1A98F8 to 0x1A9C68: the Panda King (class 0x0D, an agent; the boss of episode 4): his start,
+// The Panda King (class 0x0D, an agent; the boss of episode 4): his start,
 // sight test, goal and state updates, his health gauge (g_gaugeBarElement, as muggshot_boss.cpp
-// and clockwerk_boss.cpp show their bosses'), his hits and his defeat. It has no .rodata and no
-// .data.
-// Choice: cut by role out of object_pool.cpp on 2026-12-10 (object_pool.cpp says why no signal
-// shows the cuts). Both its ends could be any function start from 0x1A80E0 to 0x1A9C68; they are
-// where his methods begin and end.
+// and clockwerk_boss.cpp show their bosses'), his hits and his defeat.
 // Its name is ours, after the boss.
 #include "common.h"
 #include "player_state.h"

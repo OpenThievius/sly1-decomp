@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1EE900 to 0x1EEC60 (no .rodata, .data or .bss of its own): the value-list object
-// (class 0x86), the world's value list read from the stream with its tree of planes, and its
-// queries. The range 0x1E88D0 to 0x1F2758 has one static initializer, warp_menu.cpp's at its end,
-// and retail shows no padding or other file edge inside it, so it could have been one file; it is
-// cut by role, and each cut is a choice (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a
-// file"). Having no data, both its cuts could lie anywhere from 0x1EE5C8 to 0x1EF868
-// (vif_writer.cpp says why); they are where the class's functions begin and end. Its name is ours,
-// after the class.
+// The value-list object (class 0x86), the world's value list read from the stream with its tree
+// of planes, and its queries. Its name is ours, after the class.
 #include "common.h"
 #include "globals.h"
 #include "value_list_object.h"

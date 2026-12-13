@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The flag table at g_flagTable (.data, 0x430 bytes over two labels, g_flagTable): flags objects
+// The flag table at g_flagTable (.data, 0x430 bytes): flags objects
 // take an index of (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit,
 // ClearFlagTableBit, TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and
 // RestoreFlagTableSnapshot puts back. signal_repeater.cpp defines its functions; switch.cpp
-// calls them too. Written for this project from what retail's code does.
+// calls them too. Written for this project from what the game's code does.
 #ifndef FLAG_TABLE_H
 #define FLAG_TABLE_H
 

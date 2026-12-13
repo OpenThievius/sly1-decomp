@@ -3,8 +3,7 @@
 // own method, its init method (InitContactlessCollider), sets bit 43 of Collider's colliderFlags, the flag
 // SetColliderContactsDropped sets, which span collection, part contacts and notifier targeting
 // skip; class 0x37 and the player's body parts set it the same way. It adds nothing of its own
-// that the matched code reads. Written for this project from what retail's code does
-// (matching/config/us/classes.tsv).
+// that the code reads. Written for this project from what the game's code does.
 #ifndef CONTACTLESS_COLLIDER_H
 #define CONTACTLESS_COLLIDER_H
 

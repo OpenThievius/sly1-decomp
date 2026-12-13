@@ -3,7 +3,7 @@
 // game's code calls it by, and the decoder state that handle keeps at +0x40. The fields are the
 // ones the library's functions read; the state's first words are also the table of callbacks
 // (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
-// handle. Written for this project from what retail's code does.
+// handle. Written for this project from what the game's code does.
 #ifndef MPEG_DECODER_H
 #define MPEG_DECODER_H
 

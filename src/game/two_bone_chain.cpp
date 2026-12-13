@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x16C470 to 0x16CE00. Its name is ours, after the link record's two-segment chain that
-// SolveTwoBoneChain poses, nearly all of its code (0x8D4 of 0x990 bytes); the small overrides
-// before it are described below.
+// Its name is ours, after the link record's two-segment chain that SolveTwoBoneChain poses,
+// nearly all of its code; the small overrides before it are described below.
 #include "common.h"
 #include "attack_kind.h"
 #include "transform_object.h"
@@ -26,8 +25,7 @@
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // Small overrides of three classes (0x76's set-up and transform read, the draw method of 0x35 and
-// of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0. Its .rodata is
-// InitHookSpot's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
+// of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0.
 
 extern "C" f32 Arccosine(f32 x);
 
@@ -43,9 +41,7 @@ void InitHookSpot(void* object)
     self->maxHeightAbove = F32_MAX;
 }
 
-// Two words no code reads, after InitHookSpot's literal: those of functions the linker stripped
-// (func_0016C4D8 is what it left of one). The zeros after them are the linker's padding before
-// target_follower's 16-aligned .rodata.
+// Two limits no code reads.
 extern const f32 g_unusedChainLimitLow = -F32_MAX;
 extern const f32 g_unusedChainLimitHigh = -F32_MAX;
 

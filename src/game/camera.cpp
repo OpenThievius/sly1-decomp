@@ -154,8 +154,8 @@ f32 g_cameraResetTarget[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
-// Built at startup: the compiler's initializer and constructor for this file are ConstructCameraStaticColor
-// and ConstructCameraStaticColorAtStartup (layout/us/generated.tsv).
+// Built at startup by the file's static initializer (ConstructCameraStaticColor and
+// ConstructCameraStaticColorAtStartup).
 ColorWord g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraShakeDuration = 0.5f;
@@ -720,7 +720,7 @@ void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeigh
 // Rebuilds the camera's view-projection matrix, its inverse and its frustum side planes from its
 // position and orientation. For g_cameraShakeDuration seconds after self->shakeStartTime (the
 // camera shake, StartCameraShake) the view shakes by a sine of the time since then, scaled by a
-// curve of that time: with retail's data a roll about the view direction of up to 0.05 radian at
+// curve of that time: with the game's data a roll about the view direction of up to 0.05 radian at
 // about 8 Hz, falling off as (1 - t)^2 over half a second. The shake is drawn only; the camera's
 // own position and rotation stay as they are.
 void UpdateCameraMatrices(Camera* self)

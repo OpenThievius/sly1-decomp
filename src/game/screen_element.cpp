@@ -1,19 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The source file from 0x1AA268 to 0x1AECB0, built whole (layout/us/files.tsv): the screen
-// elements' shared methods (SetupScreenElementText sets one up) and those of the screen elements built
-// on them, up to the static initializer that builds this file's text styles (ConstructScreenTextStyles)
-// and its _GLOBAL_$I$ (ConstructScreenTextStylesAtStartup). Its .rodata (0x24CBD0 to 0x24CFBB) is the
-// strings, FLT_MAX literals and jump tables of its functions; its .data (0x2743A0 to 0x2744B8)
-// is the globals below, each defined before the first function that reads it.
-// Evidence: its .rodata starts a file on 16 at 0x24CBD0 (its first string, aligned to 8, would
-// follow object_pool.cpp's FLT_MAX at 0x24CBC8 in one file), and its .data follows the screen
-// objects, which have no initializer and so end screen_element_set.cpp's. By the data the cut in
-// the code lies at 0x1AA268 or 0x1AA298: InitScreenElement before it reads
-// screen_element_set.cpp's g_elementPlaces, UpdateScreenElementSlide this file's first global, and
-// SetupScreenElementText between them neither. From StepTimer to SetEpisodeSummaryText it is
-// provably one file: the three read one empty string at 0x24CD68 (the last two also one " " at
-// 0x24CE18), a literal the compiler shares only within a file. Before StepTimer no signal shows a
-// cut, and it stays whole: all of it is the screen elements. Named after the screen elements
+// The screen elements' shared methods (SetupScreenElementText sets one up) and those of the
+// screen elements built on them, up to the static initializer that builds this file's text styles
+// (ConstructScreenTextStyles, run at startup by ConstructScreenTextStylesAtStartup). Its globals
+// are each defined before the first function that reads them. Named after the screen elements
 // (screen_element.h) whose methods it holds.
 #include "common.h"
 #include "rounded_lerp.h"
@@ -102,8 +91,7 @@ struct PopCurve {
     f32 k;
 };
 
-// A float clamped to [lo, hi] as one conditional expression: clamp_helper.h's statement form gives
-// DrawSlidingGlyphElement other code than retail's.
+// A float clamped to [lo, hi] as one conditional expression.
 struct ClampFloatSelect {
     static f32 Of(f32 x, f32 lo, f32 hi)
     {
@@ -131,9 +119,8 @@ extern u8 g_charClassFlags[];
 extern s32 g_pathFollowerTallyGoal;
 extern s32 g_padConnectionMode;
 extern s32 g_worldLoadFlags;
-// g_memoryCard.newestSlot (MemoryCard::newestSlot, memory_card.h) by its own address: retail reads
-// it here as a word of its own, which InitPromptElement's schedule shows (a read of the field
-// waits for the store before it). The title prompt offers Resume Game while its image has time
+// g_memoryCard.newestSlot (MemoryCard::newestSlot, memory_card.h) by its own address, read here as
+// a word of its own. The title prompt offers Resume Game while its image has time
 // played (InitPromptElement; UpdatePromptElement reads the field).
 extern CardSlot* g_memoryCardNewestSlot;
 extern LetterboxElement g_letterboxElement;
@@ -166,7 +153,7 @@ void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
 void RebuildPromptWideText(PromptElement* self);
 #endif
-// The letter GetSavingIconGlyph picks: PAL reads the table's bytes unsigned (matching/docs/VERSIONS.md).
+// The letter GetSavingIconGlyph picks: PAL reads the table's bytes unsigned.
 #ifdef VERSION_EU
 typedef u8 GlyphChar;
 #else
@@ -195,8 +182,7 @@ void SetupScreenElementText(ScreenElement* self)
 }
 
 // The slide's easing, 2p - p * p: a quadratic's coefficients, constant first, as Quadratic16
-// (include/shapes.h) holds them. Its alignment to 16 starts the file's .data on 16, 8 bytes after
-// screen_element_set.cpp's last screen element (g_completionPercentCaption, 0x280 bytes) ends: the linker's padding.
+// (include/shapes.h) holds them.
 Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
 
 // Clamps v to lo..hi, written with ifs (the slide-in's form; the slide-out's is ClampFloatSelect).
@@ -2016,7 +2002,7 @@ void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId)
 #endif
 
 #ifndef VERSION_EU
-// US only: PAL builds a 16-bit text instead (SetElementWideTextFromEntry, matching/docs/VERSIONS.md).
+// US only: PAL builds a 16-bit text instead (SetElementWideTextFromEntry).
 // Sets the element's text to a level's name followed by the glyphs of its goals (FormatFlagGlyphs),
 // for the level picker and the level's announcement.
 void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
@@ -2080,7 +2066,7 @@ const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "V
 #endif
 
 #ifndef VERSION_EU
-// US only: PAL builds a 16-bit text instead (SetEpisodeSummaryWideText, matching/docs/VERSIONS.md).
+// US only: PAL builds a 16-bit text instead (SetEpisodeSummaryWideText).
 // Sets the element's text to an episode's title followed by found / total, with its glyph, for each
 // goal its levels have: treasure keys, vaults and Master Thief Sprints (the counts in font 1, the
 // totals in pale gold, the glyphs as FormatFlagGlyphs draws them).
@@ -2186,7 +2172,7 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // view is on screen.
 #ifdef VERSION_EU
 // PAL: the 16-bit text through PAL's reader, and the layout's fourth word cleared; the letterbox's
-// blend is read through its label (g_letterboxBlend).
+// blend is read through its own global (g_letterboxBlend).
 
 extern f32 g_letterboxBlend;
 
@@ -2573,7 +2559,7 @@ void InitPromptElement(PromptElement* self)
 }
 
 #ifndef VERSION_EU
-// US only: PAL builds a 16-bit text instead (RebuildPromptWideText, matching/docs/VERSIONS.md).
+// US only: PAL builds a 16-bit text instead (RebuildPromptWideText).
 // Rebuilds the prompt's text: in gray, "Press START" for a new game or to resume it over "Press
 // SELECT button for Menu" when a controller is connected, otherwise "No Controller" in red; then
 // sizes the element to the text.
@@ -2607,7 +2593,7 @@ void RebuildPromptText(PromptElement *self)
 #endif
 
 #ifndef VERSION_EU
-// US only: PAL has no prompt pending word and puts SetScreenElementMode in this slot (matching/docs/VERSIONS.md).
+// US only: PAL has no prompt pending word and puts SetScreenElementMode in this slot.
 // Sets the prompt's mode; hiding it with a change waiting rebuilds the text and slides it in again
 // instead.
 void SetElementModeRebuildingText(PromptElement* self, s32 mode)

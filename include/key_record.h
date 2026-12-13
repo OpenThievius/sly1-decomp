@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x20-byte slots StartStreamVoice (sound_system.cpp) takes as the first parameter: the six at
 // g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp, SetHideoutChoice) and the one at g_pauseStreamKey.
-// Written for this project from what retail's code does. The
-// labels give the size: g_hideoutChoiceSounds runs 0xC0 bytes, g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables
+// Written for this project from what the game's code does.
+// g_hideoutChoiceSounds is 0xC0 bytes, g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables
 // of fixed keys are KeyRecords too: g_soundBankKeys (EnsureSoundBankLoaded reads them as wordA ^ maskA and
 // wordB ^ maskB), g_memoryCardIconKey and g_streamVoiceKeys.
 #ifndef KEY_RECORD_H
@@ -25,7 +25,7 @@ struct KeyRecord {
 typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];
 
 #ifdef VERSION_EU
-// PAL: the key record ids GetLoadedKeyRecord takes (SetHideoutChoice, 0x16B8F8); PAL has no
+// PAL: the key record ids GetLoadedKeyRecord takes (SetHideoutChoice); PAL has no
 // default record.
 extern s32 g_hideoutChoiceSounds[6];
 #else

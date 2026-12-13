@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x11E560 to 0x1233C0: the stream reader ApplyPropertyRecord (its three jump tables open the file's
-// .rodata at 0x249870), the keyed curves (method tables g_scalarCurveKind0Methods to g_scaleCurveKind1Methods) and the
-// attachments that give a placed object its position and orientation (method tables g_ownerPoseSourceMethods
-// to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
-// read them. The alarm code at 0x1233C0 starts the next file.
+// The stream reader ApplyPropertyRecord, the keyed curves (method tables g_scalarCurveKind0Methods
+// to g_scaleCurveKind1Methods) and the attachments that give a placed object its position and
+// orientation (method tables g_ownerPoseSourceMethods to g_aimPoseSourceBases and
+// g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and
+// GetPlacedObjectRotationAt that read them.
 //
 // A pose source is one of those attachments: a record in the owner's list (PlacedObject::attachments,
 // highest key first) that can give the owner's local pose (in its parent's frame) in parts, each

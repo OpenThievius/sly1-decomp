@@ -4,7 +4,7 @@
 // libraries call.
 //
 // The heap is all of main memory above the program's image and the main thread's stack, up to
-// 32 MB (in US from 0x64C700 to 0x2000000), and it has no free list: three cursors only move.
+// 32 MB, and it has no free list: three cursors only move.
 //  - Permanent memory sits at the bottom (ReservePermanentMemory: AllocatePacketBuffer's packet
 //    buffers, InitPadRecord's pad buffers) and is never given back.
 //  - Front memory grows up from there: every level's data and objects (the world load,

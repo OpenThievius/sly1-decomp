@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1E9088 to 0x1E9B30 (its .rodata from 0x24E670, its .data from 0x275BC0): the
-// stack of screen elements the menus push and pop (g_elementStack), its handling of the pad by
-// state, and the tests of whether the menus and the fade are closed. The range 0x1E88D0 to 0x1F2758
-// has one static initializer, warp_menu.cpp's at its end, and retail shows no padding or other file
-// edge inside it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its start could lie from
-// 0x1E8DB0 to 0x1E9088 (raleigh_boss.cpp says why). Its last .rodata is read by
-// SetElementStackState, which ends at 0x1E98E8, and the next file's first (StepMemoryChecksum's
-// g_memoryChecksumFailed) from 0x1E9B30 on, so its end could lie from 0x1E98E8 to 0x1E9B30; both
-// cuts are where the element stack's functions begin and end. Its .data ends with an unread word
-// and table; the word must be here, since the next file's .data starts on 8. It reads g_screenFade
-// (include/screen_fade.h), defined after it. Its name is ours, after the element stack.
+// The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad
+// by state, and the tests of whether the menus and the fade are closed. Its data ends with an
+// unread word and table. It reads g_screenFade (include/screen_fade.h), defined after it. Its name
+// is ours, after the element stack.
 #include "common.h"
 #include "sound_volume_channel.h"
 #include "pause_menu_page.h"
@@ -44,11 +36,10 @@ extern s32 g_binocucomScreenState;
 extern s32 g_pauseMenuMode;
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-// The whole element stack (0x34 bytes, to 0x275BF4): its first word is padding, the rest are the
+// The whole element stack (0x34 bytes): its first word is padding, the rest are the
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
-// Unread and unexplained: a table that ends the file's .data. GCC puts an array of 8 bytes or
-// more at a multiple of 8, so a word of padding comes between the stack and it.
+// Unread and unexplained: a table of eight words.
 s32 g_elementStackUnusedWords[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 
 // Initializes the global element stack that the pause and map screens push to and pop from.

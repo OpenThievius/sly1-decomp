@@ -1,18 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1A7FE8 to 0x1A98F8: the object pool (class 0x8C, from its init method InitObjectPool): the
-// objects it holds, the one it chooses and launches, its target point and its heading. Its
-// .rodata is InitObjectPool's FLT_MAX (0x24CBC4); it has no .data.
-// The range from here to 0x1AA268 was one file until 2026-12-10 and is now three, cut by role:
-// object_pool.cpp, panda_king_boss.cpp and screen_element_set.cpp. Evidence: the range's end, where
-// screen_element.cpp's .rodata starts on 16 at 0x24CBD0 (its first string, aligned to 8, would
-// follow the FLT_MAX at 0x24CBC8 in one file); its start, after chest_hunt.cpp, is unchanged.
-// Choice: no signal shows a boundary inside the range. The FLT_MAX is the range's only .rodata and
-// screen_element_set.cpp's table and objects its only .data, and panda_king_boss.cpp has neither.
-// This file's end could be any function start from 0x1A80E0 (after InitObjectPool, the FLT_MAX's
-// reader) to 0x1A9C68 (InstallScreenElements; before it only the Panda King reads one of
-// screen_element_set.cpp's objects, his health gauge, as other bosses' files do); it is at 0x1A98F8,
-// where the object pool's functions end and the Panda King's begin.
-// Its name is ours, after the class.
+// The object pool (class 0x8C, from its init method InitObjectPool): the objects it holds, the one
+// it chooses and launches, its target point and its heading. Its name is ours, after the class.
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"

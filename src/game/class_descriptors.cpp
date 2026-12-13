@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file of data only, the first of .rodata (0x217380 to 0x2215A0): the class descriptors
-// (include/class_descriptor.h) and the method tables of the other objects, those of animation
-// curves, attachments, paths, screen elements, cursor animators and effects. Each class's group
-// sits with the other classes whose methods are in the same file, but the groups are not in the
-// order of those files: a file's read-only data all lands in its own .rodata, so these were
-// defined in a file of their own, linked before every file with code (its empty code range in
-// layout/us/files.tsv is where it sits in the link; matching/docs/AGENT_WORKFLOW.md, "Finding and proving
-// a file"). Named after what it holds.
+// A file of data only: the class descriptors (include/class_descriptor.h) and the method tables
+// of the other objects, those of animation curves, attachments, paths, screen elements, cursor
+// animators and effects. Each class's group sits with the other classes whose methods are in the
+// same file. Named after what it holds.
 #include "common.h"
 #include "class_descriptor.h"
 #include "class_id.h"
@@ -152,7 +148,7 @@ extern const Fn_Table g_targetCameraControllerMethods[6] = { (Fn_Table)ActivateT
 extern const Fn_Table g_frameCameraControllerMethods[6] = { (Fn_Table)ActivateFrameCameraController, NULL, NULL, NULL, (Fn_Table)UpdateFrameCameraController, NULL };
 extern const Fn_Table g_valueCameraControllerMethods[6] = { (Fn_Table)ActivateValueCameraController, (Fn_Table)DeactivateValueCameraController, NULL, NULL, (Fn_Table)UpdateValueCameraController, NULL };
 extern const Fn_Table g_followCameraControllerMethods[6] = { (Fn_Table)ActivateFollowCameraController, (Fn_Table)DeactivateFollowCameraController, (Fn_Table)NoteFollowCameraControllerPushed, (Fn_Table)NoteFollowCameraControllerRemoved, (Fn_Table)UpdateFollowCameraController, NULL };
-// The root every chain of parents ends at (matching/tools/classes.py's `root`).
+// The root every chain of parents ends at.
 extern const ClassHead g_classRoot = { NULL, 0 };
 extern const ClassDescriptor<28> g_objectClass = { &g_classRoot, CLASS_OBJECT, 0, 0x34, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

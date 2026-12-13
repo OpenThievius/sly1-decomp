@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x1504E0 to 0x151A58: the step sequence (class 0x65), which plays the Binocucom conversations,
-// the framed captions and the in-engine cutscenes step by step (step_sequence.h). Its .rodata
-// (0x24A020 to 0x24A0E0) is its jump tables; its .data (0x261D08 to 0x261D3C) is the button masks
-// and glyphs of a step's wait for a key, and g_waitingSequenceCount.
-// Choice: cut by role out of pooled_object.cpp on 2026-12-10 (pooled_object.cpp says why no signal
-// shows the cuts). Its start could be any function start from 0x150338 to 0x150570; its end any
-// from 0x1517C0 (after SkipRemainingSteps, its last jump table) to 0x151A58 (GetAssistController,
-// the first reader of assist_controller.cpp's .data). Both cuts are where the class's methods
-// begin and end.
-// Its name is ours, after the class.
+// The step sequence (class 0x65), which plays the Binocucom conversations, the framed captions
+// and the in-engine cutscenes step by step (step_sequence.h), with the button masks and glyphs of
+// a step's wait for a key, and g_waitingSequenceCount. Its name is ours, after the class.
 #include "common.h"
 #include "sound_volume_channel.h"
 #include "id_linked_object.h"
@@ -807,7 +800,7 @@ void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
     self->extraPlayedSlotCount = count + 1;
 }
 
-// The file's .data, 0x261D08 to 0x261D3C: the globals its functions read.
+// The globals the file's functions read.
 u16 g_stepWaitButtonMasks[16] = {0x40,0x40,0x80,0x20,0x10,4,1,8,2,0,0,0,0,0,0,0};
 u8 g_stepWaitButtonGlyphs[16] = {0x58,0x58,0x53,0x4F,0x54,0x4C,0x6C,0x52,0x72,0x28,0x29,0x28,0x28,0x58,0,0};
 // The number of step sequences other than framed captions waiting to show (SetStepSequenceState);

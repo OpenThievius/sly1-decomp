@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The allocation failure the C++ runtime throws, named as its type information spells it in
-// retail (docs/NAMING.md). Its inline members, vtable and type information are written out by
+// The allocation failure the C++ runtime throws, named as its type information spells it
+// (docs/NAMING.md). Its inline members, vtable and type information are written out by
 // the one file that says `#pragma implementation "new.h"` (src/sdk/new_handler.cpp). Written for
-// this project from retail's code.
+// this project from the game's code.
 #ifndef NEW_H
 #define NEW_H
 #pragma interface

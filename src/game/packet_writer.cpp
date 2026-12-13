@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// 0x152810 to 0x152E28: the DMA channels the game keeps (InitDmaChannels) and the display-list
-// writer (PacketWriter, packet_writer.h): its buffers and the DMA tags it opens and closes. Its
-// .rodata (0x24A0E0 to 0x24A100) is the writer's base vtable g_packetWriterVtable, whose one method
-// SkipDisplayListWriterSlot is here; its .data (0x261F14 to 0x261F28) is the five channel words.
-// Evidence: its .rodata ends the range's (active_set_solver.cpp says why). That argument takes
-// g_packetWriterVtable as the compiler's vtable of PacketWriter, which the compiler writes in the
-// file of its one method, so this file reaches SkipDisplayListWriterSlot's end at 0x152E20; it
-// ends at 0x152E20 or 0x152E28, as the stripped function's leftover at 0x152E20 belongs here or
-// after.
-// Choice: cut by role out of pooled_object.cpp on 2026-12-10 (pooled_object.cpp says why no signal
-// shows the cuts). Its start could be any function start from 0x151D28 to 0x152810 (it is at
-// InitDmaChannels, the first reader of its .data); it ends at 0x152E28, after the leftover.
-// Its name is ours, after the writer.
+// The DMA channels the game keeps (InitDmaChannels) and the display-list writer (PacketWriter,
+// packet_writer.h): its buffers and the DMA tags it opens and closes, and its base vtable
+// g_packetWriterVtable, whose one method SkipDisplayListWriterSlot is here. Its name is ours, after
+// the writer.
 #include "common.h"
 #include "packet_writer.h"
 #include "globals.h"
@@ -270,6 +261,5 @@ DmaChannel* g_vif0Channel = NULL;
 DmaChannel* g_vif1Channel = NULL;
 DmaChannel* g_gifChannel = NULL;
 DmaChannel* g_fromSprChannel = NULL;
-// The file's last .data: the 8 zero bytes after it are the linker's padding before
-// active_set_solver.cpp's 16-aligned .data (g_unitSquareToClipMatrix).
+// The file's last data.
 DmaChannel* g_toSprChannel = NULL;

@@ -3,7 +3,7 @@
 // RegisterFrameInfo fills it): the code it covers, its frame description records, its sorted
 // table of them, how many there are, and the next registered block. The program's own block
 // (g_programFrameTable, src/sdk/frame_info_registration.cpp) is registered at startup. C and C++.
-// Written for this project from retail's code.
+// Written for this project from the game's code.
 #ifndef FRAME_TABLE_H
 #define FRAME_TABLE_H
 

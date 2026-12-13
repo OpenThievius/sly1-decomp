@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim reticle, 0x181ED0 to 0x182470 (its .rodata from 0x24B16C, its .data from 0x264198): the
-// spinning sprite element g_spinningSpriteElement (AimReticle, include/screen_element.h) that the
-// turret van (turret_van.cpp) and the jetpack (clockwerk_boss.cpp) aim with. SteerTurretVanReticle
-// moves it by the stick toward the aim spots, and DrawSpinningSpriteElement, its element table's
-// draw method, draws it. Its end is a choice by role (fire_slug.cpp's head gives its range,
-// 0x1821B0 to 0x182470). Its start is a choice by role too: the turret van's last read of .data is
-// ThrowPlayerFromTurretVan's and its last of .rodata SetTurretVanMode's (the FLT_MAX at 0x24B168),
-// the reticle's first of both SteerTurretVanReticle's, and each section follows the code's order,
-// so the cut could lie at 0x181BC8, 0x181D28, 0x181D88, 0x181DA8 or 0x181ED0. Its .data, of floats
-// and arrays of them, sits on 8 and follows the van's at 0x264194 after 4 bytes of padding, which
-// one file would leave as well. The name is ours, after its role.
+// The aim reticle: the spinning sprite element g_spinningSpriteElement (AimReticle,
+// include/screen_element.h) that the turret van (turret_van.cpp) and the jetpack
+// (clockwerk_boss.cpp) aim with. SteerTurretVanReticle moves it by the stick toward the aim spots,
+// and DrawSpinningSpriteElement, its element table's draw method, draws it. The name is ours,
+// after its role.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"
@@ -40,8 +34,7 @@
 
 extern f32 g_frameStep;
 
-// The file's .data, 0x264198 to 0x264230: the reticle's tuning values, its texture coordinates
-// and its corners.
+// The reticle's tuning values, its texture coordinates and its corners.
 f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
 f32 g_turretVanAimRateScale = 1.5f;
 f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.150000006f, 0.0f };

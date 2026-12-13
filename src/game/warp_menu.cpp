@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The file from 0x1F0468 to 0x1F2758 (its .rodata from 0x24E7D0, its .data from 0x275FC0): the warp
-// page (class 0x67), its entries and cursor, and the warp menu that opens it, with the static
-// initializer that builds the menu's text style and circle scales. Its end is an edge retail
-// proves: its own _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup, in retail's constructor list
-// g_constructorList). Its .data ends with a build stamp no code reads; the C library's state record
-// after it is src/sdk/library_state.c's (that file says why). The range 0x1E88D0 to 0x1F2758 has
-// one static initializer, warp_menu.cpp's at its end, and retail shows no padding or other file
-// edge inside it, so it could have been one file; it is cut by role, and each cut is a choice
-// (matching/docs/AGENT_WORKFLOW.md, "Finding and proving a file"). Its start is at 0x1F0468 or
-// 0x1F0490 (screen_fade.cpp says why); GetCurrentWarpEntry, between the two, is put with the warp
-// entries. Its name is ours, after the warp menu.
+// The warp page (class 0x67), its entries and cursor, and the warp menu that opens it, with the
+// static initializer that builds the menu's text style and circle scales
+// (ConstructWarpTextStyleGlobalsAtStartup). Its data ends with a build stamp no code reads. Its
+// name is ours, after the warp menu.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "list_iter.h"
@@ -860,7 +853,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
 }
 
 #ifndef VERSION_EU
-// US only: PAL's InitWarpMenu sets no hint text (matching/docs/VERSIONS.md).
+// US only: PAL's InitWarpMenu sets no hint text.
 extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
 #endif
 // The map screen list's set-up method (g_mapScreenList): the hint text ("Back / Move / Warp") in

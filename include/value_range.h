@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A value range, two floats: IsInsideRange says whether a value is inside it, IsInsideAnyRange asks
 // it of each range of an array, ClampToRange clamps a value to it (Clamp is the same clamp
-// inlined, as trail_ribbon.cpp has it). Written for this project from what retail's code does.
+// inlined, as trail_ribbon.cpp has it). Written for this project from what the game's code does.
 //
 // Ranges sit at Agent+0x738, in g_lateralOffsetRange, g_unitRange (the clamp of the g_currentLevel record's
 // word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
@@ -61,10 +61,7 @@ struct ValueRange {
         hi = firstWeight * first.hi + secondWeight * second.hi;
     }
 
-    // A random value in the range (RandomFloatInRange). Inlined, it reads hi through its own
-    // this pointer, an address CSE and GCSE do not see as the caller's: a test of hi just before
-    // keeps its value to its block (local-alloc's lowest free register), and reload's cse makes
-    // the call's load a copy of it (LaunchChosenPoolObject's spin: lwc1 $f1, then mov.s $f13,$f1).
+    // A random value in the range (RandomFloatInRange).
     f32 Random() const { return RandomFloatInRange(lo, hi); }
 };
 

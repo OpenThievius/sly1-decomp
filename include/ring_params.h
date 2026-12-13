@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parameter block of a ring drawn around a set of anchors by DrawAngleSortedRing
 // (DrawAngleSortedRing, player_hurt.cpp), and the anchors it is given. Written for this project
-// from what retail's code does: the reader's offsets give the layout, and the functions that
+// from what the game's code does: the reader's offsets give the layout, and the functions that
 // build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossBurnRing, DrawMzRubyBossBurnRing)
 // give the form of its members, since each builds it once as a function-local static with a
-// brace initializer (matching/docs/toolchain/large-functions.md, "A brace initializer's union member is
-// a CLOBBER"):
-//  - the compiler clears the block with its own memset call and stores the non-zero members in
-//    declaration order, which is the order retail's stores have before the scheduler;
+// brace initializer:
 //  - a color is stored as one word even when it is zero, so it is a member with a constructor
 //    (a constructor call is never skipped as a zero, and it makes the initializer run at run
 //    time behind a guard); the reader copies it as four unaligned bytes;
-//  - a row's radius terms are a Quadratic16 (include/shapes.h), whose first float is a union's
-//    member: its non-zero initializer (row 2 only) puts a CLOBBER of the member before its
-//    store, which every earlier store must precede and every later one follow. That is retail's
-//    order: the stores up to row 1's color, then row 2's.
+//  - a row's radius terms are a Quadratic16 (include/shapes.h).
 #ifndef RING_PARAMS_H
 #define RING_PARAMS_H
 
