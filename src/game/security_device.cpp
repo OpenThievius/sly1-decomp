@@ -32,7 +32,7 @@
 #include "world.h"
 #include "globals.h"
 #include "object_link.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "hit_request.h"
 #include "vu0.h"
 #include "path_curve.h"

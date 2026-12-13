@@ -12,7 +12,7 @@
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "globals.h"
 #include "game_progress.h"
 #include "value_range.h"

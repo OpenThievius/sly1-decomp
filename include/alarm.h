@@ -10,8 +10,8 @@
 // sound level 0x6B, sends its walker targets to their on states, and falls back to idle after
 // resetDelay. Written for this project from what retail's code does
 // (matching/config/us/classes.tsv; src/game/placed_object.cpp).
-#ifndef STATE_TRIGGER_H
-#define STATE_TRIGGER_H
+#ifndef ALARM_H
+#define ALARM_H
 
 #include "collider.h"
 #include "walker_target_entry.h"

@@ -21,7 +21,7 @@
 #include "class_descriptor.h"
 #include "placed_object.h"
 #include "object_event.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "security_device.h"
 #include "transform_object.h"
 #include "state_walker.h"
@@ -118,7 +118,7 @@
 #include "math_constants.h"
 #include "state_graph.h"
 
-// The nodes of an alarm's state graph its walker heads for in each AlarmState (state_trigger.h).
+// The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
 #define ALARM_GRAPH_IDLE 0x21A
 #define ALARM_GRAPH_SOUNDING 0x21F
 #define ALARM_GRAPH_DISABLED 0x220

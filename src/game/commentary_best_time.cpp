@@ -22,7 +22,7 @@
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "world.h"
 #include "screen_element.h"
 #include "font.h"

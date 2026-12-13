@@ -13,7 +13,7 @@
 #include "vu0.h"
 #include "asm_func.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "cone_volume.h"
 #include "chain_link.h"
 #include "world.h"

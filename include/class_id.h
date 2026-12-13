@@ -51,7 +51,7 @@ enum ClassId {
     CLASS_OBJECT_SET = 0x2C,                        // g_objectSetClass
     CLASS_FLAGGED_OBJECT_SET = 0x2D,                // g_flaggedObjectSetClass
     CLASS_CLUE_BOTTLE = 0x2E,                       // g_clueBottleClass
-    CLASS_ALARM = 0x2F,                             // g_alarmClass: state_trigger.h
+    CLASS_ALARM = 0x2F,                             // g_alarmClass: alarm.h
     CLASS_SECURITY_DEVICE = 0x30,                   // g_securityDeviceClass: the base of the devices an alarm drives (security_device.h)
     CLASS_LASER = 0x31,                             // g_laserClass: security_device.h
     CLASS_SEARCHLIGHT = 0x32,                       // g_searchlightClass: security_device.h

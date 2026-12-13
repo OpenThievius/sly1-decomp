@@ -23,7 +23,7 @@
 #include "asm_func.h"
 #include "globals.h"
 #include "guard_squad.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "patrol_stop.h"
 #include "functions/guard_squad.h"
 #include "functions/base_object.h"

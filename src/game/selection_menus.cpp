@@ -12,7 +12,7 @@
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "state_walker.h"
 #include "listed_collision_part.h"
 #include "path_curve_object.h"

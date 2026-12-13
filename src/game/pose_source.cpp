@@ -29,7 +29,7 @@
 #include "property_descriptor.h"
 #include "list_iter.h"
 #include "placed_object.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "masked_collider.h"
 #include "animation.h"
 #include "attachment.h"

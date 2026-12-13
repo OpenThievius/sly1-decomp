@@ -23,7 +23,7 @@
 #include "deferred_request.h"
 #include "list_iter.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "explosive.h"
 #include "masked_collider.h"
 #include "screen_element.h"

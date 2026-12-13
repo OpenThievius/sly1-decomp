@@ -16,7 +16,7 @@
 #include "pad_record.h"
 #include "list_iter.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "screen_element.h"
 #include "object_link.h"
 #include "shapes.h"

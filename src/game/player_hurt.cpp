@@ -14,7 +14,7 @@
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "switched_collider.h"
-#include "state_trigger.h"
+#include "alarm.h"
 #include "attachment.h"
 #include "explosive.h"
 #include "screen_element.h"

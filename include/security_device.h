@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x30 (descriptor g_securityDeviceClass, 0x5D0 bytes), the security device: a collidable object
 // with a small state machine (a state at +0x558, the time it was entered at +0x55C, a descriptor
-// hook that picks the next state) that an alarm (class 0x2F, state_trigger.h) takes as one of its
+// hook that picks the next state) that an alarm (class 0x2F, alarm.h) takes as one of its
 // devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
 // (g_floorSensorClass, 0x620 bytes), the floor sensor [inference], three frame ranges and a blink.
