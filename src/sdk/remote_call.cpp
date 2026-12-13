@@ -82,34 +82,47 @@ struct IopCallPacket {
     s32 f3C;
 };
 
-// The list of the services this side serves, which the IOP's lookup (REMOTE_CMD_BIND) searches:
-// groups of records, each record keyed by its first word. Nothing in retail writes
-// g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered with
-// zeros. A record is also what QueueServerRequest queues a request on (ServerRequestEntry): a
-// lookup reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that
-// address in its word 0x34, as CallRemoteService sends the record its own lookup got.
+struct ServiceGroup;
+
+// A service this side serves: the list of them, which the IOP's lookup (REMOTE_CMD_BIND)
+// searches, is made of groups of records, each record keyed by its first word. Nothing in retail
+// writes g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered
+// with zeros. A record is also what a call from the IOP (REMOTE_CMD_CALL) is queued on: a lookup
+// reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that address
+// in its word 0x34, as CallRemoteService sends the record its own lookup got. QueueServerRequest
+// copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
-    u32 key;
-    s32 f4;
+    u32 key;                // 0x00: the service id a lookup asks for (FindRemoteService)
+    s32 f4;                 // 0x04
     s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
-    s32 sendBytes;          // 0x0C: the queued call's byte count of that data (QueueServerRequest)
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    u8 queuedRequest[0x1C]; // 0x1C: the queued call's words (ServerRequestEntry's client to flags)
-    ServiceRecord* next;
+    s32 sendBytes;          // 0x0C: the queued call's byte count of that data
+    s32 f10;                // 0x10
+    s32 f14;                // 0x14: sent as a lookup reply's third word (IopCallPacket::f2C)
+    s32 f18;                // 0x18
+    s32 client;             // 0x1C: the queued call's client
+    s32 senderPacket;       // 0x20: the queued call's self word, the sender's packet
+    s32 cmd;                // 0x24: the queued call's command
+    s32 recvAddr;           // 0x28
+    s32 recvBytes;          // 0x2C
+    s32 wantsReply;         // 0x30
+    s32 flags;              // 0x34: the queued call's flags word
+    ServiceRecord* next;    // 0x38: the next record of its group (FindRemoteService)
+    s32 nextQueued;         // 0x3C: the next record queued after it (QueueServerRequest)
+    ServiceGroup* group;    // 0x40: the queue QueueServerRequest uses, its group [inference: see ServiceGroup]
 };
 
-// A group of service records. FindRemoteService reads only its records and its link; the words
-// at 0x00, 0x04, 0x0C and 0x10 sit where a ServerRequestQueue keeps its thread, busy flag and
-// first and last queued records, but no code shows that queue to be the group.
+// A group of service records and the thread that serves their calls. FindRemoteService reads its
+// records and its link; QueueServerRequest queues a call on the group a record's word 0x40 points
+// to and wakes its thread. [inference: that both are one record rests on their layout: the words
+// QueueServerRequest uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
+// fill 0x00 to 0x17 without overlapping, and no code of retail makes either.]
 struct ServiceGroup {
-    s32 f0;
-    s32 f4;
-    ServiceRecord* entries;
-    s32 fC;
-    s32 f10;
-    ServiceGroup* next;
+    s32 threadId;           // 0x00: the thread QueueServerRequest wakes, negative for none
+    s32 threadBusy;         // 0x04: set while the thread is busy, which is then not woken
+    ServiceRecord* entries; // 0x08: the group's first record (FindRemoteService)
+    s32 firstQueued;        // 0x0C: the first record with a queued call, 0 when none
+    s32 lastQueued;         // 0x10: the last one
+    ServiceGroup* next;     // 0x14: the next group (FindRemoteService)
 };
 
 // The client's state: the next packet id, the pool of request packets, the reply ring and the
@@ -133,40 +146,8 @@ struct RemoteCallState {
     s32 f3C;
 };
 
-// The queue a service record's word 0x40 points to (QueueServerRequest): the thread to wake, set
-// while it is busy, and the first and last queued records.
-struct ServerRequestQueue {
-    s32 threadId;
-    s32 threadBusy;
-    u8 pad08[4];
-    s32 firstQueued;
-    s32 lastQueued;
-};
-
-// A service record (ServiceRecord) as QueueServerRequest sees it: the request packet's words, the
-// link to the next queued record at 0x3C and the queue at 0x40.
-struct ServerRequestEntry {
-    u32 key;                // 0x00: the record's key (ServiceRecord::key)
-    s32 f4;
-    s32 callAddr;           // 0x08: the record's call address (ServiceRecord::callAddr)
-    s32 sendBytes;          // 0x0C: the request packet's byte count of its data
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    s32 client;             // 0x1C: the request packet's client (QueueServerRequest copies it)
-    s32 senderPacket;       // 0x20: the request packet's self word, the sender's packet
-    s32 cmd;                // 0x24: the request packet's command
-    s32 recvAddr;
-    s32 recvBytes;
-    s32 wantsReply;
-    s32 flags;              // 0x34: the request packet's flags word
-    s32 nextInGroup;        // 0x38: the record's next in its group (ServiceRecord::next)
-    s32 next;
-    ServerRequestQueue* list;
-};
-
-// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the entry it was
-// assigned at 0x34.
+// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service
+// record it calls at 0x34.
 struct ServerRequestPacket {
     CommandPacketHeader header;     // 0x00
     s32 flags;              // 0x10
@@ -178,7 +159,7 @@ struct ServerRequestPacket {
     s32 recvAddr;
     s32 recvBytes;
     s32 wantsReply;
-    ServerRequestEntry* serverEntry;
+    ServiceRecord* serverRecord;
 };
 
 // The kernel's system calls.
@@ -432,18 +413,18 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     return REMOTE_CALL_NOT_SENT;
 }
 
-// Appends an incoming request to its server's list and, when the server's thread is idle, wakes it
-// with WakeThreadOrQueueWake.
+// Queues an incoming call on its service record's group and, when the group's thread is idle,
+// wakes it with WakeThreadOrQueueWake.
 void QueueServerRequest(ServerRequestPacket* self)
 {
-    ServerRequestEntry* entry = self->serverEntry;
-    ServerRequestQueue* list = entry->list;
-    if (list->firstQueued == 0) {
-        list->firstQueued = (s32)entry;
+    ServiceRecord* entry = self->serverRecord;
+    ServiceGroup* group = entry->group;
+    if (group->firstQueued == 0) {
+        group->firstQueued = (s32)entry;
     } else {
-        ((ServerRequestEntry*)list->lastQueued)->next = (s32)entry;
+        ((ServiceRecord*)group->lastQueued)->nextQueued = (s32)entry;
     }
-    list->lastQueued = (s32)entry;
+    group->lastQueued = (s32)entry;
     s32 sender = self->self;
     s32 client = self->client;
     entry->senderPacket = sender;
@@ -454,13 +435,13 @@ void QueueServerRequest(ServerRequestPacket* self)
     entry->recvBytes = self->recvBytes;
     entry->wantsReply = self->wantsReply;
     entry->flags = self->flags;
-    if (list->threadId < 0) {
+    if (group->threadId < 0) {
         return;
     }
-    if (list->threadBusy != 0) {
+    if (group->threadBusy != 0) {
         return;
     }
-    WakeThreadOrQueueWake(list->threadId);
+    WakeThreadOrQueueWake(group->threadId);
 }
 
 // Calls the client's service with the command cmd: sendSize bytes of send go out, recvSize bytes

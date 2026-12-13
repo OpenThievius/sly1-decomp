@@ -90,18 +90,10 @@ src/sdk/remote_call.cpp:RemoteCallState.f34	no reader	the same as f2C
 src/sdk/remote_call.cpp:RemoteCallState.f38	no reader	the same as f2C
 src/sdk/remote_call.cpp:RemoteCallState.f3C	no reader	the same as f2C
 src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	the same as f10
-src/sdk/remote_call.cpp:ServerRequestEntry.f10	no reader	the service record's word 0x10 (ServiceRecord.f10); no code writes or reads it in a record
-src/sdk/remote_call.cpp:ServerRequestEntry.f14	role not shown	the service record's word 0x14 (ServiceRecord.f14), which AnswerServiceLookup sends in a lookup reply; QueueServerRequest neither writes nor reads it, and nothing writes it
-src/sdk/remote_call.cpp:ServerRequestEntry.f18	no reader	the service record's word 0x18 (ServiceRecord.f18), before the request words QueueServerRequest copies; no code writes or reads it
-src/sdk/remote_call.cpp:ServerRequestEntry.f4	no reader	the service record's word 0x04 (ServiceRecord.f4); no code writes or reads it in a record
-src/sdk/remote_call.cpp:ServiceGroup.f0	no reader	nothing writes g_remoteCallState.serviceGroups, so no group exists in retail, and FindRemoteService reads only entries and next. A ServerRequestQueue (a record's word 0x40) keeps its thread id at this offset, but no code shows that queue to be the group
-src/sdk/remote_call.cpp:ServiceGroup.f10	no reader	as f0; a ServerRequestQueue keeps its last queued record at this offset
-src/sdk/remote_call.cpp:ServiceGroup.f4	no reader	as f0; a ServerRequestQueue keeps its busy flag at this offset
-src/sdk/remote_call.cpp:ServiceGroup.fC	no reader	as f0; a ServerRequestQueue keeps its first queued record at this offset
-src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	no code writes or reads it in a record (QueueServerRequest writes the queue's word 0x10, not the record's); no record exists in retail
-src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
-src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued request's words (0x1C on); QueueServerRequest does not write it and no code reads it
-src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	no code writes or reads it in a record (QueueServerRequest reads the queue's word 0x04, not the record's); no record exists in retail
+src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	word 0x10 of a service record: FindRemoteService, AnswerServiceLookup and QueueServerRequest, the only code that takes a record, neither write nor read it; no record exists in retail (nothing writes g_remoteCallState.serviceGroups)
+src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); QueueServerRequest does not touch it, nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
+src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued call's words (client, 0x1C on): QueueServerRequest does not copy the call's id (the packet's 0x18) or write this word, and no code reads it; no record exists in retail
+src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	the same as f10, for word 0x04
 include/effect_spawner.h:SpawnTail.f08	no reader	brace-initialized to 0 and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads it, and no property names it
 include/effect_spawner.h:SpawnTail.f0C	no reader	brace-initialized to 0; the spawn record's word at 0x1BC, padding EffectSpawnerRecord never reads
 include/effect_spawner.h:SpawnTail.f1C	no reader	brace-initialized to 0 and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only script property reads and writes move, as one 16-byte block; no code of US or PAL reads the word
