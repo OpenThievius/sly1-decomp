@@ -745,18 +745,13 @@ void UpdateEffect(Effect* self, f32 dt)
     self->vt->end(self, inside);
 }
 
-// What an effect hands its object's queueModelParts (slot 38): the placement, then the alpha and a
-// scale.
-struct EffectDraw {
-    f32 m[4][4];            // 0x00
-    f32 alpha;              // 0x40
-    f32 scale;              // 0x44: 1.0
-};
-
 // Draws an effect as its object at pos with the rotation rot: its alpha and size are its two
-// quadratics of the fraction of life gone; it is culled against the camera's side planes and faded
-// by distance, then the object's model parts are queued with that transform (and its xy-scaled
-// part, when it has one, at the effect's size). Gives 0 when the effect is over or too far away
+// quadratics of the fraction of life gone (the alpha clamped to 0..1); it is culled against the
+// camera's planes and faded by distance, then the object's model parts are queued (slot 38) with
+// the transform scaled by the size, its outer fade the alpha times the distance fade and its inner
+// fade 1. An object with a positive x/y scale also has the world's keyed object 17 queued
+// (SubmitScaledPlacedObjectTransform) at that transform's position and fades, unrotated, scaled by
+// the x/y scale times the size and by the z scale. Gives 0 when the effect is over or too far away
 // (the caller removes it), else 1.
 s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
 {
@@ -787,17 +782,17 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
         return 1;
     }
     // Queue the object's model parts with the scaled transform.
-    EffectDraw draw;
+    ScaledTransform draw;
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(size);
-    BuildScaledTransformMatrix(&pos->x, rot, &scale.x, draw.m);
-    draw.alpha = alpha * fade;
-    draw.scale = 1.0f;
+    BuildScaledTransformMatrix(&pos->x, rot, &scale.x, (f32 (*)[4])&draw);
+    draw.outerFade = alpha * fade;
+    draw.innerFade = 1.0f;
     object->desc02()->queueModelParts(object, cam, &draw);
     f32 xyScale = object->xyScale;
     if (0.0f < xyScale) {
         object->xyScale = xyScale * size;
-        SubmitScaledPlacedObjectTransform(object, cam, (Quad16*)&draw);
+        SubmitScaledPlacedObjectTransform(object, cam, draw.q);
         object->xyScale = xyScale;
     }
     return 1;
@@ -1598,7 +1593,7 @@ struct PhasedEffectPoint {
 void DrawPhasedEffect(Effect* self, Camera* cam)
 {
     PhasedEffectPoint pts[64];
-    EffectDraw draw;
+    ScaledTransform draw;
     Vec4 v;
     Mat3 headingTurn;
     Mat3 rot;
@@ -1627,8 +1622,8 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     s32 count = self->points(self->source, 0x3F, pts);
     pts[count] = pts[0];
     f32 scaleMin = F32_MAX;
-    draw.scale = 1.0f;
-    draw.alpha = 0.0f;
+    draw.innerFade = 1.0f;
+    draw.outerFade = 0.0f;
     for (i = 0; i < count; i++) {
         p = &pts[i];
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(pts[i + 1].at), Vu0::Q(p->at));
@@ -1640,7 +1635,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         f32 scaleByDepth;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, t);
         ClampedQuadratic::Clamp(alphaByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseAlphaDistanceCurve, depth), (const ValueRange*)g_phaseAlphaDistanceRange);
-        draw.alpha = alpha * alphaByDepth >? draw.alpha;
+        draw.outerFade = alpha * alphaByDepth >? draw.outerFade;
         f32 pieceScale = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, t);
         ClampedQuadratic::Clamp(scaleByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseScaleDistanceCurve, depth), (const ValueRange*)g_phaseScaleDistanceRange);
         f32 length = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(v), Vu0::Q(v))));
@@ -1700,7 +1695,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 u128 to = Vu0::Q(p[1].base);
                 Vu0::Q(v) = Vu0::MulXSum3(from, w0.q, to, w1.q, Vu0::Q(rot.r[2]), Vu0::Scalar(lift));
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, draw.m);
+                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
                 PlacedObject* model = (PlacedObject*)self->object;
                 model->desc02()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
@@ -1721,7 +1716,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
                 Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].base), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(lift)).q;
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, draw.m);
+                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
                 PlacedObject* model = (PlacedObject*)self->object;
                 model->desc02()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
@@ -2287,7 +2282,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
     Mat3 roll;
     Mat3 basis;
     Mat3 rot;
-    EffectDraw draw;
+    ScaledTransform draw;
     PlacedObject* model = (PlacedObject*)self->object;
     if (model != 0) {
         TransformPointBetweenFrames(self->host, 0, &self->pos, &pos);
@@ -2313,11 +2308,11 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, age);
         f32 fade;
         ClampedQuadratic::Clamp(fade, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectFadeCurve, distance), (const ValueRange*)g_facingEffectFadeRange);
-        draw.alpha = alpha * fade;
-        draw.scale = 1.0f;
+        draw.outerFade = alpha * fade;
+        draw.innerFade = 1.0f;
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
         MulRotationRowsX(&rot, basis, roll);
-        BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, draw.m);
+        BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, (f32(*)[4])&draw);
         ((PlacedObject*)self->object)->desc02()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
 }
