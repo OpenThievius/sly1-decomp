@@ -146,7 +146,7 @@ struct CameraControllerEntry {
     CameraController* ctl;  // 0x04: the controller
     Collider* target;       // 0x08: an object it works on (UpdateCamera calls its capture-pose method)
     void* arg;              // 0x0C: passed to the controller's slots (CameraControllerFn), its kind the
-                            //       controller's: the LookupObject PushObjectCameraController pushes the value
+                            //       controller's: the CameraShot PushObjectCameraController pushes the value
                             //       controller with (ActivateValueCameraController keeps it), the CameraZone
                             //       SetCameraZoneState pushes the follow controller with
                             //       (ActivateFollowCameraController reads it); 0 from the other pushers

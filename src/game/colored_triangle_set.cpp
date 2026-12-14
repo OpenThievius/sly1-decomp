@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Two methods of the point object (class 0x80) and the
+// Two methods of the leap target point (class 0x80, include/point_object.h) and the
 // colored triangle set (class 0x8E, include/colored_triangle_set.h) with its drawing. Its name is
 // ours, after the class that holds most of its code.
 #include "common.h"
@@ -73,16 +73,17 @@ TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
 
 ColoredTriangleSet* g_coloredTriangleSet;
 
-// Copies the object's data but keeps its own list link.
-void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src)
+// Copies the leap target point's data but keeps its own list link.
+void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src)
 {
     PointObjectLink savedLink = self->link;
     CopyObjectData(self, src);
     self->link = savedLink;
 }
 
-// Starts the object and finds its target object by id (lookup mode 0x104) unless it has none.
-void StartPointObject(TargetFindingPoint* self)
+// Starts the leap target point and finds its target object by id (lookup mode 0x104) unless it
+// has none: the collider that a leap to the point gives part mode 3 (SetPlayerState).
+void StartPointObject(LeapTargetPoint* self)
 {
     StartObject(self);
     if (self->targetId != -1) {

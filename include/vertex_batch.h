@@ -10,7 +10,7 @@
 #include "shapes.h"
 
 struct AnimRecord;     // cursor_animator.h
-struct ConeVolume;
+struct Light;
 
 // A vertex of the batch's vertex area (0x28 bytes), as BuildUnlitVertexPacket and
 // BuildLitVertexPacket read it; AddVertex copies one whole as BatchVertexWords
@@ -40,13 +40,13 @@ struct VertexBatch {
                             // collected for the sphere (SelectVertexBatchLights)
     s32 cullBackfaces;      // 0x98: TOP+9.z: 1 drops the triangles facing away (B_CullBackface);
                             // InitVertexBatch sets it, DrawTrailRibbon clears it
-    s32 strongestLight;     // 0x9C: what CollectLightsForSphere gives
+    s32 strongestLight;     // 0x9C: what CollectLightsForSphere gives: the highest LightShape among the lights
     u8 pad0A0[0xAC - 0xA0];
     f32 worldValue;         // 0xAC: 1.0 at set-up; where a model part's header has the world's value
                             // (World::value, PartHeaderBatch::w.worldValue)
-    s32 flaggedLightCount;  // 0xB0
+    s32 flaggedLightCount;  // 0xB0: how many of `lights` are static (LIGHT_GROUP_STATIC)
     s32 lightCount;         // 0xB4
-    ConeVolume* lights[16]; // 0xB8: the lights CollectLightsForSphere gives; BuildLitVertexPacket sends their packets
+    Light* lights[16];      // 0xB8: the lights CollectLightsForSphere gives; BuildLitVertexPacket sends their packets
     AnimRecord* record;     // 0xF8: the record the batch draws with (SetVertexBatchMode), its kind picking the
                             // packet (FlushVertexBatch); 0 for none
     f32 x;                  // 0xFC: SetVertexPosition

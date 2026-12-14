@@ -71,7 +71,7 @@
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5
 #define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
 #define SOUVENIR_DESCRIPTOR_ADD_TO_PARENT 6
-// The object whose camera the open hideout caption pushes back [inference: the hideout view].
+// The camera shot the open hideout caption hands the camera back to [inference: the hideout view].
 #define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
 #define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
@@ -333,7 +333,7 @@ void SetupHideoutChoices(Hideout* self)
 #endif
 
 // The hideout's start method (class 0x69), after loading: starts the placed object, sets the
-// two-bit field at bits 40-41 of its flags to 1 (as InitConeVolume clears it; its meaning is not
+// two-bit field at bits 40-41 of its flags to 1 (as InitLight clears it; its meaning is not
 // known), records it in the hideout caption (g_hideoutCaption.hideout, HideoutCaption::hideout),
 // puts the element stack in its hideout state (also the state play resumes as, so warps count from
 // the hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of
@@ -614,14 +614,14 @@ void InitHideoutCaption(HideoutCaption* self)
     self->lastLineTime = -g_hideoutChoiceSoundGap;
 }
 
-// Puts back the hideout view: while the caption is open, pushes the camera controller of the
-// object HIDEOUT_CAMERA_OBJECT_ID (RunPendingWorldLoad, as a world load ends).
+// Puts back the hideout view: while the caption is open, hands the camera to the camera shot
+// HIDEOUT_CAMERA_OBJECT_ID (RunPendingWorldLoad, as a world load ends).
 void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
-        LookupObject* cameraObject = (LookupObject*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, NULL);
-        if (cameraObject != NULL) {
-            PushObjectCameraController(cameraObject);
+        CameraShot* shot = (CameraShot*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, NULL);
+        if (shot != NULL) {
+            PushObjectCameraController(shot);
         }
     }
 }

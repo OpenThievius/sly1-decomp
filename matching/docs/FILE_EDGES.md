@@ -28,7 +28,7 @@ It is cut by role, and every cut inside it is a choice:
 | Mz. Ruby's end | mz_ruby_boss.cpp, vector_math.cpp | 0x1ED558 to 0x1EE560 | AppendMzRubyTimelineEntry, the last reader of her data, ends at 0x1ED558; the VIF writer's g_unpackBytesPerElement is read from 0x1EE560 |
 | vector helpers' end | vector_math.cpp, vif_writer.cpp | 0x1ED558 to 0x1EE560 | the vector helpers (0x1ED650 to 0x1EE318) have no data |
 | VIF writer's end | vif_writer.cpp, liquid_volume.cpp | 0x1EE5C8 to 0x1EF868 | WriteVifUnpackHeader, the last reader of its data, ends at 0x1EE5C8; the patrol stops' g_patrolStopLinks is read from 0x1EF868, with no data between |
-| liquid volume's and value list object's edges | vif_writer.cpp to patrol_stop.cpp | 0x1EE5C8 to 0x1EF868 | neither file has data |
+| liquid volume's and visibility area tree's edges | vif_writer.cpp to patrol_stop.cpp | 0x1EE5C8 to 0x1EF868 | neither file has data |
 | patrol stops' end | patrol_stop.cpp, screen_fade.cpp | 0x1EF8C0 to 0x1EFEE0 | StartPatrolStop, the only reader of their data, ends at 0x1EF8C0; g_screenFade is read from 0x1EFEE0 |
 | 0x1F0468 | screen_fade.cpp, warp_menu.cpp | 0x1F0468 or 0x1F0490 | StartLevelFade, the last reader of the fade's data, ends at 0x1F0468; IsWarpEntryAvailable at 0x1F0490 is the first reader of warp_menu.cpp's; GetCurrentWarpEntry lies between and goes with the warp entries |
 
@@ -61,11 +61,11 @@ It is cut by role, and every cut inside it is a choice:
   from 0x14AF38 to 0x14B0C0; the symmetric solve's end, at 0x14B550, could lie up to 0x14B6A8.
   agent_registration.cpp (0x14B550 to 0x14B6A8) could as well open chicken_hunt.cpp.
 - **src/game/aim_blend_grid.cpp, src/game/rat.cpp, src/game/rail.cpp, src/game/vault.cpp,
-  src/game/object_set.cpp.** Both ends of each of the rail, the rat and the vault are by role
-  (2026-12-13). object_set.cpp starts at swamp_skiff.cpp's end (its .data at 0x26A908); its .data
-  starts on 16, 8 bytes after swamp_skiff.cpp's, which a unit of the object sets' floats alone
-  (aligned to 4) would not do, so the object sets, the state walker objects and groups and the
-  clue bottles (UpdateObjectSet, 0x198BD8, to CollectClueBottle, 0x1999D0) are one file. The cut
+  src/game/collectible.cpp.** Both ends of each of the rail, the rat and the vault are by role
+  (2026-12-13). collectible.cpp starts at swamp_skiff.cpp's end (its .data at 0x26A908); its .data
+  starts on 16, 8 bytes after swamp_skiff.cpp's, which a unit of the collectibles' floats alone
+  (aligned to 4) would not do, so the collectibles, the padlocks and key locks and the
+  clue bottles (UpdateCollectible, 0x198BD8, to CollectClueBottle, 0x1999D0) are one file. The cut
   to the vault could lie from 0x199AF0 to 0x19A1E0 (StartVault, the first reader of its .data);
   it is at 0x19A148, where the vault's methods begin. The vault's end could lie from 0x19AB78
   (after ControlVaultDials, the last reader of its .rodata) to 0x19AF00 (InitRail, the reader of
@@ -169,12 +169,12 @@ It is cut by role, and every cut inside it is a choice:
   0x249C90, on 16 after RunSeekAnimationEvents's jump table; no .data or .bss), and N allows any
   start after SampleAnimationFrameChain; it is at 0x130168, where the curves begin.
   placed_object.cpp could still be several files.
-- **src/game/effect_spawner.cpp, src/game/object_cycler.cpp, src/game/font.cpp,
+- **src/game/effect_spawner.cpp, src/game/flying_critter.cpp, src/game/font.cpp,
   src/game/render_frame.cpp, src/game/game_progress.cpp.** effect_spawner.cpp's start is exact;
-  its end, at the object cycler, is by role, and its smaller groups after the spawner could be
+  its end, at the flying critter, is by role, and its smaller groups after the spawner could be
   files of their own. The font's .rodata is the two vtables of its classes (g_fontMethods), which
   end the range's .rodata at 0x24A2D0, consistent with the file but not proving its start. The
-  cut from the object cycler could lie from 0x15C0A0 to 0x15C178, the one to the render frames
+  cut from the flying critter could lie from 0x15C0A0 to 0x15C178, the one to the render frames
   from 0x15E5F0 to 0x15E6A8 (the font's .data ends before g_gsPacketWriter). The render frames'
   end is certain (the constructor list names ResetPacketWriters). game_progress.cpp's .rodata
   ends with a vtable at 0x24A710, so the FLT_MAX after it starts placed_object_model.cpp's; the

@@ -13,6 +13,7 @@ struct Collider;
 struct ColliderPose;
 struct FaceTreeNode;
 struct FootProbe;
+struct KeyLock;
 struct Mat3;
 struct ObjectEvent;
 struct ObjectNotice;
@@ -22,7 +23,6 @@ struct Pickup;
 struct PlacedObject;
 struct Player;
 struct ScaledTransform;
-struct StateWalkerGroup;
 struct StepSequence;
 struct Vec4;
 
@@ -80,7 +80,7 @@ void ReceivePlayerNode(Player* self, StepSequence* node);
 void SetPlayerPosition(Player* self, const Vec4* pos);
 void RegisterPlayer(Player* self);
 void RunPlayerQueuedActivations(Player* self);
-void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other);
+void QueuePlayerWalkerActivation(Player* self, KeyLock* other);
 void QueuePlayerFirstActivation(Player* self, Pickup* target);
 void QueuePlayerSecondActivation(Player* self, Pickup* target);
 

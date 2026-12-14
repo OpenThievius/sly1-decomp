@@ -22,7 +22,7 @@
 #include "functions/security_device.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
 #include "list_iter.h"
@@ -295,7 +295,7 @@ void PostLoadLaser(Laser* self)
     // The wider reach changes the visibility mask, here and up through the parents (those whose
     // mask is not asked for every frame: visibilityMaskMode 2)
     if (self->visibilityMaskMode != 2) {
-        QueryValueListMask(self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
     if (object->parent != NULL) {
@@ -307,7 +307,7 @@ void PostLoadLaser(Laser* self)
             }
             parent->boundRadius = reach;
             if (parent->visibilityMaskMode != 2) {
-                QueryValueListMask(parent->world->valueListObject, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
+                QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
             }
             object = (PlacedObject*)object->parent;
         } while (object->parent != NULL);

@@ -40,7 +40,7 @@ src/game/packet_writer.cpp
 src/game/texture_render_object.cpp
 src/game/active_set_solver.cpp
 src/game/effect_spawner.cpp
-src/game/object_cycler.cpp
+src/game/flying_critter.cpp
 src/game/font.cpp
 src/game/render_frame.cpp
 src/game/game_progress.cpp
@@ -78,7 +78,7 @@ src/game/climbable.cpp
 src/game/switched_collider.cpp
 src/game/pause_menu.cpp
 src/game/swamp_skiff.cpp
-src/game/object_set.cpp
+src/game/collectible.cpp
 src/game/vault.cpp
 src/game/rail.cpp
 src/game/rat.cpp
@@ -130,7 +130,7 @@ src/game/math_helpers.cpp
 src/game/mz_ruby_boss.cpp
 src/game/vector_math.cpp
 src/game/vif_writer.cpp
-src/game/value_list_object.cpp
+src/game/visibility_area_tree.cpp
 src/game/liquid_volume.cpp
 src/game/patrol_stop.cpp
 src/game/screen_fade.cpp

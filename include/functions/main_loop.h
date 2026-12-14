@@ -14,15 +14,15 @@ void RunMainLoop(s32 argumentCount, s32 arguments);
 }
 
 struct AimAttachment;
-struct ConeVolume;
+struct Light;
 struct Mat3;
 struct PlacedObject;
 struct Vec4;
 struct World;
 
-s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b);
+s32 CompareObjectsForSort(Light** a, Light** b);
 void UploadLightVolumes(World* world);
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, ConeVolume** out);
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, Light** out);
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
 void* ResolveAimTarget(AimAttachment* self);

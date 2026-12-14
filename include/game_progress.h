@@ -62,7 +62,7 @@ enum VaultReward {
     VAULT_REWARD_WATER_SAFETY = 0x100,      // a HIT_KIND_WATER hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_DECOY = 0x200,
     VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
-    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom shows the text points' labels (DrawBinocucomRewardOverlays) [inference: by the order]
+    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the Binocucom shows its labels (class 0x82) (DrawBinocucomRewardOverlays) [inference: by the order]
     VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
     VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerInContext); it also allows invisibility itself [inference: by the order]
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
@@ -131,7 +131,7 @@ struct EpisodeRecord {
     f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
     s32 flags;              // 0x448: EpisodeFlag bits. Bits 1 to 4 are set by the key locks (the flag a
                             // lock holds, once all its keys are found, player.cpp) and by MarkEpisodeVisited;
-                            // state walker groups follow one (StartStateWalkerGroup), and the warp map's
+                            // key locks follow one (StartKeyLock), and the warp map's
                             // hub gate entry needs 0x2 (episode 1) or 0x4 (episodes 2 to 4), g_warpHubGateFlags
 };
 

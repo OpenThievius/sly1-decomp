@@ -11,7 +11,7 @@
 
 #include "collider.h"
 #include "effect_spawner.h"
-#include "sound_state_object.h"
+#include "spawn_point.h"
 #include "time_polynomial.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h

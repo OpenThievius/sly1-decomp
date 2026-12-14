@@ -160,7 +160,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_TIMELINE_RESTART = 0x1A, // Mz. Ruby's timeline restarts
     SCRIPT_EVENT_TIMELINE_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
     SCRIPT_EVENT_TIMELINE_END = 0x1C,   // the timeline ended
-    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // an id filter was touched (the other party's entry); never dropped
+    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // a teleport volume was touched (HandleTeleportVolumeContact; the other party's entry); never dropped
 };
 
 // The notification kinds (the send-notification method SendObjectNotification and the notification

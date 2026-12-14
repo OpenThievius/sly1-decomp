@@ -15,7 +15,7 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/memory_card.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/vault.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"

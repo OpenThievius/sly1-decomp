@@ -19,7 +19,7 @@
 
 struct StepSequence;
 struct AnimationPlayer;  // an animation's player (attachment.h)
-struct IdLinkedObject;   // id_linked_object.h
+struct CaptionSpeaker;   // caption_speaker.h
 
 // A StepSequence's states (StepSequence::state; SetStepSequenceState undoes and sets them up).
 enum {
@@ -120,8 +120,8 @@ struct StepSequence : PlacedObject {
     s32 stepIndex;          // 0x2E4: the step being played
     s32 waitFlags;          // 0x2E8: the conditions a step still waits for (StepWaitFlag)
     s32 waitKey;            // 0x2EC: which button or condition the key wait is for (StepWaitKey)
-    IdLinkedObject* leftSpeaker; // 0x2F0: the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
-    IdLinkedObject* rightSpeaker; // 0x2F4: that of the right arc (g_rightArcElement's; a type 2 message)
+    CaptionSpeaker* leftSpeaker; // 0x2F0: the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
+    CaptionSpeaker* rightSpeaker; // 0x2F4: that of the right arc (g_rightArcElement's; a type 2 message)
     AnimationPlayer* animationPlayer; // 0x2F8: the player StopAnimationPlayer ends (StartSequenceStep reads its animation);
                             // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // 0x2FC: the time the timer wait ends

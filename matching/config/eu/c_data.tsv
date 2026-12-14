@@ -28,7 +28,7 @@ D_0024C850	0024C850	192	.rodata	src/game/step_sequence.cpp
 D_0024C910	0024C910	32	.rodata	src/game/packet_writer.cpp
 D_0024C930	0024C930	20	.rodata	src/game/active_set_solver.cpp
 D_0024C950	0024C950	100	.rodata	src/game/effect_spawner.cpp
-D_0024C9C0	0024C9C0	144	.rodata	src/game/object_cycler.cpp
+D_0024C9C0	0024C9C0	144	.rodata	src/game/flying_critter.cpp
 D_0024CA50	0024CA50	176	.rodata	src/game/font.cpp
 D_0024CB00	0024CB00	144	.rodata	src/game/game_progress.cpp
 D_0024CB90	0024CB90	132	.rodata	src/game/placed_object_model.cpp
@@ -174,7 +174,7 @@ D_00263040	00263040	468	.data	src/game/assist_controller.cpp
 D_00263214	00263214	20	.data	src/game/packet_writer.cpp
 D_00263230	00263230	64	.data	src/game/active_set_solver.cpp
 D_00263270	00263270	528	.data	src/game/effect_spawner.cpp
-D_00263480	00263480	208	.data	src/game/object_cycler.cpp
+D_00263480	00263480	208	.data	src/game/flying_critter.cpp
 D_00263550	00263550	64	.data	src/game/font.cpp
 D_00263590	00263590	324	.data	src/game/render_frame.cpp
 D_002636D8	002636D8	60	.data	src/game/game_progress.cpp
@@ -207,7 +207,7 @@ D_0026AE18	0026AE18	12	.data	src/game/climbable.cpp
 D_0026AE30	0026AE30	280	.data	src/game/switched_collider.cpp
 D_0026AF48	0026AF48	3064	.data	src/game/pause_menu.cpp
 D_0026BB40	0026BB40	504	.data	src/game/swamp_skiff.cpp
-D_0026BD40	0026BD40	208	.data	src/game/object_set.cpp
+D_0026BD40	0026BD40	208	.data	src/game/collectible.cpp
 D_0026BE10	0026BE10	432	.data	src/game/vault.cpp
 D_0026BFC0	0026BFC0	64	.data	src/game/rat.cpp
 D_0026C000	0026C000	32	.data	src/game/aim_blend_grid.cpp

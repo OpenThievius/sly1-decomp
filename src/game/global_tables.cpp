@@ -31,27 +31,27 @@ extern const ClassDescriptor<48> g_placedObjectClass;
 extern const ClassDescriptor<86> g_colliderClass;
 extern const ClassDescriptor<28> g_pathCurveObjectClass;
 extern const ClassDescriptor<28> g_pointObjectClass;
-extern const ClassDescriptor<28> g_textPointObjectClass;
+extern const ClassDescriptor<28> g_binocucomLabelClass;
 extern const ClassDescriptor<28> g_transformObjectClass;
 extern const ClassDescriptor<28> g_arrivalPointClass;
 extern const ClassDescriptor<48> g_levelExitClass;
-extern const ClassDescriptor<48> g_lookupObjectClass;
-extern const ClassDescriptor<48> g_coneVolumeClass;
+extern const ClassDescriptor<48> g_cameraShotClass;
+extern const ClassDescriptor<48> g_lightClass;
 extern const ClassDescriptor<124> g_switchedColliderClass;
 extern const ClassDescriptor<28> g_coloredTriangleSetClass;
 extern const ClassDescriptor<72> g_liquidVolumeClass;
 extern const ClassDescriptor<48> g_cameraZoneClass;
 extern const ClassDescriptor<74> g_maskedColliderClass;
-extern const ClassDescriptor<72> g_timedStateClass;
+extern const ClassDescriptor<72> g_debrisClass;
 extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
-extern const ClassDescriptor<74> g_massScalingColliderClass;
+extern const ClassDescriptor<74> g_contactBreakableClass;
 extern const ClassDescriptor<74> g_latchedSwitchColliderClass;
 extern const ClassDescriptor<72> g_triggerVolumeClass;
 extern const ClassDescriptor<72> g_switchClass;
-extern const ClassDescriptor<28> g_idLookupObjectClass;
+extern const ClassDescriptor<28> g_activationGroupClass;
 extern const ClassDescriptor<48> g_unnamedClass4F;
 extern const ClassDescriptor<72> g_unnamedClass2B;
-extern const ClassDescriptor<28> g_valueListObjectClass;
+extern const ClassDescriptor<28> g_visibilityAreaTreeClass;
 extern const ClassDescriptor<28> g_unnamedClass85;
 extern const ClassDescriptor<28> g_animationClass;
 extern const ClassDescriptor<28> g_blendAnimationClass;
@@ -82,25 +82,25 @@ extern const ClassDescriptor<78> g_floorSensorClass;
 extern const ClassDescriptor<28> g_aimSpotClass;
 extern const ClassDescriptor<28> g_hookSpotClass;
 extern const ClassDescriptor<28> g_climbableClass;
-extern const ClassDescriptor<72> g_idFilterObjectClass;
+extern const ClassDescriptor<72> g_teleportVolumeClass;
 extern const ClassDescriptor<48> g_chainLinkClass;
 extern const ClassDescriptor<72> g_explosiveClass;
 extern const ClassDescriptor<28> g_entryQueueClass;
 extern const ClassDescriptor<88> g_playerClass;
-extern const ClassDescriptor<28> g_targetFindingPointClass;
+extern const ClassDescriptor<28> g_leapTargetPointClass;
 extern const ClassDescriptor<72> g_explosiveHatClass;
 extern const ClassDescriptor<72> g_decoyClass;
 extern const ClassDescriptor<28> g_guardSquadClass;
 extern const ClassDescriptor<100> g_agentClass;
 extern const ClassDescriptor<100> g_coneAgentClass;
 extern const ClassDescriptor<100> g_flashlightAgentClass;
-extern const ClassDescriptor<72> g_contactTrackerClass;
-extern const ClassDescriptor<72> g_overlapTrackerClass;
+extern const ClassDescriptor<72> g_contactHazardClass;
+extern const ClassDescriptor<72> g_hazardZoneClass;
 extern const ClassDescriptor<28> g_flagShapeObjectClass;
 extern const ClassDescriptor<72> g_signalRepeaterClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
-extern const ClassDescriptor<72> g_objectCyclerClass;
+extern const ClassDescriptor<72> g_flyingCritterClass;
 extern const ClassDescriptor<48> g_pickupClass;
 extern const ClassDescriptor<48> g_coinPickupClass;
 extern const ClassDescriptor<48> g_luckyCharmPickupClass;
@@ -108,11 +108,11 @@ extern const ClassDescriptor<48> g_treasureKeyClass;
 extern const ClassDescriptor<48> g_sprintHourglassClass;
 extern const ClassDescriptor<48> g_extraLifePickupClass;
 extern const ClassDescriptor<48> g_nitroPickupClass;
-extern const ClassDescriptor<76> g_objectSetClass;
-extern const ClassDescriptor<76> g_flaggedObjectSetClass;
+extern const ClassDescriptor<76> g_collectibleClass;
+extern const ClassDescriptor<76> g_persistentCollectibleClass;
 extern const ClassDescriptor<76> g_clueBottleClass;
-extern const ClassDescriptor<48> g_stateWalkerObjectClass;
-extern const ClassDescriptor<48> g_stateWalkerGroupClass;
+extern const ClassDescriptor<48> g_padlockClass;
+extern const ClassDescriptor<48> g_keyLockClass;
 extern const ClassDescriptor<84> g_vaultClass;
 extern const ClassDescriptor<28> g_ratHoleClass;
 extern const ClassDescriptor<72> g_ratClass;
@@ -120,16 +120,16 @@ extern const ClassDescriptor<48> g_chestHuntManagerClass;
 extern const ClassDescriptor<84> g_submarineClass;
 extern const ClassDescriptor<72> g_crabClass;
 extern const ClassDescriptor<72> g_treasureChestClass;
-extern const ClassDescriptor<72> g_soundStateObjectClass;
+extern const ClassDescriptor<72> g_spawnPointClass;
 extern const ClassDescriptor<72> g_chestHuntKeyHolderClass;
 extern const ClassDescriptor<72> g_dartClass;
 extern const ClassDescriptor<74> g_dartShooterClass;
 extern const ClassDescriptor<48> g_flashlightBeamClass;
-extern const ClassDescriptor<74> g_contactListObjectClass;
-extern const ClassDescriptor<74> g_contactListObjectWithoutGravityClass;
-extern const ClassDescriptor<74> g_homingContactListObjectClass;
+extern const ClassDescriptor<74> g_explosiveShotClass;
+extern const ClassDescriptor<74> g_straightShotClass;
+extern const ClassDescriptor<74> g_homingShotClass;
 extern const ClassDescriptor<36> g_objectPoolClass;
-extern const ClassDescriptor<72> g_scaledOffsetObjectClass;
+extern const ClassDescriptor<72> g_conveyorBeltClass;
 extern const ClassDescriptor<48> g_textureRenderObjectClass;
 extern const ClassDescriptor<48> g_patrolStopClass;
 extern const ClassDescriptor<100> g_raleighBossClass;
@@ -138,8 +138,8 @@ extern const ClassDescriptor<100> g_pandaKingBossClass;
 extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass;
 extern const ClassDescriptor<100> g_mzRubyBossClass;
 extern const ClassDescriptor<28> g_mzRubyTimelineClass;
-extern const ClassDescriptor<48> g_entryTableObjectClass;
-extern const ClassDescriptor<72> g_followableObjectClass;
+extern const ClassDescriptor<48> g_carmelitaAttackPatternClass;
+extern const ClassDescriptor<72> g_carmelitaPerchZoneClass;
 extern const ClassDescriptor<72> g_carmelitaChaserClass;
 extern const ClassDescriptor<28> g_spirePointClass;
 extern const ClassDescriptor<28> g_railClass;
@@ -152,7 +152,7 @@ extern const ClassDescriptor<84> g_swampSkiffClass;
 extern const ClassDescriptor<100> g_piranhaAgentClass;
 extern const ClassDescriptor<72> g_tikiTorchClass;
 extern const ClassDescriptor<72> g_contactlessColliderClass;
-extern const ClassDescriptor<100> g_worldListedAgentClass;
+extern const ClassDescriptor<100> g_chickenHuntAgentClass;
 extern const ClassDescriptor<100> g_chickenAgentClass;
 extern const ClassDescriptor<100> g_bombRoosterAgentClass;
 extern const ClassDescriptor<48> g_chickenHuntManagerClass;
@@ -165,7 +165,7 @@ extern const ClassDescriptor<84> g_turretVanClass;
 extern const ClassDescriptor<28> g_colorFadeClass;
 extern const ClassDescriptor<84> g_hackingAvatarClass;
 extern const ClassDescriptor<72> g_modelPartColliderClass;
-extern const ClassDescriptor<48> g_idLinkedObjectClass;
+extern const ClassDescriptor<48> g_captionSpeakerClass;
 extern const ClassDescriptor<48> g_warpPageClass;
 extern const ClassDescriptor<48> g_souvenirDisplayClass;
 extern const ClassDescriptor<48> g_hideoutClass;
@@ -393,7 +393,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_pandaKingBossClass,
     &g_turretMurrayClass,
     &g_piranhaAgentClass,
-    &g_worldListedAgentClass,
+    &g_chickenHuntAgentClass,
     &g_chickenAgentClass,
     &g_bombRoosterAgentClass,
     &g_mzRubyBossClass,
@@ -414,38 +414,38 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_alarmBoxClass,
     &g_dartShooterClass,
     &g_fireSlugClass,
-    &g_massScalingColliderClass,
+    &g_contactBreakableClass,
     &g_latchedSwitchColliderClass,
-    &g_timedStateClass,
+    &g_debrisClass,
     &g_switchClass,
     &g_triggerVolumeClass,
-    &g_followableObjectClass,
+    &g_carmelitaPerchZoneClass,
     &g_unnamedClass2B,
-    &g_objectSetClass,
-    &g_flaggedObjectSetClass,
+    &g_collectibleClass,
+    &g_persistentCollectibleClass,
     &g_clueBottleClass,
     &g_alarmClass,
     &g_securityDeviceClass,
     &g_laserClass,
     &g_searchlightClass,
     &g_floorSensorClass,
-    &g_idFilterObjectClass,
+    &g_teleportVolumeClass,
     &g_drawForwardingColliderClass,
-    &g_contactTrackerClass,
-    &g_overlapTrackerClass,
+    &g_contactHazardClass,
+    &g_hazardZoneClass,
     &g_signalRepeaterClass,
-    &g_scaledOffsetObjectClass,
+    &g_conveyorBeltClass,
     &g_barrelClass,
     &g_explosiveClass,
-    &g_contactListObjectClass,
-    &g_contactListObjectWithoutGravityClass,
-    &g_homingContactListObjectClass,
+    &g_explosiveShotClass,
+    &g_straightShotClass,
+    &g_homingShotClass,
     &g_explosiveHatClass,
-    &g_objectCyclerClass,
+    &g_flyingCritterClass,
     &g_ratClass,
     &g_crabClass,
     &g_treasureChestClass,
-    &g_soundStateObjectClass,
+    &g_spawnPointClass,
     &g_chestHuntKeyHolderClass,
     &g_dartClass,
     &g_carmelitaChaserClass,
@@ -455,10 +455,10 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_clockwerkHeadClass,
     &g_decoyClass,
     &g_particleSystemClass,
-    &g_lookupObjectClass,
+    &g_cameraShotClass,
     &g_unnamedClass4F,
     &g_effectSpawnerClass,
-    &g_coneVolumeClass,
+    &g_lightClass,
     &g_drawForwardingObjectClass,
     &g_objectGroupClass,
     &g_cameraPositionedObjectClass,
@@ -469,17 +469,17 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_treasureKeyClass,
     &g_sprintHourglassClass,
     &g_nitroPickupClass,
-    &g_stateWalkerObjectClass,
-    &g_stateWalkerGroupClass,
+    &g_padlockClass,
+    &g_keyLockClass,
     &g_chainLinkClass,
     &g_chestHuntManagerClass,
     &g_flashlightBeamClass,
     &g_textureRenderObjectClass,
     &g_patrolStopClass,
     &g_cameraZoneClass,
-    &g_entryTableObjectClass,
+    &g_carmelitaAttackPatternClass,
     &g_stepSequenceClass,
-    &g_idLinkedObjectClass,
+    &g_captionSpeakerClass,
     &g_warpPageClass,
     &g_chickenHuntManagerClass,
     &g_hideoutClass,
@@ -505,14 +505,14 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_levelExitClass,
     &g_pointObjectClass,
     &g_targetPointClass,
-    &g_targetFindingPointClass,
+    &g_leapTargetPointClass,
     &g_spirePointClass,
-    &g_textPointObjectClass,
+    &g_binocucomLabelClass,
     &g_animationClass,
     &g_blendAnimationClass,
     &g_unnamedClass85,
-    &g_valueListObjectClass,
-    &g_idLookupObjectClass,
+    &g_visibilityAreaTreeClass,
+    &g_activationGroupClass,
     &g_stateGraphClass,
     &g_guardSquadClass,
     &g_pointGraphObjectClass,

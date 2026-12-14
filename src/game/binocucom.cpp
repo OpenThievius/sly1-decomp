@@ -14,7 +14,7 @@
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/placed_object.h"
 #include "functions/climbable.h"
 #include "functions/step_sequence.h"
@@ -1223,10 +1223,11 @@ static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, Pack
     }
 }
 
-// The Binocucom's labels of the text points (class 0x82) in view, the Computer Hacking reward's
-// read-outs [inference: the guards' data cards]: each gathered point the camera sees within 4000
-// is labeled at its place on the screen with its text (spaces for underscores), the one nearest
-// the focus point larger and opaque; the points out of view are reset (ResetTextPointToHalf).
+// Draws the Binocucom labels (class 0x82) in view, the Computer Hacking reward's read-outs
+// [inference: the guards' data cards]: each label the camera sees within 4000 is drawn at its
+// point's place on the screen, its text (spaces for underscores) in a frame with a pointer line to
+// the point, the one nearest the focus point larger and opaque; the labels out of view are reset
+// (ResetBinocucomLabelToHalf).
 #ifdef VERSION_EU
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, InitWideTextReader)
 // and laid out into the Binocucom screen's line record at 0x408 (BreakTextIntoLines), whose height (0x410)
@@ -1248,19 +1249,19 @@ static inline void ResetMarkerLabelLayout(TextBoxLayout* l)
 
 void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 {
-    TextPointObject* points[32];
+    BinocucomLabel* points[32];
     Vec4 position;
     Vec4 projected;
     s32 i;
     s32 shown = 0;
-    TextPointObject* nearest = NULL;
-    // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
+    BinocucomLabel* nearest = NULL;
+    // The labels within 4000 and in view, farthest first; the one nearest the projected's focus
     // projected nearest the focus point the main one.
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
-        TextPointObject* point = points[i];
+        BinocucomLabel* point = points[i];
         ConvertPositionToWorld(point, &position);
         Camera* camera = g_camera;
         Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
@@ -1270,7 +1271,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
-            ResetTextPointToHalf(point);
+            ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
             ProjectPointToCamera(g_camera, &position, (f32*)&projected);
@@ -1285,7 +1286,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     // Each label: its text with spaces for underscores, faded and shrunk away from the projected's
     // center (the others more), framed, with a pointer line down to the point.
     for (i = 0; i < shown; i++) {
-        TextPointObject* point = points[i];
+        BinocucomLabel* point = points[i];
         ConvertPositionToWorld(point, &position);
         TextBoxLayout layout;
         FrameStyle style;
@@ -1334,20 +1335,20 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 #else
 void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 {
-    TextPointObject* points[32];
+    BinocucomLabel* points[32];
     Vec4 position;
     Vec4 projected;
     s32 i;
     s32 shown = 0;
-    TextPointObject* nearest = NULL;
-    // The text points, farthest first; those within 4000 and in front of the camera's three side
+    BinocucomLabel* nearest = NULL;
+    // The labels, farthest first; those within 4000 and in front of the camera's three side
     // planes are kept (at the front of the array), the others reset. The one projected nearest
     // the screen's focus point is the main one.
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
-        TextPointObject* point = points[i];
+        BinocucomLabel* point = points[i];
         ConvertPositionToWorld(point, &position);
         Camera* camera = g_camera;
         Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
@@ -1357,7 +1358,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
-            ResetTextPointToHalf(point);
+            ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
             ProjectPointToCamera(g_camera, &position, (f32*)&projected);
@@ -1373,7 +1374,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     // others to half), its opacity and size ramped toward their targets, framed, with a leader
     // line from the frame's bottom left down to the point.
     for (i = 0; i < shown; i++) {
-        TextPointObject* point = points[i];
+        BinocucomLabel* point = points[i];
         ConvertPositionToWorld(point, &position);
         char text[0x100];
         TextBoxLayout layout;
@@ -1439,7 +1440,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 #endif
 
 // Draws, in state 1, what the vault rewards add to the Binocucom's view: with the Computer Hacking
-// reward the text points' labels, and with the episode's blueprints the four arrows (left, right,
+// reward the Binocucom labels, and with the episode's blueprints the four arrows (left, right,
 // up, down) below the reticle, each one's glow ramped toward 1 while a wanted clue bottle or
 // breakable lies off screen that way (arrowWanted, set by UpdateBinocucomMarkersOfKind), its color
 // pulsing.
@@ -1832,19 +1833,19 @@ extern const AimRamp g_binocucomAimActiveRamp = { 0x4248000042A00000ULL, 0x3F000
 extern const AimRamp g_binocucomAimIdleRamp = { 0x43480000437A0000ULL, 0x3DCCCCCD };
 
 enum {
-    MAX_TEXT_POINTS = 0x100,
+    MAX_BINOCUCOM_LABELS = 0x100,
 };
 
 // The Binocucom screen's setTopOfStack: opens it as it becomes the top of the element
 // stack and closes it as it stops being so (nothing when it is already so). Resumes or pauses the
 // voice of its running sequence and resets the reticle's colors. Opening shows it (mode 2),
 // brings the markers back as they were when it closed (when the episode's blueprints are usable)
-// and, with the Computer Hacking reward, resets the text points; closing hides it (mode 0), saves
+// and, with the Computer Hacking reward, resets the Binocucom labels; closing hides it (mode 0), saves
 // whether the markers were on and ends them.
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
 {
     u32 blueprints;
-    void* textPoints[MAX_TEXT_POINTS];
+    void* binocucomLabels[MAX_BINOCUCOM_LABELS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
     if (self->sequence != NULL && self->sequence->state == SEQUENCE_STATE_RUNNING) {
@@ -1862,10 +1863,10 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
             }
         }
         if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
-            count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, NULL, MAX_TEXT_POINTS, textPoints);
-            count = ClampBelow(count, MAX_TEXT_POINTS);
+            count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_BINOCUCOM_LABEL, NULL, MAX_BINOCUCOM_LABELS, binocucomLabels);
+            count = ClampBelow(count, MAX_BINOCUCOM_LABELS);
             for (s32 i = 0; i < count; i++) {
-                ResetTextPointToHalf((TextPointObject*)textPoints[i]);
+                ResetBinocucomLabelToHalf((BinocucomLabel*)binocucomLabels[i]);
             }
         }
     } else {

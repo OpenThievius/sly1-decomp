@@ -5,7 +5,7 @@
 #include "fpu.h"
 #include "vu0.h"
 #include "collider.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "scope_marker.h"
 #include "placed_object.h"
 #include "shapes.h"

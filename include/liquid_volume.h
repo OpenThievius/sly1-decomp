@@ -19,7 +19,7 @@
 #define LIQUID_VOLUME_H
 
 #include "collider.h"
-#include "contact_tracker.h"
+#include "contact_hazard.h"
 
 // The group RegisterLiquidVolumeGroup hands to the world (UnregisterObjectGroup, RegisterObjectGroup):
 // the volume itself, then its floaters.
@@ -41,7 +41,7 @@ struct LiquidVolume : Collider {
     s32 splashBurstEnabled; // 0x588: 1 at set-up: a fast one throws droplets up too
     s32 drownsPlayer;       // 0x58C: nonzero (the class default), the player whose feet are inside its plane tree is
                             //        handed a HIT_KIND_WATER hit (UpdatePlayerWaterContact)
-    ContactTrackerRecord trackedNodes; // 0x590: the places the player is put back at after that hit (InitLiquidVolume)
+    HazardReturnPoints trackedNodes; // 0x590: the places the player is put back at after that hit (InitLiquidVolume)
 };
 
 typedef char check_LiquidVolume[sizeof(LiquidVolume) == 0x6B0 ? 1 : -1];

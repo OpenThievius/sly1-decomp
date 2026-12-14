@@ -14,16 +14,16 @@
 #include "masked_collider.h"
 #include "switch.h"
 #include "trigger_volume.h"
-#include "object_set.h"
+#include "collectible.h"
 #include "security_device.h"
-#include "contact_tracker.h"
+#include "contact_hazard.h"
 #include "explosive.h"
 #include "carmelita_chaser.h"
 #include "clockwerk_boss.h"
 #include "decoy.h"
-#include "lookup_object.h"
+#include "camera_shot.h"
 #include "effect_spawner.h"
-#include "state_walker_group.h"
+#include "key_lock.h"
 #include "flashlight_beam.h"
 #include "patrol_stop.h"
 #include "step_sequence.h"
@@ -47,21 +47,21 @@
 #include "chicken_hunt.h"
 #include "clockwerk_head.h"
 #include "color_fade.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "crab.h"
-#include "entry_table_object.h"
-#include "id_filter_object.h"
-#include "id_linked_object.h"
+#include "carmelita_attack_pattern.h"
+#include "teleport_volume.h"
+#include "caption_speaker.h"
 #include "barrel.h"
-#include "object_cycler.h"
+#include "flying_critter.h"
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "dart.h"
 #include "rat.h"
-#include "scaled_offset_object.h"
+#include "conveyor_belt.h"
 #include "sound_record.h"
 #include "state_walker.h"
-#include "timed_state_object.h"
+#include "debris.h"
 #include "treasure_chest.h"
 #include "world.h"
 #include "class_id.h"
@@ -77,8 +77,8 @@
 #include "functions/hacking_avatar.h"
 #include "functions/turret_van.h"
 #include "functions/movie_player.h"
-#include "functions/object_cycler.h"
-#include "functions/object_set.h"
+#include "functions/flying_critter.h"
+#include "functions/collectible.h"
 #include "functions/vault.h"
 #include "functions/aim_blend_grid.h"
 #include "functions/object_host_functions.h"
@@ -740,7 +740,7 @@ ScriptValue ReleaseScriptPlayerAttachment(void* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// Script function: clears the found flag of the liquid volume's tracked nodes.
+// Script function: forgets the liquid volume's return points (ClearLiquidVolumeTrackedNodes).
 ScriptValue ClearScriptLiquidVolumeTrackedNodes(LiquidVolume* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1510,8 +1510,9 @@ ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script function: pushes a camera controller (kind 7) for the object unless it already has one.
-ScriptValue PushScriptObjectCameraController(LookupObject* obj, s32 count, ScriptValue* args)
+// Script function: hands the camera to the camera shot (PushObjectCameraController), unless it
+// already holds it.
+ScriptValue PushScriptObjectCameraController(CameraShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -1520,9 +1521,9 @@ ScriptValue PushScriptObjectCameraController(LookupObject* obj, s32 count, Scrip
     return result;
 }
 
-// Script function: removes the camera controllers (0xB and kind 7) the object pushed, if it has
-// one.
-ScriptValue RemoveScriptObjectCameraController(LookupObject* obj, s32 count, ScriptValue* args)
+// Script function: takes the camera back from the camera shot (RemoveObjectCameraController), if
+// it holds it.
+ScriptValue RemoveScriptObjectCameraController(CameraShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -1531,8 +1532,8 @@ ScriptValue RemoveScriptObjectCameraController(LookupObject* obj, s32 count, Scr
     return result;
 }
 
-// Script function: clears the found flag of the contact tracker's record.
-ScriptValue ClearScriptTrackedNodes(ContactTracker* obj, s32 count, ScriptValue* args)
+// Script function: forgets the contact hazard's return points (ClearTrackedNodes).
+ScriptValue ClearScriptTrackedNodes(ContactHazard* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -1827,7 +1828,7 @@ ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValu
 {
     ScriptValue result;
     s32 kinds;
-    StateWalkerGroup* other;
+    KeyLock* other;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &other);
     QueuePlayerWalkerActivation(obj, other);
@@ -1905,7 +1906,7 @@ ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* 
 }
 
 // Script function: records that the player collected the given item (RecordCollectedItem): a kind
-// 7 object sets a flag, a kind 0x41 object goes on a list of collected items.
+// 7 collectibles a flag, a kind 0x41 object goes on a list of collected items.
 ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1918,28 +1919,28 @@ ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Script function: adds an id to the contact list object's first list, which holds up to four.
-ScriptValue AddScriptContactListId(ContactListObject* obj, s32 count, ScriptValue* args)
+// Script function: adds an id to the explosive shot's first list, which holds up to four.
+ScriptValue AddScriptShotIgnoredId(ExplosiveShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 id;
     kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
-    AddContactListId(obj, id);
+    AddShotIgnoredId(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: adds a kind to the contact list object's second list, which holds up to four.
-ScriptValue AddScriptContactListKind(ContactListObject* obj, s32 count, ScriptValue* args)
+// Script function: adds a kind to the explosive shot's second list, which holds up to four.
+ScriptValue AddScriptShotIgnoredKind(ExplosiveShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     s32 kind;
     kinds = ARG_CLASS_KIND;
     result = StoreScriptArgumentsVa(1, args, &kinds, &kind);
-    AddContactListKind(obj, kind);
+    AddShotIgnoredKind(obj, kind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2148,9 +2149,9 @@ ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* a
     return result;
 }
 
-// Script function: queues the state walker group as the player's walker activation, when there is
+// Script function: queues the key lock as the player's walker activation, when there is
 // a player.
-ScriptValue QueueScriptWalkerActivationOnPlayer(StateWalkerGroup* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptWalkerActivationOnPlayer(KeyLock* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -3084,17 +3085,17 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(SoundRecord, baseVolume); p->putter = offsetof(SoundRecord, baseVolume); p->offset = offsetof(SoundRecord, baseVolume); p->target = (PropertyTarget)GetMaskedColliderSoundParams; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(MaskedCollider, receiverKey); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, quiet); p->putter = offsetof(MaskedCollider, quiet); p->offset = offsetof(MaskedCollider, quiet); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MassScalingCollider, scale); p->putter = offsetof(MassScalingCollider, scale); p->offset = offsetof(MassScalingCollider, scale); p++;
-    p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MassScalingCollider, linearAnchorPreset); p->putter = offsetof(MassScalingCollider, linearAnchorPreset); p->offset = offsetof(MassScalingCollider, linearAnchorPreset); p++;
-    p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MassScalingCollider, angularAnchorPreset); p->putter = offsetof(MassScalingCollider, angularAnchorPreset); p->offset = offsetof(MassScalingCollider, angularAnchorPreset); p++;
-    p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(MassScalingCollider, cur); p->putter = offsetof(MassScalingCollider, cur); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, scale); p->putter = offsetof(ContactBreakable, scale); p->offset = offsetof(ContactBreakable, scale); p++;
+    p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, linearAnchorPreset); p->putter = offsetof(ContactBreakable, linearAnchorPreset); p->offset = offsetof(ContactBreakable, linearAnchorPreset); p++;
+    p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, angularAnchorPreset); p->putter = offsetof(ContactBreakable, angularAnchorPreset); p->offset = offsetof(ContactBreakable, angularAnchorPreset); p++;
+    p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactBreakable, cur); p->putter = offsetof(ContactBreakable, cur); p++;
     p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LatchedSwitchCollider, hitKind); p->putter = offsetof(LatchedSwitchCollider, hitKind); p->offset = offsetof(LatchedSwitchCollider, hitKind); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TimedStateObject, param); p->putter = offsetof(TimedStateObject, param); p->offset = offsetof(TimedStateObject, param); p->floatValue = 1.5f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TimedStateObject, limit); p->putter = offsetof(TimedStateObject, limit); p->offset = offsetof(TimedStateObject, limit); p->floatValue = 10.0f; p++;
-    // Timed states, switches and trigger volumes: queues, included and excluded ids and kinds,
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, param); p->putter = offsetof(Debris, param); p->offset = offsetof(Debris, param); p->floatValue = 1.5f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, limit); p->putter = offsetof(Debris, limit); p->offset = offsetof(Debris, limit); p->floatValue = 10.0f; p++;
+    // Debris, switches and trigger volumes: queues, included and excluded ids and kinds,
     // modes.
-    p->type = ARG_WORD | 0x32; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(TimedStateObject, state); p->putter = (sptr)SetTimedState; p->offset = (sptr)SetTimedState; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TimedStateObject, acceptAll); p->putter = offsetof(TimedStateObject, acceptAll); p->offset = offsetof(TimedStateObject, acceptAll); p++;
+    p->type = ARG_WORD | 0x32; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Debris, state); p->putter = (sptr)SetDebrisState; p->offset = (sptr)SetDebrisState; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Debris, acceptAll); p->putter = offsetof(Debris, acceptAll); p->offset = offsetof(Debris, acceptAll); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchFirstQueue; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchSecondQueue; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchIncludedId; p++;
@@ -3125,15 +3126,15 @@ void FillObjectPropertyTable()
     p->type = ARG_LIST | ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListTriggerVolumeInside; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TriggerVolume, zone.sequenceId); p++;
     p->type = ARG_WORD | 0x5B; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TriggerVolume, zone.mode); p->putter = (sptr)SetTriggerVolumeMode; p++;
-    // Switched colliders, lookup ids, object sets and alarms.
+    // Switched colliders, activation groups' ids, collectibles and alarms.
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(SwitchedCollider, enabled); p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptImmuneToHit; p->putter = 1; p++;
     p->type = ARG_WORD | 0x66; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)StoreSwitchedColliderAccepted; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddLookupId; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ObjectSet, reachBonus); p->floatValue = 100.0f; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddObjectSetKey; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectSet, hasScreenFadeMember); p->putter = offsetof(ObjectSet, hasScreenFadeMember); p->offset = offsetof(ObjectSet, hasScreenFadeMember); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Collectible, reachBonus); p->floatValue = 100.0f; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddCollectibleKey; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Collectible, hasScreenFadeMember); p->putter = offsetof(Collectible, hasScreenFadeMember); p->offset = offsetof(Collectible, hasScreenFadeMember); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmBoxId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmDeviceId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmGuardId; p++;
@@ -3144,7 +3145,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAlarmStateFromMessage; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptAlarmWalkerTarget; p->putter = 4; p++;
     p->type = ARG_OBJECT | CLASS_ALARM; p->flags = PROP_GET_FIELD; p->getter = offsetof(AlarmBox, alarm); p++;
-    // Security devices and lasers; id filters.
+    // Security devices and lasers; teleport volumes.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedObjectId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceExcludedObjectId; p++;
     p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSecurityDeviceAcceptedClassId; p++;
@@ -3190,10 +3191,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, linkOffset); p->putter = offsetof(HookSpot, linkOffset); p->offset = offsetof(HookSpot, linkOffset); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, skipsTargetMemo); p->putter = offsetof(HookSpot, skipsTargetMemo); p->offset = offsetof(HookSpot, skipsTargetMemo); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, maxHeightAbove); p->putter = offsetof(HookSpot, maxHeightAbove); p->offset = offsetof(HookSpot, maxHeightAbove); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddIdFilterObjectId; p++;
-    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddIdFilterClassId; p++;
-    p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(IdFilterObject, acceptsListed); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(IdFilterObject, id); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTeleportVolumeId; p++;
+    p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTeleportVolumeClassId; p++;
+    p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TeleportVolume, acceptsListed); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TeleportVolume, id); p++;
     // Effect spawners: limit, continuity, activity, and the fields of their own spawn record.
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(EffectSpawner, remaining); p->putter = (sptr)SetEffectSpawnerLimit; p->offset = (sptr)SetEffectSpawnerLimit; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(EffectSpawner, triggered); p->putter = (sptr)SetEffectSpawnerTriggered; p->offset = (sptr)SetEffectSpawnerTriggered; p++;
@@ -3340,24 +3341,24 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, kindFlag); p->offset = offsetof(EffectSpawnerRecord, kindFlag); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptMemberGroupEmptyMessage; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptMemberGroupTwoVectorMessage; p->putter = 6; p++;
-    // Cone volumes.
-    p->type = ARG_WORD | 0x1A; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConeVolume, mode); p->putter = (sptr)SetConeVolumeMode; p->offset = (sptr)SetConeVolumeMode; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, color); p->putter = (sptr)SetConeVolumeColor; p->offset = offsetof(ConeVolume, color); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, secondLevel); p->putter = (sptr)SetConeVolumeSecondLevel; p->offset = offsetof(ConeVolume, secondLevel); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, thirdLevel); p->putter = (sptr)SetConeVolumeThirdLevel; p->offset = offsetof(ConeVolume, thirdLevel); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, firstAngle); p->putter = (sptr)SetConeVolumeFirstAngle; p->offset = offsetof(ConeVolume, firstAngle); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, secondAngle); p->putter = (sptr)SetConeVolumeSecondAngle; p->offset = offsetof(ConeVolume, secondAngle); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, thirdAngle); p->putter = (sptr)SetConeVolumeThirdAngle; p->offset = offsetof(ConeVolume, thirdAngle); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConeVolume, givenDirection); p->putter = (sptr)SetConeVolumeDirection; p->offset = (sptr)SetConeVolumeDirection; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConeVolume, value); p->putter = (sptr)SetConeVolumeValue; p->offset = (sptr)SetConeVolumeValue; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConeVolume, value); p->putter = (sptr)SetConeVolumeValue; p->offset = (sptr)SetConeVolumeValue; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, sortKey); p->putter = offsetof(ConeVolume, sortKey); p->offset = offsetof(ConeVolume, sortKey); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, rangeMin); p->putter = (sptr)SetConeVolumeRange; p->offset = offsetof(ConeVolume, rangeMin); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, outerAngle); p->putter = (sptr)SetConeVolumeOuterAngle; p->offset = offsetof(ConeVolume, outerAngle); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, innerAngle); p->putter = (sptr)SetConeVolumeInnerAngle; p->offset = offsetof(ConeVolume, innerAngle); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ConeVolume, upVector); p->putter = (sptr)SetConeVolumeUpVector; p->offset = offsetof(ConeVolume, upVector); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetConeVolumeSecondLevel; p->putter = (sptr)SetConeVolumeOuterLevels; p->offset = (sptr)SetConeVolumeOuterLevels; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetConeVolumeColorRgb; p->putter = (sptr)SetConeVolumeColorRgb; p->offset = (sptr)SetConeVolumeColorRgb; p++;
+    // Lights.
+    p->type = ARG_WORD | 0x1A; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, mode); p->putter = (sptr)SetLightKind; p->offset = (sptr)SetLightKind; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, color); p->putter = (sptr)SetLightColor; p->offset = offsetof(Light, color); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, secondLevel); p->putter = (sptr)SetLightSecondLevel; p->offset = offsetof(Light, secondLevel); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, thirdLevel); p->putter = (sptr)SetLightThirdLevel; p->offset = offsetof(Light, thirdLevel); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, firstAngle); p->putter = (sptr)SetLightFirstAngle; p->offset = offsetof(Light, firstAngle); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, secondAngle); p->putter = (sptr)SetLightSecondAngle; p->offset = offsetof(Light, secondAngle); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, thirdAngle); p->putter = (sptr)SetLightThirdAngle; p->offset = offsetof(Light, thirdAngle); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, givenDirection); p->putter = (sptr)SetLightDirection; p->offset = (sptr)SetLightDirection; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, value); p->putter = (sptr)SetLightValue; p->offset = (sptr)SetLightValue; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, value); p->putter = (sptr)SetLightValue; p->offset = (sptr)SetLightValue; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Light, sortKey); p->putter = offsetof(Light, sortKey); p->offset = offsetof(Light, sortKey); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, rangeMin); p->putter = (sptr)SetLightRange; p->offset = offsetof(Light, rangeMin); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, outerAngle); p->putter = (sptr)SetLightOuterAngle; p->offset = offsetof(Light, outerAngle); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, innerAngle); p->putter = (sptr)SetLightInnerAngle; p->offset = offsetof(Light, innerAngle); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, upVector); p->putter = (sptr)SetLightUpVector; p->offset = offsetof(Light, upVector); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetLightSecondLevel; p->putter = (sptr)SetLightOuterLevels; p->offset = (sptr)SetLightOuterLevels; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetLightColorRgb; p->putter = (sptr)SetLightColorRgb; p->offset = (sptr)SetLightColorRgb; p++;
     p->type = ARG_BOOL; p->flags = 0; p++;
     p->type = ARG_FLOAT; p->flags = 0; p++;
     p->type = ARG_FLOAT; p->flags = 0; p++;
@@ -3439,8 +3440,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AllowScriptVaultRewardBit; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetSavedLuckyCharms; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetSavedLives; p++;
-    // Cameras: placement, zoom, clip and fog, value stack, snaps, view tests and object camera
-    // controllers.
+    // Cameras: placement, zoom, clip and fog, value stack, snaps, view tests and camera shots.
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Camera, position); p->putter = (sptr)SetCameraPosition; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Camera, rotationMatrix); p->putter = (sptr)SetCameraOrientation; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Camera, fieldOfView); p->putter = (sptr)SnapCameraFieldOfView; p++;
@@ -3459,21 +3459,21 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptCameraShake; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RequestScriptPlainCameraSnap; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptSphereInCameraView; p->putter = 3; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(LookupObject, id); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(LookupObject, anchor); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(LookupObject, forwardHint); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(LookupObject, upHint); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CameraShot, id); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CameraShot, anchor); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CameraShot, forwardHint); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CameraShot, upHint); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptObjectCameraController; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptObjectCameraController; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraPositionedObject, followHeight); p->putter = offsetof(CameraPositionedObject, followHeight); p->offset = offsetof(CameraPositionedObject, followHeight); p++;
-    p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactTracker, rec.hitKind); p->putter = offsetof(ContactTracker, rec.hitKind); p->offset = offsetof(ContactTracker, rec.hitKind); p++;
-    // Tracked nodes, flagged object ids and clue bottles.
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
-    p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
-    p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetContactTrackerRecord; p++;
+    p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.hitKind); p->putter = offsetof(ContactHazard, rec.hitKind); p->offset = offsetof(ContactHazard, rec.hitKind); p++;
+    // Hazards' return points, flagged object ids and clue bottles.
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
+    p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
+    p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptTrackedNodes; p->putter = 0; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactTracker, rec.f08); p->putter = offsetof(ContactTracker, rec.f08); p->offset = offsetof(ContactTracker, rec.f08); p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactTracker, rec.dropsPlayer); p->putter = offsetof(ContactTracker, rec.dropsPlayer); p->offset = offsetof(ContactTracker, rec.dropsPlayer); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.f08); p->putter = offsetof(ContactHazard, rec.f08); p->offset = offsetof(ContactHazard, rec.f08); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.dropsPlayer); p->putter = offsetof(ContactHazard, rec.dropsPlayer); p->offset = offsetof(ContactHazard, rec.dropsPlayer); p++;
     p->type = ARG_WORD | 0x1F; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, attackMask); p->putter = offsetof(AimSpot, attackMask); p->offset = offsetof(AimSpot, attackMask); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, radius); p->putter = offsetof(AimSpot, radius); p->offset = offsetof(AimSpot, radius); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, enabled); p->putter = offsetof(AimSpot, enabled); p->offset = offsetof(AimSpot, enabled); p++;
@@ -3483,7 +3483,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)CollectScriptClueBottle; p->putter = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ClueBottle, halfCycle); p->putter = offsetof(ClueBottle, halfCycle); p->offset = offsetof(ClueBottle, halfCycle); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetClueBottleFound; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ScaledOffsetObject, scale); p->putter = (sptr)SetOffsetScale; p->offset = (sptr)SetOffsetScale; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConveyorBelt, speed); p->putter = (sptr)SetConveyorBeltSpeed; p->offset = (sptr)SetConveyorBeltSpeed; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetPoint, circleRadius); p->putter = offsetof(TargetPoint, circleRadius); p->offset = offsetof(TargetPoint, circleRadius); p->floatValue = 50.0f; p++;
     p->type = ARG_WORD | 0x23; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetPoint, sneakMode); p->putter = offsetof(TargetPoint, sneakMode); p->offset = offsetof(TargetPoint, sneakMode); p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetPoint, sneakUsesCameraZone); p->putter = offsetof(TargetPoint, sneakUsesCameraZone); p->offset = offsetof(TargetPoint, sneakUsesCameraZone); p++;
@@ -3673,7 +3673,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, hitInterval); p->putter = offsetof(TreasureChest, hitInterval); p->offset = offsetof(TreasureChest, hitInterval); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, recoverDelay); p->putter = offsetof(TreasureChest, recoverDelay); p->offset = offsetof(TreasureChest, recoverDelay); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, scalePoly); p->putter = offsetof(TreasureChest, scalePoly); p->offset = offsetof(TreasureChest, scalePoly); p++;
-    // Darts, collected items, contact lists and patrol stops.
+    // Darts, collected items, shots and patrol stops.
     p->type = ARG_WORD | 0x31; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Dart, state); p->putter = (sptr)SetDartState; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, flightSpeed); p->putter = offsetof(Dart, flightSpeed); p->offset = offsetof(Dart, flightSpeed); p->floatValue = 2500.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, throwEventValue); p->putter = offsetof(Dart, throwEventValue); p->offset = offsetof(Dart, throwEventValue); p->floatValue = 20.0f; p++;
@@ -3687,21 +3687,21 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddDartShooterItem; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptCollectedItems; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)CollectScriptItem; p->putter = 1; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ContactListObject, initialSpeed); p->putter = offsetof(ContactListObject, initialSpeed); p->offset = offsetof(ContactListObject, initialSpeed); p->floatValue = 800.0f; p++;
-    p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactListObject, anchorObject); p->putter = offsetof(ContactListObject, anchorObject); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactListObject, anchorOffset); p->putter = offsetof(ContactListObject, anchorOffset); p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactListObject, ready); p->putter = offsetof(ContactListObject, ready); p->offset = offsetof(ContactListObject, ready); p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptContactListId; p->method = 0; p->putter = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptContactListKind; p->method = 0; p->putter = 1; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ContactListGlider, glideSpeed); p->putter = offsetof(ContactListGlider, glideSpeed); p->offset = offsetof(ContactListGlider, glideSpeed); p->floatValue = 2000.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ContactListGlider, turnRate); p->putter = offsetof(ContactListGlider, turnRate); p->offset = offsetof(ContactListGlider, turnRate); p->floatValue = 5000.0f; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactListGlider, goalVelocity); p->putter = offsetof(ContactListGlider, goalVelocity); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ExplosiveShot, initialSpeed); p->putter = offsetof(ExplosiveShot, initialSpeed); p->offset = offsetof(ExplosiveShot, initialSpeed); p->floatValue = 800.0f; p++;
+    p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ExplosiveShot, anchorObject); p->putter = offsetof(ExplosiveShot, anchorObject); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ExplosiveShot, anchorOffset); p->putter = offsetof(ExplosiveShot, anchorOffset); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ExplosiveShot, ready); p->putter = offsetof(ExplosiveShot, ready); p->offset = offsetof(ExplosiveShot, ready); p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptShotIgnoredId; p->method = 0; p->putter = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptShotIgnoredKind; p->method = 0; p->putter = 1; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, glideSpeed); p->putter = offsetof(SteeredShot, glideSpeed); p->offset = offsetof(SteeredShot, glideSpeed); p->floatValue = 2000.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, turnRate); p->putter = offsetof(SteeredShot, turnRate); p->offset = offsetof(SteeredShot, turnRate); p->floatValue = 5000.0f; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(SteeredShot, goalVelocity); p->putter = offsetof(SteeredShot, goalVelocity); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1776; p->putter = 1776; p->offset = 1776; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1780; p->putter = 1780; p->offset = 1780; p->floatValue = 1500.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1784; p->putter = 1784; p->offset = 1784; p->floatValue = 1.0f; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1792; p->putter = 1792; p->offset = 1792; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetFindingPoint, radius); p->putter = offsetof(TargetFindingPoint, radius); p->offset = offsetof(TargetFindingPoint, radius); p->floatValue = 100.0f; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(TargetFindingPoint, targetId); p->intValue = -1; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LeapTargetPoint, radius); p->putter = offsetof(LeapTargetPoint, radius); p->offset = offsetof(LeapTargetPoint, radius); p->floatValue = 100.0f; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(LeapTargetPoint, targetId); p->intValue = -1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PatrolStop, stateDuration); p->putter = offsetof(PatrolStop, stateDuration); p->offset = offsetof(PatrolStop, stateDuration); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PatrolStop, groupId); p->offset = offsetof(PatrolStop, groupId); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptPatrolStopWalkerTarget; p->method = 0; p->putter = 4; p++;
@@ -3759,19 +3759,19 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, soundFarRange); p->putter = offsetof(CarmelitaChaser, soundFarRange); p->offset = offsetof(CarmelitaChaser, soundFarRange); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, soundNearRange); p->putter = offsetof(CarmelitaChaser, soundNearRange); p->offset = offsetof(CarmelitaChaser, soundNearRange); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, stepHalted); p->putter = offsetof(CarmelitaChaser, stepHalted); p->offset = offsetof(CarmelitaChaser, stepHalted); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(FollowableObject, anchorId); p++;
-    p->type = ARG_OBJECT | CLASS_POINT_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(FollowableObject, anchor); p->putter = offsetof(FollowableObject, anchor); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(FollowableObject, tuneObjectId); p++;
-    p->type = ARG_OBJECT | CLASS_ENTRY_TABLE_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(FollowableObject, tuneObject); p->putter = offsetof(FollowableObject, tuneObject); p++;
-    p->type = ARG_WORD | 0x4A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, pickMode); p->putter = offsetof(EntryTableObject, pickMode); p->offset = offsetof(EntryTableObject, pickMode); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, launchInterval); p->putter = offsetof(EntryTableObject, launchInterval); p->offset = offsetof(EntryTableObject, launchInterval); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, flightTime); p->putter = offsetof(EntryTableObject, flightTime); p->offset = offsetof(EntryTableObject, flightTime); p++;
-    p->type = ARG_WORD | 0x4B; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, followerMode); p->putter = offsetof(EntryTableObject, followerMode); p->offset = offsetof(EntryTableObject, followerMode); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, speedChangeFraction); p->putter = offsetof(EntryTableObject, speedChangeFraction); p->offset = offsetof(EntryTableObject, speedChangeFraction); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, endSpeedRatio); p->putter = offsetof(EntryTableObject, endSpeedRatio); p->offset = offsetof(EntryTableObject, endSpeedRatio); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, launchAngle); p->putter = offsetof(EntryTableObject, launchAngle); p->offset = offsetof(EntryTableObject, launchAngle); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, launchSpeed); p->putter = offsetof(EntryTableObject, launchSpeed); p->offset = offsetof(EntryTableObject, launchSpeed); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryTableObject, dropSpeed); p->putter = offsetof(EntryTableObject, dropSpeed); p->offset = offsetof(EntryTableObject, dropSpeed); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CarmelitaPerchZone, anchorId); p++;
+    p->type = ARG_OBJECT | CLASS_POINT_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CarmelitaPerchZone, anchor); p->putter = offsetof(CarmelitaPerchZone, anchor); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CarmelitaPerchZone, tuneObjectId); p++;
+    p->type = ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CarmelitaPerchZone, tuneObject); p->putter = offsetof(CarmelitaPerchZone, tuneObject); p++;
+    p->type = ARG_WORD | 0x4A; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, pickMode); p->putter = offsetof(CarmelitaAttackPattern, pickMode); p->offset = offsetof(CarmelitaAttackPattern, pickMode); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, launchInterval); p->putter = offsetof(CarmelitaAttackPattern, launchInterval); p->offset = offsetof(CarmelitaAttackPattern, launchInterval); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, flightTime); p->putter = offsetof(CarmelitaAttackPattern, flightTime); p->offset = offsetof(CarmelitaAttackPattern, flightTime); p++;
+    p->type = ARG_WORD | 0x4B; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, followerMode); p->putter = offsetof(CarmelitaAttackPattern, followerMode); p->offset = offsetof(CarmelitaAttackPattern, followerMode); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, speedChangeFraction); p->putter = offsetof(CarmelitaAttackPattern, speedChangeFraction); p->offset = offsetof(CarmelitaAttackPattern, speedChangeFraction); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, endSpeedRatio); p->putter = offsetof(CarmelitaAttackPattern, endSpeedRatio); p->offset = offsetof(CarmelitaAttackPattern, endSpeedRatio); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, launchAngle); p->putter = offsetof(CarmelitaAttackPattern, launchAngle); p->offset = offsetof(CarmelitaAttackPattern, launchAngle); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, launchSpeed); p->putter = offsetof(CarmelitaAttackPattern, launchSpeed); p->offset = offsetof(CarmelitaAttackPattern, launchSpeed); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, dropSpeed); p->putter = offsetof(CarmelitaAttackPattern, dropSpeed); p->offset = offsetof(CarmelitaAttackPattern, dropSpeed); p++;
     // Object pools.
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptObjectPoolEntry; p->method = 0; p->putter = 4; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 4; p->offset = 4; p->target = (PropertyTarget)GetObjectPoolShare; p++;
@@ -3814,25 +3814,25 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading.speed); p->putter = offsetof(ObjectPool, heading.speed); p->offset = offsetof(ObjectPool, heading.speed); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectPool, frameId); p++;
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD; p->getter = offsetof(ObjectPool, launchFrame); p++;
-    p->type = ARG_WORD | 0x3B; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ObjectCycler, mode); p->offset = offsetof(ObjectCycler, mode); p->intValue = 0; p++;
-    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ObjectCycler, startState); p->offset = offsetof(ObjectCycler, startState); p->intValue = 0; p++;
-    // Object cyclers and step sequences.
-    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(ObjectCycler, state); p->putter = (sptr)SetObjectCyclerState; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, targetRadiusRange); p->putter = offsetof(ObjectCycler, targetRadiusRange); p->offset = offsetof(ObjectCycler, targetRadiusRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, targetHeightRange); p->putter = offsetof(ObjectCycler, targetHeightRange); p->offset = offsetof(ObjectCycler, targetHeightRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, tangentRadiusRange); p->putter = offsetof(ObjectCycler, tangentRadiusRange); p->offset = offsetof(ObjectCycler, tangentRadiusRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, tangentHeightRange); p->putter = offsetof(ObjectCycler, tangentHeightRange); p->offset = offsetof(ObjectCycler, tangentHeightRange); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectCycler, swapKind); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ObjectCycler, swapTail); p->putter = offsetof(ObjectCycler, swapTail); p->offset = offsetof(ObjectCycler, swapTail); p->floatValue = 0.800000011920929f; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, checkDelay); p->putter = offsetof(ObjectCycler, checkDelay); p->offset = offsetof(ObjectCycler, checkDelay); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ObjectCycler, stepInterval); p->putter = offsetof(ObjectCycler, stepInterval); p->offset = offsetof(ObjectCycler, stepInterval); p->floatValue = 0.019999999552965164f; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, holdExtraRange); p->putter = offsetof(ObjectCycler, holdExtraRange); p->offset = offsetof(ObjectCycler, holdExtraRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, advanceDelayRange); p->putter = offsetof(ObjectCycler, advanceDelayRange); p->offset = offsetof(ObjectCycler, advanceDelayRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, wrapDelayRange); p->putter = offsetof(ObjectCycler, wrapDelayRange); p->offset = offsetof(ObjectCycler, wrapDelayRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, messageIntervalRange); p->putter = offsetof(ObjectCycler, messageIntervalRange); p->offset = offsetof(ObjectCycler, messageIntervalRange); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ObjectCycler, triggerDistance); p->putter = offsetof(ObjectCycler, triggerDistance); p->offset = offsetof(ObjectCycler, triggerDistance); p->floatValue = 300.0f; p++;
-    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, coinDropCount); p->putter = offsetof(ObjectCycler, coinDropCount); p->offset = offsetof(ObjectCycler, coinDropCount); p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectCycler, coinDropKeepsCountdowns); p->putter = offsetof(ObjectCycler, coinDropKeepsCountdowns); p->offset = offsetof(ObjectCycler, coinDropKeepsCountdowns); p++;
+    p->type = ARG_WORD | 0x3B; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, mode); p->offset = offsetof(FlyingCritter, mode); p->intValue = 0; p++;
+    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, startState); p->offset = offsetof(FlyingCritter, startState); p->intValue = 0; p++;
+    // Flying critters and step sequences.
+    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(FlyingCritter, state); p->putter = (sptr)SetFlyingCritterState; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, targetRadiusRange); p->putter = offsetof(FlyingCritter, targetRadiusRange); p->offset = offsetof(FlyingCritter, targetRadiusRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, targetHeightRange); p->putter = offsetof(FlyingCritter, targetHeightRange); p->offset = offsetof(FlyingCritter, targetHeightRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, tangentRadiusRange); p->putter = offsetof(FlyingCritter, tangentRadiusRange); p->offset = offsetof(FlyingCritter, tangentRadiusRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, tangentHeightRange); p->putter = offsetof(FlyingCritter, tangentHeightRange); p->offset = offsetof(FlyingCritter, tangentHeightRange); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(FlyingCritter, swapKind); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, swapTail); p->putter = offsetof(FlyingCritter, swapTail); p->offset = offsetof(FlyingCritter, swapTail); p->floatValue = 0.800000011920929f; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, checkDelay); p->putter = offsetof(FlyingCritter, checkDelay); p->offset = offsetof(FlyingCritter, checkDelay); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, stepInterval); p->putter = offsetof(FlyingCritter, stepInterval); p->offset = offsetof(FlyingCritter, stepInterval); p->floatValue = 0.019999999552965164f; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, holdExtraRange); p->putter = offsetof(FlyingCritter, holdExtraRange); p->offset = offsetof(FlyingCritter, holdExtraRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, advanceDelayRange); p->putter = offsetof(FlyingCritter, advanceDelayRange); p->offset = offsetof(FlyingCritter, advanceDelayRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, wrapDelayRange); p->putter = offsetof(FlyingCritter, wrapDelayRange); p->offset = offsetof(FlyingCritter, wrapDelayRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, messageIntervalRange); p->putter = offsetof(FlyingCritter, messageIntervalRange); p->offset = offsetof(FlyingCritter, messageIntervalRange); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, triggerDistance); p->putter = offsetof(FlyingCritter, triggerDistance); p->offset = offsetof(FlyingCritter, triggerDistance); p->floatValue = 300.0f; p++;
+    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, coinDropCount); p->putter = offsetof(FlyingCritter, coinDropCount); p->offset = offsetof(FlyingCritter, coinDropCount); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, coinDropKeepsCountdowns); p->putter = offsetof(FlyingCritter, coinDropKeepsCountdowns); p->offset = offsetof(FlyingCritter, coinDropKeepsCountdowns); p++;
     p->type = ARG_WORD | 0x47; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(StepSequence, state); p->putter = (sptr)SetStepSequenceState; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(StepSequence, cameraAnchorId); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, startPending); p->putter = offsetof(StepSequence, startPending); p->offset = offsetof(StepSequence, startPending); p++;
@@ -3855,22 +3855,22 @@ void FillObjectPropertyTable()
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CoinPickup, lifetimeMin); p->putter = offsetof(CoinPickup, lifetimeMin); p->offset = offsetof(CoinPickup, lifetimeMin); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ExtraLifePickup, lifetimeMin); p->putter = offsetof(ExtraLifePickup, lifetimeMin); p->offset = offsetof(ExtraLifePickup, lifetimeMin); p++;
     p->type = ARG_BOOL; p->flags = 0; p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, color); p->putter = offsetof(IdLinkedObject, color); p->offset = offsetof(IdLinkedObject, color); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, arcZoom); p->putter = offsetof(IdLinkedObject, arcZoom); p->offset = offsetof(IdLinkedObject, arcZoom); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, closeUpDistance); p->putter = offsetof(IdLinkedObject, closeUpDistance); p->offset = offsetof(IdLinkedObject, closeUpDistance); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, arcBoxU); p->putter = offsetof(IdLinkedObject, arcBoxU); p->offset = offsetof(IdLinkedObject, arcBoxU); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, arcBoxV); p->putter = offsetof(IdLinkedObject, arcBoxV); p->offset = offsetof(IdLinkedObject, arcBoxV); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, arcOffset); p->putter = offsetof(IdLinkedObject, arcOffset); p->offset = offsetof(IdLinkedObject, arcOffset); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, arcPoint); p->putter = offsetof(IdLinkedObject, arcPoint); p->offset = offsetof(IdLinkedObject, arcPoint); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, closeUpScreenX); p->putter = offsetof(IdLinkedObject, closeUpScreenX); p->offset = offsetof(IdLinkedObject, closeUpScreenX); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, closeUpScreenY); p->putter = offsetof(IdLinkedObject, closeUpScreenY); p->offset = offsetof(IdLinkedObject, closeUpScreenY); p++;
-    // Object links, state walker groups and oscillators.
-    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)SetObjectLinkId; p->offset = offsetof(IdLinkedObject, linkId); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, closeUpOffset); p->putter = offsetof(IdLinkedObject, closeUpOffset); p->offset = offsetof(IdLinkedObject, closeUpOffset); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(IdLinkedObject, closeUpRoll); p->putter = offsetof(IdLinkedObject, closeUpRoll); p->offset = offsetof(IdLinkedObject, closeUpRoll); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddStateWalkerGroupId; p++;
+    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, color); p->putter = offsetof(CaptionSpeaker, color); p->offset = offsetof(CaptionSpeaker, color); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcZoom); p->putter = offsetof(CaptionSpeaker, arcZoom); p->offset = offsetof(CaptionSpeaker, arcZoom); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpDistance); p->putter = offsetof(CaptionSpeaker, closeUpDistance); p->offset = offsetof(CaptionSpeaker, closeUpDistance); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcBoxU); p->putter = offsetof(CaptionSpeaker, arcBoxU); p->offset = offsetof(CaptionSpeaker, arcBoxU); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcBoxV); p->putter = offsetof(CaptionSpeaker, arcBoxV); p->offset = offsetof(CaptionSpeaker, arcBoxV); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcOffset); p->putter = offsetof(CaptionSpeaker, arcOffset); p->offset = offsetof(CaptionSpeaker, arcOffset); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcPoint); p->putter = offsetof(CaptionSpeaker, arcPoint); p->offset = offsetof(CaptionSpeaker, arcPoint); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpScreenX); p->putter = offsetof(CaptionSpeaker, closeUpScreenX); p->offset = offsetof(CaptionSpeaker, closeUpScreenX); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpScreenY); p->putter = offsetof(CaptionSpeaker, closeUpScreenY); p->offset = offsetof(CaptionSpeaker, closeUpScreenY); p++;
+    // Object links, key locks and oscillators.
+    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)SetObjectLinkId; p->offset = offsetof(CaptionSpeaker, linkId); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpOffset); p->putter = offsetof(CaptionSpeaker, closeUpOffset); p->offset = offsetof(CaptionSpeaker, closeUpOffset); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpRoll); p->putter = offsetof(CaptionSpeaker, closeUpRoll); p->offset = offsetof(CaptionSpeaker, closeUpRoll); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddKeyLockId; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptWalkerActivationOnPlayer; p->putter = 0; p++;
-    p->type = ARG_INT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetStateWalkerGroupMaskBit; p++;
+    p->type = ARG_INT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetKeyLockMaskBit; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorWave; p->method = 0; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptOscillatorWobble; p->method = 0; p->putter = 0; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, waveAxis); p->putter = offsetof(OscillatorEntry, waveAxis); p->offset = offsetof(OscillatorEntry, waveAxis); p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;

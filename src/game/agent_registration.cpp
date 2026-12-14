@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x10's register, unregister and copy, class 0x11's first two methods (InitChicken and
-// StartChicken, which share the running count g_chickenCounter) and SetSinCosPair. Its name is
-// ours, by its main role: five of its six functions put an agent of class 0x10 on the world's list
-// or give one of class 0x11 its number; SetSinCosPair is the odd one out.
+// The chicken hunt agent's (class 0x10) register, unregister and copy, the chicken's (class 0x11)
+// first two methods (InitChicken and StartChicken, which share the running count g_chickenCounter)
+// and SetSinCosPair. Its name is ours, by its main role: five of its six functions put a chicken
+// or bomb rooster on the world's list of chicken hunt agents or give a chicken its number;
+// SetSinCosPair is the odd one out.
 #include "common.h"
 #include "switched_collider.h"
 #include "pickup.h"
@@ -35,24 +36,25 @@
 // The file's statics.
 static s32 g_chickenCounter;  // a running count, reset by InitChicken
 
-// Registers the agent and appends it to the world's list at 0x1CCC; UnregisterWorldListedAgent
-// undoes it.
-void RegisterWorldListedAgent(WorldListedAgent* self)
+// The chicken hunt agent's register method: registers the agent and appends it to the world's list
+// of chicken hunt agents (World::chickenHuntAgents, 0x1CCC); UnregisterChickenHuntAgent undoes it.
+void RegisterChickenHuntAgent(ChickenHuntAgent* self)
 {
     RegisterAgent(self);
-    AppendToList(&self->world->listedAgents, self);
+    AppendToList(&self->world->chickenHuntAgents, self);
 }
 
-// Unregisters the agent and removes it from the world's list at 0x1CCC.
-void UnregisterWorldListedAgent(WorldListedAgent* self)
+// The chicken hunt agent's unregister method: unregisters the agent and removes it from
+// World::chickenHuntAgents.
+void UnregisterChickenHuntAgent(ChickenHuntAgent* self)
 {
     UnregisterAgent(self);
-    RemoveFromList(&self->world->listedAgents, self);
+    RemoveFromList(&self->world->chickenHuntAgents, self);
 }
 
-// Copies an agent from other but keeps its own link in the world's list (listedAgents) rather than
-// taking the other's.
-void CopyWorldListedAgent(WorldListedAgent* self, void* other)
+// The chicken hunt agent's copy method: copies an agent from other but keeps its own link in
+// World::chickenHuntAgents rather than taking the other's.
+void CopyChickenHuntAgent(ChickenHuntAgent* self, void* other)
 {
     AgentListLink ownLink = self->listLink;
     CopyAgent(self, other);

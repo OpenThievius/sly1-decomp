@@ -7,7 +7,7 @@
 #include "asm_functions.h"
 #include "flag_table.h"
 #include "list_iter.h"
-#include "timed_state_object.h"
+#include "debris.h"
 #include "switch.h"
 #include "trigger_volume.h"
 #include "masked_collider.h"
@@ -33,7 +33,7 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/oscillator.h"
 #include "functions/pad_input.h"
 #include "functions/explosive_hat.h"
@@ -189,7 +189,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
         if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
         if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
-        if (IsObjectOfKind(child, CLASS_TIMED_STATE)) ((TimedStateObject*)child)->child = (TimedStateFilterObject*)self;
+        if (IsObjectOfKind(child, CLASS_DEBRIS)) ((Debris*)child)->holder = (DebrisHolder*)self;
         // File it under the slot keyed for it, or a new slot. A slot that keeps its child in the
         // world goes straight on to the next child.
         for (i = 0; i < self->slotCount; i++) {
@@ -548,7 +548,7 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self)
     return self->soundParams;
 }
 
-// Whether the collider's accept mask lets an object set it off: an empty mask accepts every
+// Whether the collider's accept mask lets a collectible it off: an empty mask accepts every
 // object, otherwise Sly, an explosive or an object whose id or class is listed, each
 // when its bit is set.
 s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
@@ -582,9 +582,9 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     return 0;
 }
 
-// The update method: updates the collider; a released object (state 1) times out to state 2 once it
-// has been at rest two frames or its time limit has passed.
-void UpdateTimedState(TimedStateObject* self, f32 dt)
+// The debris's update method: updates the collider; a released piece (state 1) moves on to state 2
+// once it has been at rest two frames or its time limit has passed.
+void UpdateDebris(Debris* self, f32 dt)
 {
     s32 next;
 
@@ -597,37 +597,38 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
             }
         }
     }
-    SetTimedState(self, next);
+    SetDebrisState(self, next);
 }
 
-// The notification handler: after the base handling, the object's own release from a masked
-// collider (HandleMaskedColliderActivation) starts state 1.
-void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectNotice* msg)
+// The debris's notification handler: after the base handling, the piece's own release from the
+// masked collider that held it (HandleMaskedColliderActivation) starts state 1.
+void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_MASKED_RELEASED) {
-        if ((TimedStateObject*)msg->object == self) {
-            SetTimedState(self, 1);
+        if ((Debris*)msg->object == self) {
+            SetDebrisState(self, 1);
         }
     }
 }
 
-// The contact filter: whether the object ignores another collider: never one flagged
-// COLLIDER_FLAG_TREE_LOCKED; otherwise always, except another timed state object while acceptAll
-// is clear and the masked collider that held it (if any) has allowsTimedStateContacts clear.
-s32 TestTimedStateIgnoresContact(TimedStateObject* self, Collider* src)
+// The debris's contact filter: whether the piece ignores another collider: never one flagged
+// COLLIDER_FLAG_TREE_LOCKED; otherwise always, except another debris piece while acceptAll
+// is clear and the masked collider that held it (if any) has allowsDebrisContacts clear.
+s32 TestDebrisIgnoresContact(Debris* self, Collider* src)
 {
     if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;
-    TimedStateFilterObject* holder = self->child;
-    if (holder == NULL || holder->allowsTimedStateContacts == 0) {
-        if (IsObjectOfKind(src, CLASS_TIMED_STATE) != 0) return 0;
+    DebrisHolder* holder = self->holder;
+    if (holder == NULL || holder->allowsDebrisContacts == 0) {
+        if (IsObjectOfKind(src, CLASS_DEBRIS) != 0) return 0;
     }
     return 1;
 }
 
-// Changes the timed state and stamps the time; entering state 2 fades the object out.
-void SetTimedState(TimedStateObject* self, s32 state)
+// Changes the debris's state and stamps the time; entering state 2 fades the piece out over param
+// seconds.
+void SetDebrisState(Debris* self, s32 state)
 {
     if (state != self->state) {
         self->state = state;
@@ -647,9 +648,9 @@ void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
     self->coinDropCount = -1;
 }
 
-// The init method: a masked collider only Sly sets off,
+// The init method of the contact breakable (class 0x25): a breakable only Sly sets off (mask 1),
 // with its mass unscaled and no anchor presets.
-void InitMassScalingCollider(MassScalingCollider* self)
+void InitContactBreakable(ContactBreakable* self)
 {
     InitMaskedCollider(self);
     self->mask = MASKED_ACCEPT_PLAYER;
@@ -658,10 +659,11 @@ void InitMassScalingCollider(MassScalingCollider* self)
     self->angularAnchorPreset = -1;
 }
 
-// The contact slot: when the collider is neither held nor busy and accepts the other body of the
-// contact (end 1 - index of the BodyContact at table), it applies its anchor presets, marks
-// itself busy, remembers the body and scales its mass.
-void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
+// The contact breakable's contact slot: when it is neither held nor busy and accepts the other body
+// of the contact (end 1 - index of the BodyContact at table), it applies its anchor presets, marks
+// itself busy, remembers the body and scales its mass; the next update breaks it open
+// (UpdateMaskedCollider).
+void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 {
     BaseObject* other;
 

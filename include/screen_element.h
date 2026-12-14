@@ -33,11 +33,11 @@ struct World;           // world.h
 
 struct AimSpot;         // transform_object.h
 struct AnimRecord;      // cursor_animator.h
-struct ConeVolume;      // cone_volume.h
-struct Hideout; // hideout.h
+struct Light;           // light.h
+struct Hideout;         // hideout.h
 struct Effect;          // effect.h
 struct Collider;        // collider.h
-struct IdLinkedObject;  // id_linked_object.h
+struct CaptionSpeaker;  // caption_speaker.h
 struct PlacedObject;    // placed_object.h
 struct BaseObject;
 struct SprintHourglass; // pickup.h
@@ -414,7 +414,7 @@ enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING =
 // (the left one on the left arc, edgeOffsetX) and a half circle of 57 flickering points opposite it
 // (DrawArc), the window a D shape between them; QueueArcDraw draws the speaker's own model through
 // that window (DrawArcOutlinePacket's depth mask), turned toward the camera and lit by the arc's
-// cone volume. It grows and shrinks (`phase`, `size`) as the speaker changes. In a cutscene caption
+// light. It grows and shrinks (`phase`, `size`) as the speaker changes. In a cutscene caption
 // (BINOCUCOM_STATE_CUTSCENE_CAPTION) the box is 640 by 360 [inference: the picture between the
 // letterbox bars, 492.8 less twice 66.4] and draws nothing (IsArcDrawAllowed, QueueArcDraw queues
 // no mask); the model is placed in its partner's (`special`) frame, unmasked.
@@ -423,10 +423,10 @@ struct PortraitArc : ScreenElement {
     f32 fadeSince;              // 0x264: the clock when `fade` was set
     s32 phase;                  // 0x268: an ArcPhase (SetArcPhase, UpdateArc)
     f32 phaseSince;             // 0x26C: the clock when `phase` was set (SetArcPhase); never read
-    IdLinkedObject* target;     // 0x270: the speaker it is to show (SetArcTarget sets it; 0 for none)
-    IdLinkedObject* current;    // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
+    CaptionSpeaker* target;     // 0x270: the speaker it is to show (SetArcTarget sets it; 0 for none)
+    CaptionSpeaker* current;    // 0x274: the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
     PlacedObject* special;      // 0x278: the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
-    ConeVolume* light;          // 0x27C: the cone volume CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
+    Light* light;               // 0x27C: the light CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
 #ifdef VERSION_EU
     PortraitArcPoint pts[69];   // PAL 0x590: 69 points (ARC_POINT_COUNT), the fields after them at 0x116C; the
                                 // object is 0x1198 bytes
@@ -448,7 +448,7 @@ struct PortraitArc : ScreenElement {
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
-    Collider* target;           // 0x00: the clue bottle (ClueBottle : ObjectSet : Collider) or the class 0x21
+    Collider* target;           // 0x00: the clue bottle (ClueBottle : Collectible : Collider) or the class 0x21
                                 //       breakable (PlayerFlaggedCollider : MaskedCollider : Collider) the marker
                                 //       shows (UpdateBinocucomMarkersOfKind)
     Effect* effect;             // 0x04: its Effect
@@ -482,7 +482,7 @@ enum ReticlePalette {
 // above and below the two fused eyepieces (the bands SetupBinocucomScreen builds along the top and
 // bottom notched edges), the colored rim along those edges, the reticle, the compass, the zoom
 // gauge and, while Sly looks, the stick labels, the arrows toward off-screen clue bottles and
-// breakables and the text points' labels (the episode's blueprints and the Computer Hacking
+// breakables and the Binocucom labels (the episode's blueprints and the Computer Hacking
 // reward). Every state but 0 types the sequence's message text out in the text box at the bottom;
 // g_leftArcElement and g_rightArcElement are the speakers' portrait windows beside it.
 struct BinocucomScreen : ScreenElement {

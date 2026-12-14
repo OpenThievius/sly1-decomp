@@ -262,7 +262,7 @@ f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, co
 // The earliest time from 0 on outside every window the given curves spend beyond their limits:
 // for each (coefficients, scale) pair of the variable arguments, the roots of four quadratics in
 // the coefficients, kept as ordered windows; then the smallest of 0 and the windows' ends that no
-// window covers, stored through the last argument. SetObjectCyclerState calls it.
+// window covers, stored through the last argument. SetFlyingCritterState calls it.
 void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
 {
     f32 windows[40];

@@ -38,7 +38,7 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/iop_file_client.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/point_graph.h"
 #include "functions/screen_element.h"
 #include "functions/text_format.h"
@@ -674,7 +674,7 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
     }
 }
 
-// Reads a plane tree (the value list's, LoadValueList) from the stream: a count of nodes, then each
+// Reads a plane tree (the visibility area tree's, LoadVisibilityAreaTree) from the stream: a count of nodes, then each
 // one's normal, offset and two link words; a link with PLANE_LINK_LEAF set is kept as a leaf mask,
 // otherwise it is a node index turned into a pointer into the same array.
 void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out)

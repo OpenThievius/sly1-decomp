@@ -79,9 +79,9 @@ struct Rail : PathCurveObject {
     PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerInContext)
 };
 
-// 0x72: a perch curve, a curve an object cycler in perch mode lands on: it registers itself in
-// World::perchCurves (register and unregister methods, RegisterPerchCurve), which
-// FindObjectCyclerLandingPoint walks for the nearest point, and has only its link.
+// 0x72: a perch curve, a curve a flying critter (class 0x40) in perch mode lands on: it registers
+// itself in World::perchCurves (register and unregister methods, RegisterPerchCurve), which
+// FindFlyingCritterLandingPoint walks for the nearest point, and has only its link.
 struct PerchCurve : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in World::perchCurves
 };

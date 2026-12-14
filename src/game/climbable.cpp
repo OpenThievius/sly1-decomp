@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
-// their global list; then the point objects (class 0x7E) and the text point objects (class
+// their global list; then the point objects (class 0x7E) and the Binocucom labels (class
 // 0x82). Its name is ours, after its first class.
 #include "common.h"
 #include "transform_object.h"
@@ -104,7 +104,7 @@ void ConvertPointObjectPosition(PointObject* self, void* other)
 }
 
 // Loads the point and then reads its text string from the stream (a 16-bit string in PAL).
-void LoadTextPointObject(TextPointObject* self, void* other)
+void LoadBinocucomLabel(BinocucomLabel* self, void* other)
 {
     LoadPointObject(self, other);
 #ifdef VERSION_EU
@@ -114,8 +114,8 @@ void LoadTextPointObject(TextPointObject* self, void* other)
 #endif
 }
 
-// Sets the text point's label alpha and label scale (0x54, 0x58) to 0.5.
-void ResetTextPointToHalf(TextPointObject* self)
+// Sets the Binocucom label's alpha and label scale (0x54, 0x58) to 0.5.
+void ResetBinocucomLabelToHalf(BinocucomLabel* self)
 {
     self->labelAlpha = 0.5f;
     self->labelScale = 0.5f;

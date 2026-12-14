@@ -27,7 +27,7 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/vif_writer.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 #include "functions/world.h"
 #include "functions/switch.h"
 #include "functions/heap.h"
@@ -658,8 +658,9 @@ void ProjectPointToCamera(Camera* camera, Vec4* point, f32* out)
     }
 }
 
-// Rebuilds the camera's ground frame and, when the world has a value tree, looks up the leaf at the
-// camera's position and keeps its value (when non-zero) as the area mask.
+// Rebuilds the camera's ground frame and, in a world, looks up the visibility area tree's leaf at
+// the camera's position and keeps its mask (when non-zero) as the area mask the objects are culled
+// by.
 void UpdateCameraLocation(Camera* self)
 {
     BuildCameraGroundFrame(self);
@@ -667,7 +668,7 @@ void UpdateCameraLocation(Camera* self)
     if (world != NULL) {
         Vec4 position = self->position;
         s32 areaMask;
-        LookupValueTreeLeaf(world->valueListObject, &position, &areaMask);
+        LookupVisibilityTreeLeaf(world->visibilityAreaTree, &position, &areaMask);
         if (areaMask != 0) {
             self->areaMask = areaMask;
         }

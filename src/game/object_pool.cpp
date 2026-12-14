@@ -470,7 +470,7 @@ struct ReleasedObjectClass {
     void (*setVelocity)(ReleasedObject* self, Vec4* vel);     // 0x90: slot 32
     void (*setSpin)(ReleasedObject* self, Vec4* spin);        // 0x94: slot 33
     u8 pad98[0x130 - 0x98];
-    void (*launch)(ReleasedObject* self, void* frame, void* at);  // 0x130: slot 72 of class 0x3C, launch it at a point (LaunchContactListObject)
+    void (*launch)(ReleasedObject* self, void* frame, void* at);  // 0x130: slot 72 of class 0x3C, launch it at a point (LaunchExplosiveShot)
 };
 struct ReleasedObject {
     ReleasedObjectClass* desc;
@@ -485,7 +485,7 @@ struct ReleasedObject {
     u8 pad558[0x690 - 0x558];
     f32 speed;                      // 0x690
     u8 pad694[0x6E4 - 0x694];
-    void* allowedContact;           // 0x6E4: ContactListObject::allowedContact (class 0x3C)
+    void* allowedContact;           // 0x6E4: ExplosiveShot::allowedContact (class 0x3C)
 };
 
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
@@ -528,8 +528,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     u128 distance = NormalizeVectorOr(dir, g_unitXVector);
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
-    // A contact-list shot launched by a collider remembers that collider as its allowed contact
-    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
+    // An explosive shot launched by a collider ignores that collider as its allowed contact
+    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE_SHOT)) {
         obj->allowedContact = ((PlacedObject*)pool->parent)->root;
     }
     // Launched in a moving frame: the object's position and rotation follow that frame
@@ -561,9 +561,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     } else {
         if (aimAtTarget != 0) {
             ObjectPoolHeading* heading = &pool->heading;
-            // Timed shots and gliders fly straight, by yaw and pitch (the heading record's, else
+            // Homing and straight shots fly straight, by yaw and pitch (the heading record's, else
             // toward the target) at a speed (the record's, else their own)
-            if (IsObjectOfKind((BaseObject*)obj, CLASS_HOMING_CONTACT_LIST_OBJECT) || IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY)) {
+            if (IsObjectOfKind((BaseObject*)obj, CLASS_HOMING_SHOT) || IsObjectOfKind((BaseObject*)obj, CLASS_STRAIGHT_SHOT)) {
                 Vec4 delta;
                 Vec4 scale;
                 Mat3 headingRot;
@@ -630,8 +630,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE)) {
         obj->blastTime = g_gameTime + pool->launch.lifetime;
     }
-    // A contact-list object heads for the target point, or, homing, for the target's frame
-    if (IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
+    // An explosive shot heads for the target point, or, homing, for the target's frame
+    if (IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE_SHOT)) {
         switch (pool->target.aimMode) {
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:

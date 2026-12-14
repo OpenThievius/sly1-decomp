@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct ActivationGroup;
 struct AnimRecord;
 struct AttachmentCopy;
 struct Collider;
@@ -13,7 +14,6 @@ struct CollisionMesh;
 struct Counter;
 struct FoundList;
 struct GameProgress;
-struct IdLookupObject;
 struct LevelInfo;
 struct LevelRecord;
 struct MeshEdge;
@@ -39,8 +39,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen);
 void SetColliderFrozen(Collider* self, s32 frozen);
 void UpdateGroupsNearCamera(World* world);
 void UpdateWorldObjectLists(World* world);
-void ResolveLookupIds(IdLookupObject* self);
-void AddLookupId(IdLookupObject* obj, s32 value);
+void ResolveLookupIds(ActivationGroup* self);
+void AddLookupId(ActivationGroup* obj, s32 value);
 void RunResetGameSession();
 LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey);
 void* FindLevelInfo(s32 id);

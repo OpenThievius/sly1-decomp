@@ -12,7 +12,7 @@
 #include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
-#include "id_lookup_object.h"
+#include "activation_group.h"
 #include "placed_object.h"
 #include "model_build.h"
 #include "world.h"
@@ -33,7 +33,7 @@
 #include "shapes.h"
 #include "word_copy.h"
 #include "camera.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "object_finder.h"
 #include "element_stack.h"
 #include "mesh_collision.h"
@@ -123,7 +123,7 @@ void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out);
 void SetPlacedObjectFrozen(PlacedObject* self, s32 flag);
 void UpdateWorldObjectLists(World* self);
-void AddLookupId(IdLookupObject* obj, s32 value);
+void AddLookupId(ActivationGroup* obj, s32 value);
 void RunResetGameSession();
 LevelInfo* FindLevelInfoByKey(LevelInfo* key);
 void* FindLevelInfo(s32 key);
@@ -567,9 +567,11 @@ void UpdateWorldObjectLists(World* world)
     UpdateGroupsNearCamera(world);
 }
 
-// Starts the object, looks up each of its ids under its parent (the first object found with
-// that id) into a freshly allocated list, then registers that list as a group.
-void ResolveLookupIds(IdLookupObject* self)
+// The activation group's start method: starts the object, looks up each of its ids under its
+// parent (the first object found with that id) into a freshly allocated list, then registers that
+// list as a group (RegisterObjectGroup), whose members UpdateGroupsNearCamera then starts or
+// freezes together.
+void ResolveLookupIds(ActivationGroup* self)
 {
     StartObject(self);
     World* world = self->world;
@@ -584,8 +586,8 @@ void ResolveLookupIds(IdLookupObject* self)
     RegisterObjectGroup(world, &self->found);
 }
 
-// Appends an id to the object's list of ids to look up (ResolveLookupIds).
-void AddLookupId(IdLookupObject* obj, s32 value) { obj->ids[obj->idCount++] = value; }
+// Appends a member's id to the activation group's ids to look up (ResolveLookupIds).
+void AddLookupId(ActivationGroup* obj, s32 value) { obj->ids[obj->idCount++] = value; }
 
 // Resets the game session, then starts the session object fade (the fade that follows a reset).
 // PAL first clears the language being played and sets it from the system's language setting: the

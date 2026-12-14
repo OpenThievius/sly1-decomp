@@ -12,8 +12,8 @@ shared helpers.
   in a GPR. No include/mmi.h: none of pmaxw, pminw, por, qfsrv, mfsa, plzcw or a multu read
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
   ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,
-  HandleTurretVanActivation, func_00125BF0, SetRandomEffectSpin, InitIdLinkedObject,
-  LaunchContactListObject, SetRangeRecordPosition and SetRangeRecordDirection, InitPlayer,
+  HandleTurretVanActivation, func_00125BF0, SetRandomEffectSpin, InitCaptionSpeaker,
+  LaunchExplosiveShot, SetRangeRecordPosition and SetRangeRecordDirection, InitPlayer,
   MatrixToAxisAngle.
 - **include/system.h** holds the system instructions, as static inline functions (C and C++
   include it: the libraries have .c files), each one volatile asm, as matching/AGENTS.md allows hardware
@@ -48,7 +48,7 @@ shared helpers.
 - **Data a DMA fills is volatile.** The command channel's receive buffer (HandleCommandInterrupt,
   near miss) is read with `lbu` then `andi 0xff`: a volatile byte, whose zero-extension combine
   leaves.
-- **Statement order is store order.** In InitPlayer, InitIdLinkedObject and ResetFlagTable the
+- **Statement order is store order.** In InitPlayer, InitCaptionSpeaker and ResetFlagTable the
   stores of constants come out in the C's order (matching/tools/permute.py found InitPlayer's last seven);
   FillDrawRegisterWrites writes each register's address before its value, as retail stores them.
 - **The assembler and a macro in a delay slot.** A store to a constant address whose low half is

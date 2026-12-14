@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x3B, the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children 0x3C (g_contactListObjectClass, 0x6F0
-// bytes, movie_player.cpp) and 0x3F (ExplosiveHat, 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive
-// waits for its blast time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
-// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its start method). Written for this
-// project from what the game's code does.
+// Class 0x3B, the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children: the explosive
+// shots 0x3C (g_explosiveShotClass, 0x6F0 bytes), 0x3D and 0x3E (g_straightShotClass and
+// g_homingShotClass, 0x710 bytes), whose methods are in movie_player.cpp, and 0x3F (ExplosiveHat, 0x6A0
+// bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive waits for its blast time
+// (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
+// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its start
+// method). Written for this project from what the game's code does.
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H
 
@@ -60,7 +62,7 @@ struct Explosive : Collider {
     ValueRange massRange;   // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
     s32 debrisCount;        // 0x578: the objects of debris (at most 16)
-    Collider* debris[16];   // 0x57C: its children of class 0x27 (TimedStateObject) that the start method found: the debris the blast scatters
+    Collider* debris[16];   // 0x57C: its children of class 0x27 (Debris) that the start method found: the debris the blast scatters
     MemberObject* memberGroup; // 0x5BC: the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
@@ -86,32 +88,38 @@ struct Explosive : Collider {
     ExplosiveAimSpotHit* aimSpotHits; // 0x68C: aimSpotHitCount of them (0xC0 bytes allocated when active)
 };
 
-// The movie player's object (movie_player.cpp): the lists of objects it asks about (its
-// ignores-contact test), the movie's data (+0x6B4) and a flag.
-struct ContactListObject : Explosive {
-    f32 initialSpeed;       // 0x690: the speed a Carmelita chaser launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
-    PlacedObject* anchorObject; // 0x694
+// Class 0x3C, the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The
+// launch hands it a target object and point (anchorObject, anchorOffset) and starts its linked
+// animation; while ready it faces its velocity. It ignores contacts with the launcher's root
+// (allowedContact) and with up to four object ids and four object kinds (TestExplosiveShotIgnoresContact).
+struct ExplosiveShot : Explosive {
+    f32 initialSpeed;       // 0x690: a launch speed: a Carmelita chaser launches a straight shot (class 0x3D) at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
+    PlacedObject* anchorObject; // 0x694: the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
     u8 pad698[0x6A0 - 0x698];
-    Vec4 anchorOffset;      // 0x6A0
+    Vec4 anchorOffset;      // 0x6A0: the target point the launch gives, in anchorObject's frame (in the world without one)
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into animationPlayer
-    AnimationPlayer* animationPlayer; // 0x6B4: given back by the unregister method (StopAnimationPlayer)
-    s32 ready;              // 0x6B8: 1 at set-up (the init method); the move method tests it
-    s32 acceptedIdCount;    // 0x6BC: the objects of acceptedIds
-    s32 acceptedIds[4];     // 0x6C0: their ids: objects it ignores (AddContactListId, TestContactListIgnoresContact)
-    s32 acceptedKindCount;  // 0x6D0: the ids of acceptedKinds
-    s32 acceptedKinds[4];   // 0x6D4: object kinds it ignores (AddContactListKind)
-    PlacedObject* allowedContact; // 0x6E4: an object it always ignores (TestContactListIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
+    AnimationPlayer* animationPlayer; // 0x6B4: the player of that animation; given back by the unregister method (StopAnimationPlayer)
+    s32 ready;              // 0x6B8: 1 at set-up (the init method); while set it faces its velocity (the move and launch methods)
+    s32 ignoredIdCount;     // 0x6BC: the ids in ignoredIds
+    s32 ignoredIds[4];      // 0x6C0: ids of objects it ignores (AddShotIgnoredId, TestExplosiveShotIgnoresContact)
+    s32 ignoredKindCount;   // 0x6D0: the kinds in ignoredKinds
+    s32 ignoredKinds[4];    // 0x6D4: object kinds it ignores (AddShotIgnoredKind, TestExplosiveShotIgnoresContact)
+    PlacedObject* allowedContact; // 0x6E4: an object it always ignores (TestExplosiveShotIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 
-// Class 0x3D, a contact-list object without gravity that keeps a velocity of its own.
-struct ContactListGlider : ContactListObject {
-    f32 glideSpeed;         // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
-    f32 turnRate;           // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
-    f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint its rotation is
-                            // built from (with the world's gravity negated; MoveHomingContactListObject)
-    f32 arrivalTime;
-    Vec4 goalVelocity;     // 0x700: the velocity it keeps (the end velocity of its Hermite move)
+// Classes 0x3D and 0x3E share this layout. The straight shot (0x3D) flies without gravity and
+// steers its velocity toward goalVelocity, its acceleration at most turnRate (StepStraightShot). The
+// homing shot (0x3E) flies a Hermite curve to its target's frame and arrives at arrivalTime with
+// goalVelocity (MoveHomingShot).
+struct SteeredShot : ExplosiveShot {
+    f32 glideSpeed;         // 0x6F0: 0x3D: the speed of the velocity it keeps (LaunchStraightShot); 0x3E: the seconds from launch to arrival, unused when not positive (LaunchHomingShot)
+    f32 turnRate;           // 0x6F4: a maximum acceleration: a straight shot's toward goalVelocity (StepStraightShot); a homing shot launched without an
+                            // arrival delay works its arrival time out from it (LaunchHomingShot)
+    f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint a homing shot's rotation is
+                            // built from (with the world's gravity negated; MoveHomingShot)
+    f32 arrivalTime;        // 0x6FC: the clock time a homing shot reaches its target (LaunchHomingShot); it coasts after
+    Vec4 goalVelocity;     // 0x700: the velocity a straight shot keeps; the velocity a homing shot arrives with (the end velocity of its Hermite move)
 };
 
 // Class 0x3F (g_explosiveHatClass), the Mine power-up's explosive hat (Player::mine, link 0x192): a
@@ -125,8 +133,8 @@ struct ExplosiveHat : Explosive {
 };
 
 typedef char check_Explosive[sizeof(Explosive) == 0x690 ? 1 : -1];
-typedef char check_ContactListObject[sizeof(ContactListObject) == 0x6F0 ? 1 : -1];
-typedef char check_ContactListGlider[sizeof(ContactListGlider) == 0x710 ? 1 : -1];
+typedef char check_ExplosiveShot[sizeof(ExplosiveShot) == 0x6F0 ? 1 : -1];
+typedef char check_SteeredShot[sizeof(SteeredShot) == 0x710 ? 1 : -1];
 typedef char check_ExplosiveHat[sizeof(ExplosiveHat) == 0x6A0 ? 1 : -1];
 
 void InitExplosive(Explosive* self);                                  // init method
@@ -135,12 +143,12 @@ void LoadExplosive(Explosive* self, BufferedStream* stream);          // load me
 void StartExplosive(Explosive* self);                                 // start method
 void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // collide-with-object method
 void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 kind); // contact-value method
-void InitContactListObject(ContactListObject* self);                                // init method
-void LoadContactListObject(ContactListObject* self, BufferedStream* stream);        // load method
-void UnregisterContactListObject(ContactListObject* self);                          // unregister method
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 x);               // move method
-void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2);    // transform method
-s32 TestContactListIgnoresContact(ContactListObject* self, void* key);              // ignores-contact test
+void InitExplosiveShot(ExplosiveShot* self);                                // init method
+void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);        // load method
+void UnregisterExplosiveShot(ExplosiveShot* self);                          // unregister method
+void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 x);               // move method
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* in1, void* in2);    // transform method
+s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* key);              // ignores-contact test
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // ignores-contact test
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // contact-value method
 

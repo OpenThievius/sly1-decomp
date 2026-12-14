@@ -2,8 +2,8 @@
 // The sound system (the level music's bank and the stream voices, the sound levels, the sound
 // records and their listener, attenuation and Doppler, the volume channels, the world's sound
 // entries and the music's parameters, whose statics g_levelMusicState to g_soundLevelBelowZero
-// only these functions read, apart from g_previousSoundLevel), then class 0x66 (an object linked
-// by id) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
+// only these functions read, apart from g_previousSoundLevel), then class 0x66 (a caption
+// speaker) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
 // most of its code.
 //
 // How the game's sound works, from the EE's side (the IOP's sound server, reached through
@@ -50,7 +50,7 @@
 #include "base_object.h"
 #include "fpu.h"
 #include "point_object.h"
-#include "id_linked_object.h"
+#include "caption_speaker.h"
 #include "game_progress.h"
 #include "shapes.h"
 #include "property_descriptor.h"
@@ -1480,9 +1480,9 @@ void PlaySoundWithWanderingPitch(void)
     }
 }
 
-// Initializer of class 0x66, an object linked to another by id: sets the placed-object defaults,
-// a gray color (0x80808080), a few tuning floats and two vectors, and no link yet (id -1).
-void InitIdLinkedObject(IdLinkedObject* self)
+// Initializer of class 0x66, a caption speaker: sets the placed-object defaults, a gray caption
+// color (0x80808080), its arc and close-up defaults, and no state graph yet (id -1).
+void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);
     self->color = 0x80808080;
@@ -1497,18 +1497,18 @@ void InitIdLinkedObject(IdLinkedObject* self)
     self->linkId = -1;
 }
 
-// Start of class 0x66: the placed object's start, then the link by id, then the descriptor's
-// removeFromParent method.
-void StartIdLinkedObject(IdLinkedObject* self)
+// Start of class 0x66: the placed object's start, then the state walker for linkId, then the
+// descriptor's removeFromParent method.
+void StartCaptionSpeaker(CaptionSpeaker* self)
 {
     StartPlacedObject(self);
     SetObjectLinkId(self, self->linkId);
     self->desc->removeFromParent(self);
 }
 
-// Links the object to the object with id id in its own group (attached or not): drops the old
-// link (a state walker), looks the target up and creates a new walker for it.
-void SetObjectLinkId(IdLinkedObject* self, s32 id)
+// Sets the state graph the speaker walks: drops the old state walker, looks the id up among its
+// descendants, attached or not, and creates a walker on the state graph found (none when none is).
+void SetObjectLinkId(CaptionSpeaker* self, s32 id)
 {
     if (self->link != NULL) {
         DestroyStateWalker(self->link);

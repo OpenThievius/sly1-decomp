@@ -40,7 +40,7 @@ src/game/packet_writer.cpp	00152AC8	001530E0	0024C910	00263214	-	-
 src/game/texture_render_object.cpp	001530E0	00153660	-	-	-	-
 src/game/active_set_solver.cpp	00153660	00154C80	0024C930	00263230	-	-
 src/game/effect_spawner.cpp	00154C80	0015AD98	0024C950	00263270	00285790	-
-src/game/object_cycler.cpp	0015AD98	0015C430	0024C9C0	00263480	-	-
+src/game/flying_critter.cpp	0015AD98	0015C430	0024C9C0	00263480	-	-
 src/game/font.cpp	0015C430	0015EB70	0024CA50	00263550	-	-
 src/game/render_frame.cpp	0015EB70	0015FB40	-	00263590	-	-
 src/game/game_progress.cpp	0015FB40	00162EF0	0024CB00	002636D8	-	-
@@ -78,7 +78,7 @@ src/game/climbable.cpp	00192A48	00192D30	0024D930	0026AE18	-	-
 src/game/switched_collider.cpp	00192D30	00193D98	-	0026AE30	0060DE80	-
 src/game/pause_menu.cpp	00193D98	00197120	0024D940	0026AF48	-	-
 src/game/swamp_skiff.cpp	00197120	001996C8	0024DD28	0026BB40	-	-
-src/game/object_set.cpp	001996C8	0019AE90	-	0026BD40	-	-
+src/game/collectible.cpp	001996C8	0019AE90	-	0026BD40	-	-
 src/game/vault.cpp	0019AE90	0019BC48	0024DD40	0026BE10	-	-
 src/game/rail.cpp	0019BC48	0019BD80	0024DD94	-	-	-
 src/game/rat.cpp	0019BD80	0019D188	0024DDA0	0026BFC0	-	-
@@ -130,7 +130,7 @@ src/game/math_helpers.cpp	001EB480	001EC4D8	-	0027F3B0	-	-
 src/game/mz_ruby_boss.cpp	001EC4D8	001EE6C8	0024F9C0	0027F3E0	0062EE60	-
 src/game/vector_math.cpp	001EE6C8	001EF390	-	-	-	-
 src/game/vif_writer.cpp	001EF390	001EF978	-	0027F540	-	-
-src/game/value_list_object.cpp	001EF978	001EFCD8	-	-	-	-
+src/game/visibility_area_tree.cpp	001EF978	001EFCD8	-	-	-	-
 src/game/liquid_volume.cpp	001EFCD8	001F08B0	-	-	-	-
 src/game/patrol_stop.cpp	001F08B0	001F0D60	-	0027F580	-	-
 src/game/screen_fade.cpp	001F0D60	001F14E8	-	0027F700	-	-

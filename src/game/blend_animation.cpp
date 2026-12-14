@@ -51,7 +51,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
 // scalar curves) with slot i holding item i's curve, so the blend is evaluated per object at play
 // time rather than baked. It copies the first clip's end mode, key, speed scale and start and end
 // events (and its timed events when there are no key sequences). *out is null when no item has a
-// clip. Runs once when an object sets up its blended moves (the player's attacks, Clockwerk's
+// clip. Runs once when collectibles up its blended moves (the player's attacks, Clockwerk's
 // flight); the weights are then changed with SetBlendItemWeights.
 void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out)
 {

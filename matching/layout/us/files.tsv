@@ -44,7 +44,7 @@ src/game/math_helpers.cpp	001EA408	001EB460	-	00275C40	-	-
 src/game/mz_ruby_boss.cpp	001EB460	001ED650	0024E6D0	00275C70	006256E0	-
 src/game/vector_math.cpp	001ED650	001EE318	-	-	-	-
 src/game/vif_writer.cpp	001EE318	001EE900	-	00275DD0	-	-
-src/game/value_list_object.cpp	001EE900	001EEC60	-	-	-	-
+src/game/visibility_area_tree.cpp	001EE900	001EEC60	-	-	-	-
 src/game/liquid_volume.cpp	001EEC60	001EF838	-	-	-	-
 src/game/patrol_stop.cpp	001EF838	001EFCE8	-	00275E10	-	-
 src/game/screen_fade.cpp	001EFCE8	001F0468	-	00275F80	-	-
@@ -59,7 +59,7 @@ src/game/packet_writer.cpp	00152810	00152E28	0024A0E0	00261F14	-	-
 src/game/texture_render_object.cpp	00152E28	001533A8	-	-	-	-
 src/game/active_set_solver.cpp	001533A8	001549C8	0024A100	00261F30	-	-
 src/game/effect_spawner.cpp	001549C8	0015AAE0	0024A120	00261F70	0027C010	-
-src/game/object_cycler.cpp	0015AAE0	0015C178	0024A190	00262180	-	-
+src/game/flying_critter.cpp	0015AAE0	0015C178	0024A190	00262180	-	-
 src/game/font.cpp	0015C178	0015E6A8	0024A220	00262250	-	-
 src/game/render_frame.cpp	0015E6A8	0015F678	-	00262280	-	-
 src/game/player_blend.cpp	001D36F0	001D4848	0024DBD0	00274FA0	-	-
@@ -112,7 +112,7 @@ src/game/object_pool.cpp	001A7FE8	001A98F8	0024CBC4	-	-	-
 src/game/panda_king_boss.cpp	001A98F8	001A9C68	-	-	-	-
 src/game/screen_element_set.cpp	001A9C68	001AA268	-	0026C3E0	-	-
 src/game/group_marker.cpp	0019D410	0019E040	-	0026ABF0	-	-
-src/game/object_set.cpp	00198980	0019A148	-	0026A910	-	-
+src/game/collectible.cpp	00198980	0019A148	-	0026A910	-	-
 src/game/vault.cpp	0019A148	0019AF00	0024C870	0026A9E0	-	-
 src/game/rail.cpp	0019AF00	0019B038	0024C8C4	-	-	-
 src/game/rat.cpp	0019B038	0019C440	0024C8D0	0026AB90	-	-

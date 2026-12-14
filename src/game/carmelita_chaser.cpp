@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // Carmelita as she chases Sly in the chase jobs (class 0x47, include/carmelita_chaser.h; "the
-// follower" below, after the zones it follows), the entry-table object (0x64) and the followable
-// object (0x2A) that tells it what to follow. Its name is ours, after the class most of its code
-// serves.
+// follower" below, after the zones it follows), the Carmelita attack pattern (0x64) that gives her
+// target points and firing settings, and the Carmelita perch zone (0x2A) that gives her the perch
+// to leap to and its attack pattern. Its name is ours, after the class most of its code serves.
 #include "common.h"
 #include "switched_collider.h"
 #include "draw_forwarding_object.h"
-#include "entry_table_object.h"
+#include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
 #include "explosive.h"
 #include "carmelita_chaser.h"
@@ -51,23 +51,23 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // This file's functions, called before their definitions.
 void FollowObjectById(CarmelitaChaser* self, s32 objectId);
-void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable);
+void SetFollowedObject(CarmelitaChaser* self, CarmelitaPerchZone* followable);
 void PlaceCarmelitaChaserOnFollowed(CarmelitaChaser* self);
 void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode);
 void PlayPendingFollowerSound(CarmelitaChaser* self);
 s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self);
-void* ChooseEntryTableObject(EntryTableObject* self);
+void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
 
 // The state walker's target keys, one per mode (and clip variant).
 enum FollowerStateKey {
     FOLLOWER_KEY_TURN = 0x2EF,
     FOLLOWER_KEY_LEAP = 0x2F0,
-    FOLLOWER_KEY_LAUNCH_0 = 0x2F1,    // tune follower mode 0 (and others)
-    FOLLOWER_KEY_LAUNCH_1 = 0x2F2,    // tune follower mode 1
+    FOLLOWER_KEY_LAUNCH_0 = 0x2F1,    // attack pattern follower mode 0 (and others)
+    FOLLOWER_KEY_LAUNCH_1 = 0x2F2,    // attack pattern follower mode 1
     FOLLOWER_KEY_IDLE = 0x2F3,
-    FOLLOWER_KEY_ATTACK = 0x2F4,      // tune follower modes other than 0 and 1, or mode 0 at random
-    FOLLOWER_KEY_ATTACK_0 = 0x2F5,    // tune follower mode 0
-    FOLLOWER_KEY_ATTACK_1 = 0x2F6     // tune follower mode 1
+    FOLLOWER_KEY_ATTACK = 0x2F4,      // attack pattern follower modes other than 0 and 1, or mode 0 at random
+    FOLLOWER_KEY_ATTACK_0 = 0x2F5,    // attack pattern follower mode 0
+    FOLLOWER_KEY_ATTACK_1 = 0x2F6     // attack pattern follower mode 1
 };
 
 // The codes of the animation markers (notification 0x13) the follower acts on.
@@ -78,9 +78,9 @@ enum FollowerMarkerCode {
     FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
 };
 
-#define ENTRY_TABLE_CAPACITY 16         // EntryTableObject::entries
+#define ENTRY_TABLE_CAPACITY 16         // CarmelitaAttackPattern::entries: its target points
 
-// The Carmelita chaser (class 0x47), the entry-table object (0x64) and the followable object
+// The Carmelita chaser (class 0x47), the attack pattern (0x64) and the perch zone
 // (0x2A): the current follower, the two link tables of class 0x47 and the two floats
 // LaunchPoolItemAtTarget reads.
 CarmelitaChaser* g_currentCarmelitaChaser = NULL;
@@ -97,7 +97,7 @@ void InitCarmelitaChaser(CarmelitaChaser* self)
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
-    SetListLinkOffset(&self->followables, offsetof(FollowableObject, followablesLink));
+    SetListLinkOffset(&self->followables, offsetof(CarmelitaPerchZone, followablesLink));
     ChaserTuning* tuning = &self->tuning;
     tuning->maxSpin = 25.0f;
     tuning->spinUpTime = 0.25f;
@@ -145,12 +145,12 @@ void ResolveCarmelitaChaserLinks(CarmelitaChaser* self)
     self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, 0x302, -1);
 }
 
-// Remembers the id, finds that object and, if it exists, follows it and puts the follower on it,
-// attacking when the object has a tune object and idle when it has none.
+// Remembers the id, finds that perch zone and, if it exists, follows it and puts the follower on
+// its perch, attacking when the zone has an attack pattern and idle when it has none.
 void FollowObjectById(CarmelitaChaser* self, s32 objectId)
 {
     self->followedObjectId = objectId;
-    FollowableObject* followable = (FollowableObject*)FindNearestObjectById(self->world, objectId, self);
+    CarmelitaPerchZone* followable = (CarmelitaPerchZone*)FindNearestObjectById(self->world, objectId, self);
     if (followable != NULL) {
         SetFollowedObject(self, followable);
         PlaceCarmelitaChaserOnFollowed(self);
@@ -208,20 +208,20 @@ void UpdateCarmelitaChaser(CarmelitaChaser* self, f32 dt)
     }
 }
 
-// Chooses the follower's next mode from the current one: at an anchor it follows the newest
-// followable the player is in and decides whether to attack, launch or leap; the leap's two
-// phases end at their set times.
+// Chooses the follower's next mode from the current one: on a perch it follows the newest perch
+// zone that is on (the player is in it) and decides whether to attack, launch or leap; the leap's
+// two phases end at their set times.
 s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self)
 {
-    FollowableObject* newest;
+    CarmelitaPerchZone* newest;
     Collider* player;
     s32 mode = self->mode;
     switch (mode) {
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE: {
-        // The newest followable the player is in becomes the followed one: on the same anchor, or
-        // within 5 of a new one, it stays put; otherwise it turns to leap there.
-        newest = (FollowableObject*)self->followables.tail;
+        // The newest perch zone that is on becomes the followed one: on the same perch, or within
+        // 5 of a new one, it stays put; otherwise it turns to leap there.
+        newest = (CarmelitaPerchZone*)self->followables.tail;
         if (newest != self->followedObject) {
             if (newest == NULL) {
                 mode = FOLLOWER_MODE_IDLE;
@@ -259,10 +259,11 @@ s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self)
                 mode = FOLLOWER_MODE_IDLE;
             }
         }
-        // When the launch interval is up and the pool has an item, launch at a target of the tune.
+        // When the launch interval is up and the pool has an item, launch at a target point of the
+        // attack pattern.
         if (player != NULL && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
             if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool) != 0) {
-                void* target = ChooseEntryTableObject(self->followedObject->tuneObject);
+                void* target = ChooseAttackPatternTarget(self->followedObject->tuneObject);
                 if (target != NULL) {
                     self->lookTarget = (BaseObject*)target;
                     mode = FOLLOWER_MODE_LAUNCH;
@@ -294,19 +295,19 @@ s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self)
     return mode;
 }
 
-// Makes followable the followed object (nothing if it is already); when its tune object differs
-// it records it and sets the trail countdown to 3, and passes the tune's mode to the launch pool.
-void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable)
+// Makes the perch zone the followed one (nothing if it is already); when its attack pattern differs
+// it records it and sets the trail countdown to 3, and passes the pattern's mode to the launch pool.
+void SetFollowedObject(CarmelitaChaser* self, CarmelitaPerchZone* followable)
 {
     if (followable == self->followedObject) {
         return;
     }
-    EntryTableObject* tune = NULL;
+    CarmelitaAttackPattern* tune = NULL;
     if (followable != NULL) {
         tune = followable->tuneObject;
     }
-    // A new tune: the trail countdown starts over; the tune picks the pool's item, and sound level
-    // 0x6B (the guards' alert level) holds while there is one.
+    // A new attack pattern: the trail countdown starts over; the pattern picks the pool's item, and
+    // sound level 0x6B (the guards' alert level) holds while there is one.
     if (tune != self->lastTune) {
         self->lastTune = tune;
         self->trailCountdown = 3;
@@ -327,9 +328,9 @@ void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable)
     }
 }
 
-// Launches the chosen item of the follower's pool at the object it looks at (on the launch-item
-// marker): from the pool's launch transform, with a velocity worked out from the tune's values by
-// the item's kind, then sets when the next launch may go.
+// Launches the chosen shot of the follower's pool at the object it looks at (on the launch-item
+// marker): from the pool's launch transform, with a velocity worked out from the attack pattern's
+// firing settings by the shot's class, then sets when the next launch may go.
 void LaunchPoolItemAtTarget(CarmelitaChaser* self)
 {
     Vec4 targetPos;
@@ -338,17 +339,17 @@ void LaunchPoolItemAtTarget(CarmelitaChaser* self)
     // The look target, and where and how the chosen item leaves the pool.
     GetObjectWorldPosition(self->lookTarget, &targetPos);
     ObjectPool* pool = self->launchPool;
-    ContactListGlider* item = (ContactListGlider*)pool->chosenObject;
+    SteeredShot* item = (SteeredShot*)pool->chosenObject;
     ObjectPoolLaunch* launch = &pool->launch;
     ObjectPoolTarget* poolTarget = &pool->target;
     if (item == NULL) {
         return;
     }
     GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
-    EntryTableObject* tune = self->followedObject->tuneObject;
-    // A glider: straight at the target, its speed changing from start to end so that it arrives
-    // after the flight time.
-    if (IsObjectOfKind((BaseObject*)item, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY) != 0) {
+    CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
+    // A straight shot: straight at the target, its speed changing from start to end so that it
+    // arrives after the flight time.
+    if (IsObjectOfKind((BaseObject*)item, CLASS_STRAIGHT_SHOT) != 0) {
         Vec4 dir;
         const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
@@ -378,7 +379,7 @@ void LaunchPoolItemAtTarget(CarmelitaChaser* self)
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
     // A homing shot: thrown straight up, then curving onto its target to arrive after the
     // flight time, falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_CONTACT_LIST_OBJECT) != 0) {
+    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_SHOT) != 0) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
@@ -532,12 +533,12 @@ void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode)
         break;
     }
     // Launching: every few launches (the trail countdown) aim at a trail object put where the
-    // player stands, otherwise at a target of the tune; face it.
+    // player stands, otherwise at a target point of the attack pattern; face it.
     case FOLLOWER_MODE_LAUNCH: {
         Vec4 targetPos;
         Vec4 toTarget;
         GetActiveSwitchedCollider();
-        EntryTableObject* tune = self->followedObject->tuneObject;
+        CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
             TransformObject* trail = (TransformObject*)self->trailObject;
@@ -548,7 +549,7 @@ void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode)
             trail->rot.r[2] = g_identityMatrix.r[2];
             self->trailCountdown = RandomIntInRange(1, 3);
         } else {
-            self->lookTarget = (BaseObject*)ChooseEntryTableObject(tune);
+            self->lookTarget = (BaseObject*)ChooseAttackPatternTarget(tune);
             self->trailCountdown--;
         }
         switch (tune->followerMode) {
@@ -572,7 +573,7 @@ void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode)
         self->nextLaunchTime = g_gameClock.time + 1.0f;
         key = FOLLOWER_KEY_LEAP;
         break;
-    // Attacking with the tune: the clip by the tune's follower mode (mode 0 picks one of two at
+    // Attacking with the attack pattern: the clip by its follower mode (mode 0 picks one of two at
     // random).
     case FOLLOWER_MODE_ATTACK: {
         switch (self->followedObject->tuneObject->followerMode) {
@@ -610,8 +611,9 @@ void ClearCurrentCarmelitaChaser(CarmelitaChaser* follower)
     g_currentCarmelitaChaser = NULL;
 }
 
-// Initializes the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
-void InitEntryTableObject(EntryTableObject* self)
+// The attack pattern's init method: initializes the placed object and sets its firing settings
+// (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
+void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 {
     InitPlacedObject(self);
     self->launchInterval = 2.25f;
@@ -623,9 +625,10 @@ void InitEntryTableObject(EntryTableObject* self)
     self->dropSpeed = 2000.0f;
 }
 
-// Loads the placed object and gathers up to 16 transform objects (id 0x201) into its entries,
-// storing their count.
-void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
+// The attack pattern's load method: loads the placed object and gathers up to 16 transform objects
+// (class 0x73) among its descendants (search flags OBJECT_SEARCH_TRUE_COUNT |
+// OBJECT_SEARCH_DESCENDANTS, 0x201) into its entries, its target points, storing their count.
+void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
     s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
@@ -636,15 +639,15 @@ void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
 }
 
 // Starts the placed object and then takes it out of its parent.
-void StartEntryTableObject(EntryTableObject* self)
+void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 {
     StartPlacedObject(self);
     self->desc->removeFromParent(self);
 }
 
-// Picks an object from the entry table by its pickMode: a random one, or the one nearest the
-// active switched collider (the player); any other mode, or an empty table, gives 0.
-void* ChooseEntryTableObject(EntryTableObject* self)
+// Picks a target point of the attack pattern by its pickMode: a random one, or the one nearest the
+// active switched collider (the player); any other mode, or no target points, gives 0.
+void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 {
     if (self->entryCount > 0) {
         if (self->pickMode != ENTRY_PICK_NEAREST) {
@@ -674,9 +677,9 @@ void* ChooseEntryTableObject(EntryTableObject* self)
     return NULL;
 }
 
-// Initializes the trigger volume and clears the zone duration and the two ids (anchor and tune
-// object) to -1.
-void InitFollowableObject(FollowableObject* self)
+// The perch zone's init method: initializes the trigger volume and clears the zone duration and
+// the two ids (perch and attack pattern) to -1.
+void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 {
     InitTriggerVolume(self);
     self->zone.duration = 0;
@@ -684,9 +687,9 @@ void InitFollowableObject(FollowableObject* self)
     self->tuneObjectId = -1;
 }
 
-// Finishes loading the placed object and finds its anchor (by its own id, or the first gathered
-// point object when it has none) and its tune object.
-void ResolveFollowableObjectLinks(FollowableObject* self)
+// The perch zone's post-load: finishes loading the placed object and finds its perch (by its own
+// id, or its first point object child when it has none) and its attack pattern.
+void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 {
     PostLoadPlacedObject(self);
     if (self->anchorId != -1) {
@@ -694,13 +697,13 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
     } else {
         self->anchor = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
-    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
+    self->tuneObject = (CarmelitaAttackPattern*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
 }
 
-// Handles the placed-object notification and keeps the current Carmelita chaser's list of
-// followables (the zones the player is in) in step: appends this object when its zone activates,
-// removes it when it deactivates or the object is taken out.
-void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg)
+// The perch zone's notification handler: handles the placed-object notification and keeps the
+// current Carmelita chaser's list of perch zones that are on (the zones the player is in) in step:
+// appends this zone when it activates, removes it when it deactivates or the object is taken out.
+void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg)
 {
     HandlePlacedObjectNotification(self, kind, arg);
     switch (kind)

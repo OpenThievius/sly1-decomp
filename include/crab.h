@@ -9,7 +9,7 @@
 #define CRAB_H
 
 #include "collider.h"
-#include "sound_state_object.h"
+#include "spawn_point.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
 struct MemberObject;      // class 0x77 (transform_object.h)
@@ -19,7 +19,7 @@ struct Crab : Collider {
     f32 stateTime;  // 0x554: the time of the last state change (SetCrabState); never read
     ChestHuntManager* controller; // 0x558: the chest hunt manager it belongs to; SetCrabState hands it to the state's functions
     BaseObject* partner; // 0x55C: the treasure chest it guards (HandleCrabHit breaks it with SetTreasureChestState when it is hit)
-    SoundStateObject* tube; // 0x560: the tube it came out of, then the one it carries its chest to
+    SpawnPoint* tube; // 0x560: the tube (spawn point, class 0x44) it came out of, then the one it carries its chest to
     f32 maxSpeed;   // 0x564: the fastest it steers (SteerCrabWithinArea)
     f32 maxTurn;    // 0x568: the fastest it turns, in radians a second (SteerCrabWithinArea)
     u8 pad56C[0x570 - 0x56C];

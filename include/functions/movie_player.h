@@ -7,8 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
-struct ContactListGlider;
-struct ContactListObject;
+struct ExplosiveShot;
 struct IdentityKey;
 struct IopRingSink;
 struct MoviePlayer;
@@ -17,26 +16,27 @@ struct MpegHandle;
 struct MpegMessage;
 struct MpegStreamPacket;
 struct PlacedObject;
+struct SteeredShot;
 struct Vec4;
 
 #ifdef VERSION_EU
 struct PalMovieStreamHeader;
 #endif
 
-void InitContactListObject(ContactListObject* self);
-void LoadContactListObject(ContactListObject* self, BufferedStream* stream);
-void UnregisterContactListObject(ContactListObject* self);
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt);
-void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4* offset);
-void ApplyContactListAttachments(ContactListObject* self, void* camera, void* parentTransform);
-s32 TestContactListIgnoresContact(ContactListObject* self, void* other);
-void AddContactListId(ContactListObject* self, s32 id);
-void AddContactListKind(ContactListObject* self, s32 kind);
-void InitContactListObjectWithoutGravity(ContactListObject* self);
-void LaunchContactListObjectWithoutGravity(ContactListGlider* self, PlacedObject* target, Vec4* offset);
-void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt);
-void LaunchHomingContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset);
-void MoveHomingContactListObject(ContactListGlider* self, s32 hold, f32 dt);
+void InitExplosiveShot(ExplosiveShot* self);
+void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
+void UnregisterExplosiveShot(ExplosiveShot* self);
+void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt);
+void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* camera, void* parentTransform);
+s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other);
+void AddShotIgnoredId(ExplosiveShot* self, s32 id);
+void AddShotIgnoredKind(ExplosiveShot* self, s32 kind);
+void InitStraightShot(ExplosiveShot* self);
+void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
+void StepStraightShot(SteeredShot* self, f32 dt);
+void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
+void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt);
 s32 FindKeyIndex(IdentityKey* key);
 const char* GetMovieTitle(s32 index);
 void QueueMovieByIndex(s32 movie);

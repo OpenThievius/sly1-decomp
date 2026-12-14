@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x20 (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
-// 0x24) and 0x25 (0x26). A collision object with a queue of commands (+0x550), a mask of the
-// objects it reacts to (+0x63C, with the lists it names) and a flag it sets while it is busy
-// (+0x678). Written for this project from what the game's code does; one
+// 0x24) and 0x25 (the contact breakable, and 0x26 under it). A collision object with a queue of
+// commands (+0x550), a mask of the objects it reacts to (+0x63C, with the lists it names) and a flag
+// it sets while it is busy (+0x678). Written for this project from what the game's code does; one
 // struct per class, named by class id until the naming step, each derived from its parent's.
 #ifndef MASKED_COLLIDER_H
 #define MASKED_COLLIDER_H
@@ -167,16 +167,22 @@ struct FireSlug : PlayerFlaggedCollider {
 
 typedef char check_FireSlug[sizeof(FireSlug) == 0x6F0 ? 1 : -1];
 
-struct MassScalingCollider : MaskedCollider {
-    f32 scale;              // 0x6C0
-    s32 linearAnchorPreset;   // 0x6C4: -1 at set-up
-    s32 angularAnchorPreset;   // 0x6C8: -1 at set-up
-    BaseObject* cur;        // 0x6CC: the body LatchContactObject latched: the other end of the first accepted contact
+// Class 0x25 (descriptor g_contactBreakableClass, 0x6D0 bytes), the contact breakable: a breakable
+// that breaks open on the update after an object it accepts touches it. Its mask is 1 at set-up (Sly
+// only); its contact slot (LatchContactObject) and a path follower's wheels touching it
+// (world.cpp) latch the toucher, apply its anchor presets, scale its mass and mark it busy, and
+// UpdateMaskedCollider then breaks it. The tally-kind path follower scores those of id 0x426 by who
+// broke them (HandlePathFollowerNotification) [inference: Burning Rubber's computers].
+struct ContactBreakable : MaskedCollider {
+    f32 scale;              // 0x6C0: the factor its mass is multiplied by when touched (1.0 at set-up)
+    s32 linearAnchorPreset;   // 0x6C4: the linear anchor preset applied when touched; -1 (none) at set-up
+    s32 angularAnchorPreset;   // 0x6C8: the angular anchor preset applied when touched; -1 (none) at set-up
+    BaseObject* cur;        // 0x6CC: the body that touched it: the other end of the first accepted contact (LatchContactObject), or the path follower
 };
 
-typedef char check_MassScalingCollider[sizeof(MassScalingCollider) == 0x6D0 ? 1 : -1];
+typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 
-struct LatchedSwitchCollider : MassScalingCollider {
+struct LatchedSwitchCollider : ContactBreakable {
     s32 hitKind;            // 0x6D0: the HitKind of the hit it hands out (InitHitRequest), set by the level's script
     SwitchedCollider* latchedCollider; // 0x6D4
     u8 pad6D8[0x6E0 - 0x6D8];

@@ -12,7 +12,7 @@
 #include "placed_object.h"
 #include "shapes.h"      // U64P
 
-struct ValueListObject; // value_list_object.h
+struct VisibilityAreaTree; // visibility_area_tree.h
 struct ScriptValueNode; // script_value.h
 
 struct Vault;
@@ -125,7 +125,7 @@ struct World : BaseObject {
     ObjectList soundLevelEntries; // 0x1BC4: the sound level entries in use (ClearSoundLevels walks them)
     FreeListPool delayedMessagePool; // 0x1BD0: the 0x70-byte delayed messages SendMessageAfterDelay queues in delayedMessages
     ObjectList delayedMessages; // 0x1BDC: the queued delayed messages (link offset 0x64)
-    ObjectList coneVolumes; // 0x1BE8: class 0x51's objects (RemoveConeVolumeFromWorldList)
+    ObjectList lights; // 0x1BE8: the lights (class 0x51, linked by Light::next; AddLightToWorldList), which UploadLightVolumes sorts each frame
     FreeListPool rangeRecordPool; // 0x1BF4: the 0x2E0-byte records of PlacedObject::rangeRecord
     ObjectList rangeRecords; // 0x1C00: the PlacedObject::rangeRecord records in use
     FreeListPool touchNodePool; // 0x1C0C: the 8-byte touch nodes (AllocateTouchNode, FreeTouchNodes)
@@ -133,18 +133,18 @@ struct World : BaseObject {
     ObjectList worldClockNodes; // 0x1C24: the nodes of objects on the world clock
     ObjectList stepClockNodes; // 0x1C30: the nodes of objects on the frame step clock
     ObjectList objectGroups; // 0x1C3C: class 0x53's objects
-    ObjectList objectCyclers; // 0x1C48: class 0x40's objects (offset 0x5DC)
+    ObjectList flyingCritters; // 0x1C48: the flying critters (class 0x40) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
     ObjectList pickupList;  // 0x1C54: the pickups (include/pickup.h)
     ObjectList rats; // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList ratHoles; // 0x1C6C: class 0x7C's objects (RegisterRatHole, UnregisterRatHole)
     ObjectList darts; // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
-    ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves object cyclers land on (FindObjectCyclerLandingPoint)
+    ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves flying critters land on (FindFlyingCritterLandingPoint)
     ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
-    ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)
+    ObjectList chickenHuntAgents; // 0x1CCC: the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink (0xC10)
     ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
@@ -167,7 +167,7 @@ struct World : BaseObject {
     f32 musicVolume;        // 0x1D7C: a level property (1.0 by default): the music's factor (VOLUME_ROW_LEVEL_MUSIC) after a world load
     s32 soundCount;         // 0x1D80: the number of soundEntries (AddWorldSoundEntry)
     WorldSoundEntry soundEntries[16]; // 0x1D84: the level's sounds, started by StartWorldSoundEntries
-    ValueListObject* valueListObject; // 0x1EC4: the class 0x86 object (InitValueListObject)
+    VisibilityAreaTree* visibilityAreaTree; // 0x1EC4: the level's visibility area tree (class 0x86, InitVisibilityAreaTree); the areas QueryVisibilityAreaMask and LookupVisibilityTreeLeaf look up
     QueuedCall* queuedCallHead; // 0x1EC8: the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
     QueuedCall* queuedCallTail; // 0x1ECC: its last
     s32 regroupCount;       // 0x1ED0: objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)

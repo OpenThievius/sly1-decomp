@@ -15,7 +15,7 @@
 #include "screen_element.h"
 #include "switched_collider.h"
 #include "path_curve_object.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "world.h"
 #include "masked_collider.h"
 #include "object_link.h"

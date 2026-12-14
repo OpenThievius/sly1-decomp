@@ -8,13 +8,13 @@
 
 struct BodyContact;
 struct Collider;
+struct LeapTargetPoint;
 struct MeshEdge;
 union MeshFeature;
 struct PadRecord;
 struct PlacedObject;
 struct Player;
 struct Quad16;
-struct TargetFindingPoint;
 struct Vec4;
 
 void StepPlayerInAir(Player* self);
@@ -33,7 +33,7 @@ void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity);
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity);
 void SetPointObjectListLinkOffset(void);
 void ClearPointObjectList(void);
-void RegisterPointObject(TargetFindingPoint* self);
-void UnregisterPointObject(TargetFindingPoint* self);
+void RegisterPointObject(LeapTargetPoint* self);
+void UnregisterPointObject(LeapTargetPoint* self);
 
 #endif

@@ -144,9 +144,9 @@ enum SpawnerMode {
 
 // The flags of a spawn message (the first word of the message a member object's receive-message
 // method takes, HandleSpawnMessage): which of its fields replace the spawner's record. Senders
-// outside effect_spawner.cpp: agent.cpp, rat.cpp, panda_king_boss.cpp,
-// path_follower_helpers.cpp, object_cycler.cpp, chest_hunt.cpp and effect.cpp (the last four
-// still write the flags as numbers).
+// outside effect_spawner.cpp: agent.cpp, rat.cpp, panda_king_boss.cpp, flying_critter.cpp,
+// path_follower_helpers.cpp, chest_hunt.cpp and effect.cpp (the last three still write the flags
+// as numbers).
 enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
     SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction

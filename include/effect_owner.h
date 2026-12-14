@@ -3,9 +3,9 @@
 // of records of its own (+0x558: CreateEffect allocates one for an owner and links it in,
 // RemoveEffect takes it out; its update method, UpdateEffectOwner, updates each and finds what
 // touches the bodies it is in contact with, CollideEffects). The objects are pooled: the world
-// keeps the unused ones in a list at +0x1B38 (linked at +0x564) and the last one it handed out at
-// +0x1B3C (AcquireEffectOwner). Written for this project from what the game's code does
-// (src/game/class_descriptors.cpp).
+// keeps the unused ones in a list at +0x1B38 (linked at +0x564) and the shared one it hands to
+// every non-exclusive request at +0x1B3C (AcquireEffectOwner). Written for this project from what
+// the game's code does (src/game/class_descriptors.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
 // field at its offset. The class adds no slot to 0x03's descriptor.

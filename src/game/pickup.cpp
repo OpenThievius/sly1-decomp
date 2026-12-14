@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x39's methods, then class 0x55 and the classes 0x56 to 0x5B
-// derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after
-// them.
+// The conveyor belt's methods (class 0x39), then class 0x55 and the classes 0x56 to 0x5B derived
+// from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after them.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -15,7 +14,7 @@
 #include "pickup.h"
 #include "object_event.h"
 #include "world.h"
-#include "scaled_offset_object.h"
+#include "conveyor_belt.h"
 #include "cursor_animator.h"
 #include "game_progress.h"
 #include "object_link.h"
@@ -54,7 +53,7 @@
 #include "functions/state_walker.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 #include "functions/world_contacts.h"
 #include "functions/world.h"
 #include "functions/switched_collider.h"
@@ -87,7 +86,7 @@ struct __attribute__((packed)) CaptionBoxView {
 extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
 extern s32 g_memoryChecksumFailed;
 
-void ApplyScaledOffset(ScaledOffsetObject* self);
+void ApplyConveyorBeltScroll(ConveyorBelt* self);
 void AwardLuckyCharm(World* world);
 void AddLife(void);
 #include "functions/sound_system.h"
@@ -151,66 +150,69 @@ f32 g_nitroProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
 
-// Initializes the collider with a scale of 100.
-void InitScaledOffsetObject(ScaledOffsetObject* self)
+// Initializer of the conveyor belt (class 0x39): the collider's, with a speed of 100.
+void InitConveyorBelt(ConveyorBelt* self)
 {
     InitCollider(self);
-    self->scale = 100.0f;
+    self->speed = 100.0f;
 }
 
-// Loads the collider, then the two offset factors.
-void LoadScaledOffsetObject(ScaledOffsetObject* self, void* stream)
+// Loads the collider, then the two texture-scroll factors.
+void LoadConveyorBelt(ConveyorBelt* self, void* stream)
 {
     LoadCollider(self, (BufferedStream*)stream);
     self->factorX = ReadBufferedFloat((BufferedStream*)stream);
     self->factorY = ReadBufferedFloat((BufferedStream*)stream);
 }
 
-// Starts the placed object and applies the offset.
-void StartScaledOffsetObject(ScaledOffsetObject* self)
+// Starts the placed object and sets its texture scrolling.
+void StartConveyorBelt(ConveyorBelt* self)
 {
     StartPlacedObject(self);
-    ApplyScaledOffset(self);
+    ApplyConveyorBeltScroll(self);
 }
 
-// Pushes one end of a contact out along the cross product of the object's second axis and the
-// contact normal by the scale, normalized; does nothing when that vector is almost zero.
-void ResolveScaledOffsetContact(ScaledOffsetObject* self, BodyContact* contact, s32 end)
+// The conveyor belt's resolve-contact method (end is its own side of the contact): adds to its
+// touching point's velocity the cross product of its Y axis and the contact normal, normalized and
+// times its speed, so the surface carries the other body; does nothing when that vector is almost
+// zero.
+void ResolveConveyorBeltContact(ConveyorBelt* self, BodyContact* contact, s32 end)
 {
     Vec4 push;
     Vu0::Q(push) = Vu0::Cross(Vu0::Q(self->worldRot.r[1]), Vu0::Q(contact->normal));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(push)));
     if (!(len < 0.0001f)) {
-        Vec4 scale;
+        Vec4 factor;
         Vec4* velocity = &contact->end[end].velocity;
         u128 cur = Vu0::Q(*velocity);
-        Vu0::Q(scale) = Vu0::FromFloat(-(self->scale / len));
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(push), Vu0::Q(scale));
+        Vu0::Q(factor) = Vu0::FromFloat(-(self->speed / len));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(push), Vu0::Q(factor));
         Vu0::Q(*velocity) = Vu0::Sub(cur, Vu0::Q(push));
     }
 }
 
-// Sets the scale and, when it changed, clears the root's state bits, reapplies the offset and
-// clears the root's rest count.
-void SetOffsetScale(ScaledOffsetObject* self, f32 scale)
+// Sets the belt's speed (a level and script property) and, when it changed, clears the settled
+// state of its root's contacts (ClearRootObjectStateBits), sets the texture scrolling again and
+// clears the root's rest count, so what rests on it is carried at the new speed.
+void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed)
 {
-    if (scale != self->scale) {
-        self->scale = scale;
+    if (speed != self->speed) {
+        self->speed = speed;
         ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
-        ApplyScaledOffset(self);
+        ApplyConveyorBeltScroll(self);
         ResetRootRestFrames(self);
     }
 }
 
-// Finds the first scroll animator element (type 6) and sets its scroll velocity to the scale times
-// the object's two factors, negated.
-void ApplyScaledOffset(ScaledOffsetObject* self)
+// Finds the first scroll animator (texture animator type 6) and sets its U and V scroll speeds to
+// the belt's speed times its two factors, negated, so the texture moves with the belt.
+void ApplyConveyorBeltScroll(ConveyorBelt* self)
 {
     for (s32 i = 0; i < self->elemCount; i++) {
         if (self->elems[i]->type == 6) {
             ScrollAnimator* element = (ScrollAnimator*)self->elems[i];
-            element->velU = -(self->scale * self->factorX);
-            element->velV = -(self->scale * self->factorY);
+            element->velU = -(self->speed * self->factorX);
+            element->velV = -(self->speed * self->factorY);
             break;
         }
     }
@@ -474,8 +476,8 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_TIMED_STATE) != 0 ||
-        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_OBJECT_CYCLER) != 0 ||
+    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_DEBRIS) != 0 ||
+        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_FLYING_CRITTER) != 0 ||
         IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE) != 0) {
         return 0;
     }
@@ -980,7 +982,7 @@ void AwardLuckyCharm(World* world)
         charm->desc02()->setSpin(charm, &g_zeroVector);
         charm->desc02()->setState(charm, PICKUP_STATE_ORBITING);
         charm->motionVel = g_awardedCharmVelocity;
-        QueryValueListMask(world->valueListObject, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
+        QueryVisibilityAreaMask(world->visibilityAreaTree, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
     }
 }
 
@@ -1310,7 +1312,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         f32 lift = RandomFloatInRange(g_scatterLiftRange[0], g_scatterLiftRange[1]);
         ComputePolarOffset(motionVel, angle, speed, lift);
         angle += angleStep;
-        QueryValueListMask(self->valueListObject, pickup->boundRadius, (u128*)&pickup->worldPos, &pickup->visibilityMask);
+        QueryVisibilityAreaMask(self->visibilityAreaTree, pickup->boundRadius, (u128*)&pickup->worldPos, &pickup->visibilityMask);
     }
     PopBackMemoryMark();
     return count;

@@ -79,7 +79,7 @@ void InitContactTables(World* self);
 void PushContactTable(BodyContactTable* node, BodyContactTable** head);
 BodyContactTable* TakeContactTable(World* world, Collider* body);
 void ReleaseContactTable(World* world, BodyContactTable* table);
-void CreateConeVolumes(World* self);
+void CreateLights(World* self);
 void SkipBufferedBlocks(BufferedStream* self);
 void FillPickupDropPool(World* self);
 void LoadWorld(World* self, BufferedStream* stream);

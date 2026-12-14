@@ -210,7 +210,7 @@ struct PlacedObject : BaseObject {
                             // a position by
     RampProfile* rotationRamp; // 0x220: &g_defaultRotationRamp until set; the ramp of the link record's angle
     LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
-    s32 restFrames;         // 0x228: as UpdatedObject::restFrames, the frames at rest of a root; UpdateTimedState tests it, ResetRootRestFrames clears the root's
+    s32 restFrames;         // 0x228: as UpdatedObject::restFrames, the frames at rest of a root; UpdateDebris tests it, ResetRootRestFrames clears the root's
     union {
         u8 model[0x26C - 0x22C];   // 0x22C: the object's model block: ReadPlacedObjectModel reads it,
                                     // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
@@ -232,7 +232,7 @@ struct PlacedObject : BaseObject {
                             // displacement is added to the object's points, and StartLiquidVolume calls the update-bounds method
                             // while it is set
     s32 elemCount;          // 0x27C
-    CursorAnimator** elems; // 0x280: elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyScaledOffset and StartFloorSensor pick them by type
+    CursorAnimator** elems; // 0x280: elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll and StartFloorSensor pick them by type
     RangeRecord* rangeRecord; // 0x284: a 0x2E0-byte record in the world's list at 0x1C00
     ColorRecord* colorRecord; // 0x288: a 0x40-byte record
     f32 xyScale;            // 0x28C

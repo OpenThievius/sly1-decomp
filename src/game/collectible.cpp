@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// The object sets (class 0x2C) and the flagged object sets built on them (class 0x2D), the state
-// walker objects and groups (classes 0x5C and 0x5D), the clue bottles (class 0x2E, object sets
+// The collectibles (class 0x2C) and the persistent collectibles built on them (class 0x2D), the
+// key locks and their padlocks (classes 0x5D and 0x5C), the clue bottles (class 0x2E, collectibles
 // too), and three of the button codes (pad_input.cpp) with the game-progress queries beside them:
 // every clue bottle found (CollectAllClueBottles), every vault reward (SetVaultRewards), whether
 // the last vault stays locked (IsLastVaultLocked) and every episode visited (MarkEpisodeVisited,
 // UnlockAllLevels). Its data is the globals below, all initialized. Its name is ours, after its
-// first family, the object sets and the classes built on them (the clue bottles among them).
+// first family, the collectibles and the classes built on them (the clue bottles among them).
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "switched_collider.h"
-#include "object_set.h"
-#include "state_walker_object.h"
-#include "state_walker_group.h"
+#include "collectible.h"
+#include "padlock.h"
+#include "key_lock.h"
 #include "effect_spawner.h"
 #include "aim_blend_grid.h"
 #include "effect.h"
@@ -34,7 +34,7 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/camera_zone.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
@@ -51,18 +51,18 @@ typedef s32 (*SlotTest)(void* self);
 typedef void (*SlotFn)(void* self);
 typedef void (*SlotFnInt)(void* self, s32 a);
 
-// The object set's own descriptor slots: its activation state (GetObjectSetActivationState: 0 not
-// attached, 1 active, 2 inactive), its collect (CollectObjectSet) and the notice to its member
-// group (NotifyObjectSetTarget).
-enum ObjectSetSlot {
-    OBJECT_SET_SLOT_ACTIVATION_STATE = 76,
-    OBJECT_SET_SLOT_COLLECT = 77,
-    OBJECT_SET_SLOT_NOTIFY_TARGET = 78,
+// The collectible's own descriptor slots: its activation state (GetCollectibleActivationState: 0 not
+// attached, 1 active, 2 inactive), its collect (CollectCollectible) and the notice to its member
+// group (NotifyCollectibleTarget).
+enum CollectibleSlot {
+    COLLECTIBLE_SLOT_ACTIVATION_STATE = 76,
+    COLLECTIBLE_SLOT_COLLECT = 77,
+    COLLECTIBLE_SLOT_NOTIFY_TARGET = 78,
 };
-enum ObjectSetActivationState {
-    OBJECT_SET_DETACHED = 0,
-    OBJECT_SET_ACTIVE = 1,
-    OBJECT_SET_INACTIVE = 2,
+enum CollectibleActivationState {
+    COLLECTIBLE_DETACHED = 0,
+    COLLECTIBLE_ACTIVE = 1,
+    COLLECTIBLE_INACTIVE = 2,
 };
 
 // A clue bottle's keyframe objects (its bob), ids 0x318 up to 0x337, and its script event on
@@ -70,7 +70,7 @@ enum ObjectSetActivationState {
 #define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
 #define CLUE_BOTTLE_KEYFRAME_END 0x338
 
-#define STATE_WALKER_GROUP_MAX 8
+#define KEY_LOCK_MAX_PADLOCKS 8
 
 #define SEQUENCE_FIRST_BOTTLE 0x348
 #define SEQUENCE_LAST_BOTTLE 0x34A
@@ -82,29 +82,29 @@ extern s32 g_memoryChecksumFailed;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// The file's data. g_objectSetPushSpeed and g_objectSetLiftSpeed are read by the VU0 function
-// UpdateObjectSet, g_clueBottleReachRadius by UpdateClueBottle.
-f32 g_objectSetPushSpeed = 100.0f;
-f32 g_objectSetLiftSpeed = 0.0f;
-ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, offsetof(StateWalkerObject, stateGraph) } };
-ObjectLink g_stateWalkerObjectStartLinks[1] = { { 0x0, 0x22D, offsetof(StateWalkerObject, keyTarget) } };
-ObjectLink g_stateWalkerGroupLoadLinks[1] = { { 0x0, 0x22C, offsetof(StateWalkerGroup, graph) } };
+// The file's data. g_collectiblePushSpeed and g_collectibleLiftSpeed are read by the VU0 function
+// UpdateCollectible, g_clueBottleReachRadius by UpdateClueBottle.
+f32 g_collectiblePushSpeed = 100.0f;
+f32 g_collectibleLiftSpeed = 0.0f;
+ObjectLink g_padlockLoadLinks[1] = { { 0x0, 0x22B, offsetof(Padlock, stateGraph) } };
+ObjectLink g_padlockStartLinks[1] = { { 0x0, 0x22D, offsetof(Padlock, keyTarget) } };
+ObjectLink g_keyLockLoadLinks[1] = { { 0x0, 0x22C, offsetof(KeyLock, graph) } };
 ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, offsetof(ClueBottle, anchorObject) } };
 f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;
 CollectFlightParams g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
 
-// Initializes an object set: the collider, and the set starts active.
-void InitObjectSet(ObjectSet* self)
+// Initializes a collectible: the collider, and the collectible starts active.
+void InitCollectible(Collectible* self)
 {
     InitCollider(self);
     self->activated = 1;
 }
 
-// Loads an object set: the collider and its member group, then gathers every child whose class
-// carries CLASS_FLAG_ANIMATION into the set's found list, resolving and starting each.
-void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
+// Loads a collectible: the collider and its member group, then gathers every child whose class
+// carries CLASS_FLAG_ANIMATION into its member animations (found), starting and detaching each.
+void LoadCollectible(Collectible* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
@@ -121,8 +121,8 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
     }
 }
 
-// After loading: adds the object each stored key names (AddObjectSetKey) to the found list.
-void PostLoadObjectSet(ObjectSet* self)
+// After loading: adds the object each stored key names (AddCollectibleKey) to the member animations.
+void PostLoadCollectible(Collectible* self)
 {
     s32 i;
 
@@ -135,9 +135,9 @@ void PostLoadObjectSet(ObjectSet* self)
     }
 }
 
-// Starts an object set: the placed object, then each member (noting a member whose animation has
-// a screen fade), and turns the set off when it is not attached.
-void StartObjectSet(ObjectSet* self)
+// Starts a collectible: the placed object, then each member animation (noting one that has a
+// screen fade), and takes the collectible out of its parent when it is detached.
+void StartCollectible(Collectible* self)
 {
     s32 i;
 
@@ -149,15 +149,15 @@ void StartObjectSet(ObjectSet* self)
         }
         StartAndDetachObject((BaseObject*)member);
     }
-    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) == OBJECT_SET_DETACHED) {
+    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) == COLLECTIBLE_DETACHED) {
         self->desc->removeFromParent(self);
     }
 }
 
-// Each frame: an active set the active collider's pickup reach touches (this frame by distance,
-// or last frame by contact) is knocked loose: it flies off away from the collider and upward at
-// the collider's velocity plus g_objectSetPushSpeed, and is collected.
-void UpdateObjectSet(ObjectSet* self, f32 dt)
+// Each frame: an active collectible the active collider's pickup reach touches (this frame by
+// distance, or last frame by contact) is knocked loose: it flies off away from the collider and
+// upward at the collider's velocity plus g_collectiblePushSpeed, and is collected.
+void UpdateCollectible(Collectible* self, f32 dt)
 {
     Vec4 velocity;
     UpdateCollider(self, dt);
@@ -167,7 +167,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     if (active == NULL) {
         return;
     }
-    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {
+    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) != COLLECTIBLE_ACTIVE) {
         return;
     }
     SwitchedColliderData* data = &active->data;
@@ -191,29 +191,29 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     velocity.z = 0.0f;
     u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
-    u128 pushSpeed = Vu0::ScalarAt(g_objectSetPushSpeed);
-    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_objectSetLiftSpeed));
+    u128 pushSpeed = Vu0::ScalarAt(g_collectiblePushSpeed);
+    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_collectibleLiftSpeed));
     self->desc02()->setVelocity(self, &velocity);
-    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
+    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
 }
 
-// Collects an object set: calls its removeFromParent method (descriptor word 7), starts each
+// Collects a collectible: calls its removeFromParent method (descriptor word 7), starts each
 // member's seeked animation (last first), notifies the member
 // group and sends script event SCRIPT_EVENT_ACTIVATED.
-void CollectObjectSet(ObjectSet* self)
+void CollectCollectible(Collectible* self)
 {
     ((SlotFn*)self->desc)[7](self);
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
         FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
     }
-    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_NOTIFY_TARGET](self);
+    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_NOTIFY_TARGET](self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
-// The object set's notify-target method: tells the set's member group (message kind 1, naming the
-// set) that it was collected.
-void NotifyObjectSetTarget(ObjectSet* self)
+// The collectible's notify-target method: tells its member group (message kind 1, naming the
+// collectible) that it was collected.
+void NotifyCollectibleTarget(Collectible* self)
 {
     BaseObject* group = self->memberGroup;
     if (group != NULL) {
@@ -224,18 +224,18 @@ void NotifyObjectSetTarget(ObjectSet* self)
     }
 }
 
-// The object set's activation-state method: OBJECT_SET_DETACHED when the set is not attached, else
-// ACTIVE or INACTIVE.
-s32 GetObjectSetActivationState(ObjectSet* self)
+// The collectible's activation-state method: COLLECTIBLE_DETACHED when the collectible is not
+// attached, else ACTIVE or INACTIVE.
+s32 GetCollectibleActivationState(Collectible* self)
 {
     if (IsObjectAttached(self)) {
-        return (self->activated != 0) ? OBJECT_SET_ACTIVE : OBJECT_SET_INACTIVE;
+        return (self->activated != 0) ? COLLECTIBLE_ACTIVE : COLLECTIBLE_INACTIVE;
     }
-    return OBJECT_SET_DETACHED;
+    return COLLECTIBLE_DETACHED;
 }
 
-// Appends a member's key to the set's keys (resolved by PostLoadObjectSet).
-void AddObjectSetKey(ObjectSet* self, s32 key)
+// Appends a member animation's id to the collectible's keys (resolved by PostLoadCollectible).
+void AddCollectibleKey(Collectible* self, s32 key)
 {
     self->keys[self->keyCount++] = key;
 }
@@ -243,7 +243,7 @@ void AddObjectSetKey(ObjectSet* self, s32 key)
 // Passes the notification on. When an animation ends it marks the members the message names, and
 // when the message is the player's state animation player it stops listening to the player
 // (its removeListener method) and notes that it ended.
-void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message)
+void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* message)
 {
     HandlePlacedObjectNotification(self, msg, message);
     if (msg == OBJECT_NOTIFY_ANIMATION_ENDED) {
@@ -262,8 +262,8 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectNotice* message
     }
 }
 
-// The contact filter: an object set ignores agents and explosives, and nothing else.
-s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other)
+// The contact filter: a collectible ignores agents and explosives, and nothing else.
+s32 TestCollectibleIgnoresContact(Collectible* self, void* other)
 {
     if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_EXPLOSIVE) != 0) {
         return 1;
@@ -271,9 +271,9 @@ s32 TestObjectSetIgnoresContact(ObjectSet* self, void* other)
     return 0;
 }
 
-// On contact: latches the touch (read by UpdateObjectSet next frame) when the other end of the
+// On contact: latches the touch (read by UpdateCollectible next frame) when the other end of the
 // contact pair is part of the active collider's pickup reach object.
-void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side)
+void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side)
 {
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
     if (data->pickupReachObject == NULL) return;
@@ -282,81 +282,82 @@ void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side)
     }
 }
 
-// Initializes a flagged object set: the object set, and a free bit of the flag table for it.
-void InitFlaggedObjectSet(FlaggedObjectSet* self)
+// Initializes a persistent collectible: the collectible, and a free bit of the flag table for it.
+void InitPersistentCollectible(PersistentCollectible* self)
 {
-    InitObjectSet(self);
+    InitCollectible(self);
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
 }
 
-// Copies the collider but keeps this set's own flag index.
-void CopyFlaggedObjectSet(FlaggedObjectSet* self, FlaggedObjectSet* src)
+// Copies the collider but keeps this collectible's own flag index.
+void CopyPersistentCollectible(PersistentCollectible* self, PersistentCollectible* src)
 {
     s32 flagIndex = self->flagIndex;
     CopyCollider(self, src);
     self->flagIndex = flagIndex;
 }
 
-// The object set's activation state, but an active set whose flag bit is set (collected
-// already) counts as detached.
-s32 GetFlaggedObjectSetActivationState(FlaggedObjectSet* self)
+// The collectible's activation state, but an active persistent collectible whose flag bit is set
+// (collected already) counts as detached, so it is never collected twice.
+s32 GetPersistentCollectibleActivationState(PersistentCollectible* self)
 {
-    s32 state = GetObjectSetActivationState(self);
-    if (state == OBJECT_SET_ACTIVE) {
-        state = TestFlagTableBit(&g_flagTable, self->flagIndex) ? OBJECT_SET_DETACHED : state;
+    s32 state = GetCollectibleActivationState(self);
+    if (state == COLLECTIBLE_ACTIVE) {
+        state = TestFlagTableBit(&g_flagTable, self->flagIndex) ? COLLECTIBLE_DETACHED : state;
     }
     return state;
 }
 
-// Collects a flagged object set, setting its flag bit so it stays collected.
-void CollectFlaggedObjectSet(FlaggedObjectSet* self)
+// Collects a persistent collectible, setting its flag bit so it stays collected.
+void CollectPersistentCollectible(PersistentCollectible* self)
 {
     SetFlagTableBit(&g_flagTable, self->flagIndex);
-    CollectObjectSet(self);
+    CollectCollectible(self);
 }
 
-// Loads the placed object and resolves its load links.
-void LoadStateWalkerObject(StateWalkerObject* self, BufferedStream* stream)
+// Loads a padlock: the placed object, and its load link (its state graph).
+void LoadPadlock(Padlock* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ResolveObjectLinks(self, 1, g_stateWalkerObjectLoadLinks);
+    ResolveObjectLinks(self, 1, g_padlockLoadLinks);
 }
 
-// Starts the placed object and resolves its start links.
-void StartStateWalkerObject(StateWalkerObject* self)
+// Starts a padlock: the placed object, and its start link (keyTarget, where the key scene's key
+// effects fly).
+void StartPadlock(Padlock* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, g_stateWalkerObjectStartLinks);
+    ResolveObjectLinks(self, 1, g_padlockStartLinks);
 }
 
-// Loads the placed object and resolves its load links.
-void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream)
+// Loads a key lock: the placed object, and its load link (its state graph).
+void LoadKeyLock(KeyLock* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ResolveObjectLinks(self, 1, g_stateWalkerGroupLoadLinks);
+    ResolveObjectLinks(self, 1, g_keyLockLoadLinks);
 }
 
-// Starts a state walker group: gathers its walker objects (its state walker objects, then those
-// its ids name, up to STATE_WALKER_GROUP_MAX) and starts a state walker for each and for itself,
-// all heading to STATE_WALKER_GROUP_KEY_OPEN_ALL when the current episode has the group's flag bit
-// (MarkEpisodeVisited sets bits 1 to 4), else to STATE_WALKER_GROUP_KEY_LOCKED.
-void StartStateWalkerGroup(StateWalkerGroup* self)
+// Starts a key lock: gathers its padlocks (those under it, then those its ids name, up to
+// KEY_LOCK_MAX_PADLOCKS) and starts a state walker for each and for itself, all heading to
+// KEY_LOCK_OPEN_ALL when the current episode has the lock's flag bit (set by the key scene once
+// every key is found; MarkEpisodeVisited sets bits 1 to 4), else to KEY_LOCK_LOCKED.
+void StartKeyLock(KeyLock* self)
 {
     StartPlacedObject(self);
-    self->objectCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_STATE_WALKER_OBJECT, self, STATE_WALKER_GROUP_MAX, self->objects);
+    self->objectCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self, KEY_LOCK_MAX_PADLOCKS, self->objects);
     s32 i;
-    StateWalkerObject* object;
+    Padlock* object;
     for (i = 0; i < self->idCount; i++) {
-        object = (StateWalkerObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
+        object = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
         if (object != NULL) {
             u32 count = self->objectCount;
-            if (count < STATE_WALKER_GROUP_MAX) {
-                self->objects[count] = (StateWalkerObject*)object;
+            if (count < KEY_LOCK_MAX_PADLOCKS) {
+                self->objects[count] = (Padlock*)object;
                 self->objectCount = count + 1;
             }
         }
     }
-    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? STATE_WALKER_GROUP_KEY_OPEN_ALL : STATE_WALKER_GROUP_KEY_LOCKED;
+    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
     for (i = 0; i < self->objectCount; i++) {
         object = self->objects[i];
         object->walker = CreateStateWalker(object->stateGraph, object, -1, 0);
@@ -366,42 +367,42 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
     SetStateWalkerTarget(self->walker, startKey);
 }
 
-// Sets the episode flag the group follows: bit number bit + 1.
-void SetStateWalkerGroupMaskBit(StateWalkerGroup* self, u32 bit)
+// Sets the episode flag the key lock follows: bit number bit + 1.
+void SetKeyLockMaskBit(KeyLock* self, u32 bit)
 {
     self->flagMask = 1 << (bit + 1);
 }
 
-// Appends the id of a walker object to the group (at most STATE_WALKER_GROUP_MAX).
-void AddStateWalkerGroupId(StateWalkerGroup* self, void* id)
+// Appends the id of a padlock to the key lock (at most KEY_LOCK_MAX_PADLOCKS).
+void AddKeyLockId(KeyLock* self, void* id)
 {
     u32 count = self->idCount;
-    if (count < STATE_WALKER_GROUP_MAX) {
+    if (count < KEY_LOCK_MAX_PADLOCKS) {
         self->ids[count] = (s32)id;
         self->idCount = count + 1;
     }
 }
 
-// Asks the player, if there is one, to activate the group's walker (QueuePlayerWalkerActivation).
-void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
+// Asks the player, if there is one, to try the key lock (QueuePlayerWalkerActivation).
+void QueueWalkerActivationOnPlayer(KeyLock* group)
 {
     if (g_player != NULL) {
         QueuePlayerWalkerActivation(g_player, group);
     }
 }
 
-// Initializes a clue bottle: the object set, and the next number among the level's bottles.
+// Initializes a clue bottle: the collectible, and the next number among the level's bottles.
 void InitClueBottle(ClueBottle* self)
 {
-    InitObjectSet(self);
+    InitCollectible(self);
     self->bottleNumber = self->world->clueBottleCount++;
 }
 
-// Loads a clue bottle: the object set and its link, then gathers its bob keyframes, the objects
+// Loads a clue bottle: the collectible and its link, then gathers its bob keyframes, the objects
 // CLUE_BOTTLE_KEYFRAME_FIRST onward up to the first missing one, starting each.
 void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
-    LoadObjectSet(self, stream);
+    LoadCollectible(self, stream);
     s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
     ResolveObjectLinks(self, 1, g_clueBottleLinks);
     self->keyframes = (BaseObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
@@ -432,7 +433,7 @@ void CopyClueBottle(ClueBottle* self, ClueBottle* src)
 // found it is quietly lost again: its bit is cleared and the count drops.
 void StartClueBottle(ClueBottle* self)
 {
-    StartObjectSet(self);
+    StartCollectible(self);
     self->spinAngle = RandomFloatInRange(-PI, PI);
     self->spinSpeed = RandomFloatInRange(g_clueBottleSpinRange[0], g_clueBottleSpinRange[1]);
     if (RandomIntInRange(0, 1) != 0) {
@@ -464,7 +465,7 @@ void StartClueBottle(ClueBottle* self)
     }
 }
 
-// The clue bottle's update method: the object set's update, and with
+// The clue bottle's update method: the collectible's update, and with
 // VAULT_REWARD_CLUE_BOTTLE_MAGNET (a reward no code gives) a bottle within g_clueBottleReachRadius
 // of the pickup reach is collected unless it is moving away from the reacher faster than 50, as
 // Coin Magnet takes coins.
@@ -472,11 +473,11 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
     Vec4 targetMotion;
     Vec4 bottleMotion;
-    UpdateObjectSet(self, dt);
+    UpdateCollectible(self, dt);
     if ((GetUsableVaultRewards() & VAULT_REWARD_CLUE_BOTTLE_MAGNET) == 0) {
         return;
     }
-    if (((SlotTest*)self->desc)[OBJECT_SET_SLOT_ACTIVATION_STATE](self) != OBJECT_SET_ACTIVE) {
+    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) != COLLECTIBLE_ACTIVE) {
         return;
     }
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
@@ -498,7 +499,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     u128 awayDir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
-        ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
+        ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
     }
 }
 
@@ -541,10 +542,10 @@ void RecordClueBottleFound(ClueBottle* self)
     }
 }
 
-// The clue bottle's collect method (descriptor word OBJECT_SET_SLOT_COLLECT): collects a clue
+// The clue bottle's collect method (descriptor word COLLECTIBLE_SLOT_COLLECT): collects a clue
 // bottle: shows the bottle counter and starts the collect effect at the bottle's anchor (with its
 // sound for the level's last bottle), which ends in RecordClueBottleFound, or records it at once
-// when no effect is free; then collects the set.
+// when no effect is free; then collects it as a collectible.
 void CollectClueBottle(ClueBottle* self)
 {
     Quad16 effectPos;
@@ -562,13 +563,13 @@ void CollectClueBottle(ClueBottle* self)
     } else {
         RecordClueBottleFound(self);
     }
-    CollectObjectSet(self);
+    CollectCollectible(self);
 }
 
 // Collects the clue bottle through its collect slot, 73 (a script function).
 void CallCollectClueBottle(ClueBottle* self)
 {
-    ((SlotFn*)self->desc)[OBJECT_SET_SLOT_COLLECT](self);
+    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
 }
 
 // Marks a clue bottle found without its effect (CollectAllClueBottles): turns it off, sets its bit
@@ -621,7 +622,7 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
     }
     HandleObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
-        ((SlotFn)((void**)self->desc)[OBJECT_SET_SLOT_COLLECT])(self);
+        ((SlotFn)((void**)self->desc)[COLLECTIBLE_SLOT_COLLECT])(self);
     }
     return 1;
 }
@@ -739,7 +740,7 @@ s32 IsLastVaultLocked(s32 reward)
 
 // Marks an episode (GameProgress::episodes[index], the current one for -1) and every level in it
 // visited, as entering them does (EnterLevel), and sets bits 0 to 4 of the episode's flags (bits
-// 1 to 4 are the ones state walker groups follow, StartStateWalkerGroup).
+// 1 to 4 are the ones key locks follow, StartKeyLock).
 void MarkEpisodeVisited(s32 index)
 {
     if (index == -1) index = g_saveData->episodeIndex;

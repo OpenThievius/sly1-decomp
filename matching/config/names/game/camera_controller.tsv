@@ -18,4 +18,4 @@ func_0014A8D0	ActivateFrameCameraController	slot m00 of g_frameCameraControllerM
 func_0014A8F8	UpdateFrameCameraController	original assembly: the every-frame slot (m04) of g_frameCameraControllerMethods
 func_0014AA90	ActivateValueCameraController	slot m00 of g_valueCameraControllerMethods: stores its argument in the controller's word at +0x08
 func_0014AA98	DeactivateValueCameraController	slot m01 of g_valueCameraControllerMethods: clears the controller's word at +0x08
-func_0014AAA0	UpdateValueCameraController	original assembly: the every-frame slot (m04) of g_valueCameraControllerMethods
+func_0014AAA0	UpdateValueCameraController	the every-frame slot (m04) of g_valueCameraControllerMethods: places the camera at the worldPos of the camera shot that pushed it (SetCameraPlacement) and aims it from the shot's anchor at its lookObject or lookPoint, or with neither along its forwardHint and upHint turned by its matrix

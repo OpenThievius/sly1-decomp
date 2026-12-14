@@ -7,9 +7,9 @@
 #include "common.h"
 
 struct BufferedStream;
+struct CarmelitaAttackPattern;
 struct CarmelitaChaser;
-struct EntryTableObject;
-struct FollowableObject;
+struct CarmelitaPerchZone;
 struct ObjectNotice;
 
 void InitCarmelitaChaser(CarmelitaChaser* self);
@@ -19,7 +19,7 @@ void FollowObjectById(CarmelitaChaser* self, s32 objectId);
 void StepCarmelitaChaser(CarmelitaChaser* self, f32 dt);
 void UpdateCarmelitaChaser(CarmelitaChaser* self, f32 dt);
 s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self);
-void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable);
+void SetFollowedObject(CarmelitaChaser* self, CarmelitaPerchZone* followable);
 void LaunchPoolItemAtTarget(CarmelitaChaser* self);
 void PlaceCarmelitaChaserOnFollowed(CarmelitaChaser* self);
 void LaunchCarmelitaChaserAtFollowed(CarmelitaChaser* self);
@@ -29,12 +29,12 @@ void HandleCarmelitaChaserNotification(CarmelitaChaser* self, s32 kind, ObjectNo
 void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode);
 void SetCurrentCarmelitaChaser(CarmelitaChaser* follower);
 void ClearCurrentCarmelitaChaser(CarmelitaChaser* follower);
-void InitEntryTableObject(EntryTableObject* self);
-void LoadEntryTable(EntryTableObject* self, BufferedStream* stream);
-void StartEntryTableObject(EntryTableObject* self);
-void* ChooseEntryTableObject(EntryTableObject* self);
-void InitFollowableObject(FollowableObject* self);
-void ResolveFollowableObjectLinks(FollowableObject* self);
-void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg);
+void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self);
+void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream);
+void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self);
+void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
+void InitCarmelitaPerchZone(CarmelitaPerchZone* self);
+void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self);
+void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg);
 
 #endif

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The alarm boxes and alarms (classes 0x22 and 0x2F), the placed object's set-up,
 // update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the
-// code checksum, the animation players and their events, the id filter object, the sector stream
+// code checksum, the animation players and their events, the teleport volume, the sector stream
 // reader and three object helpers.
 #include "common.h"
 #include "mark_stacks.h"
@@ -36,19 +36,19 @@
 #include "globals.h"
 #include "pad_record.h"
 #include "movie_player.h"
-#include "object_cycler.h"
+#include "flying_critter.h"
 #include "crab.h"
 #include "buffered_stream.h"
 #include "ring_params.h"
 #include "flag_table.h"
-#include "id_lookup_object.h"
+#include "activation_group.h"
 #include "key_record.h"
 #include "object_pool.h"
 #include "script_value.h"
 #include "sound_level.h"
 #include "effect.h"
 #include "texture_render_object.h"
-#include "value_list_object.h"
+#include "visibility_area_tree.h"
 #include "shapes.h"
 #include "anim_curve.h"
 #include "object_finder.h"
@@ -88,13 +88,13 @@
 #include "functions/binocucom.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 #include "functions/screen_fade.h"
 #include "functions/world_contacts.h"
 #include "functions/switch.h"
 #include "code_checksum.h"
 #include "switched_collider.h"
-#include "id_filter_object.h"
+#include "teleport_volume.h"
 #include "aim_blend_grid.h"
 #include "object_message.h"
 #include "queued_call.h"
@@ -1164,8 +1164,8 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     }
     u32 maskMode = self->visibilityMaskMode;
     if (maskMode == 2) {
-        if (self->world->valueListObject != NULL) {
-            QueryValueListMask(self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+        if (self->world->visibilityAreaTree != NULL) {
+            QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
         } else {
             self->visibilityMask = ALL_VISIBILITY_BITS;
         }
@@ -2035,7 +2035,7 @@ void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
 }
 
 // Sets the velocity from three floats through method 0x20.
-void SetPlacedObjectVelocityFromFloats(ObjectCycler* self, f32 x, f32 y, f32 z)
+void SetPlacedObjectVelocityFromFloats(FlyingCritter* self, f32 x, f32 y, f32 z)
 {
     Vec3 v;
     v.x = x;
@@ -5193,19 +5193,21 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         break;
     }
+    // Hands the camera to the camera shot the event's id names, or takes it back (played in
+    // reverse, the two swap).
     case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
     case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER: {
         s32 push = event->kind == ANIM_EVENT_PUSH_CAMERA_CONTROLLER;
-        LookupObject* target;
+        CameraShot* shot;
         if (reversed) {
             push = !push;
         }
-        target = (LookupObject*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
-        if (target != NULL) {
+        shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
+        if (shot != NULL) {
             if (push) {
-                PushObjectCameraController(target);
+                PushObjectCameraController(shot);
             } else {
-                RemoveObjectCameraController(target);
+                RemoveObjectCameraController(shot);
             }
         }
         break;
@@ -6146,8 +6148,9 @@ void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot
     AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->activeRootLink.prev, slot);
 }
 
-// Initializes the collider with anchors (3, 0, 3, 0) and no id.
-void InitIdFilterObject(IdFilterObject* self)
+// Initializer of the teleport volume (class 0x34): the collider's, with both anchors in mode 3
+// and no id.
+void InitTeleportVolume(TeleportVolume* self)
 {
     InitCollider(self);
     SetColliderAnchors(self, 3, NULL, 3, NULL);
@@ -6155,7 +6158,7 @@ void InitIdFilterObject(IdFilterObject* self)
 }
 
 // Copies the collider and, for a root object, sets its contact-pair flags.
-void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src)
+void CopyTeleportVolume(TeleportVolume* self, TeleportVolume* src)
 {
     CopyCollider(self, src);
     if (self->parent == NULL) {
@@ -6163,14 +6166,15 @@ void CopyIdFilterObject(IdFilterObject* self, IdFilterObject* src)
     }
 }
 
-// Start of an id filter: either looks up the object its id names, or, with no id, takes the
-// position of its single point child as a fixed point (and drops the child).
-void StartIdFilterObject(IdFilterObject* self)
+// Starts the teleport volume: with an id, finds the object whose position is the place it puts
+// what touches it; with none, takes the position of its single point child as the place (and
+// drops the child).
+void StartTeleportVolume(TeleportVolume* self)
 {
     StartPlacedObject(self);
     if (self->id != -1) {
         self->found = (PlacedObject*)FindNearestObjectById(self->world, self->id, self);
-        self->mode = ID_FILTER_AT_FOUND;
+        self->mode = TELEPORT_AT_FOUND;
         return;
     }
     ListFrame walk;
@@ -6185,15 +6189,15 @@ void StartIdFilterObject(IdFilterObject* self)
         return;
     }
     TransformPointBetweenFrames(self, NULL, (Vec4*)&child->activeRootLink, &self->pos);
-    self->mode = ID_FILTER_AT_POINT;
+    self->mode = TELEPORT_AT_POINT;
     child->desc->removeFromParent(child);
     g_activeListFrames = (ListFrame*)walk.prev;
 }
 
-// Updates the collider and then, once a pending target exists, zeroes its velocity and spin and
-// puts it at the filter's position (mode 1) or at the found object's position in world space (mode
-// 2); the target then becomes the placed target.
-void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
+// Per-frame update of the teleport volume: once something touched it (pendingTarget), zeroes its
+// velocity and spin and puts it at the place: the point child's position (mode 1) or the found
+// object's in world space (mode 2); the object then becomes placedTarget.
+void UpdateTeleportVolume(TeleportVolume* self, f32 dt)
 {
     Vec4 location;
     UpdateCollider(self, dt);
@@ -6201,10 +6205,10 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
         self->pendingTarget->desc02()->setVelocity(self->pendingTarget, &g_zeroVector);
         self->pendingTarget->desc02()->setSpin(self->pendingTarget, &g_zeroVector);
         switch (self->mode) {
-        case ID_FILTER_AT_POINT:
+        case TELEPORT_AT_POINT:
             self->pendingTarget->desc02()->setPosition(self->pendingTarget, &self->pos);
             break;
-        case ID_FILTER_AT_FOUND: {
+        case TELEPORT_AT_FOUND: {
             PlacedObject* found = self->found;
             TransformPointBetweenFrames((PlacedObject*)found->parent, NULL, (Vec4*)&found->activeRootLink, &location);
             self->pendingTarget->desc02()->setPosition(self->pendingTarget, &location);
@@ -6217,10 +6221,10 @@ void UpdateIdFilterObject(IdFilterObject* self, f32 dt)
     }
 }
 
-// The contact filter: whether the filter ignores key: always when colliders do
+// The teleport volume's ignores-contact test: whether it ignores key: always when colliders do
 // (TestCollidersIgnoreContact), else when key is listed (by object id or by class id), or, for a
-// filter whose acceptsListed is 0, when it is not.
-s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key)
+// volume whose acceptsListed is 0, when it is not.
+s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key)
 {
     s32 listed;
     s32 i;
@@ -6250,11 +6254,11 @@ s32 TestIdFilterIgnoresContact(IdFilterObject* self, Collider* key)
     return listed ^ 1;
 }
 
-// Called when something touches the filter object: fires script events 2 and 0x1D (with the other
-// party's data), then, when it has a mode and no pending target, checks the distance from the
-// placed target to the filter's location (its own position or a found node's).
-// table holds the two parties' 64-byte entries; which is the filter's own one.
-void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which)
+// Called when something touches the teleport volume: fires script events 2 and 0x1D (with the
+// other party's data), then, when it has a place and nothing pending, takes the other party as
+// the object to move, unless the one it last moved is still near the place.
+// table holds the two parties' 64-byte entries; which is the volume's own one.
+void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
 {
     Vec4 loc;
     u8* pairEntry;
@@ -6262,15 +6266,16 @@ void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which)
     pairEntry = table + ((1 - which) << 6) + 4; // into the other party's entry
     TriggerScriptEvent(self, SCRIPT_EVENT_PAIR_CONTACT, 1, &pairEntry);
     // The other party becomes the pending target, unless the placed target is still within twice
-    // its radius of the filter's location: its own position (mode 1) or the found node's (mode 2)
+    // its outer radius of the place: the point child's position (mode 1) or the found object's
+    // (mode 2)
     if (self->mode != 0) {
         if (self->pendingTarget == NULL) {
             if (self->placedTarget != NULL) {
                 switch (self->mode) {
-                case ID_FILTER_AT_POINT:
+                case TELEPORT_AT_POINT:
                     loc = self->pos;
                     break;
-                case ID_FILTER_AT_FOUND: {
+                case TELEPORT_AT_FOUND: {
                     PlacedObject* node = self->found;
                     TransformPointBetweenFrames((PlacedObject*)node->parent, NULL, (Vec4*)&node->activeRootLink, &loc);
                     break;
@@ -6288,14 +6293,14 @@ void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which)
     }
 }
 
-// Appends an object id to the filter's list of object ids.
-void AddIdFilterObjectId(IdFilterObject* self, s32 id)
+// Appends an object id to the teleport volume's list of object ids.
+void AddTeleportVolumeId(TeleportVolume* self, s32 id)
 {
     self->objectIds.items[self->objectIds.count++] = id;
 }
 
-// Appends a class id to the filter's list of class ids.
-void AddIdFilterClassId(IdFilterObject* self, s32 classId) { self->classIds.items[self->classIds.count++] = classId; }
+// Appends a class id to the teleport volume's list of class ids.
+void AddTeleportVolumeClassId(TeleportVolume* self, s32 classId) { self->classIds.items[self->classIds.count++] = classId; }
 
 #define STREAM_CHUNK_SIZE 0x4000 // one half of the reader's double buffer
 #define DISC_SECTOR_SIZE 2048

@@ -584,7 +584,7 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
   no entry jump: retail's order, EXACT. The middle test reads `else if (radius < d) next =
   n->back; else { next = n->back; ... }` (retail branches out to the bottom test on `radius <
   d`), and the recursive call's argument moves (`mov.s $f12` before `move a3`) need the radius
-  before `out` in the prototype, as the caller QueryValueListMask's own `(self, radius, vec,
+  before `out` in the prototype, as the caller QueryVisibilityAreaMask's own `(self, radius, vec,
   out)` has it.
 - **Spotting it.** A `bgez`/`bltz` where retail keeps `and` with a register holding
   0x80000000 (or any constant that needs a `lui`): read `-dL` for "phony", and look for a PRE'd
@@ -1337,7 +1337,7 @@ other 32 do not change.
     has no .data; its .rodata would start at 0x249B20, 0x249C10 or 0x249C90 (the two jump
     tables and func_00130C58's FLT_MAX, each on 16), depending on where the cut is. Nothing
     shows a boundary either: no padding gap, no vtable, no `_GLOBAL_$I$`. func_00130C58 is
-    called by func_00130C20 just before it and by func_0015B7B8 (object_cycler.cpp), so it is
+    called by func_00130C20 just before it and by func_0015B7B8 (flying_critter.cpp), so it is
     not file-local, and func_00130C20 would go with it.
   - path_follower.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
     data of the file; it is called by func_001D9338 before it and by func_001D9C98 after it
@@ -1427,7 +1427,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   vf15) and curve_segment.cpp (0x130168 to 0x130F48, vf30: the seven curve segment helpers,
   func_00130168 to func_00130C58). func_00130C58 stays `INCLUDE_ASM`; its near miss is 6 lines
   off at the new unit's flags. Contrary to the map's note above, func_00130C20 does not call it
-  (it calls func_00130B48 and func_0014D0A8); its one caller is func_0015B7B8 (object_cycler.cpp),
+  (it calls func_00130B48 and func_0014D0A8); its one caller is func_0015B7B8 (flying_critter.cpp),
   so the calls bind nothing to it. The data allows any start from 0x12E5D0 (after
   func_0012E4E0's jump table, `.rodata` from 0x249C90, func_00130C58's FLT_MAX) to 0x130C58,
   and the unit reads no `.data` or `.bss` of the file, so nothing crosses the cut; the earlier
@@ -1519,7 +1519,7 @@ edit inside this loop can tip it back.
 
 ### Two leaf exits and the node in v0: loop rolling and copy propagation (func_001EEBB0, matched 2026-12-07)
 
-LookupValueTreeLeaf walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
+LookupVisibilityTreeLeaf walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
 root before the loop and jumps into the body; each arm has its own leaf exit, the above arm's
 building 0x7FFFFFFF again in the block it shares with the root's test, the below arm's using a
 0x7FFFFFFF hoisted to v1; and the node lives in v0.

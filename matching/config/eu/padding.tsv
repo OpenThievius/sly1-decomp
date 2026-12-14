@@ -12,7 +12,7 @@ address	size	align	before
 0024C804	12	16	src/game/dart.cpp .rodata
 0024C848	8	16	src/game/step_sequence.cpp .rodata
 0024C944	12	16	src/game/effect_spawner.cpp .rodata
-0024C9B4	12	16	src/game/object_cycler.cpp .rodata
+0024C9B4	12	16	src/game/flying_critter.cpp .rodata
 0024CC21	3	4	src/game/two_bone_chain.cpp .rodata
 0024D3D4	12	16	src/game/target_arc.cpp .rodata
 0024D438	8	16	src/game/entry_queue.cpp .rodata
@@ -97,7 +97,7 @@ address	size	align	before
 00265C9C	4	8	src/game/memory_card.cpp .data
 0026AC0C	4	8	src/game/movie_player.cpp .data
 0026AE24	12	16	src/game/switched_collider.cpp .data
-0026BD38	8	16	src/game/object_set.cpp .data
+0026BD38	8	16	src/game/collectible.cpp .data
 0027DC44	4	8	src/game/anim_record.cpp .data
 0027E0E4	4	8	src/game/trail_ribbon.cpp .data
 0027E2DC	4	8	src/game/player_aim.cpp .data

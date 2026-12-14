@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The perch curve (class 0x72, include/path_curve_object.h), with no data:
 // its register, unregister and copy methods, which keep it in the world's perch curves that
-// FindObjectCyclerLandingPoint walks. The name is ours, after the class.
+// FindFlyingCritterLandingPoint walks. The name is ours, after the class.
 #include "common.h"
 #include "path_curve_object.h"
 #include "world.h"

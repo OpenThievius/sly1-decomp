@@ -1,28 +1,29 @@
 // SPDX-License-Identifier: CC0-1.0
-// The value-list object (class 0x86), the world's value list read from the stream with its tree
-// of planes, and its queries. Its name is ours, after the class.
+// The visibility area tree (class 0x86): the level's plane tree of visibility areas and its table
+// of area masks, read from the stream, and the queries that give the mask of the areas a point or
+// a sphere is in. Its name is ours, after the class.
 #include "common.h"
 #include "globals.h"
-#include "value_list_object.h"
+#include "visibility_area_tree.h"
 #include "plane_node.h"
 #include "functions/base_object.h"
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/buffered_stream.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 
-// The value-list object's init method: base init and registers itself as the world's value list.
-void InitValueListObject(ValueListObject* self)
+// The visibility area tree's init method: base init and registers itself as its world's tree.
+void InitVisibilityAreaTree(VisibilityAreaTree* self)
 {
     InitObject(self);
-    self->world->valueListObject = self;
+    self->world->visibilityAreaTree = self;
 }
 
-// The value-list object's load method: reads the tree of nodes, a 16-bit count and that many 32-bit
-// values, then the property records.
-void LoadValueList(ValueListObject* self, BufferedStream* stream)
+// The visibility area tree's load method: reads the plane tree, a 16-bit count and that many 32-bit
+// masks of the area table, then the property records.
+void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream)
 {
-    ReadPlaneTree(stream, &self->itemCount, &self->items);
+    ReadPlaneTree(stream, &self->itemCount, &self->root);
     s32 n = ReadBufferedU16(stream);
     self->valueCount = n;
     self->values = (s32*)AllocateFrontMemory(n * sizeof(s32));
@@ -32,9 +33,9 @@ void LoadValueList(ValueListObject* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
-// Turns a leaf mask into the full mask: ANDs the table value of every set bit together and ORs the
-// result with the mask (0 for an empty mask).
-s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits)
+// Turns a leaf mask into the full mask: ANDs the area table's masks of every set bit together and
+// ORs the result with the mask (0 for an empty mask).
+s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits)
 {
     s32 acc;
     bits &= 0x7FFFFFFF;
@@ -49,7 +50,7 @@ s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits)
 // The mask of the leaves within radius of point under node: the walk follows the near side,
 // descends into the far side too where the sphere straddles the plane, and ORs each leaf's mask
 // (ExpandMaskThroughTable) into *out.
-void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out)
+void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f32 radius, s32* out)
 {
     // A leaf: its mask is the answer.
     if (node < 0) {
@@ -71,7 +72,7 @@ void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius
                 if ((u32)next & 0x80000000) {
                     *out |= ExpandMaskThroughTable(self, next);
                 } else {
-                    QueryValueTreeMask(self, next, point, radius, out);
+                    QueryVisibilityTreeMask(self, next, point, radius, out);
                 }
                 next = n->below;
             }
@@ -81,27 +82,27 @@ void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius
     }
 }
 
-// Looks up the mask for a point and radius in the world's value tree into *out; 0x0FFFFFFF when
-// there is no list or tree.
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out)
+// Writes the mask of the areas a sphere (point and radius) reaches into *out, from the world's
+// tree; 0x0FFFFFFF (every area) when there is no tree object or no plane tree.
+void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, u128* vec, s32* out)
 {
-    if (self != NULL && self->items != NULL) {
+    if (self != NULL && self->root != NULL) {
         u128 point = *vec;
         *out = 0;
-        QueryValueTreeMask(self, (sptr)self->items, point, radius, out);
+        QueryVisibilityTreeMask(self, (sptr)self->root, point, radius, out);
     } else {
         *out = 0x0FFFFFFF;
     }
 }
 
-// Finds the value tree's leaf that holds a point and stores its mask in *out; 0x0FFFFFFF when
-// there is no list or tree.
-void LookupValueTreeLeaf(ValueListObject* self, Vec4* point, s32* out)
+// Finds the tree's leaf that holds a point and stores its mask in *out, without widening it
+// through the table; 0x0FFFFFFF (every area) when there is no tree object or no plane tree.
+void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out)
 {
     s32 mask;
     sptr node;
     PlaneNode* n;
-    if (self == NULL || (n = (PlaneNode*)(node = (sptr)self->items)) == NULL) {
+    if (self == NULL || (n = (PlaneNode*)(node = (sptr)self->root)) == NULL) {
         mask = 0x0FFFFFFF;
     } else if ((u32)node & 0x80000000) {
         mask = node & 0x7FFFFFFF;

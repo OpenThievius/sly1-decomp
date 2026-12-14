@@ -22,7 +22,7 @@ struct HitRequest {
                             //       ThrowPlayerFromTurretVan, ThrowPlayerFromHoverBlaster,
                             //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromDart, and
                             //       PushRequesterAwayFromSender with SendHackingAvatarRequest's requester), or the
-                            //       ContactTrackerRecord that took the hit over (PrepareTrackedNodeHit, for
+                            //       HazardReturnPoints that took the hit over (PrepareTrackedNodeHit, for
                             //       ReturnPlayerToTrackedNode). The receivers call the callback with it untouched
     union {
         void (*callback)(void);                             // 0x0C: stored through a cast

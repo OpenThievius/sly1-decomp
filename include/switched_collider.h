@@ -15,7 +15,7 @@
 #include "ramp_profile.h"
 
 struct Effect;          // effect.h
-struct StateWalkerGroup; // state_walker_group.h
+struct KeyLock; // key_lock.h
 struct Pickup;           // pickup.h
 
 struct PointGraphObject;
@@ -63,10 +63,10 @@ struct Animation;        // animation.h
 struct StateGraph;       // the graph a state walker follows (state_graph.h)
 struct StepSequence;     // step_sequence.h
 struct FlashlightBeam;    // flashlight_beam.h
-struct SoundStateObject; // sound_state_object.h
+struct SpawnPoint; // spawn_point.h
 struct RecordMember;     // transform_object.h
 struct TextureRenderObject; // texture_render_object.h
-struct IdLinkedObject;   // id_linked_object.h
+struct CaptionSpeaker;   // caption_speaker.h
 struct Rat;   // rat.h
 struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
@@ -86,7 +86,7 @@ struct TikiTorch;        // class 0x48 (tiki_torch.h)
 struct TargetPoint;      // class 0x7F (point_object.h)
 struct AimAttachment;    // attachment.h
 struct SoundLevelEntry;  // sound_level.h
-struct TargetFindingPoint; // class 0x80 (point_object.h)
+struct LeapTargetPoint; // class 0x80 (point_object.h)
 struct SpirePoint; // class 0x81 (point_object.h)
 struct Barrel; // class 0x3A (barrel.h)
 struct Vault;            // class 0x17, below
@@ -131,7 +131,7 @@ struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
         struct {
-            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_set.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
+            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
@@ -260,8 +260,8 @@ struct AgentHitClip {
     Animation* clip;        // 0x08: the animation ResolveAgentClip finds for id
 };
 
-// Class 0x10's doubleword at 0xC10, which its copy method keeps across the copy as an unaligned
-// doubleword.
+// The chicken hunt agent's (class 0x10) link in World::chickenHuntAgents at 0xC10, which its copy
+// method keeps across the copy as an unaligned doubleword.
 struct __attribute__((packed)) AgentListLink {
     u64 value;              // 0x00
 };
@@ -476,7 +476,7 @@ struct Player : TurningCollider {
     Animation* jumpAnimRunning; // 0x1024: the jump animation of PLAYER_JUMP_KIND_RUNNING
     Animation* jumpAnimFromHold; // 0x1028: the jump animation of PLAYER_JUMP_KIND_FROM_HOLD, 3 and FROM_LEDGE
     u8 pad102C[0x1030 - 0x102C];
-    Animation* leapAnim;    // 0x1030: link 0x90; SetPlayerState plays it in the leaps to a TargetFindingPoint, a spire and a rail
+    Animation* leapAnim;    // 0x1030: link 0x90; SetPlayerState plays it in the leaps to a LeapTargetPoint, a spire and a rail
     Animation* doubleJumpAnim; // 0x1034: link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP
     Animation* ledgeGrabAnim; // 0x1038: link 0x8B; SetPlayerState plays it on entering PLAYER_STATE_LEDGE_HANG
     PlayerBlendEntry pathBlendEntries[2]; // 0x103C: the two entries of the path blend (CreatePlayerClimbBlend, ControlPlayerClimbing)
@@ -527,7 +527,7 @@ struct Player : TurningCollider {
     f32 subStateStartTime;  // 0x222C: the time the sub-state was entered
     AnimationPlayer* stateAnimPlayer; // 0x2230: the animation player of the state's clip; the notifications it
                             // sends (OBJECT_NOTIFY_ANIMATION_MARKER, _LOOPED) are told from others by it, and an object
-                            // set lets go of it when it ends (HandleObjectSetNotification)
+                            // set lets go of it when it ends (HandleCollectibleNotification)
     StateWalker* stateWalker; // 0x2234: the player's state walker
     f32 launchCheckTime;    // 0x2238: the clock when IsPlayerStuckInAir last looked; it looks once a second
     s32 caneMode;           // 0x223C: the PlayerCaneMode
@@ -574,7 +574,7 @@ struct Player : TurningCollider {
     TargetPoint* targetPoint; // 0x23A8: the point he sneaks round; its revealsPlayer the same (IsPlayerHiddenFromAgent)
     f32 targetPointPlace;   // 0x23AC: the place on the point at 0x23A8 (UpdatePlayerInAir)
     Barrel* heldObject;     // 0x23B0: the barrel the player is in (PrunePlayerContacts, TestBarrelIgnoresContact)
-    TargetFindingPoint* leapTarget; // 0x23B4: the point object the player leaps to (ControlPlayerInAir)
+    LeapTargetPoint* leapTarget; // 0x23B4: the leap target point the player leaps to (ControlPlayerInAir)
     SpirePoint* spire;      // 0x23B8: the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
     Rail* rail;             // 0x23BC: the rail leapt to (PLAYER_SUBSTATE_LEAP_TO_RAIL) or ridden (PLAYER_CONTEXT_MODE_RAIL), set by ChoosePlayerTargetByCost
     f32 railTime;           // 0x23C0: the curve time of the player's place on rail, kept nearest him (findNearestNearTime in ControlPlayerInContext and PinPlayerToSpireOrRail)
@@ -666,7 +666,7 @@ struct Player : TurningCollider {
     f32 pulseStartTime;     // 0x26C8: the clock at that hit, the phase of the red pulse
     f32 pulseFadeStart;     // 0x26CC: F32_MAX while hurt, the clock when PLAYER_STATE_HURT ended: the protection and the red fade from there (SetPlayerState)
     f32 pulseFadeDuration;  // 0x26D0: 2 s (InitPlayer): how long the protection lasts after the hurt state; Mz. Ruby's fight sets its own
-    StateWalkerGroup* walkerHost; // 0x26D4: the group that sent the player to state 9 (RunPlayerQueuedActivations)
+    KeyLock* keyLock;       // 0x26D4: the key lock whose key scene the player plays (state 9, RunPlayerQueuedActivations)
     HitStamp hitStamps[8];  // 0x26D8: the objects UpdatePlayerWaterContact hit and when
 
     s32 padSelectMode;      // 0x2718: a PathMoveMode (SetPlayerPadSelectMode)
@@ -706,7 +706,7 @@ struct Player : TurningCollider {
     s32 binocucomBlocked;   // 0x2BD4: a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
     s32 probeContactsDisabled; // 0x2BD8: set, the player adds no probe contacts
     BaseObject* penalizedTarget; // 0x2BDC: the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
-    StateWalkerGroup* walkerActivation; // 0x2BE0: QueuePlayerWalkerActivation, taken by RunPlayerQueuedActivations
+    KeyLock* keyLockActivation; // 0x2BE0: a locked key lock Sly is to try (QueuePlayerWalkerActivation), taken by RunPlayerQueuedActivations
     Pickup* firstActivation; // 0x2BE4: QueuePlayerFirstActivation
     Pickup* secondActivation; // 0x2BE8: QueuePlayerSecondActivation
     u8 pad2BEC[0x2BF0 - 0x2BEC];
@@ -971,19 +971,24 @@ struct TurretMurray : Agent {
 struct Piranha : Agent {
     LiquidVolume* liquid; // 0xC10: the liquid volume it rides [inference: the lake's water], from
                             // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
-    SoundStateObject* node; // 0xC14: the node it holds from the gauge collider
+    SpawnPoint* node; // 0xC14: the spawn point it came out of, one of the swamp skiff's (class 0x44, SpawnPiranhaAtRandomNode)
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
     u8 padC1C[0xC20 - 0xC1C];
 };
 
-struct WorldListedAgent : Agent {
-    AgentListLink listLink;        // 0xC10: its link in the world's list of agents
+// 0x10, the chicken hunt agent: the base of the chicken (0x11) and the bomb rooster (0x12) of Down
+// Home Cooking's chicken hunt. It adds only a link into the world's list of them
+// (World::chickenHuntAgents: RegisterChickenHuntAgent, UnregisterChickenHuntAgent), which the
+// chickens' fleeing (UpdateChickenFleeGoal) and the roosters' chain of blasts
+// (ChooseBombRoosterState) walk.
+struct ChickenHuntAgent : Agent {
+    AgentListLink listLink;        // 0xC10: its link in World::chickenHuntAgents
     u8 padC18[0xC20 - 0xC18];
 };
 
 // 0x11, a chicken of the chicken hunt (Down Home Cooking): flees Sly, and each one caught adds to
 // the hunt's count (EnterChickenState).
-struct Chicken : WorldListedAgent {
+struct Chicken : ChickenHuntAgent {
     s32 targetNear;         // 0xC20: latched when the target is near and ahead of it
     s32 gaugeValue;         // 0xC24: 1 at set-up
     ChickenHuntSpawn* slot; // 0xC28: the spawn it came out of, until it starts to run
@@ -992,7 +997,7 @@ struct Chicken : WorldListedAgent {
 
 // 0x12, a bomb rooster of the chicken hunt: released in pairs, it blows up on touching Sly or
 // another rooster (ChooseBombRoosterState).
-struct BombRooster : WorldListedAgent {
+struct BombRooster : ChickenHuntAgent {
     ChickenHuntSpawn* slot; // 0xC20: the spawn it came out of, until it starts to run
     f32 runSpeed;           // 0xC24: the speed its running clip plays at, the manager's roosterRunSpeed when it was released (EnterBombRoosterState)
     u8 padC28[0xC30 - 0xC28];
@@ -1241,8 +1246,8 @@ struct SwampSkiff : SwitchedCollider {
     s32 piranhaCount;       // 0x690
     Piranha** piranhas;     // 0x694: piranhaCount of them
     f32 nextPiranhaSpawnTime; // 0x698: when the next piranha spawns (SpawnPiranhaAtRandomNode)
-    ObjectList freeSpawnNodes; // 0x69C: the piranhas' free spawn nodes; link offset 0x568 (init); filled by the start method
-    ObjectList usedSpawnNodes; // 0x6A8: link offset 0x568 (init)
+    ObjectList freeSpawnNodes; // 0x69C: the piranhas' free spawn points (class 0x44); link offset 0x568 (init); filled by the start method
+    ObjectList usedSpawnNodes; // 0x6A8: the spawn points in use; link offset 0x568 (init)
     StateGraph* stageGraph; // 0x6B4
     StateWalker* stageWalker; // 0x6B8: its stage walker (SwampSkiffStage)
     u8 pad6BC[0x6C0 - 0x6BC];
@@ -1472,7 +1477,7 @@ struct HackingAvatar : SwitchedCollider {
     f32 stateTime;          // 0x614
     Animation* stateAnims[4]; // 0x618: the animation of states 0 to 3 (state 4 plays the last)
     AnimationPlayer* animPlayer; // 0x628: the player of the state's animation
-    IdLinkedObject* drivenObject; // 0x62C
+    CaptionSpeaker* drivenObject; // 0x62C: the caption speaker whose arcBoxU/arcBoxV it drives by the stick (hacking_avatar.cpp)
     f32 drivenBaseX;        // 0x630
     f32 drivenBaseY;        // 0x634
     s32 acceptedMark;       // 0x638: set after an accepted request
@@ -1519,7 +1524,7 @@ typedef char check_MuggshotBoss[sizeof(MuggshotBoss) == 0xE50 ? 1 : -1];
 typedef char check_PandaKingBoss[sizeof(PandaKingBoss) == 0xC30 ? 1 : -1];
 typedef char check_TurretMurray[sizeof(TurretMurray) == 0xC50 ? 1 : -1];
 typedef char check_Piranha[sizeof(Piranha) == 0xC20 ? 1 : -1];
-typedef char check_WorldListedAgent[sizeof(WorldListedAgent) == 0xC20 ? 1 : -1];
+typedef char check_ChickenHuntAgent[sizeof(ChickenHuntAgent) == 0xC20 ? 1 : -1];
 typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];
 typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];

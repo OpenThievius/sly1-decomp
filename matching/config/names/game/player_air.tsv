@@ -15,5 +15,5 @@ func_0017FC48	ComputeLeapLaunchVelocity	the launch velocity of the Circle leaps 
 func_0017FCC8	ComputeDoubleJumpVelocity	the double jump's velocity: as ComputeLeapLaunchVelocity with min(682 + z, 682) (g_doubleJumpRiseCurve, g_doubleJumpRiseRange), never below the current z; SetPlayerState calls it on entering PLAYER_SUBSTATE_DOUBLE_JUMP, StartNextQueueEntry for the queue's QUEUE_JUMP_DOUBLE
 func_0017FD48	SetPointObjectListLinkOffset	sets the link offset 0x50 of the list g_pointObjects with SetListLinkOffset
 func_0017FD70	ClearPointObjectList	zeroes the head and tail of the list g_pointObjects with ClearList
-func_0017FD90	RegisterPointObject	slot 6 of the 0x80 class: runs RegisterObject then appends itself to the list g_pointObjects with AppendToList
+func_0017FD90	RegisterPointObject	slot 6 of class 0x80, the leap target point ControlPlayerInAir leaps Sly to: runs RegisterObject then appends itself to the list g_pointObjects with AppendToList
 func_0017FDC8	UnregisterPointObject	slot 7 of the 0x80 class: runs UnregisterObject then removes itself from the list g_pointObjects with RemoveFromList

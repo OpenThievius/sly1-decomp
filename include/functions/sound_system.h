@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
-struct IdLinkedObject;
+struct CaptionSpeaker;
 struct KeyRecord;
 struct PlayingSound;
 struct Point2;
@@ -94,9 +94,9 @@ void ReadBackMusicParam(s32 index, s32 ignored);
 void ClearMusicParams(void);
 s32 StepBiasedRandomWalk();
 void PlaySoundWithWanderingPitch(void);
-void InitIdLinkedObject(IdLinkedObject* self);
-void StartIdLinkedObject(IdLinkedObject* self);
-void SetObjectLinkId(IdLinkedObject* self, s32 id);
+void InitCaptionSpeaker(CaptionSpeaker* self);
+void StartCaptionSpeaker(CaptionSpeaker* self);
+void SetObjectLinkId(CaptionSpeaker* self, s32 id);
 void InitSpirePoint(SpirePoint* self);
 void RegisterSpirePoint(SpirePoint* self);
 void UnregisterSpirePoint(SpirePoint* self);

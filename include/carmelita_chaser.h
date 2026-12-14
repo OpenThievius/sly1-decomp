@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x47 (descriptor g_carmelitaChaserClass, 0x5E0 bytes): Carmelita in the chase jobs
-// [inference: from behavior]. It keeps a path of records it loads at +0x550, a list of the class
-// 0x2A followable zones (include/trigger_volume.h) at +0x55C, and its tuning (+0x5B0). Only the
-// one a script makes current runs (g_currentCarmelitaChaser): it follows the newest followable
+// [inference: from behavior]. It keeps a path of records it loads at +0x550, a list of the Carmelita
+// perch zones (class 0x2A, include/trigger_volume.h) that are on at +0x55C, and its tuning (+0x5B0).
+// Only the one a script makes current runs (g_currentCarmelitaChaser): it follows the newest perch
 // zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
-// explosive shots at him and at the scenery points of the zone's entry table, holds fire while he
+// explosive shots at him and at the target points of the zone's attack pattern (class 0x64,
+// include/carmelita_attack_pattern.h), with that pattern's firing settings, holds fire while he
 // is hurt, and now and then opens one of seven random stream voice lines. That matches Carmelita
 // in Two to Tango and Duel by the Dragon, who leaps between perches, shoots at Sly and at the
 // platforms around him, and has seven chase barks. Written for this project from what the game's
@@ -19,8 +20,8 @@ struct ObjectPool;      // object_pool.h
 struct ObjectNotice;    // object_message.h
 struct StateEntry;      // state_graph.h
 
-struct FollowableObject;
-struct EntryTableObject; // class 0x64 (entry_table_object.h)
+struct CarmelitaPerchZone;
+struct CarmelitaAttackPattern; // class 0x64 (carmelita_attack_pattern.h)
 
 // The 0x14-byte entries of the records at +0x550 (LoadCarmelitaChaserRecords looks for the one whose two
 // ends have the ids 0x2EF and 0x2F0 and reads a float at +0x34 of the object its first word
@@ -58,16 +59,16 @@ struct ChaserTuning {
 enum CarmelitaChaserMode {
     FOLLOWER_MODE_TURN = 0,    // turning to leap to a new anchor
     FOLLOWER_MODE_LEAP = 1,    // in the air toward the anchor
-    FOLLOWER_MODE_ATTACK = 2,  // at an anchor with a tune to attack with
+    FOLLOWER_MODE_ATTACK = 2,  // on a perch whose zone has an attack pattern
     FOLLOWER_MODE_LAUNCH = 3,  // launching a pool item at a target
-    FOLLOWER_MODE_IDLE = 4     // at an anchor without a tune
+    FOLLOWER_MODE_IDLE = 4     // on a perch, not firing: its zone has no attack pattern, or Sly is hurt
 };
 
 struct CarmelitaChaser : Collider {
     FollowerStateGraph* stateGraph; // 0x550: loaded (table g_carmelitaChaserLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
-    FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
-    ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (init, HandleFollowableObjectNotification)
+    CarmelitaPerchZone* followedObject; // 0x558: the perch zone (class 0x2A) it follows (SetFollowedObject)
+    ObjectList followables; // 0x55C: the perch zones that are on, linked at their +0x7B0 (init, HandleCarmelitaPerchZoneNotification)
     BaseObject* heightObject; // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of heightObject
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (the start method)
@@ -97,7 +98,7 @@ struct CarmelitaChaser : Collider {
             f32 soundFarRange; // 0x5C4: 3000.0 at set-up; the far range of its pending sound (PlaceStreamVoiceAtObject, PlayingSound::farRange)
             f32 soundNearRange; // 0x5C8: 1000.0 at set-up; its near range
             s32 voicePending; // 0x5CC
-            EntryTableObject* lastTune; // 0x5D0: the tune object of the last followed object (SetFollowedObject)
+            CarmelitaAttackPattern* lastTune; // 0x5D0: the attack pattern of the last followed zone (SetFollowedObject)
             s32 trailCountdown; // 0x5D4
         };
     };

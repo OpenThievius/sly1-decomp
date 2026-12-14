@@ -38,10 +38,10 @@
 #include "buffered_stream.h"
 #include "value_range.h"
 #include "script_value.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "delayed_message.h"
 #include "object_group.h"
-#include "object_cycler.h"
+#include "flying_critter.h"
 #include "rat.h"
 #include "dart.h"
 #include "chain_link.h"
@@ -128,7 +128,7 @@ struct ClassCopyCount { s32 classId; s32 count; };
 // What Square sends the walker of a tally-kind follower to [inference: its attack].
 #define PATH_FOLLOWER_WALKER_KEY_SQUARE 0x485
 
-// The id of the mass-scaling colliders whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one
+// The id of the contact breakables whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one
 // for a tally-kind follower's side (path_follower.cpp's StartPathFollower listens to them).
 #define PATH_FOLLOWER_TALLY_COLLIDER_ID 0x426
 
@@ -173,18 +173,18 @@ f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
 s32* g_textTableEntries = NULL;
 #endif
 // One word: PAL puts g_textTableEntries just before it and the next vector's alignment after it.
-s32 g_coneVolumeMask = 1;
-Vec4 g_coneVolumeColor = { 0.0f, 255.0f, 255.0f, 0.0f };
-f32 g_coneVolumeFirstAngle = 0;
-f32 g_coneVolumeSecondLevel = 255.0f;
-f32 g_coneVolumeSecondAngle = 240.0f;
-f32 g_coneVolumeThirdLevel = 0;
-f32 g_coneVolumeThirdAngle = 180.0f;
-Vec4 g_coneVolumeDirection = { -0.2f, 0.3f, -1.0f, 0.0f };
-f32 g_coneVolumePosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
-f32 g_coneVolumeMode1Range[2] = { 500.0f, 2500.0f };
-f32 g_coneVolumeMode2Range[2] = { 500.0f, 2500.0f };
-f32 g_coneVolumeMode3Range[2] = { 500.0f, 2500.0f };
+s32 g_lightMask = 1;
+Vec4 g_lightColor = { 0.0f, 255.0f, 255.0f, 0.0f };
+f32 g_lightFirstAngle = 0;
+f32 g_lightSecondLevel = 255.0f;
+f32 g_lightSecondAngle = 240.0f;
+f32 g_lightThirdLevel = 0;
+f32 g_lightThirdAngle = 180.0f;
+Vec4 g_lightDirection = { -0.2f, 0.3f, -1.0f, 0.0f };
+f32 g_lightPosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
+f32 g_lightMode1Range[2] = { 500.0f, 2500.0f };
+f32 g_lightMode2Range[2] = { 500.0f, 2500.0f };
+f32 g_lightMode3Range[2] = { 500.0f, 2500.0f };
 #ifdef VERSION_EU
 // PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
 KeyRecord g_emptyKeyRecord = { 0 };
@@ -458,8 +458,9 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
 // Class 0x19's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
 // player-flagged class): each wheel sweeps a segment from its start point to its rest position,
 // both lowered by its radius, the start drawn back by one radius more, and keeps its lowest hit of
-// the frame; the ground hit may be an explosive (which starts its delay) or a mass-scaling
-// collider (which takes the follower's weight). Anything else meets the follower's contact mesh.
+// the frame; the ground hit may be an explosive (which starts its delay) or a contact breakable
+// (class 0x25, which takes the follower's weight and breaks). Anything else meets the follower's
+// contact mesh.
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
@@ -493,15 +494,15 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                     wheel->contactDirection = hit.q[2];
                     ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->contactVelocity, NULL, NULL, NULL);
                 }
-                // An explosive touched starts its delay; a mass-scaling collider that accepts the
+                // An explosive touched starts its delay; a contact breakable that accepts the
                 // follower takes its weight (and its anchor presets)
                 if (other->id != 1) {
                     if ((other->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0) {
                         if (((Explosive*)other)->contactMode == EXPLOSIVE_CONTACT_ANY) {
                             StartExplosiveCountdown((Explosive*)other, 0.0f);
                         }
-                    } else if (IsObjectOfKind(other, CLASS_MASS_SCALING_COLLIDER) != 0 && ((MassScalingCollider*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {
-                        MassScalingCollider* scaler = (MassScalingCollider*)other;
+                    } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE) != 0 && ((ContactBreakable*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {
+                        ContactBreakable* scaler = (ContactBreakable*)other;
                         if (scaler->linearAnchorPreset != -1) {
                             SetColliderLinearAnchorPreset(other, scaler->linearAnchorPreset);
                         }
@@ -725,15 +726,15 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
 }
 
 // Class 0x19's notifications, after the switched collider's: a tally collider that broke (the
-// message is the MassScalingCollider itself) scores one for the first tally when the body that
+// message is the ContactBreakable itself) scores one for the first tally when the body that
 // set it off (cur) is part of this follower, else for the second, while neither has reached the
 // goal.
 void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg)
 {
     HandleSwitchedColliderNotification(self, code, msg);
-    if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((MassScalingCollider*)msg)->id == PATH_FOLLOWER_TALLY_COLLIDER_ID) {
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((ContactBreakable*)msg)->id == PATH_FOLLOWER_TALLY_COLLIDER_ID) {
         if (g_firstTallyCaption.own < g_pathFollowerTallyGoal && g_secondTallyCaption.own < g_pathFollowerTallyGoal) {
-            if (((PlacedObject*)((MassScalingCollider*)msg)->cur)->root == self) {
+            if (((PlacedObject*)((ContactBreakable*)msg)->cur)->root == self) {
                 g_firstTallyCaption.own++;
             } else {
                 g_secondTallyCaption.own++;
@@ -942,11 +943,11 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->walkerHandles, offsetof(StateWalker, worldNext));
     SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, 0x4);
-    SetListLinkOffset(&self->coneVolumes, offsetof(ConeVolume, next));
+    SetListLinkOffset(&self->lights, offsetof(Light, next));
     SetListLinkOffset(&self->rangeRecords, offsetof(RangeRecord, next));
     SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
-    SetListLinkOffset(&self->objectCyclers, offsetof(ObjectCycler, cyclerLink));
+    SetListLinkOffset(&self->flyingCritters, offsetof(FlyingCritter, critterLink));
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, 0x90);
@@ -959,7 +960,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->freeParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&self->worldClockNodes, 0xC);
     SetListLinkOffset(&self->stepClockNodes, 0xC);
-    SetListLinkOffset(&self->listedAgents, offsetof(WorldListedAgent, listLink));
+    SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
     SetListLinkOffset(&self->runningColorFades, 0x34);
     // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each collider,
     // but the player sets his own, class 0x3D zeroes its own and the level can override any), the
@@ -1540,52 +1541,52 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     PushContactTable(table, &world->freeTables);
 }
 
-// Gives a default cone volume the shared color, angles and levels.
-static inline void SetDefaultConeVolumeLook(ConeVolume* cone)
+// Gives a default light the shared color, angles and levels.
+static inline void SetDefaultLightLook(Light* light)
 {
-    SetConeVolumeColor(cone, (Quad16*)&g_coneVolumeColor);
-    SetConeVolumeFirstAngle(cone, g_coneVolumeFirstAngle);
-    SetConeVolumeSecondLevel(cone, g_coneVolumeSecondLevel);
-    SetConeVolumeSecondAngle(cone, g_coneVolumeSecondAngle);
-    SetConeVolumeThirdLevel(cone, g_coneVolumeThirdLevel);
-    SetConeVolumeThirdAngle(cone, g_coneVolumeThirdAngle);
+    SetLightColor(light, (Quad16*)&g_lightColor);
+    SetLightFirstAngle(light, g_lightFirstAngle);
+    SetLightSecondLevel(light, g_lightSecondLevel);
+    SetLightSecondAngle(light, g_lightSecondAngle);
+    SetLightThirdLevel(light, g_lightThirdLevel);
+    SetLightThirdAngle(light, g_lightThirdAngle);
 }
 
-// Creates the world's default cone volumes when its stream has none (LoadWorld): one for each bit
-// of g_coneVolumeMask, the bit's number as its mode (0 to 3), with the shared color, angles and
+// Creates the world's default lights when its stream has none (LoadWorld): one for each bit
+// of g_lightMask, the bit's number as its mode (0 to 3), with the shared color, angles and
 // levels; modes 0, 2 and 3 take the shared direction, and from mode 1 on each takes a range of
 // its own and the shared position.
-void CreateConeVolumes(World* self)
+void CreateLights(World* self)
 {
-    ConeVolume* cone;
+    Light* light;
 
-    if (g_coneVolumeMask & 1) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
-        SetDefaultConeVolumeLook(cone);
-        SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
+    if (g_lightMask & 1) {
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        SetDefaultLightLook(light);
+        SetLightDirection(light, (Quad16*)&g_lightDirection);
     }
-    if (g_coneVolumeMask & 2) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
-        SetConeVolumeMode(cone, 1);
-        SetDefaultConeVolumeLook(cone);
-        SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode1Range);
-        cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
+    if (g_lightMask & 2) {
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        SetLightKind(light, 1);
+        SetDefaultLightLook(light);
+        SetLightRange(light, (U64P*)g_lightMode1Range);
+        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
     }
-    if (g_coneVolumeMask & 4) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
-        SetConeVolumeMode(cone, 2);
-        SetDefaultConeVolumeLook(cone);
-        SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
-        SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode2Range);
-        cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
+    if (g_lightMask & 4) {
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        SetLightKind(light, 2);
+        SetDefaultLightLook(light);
+        SetLightDirection(light, (Quad16*)&g_lightDirection);
+        SetLightRange(light, (U64P*)g_lightMode2Range);
+        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
     }
-    if (g_coneVolumeMask & 8) {
-        cone = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, self, NULL, 0x201, -1);
-        SetConeVolumeMode(cone, 3);
-        SetDefaultConeVolumeLook(cone);
-        SetConeVolumeDirection(cone, (Quad16*)&g_coneVolumeDirection);
-        SetConeVolumeRange(cone, (U64P*)g_coneVolumeMode3Range);
-        cone->desc02()->setPosition(cone, (Vec4*)g_coneVolumePosition);
+    if (g_lightMask & 8) {
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        SetLightKind(light, 3);
+        SetDefaultLightLook(light);
+        SetLightDirection(light, (Quad16*)&g_lightDirection);
+        SetLightRange(light, (U64P*)g_lightMode3Range);
+        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
     }
 }
 
@@ -1662,8 +1663,8 @@ void FillPickupDropPool(World* self)
 //  1. resets the assist controller and the script value pools; reads the script stream extras
 //     byte and the world's sound bank id, then a count of extra blocks (SkipBufferedBlocks skips
 //     all but one of them, and only when the extras byte is set);
-//  2. creates the camera (CLASS_CAMERA) and the pools of 10 effect owners and 0x28 world-listed
-//     objects, taking each pooled one out of its parent's list (removeFromParent);
+//  2. creates the camera (CLASS_CAMERA) and the pools of 10 effect owners and 0x28 particle
+//     systems, taking each pooled one out of its parent's list (removeFromParent);
 //  3. reads the script entry table, the property records, the optional commentary record, the
 //     credits text, the optional level music, the screen resources (LoadScreenResources: the
 //     palette and image records first) and the tree of objects (ReadSlotObjects), then the image
@@ -1672,7 +1673,7 @@ void FillPickupDropPool(World* self)
 //  4. loads the sound bank if the id is >= 0, silences the level music when the level has it off
 //     (musicOn; the end of RunPendingWorldLoad restores it), requests the level music and sends
 //     the resident images;
-//  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
+//  5. creates the lights if none were read, sets the fill alpha to 0x80, fills the screen
 //     clear packet with the world's color and scales two floats by 1/255 (0.003921569);
 //  6. fills the pickup drop pool (FillPickupDropPool), then runs the queued calls, calls method
 //     0x0F of every object in the main list (rootObjects) that has one, runs the queued calls
@@ -1731,9 +1732,9 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     LoadLevelMusic(self->levelMusic);
     SendResidentImages();
-    // 5. Cone volumes and lighting defaults
-    if (IsListEmpty(&self->coneVolumes) != 0) {
-        CreateConeVolumes(self);
+    // 5. Lights and lighting defaults
+    if (IsListEmpty(&self->lights) != 0) {
+        CreateLights(self);
     }
     self->fillAlpha = 0x80;
     clearColor = self->fillColor;

@@ -32,8 +32,8 @@
 #include "functions/sound_system.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
-#include "cone_volume.h"
-#include "id_linked_object.h"
+#include "light.h"
+#include "caption_speaker.h"
 #include "deferred_request.h"
 #include "scaled_transform.h"
 #include "rounded_lerp.h"
@@ -85,12 +85,12 @@ extern u8 g_arcGrayColor[8];
 extern f32 g_arcLightRange[2];
 extern Rgba4 g_binocucomBlue;
 extern Rgba4 g_binocucomDarkBlue;
-extern Vec4 g_coneVolumeColor;
-extern f32 g_coneVolumeFirstAngle;
-extern f32 g_coneVolumeSecondLevel;
-extern f32 g_coneVolumeSecondAngle;
-extern f32 g_coneVolumeThirdLevel;
-extern f32 g_coneVolumeThirdAngle;
+extern Vec4 g_lightColor;
+extern f32 g_lightFirstAngle;
+extern f32 g_lightSecondLevel;
+extern f32 g_lightSecondAngle;
+extern f32 g_lightThirdLevel;
+extern f32 g_lightThirdAngle;
 
 void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* buf, s32 a);
 void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf);
@@ -167,22 +167,23 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     }
 }
 
-// Method slot setUp of the arcs: makes the arc's light, a cone volume (class 0x51) in mode 1
-// with the shared cone volume color, angles and levels and the arcs' range, kept out of the world
-// until the arc shows it.
+// Method slot setUp of the arcs: makes the arc's light, a dynamic light (class 0x51) of kind 1
+// (a point light [inference]) with the default lights' color, angles and levels and the arcs'
+// range, and takes it out of its parent (removeFromParent). DrawModelPart gives it as the one
+// light of the shown speaker's parts (ModelPart::portraitArc); QueueArcDraw places it.
 void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);
-    self->light = (ConeVolume*)CreateTypedRecord(CLASS_CONE_VOLUME, g_currentWorld, NULL, 0x201, -1);
-    SetConeVolumeMode(self->light, 1);
-    SetConeVolumeColor(self->light, (Quad16*)&g_coneVolumeColor);
-    SetConeVolumeFirstAngle(self->light, g_coneVolumeFirstAngle);
-    SetConeVolumeSecondLevel(self->light, g_coneVolumeSecondLevel);
-    SetConeVolumeSecondAngle(self->light, g_coneVolumeSecondAngle);
-    SetConeVolumeThirdLevel(self->light, g_coneVolumeThirdLevel);
-    SetConeVolumeThirdAngle(self->light, g_coneVolumeThirdAngle);
-    SetConeVolumeRange(self->light, (U64P*)g_arcLightRange);
-    SetConeVolumeValue(self->light, 1);
+    self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, 0x201, -1);
+    SetLightKind(self->light, 1);
+    SetLightColor(self->light, (Quad16*)&g_lightColor);
+    SetLightFirstAngle(self->light, g_lightFirstAngle);
+    SetLightSecondLevel(self->light, g_lightSecondLevel);
+    SetLightSecondAngle(self->light, g_lightSecondAngle);
+    SetLightThirdLevel(self->light, g_lightThirdLevel);
+    SetLightThirdAngle(self->light, g_lightThirdAngle);
+    SetLightRange(self->light, (U64P*)g_arcLightRange);
+    SetLightValue(self->light, 1);
     self->light->desc->removeFromParent(self->light);
 }
 
@@ -669,7 +670,7 @@ void QueueArcDraw(PortraitArc* self)
     }
     // The speaker's place in the arc's box, unprojected at its depth
     {
-        IdLinkedObject* speaker = self->current;
+        CaptionSpeaker* speaker = self->current;
         f32 screenX = ((1.0f - speaker->arcBoxU) * self->x + speaker->arcBoxU * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
         f32 screenY = 1.0f - ((1.0f - speaker->arcBoxV) * self->y + speaker->arcBoxV * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
         Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->closeUpDistance);
@@ -882,7 +883,7 @@ void SetArcTarget(PortraitArc* self, void* target)
         g_binocucomScreen.vt->setText(&g_binocucomScreen, NULL);
 #endif
     }
-    self->target = (IdLinkedObject*)target;
+    self->target = (CaptionSpeaker*)target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != NULL) {

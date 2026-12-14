@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
-// UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
+// UpdatePlayerInAir) with its ledge contacts and jump velocities, then the leap target points' list.
 // Its name is ours, after the player in the air (mode 2), which holds nearly all of its code.
 #include "common.h"
 #include "class_id.h"
@@ -54,7 +54,7 @@
 #include "math_constants.h"
 
 // Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
-// point-object list of class 0x80. Its globals: tuning floats the
+// list of the leap target points (class 0x80). Its globals: tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects.
 
 extern f32 g_contactSideSigns[];
@@ -119,7 +119,7 @@ f32 g_leapLaunchRiseCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
 f32 g_leapLaunchRiseRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
 f32 g_doubleJumpRiseCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
 f32 g_doubleJumpRiseRange[2] = { -F32_MAX, 682.0f };
-// The point objects ControlPlayerInAir searches for leap targets, linked through TargetFindingPoint::link.
+// The leap target points (class 0x80) ControlPlayerInAir searches, linked through LeapTargetPoint::link.
 ObjectList g_pointObjects = {NULL};
 
 // The markers of the Dive Collection animation (Player::markerAnim) that StepPlayerInAir and
@@ -275,8 +275,8 @@ static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 // The pad control of PLAYER_STATE_AIR: sets the heading velocity from the stick (heading, level, jump
 // speed), holding the current ground speed against a stick that asks for less unless
 // airMomentumReleased is set. In the sub-states that may leap it looks for the cheapest target (a
-// score of 1500 or less) among the parts and point objects within 600 units and leaps at it
-// (PLAYER_SUBSTATE_LEAP_INTO_BARREL for a part, PLAYER_SUBSTATE_LEAP_TO_TARGET for a point).
+// score of 1500 or less) among the barrel parts and leap target points within 600 units and leaps
+// at it (PLAYER_SUBSTATE_LEAP_INTO_BARREL for a part, PLAYER_SUBSTATE_LEAP_TO_TARGET for a point).
 void ControlPlayerInAir(Player* self, PadRecord* pad)
 {
     Vec4 aim;
@@ -312,7 +312,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         self->steerDirection = aim;
         break;
     }
-    // Look for the cheapest leap target (barrel parts, then point objects within 600) that
+    // Look for the cheapest leap target (barrel parts, then leap target points within 600) that
     // Sly's own motion over the next quarter second brings within reach.
     switch (self->subState) {
     case PLAYER_SUBSTATE_DOUBLE_JUMP:
@@ -328,7 +328,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         Vec4 bestLand;
         ListFrame frame;
         Barrel* bestPart = NULL;
-        TargetFindingPoint* bestPoint = NULL;
+        LeapTargetPoint* bestPoint = NULL;
         f32 bestCost = LEAP_MAX_COST;
         f32 bestTime;
         f32 time;
@@ -366,7 +366,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestTime = time;
             bestCost = cost;
         }
-        for (TargetFindingPoint* point = (TargetFindingPoint*)g_pointObjects.head; point != NULL; point = *(TargetFindingPoint**)&point->link) {
+        for (LeapTargetPoint* point = (LeapTargetPoint*)g_pointObjects.head; point != NULL; point = *(LeapTargetPoint**)&point->link) {
             Vec4 pos;
             Vec4 vel;
             Vec4 relPos;
@@ -1092,7 +1092,7 @@ void UpdatePlayerInAir(Player* self)
             }
         }
         break;
-    // Leap to a point object.
+    // Leap to a leap target point.
     case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
         const GameClock* clock = &g_gameClock;
         OwnerSnapshotAttachment* rec = self->selfPoseSource;
@@ -1303,27 +1303,27 @@ void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
     velocity->z = (boosted >? self->velocity.z);
 }
 
-// Sets the link offset of the global point object list (TargetFindingPoint::link).
+// Sets the link offset of the global leap target point list (LeapTargetPoint::link).
 void SetPointObjectListLinkOffset(void)
 {
-    SetListLinkOffset(&g_pointObjects, offsetof(TargetFindingPoint, link));
+    SetListLinkOffset(&g_pointObjects, offsetof(LeapTargetPoint, link));
 }
 
-// Empties the global point object list.
+// Empties the global leap target point list.
 void ClearPointObjectList(void)
 {
     ClearList(&g_pointObjects);
 }
 
-// Registers the object and adds it to the global list of point objects.
-void RegisterPointObject(TargetFindingPoint* self)
+// Registers the leap target point and adds it to the global list ControlPlayerInAir searches.
+void RegisterPointObject(LeapTargetPoint* self)
 {
     RegisterObject(self);
     AppendToList(&g_pointObjects, self);
 }
 
-// Unregisters the object and removes it from the global list of point objects.
-void UnregisterPointObject(TargetFindingPoint* self)
+// Unregisters the leap target point and removes it from the global list.
+void UnregisterPointObject(LeapTargetPoint* self)
 {
     UnregisterObject(self);
     RemoveFromList(&g_pointObjects, self);

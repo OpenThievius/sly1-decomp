@@ -70,8 +70,8 @@ The VU0 program is loaded once. Its entries:
 |---|---|---|---|
 | 0x000 | the startup chain's MSCAL 0 | | (ends at once) |
 | 0x010 | FilterParticleVerticesVu0, `vcallms 0x10` once per particle (Vu0::ParticleFilter) | vf31..vf28 the rows of a matrix, vf27.x the time step, vf26 and vf25 the running minimum and maximum, vf24 the particle's velocity (w: its expiry time), vf23 its position | vf22 = the velocity transformed by the matrix's three rows plus its fourth row (w kept), vf21 = position + that velocity times the step (w kept), vf26 and vf25 widened by the new position |
-| 0x060 | CollectLightsForSphere for a group of point lights (ConeVolume::mode 1), `vcallms 0x60` | vf31 the sphere (center, radius), vi3 the group's first slot, vi4 its count; VU0 data memory from slot vi3: one quadword per light (the light's position negated, its range), written by UploadLightVolumes with one V4-32 UNPACK through VIF0 at address 0 | vi2: bit (count-1-k) set when light k's range reaches the sphere (squared distance against the squared sum of range and radius) |
-| 0x168 | the same for spot lights (modes 2 and 3), `vcallms 0x168` | the same, six quadwords per light (ConeVolume::planes: the cone's four sides, its far and its near plane) | vi2: bit (count-1-k) for each light whose volume the sphere touches |
+| 0x060 | CollectLightsForSphere for a group of point lights (Light::mode 1), `vcallms 0x60` | vf31 the sphere (center, radius), vi3 the group's first slot, vi4 its count; VU0 data memory from slot vi3: one quadword per light (the light's position negated, its range), written by UploadLightVolumes with one V4-32 UNPACK through VIF0 at address 0 | vi2: bit (count-1-k) set when light k's range reaches the sphere (squared distance against the squared sum of range and radius) |
+| 0x168 | the same for spot lights (modes 2 and 3), `vcallms 0x168` | the same, six quadwords per light (Light::planes: the cone's four sides, its far and its near plane) | vi2: bit (count-1-k) for each light whose volume the sphere touches |
 
 The EE reads only the low `count` bits of the light tests' mask; the bits above may hold anything.
 The particle filter keeps every register it does not output. The programs use the integer
@@ -104,7 +104,7 @@ batch, relative to TOP:
 | 0x00..0x0A | FlushVertexBatch (the batch's own first 0xB0 bytes) or DrawModelPart (the part's header) | the transform (0x00..0x03), its rigid inverse (0x04..0x07), the fog terms (0x08, ComputeCameraFogTerms: x is 2^23 plus the fog's constant term, a float whose low mantissa bits carry the integer; y the term multiplied by min(1, z / depth); z the fog's near distance; w x + 0x9000, the base of a vertex the clipper redraws), the alpha scale each vertex's alpha is multiplied by, lighting mode, light count and strongest light (0x09; lighting mode -1 unlit, 1..3, or 4 with lights), the world value (0x0A.w) |
 | 0x0B..0x0D | the packet builders (V4-16) | the unpack header: the first array's address (0x0B.x), the second's or the first frame's (0x0B.y), the bone matrices' and weights' addresses (0x0B.z, w), up to four frame (GIF data) addresses (0x0C), the array stride (0x0D.x: 3 unlit, 4 lit); the programs keep flags in 0x0D.y..w |
 | 0x0E..0x11 | the prologue programs | the transform combined with the camera (written by g_flushBatchProgram / g_outlineMode0Program) |
-| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RefreshConeVolumeShape), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
+| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RefreshLightShape), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
 | 0x24.. | the packet builders | the vertex arrays, interleaved with STCYCL: three quadwords a vertex unlit (UV, color, position; position w is the integer base plus 32768 for a strip restart, else 28672), four lit (normal or UV, color, second color, position); then the bones, weights, deltas and extra streams; then the frames: each a vertex GIF tag (NLOOP = the vertex count, EOP) and a state packet (a GIF tag of A+D writes and its data) |
 
 The particle programs use their own layout in the same buffers (particle_system.cpp,
@@ -139,7 +139,7 @@ where it rests on the arithmetic alone.
 | g_unlitExtraStreamSecondProgram | BuildStripMeshPacket | the second extra stream, unlit |
 | g_litExtraStreamSecondProgram | BuildLitStripMeshPacket | the second extra stream, lit |
 | g_litBatchProgram | BuildLitVertexPacket, BuildLitStripMeshPacket | starts the lighting: by the lighting mode (TOP+9.y) the vertex colors of modes 1..3, or the flags for the light passes of mode 4 |
-| g_coneProgramMode0 | a light's stored packet (RefreshConeVolumeShape) sent by DrawModelPart or a batch | [inference] adds a directional light's color to each vertex by its normal and the light's falloff lines |
+| g_coneProgramMode0 | a light's stored packet (RefreshLightShape) sent by DrawModelPart or a batch | [inference] adds a directional light's color to each vertex by its normal and the light's falloff lines |
 | g_coneProgramMode1 | the same | [inference] a point light: distance falloff from the light's position |
 | g_coneProgramMode23 | the same | [inference] a spot light: projects each vertex through the cone's view (TOP+0x1C..0x1F) and applies its ramps |
 | g_litBatchSecondProgram | BuildLitVertexPacket, DrawModelPart | turns the accumulated light into the vertex colors (uses vf1) |

@@ -42,24 +42,24 @@ func_001F4760	SetLevelExitState	sets the exit's state 0x2E4 and stamps the clock
 func_001F4808	StartLevelExitFinish	finishes a best-time run in progress (FinishSprint) or, for an exit that leaves (+0x2D8), runs BeginLevelExit; else sets state 5, starts its animations and sets its end time +0x31C, and raises its script event 2
 func_001F4A30	StartLevelExitFade	picks one of two text/value pairs by a game-state condition and starts a screen fade with StartScreenFade
 func_001F4AE0	UpdateLevelExit	slot 17 of class 0x7D, its override of UpdatePlacedObject; it finishes the exit with StartLevelExitFinish
-func_001F4E18	InitLookupObject	slot 0 of class 0x4E: runs InitPlacedObject and sets its id to -1
-func_001F4E48	StartLookupObject	slot 16 of class 0x4E: finds the object with its id in the world and keeps it in 0x2D8 (flag 1) or 0x2D4 (class 0x7E)
-func_001F4ED0	PushObjectCameraController	once (flag at 0x310) pushes a controller for the object on the camera stack with PushCameraController (key 7)
-func_001F4F20	RemoveObjectCameraController	when the flag at 0x310 is set removes the object's camera controller with RemoveCameraControllers and clears the flag
-func_001F4F70	InitContactTracker	slot 0 of class 0x36: runs InitCollider, sets up its record at 0x550, sets 0x4E0 to 1 and the flag bits 36 to 39 to 2
-func_001F4FD8	StartContactTracker	slot 16 of class 0x36: runs StartPlacedObject, then FillTrackedNodes on the record at 0x550
-func_001F5008	CollectTouchingObjects	slot 17 of class 0x36: walks the contact table, and for each contact whose near part is a descendant of itself and whose far part is of kind 0x41 adds it to slots (up to 10), then sends each an event (DeliverObjectEvent)
-func_001F51A0	CopyContactTracker	slot 9 of class 0x36: runs CopyCollider and points the record's owner at itself
-func_001F51C8	ApplyContactTrackerTransform	slot 0xA0 of class 0x36: only calls the base ApplyPlacedObjectTransform
-func_001F51E8	PrepareContactTrackerHit	the tracker deals its own hit kind with ReturnPlayerToTrackedNode as the callback (PrepareTrackedNodeHit) and gives 1; slot 71 of class 0x36: offers the player a launch at its tracked nodes (PrepareTrackedNodeHit) and returns 1
-func_001F5208	GetContactTrackerRecord	returns the record at +0x550 of the contact tracker (the script built-in FillObjectPropertyTable calls it)
-func_001F5210	ClearTrackedNodes	sets the record's found count to 0
-func_001F5218	InitOverlapTracker	slot 0 of class 0x37: runs InitContactTracker, sets bit 43 of the flags at +0x538 and sets the collider's anchors to 3, 0, 3, 0
-func_001F5268	UpdateOverlapTracker	hands its hit kind to the active collider when it falls wholly inside its volume (a pit with HIT_KIND_PIT); original assembly: slot 0x54 of class 0x37, its update slot: runs UpdateCollider, collects its mesh hits with the active switched collider (GetActiveSwitchedCollider, CollectMeshHits, AddMeshContacts) and offers the player a launch at its tracked nodes (PrepareTrackedNodeHit)
-func_001F5590	InitTrackedNodes	sets the record's owner, zeroes 0x04 and sets 0x08 to 150.0
-func_001F55A8	FillTrackedNodes	adds the owner's children of id 0x7E or 0x6E to nodes (up to 32), then each object found for the ids in keys through AddTrackedNode
-func_001F56D8	ReturnPlayerToTrackedNode	the callback of a hit from a tracker or a water body: puts the player back at the best of its tracked nodes, or tosses him to one (TossPlayerAtTarget); the callback PrepareTrackedNodeHit hands over: picks the best target among the record's nodes (ChooseBestTargetCandidate); with nodes found sets the player on the arc to it and puts it in state 2, else TossPlayerAtTarget
-func_001F57E0	PrepareTrackedNodeHit	fills the request with the record's word +0x04, the record and ReturnPlayerToTrackedNode as its callback, and raises script event 2 on the record's owner (PrepareLiquidVolumeHit, PrepareContactTrackerHit)
-func_001F5840	AddTrackedKey	appends an id to keys (up to 32) and counts it
-func_001F5868	AddTrackedNode	appends the object to nodes (up to 32) if it is of kind 0x7E, 0x6E, 0x76, 0x70, 0x71 or 0x81
-func_001F5930	RemoveTrackedNode	removes the entry from nodes by shifting the later ones down and decrements found
+func_001F4E18	InitCameraShot	slot 0 of class 0x4E (the camera shot): runs InitPlacedObject and sets its id (the object to look at) to -1
+func_001F4E48	StartCameraShot	slot 16 of class 0x4E: finds the object with its id in the world and keeps it as what the camera looks at, in lookObject 0x2D8 (descriptor flag 1, a placed object) or lookPoint 0x2D4 (class 0x7E)
+func_001F4ED0	PushObjectCameraController	once (flag at 0x310) pushes the camera's value controller with the camera shot as its argument under key 7 (CAMERA_KEY_SHOT) with PushCameraController, so UpdateValueCameraController places the camera at the shot; scripts, animation events (ANIM_EVENT_PUSH_CAMERA_CONTROLLER) and RestoreHideoutCamera call it
+func_001F4F20	RemoveObjectCameraController	when the flag at 0x310 is set removes the controller PushObjectCameraController pushed (key 7, the value controller, the shot as argument) with RemoveCameraControllers and clears the flag
+func_001F4F70	InitContactHazard	slot 0 of class 0x36: runs InitCollider, sets up its return-point record at 0x550 (InitTrackedNodes), sets partMode 0x4E0 to 1 (a hitting part: UpdatePlayer deals the player a knockback hit on touching it, which PrepareContactHazardHit takes over) and the flag bits 36 to 39 to 2
+func_001F4FD8	StartContactHazard	slot 16 of class 0x36: runs StartPlacedObject, then FillTrackedNodes on the return-point record at 0x550
+func_001F5008	CollectTouchingObjects	slot 17 of class 0x36: walks the contact table, and for each contact whose near part is a descendant of itself and whose far part is a rat (kind 0x41, not yet caught) adds it to slots (up to 10), then sends each an object event (DeliverObjectEvent), on which HandleRatObjectEvent marks the rat RAT_STATE_CAUGHT
+func_001F51A0	CopyContactHazard	slot 9 of class 0x36: runs CopyCollider and points the record's owner at itself
+func_001F51C8	ApplyContactHazardTransform	slot 0xA0 of class 0x36: only calls the base ApplyPlacedObjectTransform
+func_001F51E8	PrepareContactHazardHit	slot 71 of class 0x36, its prepare-hit method (UpdatePlayer calls it on the knockback hit of a touched hitting part): the hit becomes the record's own kind with ReturnPlayerToTrackedNode as the callback (PrepareTrackedNodeHit), and it returns 1
+func_001F5208	GetHazardReturnPoints	returns the return-point record at +0x550 of the contact hazard, the property target of its return-point properties (AddTrackedKey, AddTrackedNode, RemoveTrackedNode)
+func_001F5210	ClearTrackedNodes	sets the record's found count to 0, forgetting the contact hazard's return points (ClearScriptTrackedNodes)
+func_001F5218	InitHazardZone	slot 0 of class 0x37 (the hazard zone): runs InitContactHazard, sets bit 43 of the flags at +0x538 and sets the collider's anchors to 3, 0, 3, 0
+func_001F5268	UpdateHazardZone	slot 0x54 of class 0x37, its update slot: runs UpdateCollider and, when the active switched collider is not immune to the record's hit kind and overlaps the zone (center inside, or a sphere or mesh contact; with HIT_KIND_PIT only falling or at rest and wholly inside, the bottomless pit), hits it with that kind and the return-point callback (InitHitRequest, PrepareTrackedNodeHit, applyHit)
+func_001F5590	InitTrackedNodes	sets the return-point record's owner, its hit kind 0x04 to 0 (HIT_KIND_KNOCKBACK) and 0x08 to 150.0
+func_001F55A8	FillTrackedNodes	adds the owner's children of id 0x7E or 0x6E to the return points (nodes, up to 32), then each object found for the ids in keys through AddTrackedNode
+func_001F56D8	ReturnPlayerToTrackedNode	the callback of a hit from a contact hazard, a hazard zone or a liquid volume (PrepareTrackedNodeHit hands it over): picks the best of the record's return points (ChooseBestTargetCandidate); when the record's dropsPlayer is set puts the player at the end of the arc to it (ComputeTargetArc) at rest and in PLAYER_STATE_AIR, else tosses him to it (TossPlayerAtTarget)
+func_001F57E0	PrepareTrackedNodeHit	fills the request with the record's hit kind +0x04, the record and ReturnPlayerToTrackedNode as its callback, and raises script event 2 on the record's owner (PrepareLiquidVolumeHit, PrepareContactHazardHit, UpdateHazardZone)
+func_001F5840	AddTrackedKey	appends an id to keys (up to 32) and counts it; FillTrackedNodes adds the objects they name to the return points
+func_001F5868	AddTrackedNode	appends the object to the return points (nodes, up to 32) if it is of kind 0x7E, 0x6E, 0x76, 0x70, 0x71 or 0x81 (point, path curve, hook, climbable, rail, spire point)
+func_001F5930	RemoveTrackedNode	removes the entry from the return points (nodes) by shifting the later ones down and decrements found

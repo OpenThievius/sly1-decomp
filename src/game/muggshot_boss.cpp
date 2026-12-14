@@ -144,7 +144,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
-s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_CONTACT_LIST_OBJECT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
+s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
 f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
@@ -206,9 +206,9 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
 }
 
 // GatherCollidersInBox's filter for Muggshot's line of fire: the body a collider belongs to blocks
-// it unless it is of one of the excluded classes (g_muggshotBossBlockerKinds) or class id 3, an
-// IdFilterObject that does not ignore him (TestIdFilterIgnoresContact gives 0), or one of the two
-// see-through objects.
+// it unless it is of one of the excluded classes (g_muggshotBossBlockerKinds) or class id 3 (a
+// bare collider), a teleport volume that does not ignore him (TestTeleportVolumeIgnoresContact
+// gives 0), or one of the two see-through objects.
 s32 IsMuggshotBossBlocker(void* boss, Collider* node)
 {
     s32* kind = g_muggshotBossBlockerKinds;
@@ -224,7 +224,7 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     if (node->root03()->desc->id == CLASS_COLLIDER) {
         return 0;
     }
-    if (IsObjectOfKind(node->root03(), CLASS_ID_FILTER_OBJECT) != 0) {
+    if (IsObjectOfKind(node->root03(), CLASS_TELEPORT_VOLUME) != 0) {
         if (node->root03()->desc03()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
             return 0;
         }

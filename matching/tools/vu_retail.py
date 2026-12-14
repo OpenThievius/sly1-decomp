@@ -2038,7 +2038,7 @@ def scenario_unlit(prog, kind4=False, extras=False, mode1=False, bones=0, deltas
 
 
 def light_packet(P, mode, view=None):
-    """RefreshConeVolumeShape's packet for a light of `mode`: color, falloff lines, the mode's
+    """RefreshLightShape's packet for a light of `mode`: color, falloff lines, the mode's
     data (a spot light's `view`: CAMERA by default), MSCAL of the mode's program, FLUSHE."""
     P.v4f(0x16, [(200.0, 180.0, 160.0, 1.0)])
     P.v4f(0x17, [(0.5, 0.5, 0.5, 0.0), (0.2, 0.2, 0.2, 0.0)])
@@ -2253,7 +2253,7 @@ def scenario_vu0(prog):
     vu.set_vi(3, 0)
     vu.set_vi(4, 3)
     runs.append(run_tracked(vu, 0x60))
-    # Volume lights: six quadwords each (ConeVolume::planes).
+    # Volume lights: six quadwords each (Light::planes).
     for k in range(2):
         vu.write_mem(3 + 6 * k, struct.pack("<24f", *([1.0, 0.0, 0.0, -20.0, -1.0, 0.0, 0.0, 0.0,
                                                          0.0, 1.0, 0.0, -20.0, 0.0, -1.0, 0.0, -20.0,

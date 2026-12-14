@@ -27,7 +27,7 @@
 #include "base_object.h"
 #include "fpu.h"
 #include "point_object.h"
-#include "id_linked_object.h"
+#include "caption_speaker.h"
 #include "game_progress.h"
 #include "shapes.h"
 #include "property_descriptor.h"

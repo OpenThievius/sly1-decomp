@@ -97,7 +97,7 @@ struct MeshTree {
     s32 cutNodeCapacity;    // 0x04: the second count in the stream: the room a QueryPlaneTreePoint cut of
                             // the tree can need, which the queries size their node lists by
                             // (BuildObjectPairContacts, CollectMeshHits, TestTreeSegmentHit);
-                            // UpdateOverlapTracker also passes it as the length of the whole node
+                            // UpdateHazardZone also passes it as the length of the whole node
                             // list to CreateMeshPairContacts, for which BuildObjectPairContacts
                             // passes count
     FaceTreeNode* nodes;    // 0x08
@@ -215,8 +215,8 @@ struct BodyContactTable {
 };
 
 // A list of up to four ids (classes 0x30 and 0x34): AddSecurityDeviceAcceptedObjectId, AddSecurityDeviceExcludedObjectId,
-// AddSecurityDeviceAcceptedClassId, AddSecurityDeviceExcludedClassId, AddIdFilterObjectId and AddIdFilterClassId add one;
-// IsObjectInAcceptLists, IsObjectExcluded and TestIdFilterIgnoresContact test an object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
+// AddSecurityDeviceAcceptedClassId, AddSecurityDeviceExcludedClassId, AddTeleportVolumeId and AddTeleportVolumeClassId add one;
+// IsObjectInAcceptLists, IsObjectExcluded and TestTeleportVolumeIgnoresContact test an object's id (MatchesObjectId) or its class (IsObjectOfKind) against them.
 struct ObjectIdList {
     s32 count;              // 0x00
     s32 items[4];           // 0x04
@@ -276,7 +276,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     ColliderContactItemFn clampContactLimit;
     void (*collectContacts)(Collider* self); // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt)
     void (*releaseContacts)(Collider* self); // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same)
-    ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
+    ColliderContactFn handleContact;        // 0x114: slot 65, told of a contact by slot 67 (HandleTeleportVolumeContact)
     void (*updateBody)(Collider* self, f32 dt); // 0x118: slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down
     void (*notifyContactHandlers)(Collider* self); // 0x11C: slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
     void (*savePreviousPosition)(Collider* self); // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)

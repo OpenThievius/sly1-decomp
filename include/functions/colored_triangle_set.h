@@ -8,10 +8,10 @@
 
 struct BufferedStream;
 struct ColoredTriangleSet;
-struct TargetFindingPoint;
+struct LeapTargetPoint;
 
-void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src);
-void StartPointObject(TargetFindingPoint* self);
+void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src);
+void StartPointObject(LeapTargetPoint* self);
 void InitColoredTriangles(ColoredTriangleSet* self);
 void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader);
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);

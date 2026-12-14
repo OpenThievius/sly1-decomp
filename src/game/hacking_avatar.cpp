@@ -9,7 +9,7 @@
 #include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
-#include "id_linked_object.h"
+#include "caption_speaker.h"
 #include "vu0.h"
 #include "base_object.h"
 #include "switched_collider.h"

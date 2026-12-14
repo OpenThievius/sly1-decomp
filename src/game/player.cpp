@@ -58,8 +58,8 @@
 #include "value_range.h"
 #include "decoy.h"
 #include "chain_link.h"
-#include "state_walker_group.h"
-#include "state_walker_object.h"
+#include "key_lock.h"
+#include "padlock.h"
 #include "warp_page.h"
 #include "dart.h"
 #include "object_pool.h"
@@ -1055,22 +1055,23 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             self->holdFocus = 0;
             self->poseOffset.z = 0.0f;
             break;
-        // Key scene: send an effect (0x1A) from Sly to each key collected so far.
+        // Key scene: a key effect (0x1A) flies from Sly to the keyTarget of each of the key lock's
+        // padlocks, one for each key found in the episode.
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
             f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = self->walkerHost->objectCount;
+            s32 count = self->keyLock->objectCount;
             s32 keyCount = MinOfCounts(count, most);
             for (s32 i = 0; i < keyCount; i++) {
-                StateWalkerObject* host = self->walkerHost->objects[i];
+                Padlock* padlock = self->keyLock->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
                 self->data.effects[self->data.effectCount++] = keyEffect;
                 if (keyEffect != NULL) {
                     f32 nearest = KEY_EFFECT_MIN_DISTANCE;
                     keyEffect->vt->init(keyEffect, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
-                    PlacedObject* key = host->keyTarget;
+                    PlacedObject* key = padlock->keyTarget;
                     f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(key->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = key;
                     distance = nearest >? distance;
@@ -1081,49 +1082,51 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             }
             break;
         }
-        // Key scene: the keys open their locks (all found, or not yet), and effects fly back.
+        // Key scene: each padlock given a key opens (KEY_LOCK_OPEN_ALL when every key is found, else
+        // KEY_LOCK_OPEN_SOME), the others show KEY_LOCK_MISSING; the lock itself opens, and sets its
+        // flag in the episode's flags, only when every key is found. Then the effects fly back.
         case ANIMATION_MARKER_KEYS_OPEN: {
             s32 i;
 #ifdef VERSION_EU
             // PAL opens them all only when every key is found and the memory checksum has not failed.
-            s32 all = !(g_currentEpisode->keysFound < self->walkerHost->objectCount) && g_memoryChecksumFailed == 0;
-            for (i = 0; i < self->walkerHost->objectCount; i++) {
-                StateWalkerObject* host = self->walkerHost->objects[i];
+            s32 all = !(g_currentEpisode->keysFound < self->keyLock->objectCount) && g_memoryChecksumFailed == 0;
+            for (i = 0; i < self->keyLock->objectCount; i++) {
+                Padlock* padlock = self->keyLock->objects[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (all) {
-                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_MISSING);
+                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
                 }
             }
             if (all) {
-                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
-                g_currentEpisode->flags |= self->walkerHost->flagMask;
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
+                g_currentEpisode->flags |= self->keyLock->flagMask;
             } else {
-                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
             }
 #else
-            for (i = 0; i < self->walkerHost->objectCount; i++) {
-                StateWalkerObject* host = self->walkerHost->objects[i];
+            for (i = 0; i < self->keyLock->objectCount; i++) {
+                Padlock* padlock = self->keyLock->objects[i];
                 s32 most = g_currentEpisode->keysFound;
                 if (i < most) {
-                    if (!(most < self->walkerHost->objectCount)) {
-                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
+                    if (!(most < self->keyLock->objectCount)) {
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget(host->walker, STATE_WALKER_GROUP_KEY_MISSING);
+                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
                 }
             }
-            if (!(g_currentEpisode->keysFound < self->walkerHost->objectCount)) {
-                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_ALL);
-                g_currentEpisode->flags |= self->walkerHost->flagMask;
+            if (!(g_currentEpisode->keysFound < self->keyLock->objectCount)) {
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
+                g_currentEpisode->flags |= self->keyLock->flagMask;
             } else {
-                SetStateWalkerTarget(self->walkerHost->walker, STATE_WALKER_GROUP_KEY_OPEN_SOME);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
             }
 #endif
             f32* marker = (f32*)FindAnimationMarkerEvent(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_RETURN_END);
@@ -1133,23 +1136,23 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             f32 timeLeft = marker[0] - self->stateAnimPlayer->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = self->walkerHost->objectCount;
+            s32 count = self->keyLock->objectCount;
             s32 keyCount = MinOfCounts(count, most);
             for (i = 0; i < keyCount; i++) {
-                StateWalkerObject* host = self->walkerHost->objects[i];
+                Padlock* padlock = self->keyLock->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
                 self->data.effects[self->data.effectCount++] = keyEffect;
                 if (keyEffect != NULL) {
                     f32 nearest = KEY_EFFECT_MIN_DISTANCE;
-                    keyEffect->vt->init(keyEffect, (u8*)&host->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
+                    keyEffect->vt->init(keyEffect, (u8*)&padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
-                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(host->keyTarget->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(padlock->keyTarget->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = self->data.trailSources[0];
                     distance = nearest >? distance;
                     f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
                     keyEffect->life = life;
                     keyEffect->acceleration = g_currentWorld->gravity;
-                    keyEffect->source = (BaseObject*)host->keyTarget;
+                    keyEffect->source = (BaseObject*)padlock->keyTarget;
                     keyEffect->start = g_gameClock.time + (timeLeft - life);
                 }
             }
@@ -2321,7 +2324,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     PadRecord blank;
     // Control blocked (a triggered sequence waits to show, or an activation is queued): cancel the
     // states that need the pad and read a cleared pad record instead.
-    if (g_waitingSequenceCount > 0 || self->walkerActivation != NULL || self->firstActivation != NULL || self->secondActivation != NULL) {
+    if (g_waitingSequenceCount > 0 || self->keyLockActivation != NULL || self->firstActivation != NULL || self->secondActivation != NULL) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
             if (self->pendingCaption == NULL) {
@@ -2891,8 +2894,8 @@ void UpdatePlayer(Player* self, f32 dt)
     }
     case PLAYER_STATE_KEY_SCENE: {
         Vec4 toFocus;
-        if (self->walkerHost != NULL) {
-            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->walkerHost->worldPos), Vu0::Q(g_player->worldPos));
+        if (self->keyLock != NULL) {
+            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->keyLock->worldPos), Vu0::Q(g_player->worldPos));
         } else {
             Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
         }
@@ -3497,9 +3500,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 PopStackElement(&g_elementStack);
             }
             break;
-        // Out of a key scene: forget who started it and let the player's mode go.
+        // Out of a key scene: forget the key lock and let the player's mode go.
         case PLAYER_STATE_KEY_SCENE:
-            self->walkerHost = NULL;
+            self->keyLock = NULL;
             self->desc05()->setMode(self, 0);
             break;
         // Standing attacks end in their running forms; a recoil just ends.
@@ -3787,11 +3790,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        // Key scene: face whoever started it, or the camera.
+        // Key scene: face the key lock, or the camera.
         case PLAYER_STATE_KEY_SCENE: {
             Vec4 toFocus;
-            if (self->walkerHost != NULL) {
-                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->walkerHost->worldPos), Vu0::Q(g_player->worldPos));
+            if (self->keyLock != NULL) {
+                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->keyLock->worldPos), Vu0::Q(g_player->worldPos));
             } else {
                 Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
             }
@@ -4831,9 +4834,9 @@ void RegisterPlayer(Player* self)
 
 // Runs each frame: in the stand, run and eight-way walk states, activates the queued first or
 // second activation object (method 0x2F) if it is not running yet. Otherwise it handles a queued
-// walker host whose walker waits locked (STATE_WALKER_GROUP_KEY_LOCKED): with keys found the player enters the
-// key scene's unlock, else the group's walkers are set to STATE_WALKER_GROUP_KEY_MISSING and the player turns
-// toward the host.
+// key lock still locked (KEY_LOCK_LOCKED): with keys found in the episode the player enters the
+// key scene's unlock, else the lock's padlocks are set to KEY_LOCK_MISSING and the player turns
+// toward the lock.
 void RunPlayerQueuedActivations(Player* self)
 {
     if (self->state < PLAYER_STATE_STAND) {
@@ -4859,47 +4862,47 @@ void RunPlayerQueuedActivations(Player* self)
         }
         return;
     }
-    StateWalkerGroup* host = self->walkerActivation;
-    if (host == NULL) {
+    KeyLock* lock = self->keyLockActivation;
+    if (lock == NULL) {
         return;
     }
-    self->walkerActivation = NULL;
+    self->keyLockActivation = NULL;
     s32 cur;
     s32 target;
-    // A key door waiting for Sly: with keys found he plays the unlock scene; without, the locks
-    // refuse (STATE_WALKER_GROUP_KEY_MISSING) and he turns to face the door.
-    GetStateWalkerCurrentKey(host->walker, &cur);
-    GetStateWalkerTargetKey(host->walker, &target);
-    if (cur != STATE_WALKER_GROUP_KEY_LOCKED) {
+    // A key lock waiting for Sly: with keys found he plays the unlock scene; without, the padlocks
+    // refuse (KEY_LOCK_MISSING) and he turns to face the lock.
+    GetStateWalkerCurrentKey(lock->walker, &cur);
+    GetStateWalkerTargetKey(lock->walker, &target);
+    if (cur != KEY_LOCK_LOCKED) {
         return;
     }
     if (target != cur && target != -1) {
         return;
     }
     if (g_currentEpisode->keysFound > 0) {
-        g_player->walkerHost = host;
+        g_player->keyLock = lock;
         SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
         return;
     }
-    for (s32 i = 0; i < host->objectCount; i++) {
-        SetStateWalkerTarget(host->objects[i]->walker, STATE_WALKER_GROUP_KEY_MISSING);
+    for (s32 i = 0; i < lock->objectCount; i++) {
+        SetStateWalkerTarget(lock->objects[i]->walker, KEY_LOCK_MISSING);
     }
-    Vec4 toHost;
-    Vu0::Q(toHost) = Vu0::Sub(Vu0::Q(host->worldPos), Vu0::Q(g_player->worldPos));
-    g_player->heading = ArctangentOfRatio(toHost.y, toHost.x);
+    Vec4 toLock;
+    Vu0::Q(toLock) = Vu0::Sub(Vu0::Q(lock->worldPos), Vu0::Q(g_player->worldPos));
+    g_player->heading = ArctangentOfRatio(toLock.y, toLock.x);
 }
 
-// Remembers a key door's group as the pending walker activation when the player is not in the key
-// scene and the group's state walker is locked (STATE_WALKER_GROUP_KEY_LOCKED) and not heading elsewhere.
-void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
+// Remembers a key lock as the pending key-lock activation when the player is not in the key scene
+// and the lock's state walker is locked (KEY_LOCK_LOCKED) and not heading elsewhere.
+void QueuePlayerWalkerActivation(Player* self, KeyLock* other)
 {
     s32 current;
     s32 target;
     if (self->state != PLAYER_STATE_KEY_SCENE) {
         GetStateWalkerCurrentKey(other->walker, &current);
         GetStateWalkerTargetKey(other->walker, &target);
-        if (current == STATE_WALKER_GROUP_KEY_LOCKED && (target == current || target == -1)) {
-            self->walkerActivation = other;
+        if (current == KEY_LOCK_LOCKED && (target == current || target == -1)) {
+            self->keyLockActivation = other;
         }
     }
 }

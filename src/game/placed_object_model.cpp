@@ -10,9 +10,9 @@
 #include "render_frame.h"
 #include "game_clock.h"
 #include "asm_functions.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "attachment.h"
-#include "id_lookup_object.h"
+#include "activation_group.h"
 #include "placed_object.h"
 #include "model_build.h"
 #include "world.h"
@@ -1645,15 +1645,15 @@ void DrawModelPart(ModelPartRequest* self)
             header.mode = 4;
             header.lightCount = 2;
         } else if (part->skinned != 0) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 1, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 1, 0x80, &staticLightCount, &lightCount, (Light**)lights);
             header.center = self->center;
             header.mode = 4;
         } else if (cache == NULL) {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 3, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 3, 0x80, &staticLightCount, &lightCount, (Light**)lights);
             header.mode = 2;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 2, 0x80, NULL, &lightCount, (ConeVolume**)lights);
+                header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 2, 0x80, NULL, &lightCount, (Light**)lights);
             }
             if (lightCount != 0) {
                 header.mode = 1;
@@ -1665,7 +1665,7 @@ void DrawModelPart(ModelPartRequest* self)
                 header.lightCount = cache->lightCount;
             }
         } else {
-            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 7, 0x80, &staticLightCount, &lightCount, (ConeVolume**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, 7, 0x80, &staticLightCount, &lightCount, (Light**)lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = 2;
             } else {
@@ -1778,7 +1778,7 @@ slow:
                 VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->secondQwc, stripCache->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < lightCount; k++) {
-                    ConeVolume* light = (ConeVolume*)lights[k];
+                    Light* light = (Light*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
@@ -1794,7 +1794,7 @@ slow:
             case 4:
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < lightCount; k++) {
-                    ConeVolume* light = (ConeVolume*)lights[k];
+                    Light* light = (Light*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
@@ -1811,7 +1811,7 @@ slow:
             case 3: {
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < staticLightCount; k++) {
-                    ConeVolume* light = (ConeVolume*)lights[k];
+                    Light* light = (Light*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
@@ -1826,7 +1826,7 @@ slow:
                 if (k < lightCount) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                     for (k = 0; k < lightCount; k++) {
-                        ConeVolume* light = (ConeVolume*)lights[k];
+                        Light* light = (Light*)lights[k];
                         VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                     }
                     VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, 0);

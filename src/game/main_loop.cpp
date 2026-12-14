@@ -48,7 +48,7 @@
 #include "packet_writer.h"
 #include "memory_card.h"
 #include "placed_object.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "value_range.h"
 #include "screen_fade.h"
 #include "movie_player.h"
@@ -65,7 +65,7 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// A light group's flags, which CollectLightsForSphere's skipMask can leave out.
+// A light group's flags; CollectLightsForSphere leaves out a group with one its skipMask lacks.
 enum LightGroupFlag {
     LIGHT_GROUP_STATIC = 1,         // the lights are not dynamic
     LIGHT_GROUP_KEYED = 2,          // the lights' second sort key is set
@@ -90,7 +90,7 @@ struct LightVector { f32 x, y, z, w; };
 
 // A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
 // CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
-// the mode that picks the VU0 test (ConeVolumeMode, the round spot light grouped as the square).
+// the mode that picks the VU0 test (LightKind, the round spot light grouped as the square).
 struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
 // RunStartupInitializers's locals: the load progress record and the four colors InitLoadProgress
@@ -121,7 +121,7 @@ extern "C" s32 WaitDiscReady(s32 mode);
 #include "functions/pause_menu.h"
 
 // This file's functions.
-s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b);
+s32 CompareObjectsForSort(Light** a, Light** b);
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
 void* ResolveAimTarget(AimAttachment* self);
@@ -165,10 +165,10 @@ s32 g_mainArguments;
 
 // HeapSortRecords' comparison for UploadLightVolumes: orders lights by their dynamic flag, then
 // the second sort key, then the frozen flag, then mode, so that lights of one group lie together.
-s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b)
+s32 CompareObjectsForSort(Light** a, Light** b)
 {
-    ConeVolume* first = *a;
-    ConeVolume* second = *b;
+    Light* first = *a;
+    Light* second = *b;
     s32 difference;
 
     difference = first->value - second->value;
@@ -186,7 +186,7 @@ s32 CompareObjectsForSort(ConeVolume** a, ConeVolume** b)
     return first->mode - second->mode;
 }
 
-// Sorts the world's lights (its coneVolumes list, at most 256), groups the runs of one kind and
+// Sorts the world's lights (its lights list, at most 256), groups the runs of one kind and
 // flags (at most 16 to a group, 16 groups) for CollectLightsForSphere and sends each light's
 // position or planes to VU0 memory in one unpack.
 void UploadLightVolumes(World* world)
@@ -199,9 +199,9 @@ void UploadLightVolumes(World* world)
     s32 count = 0;
     s32 slots = 0;
     LightGroup* group = NULL;
-    ConeVolume* light;
+    Light* light;
     // Sort the lights so that each run of one kind and flags is together.
-    for (light = (ConeVolume*)world->coneVolumes.head;
+    for (light = (Light*)world->lights.head;
          light != NULL && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); light = light->next) {
         g_sortedLights[count++] = light;
     }
@@ -212,10 +212,10 @@ void UploadLightVolumes(World* world)
     // Group the runs, at most 16 lights to a group; each group knows its first slot in VU0 memory
     // (one quadword for a point light, six for a spot light).
     for (i = 0; i < count; i++) {
-        light = (ConeVolume*)g_sortedLights[i];
+        light = (Light*)g_sortedLights[i];
         s32 kind = light->mode;
-        if (kind == CONE_MODE_SPOT_ROUND) {
-            kind = CONE_MODE_SPOT_SQUARE;
+        if (kind == LIGHT_KIND_SPOT_ROUND) {
+            kind = LIGHT_KIND_SPOT_SQUARE;
         }
         s32 flags = 0;
         if (light->value == 0) {
@@ -244,10 +244,10 @@ void UploadLightVolumes(World* world)
             }
         }
         switch (kind) {
-        case CONE_MODE_POINT:
+        case LIGHT_KIND_POINT:
             slots += LIGHT_POINT_SLOTS;
             break;
-        case CONE_MODE_SPOT_SQUARE:
+        case LIGHT_KIND_SPOT_SQUARE:
             slots += LIGHT_VOLUME_SLOTS;
             break;
         }
@@ -259,9 +259,9 @@ void UploadLightVolumes(World* world)
     BeginDmaTag(&writer);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_32, slots, 0, &unpackSize, &out);
     for (i = 0; i < count; i++) {
-        light = (ConeVolume*)g_sortedLights[i];
+        light = (Light*)g_sortedLights[i];
         switch (light->mode) {
-        case CONE_MODE_POINT:
+        case LIGHT_KIND_POINT:
             // A point light: its position negated, and its range
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
@@ -270,8 +270,8 @@ void UploadLightVolumes(World* world)
             WordCopy::Words(out, &position, sizeof(position) / 4);
             out += sizeof(LightVector);
             break;
-        case CONE_MODE_SPOT_SQUARE:
-        case CONE_MODE_SPOT_ROUND:
+        case LIGHT_KIND_SPOT_SQUARE:
+        case LIGHT_KIND_SPOT_ROUND:
             WordCopy::Words(out, light->planes, sizeof(light->planes) / 4);
             out += sizeof(light->planes);
             break;
@@ -284,13 +284,14 @@ void UploadLightVolumes(World* world)
 }
 
 // The lights that reach a sphere: each group's lights are tested on VU0 (the microprogram at
-// 0x60 for point lights, at 0x168 for spot lights; directional lights pass), a group whose flags
-// meet skipMask is left out, and the mask of a group is read when the next one is set up, or
-// after the last. Writes up to maxLights lights, their number, and how many have the flag
-// bit 0 (LIGHT_GROUP_STATIC); returns the highest shape among them (ConeVolumeShape; at least 1
+// 0x60 for point lights, at 0x168 for spot lights; directional lights pass), a group with a flag
+// (LightGroupFlag) that skipMask lacks is left out (skipMask is the flags a group may have), and
+// the mask of a group is read when the next one is set up, or after the last. Writes up to
+// maxLights lights, their number, and how many have the flag
+// bit 0 (LIGHT_GROUP_STATIC); returns the highest shape among them (LightShape; at least 1
 // when the world's lightingParamA is set).
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  ConeVolume** out)
+                  Light** out)
 {
     u32 keepOut = ~skipMask;
     s32 found = 0;
@@ -313,13 +314,13 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
             }
             mask = Vu0::NextLightGroup((u16)group->firstSlot, group->count);
             switch (group->kind) {
-            case CONE_MODE_DIRECTIONAL:
+            case LIGHT_KIND_DIRECTIONAL:
                 Vu0::MoveToVi<2>(0xFFFF);
                 break;
-            case CONE_MODE_POINT:
+            case LIGHT_KIND_POINT:
                 Vu0::CallMs<0x60>();
                 break;
-            case CONE_MODE_SPOT_SQUARE:
+            case LIGHT_KIND_SPOT_SQUARE:
                 Vu0::CallMs<0x168>();
                 break;
             }
@@ -330,7 +331,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
             for (s32 index = 0; index < previous->count; index++) {
                 bit >>= 1;
                 if (((s32)mask & bit) && found < maxLights) {
-                    ConeVolume* light = (ConeVolume*)previous->lights[index];
+                    Light* light = (Light*)previous->lights[index];
                     out[found++] = light;
                     if (strongest < light->shape) {
                         strongest = light->shape;

@@ -28,8 +28,8 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "globals.h"
-#include "id_linked_object.h"
-#include "lookup_object.h"
+#include "caption_speaker.h"
+#include "camera_shot.h"
 #include "functions/agent.h"
 #include "functions/camera.h"
 #include "functions/iop_commands.h"
@@ -541,7 +541,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             return;
         }
         Vec4 pos = obj->worldPos;
-        // The arc's target is a caption speaker (an IdLinkedObject, PortraitArc::current)
+        // The arc's target is a caption speaker (PortraitArc::current)
         f32 sy = s->target->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;
@@ -554,7 +554,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vu0::Vec k = Vu0::Vec::Scalar(sx);
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
-        IdLinkedObject* speaker = s->target;
+        CaptionSpeaker* speaker = s->target;
         Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
@@ -653,33 +653,33 @@ void ActivateValueCameraController(ValueCameraController* self, void* target) { 
 // The value controller's deactivate: clears its value word.
 void DeactivateValueCameraController(ValueCameraController* self) { self->value = 0; }
 
-// Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the
-// controller: the position comes from a point in the object's frame, and the basis looks at the
-// object's target (an object, or a converted position) or, with neither, is built from two stored
-// vectors and rotated by the object's matrix. Ends with SetCameraPlacement.
+// Places the camera for the camera shot (class 0x4E) that pushed the controller: at the shot's
+// position, looking from its anchor (a point in its frame) at the object it found (a placed
+// object, or a point's world position) or, with neither, along its forward and up hints turned by
+// its matrix. Ends with SetCameraPlacement.
 void UpdateValueCameraController(ValueCameraController* self)
 {
-    Vec4 pos;
+    Vec4 lookFrom;
     Mat3 basis;
     Vec4 lookVector;
     Vec4 lookDirection;
     Mat3 rotatedCopy;
     Mat3 rotatedSecondCopy;
-    LookupObject* lookup = (LookupObject*)self->ptr;
+    CameraShot* shot = (CameraShot*)self->ptr;
     Camera* cam = self->owner;
-    // The position from the object's anchor; the basis looks at the object's target, else is the
-    // object's stored forward and up turned by its matrix.
-    TransformPointBetweenFrames(lookup, NULL, &lookup->anchor, &pos);
-    if (lookup->lookObject != NULL) {
-        Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(lookup->lookObject->worldPos), Vu0::Q(pos));
+    // The look vector starts at the shot's anchor and ends at what it looks at; else the basis is
+    // the shot's stored forward and up turned by its matrix.
+    TransformPointBetweenFrames(shot, NULL, &shot->anchor, &lookFrom);
+    if (shot->lookObject != NULL) {
+        Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(shot->lookObject->worldPos), Vu0::Q(lookFrom));
         BuildBasisFromX(&lookVector, &basis);
-    } else if (lookup->lookPoint != NULL) {
-        ConvertPositionToWorld(lookup->lookPoint, &lookVector);
-        Vu0::Q(lookDirection) = Vu0::Sub(Vu0::Q(lookVector), Vu0::Q(pos));
+    } else if (shot->lookPoint != NULL) {
+        ConvertPositionToWorld(shot->lookPoint, &lookVector);
+        Vu0::Q(lookDirection) = Vu0::Sub(Vu0::Q(lookVector), Vu0::Q(lookFrom));
         BuildBasisFromX(&lookDirection, &basis);
     } else {
-        BuildBasisFromXAndZHint(&lookup->forwardHint, &lookup->upHint, &basis);
-        const Mat3& m = lookup->worldRot;
+        BuildBasisFromXAndZHint(&shot->forwardHint, &shot->upHint, &basis);
+        const Mat3& m = shot->worldRot;
         u128 row0 = Vu0::RotateUntied(m, Vu0::Q(basis.r[0]));
         u128 row1 = Vu0::RotateUntied(m, Vu0::Q(basis.r[1]));
         u128 row2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
@@ -693,5 +693,6 @@ void UpdateValueCameraController(ValueCameraController* self)
         Vu0::Q(basis.r[1]) = row1;
         Vu0::Q(basis.r[2]) = row2;
     }
-    SetCameraPlacement(cam, &lookup->worldPos, &basis);
+    // The camera sits at the shot itself.
+    SetCameraPlacement(cam, &shot->worldPos, &basis);
 }

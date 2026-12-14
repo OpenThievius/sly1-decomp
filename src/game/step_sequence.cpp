@@ -4,7 +4,7 @@
 // a step's wait for a key, and g_waitingSequenceCount. Its name is ours, after the class.
 #include "common.h"
 #include "sound_volume_channel.h"
-#include "id_linked_object.h"
+#include "caption_speaker.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "player_state.h"
@@ -416,8 +416,8 @@ static inline void* StepSearchScope(StepSequence* self)
 //     main loop plays between frames (PlayQueuedMovies).
 void StartSequenceStep(StepSequence* self, SequenceStep* msg)
 {
-    IdLinkedObject* speaker;
-    IdLinkedObject* partner;
+    CaptionSpeaker* speaker;
+    CaptionSpeaker* partner;
     s32 animationId;
     BaseObject* animation;
     f32 duration;
@@ -430,12 +430,12 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
     case STEP_LEFT_SPEAKER:
     case STEP_RIGHT_SPEAKER:
         if (msg->arg1.i != -1) {
-            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg1.i, StepSearchScope(self));
+            speaker = (CaptionSpeaker*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg1.i, StepSearchScope(self));
         } else {
             speaker = NULL;
         }
         if (msg->arg2.i != -1) {
-            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg2.i, StepSearchScope(self));
+            partner = (CaptionSpeaker*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg2.i, StepSearchScope(self));
         } else {
             partner = NULL;
         }

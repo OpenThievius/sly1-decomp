@@ -357,7 +357,7 @@ loader (LoadWorld):
 | strings | after the flags: u16 count; per string a u16 length and that many 16-bit characters (190 in every level, the same in all levels of a language) | LoadTextTable, ReadBufferedWideString |
 | voices | after the level sound bank: 14 disc records | LoadWorld |
 | event kind 0x36 | s16, s16 and a string id, where US has a string | ReadAnimationEvents |
-| step kind 3, class 0x82 | the name in 16-bit characters | ReadSequenceSteps, LoadTextPointObject |
+| step kind 3, class 0x82 | the name in 16-bit characters | ReadSequenceSteps, LoadBinocucomLabel |
 
 Everything else is read by the same code as on US. Running retail PAL's loaders over the
 230 level copies, the US parsers read every geometry block (119,740) and collision prefix

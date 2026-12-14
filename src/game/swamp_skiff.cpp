@@ -27,7 +27,7 @@
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/object_set.h"
+#include "functions/collectible.h"
 #include "functions/object_properties.h"
 #include "functions/oscillator.h"
 #include "functions/chest_hunt.h"
@@ -60,7 +60,7 @@
 #include "globals.h"
 #include "game_progress.h"
 #include "screen_element.h"
-#include "sound_state_object.h"
+#include "spawn_point.h"
 #include "pad_record.h"
 #include "mul_rotation.h"
 #include "value_range.h"
@@ -90,8 +90,8 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // piranha never takes as AGENT_STATE_HURT).
 #define PIRANHA_STATE_AT_SPAWN_NODE AGENT_STATE_HURT
 
-// The link of a spawn node in the skiff's node lists.
-#define SPAWN_NODE_LINK_OFFSET offsetof(SoundStateObject, listNext)
+// The link of a spawn node (a spawn point, class 0x44) in the skiff's free and used node lists.
+#define SPAWN_NODE_LINK_OFFSET offsetof(SpawnPoint, listNext)
 
 extern u8 g_aimSwitchPoseSourceMethods[];
 
@@ -409,8 +409,8 @@ void StartSwampSkiff(SwampSkiff* self)
     self->piranhas = piranhas;
     self->piranhaCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, NULL,
                                            self->piranhaCount, piranhas);
-    // Every spawn node starts free
-    s32 nodeCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SOUND_STATE_OBJECT, NULL, 32, spawnNodes);
+    // Every spawn node (each spawn point of the world) starts free
+    s32 nodeCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SPAWN_POINT, NULL, 32, spawnNodes);
     for (s32 i = 0; i < nodeCount; i++) {
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
@@ -745,7 +745,7 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     Piranha* piranha = self->piranhas[i];
     // A random free node, moved to the used list
     s32 skip = RandomIntInRange(0, CountListItems(&self->freeSpawnNodes) - 1);
-    SoundStateObject* node = (SoundStateObject*)self->freeSpawnNodes.head;
+    SpawnPoint* node = (SpawnPoint*)self->freeSpawnNodes.head;
     if (skip > 0) {
         do {
             node = node->listNext;
@@ -762,16 +762,16 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     piranha->desc02()->setSpin(piranha, &g_zeroVector);
     ChangeAgentState(piranha, PIRANHA_STATE_AT_SPAWN_NODE, NULL);
     piranha->node = node;
-    SetSoundStateObjectState(node, 1);
+    SetSpawnPointState(node, 1);
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
-// Gives the piranha's spawn node back: its sound state object to state 0, from the used list to
+// Gives the piranha's spawn node back: its spawn point to state 0, from the used list to
 // the free list, and the piranha's node cleared.
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha)
 {
     void* node = piranha->node;
-    SetSoundStateObjectState((SoundStateObject*)node, 0);
+    SetSpawnPointState((SpawnPoint*)node, 0);
     RemoveFromList(&self->usedSpawnNodes, node);
     AppendToList(&self->freeSpawnNodes, node);
     piranha->node = NULL;

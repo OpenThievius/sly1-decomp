@@ -178,9 +178,10 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     }
                     score = score + (1.0f - gapFraction) * 3.0f;
                 }
-                // Crossing another agent's path costs up to a half each
+                // Crossing another chicken's or bomb rooster's path (World::chickenHuntAgents)
+                // costs up to a half each
                 f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->listedAgents.head; other != NULL;
+                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other != NULL;
                      other = *(Chicken**)&other->listLink) {
                     if (other == self) {
                         continue;
@@ -322,9 +323,9 @@ s32 ChooseBombRoosterState(BombRooster* self)
         next = AGENT_STATE_DEFEATED;
         player->desc05()->applyHit(player, &hit);
     }
-    // The chain reaction through the roosters it touches
-    for (WorldListedAgent* other = (WorldListedAgent*)self->world->listedAgents.head; other != NULL;
-         other = *(WorldListedAgent**)&other->listLink) {
+    // The chain reaction through the roosters it touches (World::chickenHuntAgents)
+    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
+         other = *(ChickenHuntAgent**)&other->listLink) {
         if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) != 0 && IsContactBetweenParts(self, other) != 0) {
             ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
         }

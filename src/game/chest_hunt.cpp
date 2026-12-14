@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
-// 0x43, 0x44 and 0x45 (the treasure chest, the sound state object, the key holder) and the
+// 0x43, 0x44 and 0x45 (the treasure chest, the spawn point, the key holder) and the
 // pad pattern player.
 //
 // The chest hunt is Treasure in the Depths, the submarine job of Tide of Terror [inference: its
 // rules match the job's]: the manager drops treasure chests (40 in all, chestTotal) into a ring
 // around its center; Sly steers the submarine with the left stick and aims (and fires
 // [inference]) with the right; each chest breaks after hitLimit hits (8 by default; the level may
-// load another) and counts as opened; crabs come out of tubes (sound state objects), chase the
+// load another) and counts as opened; crabs come out of tubes (spawn points), chase the
 // nearest free chest, grab it and carry it back to the nearest free tube. A crab hit on the way
 // drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's holder, class 0x45, is
 // started); one chest delivered to a tube fails the job (the try-again page). The pause menu
@@ -40,7 +40,7 @@
 #include "color_fade.h"
 #include "crab.h"
 #include "treasure_chest.h"
-#include "sound_state_object.h"
+#include "spawn_point.h"
 #include "chest_hunt_key_holder.h"
 #include "object_pool.h"
 #include "chest_hunt_manager.h"
@@ -170,7 +170,8 @@ enum TreasureChestState {
     TREASURE_CHEST_BROKEN = 9,
 };
 
-// The tube's (sound-state object's) states: idle, or active while its crab docks.
+// The tube's (spawn point's) states: idle, or active while a crab leaves it (ReleaseCrabFromTube)
+// or docks onto it (ActivateCrabTube).
 enum TubeState {
     TUBE_IDLE = 0,
     TUBE_ACTIVE = 1,
@@ -220,8 +221,8 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 flag);
 s32 ChooseTreasureChestState(TreasureChest* self);
 void SetTreasureChestState(TreasureChest* self, s32 value);
 void* FindTouchedTreasureChest(Collider* self);
-s32 GetSoundStateObjectState(SoundStateObject* self);
-void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
+s32 GetSpawnPointState(SpawnPoint* self);
+void SetSpawnPointState(SpawnPoint* self, s32 idx);
 s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
 void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 flag);
 void StopPadPatternOutput(PadPatternPlayer* self);
@@ -263,9 +264,10 @@ f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.699999988079071f, 0.0f };
 
 s32 g_treasureChestStateIds[10] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
-ObjectLink g_soundStateObjectLinks[1] = { { 0x2, 0x2AF, offsetof(SoundStateObject, soundGraph) } };
+ObjectLink g_spawnPointLinks[1] = { { 0x2, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
 
-s32 g_soundStateSoundIds[2] = { 688, 689 };
+// The state keys of a spawn point's two states (TubeState), its state walker's targets.
+s32 g_spawnPointStateKeys[2] = { 688, 689 };
 
 ObjectLink g_chestHuntKeyHolderLinks[1] = { { 0x2, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
 
@@ -693,8 +695,8 @@ void InitChestHuntManager(ChestHuntManager* self)
     SetListLinkOffset((ObjectList*)self->spareChests, offsetof(Crab, nextFree));
     SetListLinkOffset((ObjectList*)self->activeCrabs, offsetof(Crab, nextActive));
     SetListLinkOffset((ObjectList*)self->spareCrabs, offsetof(Crab, nextActive));
-    SetListLinkOffset((ObjectList*)self->freeTubes, offsetof(SoundStateObject, listNext));
-    SetListLinkOffset((ObjectList*)self->usedTubes, offsetof(SoundStateObject, listNext));
+    SetListLinkOffset((ObjectList*)self->freeTubes, offsetof(SpawnPoint, listNext));
+    SetListLinkOffset((ObjectList*)self->usedTubes, offsetof(SpawnPoint, listNext));
     self->chestTemplateId = -1;
     self->crabTemplateId = -1;
     self->submarineId = -1;
@@ -763,7 +765,7 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched submarine, the chest and crab templates, an optional target) and tells each its
 // controller; makes copies of the two templates (enough for the larger pose count) onto spareChests and
-// spareCrabs, and finds for each of its ids a sound state object for freeTubes.
+// spareCrabs, and finds for each of its ids a spawn point for freeTubes.
 void ResolveChestHuntManagerLinks(ChestHuntManager* self)
 {
     PostLoadPlacedObject(self);
@@ -802,18 +804,18 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             }
             AppendToList((ObjectList*)self->spareCrabs, copy);
         }
-        // For each id, its sound state object, a free tube
+        // For each id, its spawn point, a free tube
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
             s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* tube = NULL;
             for (s32 j = 0; j < foundCount; j++) {
-                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SOUND_STATE_OBJECT) != 0) {
+                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SPAWN_POINT) != 0) {
                     tube = found[j];
                     break;
                 }
             }
-            ((SoundStateObject*)tube)->controller = self;
+            ((SpawnPoint*)tube)->controller = self;
             AppendToList((ObjectList*)self->freeTubes, tube);
         }
     }
@@ -1135,10 +1137,10 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
         if (count != 0) {
             // The pick-th free tube, at random
             ListWalk walk((ObjectList*)self->freeTubes);
-            SoundStateObject* tube;
+            SpawnPoint* tube;
             s32 pick = RandomIntInRange(0, count - 1);
             while (pick-- >= 0) {
-                tube = (SoundStateObject*)walk.Next();
+                tube = (SpawnPoint*)walk.Next();
             }
             RemoveFromList((ObjectList*)self->freeTubes, tube);
             AppendToList((ObjectList*)self->usedTubes, tube);
@@ -1150,7 +1152,7 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
             crab->desc02()->setPosition(crab, &tube->worldPos);
             crab->desc02()->setRotation(crab, &tube->worldRot);
             SetCrabState(crab, CRAB_LEAVING);
-            SetSoundStateObjectState(crab->tube, TUBE_ACTIVE);
+            SetSpawnPointState(crab->tube, TUBE_ACTIVE);
             crab->maxSpeed = self->crabSpeed;
             crab->maxTurn = self->crabTurn;
             // The attach delay range, as a pair of floats
@@ -1245,7 +1247,7 @@ void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
 {
     RemoveFromList((ObjectList*)self->usedTubes, crab->tube);
     AppendToList((ObjectList*)self->freeTubes, crab->tube);
-    SetSoundStateObjectState(crab->tube, TUBE_IDLE);
+    SetSpawnPointState(crab->tube, TUBE_IDLE);
     crab->tube = NULL;
 }
 
@@ -1313,7 +1315,7 @@ void DropCrabChest(ChestHuntManager* controller, Crab* crab)
 // change from CRAB_RETURNING to CRAB_DOCKING).
 void ActivateCrabTube(void* controller, Crab* crab)
 {
-    SetSoundStateObjectState(crab->tube, TUBE_ACTIVE);
+    SetSpawnPointState(crab->tube, TUBE_ACTIVE);
 }
 
 // The crab has docked with its partner (CRAB_DOCKING to CRAB_IN_TUBE): counts the
@@ -1333,7 +1335,7 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
     PartnerOf(obj)->desc->reparent(PartnerOf(obj), NULL);
     PartnerOf(obj)->desc->removeFromParent(PartnerOf(obj));
     obj->desc->removeFromParent(obj);
-    SetSoundStateObjectState(obj->tube, TUBE_IDLE);
+    SetSpawnPointState(obj->tube, TUBE_IDLE);
     obj->tube = NULL;
     ((Crab*)obj->partner)->partner = NULL;
     obj->partner = NULL;
@@ -1359,7 +1361,7 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
     if (obj->tube != NULL) {
         RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
         AppendToList((ObjectList*)self->freeTubes, obj->tube);
-        SetSoundStateObjectState(obj->tube, TUBE_IDLE);
+        SetSpawnPointState(obj->tube, TUBE_IDLE);
     }
     Crab* partner = (Crab*)obj->partner;
     if (partner != NULL) {
@@ -1486,8 +1488,8 @@ s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
         return 0;
     }
     f32 best = F32_MAX;
-    SoundStateObject* found = NULL;
-    for (SoundStateObject* tube = self->freeTubesHead; tube != NULL; tube = tube->listNext) {
+    SpawnPoint* found = NULL;
+    for (SpawnPoint* tube = self->freeTubesHead; tube != NULL; tube = tube->listNext) {
         f32 dist = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(obj->worldPos));
         if (dist < best) {
             best = dist;
@@ -2053,41 +2055,41 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     }
 }
 
-// The tube (sound-state object, class 0x44) is where crabs start from and deliver
-// their partners to; its sound walker follows its state.
+// The tube (spawn point, class 0x44) is where crabs start from and deliver their partners to;
+// its state walker follows its state.
 
-// The sound-state object's init method: collider set-up, no state yet (-1).
-void InitSoundStateObject(SoundStateObject* self)
+// The spawn point's init method: collider set-up, no state yet (-1).
+void InitSpawnPoint(SpawnPoint* self)
 {
     InitCollider(self);
     self->state = -1;
 }
 
-// The sound-state object's load method: loads the collider and resolves its object link.
-void LoadSoundStateObject(SoundStateObject* self, BufferedStream* stream)
+// The spawn point's load method: loads the collider and resolves its object link.
+void LoadSpawnPoint(SpawnPoint* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_soundStateObjectLinks);
+    ResolveObjectLinks(self, 1, g_spawnPointLinks);
 }
 
-// The sound-state object's copy method: copies as a
+// The spawn point's copy method: copies as a
 // collider but keeps its own 8 bytes of kept data.
-void CopySoundStateObject(SoundStateObject* self, SoundStateObject* src)
+void CopySpawnPoint(SpawnPoint* self, SpawnPoint* src)
 {
     PackedWord8 kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
 
-// The sound-state object's start method: starts the placed object, starts its sound walker, finds
+// The spawn point's start method: starts the placed object, starts its state walker, finds
 // its anchor (its first child of class 0x7E: the point crabs leave by and come back to) and
 // makes it idle.
-void StartSoundStateObject(SoundStateObject* self)
+void StartSpawnPoint(SpawnPoint* self)
 {
     ListFrame frame;
     StartPlacedObject(self);
-    if (self->soundGraph != NULL) {
-        self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 1);
+    if (self->stateGraph != NULL) {
+        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
     }
     BaseObject* child = (BaseObject*)self->children.head;
     while (child != NULL) {
@@ -2097,35 +2099,36 @@ void StartSoundStateObject(SoundStateObject* self)
         }
         child = child->next;
     }
-    SetSoundStateObjectState(self, TUBE_IDLE);
+    SetSpawnPointState(self, TUBE_IDLE);
 }
 
-// The sound-state object's update method: updates the collider, then settles its state.
-void UpdateSoundStateObject(SoundStateObject* self, f32 dt)
+// The spawn point's update method: updates the collider, then settles its state.
+void UpdateSpawnPoint(SpawnPoint* self, f32 dt)
 {
     UpdateCollider(self, dt);
     s32 next;
-    while ((next = GetSoundStateObjectState(self)) != self->state) {
-        SetSoundStateObjectState(self, next);
+    while ((next = GetSpawnPointState(self)) != self->state) {
+        SetSpawnPointState(self, next);
     }
 }
 
-// The state a sound-state object should be in: its own (only the controller changes it).
-s32 GetSoundStateObjectState(SoundStateObject* self) { return self->state; }
+// The state a spawn point should be in: its own (only its owner, the chest hunt manager or the
+// swamp skiff, changes it).
+s32 GetSpawnPointState(SpawnPoint* self) { return self->state; }
 
-// Changes a sound-state object's state, stamps the clock and moves its sound walker to the sound of
-// the new state (jumping straight there for the first state).
-void SetSoundStateObjectState(SoundStateObject* self, s32 state)
+// Changes a spawn point's state, stamps the clock and moves its state walker to the key of the
+// new state (jumping straight there for the first state).
+void SetSpawnPointState(SpawnPoint* self, s32 state)
 {
     s32 old = self->state;
     if (old == state) return;
     self->state = state;
-    StateWalker* walker = self->soundWalker;
+    StateWalker* walker = self->stateWalker;
     self->stateTime = g_gameClock.time;
     if (walker == NULL) return;
-    s32 sound = g_soundStateSoundIds[state];
-    if (old == -1) TeleportStateWalker(walker, sound);
-    else SetStateWalkerTarget(walker, sound);
+    s32 stateKey = g_spawnPointStateKeys[state];
+    if (old == -1) TeleportStateWalker(walker, stateKey);
+    else SetStateWalkerTarget(walker, stateKey);
 }
 
 // The key holder's init method: collider set-up, no state yet (-1), pinned in place.

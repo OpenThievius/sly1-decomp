@@ -46,7 +46,7 @@ enum CameraControllerKey {
     CAMERA_KEY_ZONE = 2,            // a camera zone's follow controller: the zone's
                                     // controllerKindBase plus this (the player's own zone: 3 + 2)
     CAMERA_KEY_TARGET = 6,          // the target controller: the Binocucom, a turret, a cutscene
-    CAMERA_KEY_LOOKUP_OBJECT = 7    // a lookup object's value controller, a script's fixed camera
+    CAMERA_KEY_SHOT = 7    // a camera shot's value controller, a script's fixed camera
                                     // (PushObjectCameraController)
 };
 
@@ -114,7 +114,7 @@ struct Camera : BaseObject {
                             //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
 
     f32 shakeStartTime;     // 0x218: the game time the camera shake started (StartCameraShake)
-    s32 areaMask;           // 0x21C: the mask looked up at the camera's position
+    s32 areaMask;           // 0x21C: the visibility area tree's mask at the camera's position (UpdateCameraLocation); objects that cull by area are drawn only when their mask holds all of it
     s32 snapQueued;         // 0x220: set to ask for a snap on the next update
     s32 snapping;           // 0x224: a snap is in progress this frame: springs jump to their goals
     s32 hasSnapValue;       // 0x228: set when the snap carries a value

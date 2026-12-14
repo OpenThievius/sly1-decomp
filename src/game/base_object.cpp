@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The methods of class 0x01, the root of every object class (include/base_object.h), with its
-// callbacks, properties and script events, then the cone volume and its fitting helpers. Its name
+// callbacks, properties and script events, then the light and its fitting helpers. Its name
 // is ours, after the class.
 #include "common.h"
 #include "property_descriptor.h"
@@ -9,7 +9,7 @@
 #include "screen_element.h"
 #include "switched_collider.h"
 #include "path_curve_object.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "world.h"
 #include "queued_call.h"
 #include "debug_assert.h"
@@ -43,11 +43,11 @@
 #include "functions/world.h"
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
-#include "functions/value_list_object.h"
+#include "functions/visibility_area_tree.h"
 #include "color_quad.h"
 #include "math_constants.h"
 
-// Two consecutive floats of a cone volume FitUnitRampBetweenPair reads as the points where a ramp
+// Two consecutive floats of a light FitUnitRampBetweenPair reads as the points where a ramp
 // is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
@@ -56,10 +56,10 @@ extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
 
-// The cone volume's constants (RefreshConeVolumeShape; its modes and shapes: cone_volume.h).
-#define CONE_EPSILON 0.0001f            // below this an angle, level or length counts as zero
-#define CONE_NEAR_DISTANCE 50.0f        // the spot cone's near plane
-#define CONE_ALL_LEAVES_MASK 0x0FFFFFFF // every value leaf (mode 0 reaches all of them)
+// The light's constants (RefreshLightShape; its kinds and shapes: light.h).
+#define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero
+#define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
+#define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area (a directional light reaches all)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
 extern "C" f32 Cosine(f32 x);
@@ -176,8 +176,8 @@ void UnregisterObject(BaseObject* self)
 // Takes an object into its caller's keeping: when it is attached, runs its postLoad (if any) and
 // start now, since the world's passes over the live tree will no longer reach it, then takes it out
 // of its parent's list (removeFromParent, which detaches it). The objects a keeper holds are taken
-// so, among them class 0x3B's debris, the object cycler's, rat's and signal repeater's objects, an
-// object set's, a masked collider's, an agent's clips, the world's keyed slots (ReadSlotObjects)
+// so, among them class 0x3B's debris, the flying critter's, rat's and signal repeater's objects, an
+// collectible's, a masked collider's, an agent's clips, the world's keyed slots (ReadSlotObjects)
 // and the objects ResolveObjectLinks finds; a keeper puts one back into the tree (addToParent, or
 // reparent for a new parent) when it uses it.
 void StartAndDetachObject(BaseObject* self)
@@ -593,9 +593,9 @@ void SetExtraObjectPropertyVector(BaseObject* self, s32 key, void* src)
     SetExtraObjectProperty(self, key, &value);
 }
 
-// Sets the cone volume's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,
+// Sets the light's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,
 // 240, 180 and outer 60) and works out its tangents, then initializes the placed object.
-void InitConeVolume(ConeVolume* self)
+void InitLight(Light* self)
 {
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->mode = 0;
@@ -607,63 +607,64 @@ void InitConeVolume(ConeVolume* self)
     self->firstAngle = 180.0f;
     self->thirdAngle = 180.0f;
     self->outerAngle = 60.0f;
-    UpdateConeVolumeTangents(self);
+    UpdateLightTangents(self);
     InitPlacedObject(self);
 }
 
 // Recomputes the world frame, then the shape and bounds.
-void RefreshConeVolume(ConeVolume* self)
+void RefreshLight(Light* self)
 {
     ComputePlacedObjectWorldFrame(self);
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
-// Takes the cone volume off the world's list and notes the lighting change.
-void RemoveConeVolumeFromWorldList(ConeVolume* self)
+// Takes the light off the world's list and notes the lighting change.
+void RemoveLightFromWorldList(Light* self)
 {
-    RemoveFromList(&self->world->coneVolumes, self);
-    NoteConeVolumeLightingChange(self);
+    RemoveFromList(&self->world->lights, self);
+    NoteLightLightingChange(self);
 }
 
-// Appends the cone volume to the world's list and recomputes its frame (recomputeFrame).
-void AddConeVolumeToWorldList(ConeVolume* self)
+// Appends the light to the world's list and recomputes its frame (recomputeFrame).
+void AddLightToWorldList(Light* self)
 {
-    AppendToList(&self->world->coneVolumes, self);
+    AppendToList(&self->world->lights, self);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
     if (recomputeFrame != NULL) recomputeFrame(self);
 }
 
-// Registers the placed object and adds the volume to the world's list.
-void RegisterConeVolume(ConeVolume* self)
+// Registers the placed object and adds the light to the world's list.
+void RegisterLight(Light* self)
 {
     RegisterPlacedObject(self);
-    AddConeVolumeToWorldList(self);
+    AddLightToWorldList(self);
 }
 
-// Unregisters the placed object and takes the volume off the world's list.
-void UnregisterConeVolume(ConeVolume* self)
+// Unregisters the placed object and takes the light off the world's list.
+void UnregisterLight(Light* self)
 {
     UnregisterPlacedObject(self);
-    RemoveConeVolumeFromWorldList(self);
+    RemoveLightFromWorldList(self);
 }
 
-// Copies the placed object from other but keeps its own saved block; when the volume is attached
-// and its value changes it is taken off the world list and put back so the lists agree.
-void CopyConeVolume(ConeVolume* self, ConeVolume* other)
+// Copies the placed object from other but keeps its own saved block (its link in the world's
+// list); when the light is attached and other differs in being dynamic, the light is taken off
+// the world's list around the copy (noting the lighting change while static) and put back.
+void CopyLight(Light* self, Light* other)
 {
     s32 changed = 0;
     if (IsObjectAttached(self)) {
         changed = self->value != other->value;
     }
     if (changed) {
-        RemoveConeVolumeFromWorldList(self);
+        RemoveLightFromWorldList(self);
     }
-    ConeVolumeSaved keep = self->saved;
+    LightSaved keep = self->saved;
     CopyPlacedObject(self, other);
     self->saved = keep;
     if (changed) {
-        AddConeVolumeToWorldList(self);
+        AddLightToWorldList(self);
     }
 }
 
@@ -671,7 +672,7 @@ void CopyConeVolume(ConeVolume* self, ConeVolume* other)
 // gives a constant (slope = 0, intercept = y0).
 void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* slope)
 {
-    if (AreFloatsNearlyEqual(x0, x1, CONE_EPSILON)) {
+    if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON)) {
         *slope = 0.0f;
         *intercept = y0;
     } else {
@@ -685,7 +686,7 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
 // coincide or an x is nearly 0 it gives a constant (scale 0, offset = y0).
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
 {
-    if (AreFloatsNearlyEqual(x0, x1, CONE_EPSILON) || __builtin_fabsf(x0) < CONE_EPSILON || __builtin_fabsf(x1) < CONE_EPSILON) {
+    if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON) || __builtin_fabsf(x0) < LIGHT_EPSILON || __builtin_fabsf(x1) < LIGHT_EPSILON) {
         *scale = 0.0f;
         *offset = y0;
         return;
@@ -702,7 +703,7 @@ void FitUnitRampBetweenPair(LinePoints* self, f32* intercept, f32* slope)
     FitLineThroughPoints(self->fullAt, 1.0f, self->zeroAt, 0.0f, intercept, slope);
 }
 
-// Fits the line used for a cone's falloff through two samples: each angle (in degrees) is halved,
+// Fits a light's falloff line by angle through two samples: each angle (in degrees) is halved,
 // turned into radians and then into cos + cos^3, each level is scaled from 0..255 to 0..1, and the
 // two points go to FitLineThroughPoints.
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope)
@@ -714,33 +715,33 @@ void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, 
     FitLineThroughPoints(sample0, level0 * LEVEL_255_TO_UNIT, sample1, level1 * LEVEL_255_TO_UNIT, intercept, slope);
 }
 
-// Records the current frame as the last lighting change when the volume's value is 0.
-void NoteConeVolumeLightingChange(ConeVolume* self)
+// Records the current frame as the last lighting change when the light is static.
+void NoteLightLightingChange(Light* self)
 {
     if (self->value == 0) {
         g_lightingChangeFrame = g_frameCount;
     }
 }
 
-// Rebuilds the cone volume's vertex-unit packet after a change: picks its shape (0, 1 or 2 by
+// Rebuilds the light's vertex-unit packet after a change: picks its shape (0, 1 or 2 by
 // which angles and levels are non-zero), writes its color, the lines fitted through its angle
 // and level samples, the mode's direction or range data and starts the mode's VU program.
-void RefreshConeVolumeShape(ConeVolume* self)
+void RefreshLightShape(Light* self)
 {
     PacketWriter writer;
     InitPacketWriter(&writer);
-    NoteConeVolumeLightingChange(self);
-    if (CONE_EPSILON < self->firstAngle && CONE_EPSILON < self->hsv.z) {
-        self->shape = CONE_SHAPE_FIRST;
-    } else if (CONE_EPSILON < self->secondAngle && CONE_EPSILON < self->secondLevel) {
-        self->shape = CONE_SHAPE_SECOND;
+    NoteLightLightingChange(self);
+    if (LIGHT_EPSILON < self->firstAngle && LIGHT_EPSILON < self->hsv.z) {
+        self->shape = LIGHT_SHAPE_FIRST;
+    } else if (LIGHT_EPSILON < self->secondAngle && LIGHT_EPSILON < self->secondLevel) {
+        self->shape = LIGHT_SHAPE_SECOND;
     } else {
-        self->shape = CONE_SHAPE_THIRD_ONLY;
+        self->shape = LIGHT_SHAPE_THIRD_ONLY;
     }
     // The color at full value, and the three falloff lines through the angle and level samples.
     UsePacketBufferMemory(&writer, 0x20, self->packet);
     Vec4 color;
-    if (CONE_EPSILON < self->hsv.z) {
+    if (LIGHT_EPSILON < self->hsv.z) {
         ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&color);
         Vu0::Q(color) = Vu0::MulX(Vu0::Q(color), Vu0::Scalar(1.0f / self->hsv.z));
     } else {
@@ -754,7 +755,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     CopyWordsToWriter(&writer, 0xC, 2, (u32*)fit, 0x17);
     switch (self->mode) {
     // Mode 0 [inference: a directional light]: its direction.
-    case CONE_MODE_DIRECTIONAL: {
+    case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
         CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x19);
@@ -762,7 +763,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
         break;
     }
     // Mode 1 [inference: a point light]: falloff over its range, and its position.
-    case CONE_MODE_POINT: {
+    case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
         CopyWordsToWriter(&writer, 4, 1, (u32*)reciprocal, 0x19);
@@ -772,8 +773,8 @@ void RefreshConeVolumeShape(ConeVolume* self)
     }
     // Modes 2 and 3 [inference: spot lights]: the cone's frame, side, near and far planes, its
     // projection, and the falloff ramps across the cone (square in 2, round in 3) and along it.
-    case CONE_MODE_SPOT_SQUARE:
-    case CONE_MODE_SPOT_ROUND: {
+    case LIGHT_KIND_SPOT_SQUARE:
+    case LIGHT_KIND_SPOT_ROUND: {
         Vec4 dir;
         Vec4 up;
         TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
@@ -792,11 +793,11 @@ void RefreshConeVolumeShape(ConeVolume* self)
         f32 view[4][4];
         f32 ramp[2][4];
         Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
-        near.w = CONE_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
-        BuildProjectionMatrix((Mat4*)proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, CONE_NEAR_DISTANCE, self->rangeMax);
+        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
+        BuildProjectionMatrix((Mat4*)proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->rangeMax);
         BuildViewProjectionMatrix((f32*)&self->worldPos, (f32*)&self->basis, proj, (Quad16*)view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
-        if (self->mode == CONE_MODE_SPOT_SQUARE) {
+        if (self->mode == LIGHT_KIND_SPOT_SQUARE) {
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
             ramp[0][2] = 1.0f;
@@ -820,9 +821,9 @@ void RefreshConeVolumeShape(ConeVolume* self)
     DetachPacketBuffer(&writer, &self->packetSize, NULL);
 }
 
-// Sets the cone volume's mode; the directional mode (0) forces its group on, the others clear the
+// Sets the light's mode; the directional mode (0) forces its group on, the others clear the
 // group mode; then rebuilds the shape and bounds.
-void SetConeVolumeMode(ConeVolume* self, s32 mode)
+void SetLightKind(Light* self, s32 mode)
 {
     self->mode = mode;
     if (mode == 0) {
@@ -830,115 +831,115 @@ void SetConeVolumeMode(ConeVolume* self, s32 mode)
     } else {
         self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK;
     }
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
 // Stores the color (a Quad16 in HSV) and rebuilds the shape.
-void SetConeVolumeColor(ConeVolume* self, Quad16* src)
+void SetLightColor(Light* self, Quad16* src)
 {
     *(Quad16*)self->color = *src;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Sets the second level and rebuilds the shape.
-void SetConeVolumeSecondLevel(ConeVolume* self, f32 level)
+void SetLightSecondLevel(Light* self, f32 level)
 {
     self->secondLevel = level;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Sets the third level and rebuilds the shape.
-void SetConeVolumeThirdLevel(ConeVolume* self, f32 level)
+void SetLightThirdLevel(Light* self, f32 level)
 {
     self->thirdLevel = level;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Sets the first angle and rebuilds the shape.
-void SetConeVolumeFirstAngle(ConeVolume* self, f32 angle)
+void SetLightFirstAngle(Light* self, f32 angle)
 {
     self->firstAngle = angle;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Sets the second angle and rebuilds the shape.
-void SetConeVolumeSecondAngle(ConeVolume* self, f32 angle)
+void SetLightSecondAngle(Light* self, f32 angle)
 {
     self->secondAngle = angle;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Sets the third angle and rebuilds the shape.
-void SetConeVolumeThirdAngle(ConeVolume* self, f32 angle)
+void SetLightThirdAngle(Light* self, f32 angle)
 {
     self->thirdAngle = angle;
-    RefreshConeVolumeShape(self);
+    RefreshLightShape(self);
 }
 
 // Stores the direction as given and its negated unit vector (the Z axis when it is too short),
 // then rebuilds the shape and bounds.
-void SetConeVolumeDirection(ConeVolume* self, Quad16* dir)
+void SetLightDirection(Light* self, Quad16* dir)
 {
     self->givenDirection = *dir;
     u128 dirQ = Vu0::Q(*dir);
     f32 len = Vu0::ToFloat(Vu0::Length(dirQ));
-    if (CONE_EPSILON < len) {
+    if (LIGHT_EPSILON < len) {
         Vec4 invNegLen;
         Vu0::Q(invNegLen) = Vu0::FromFloat(-1.0f / len);
         Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Q(invNegLen));
     } else {
         self->direction = *(const Quad16*)&g_unitZVector;
     }
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
-// Sets the volume's value and rebuilds the shape when it changed.
-void SetConeVolumeValue(ConeVolume* self, s32 value)
+// Sets whether the light is dynamic and rebuilds the shape when that changed.
+void SetLightValue(Light* self, s32 value)
 {
     if (value != self->value) {
         self->value = value;
-        RefreshConeVolumeShape(self);
+        RefreshLightShape(self);
     }
 }
 
 // Copies the 8-byte range (minimum and maximum) in and rebuilds the shape and bounds.
-void SetConeVolumeRange(ConeVolume* self, U64P* src)
+void SetLightRange(Light* self, U64P* src)
 {
     *(U64P*)&self->rangeMin = *src;
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
 // Sets the outer angle and recomputes the tangents, shape and bounds.
-void SetConeVolumeOuterAngle(ConeVolume* self, f32 angle)
+void SetLightOuterAngle(Light* self, f32 angle)
 {
     self->outerAngle = angle;
-    UpdateConeVolumeTangents(self);
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    UpdateLightTangents(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
 // Sets the inner angle and recomputes the tangents and shape.
-void SetConeVolumeInnerAngle(ConeVolume* self, f32 angle)
+void SetLightInnerAngle(Light* self, f32 angle)
 {
     self->innerAngle = angle;
-    UpdateConeVolumeTangents(self);
-    RefreshConeVolumeShape(self);
+    UpdateLightTangents(self);
+    RefreshLightShape(self);
 }
 
 // Stores the up vector (the spot's roll) and rebuilds the shape and bounds.
-void SetConeVolumeUpVector(ConeVolume* self, Quad16* src)
+void SetLightUpVector(Light* self, Quad16* src)
 {
     self->upVector = *src;
-    RefreshConeVolumeShape(self);
-    UpdateConeVolumeBounds(self);
+    RefreshLightShape(self);
+    UpdateLightBounds(self);
 }
 
-// Recomputes the cone volume's constants from its outer and inner angles (limited to 175 and to
+// Recomputes the light's constants from its outer and inner angles (limited to 175 and to
 // the outer; the half-angle tangents, the inner-to-outer ratio and its square root).
-void UpdateConeVolumeTangents(ConeVolume* self)
+void UpdateLightTangents(Light* self)
 {
     f32 outer = ClampHelper::Of(self->outerAngle, 0.0f, 175.0f);
     f32 inner = ClampHelper::Of(self->innerAngle, 0.0f, outer);
@@ -953,23 +954,24 @@ void UpdateConeVolumeTangents(ConeVolume* self)
     self->innerRatioRootEnd = 1.0f;
 }
 
-// Updates the mask of which value leaves the cone volume touches: all of them in mode 0, those
-// within rangeMax of the volume in mode 1, and in modes 2 and 3 those within the sphere that
-// encloses the cone (center half way along the axis).
-void UpdateConeVolumeBounds(ConeVolume* self)
+// Updates the mask of the visibility areas a dynamic light reaches: all of them for a
+// directional light (kind 0), those within rangeMax of a point light (kind 1), and for a spot
+// light (kinds 2 and 3) those within the sphere that encloses its cone (center half way along
+// the axis).
+void UpdateLightBounds(Light* self)
 {
     if (self->value == 0) {
         return;
     }
     switch (self->mode) {
-    case CONE_MODE_DIRECTIONAL:
-        self->mask = CONE_ALL_LEAVES_MASK;
+    case LIGHT_KIND_DIRECTIONAL:
+        self->mask = LIGHT_ALL_AREAS_MASK;
         break;
-    case CONE_MODE_POINT:
-        QueryValueListMask(self->world->valueListObject, self->rangeMax, (u128*)&self->worldPos, &self->mask);
+    case LIGHT_KIND_POINT:
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->rangeMax, (u128*)&self->worldPos, &self->mask);
         break;
-    case CONE_MODE_SPOT_SQUARE:
-    case CONE_MODE_SPOT_ROUND: {
+    case LIGHT_KIND_SPOT_SQUARE:
+    case LIGHT_KIND_SPOT_ROUND: {
         Vec4 apex;
         Vec4 rim;
         Vec4 offset;
@@ -981,35 +983,35 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
-        QueryValueListMask(self->world->valueListObject, radius, (u128*)&center, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, (u128*)&center, &self->mask);
         break;
     }
     }
 }
 
 // Sets both the second and the third level to level.
-void SetConeVolumeOuterLevels(ConeVolume* self, f32 level)
+void SetLightOuterLevels(Light* self, f32 level)
 {
-    SetConeVolumeSecondLevel(self, level);
-    SetConeVolumeThirdLevel(self, level);
+    SetLightSecondLevel(self, level);
+    SetLightThirdLevel(self, level);
 }
 
 // Writes the second level into *level.
-void GetConeVolumeSecondLevel(ConeVolume* self, f32* level)
+void GetLightSecondLevel(Light* self, f32* level)
 {
     *level = self->secondLevel;
 }
 
-// Takes a color as RGB (0..255), converts it to HSV and sets it as the cone volume's color.
-void SetConeVolumeColorRgb(ConeVolume* self, void* rgb)
+// Takes a color as RGB (0..255), converts it to HSV and sets it as the light's color.
+void SetLightColorRgb(Light* self, void* rgb)
 {
     Quad16 hsv;
     ConvertRgb255ToHsv255((ColorQuad*)rgb, (f32*)&hsv);
-    SetConeVolumeColor(self, &hsv);
+    SetLightColor(self, &hsv);
 }
 
-// Writes the cone volume's color, stored as HSV, into out as RGB (0..255).
-void GetConeVolumeColorRgb(u8* self, f32* rgb)
+// Writes the light's color, stored as HSV, into out as RGB (0..255).
+void GetLightColorRgb(u8* self, f32* rgb)
 {
-    ConvertHsv255ToRgb255((ColorQuad*)&((ConeVolume*)self)->hsv, rgb);
+    ConvertHsv255ToRgb255((ColorQuad*)&((Light*)self)->hsv, rgb);
 }

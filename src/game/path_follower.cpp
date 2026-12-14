@@ -22,7 +22,7 @@
 #include "buffered_stream.h"
 #include "value_range.h"
 #include "script_value.h"
-#include "cone_volume.h"
+#include "light.h"
 #include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"

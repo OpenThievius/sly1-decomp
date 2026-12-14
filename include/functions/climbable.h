@@ -7,9 +7,9 @@
 #include "common.h"
 
 struct BaseObject;
+struct BinocucomLabel;
 struct Climbable;
 struct PointObject;
-struct TextPointObject;
 struct Vec4;
 
 void SetClimbableListLinkOffset();
@@ -23,7 +23,7 @@ void LoadPointObject(PointObject* self, void* other);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
 void ReparentPointObject(PointObject* self, BaseObject* value);
 void ConvertPointObjectPosition(PointObject* self, void* other);
-void LoadTextPointObject(TextPointObject* self, void* other);
-void ResetTextPointToHalf(TextPointObject* self);
+void LoadBinocucomLabel(BinocucomLabel* self, void* other);
+void ResetBinocucomLabelToHalf(BinocucomLabel* self);
 
 #endif

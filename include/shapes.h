@@ -65,7 +65,7 @@ struct __attribute__((packed)) PtrP {
     void* v;                // 0x00: the pointer, of the type of the field the site casts
 };
 
-// A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetConeVolumeRange).
+// A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetLightRange).
 struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };

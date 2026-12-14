@@ -7,12 +7,12 @@
 #include "common.h"
 
 struct Chicken;
+struct ChickenHuntAgent;
 struct SinCosPair;
-struct WorldListedAgent;
 
-void RegisterWorldListedAgent(WorldListedAgent* self);
-void UnregisterWorldListedAgent(WorldListedAgent* self);
-void CopyWorldListedAgent(WorldListedAgent* self, void* other);
+void RegisterChickenHuntAgent(ChickenHuntAgent* self);
+void UnregisterChickenHuntAgent(ChickenHuntAgent* self);
+void CopyChickenHuntAgent(ChickenHuntAgent* self, void* other);
 void InitChicken(Chicken* self);
 void StartChicken(Chicken* self);
 void SetSinCosPair(f32 angle, SinCosPair* self);

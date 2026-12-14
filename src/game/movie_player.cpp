@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
+// The explosive shots (classes 0x3C to 0x3E, include/explosive.h), at the top of the file, then the
+// movie player (g_moviePlayer, include/movie_player.h): it queues the game's MPEG-2 movies and plays
+// them from the disc, decoding the pictures on a thread of its own and streaming their audio to the
+// IOP. Its name is ours, after the movie player, which holds most of its code.
 #include "common.h"
 #include "class_id.h"
 #include "crc32.h"
@@ -57,7 +61,7 @@
 #include "pal_text.h"
 #endif
 
-// What ApplyContactListAttachments works with: what the attachments give, the transform built
+// What ApplyExplosiveShotAttachments works with: what the attachments give, the transform built
 // from them and the object's own transform.
 struct AttachedTransformFrame {
     Vec4 position;          // 0x00: the position attachment's position (the origin without one)
@@ -189,7 +193,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 extern "C" s32 MakeThread(ThreadParams* params);
 
 // This file's functions.
-void LaunchContactListObject(ContactListObject* self);
+void LaunchExplosiveShot(ExplosiveShot* self);
 s32 FindKeyIndex(IdentityKey* key);
 const char* GetMovieTitle(s32 index);
 void QueueMovieByIndex(s32 movie);
@@ -254,8 +258,8 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
         && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
 
-ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
-f32 g_glideAnchorLookahead = 0.5f;
+ObjectLink g_explosiveShotLinks[1] = { { 2, 0x317, offsetof(ExplosiveShot, animation) } };
+f32 g_homingShotLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
 // the titles in the text table.
 #ifdef VERSION_EU
@@ -302,7 +306,7 @@ s32 g_movieChecksumFailed;
 s32 g_logoMovieWatched;
 
 // The init method: initializes the explosive and marks it ready (to face its velocity).
-void InitContactListObject(ContactListObject* self)
+void InitExplosiveShot(ExplosiveShot* self)
 {
     InitExplosive(self);
     self->ready = 1;
@@ -310,15 +314,15 @@ void InitContactListObject(ContactListObject* self)
 
 // The load method: loads the explosive, resolves its links and sets flag bit 40, clearing
 // bit 41.
-void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
+void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream)
 {
     LoadExplosive(self, stream);
-    ResolveObjectLinks(self, 1, g_contactListObjectLinks);
+    ResolveObjectLinks(self, 1, g_explosiveShotLinks);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
 // The unregister method: unregisters the collider and stops its animation player.
-void UnregisterContactListObject(ContactListObject* self)
+void UnregisterExplosiveShot(ExplosiveShot* self)
 {
     UnregisterCollider(self);
     if (self->animationPlayer != NULL) {
@@ -329,7 +333,7 @@ void UnregisterContactListObject(ContactListObject* self)
 
 // The mover (move): moves the collider with its position and orientation attachments set aside for
 // the move, after rebuilding its basis from its velocity when it is ready.
-void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt)
+void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt)
 {
     if (self->ready != 0) {
         BuildBasisFromX(&self->velocity, &self->rot);
@@ -343,9 +347,10 @@ void MoveContactListObject(ContactListObject* self, s32 flag, f32 dt)
     self->orientationAttachment = savedOrientation;
 }
 
-// Attaches the object to an anchor object at an offset, starts its animation player if it has an
-// animation, and, when it is ready and moving, turns it to face its velocity.
-void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4* offset)
+// Class 0x3C's launch method: records the target object and point the launch gives (anchorObject,
+// anchorOffset), starts its animation player if it has an animation, and, when it is ready and
+// moving, turns it to face its velocity.
+void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset)
 {
     self->anchorObject = anchor;
     self->anchorOffset = *offset;
@@ -364,7 +369,7 @@ void LaunchContactListObject(ContactListObject* self, PlacedObject* anchor, Vec4
 // Applies the object's transform to the camera: directly when it has no attachments, otherwise the
 // position and orientation attachment's values (the origin or the identity where one is missing)
 // are combined with the object's own transform first. Skipped when the object has flag bit 32 set.
-void ApplyContactListAttachments(ContactListObject* self, void* camera, void* parentTransform)
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* camera, void* parentTransform)
 {
     AttachedTransformFrame f;
 
@@ -393,65 +398,65 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
     }
 }
 
-// The contact-ignore test: whether the object ignores other: its allowedContact object, anything
-// matching one of its listed ids or kinds, or whatever the base collider test ignores.
-s32 TestContactListIgnoresContact(ContactListObject* self, void* other)
+// The contact-ignore test: whether the shot ignores other: its allowedContact object (the launcher's
+// root), anything matching one of its ignored ids or kinds, or whatever the base collider test ignores.
+s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
 {
     if (other == self->allowedContact) {
         return 1;
     }
-    for (s32 i = 0; i < self->acceptedIdCount; i++) {
-        if (MatchesObjectId((BaseObject*)other, self->acceptedIds[i]) != 0) {
+    for (s32 i = 0; i < self->ignoredIdCount; i++) {
+        if (MatchesObjectId((BaseObject*)other, self->ignoredIds[i]) != 0) {
             return 1;
         }
     }
-    for (s32 j = 0; j < self->acceptedKindCount; j++) {
-        if (IsObjectOfKind((BaseObject*)other, self->acceptedKinds[j]) != 0) {
+    for (s32 j = 0; j < self->ignoredKindCount; j++) {
+        if (IsObjectOfKind((BaseObject*)other, self->ignoredKinds[j]) != 0) {
             return 1;
         }
     }
     return TestCollidersIgnoreContact(self, (Collider*)other);
 }
 
-// Adds an object id to the object's list of 4 ids it ignores (TestContactListIgnoresContact).
-void AddContactListId(ContactListObject* self, s32 id)
+// Adds an object id to the shot's list of 4 ids it ignores (TestExplosiveShotIgnoresContact).
+void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 {
-    u32 count = self->acceptedIdCount;
+    u32 count = self->ignoredIdCount;
     if (count < 4) {
-        self->acceptedIds[count] = id;
-        self->acceptedIdCount = count + 1;
+        self->ignoredIds[count] = id;
+        self->ignoredIdCount = count + 1;
     }
 }
 
-// Adds a kind to the object's list of 4 kinds it ignores (TestContactListIgnoresContact).
-void AddContactListKind(ContactListObject* self, s32 kind)
+// Adds a kind to the shot's list of 4 kinds it ignores (TestExplosiveShotIgnoresContact).
+void AddShotIgnoredKind(ExplosiveShot* self, s32 kind)
 {
-    s32 count = self->acceptedKindCount;
+    s32 count = self->ignoredKindCount;
     if ((u32)count < 4) {
-        self->acceptedKinds[count] = kind;
-        self->acceptedKindCount = count + 1;
+        self->ignoredKinds[count] = kind;
+        self->ignoredKindCount = count + 1;
     }
 }
 
-// Class 0x3D's init method: initializes the contact list object without gravity.
-void InitContactListObjectWithoutGravity(ContactListObject* self)
+// Class 0x3D's init method: initializes the straight shot as an explosive shot without gravity.
+void InitStraightShot(ExplosiveShot* self)
 {
-    InitContactListObject(self);
+    InitExplosiveShot(self);
     self->gravity = g_zeroVector;
 }
 
-// Launches the object as the base does, then sets the velocity it keeps to glideSpeed along its
-// velocity's direction (along X when it has none).
-void LaunchContactListObjectWithoutGravity(ContactListGlider* self, PlacedObject* target, Vec4* offset)
+// Class 0x3D's launch method: launches the straight shot as the base does, then sets the velocity
+// it keeps to glideSpeed along its velocity's direction (along X when it has none).
+void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
-    LaunchContactListObject(self, target, offset);
+    LaunchExplosiveShot(self, target, offset);
     u128 speed = Vu0::ScalarAt(self->glideSpeed);
     Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
-// Steps the collider, then adds a force that pulls its velocity to the velocity it keeps within
-// one step, its length clamped to turnRate.
-void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
+// Class 0x3D's step method: steps the collider, then adds a force that pulls its velocity to the
+// velocity it keeps within one step, its length clamped to turnRate (a maximum acceleration).
+void StepStraightShot(SteeredShot* self, f32 dt)
 {
     Vec4 accel;
     Vec4 dtVector;
@@ -462,23 +467,23 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
     AddColliderForce(self, &accel);
 }
 
-// Launches the object like LaunchContactListObject and sets the time at which it should reach the
-// anchor: glideSpeed seconds from now when that is positive, otherwise computed from the distance to
-// where the anchor will be and turnRate (at most four seconds).
-void LaunchHomingContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset)
+// Class 0x3E's launch method: launches the homing shot like LaunchExplosiveShot and sets the time
+// at which it should reach its target: glideSpeed seconds from now when that is positive, otherwise
+// computed from the distance to where the target will be and turnRate (at most four seconds).
+void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
     Mat3 rot;
     Vec4 halfBack;
     Vec4 reach;
     Vec4 pos;
     ColliderSpan hit;
-    LaunchContactListObject(self, target, offset);
+    LaunchExplosiveShot(self, target, offset);
     f32 speed = self->glideSpeed;
     if (0.0f < speed) {
         self->arrivalTime = g_gameTime + speed;
     } else {
         // Where the anchor point will be a moment from now.
-        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_glideAnchorLookahead, &pos, &rot, NULL, NULL);
+        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         // The rate of the trip there: when a step of turnRate from minus half the velocity
         // reaches 1.5 times the gap plus that (at least a quarter: four seconds at most).
@@ -493,11 +498,11 @@ void LaunchHomingContactListObject(ContactListGlider* self, PlacedObject* target
     }
 }
 
-// The homing glider's mover (move): moves it one step of dt: until its arrival time it follows a
+// The homing shot's mover (move): moves it one step of dt: until its arrival time it follows a
 // Hermite curve to the anchor object's position a short time ahead, afterwards it coasts. Once
 // ready it faces its velocity with up from gravity; then it moves its flagged children and
 // recomputes its frame unless hold is set.
-void MoveHomingContactListObject(ContactListGlider* self, s32 hold, f32 dt)
+void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
 {
     Vec4 accel;
     f32 now = g_gameClock.time;
@@ -508,7 +513,7 @@ void MoveHomingContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         Vec4 vel;
         Mat3 rot;
         f32 remain = self->arrivalTime - now + dt;
-        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_glideAnchorLookahead <? remain, &pos, &rot, NULL, NULL);
+        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_homingShotLookahead <? remain, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         if (IsNearlyZeroVector(self->goalVelocity)) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));

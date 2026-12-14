@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The oscillator, the transform objects, arrival points, level exits and contact trackers. Its
-// name is ours, after its first and largest family, the oscillator.
+// The oscillator, the transform objects, arrival points, level exits, the camera shot, and the
+// contact hazard and hazard zone. Its name is ours, after its first and largest family, the
+// oscillator.
 #include "transform_object.h"
 #include "asm_functions.h"
 #include "warp_page.h"
@@ -19,9 +20,9 @@
 #include "screen_fade.h"
 #include "pad_record.h"
 #include "object_link.h"
-#include "contact_tracker.h"
+#include "contact_hazard.h"
 #include "target_hit.h"
-#include "lookup_object.h"
+#include "camera_shot.h"
 #include "level_exit.h"
 #include "switched_collider.h"
 #include "animation.h"
@@ -67,23 +68,23 @@
 #include "pal_language.h"
 #endif
 
-// The most keys and nodes a tracker holds.
-#define TRACKER_CAPACITY 32
+// The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).
+#define RETURN_POINT_CAPACITY 32
 // The most objects a gather in this file looks at.
 #define GATHER_CAPACITY 0x40
 
 // A value property with a set flag: its setter StoreValueAndMarkSet.
 struct MarkedValue { u8 pad[0x98]; s32 state; f32 value; };
 
-// The most contacts a contact tracker holds (ContactTracker::slots).
-#define TRACKER_CONTACT_CAPACITY 10
+// The most rats a contact hazard holds (ContactHazard::slots).
+#define HAZARD_CONTACT_CAPACITY 10
 
-// Holds a contact with a rat (its point and normal) in the tracker's slots, unless they are
+// Holds a contact with a rat (its point and normal) in the contact hazard's slots, unless they are
 // full or the rat is caught.
-static inline void AddRatContact(ContactTracker* self, Rat* rat, Vec4* point, Vec4* normal)
+static inline void AddRatContact(ContactHazard* self, Rat* rat, Vec4* point, Vec4* normal)
 {
     s32 count = self->count;
-    if ((u32)count < TRACKER_CONTACT_CAPACITY) {
+    if ((u32)count < HAZARD_CONTACT_CAPACITY) {
         if (rat->state != RAT_STATE_CAUGHT) {
             HeldContact* slot = &self->slots[count];
             self->count = count + 1;
@@ -1185,12 +1186,12 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     }
 }
 
-// Initializer of the lookup object (class 0x4E): no id yet.
-void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
+// Initializer of the camera shot (class 0x4E): no id yet.
+void InitCameraShot(CameraShot* self) { InitPlacedObject(self); self->id = -1; }
 
-// Starts the lookup object: finds the object its id names and keeps it as what the
-// camera looks at: a placed object, or a point (class 0x7E).
-void StartLookupObject(LookupObject* self)
+// Starts the camera shot: finds the object its id names and keeps it as what the camera looks
+// at: a placed object (lookObject), or a point (class 0x7E, lookPoint).
+void StartCameraShot(CameraShot* self)
 {
     StartPlacedObject(self);
     if (self->id != -1) {
@@ -1205,21 +1206,21 @@ void StartLookupObject(LookupObject* self)
     }
 }
 
-// Lets the lookup object place the camera (a script call): pushes the camera's value controller
-// for it, once.
-void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, NULL, self); self->cameraPushed = 1; } }
+// Hands the camera to the camera shot (scripts, animation events, the hideout view): pushes the
+// camera's value controller with it under CAMERA_KEY_SHOT, once.
+void PushObjectCameraController(CameraShot* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 1; } }
 
 // Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
-void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_LOOKUP_OBJECT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
+void RemoveObjectCameraController(CameraShot* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
 
 // Collider::partMode values (collider.cpp's ExtractContactsByPartMode): a copy of each contact
 // is handed out, or the contact itself.
 #define PART_MODE_COPY 1
 #define PART_MODE_MOVE 4
 
-// Initializer of the contact tracker (class 0x36): a collider whose tracked-node record
-// points back to it, handing out copies of its contacts.
-void InitContactTracker(ContactTracker* self)
+// Initializer of the contact hazard (class 0x36): a hitting part (UpdatePlayer knocks Sly back on
+// touching it) whose return-point record points back to it.
+void InitContactHazard(ContactHazard* self)
 {
     InitCollider(self);
     InitTrackedNodes(&self->rec, self);
@@ -1227,12 +1228,13 @@ void InitContactTracker(ContactTracker* self)
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
 }
 
-// Starts the contact tracker: fills its list of nodes (FillTrackedNodes).
-void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
+// Starts the contact hazard: fills its return points (FillTrackedNodes).
+void StartContactHazard(ContactHazard* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
-// Per-frame update of a contact tracker: holds the rats (class 0x41) its body
-// touches with it or its children (the contact's point and normal), then sends each an event.
-void CollectTouchingObjects(ContactTracker* self, f32 dt)
+// Per-frame update of the contact hazard: holds the rats (class 0x41) touching it or its children
+// (the contact's point and normal), then sends each an object event, which catches it
+// (HandleRatObjectEvent).
+void CollectTouchingObjects(ContactHazard* self, f32 dt)
 {
     ObjectEvent event;
     Rat* rat;
@@ -1265,36 +1267,36 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
     }
 }
 
-// Copies a contact tracker: the collider, with the tracked-node record pointing at the
-// copy.
-void CopyContactTracker(ContactTracker* self, ContactTracker* source) { CopyCollider(self, source); self->rec.owner = self; }
+// Copies a contact hazard: the collider, with the return-point record pointing at the copy.
+void CopyContactHazard(ContactHazard* self, ContactHazard* source) { CopyCollider(self, source); self->rec.owner = self; }
 
-// The contact tracker's transform: the placed object's.
-void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
+// The contact hazard's transform: the placed object's.
+void ApplyContactHazardTransform(ContactHazard* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
 
-// Prepares the tracker's hit: its tracked nodes' (PrepareTrackedNodeHit), giving 1.
-int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer) { PrepareTrackedNodeHit(&self->rec, source, offer); return 1; }
+// Prepares the hit the contact hazard deals on contact: its record's (PrepareTrackedNodeHit),
+// giving 1.
+int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer) { PrepareTrackedNodeHit(&self->rec, source, offer); return 1; }
 
-// The tracker's tracked-node record.
-void* GetContactTrackerRecord(void* self) { return &((ContactTracker*)self)->rec; }
+// The contact hazard's return-point record (a property target for scripts and levels).
+void* GetHazardReturnPoints(void* self) { return &((ContactHazard*)self)->rec; }
 
-// Forgets all the tracker's found nodes.
-void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
+// Forgets all the contact hazard's return points.
+void ClearTrackedNodes(ContactHazard* self) { self->rec.found = 0; }
 
-// The anchor mode both of an overlap tracker's anchors take (SetColliderAnchors).
-#define OVERLAP_TRACKER_ANCHOR_MODE 3
+// The anchor mode both of a hazard zone's anchors take (SetColliderAnchors).
+#define HAZARD_ZONE_ANCHOR_MODE 3
 
-// Initializer of the overlap tracker (class 0x37): the contact tracker's, left out of the
+// Initializer of the hazard zone (class 0x37): the contact hazard's, left out of the
 // world's unfiltered queries, with both anchors in mode 3.
-void InitOverlapTracker(OverlapTracker* self)
+void InitHazardZone(HazardZone* self)
 {
-    InitContactTracker(self);
+    InitContactHazard(self);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, OVERLAP_TRACKER_ANCHOR_MODE, NULL, OVERLAP_TRACKER_ANCHOR_MODE, NULL);
+    SetColliderAnchors(self, HAZARD_ZONE_ANCHOR_MODE, NULL, HAZARD_ZONE_ANCHOR_MODE, NULL);
 }
 
-// UpdateOverlapTracker's frame, a hit request and, over it, the scratch of the pit's tests.
-struct TrackerHit {
+// UpdateHazardZone's frame, a hit request and, over it, the scratch of the pit's tests.
+struct HazardZoneHit {
     u8 pad00[0x30];
     u8 span[0x50];          // 0x30: a ColliderSpan's first 0x50 bytes (CollectTreeNodeSpans)
     s32 spanEntryFace;      // 0x80: the span's entry face, 0 when the edge starts inside
@@ -1302,13 +1304,14 @@ struct TrackerHit {
     u8 pad88[0x18];
 };
 
-// Per-frame update of the overlap tracker: hits the player (the switched collider in
-// play) with its kind when he overlaps it and is not immune. A pit takes him only when he is
-// falling or at rest and wholly inside it; another kind when his center is inside, or a contact
-// between the two exists (sphere and sphere, sphere and mesh, or mesh and mesh).
-void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
+// Per-frame update of the hazard zone: hits the player (the switched collider in play) with its
+// kind when he overlaps it and is not immune, which puts him back at its return points. A pit
+// (HIT_KIND_PIT, the bottomless pit) takes him only when he is falling or at rest and wholly
+// inside it; another kind when his center is inside, or a contact between the two exists (sphere
+// and sphere, sphere and mesh, or mesh and mesh).
+void UpdateHazardZone(HazardZone* self, f32 dt)
 {
-    TrackerHit hit;
+    HazardZoneHit hit;
     BodyContact* contacts;
     UpdateCollider(self, dt);
     Collider* player = (Collider*)GetActiveSwitchedCollider();
@@ -1395,19 +1398,19 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         }
     }
-    // Hit the player with the tracker's kind.
+    // Hit the player with the zone's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
     ((SwitchedCollider*)player)->desc05()->applyHit((SwitchedCollider*)player, &hit);
     FreePooledContactChain((World*)self->world, contacts);
 }
 
-// Sets up a tracker's record: its owner, a knockback hit kind and f08 = 150.
-void InitTrackedNodes(ContactTrackerRecord* record, ContactTracker* owner) { record->owner = owner; record->hitKind = HIT_KIND_KNOCKBACK; record->f08 = 150.0f; }
+// Sets up a hazard's return-point record: its owner, a knockback hit kind and f08 = 150.
+void InitTrackedNodes(HazardReturnPoints* record, ContactHazard* owner) { record->owner = owner; record->hitKind = HIT_KIND_KNOCKBACK; record->f08 = 150.0f; }
 
-// Fills the tracker's node list when it starts: its owner's children that are points or path
+// Fills the hazard's return points when it starts: its owner's children that are points or path
 // curves, then the objects its ids name (AddTrackedNode takes those of the accepted classes).
-void FillTrackedNodes(ContactTrackerRecord* self)
+void FillTrackedNodes(HazardReturnPoints* self)
 {
     ListFrame walk;
     BaseObject* node;
@@ -1417,7 +1420,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     while ((node = ListWalkNextBase::Of(&walk)) != NULL) {
         s32 classId = node->desc->id;
         if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
-            if (self->found < TRACKER_CAPACITY) {
+            if (self->found < RETURN_POINT_CAPACITY) {
                 self->nodes[self->found++] = node;
             }
         }
@@ -1431,11 +1434,12 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     g_activeListFrames = walk.prev;
 }
 
-// The callback of a hit a tracker or a water body prepared (PrepareTrackedNodeHit): puts the player
-// back at the best of the record's nodes. A record that drops the player sets him down at the
-// end of the arc to it (ComputeTargetArc) with no velocity or spin, turned to his heading, and
-// lets him fall; otherwise he is tossed to it (TossPlayerAtTarget).
-void ReturnPlayerToTrackedNode(ContactTrackerRecord* record, Player* player)
+// The callback of a hit a contact hazard, a hazard zone or a liquid volume prepared
+// (PrepareTrackedNodeHit): puts the player back at the best of the record's return points. A
+// record that drops the player sets him down at the end of the arc to it (ComputeTargetArc) with
+// no velocity or spin, turned to his heading, and lets him fall; otherwise he is tossed to it
+// (TossPlayerAtTarget).
+void ReturnPlayerToTrackedNode(HazardReturnPoints* record, Player* player)
 {
     TargetHit target;
     Vec4 landing;
@@ -1455,9 +1459,9 @@ void ReturnPlayerToTrackedNode(ContactTrackerRecord* record, Player* player)
     }
 }
 
-// Fills in a tracker's hit: its own kind, the record as the callback's context and
+// Fills in a hazard's hit: its own kind, the record as the callback's context and
 // ReturnPlayerToTrackedNode as the callback; sends the owner its activated event.
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out)
+void PrepareTrackedNodeHit(HazardReturnPoints* self, void* source, HitRequest* out)
 {
     GetActiveSwitchedCollider();
     s32 kind = self->hitKind;
@@ -1467,14 +1471,15 @@ void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest*
     TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
-// Adds an id to the tracker's list of ids (FillTrackedNodes finds their objects), if it has room.
-void AddTrackedKey(ContactTrackerRecord* self, s32 id) { u32 count = self->count; if (count < TRACKER_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
+// Adds an id to the hazard's list of ids (FillTrackedNodes finds their objects), if it has room.
+void AddTrackedKey(HazardReturnPoints* self, s32 id) { u32 count = self->count; if (count < RETURN_POINT_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
 
-// Adds an object to the tracker's nodes, if it has room and the object is a place the player can
-// be put back at: a point (or a spire point), a path curve (a climbable or a rail) or a hook.
-void AddTrackedNode(ContactTrackerRecord* self, BaseObject* object)
+// Adds an object to the hazard's return points, if it has room and the object is a place the
+// player can be put back at: a point (or a spire point), a path curve (a climbable or a rail) or a
+// hook.
+void AddTrackedNode(HazardReturnPoints* self, BaseObject* object)
 {
-    if (self->found < TRACKER_CAPACITY) {
+    if (self->found < RETURN_POINT_CAPACITY) {
         if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
             IsObjectOfKind(object, CLASS_CLIMBABLE) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
             self->nodes[self->found++] = object;
@@ -1482,8 +1487,8 @@ void AddTrackedNode(ContactTrackerRecord* self, BaseObject* object)
     }
 }
 
-// Removes an object from the tracker's nodes (moving the rest down), if it is there.
-void RemoveTrackedNode(ContactTrackerRecord* self, s32 object)
+// Removes an object from the hazard's return points (moving the rest down), if it is there.
+void RemoveTrackedNode(HazardReturnPoints* self, s32 object)
 {
     s32 i;
     // The count is unsigned in the record; the walk compares it signed.

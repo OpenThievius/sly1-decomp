@@ -27,7 +27,7 @@
 #include "transform_object.h"
 #include "object_group.h"
 #include "cursor_animator.h"
-#include "object_cycler.h"
+#include "flying_critter.h"
 #include "flashlight_beam.h"
 #include "world.h"
 #include "globals.h"
@@ -52,7 +52,7 @@
 #include "functions/group_marker.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/object_cycler.h"
+#include "functions/flying_critter.h"
 #include "functions/camera_zone.h"
 #include "functions/path_curve.h"
 #include "functions/placed_object.h"
@@ -778,7 +778,7 @@ spawn:
     WrapSpawnerParticlesIntoBox(self);
 }
 
-// Unless it culls by area itself (areaCullMode 2, the mode of an object set up without a
+// Unless it culls by area itself (areaCullMode 2, the mode of a collectible up without a
 // parent), takes the visibility mask of its nearest ancestor that does.
 void InheritFlaggedAncestorValue(EffectSpawner* self)
 {

@@ -29,15 +29,15 @@ func_001A4D60	ShowChestHuntCount	slot 0xC8 of class 0x5F (the visibility slot): 
 func_001A4DC0	ChooseChestHuntState	returns the ChestHuntManager's next state from its link, flags, counts and the target's state and time
 func_001A4EF0	SetChestHuntState	stores the controller's state and time and does the per-state work (messages, sets partners' states 7 and 8)
 func_001A5120	SpawnTreasureChest	the spawn UpdateChestHuntManager runs below its limit: drops a chest at a random polar offset (ComputePolarOffset, RandomFloatInRange) around spawnCenter, clear of the active switched collider and the objects in play, sets its anchors (SetColliderAnchors), puts it in a hit-target state (SetTreasureChestState), moves it between the controller's lists and pairs it (PairChestWithNearestCrab)
-func_001A54F8	ReleaseCrabFromTube	takes a Crab from one list and a tube (an attachment) from another at random, links them, sets both to state 1 and sets the next time
+func_001A54F8	ReleaseCrabFromTube	takes a Crab from one list and a tube (a spawn point, class 0x44) from the free tube list at random, links them, sets both to state 1 and sets the next time
 func_001A5760	UpdateChestHuntTuning	evaluates six clamped quadratic curves at dt and linearly blends the tuning pairs into +0x62C..+0x648 and the two counts at +0x624 and +0x628, re-arming the spawn timers with RandomFloatInRange when a count grows
 func_001A5B28	RemoveOpenedTreasureChest	controller method called when a treasure chest leaves state 9: counts it done, updates the tuning with progress count/total (UpdateChestHuntTuning), moves it between the controller's lists, releases its partner and re-arms the spawn timer
-func_001A5C38	ReleaseCrabTube	moves the object's attachment from the list at +0x3AC to the list at +0x3A0, sets the attachment's state to 0 with SetSoundStateObjectState and clears the object's attachment field
+func_001A5C38	ReleaseCrabTube	moves the crab's tube (+0x560, a spawn point) from the used tube list at +0x3AC to the free one at +0x3A0, sets the tube's state to 0 with SetSpawnPointState and clears the crab's tube field
 func_001A5C90	GrabCrabChest	makes the crab the parent of its partner (slot 15), stops the partner's velocity and spin, fixes its anchors (SetColliderAnchors 3, 3) and plays sound 0x151; SetCrabState calls it
 func_001A5D50	DropCrabChest	clears the partner's parent (slot 15), stops its velocity and spin and lets it move only along z (SetColliderAnchors 2 with g_unitZVector, turn 3); RemoveHitCrab calls it
-func_001A5DD8	ActivateCrabTube	sets the object's attachment to state 1 with SetSoundStateObjectState (SetCrabState calls it on the 5 to 6 transition)
-func_001A5DF8	DeliverCrabChest	controller method for the 6 to 0 transition of a crab: moves it, its partner and its attachment out of the controller's lists, calls the partner's and its own slot 3, counts the delivery (deliveredCount, which fails the hunt: ChooseChestHuntState), re-arms both spawn timers and plays sound 0x51
-func_001A5F78	RemoveHitCrab	controller method for leaving state 9: moves the object, its attachment and its partner out of the controller's lists, releases the attachment, calls the object's slot 3, re-arms the spawn timer and decrements the count at +0x39C
+func_001A5DD8	ActivateCrabTube	sets the crab's tube (spawn point) to state 1 with SetSpawnPointState (SetCrabState calls it on the 5 to 6 transition)
+func_001A5DF8	DeliverCrabChest	controller method for the 6 to 0 transition of a crab: moves it, its partner and its tube out of the controller's lists, calls the partner's and its own slot 3, counts the delivery (deliveredCount, which fails the hunt: ChooseChestHuntState), re-arms both spawn timers and plays sound 0x51
+func_001A5F78	RemoveHitCrab	controller method for leaving state 9: moves the object, its tube and its partner out of the controller's lists, frees the tube, calls the object's slot 3, re-arms the spawn timer and decrements the count at +0x39C
 func_001A6090	PairCrabWithNearestChest	takes from the controller's free list (0x368) the object nearest in x and y within D_0024CAF4, links it and the given object as partners (+0x55C) and moves it to the used list (0x35C); RemoveOpenedTreasureChest, LinkCrabAndChest and ChooseCrabState call it
 func_001A6168	LinkCrabAndChest	sets obj->partner = node and node->partner = obj, moves the lists' entries and unlinks and re-states the partner each one had before
 func_001A6238	PairChestWithNearestCrab	walks the chain at 0x384 for the nearest unpartnered object in state 2 within D_0024CAF8 in x and y, links the two as partners (+0x55C), moves the given one from the free list (0x368) to the used list (0x35C) and puts the found one in state 3 (SetCrabState)
@@ -64,13 +64,13 @@ func_001A7290	ComputeTreasureChestContactValue	slot 0x100 of class 0x43: scales 
 func_001A72B0	ApplyTreasureChestHit	on a hit (flag 0x10) after the hit interval it moves the state up one, to 9 at the hit limit where it also messages its notify record
 func_001A7420	ChooseTreasureChestState	returns the state a TreasureChest should be in: one step lower once the recovery delay has passed since the last change, 0 from 9
 func_001A7480	SetTreasureChestState	stores a TreasureChest's new state and time, tells its controller when it leaves state 9 and changes the sound it plays by the state
-func_001A7520	InitSoundStateObject	slot 0 of the 0x44 class: after the collider set-up sets state -1
-func_001A7550	LoadSoundStateObject	slot 10 of the 0x44 class: LoadCollider and resolves its object link from g_soundStateObjectLinks
-func_001A7588	CopySoundStateObject	slot 9 of the 0x44 class: saves the 8-byte field keptBytes, runs CopyCollider and restores it
-func_001A75D0	StartSoundStateObject	slot 16 of the 0x44 class: StartPlacedObject, starts its sound with CreateStateWalker, finds its first child of class 0x7E and sets state 0 with SetSoundStateObjectState
-func_001A7648	UpdateSoundStateObject	slot 17 of the 0x44 class: base step then loops SetSoundStateObjectState until the state equals what GetSoundStateObjectState returns
-func_001A7698	GetSoundStateObjectState	returns the object's state field
-func_001A76A0	SetSoundStateObjectState	stores a SoundStateObject's new state and time and switches its sound to the one in g_soundStateSoundIds[state]
+func_001A7520	InitSpawnPoint	slot 0 of the 0x44 class, the spawn point the chest hunt's crabs and Piranha Lake's piranhas come into play from: after the collider set-up sets state -1
+func_001A7550	LoadSpawnPoint	slot 10 of the 0x44 class: LoadCollider and resolves its object link from g_spawnPointLinks
+func_001A7588	CopySpawnPoint	slot 9 of the 0x44 class: saves the 8-byte field keptBytes, runs CopyCollider and restores it
+func_001A75D0	StartSpawnPoint	slot 16 of the 0x44 class: StartPlacedObject, starts a state walker on its state graph (+0x55C) with CreateStateWalker, finds its first child of class 0x7E and sets state 0 with SetSpawnPointState
+func_001A7648	UpdateSpawnPoint	slot 17 of the 0x44 class: base step then loops SetSpawnPointState until the state equals what GetSpawnPointState returns
+func_001A7698	GetSpawnPointState	returns the object's state field
+func_001A76A0	SetSpawnPointState	stores a SpawnPoint's new state and time and moves its state walker to the key in g_spawnPointStateKeys[state] (TeleportStateWalker the first time, else SetStateWalkerTarget); the chest hunt manager and the swamp skiff call it
 func_001A7708	InitChestHuntKeyHolder	slot 0 of the 0x45 class: after the collider set-up sets state -1 and calls SetColliderAnchors(3,0,3,0)
 func_001A7750	LoadChestHuntKeyHolder	slot 10 of the 0x45 class: LoadCollider, resolves its object link from g_chestHuntKeyHolderLinks and calls FindOrBuildMemberGroup on its notify record
 func_001A7798	StartChestHuntKeyHolder	slot 16 of the 0x45 class: StartPlacedObject, then either calls its own slot 7 or creates an object of class 0x101/0x59 with FindFirstObjectOfClass and sets state 0 with SetChestHuntKeyHolderState

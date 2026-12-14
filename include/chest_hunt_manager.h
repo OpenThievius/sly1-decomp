@@ -15,7 +15,7 @@
 #include "placed_object.h"
 
 struct Crab;
-struct SoundStateObject;
+struct SpawnPoint;
 
 struct ChestHuntKeyHolder;  // the object at 0x358 (chest_hunt_key_holder.h; UpdateChestHuntManager reads its state at 0x550)
 struct StepSequence;   // class 0x65 (step_sequence.h)
@@ -98,10 +98,10 @@ struct ChestHuntManager : PlacedObject {
     };
     s32 crabsOut;  // 0x39C: crabs out of their tubes; at crabLimit a removal schedules the next (crabDelayMin to crabDelayMax later, at nextCrabTime)
     union {
-        SoundStateObject* freeTubesHead;
-        u8 freeTubes[0x3AC - 0x3A0];
+        SpawnPoint* freeTubesHead;
+        u8 freeTubes[0x3AC - 0x3A0]; // 0x3A0: the free crab tubes (spawn points, class 0x44, linked at SpawnPoint::listNext; ResolveChestHuntManagerLinks)
     };
-    u8 usedTubes[0x3B8 - 0x3AC];
+    u8 usedTubes[0x3B8 - 0x3AC]; // 0x3AC: the tubes a crab is leaving or carrying its chest back to (ReleaseCrabFromTube; ReleaseCrabTube frees them)
     s32 chestTotal;  // 0x3B8: 0x28 after setup
     s32 chestsSpawned; // 0x3BC
     s32 deliveredCount; // 0x3C0

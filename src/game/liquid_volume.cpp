@@ -33,7 +33,7 @@ void InitLiquidVolume(LiquidVolume* self)
     self->dragFactor = 1.0f;
     self->pushFactor = 1.0f;
     SetColliderAnchors(self, 3, NULL, 3, NULL);
-    InitTrackedNodes(&self->trackedNodes, (ContactTracker*)self);
+    InitTrackedNodes(&self->trackedNodes, (ContactHazard*)self);
     self->trackedNodes.hitKind = HIT_KIND_WATER;
 }
 

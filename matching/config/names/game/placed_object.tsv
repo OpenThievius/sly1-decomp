@@ -54,7 +54,7 @@ func_00126AC8	ApplyPulsingColorToObjectTree	blends two HSV colors of its color r
 func_00126BC0	SetObjectTreeRecordsValue	sets type 2 and the value in each 0x70-byte record of the object and recurses into children whose class flag bit 0 is set
 func_00126C58	EnsureObjectWorldNode	when +0x298 is empty gets a node from AddObjectNodeToWorld and stores 1.0 or 0.0 in its +4 by IsObjectAttached
 func_00126CB8	FadeInPlacedObject	original assembly: adds the object to its parent's list (slot 2) through EnsureObjectWorldNode's node at +0x298 and sets the node's rate (+8) to 1 over the given time, or jumps the level to full at time 0; RunAnimationEvent and PlaceHackingAvatarItem call it
-func_00126D60	FadeOutPlacedObject	original assembly: the counterpart of FadeInPlacedObject: sets the rate of the node at +0x298 to -1 over the given time (or empties the level at once at time 0); SetTimedState, SetDartState, EnterAgentState and SelectPowerUp call it
+func_00126D60	FadeOutPlacedObject	original assembly: the counterpart of FadeInPlacedObject: sets the rate of the node at +0x298 to -1 over the given time (or empties the level at once at time 0); SetDebrisState, SetDartState, EnterAgentState and SelectPowerUp call it
 func_00126DE8	BuildCameraFacingMatrix	rotates the matrix m so its axis turns toward the camera's forward vector (shortest-arc rotations about pos); called for model parts that face the camera
 func_00126F78	ClonePlacedObject	slot 8 of class 0x02: copies from the owner with slot 9, then makes a copy of each of the owner's children for itself with CreateObjectCopy
 func_00127048	CopyPlacedObject	slot 9 of class 0x02: keeps its own links and lists, calls the root copy CopyObjectData, copies the attachment block CopyAttachmentBlock and duplicates the 0xC0-byte record at +0x224
@@ -275,14 +275,14 @@ func_0012F718	SetAttachmentSortKeys	stores the value at +0x14 of each node of th
 func_0012F760	NotifyAnimationPlayerCallbacks	calls slot 18 of the player's object, then each callback record of the list at 0xE4 with the two arguments
 func_0012F7E0	AddAnimationPlayerCallback	adds a callback (function and argument) to the player's callback list at +0xE4 with AddCallbackNode, the list NotifyAnimationPlayerCallbacks calls; StartNextStateWalkerEdge calls it
 func_0012F810	AddAnimationPlayerRecordCallback	adds a callback to the player's list at +0xE4 whose function is the word at +0x40 of the object the argument's first word points to and whose argument is the argument itself (ReleaseBombRoosterPair, ReleaseChickenAtRandomSpawn, AddMzRubyBossSyncedPlayer and others)
-func_0012F840	InitIdFilterObject	slot 0: runs the base set-up, clears two ranges with SetColliderAnchors and sets id to -1
-func_0012F888	CopyIdFilterObject	slot 9: runs the base removal and, with no parent, hands itself to InitContactPairFlags with its world
-func_0012F8C8	StartIdFilterObject	slot 16: finds the object by id (mode 2) or takes the placement of its single child of class 0x7E into pos (mode 1)
-func_0012F9B8	UpdateIdFilterObject	slot 17: gives pendingTarget its placement (from pos or the found object) through the target's methods 0x1D/0x20/0x21, then moves it to placedTarget
-func_0012FA88	TestIdFilterIgnoresContact	slot 56: true when the key object's id is in objectIds or its class is in classIds, inverted when acceptsListed is 0
-func_0012FB68	HandleIdFilterObjectContact	slot in the IdFilterObject descriptor: fires script events 2 and 0x1D, and unless the placed target is within twice its radius of the filter's location, stores the table's other entry as the pending target
-func_0012FCB0	AddIdFilterObjectId	appends a value to the objectIds list
-func_0012FCD0	AddIdFilterClassId	appends a value to the classIds list
+func_0012F840	InitTeleportVolume	slot 0 of class 0x34 (the teleport volume): runs InitCollider, puts both anchors in mode 3 with SetColliderAnchors and sets id to -1
+func_0012F888	CopyTeleportVolume	slot 9 of class 0x34: runs CopyCollider and, with no parent, hands itself to InitContactPairFlags with its world
+func_0012F8C8	StartTeleportVolume	slot 16 of class 0x34: finds the object by id, whose position is where it puts what touches it (mode 2), or takes the position of its single child of class 0x7E into pos as that place (mode 1)
+func_0012F9B8	UpdateTeleportVolume	slot 17 of class 0x34: zeroes the velocity and spin of pendingTarget, the object that touched it, and sets its position to pos or the found object's (setVelocity, setSpin, setPosition), then moves it to placedTarget
+func_0012FA88	TestTeleportVolumeIgnoresContact	slot 56 of class 0x34, its ignores-contact test: true when the key object's id is in objectIds or its class is in classIds, inverted when acceptsListed is 0
+func_0012FB68	HandleTeleportVolumeContact	slot in the TeleportVolume descriptor, called on a contact: fires script events 2 and 0x1D, and unless placedTarget is still within twice its outer radius of the place (pos or the found object's position), stores the table's other entry as pendingTarget
+func_0012FCB0	AddTeleportVolumeId	appends a value to the objectIds list
+func_0012FCD0	AddTeleportVolumeClassId	appends a value to the classIds list
 func_0012FCF0	InitStreamReader	aligns its buffer argument to 64 into 0x14, sets 0x04 to -1, clears every other field and returns the record
 func_0012FD30	DestroyStreamReader	calls CloseStreamReader to close the reader and, with bit 1 of its flags, calls FreeObjectMemory on it
 func_0012FD78	OpenSectorStreamRange	passes a pair's two words (first sector, byte count) to OpenSectorStream

@@ -1,18 +1,18 @@
 symbol	name	evidence
-func_0018D8E0	InitContactListObject	slot 0 of class 0x3C: runs InitExplosive, then sets the flag at 0x6B8 that its slot 27 tests
-func_0018D910	LoadContactListObject	slot 10 of class 0x3C: runs LoadExplosive, resolves its one object link (g_contactListObjectLinks, id 0x317 into +0x6B0) and clears flag bits 32, 40 and 41 and sets bit 40
-func_0018D978	UnregisterContactListObject	slot 7 of class 0x3C: runs UnregisterCollider, then stops the animation player at +0x6B4 with StopAnimationPlayer and clears the field
-func_0018D9B8	MoveContactListObject	slot 0x7C (motion) of class 0x3C: when ready turns its placement by its velocity (BuildBasisFromX), then runs the base motion MoveCollider with its two attachments (+0x1EC, +0x1F0) cleared and puts them back
-func_0018DA40	LaunchContactListObject	slot 0x130 of class 0x3C: stores its argument at +0x694 and the vector at +0x6A0, starts the animation of +0x6B0 into +0x6B4 and, when +0x6B8 is set and it moves, turns it to face its velocity (slot 0x88)
-func_0018DB20	ApplyContactListAttachments	slot 0xA0 of class 0x3C: with attachments at +0x1EC/+0x1F0, multiplies the transform by their position and rotation before the base slot 0xA0 (ApplyPlacedObjectTransform); without them, the base slot alone
-func_0018DC88	TestContactListIgnoresContact	slot 56 of class 0x3C: returns 1 for the object at +0x6E4, one whose id matches an id of the list at +0x6C0, or one of a kind of the list at +0x6D4, otherwise what TestCollidersIgnoreContact returns
-func_0018DD50	AddContactListId	appends an object id to the list at +0x6C0 (count at +0x6BC, at most four) that TestContactListIgnoresContact matches
-func_0018DD78	AddContactListKind	appends a kind to the list at +0x6D4 (count at +0x6D0, at most four) that TestContactListIgnoresContact tests with IsObjectOfKind
-func_0018DDA0	InitContactListObjectWithoutGravity	slot 0 of class 0x3D: runs InitContactListObject, then sets the gravity vector to the zero vector g_zeroVector
-func_0018DDD8	LaunchContactListObjectWithoutGravity	slot 0x130 of class 0x3D: LaunchContactListObject, then stores the direction of its velocity times the speed at +0x6F0 as the velocity it keeps (+0x700)
-func_0018DE70	StepContactListObjectWithoutGravity	slot 0x80 (step) of class 0x3D: StepCollider, then accelerates towards the velocity at +0x700 at the rate +0x6F4 (ClampVectorLength, AddColliderForce)
-func_0018DEE8	LaunchHomingContactListObject	slot 0x130 of class 0x3E: LaunchContactListObject, then sets its arrival time: the game time plus +0x6F0 when that is positive, else from the time FindSegmentSphereSpan finds to reach the target (+0x694) at the speed +0x6F4
-func_0018E040	MoveHomingContactListObject	slot 0x7C (motion) of class 0x3E: until its arrival time (+0x6FC) moves toward the target frame with a Hermite segment (EvaluateHermiteVectorSegment) and afterwards by its velocity, turns its frame along the velocity, steps the children with slot 27 and ends with the base motion
+func_0018D8E0	InitExplosiveShot	slot 0 of class 0x3C: runs InitExplosive, then sets the flag at 0x6B8 that its slot 27 tests
+func_0018D910	LoadExplosiveShot	slot 10 of class 0x3C: runs LoadExplosive, resolves its one object link (g_explosiveShotLinks, id 0x317 into +0x6B0) and clears flag bits 32, 40 and 41 and sets bit 40
+func_0018D978	UnregisterExplosiveShot	slot 7 of class 0x3C: runs UnregisterCollider, then stops the animation player at +0x6B4 with StopAnimationPlayer and clears the field
+func_0018D9B8	MoveExplosiveShot	slot 0x7C (motion) of class 0x3C: when ready turns its placement by its velocity (BuildBasisFromX), then runs the base motion MoveCollider with its two attachments (+0x1EC, +0x1F0) cleared and puts them back
+func_0018DA40	LaunchExplosiveShot	slot 0x130 (launch) of class 0x3C: stores the target object it is given at +0x694 and the target point at +0x6A0 (LaunchChosenPoolObject passes them), starts the animation of +0x6B0 into +0x6B4 and, when +0x6B8 is set and it moves, turns it to face its velocity (slot 0x88)
+func_0018DB20	ApplyExplosiveShotAttachments	slot 0xA0 of class 0x3C: with attachments at +0x1EC/+0x1F0, multiplies the transform by their position and rotation before the base slot 0xA0 (ApplyPlacedObjectTransform); without them, the base slot alone
+func_0018DC88	TestExplosiveShotIgnoresContact	slot 56 of class 0x3C: returns 1 for the object at +0x6E4 (the launcher's root a pool stores there), one whose id matches an id of the ignored list at +0x6C0, or one of a kind of the ignored list at +0x6D4, otherwise what TestCollidersIgnoreContact returns
+func_0018DD50	AddShotIgnoredId	appends an object id to the list at +0x6C0 (count at +0x6BC, at most four) that TestExplosiveShotIgnoresContact matches
+func_0018DD78	AddShotIgnoredKind	appends a kind to the list at +0x6D4 (count at +0x6D0, at most four) that TestExplosiveShotIgnoresContact tests with IsObjectOfKind
+func_0018DDA0	InitStraightShot	slot 0 of class 0x3D: runs InitExplosiveShot, then sets the gravity vector to the zero vector g_zeroVector
+func_0018DDD8	LaunchStraightShot	slot 0x130 of class 0x3D: LaunchExplosiveShot, then stores the direction of its velocity times the speed at +0x6F0 as the velocity it keeps (+0x700)
+func_0018DE70	StepStraightShot	slot 0x80 (step) of class 0x3D: StepCollider, then accelerates towards the velocity at +0x700, the acceleration clamped to the maximum at +0x6F4 (ClampVectorLength, AddColliderForce)
+func_0018DEE8	LaunchHomingShot	slot 0x130 of class 0x3E: LaunchExplosiveShot, then sets its arrival time: the game time plus +0x6F0 (an arrival delay in seconds for this class) when that is positive, else from the time FindSegmentSphereSpan finds to reach the target (+0x694) within the acceleration +0x6F4
+func_0018E040	MoveHomingShot	slot 0x7C (motion) of class 0x3E: until its arrival time (+0x6FC) moves toward the target frame with a Hermite segment (EvaluateHermiteVectorSegment) and afterwards by its velocity, turns its frame along the velocity, steps the children with slot 27 and ends with the base motion
 func_0018E410	FindKeyIndex	walks the 16 keys at g_movieKeys comparing words 2 ^ 6 with the argument's and returns the index of the match, or -1
 func_0018E480	GetMovieTitle	the title of a movie by its index (Movie): below 16 the string of g_movieTitles (PAL: the text table entry of its id, GetTextTableEntry), -1 "Nil", else "(unknown)" (PAL: g_emptyText); the hideout's movie selector shows it
 func_0018E4C0	QueueMovieByIndex	queues the movie key at g_movieKeys + index * 32 with QueueMovie

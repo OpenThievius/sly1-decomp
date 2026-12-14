@@ -2,7 +2,7 @@
 // The explosive (class 0x3B): an object that, once hit, touched or told to, waits for its blast
 // time and blows: it pushes away or knocks back the colliders around it, sets off the other
 // explosives it reaches, announces the blast with its sound and scatters its debris. Its subclasses
-// are the contact-list objects (0x3C to 0x3E) a pool or a Carmelita chaser launches and the Mine
+// are the explosive shots (0x3C to 0x3E) a pool or a Carmelita chaser launches and the Mine
 // power-up's explosive hat (0x3F).
 #include "common.h"
 #include "game_clock.h"
@@ -125,14 +125,14 @@ void CopyExplosive(Explosive* self, Explosive* other)
 }
 
 // The start method of an explosive: starts the placed object, then keeps its children of class
-// 0x27 (TimedStateObject, at most 16) as its debris, resolving and starting each; an explosive that
+// 0x27 (Debris, at most 16) as its debris, resolving and starting each; an explosive that
 // tracks aim spots gets its table of them.
 void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
     ListWalk frame(&self->children);
     for (void* child = frame.Next(); child != NULL; child = frame.Next()) {
-        if (IsObjectOfKind((BaseObject*)child, CLASS_TIMED_STATE)) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_DEBRIS)) {
             s32 count = self->debrisCount;
             if ((u32)count < EXPLOSIVE_MAX_DEBRIS) {
                 self->debris[count] = (Collider*)child;
@@ -373,15 +373,15 @@ void StartExplosiveCountdown(Explosive* self, f32 delta)
 
 // The owner-message callback of an explosive's knockback: pushes the object away from the
 // explosive (from the explosive to it, flat and unit length, or along X when they coincide; a
-// glider's (class 0x3D) own velocity instead), by g_explosiveKnockbackSpeed along it and
+// straight shot's (class 0x3D) goal velocity instead), by g_explosiveKnockbackSpeed along it and
 // g_explosiveKnockbackLift upward, constrained by the object's parent anchor, through the object's
 // transform method (applyTransform); Sly is knocked back.
 void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
     Vec4 push;
-    if (IsObjectOfKind(self, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY) != 0) {
-        away = ((ContactListGlider*)self)->goalVelocity;
+    if (IsObjectOfKind(self, CLASS_STRAIGHT_SHOT) != 0) {
+        away = ((SteeredShot*)self)->goalVelocity;
     } else {
         Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
     }
@@ -544,7 +544,7 @@ void DetonateExplosive(Explosive* self)
         else
             StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, at, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
     }
-    // Scatter the debris still attached to nothing: each is detached, put in its timed state 1,
+    // Scatter the debris still attached to nothing: each piece is detached, released (state 1),
     // and launched from the explosive at a random speed (mostly forward, in the explosive's frame)
     // and spin, both set by the blast radius through its curves.
     if (self->debrisCount > 0) {
@@ -562,7 +562,7 @@ void DetonateExplosive(Explosive* self)
             Vec4 rotatedLaunch;
             piece->desc->addToParent(piece);
             piece->desc->reparent(piece, NULL);
-            SetTimedState((TimedStateObject*)piece, 1);
+            SetDebrisState((Debris*)piece, 1);
             ((const PlacedObjectDescriptor*)piece->desc)->setPosition(piece, &self->worldPos);
             velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_FORWARD_LAUNCH_SCALE);
             velY = RandomFloatInRange(negSpeed, launchSpeed);
