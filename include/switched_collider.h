@@ -674,7 +674,7 @@ struct Player : TurningCollider {
     MemberObject* perchLandingListener; // 0x2720: link 0x186; the same for a landing on a rail or a spire
     f32 outerFadeScale;     // 0x2724: 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 0x2728: 1.0 at set-up
-    BaseObject* invisibilityObject; // 0x272C: link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT [inference: the invisibility effect]
+    BaseObject* invisibilityObject; // 0x272C: link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner (class 0x50) under Sly in every level that places him
     s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // 0x2734: the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // 0x2738: set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
@@ -827,8 +827,10 @@ struct Agent : TurningCollider {
 };
 
 struct Rat;
-// 0x09, the flashlight guard [inference: from its beam]: it sees only what its beam (a class 0x60
-// volume it aims, AimFlashlightBeam) takes in, or what comes close to it.
+// 0x09, the flashlight guard: it sees only what its beam (a class 0x60 volume it aims,
+// AimFlashlightBeam) takes in, or what comes close to it. The Binocucom labels the levels hang on
+// these guards name the four flashlight guards and no other: H.P. Squidcraft, Vinnie the Pincher,
+// Mojo Dupree and General Tso.
 struct FlashlightGuard : Agent {
     s32 beamId;             // 0xC10: the id of its beam
     FlashlightBeam* beam;    // 0xC14: its beam, a class 0x60 volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
@@ -860,11 +862,15 @@ enum FlashlightSightFlag {
 // with no test for anything in the way, and only while the target is on its leash: inside its zone,
 // or within leashHeight and leashDistance of where it started (CanConeGuardSeeTarget). Once it has
 // seen the target it keeps seeing it until the target leaves the leash, hiding or not. It keeps the
-// agent's answer to the search poll, so its squad never searches (ChooseGuardSquadState)
-// [inference: the guards without a flashlight, which stay at their post and turn to Sly]. Sir
-// Raleigh (RaleighBoss) is one. The fire slugs are cone guards too: the levels place four in
-// Burning Rubber and nine in A Temporary Truce, each with a chain-link body (class 0x5E, the code
-// of Sly's tail, as the developers say of the slugs), two bones and a burning contact hazard.
+// agent's answer to the search poll, so its squad never searches (ChooseGuardSquadState). These are
+// the guards without a flashlight: the Binocucom labels the levels hang on cone guards name the
+// stationary guards (Thor McCracken, Mr. Shamus, Pyro O'Connor, Lil Bowen, Cletus, Gorgeous Lou,
+// Inkspot Jackson, Paulie Shackles, Clarence Dupree, Nasty Charlotte, Marcel Woodfist, Pierre
+// Flamenose, Kung Pao, Andre, Won Ton, Chow Mei) and the ghost rats (Rodentia Undeadius), never
+// a flashlight guard. Sir Raleigh (RaleighBoss) is one. The fire slugs are cone guards too: the
+// levels place four in Burning Rubber and nine in A Temporary Truce, each with a chain-link body
+// (class 0x5E, the code of Sly's tail, as the developers say of the slugs), two bones and a
+// burning contact hazard.
 struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
@@ -972,7 +978,7 @@ struct Murray : Agent {
 
 // 0x0F, a piranha of Piranha Lake, the one level that holds them (twelve).
 struct Piranha : Agent {
-    LiquidVolume* liquid; // 0xC10: the liquid volume it rides [inference: the lake's water], from
+    LiquidVolume* liquid; // 0xC10: the liquid volume it rides (Piranha Lake's water: the class's only level), from
                             // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
     SpawnPoint* node; // 0xC14: the spawn point it came out of, one of the swamp skiff's (class 0x44, SpawnPiranhaAtRandomNode)
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
@@ -1228,7 +1234,7 @@ struct SwampSkiff : SwitchedCollider {
     Vec4 groundNormal;      // 0x630
     PlacedObject* runOverZone; // 0x640: link 0x3DD: the shape a piranha inside of, while it is attached,
                             //       is run over and gives a fuel shot (UpdatePiranha)
-    LiquidVolume* liquid; // 0x644: the liquid volume it floats on [inference: the lake's water],
+    LiquidVolume* liquid; // 0x644: the liquid volume it floats on (Piranha Lake's water: the class's only level),
                             //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds
     u8 pad648[0x64C - 0x648];
     BaseObject* groundProbes[4]; // 0x64C: the four objects whose floor UpdateSwampSkiff samples

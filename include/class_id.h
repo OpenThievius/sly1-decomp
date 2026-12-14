@@ -13,8 +13,8 @@ enum ClassId {
     CLASS_TURNING_COLLIDER = 0x06,                  // g_turningColliderClass
     CLASS_PLAYER = 0x07,                            // g_playerClass: Sly
     CLASS_AGENT = 0x08,                             // g_agentClass: the guards and other agents (Agent, switched_collider.h)
-    CLASS_FLASHLIGHT_AGENT = 0x09,                  // g_flashlightAgentClass
-    CLASS_CONE_AGENT = 0x0A,                        // g_coneAgentClass
+    CLASS_FLASHLIGHT_AGENT = 0x09,                  // g_flashlightAgentClass: the flashlight guards (FlashlightGuard, switched_collider.h)
+    CLASS_CONE_AGENT = 0x0A,                        // g_coneAgentClass: the guards without a flashlight, the ghost rats and the fire slugs (ConeGuard, switched_collider.h)
     CLASS_RALEIGH_BOSS = 0x0B,                      // g_raleighBossClass
     CLASS_MUGGSHOT_BOSS = 0x0C,                     // g_muggshotBossClass
     CLASS_PANDA_KING_BOSS = 0x0D,                   // g_pandaKingBossClass
@@ -26,7 +26,7 @@ enum ClassId {
     CLASS_MZ_RUBY_BOSS = 0x13,                      // g_mzRubyBossClass
     CLASS_HOVER_BLASTER = 0x14,                     // g_hoverBlasterClass: the hover blaster of A Ghastly Voyage and Rapid Fire Assault, parked in their hubs (switched_collider.h)
     CLASS_SUBMARINE = 0x15,                         // g_submarineClass: the submarine of Treasure in the Depths, its only level (switched_collider.h)
-    CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A TurretVan is a path-riding turret) [inference: the blasting stations; with no agent, Carmelita's pistol] (Turret, switched_collider.h)
+    CLASS_TURRET = 0x16,                            // g_turretClass: a fixed turret aimed through the Binocucom's turret sight, standing for the agent it covers or else the player (0x1A TurretVan is a path-riding turret): placed only in Murray's Big Gamble and The King of the Hill (the blasting stations) and A Temporary Truce (Carmelita's pistol) (Turret, switched_collider.h)
     CLASS_VAULT = 0x17,                             // g_vaultClass
     CLASS_SWAMP_SKIFF = 0x18,                       // g_swampSkiffClass: the swamp skiff of Piranha Lake, its only level (switched_collider.h)
     CLASS_PATH_FOLLOWER = 0x19,                     // g_pathFollowerClass: the race cars of the two van races, and the van in Burning Rubber (switched_collider.h)
@@ -128,7 +128,7 @@ enum ClassId {
     CLASS_RECORD_MEMBER = 0x79,                     // g_recordMemberClass
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
     CLASS_ZONE_SHAPE = 0x7B,                        // g_zoneShapeClass: a shape a point is tested against: a cone guard's leash and sight zones, a signal repeater's trigger shapes (signal_repeater.h)
-    CLASS_RAT_HOLE = 0x7C,                          // g_ratHoleClass: the hole a rat (0x41) hides in [inference] (transform_object.h)
+    CLASS_RAT_HOLE = 0x7C,                          // g_ratHoleClass: the hole a rat (0x41) hides in, placed in the four levels with rats and no other (transform_object.h)
     CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
     CLASS_TARGET_POINT = 0x7F,                      // g_targetPointClass: point_object.h

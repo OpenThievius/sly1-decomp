@@ -174,7 +174,8 @@ typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 // only); its contact slot (LatchContactObject) and a path follower's wheels touching it
 // (world.cpp) latch the toucher, apply its anchor presets, scale its mass and mark it busy, and
 // UpdateMaskedCollider then breaks it. The tally-kind path follower scores those of id 0x426 by who
-// broke them (HandlePathFollowerNotification) [inference: Burning Rubber's computers].
+// broke them (HandlePathFollowerNotification): Burning Rubber's computers, the only level that
+// places an object of that id.
 struct ContactBreakable : MaskedCollider {
     f32 scale;              // 0x6C0: the factor its mass is multiplied by when touched (1.0 at set-up)
     s32 linearAnchorPreset;   // 0x6C4: the linear anchor preset applied when touched; -1 (none) at set-up

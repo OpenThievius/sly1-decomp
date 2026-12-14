@@ -2,8 +2,9 @@
 // The pickups: class 0x55 (descriptor g_pickupClass, 0x390 bytes), the base of everything Sly
 // collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a
 // coin, 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper
-// Van races [inference]. 0x57 and 0x58 add a lifetime for dropped ones (0x3A0 bytes). Written for
-// this project from what the game's code does (pickup.cpp).
+// Van races (placed only in At the Dog Track and A Desperate Race). 0x57 and 0x58 add a lifetime
+// for dropped ones (0x3A0 bytes). Written for this project from what the game's code does
+// (pickup.cpp).
 //
 // A pickup lies at rest, falls and bounces when dropped, and is collected on touch or by a
 // strike. A placed extra life sets its flag-table bit when collected (collectedFlagIndex), so a
