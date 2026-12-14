@@ -203,7 +203,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     void* node = head;
     if (node != NULL) {
         do {
-            if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
+            if (IsObjectOfKind((BaseObject*)node, CLASS_ZONE_SHAPE)) {
                 self->triggers[self->triggerCount++] = (BaseObject*)node;
             } else {
                 if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {

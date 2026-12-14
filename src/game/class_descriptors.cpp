@@ -1419,7 +1419,7 @@ extern const ClassDescriptor<72> g_hazardZoneClass = { &g_contactHazardClass, CL
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareContactHazardHit,
 } };
-extern const ClassDescriptor<28> g_flagShapeObjectClass = { &g_transformObjectClass, CLASS_FLAG_SHAPE_OBJECT, 0, 0x90, {
+extern const ClassDescriptor<28> g_zoneShapeClass = { &g_transformObjectClass, CLASS_ZONE_SHAPE, 0, 0x90, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, NULL,
@@ -1703,7 +1703,7 @@ extern const ClassDescriptor<84> g_vaultClass = { &g_switchedColliderClass, CLAS
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
-extern const ClassDescriptor<28> g_ratHoleClass = { &g_flagShapeObjectClass, CLASS_RAT_HOLE, 0, sizeof(RatHole), {
+extern const ClassDescriptor<28> g_ratHoleClass = { &g_zoneShapeClass, CLASS_RAT_HOLE, 0, sizeof(RatHole), {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterRatHole, (Fn_Table)UnregisterRatHole,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, NULL,

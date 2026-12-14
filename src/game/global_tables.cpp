@@ -96,7 +96,7 @@ extern const ClassDescriptor<100> g_coneAgentClass;
 extern const ClassDescriptor<100> g_flashlightAgentClass;
 extern const ClassDescriptor<72> g_contactHazardClass;
 extern const ClassDescriptor<72> g_hazardZoneClass;
-extern const ClassDescriptor<28> g_flagShapeObjectClass;
+extern const ClassDescriptor<28> g_zoneShapeClass;
 extern const ClassDescriptor<72> g_signalRepeaterClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_skyDomeClass;
@@ -500,7 +500,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_groupMembersClass,
     &g_recordMemberClass,
     &g_holdingMemberClass,
-    &g_flagShapeObjectClass,
+    &g_zoneShapeClass,
     &g_ratHoleClass,
     &g_levelExitClass,
     &g_pointObjectClass,

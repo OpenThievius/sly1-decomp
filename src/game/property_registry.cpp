@@ -4638,7 +4638,7 @@ extern const PropertyEntry g_holdingMemberProperties[93] = {
     PROP(0x23B, 487), PROP(0x23C, 488), PROP(0x23D, 444), PROP(0x23E, 445),
     PROP(0x23F, 482),
 };
-extern const PropertyEntry g_flagShapeObjectProperties[26] = {
+extern const PropertyEntry g_zoneShapeProperties[26] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4902,7 +4902,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 81, g_worldProperties }, { 39, g_cameraProperties }, { 21, g_pathCurveObjectProperties }, { 28, g_targetCurveProperties },
     { 30, g_climbableProperties }, { 28, g_railProperties }, { 21, g_perchCurveProperties }, { 25, g_transformObjectProperties },
     { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },
-    { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
+    { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_zoneShapeProperties },
     { 26, g_ratHoleProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_leapTargetPointProperties }, { 25, g_spirePointProperties }, { 23, g_binocucomLabelProperties }, { 33, g_animationProperties },
     { 33, g_blendAnimationProperties }, { 21, g_unnamedClass85Properties }, { 21, g_visibilityAreaTreeProperties }, { 22, g_activationGroupProperties },

@@ -127,7 +127,7 @@ enum ClassId {
     CLASS_GROUP_MEMBERS = 0x78,                     // g_groupMembersClass
     CLASS_RECORD_MEMBER = 0x79,                     // g_recordMemberClass
     CLASS_HOLDING_MEMBER = 0x7A,                    // g_holdingMemberClass
-    CLASS_FLAG_SHAPE_OBJECT = 0x7B,                 // g_flagShapeObjectClass: a signal repeater's trigger shape (signal_repeater.h)
+    CLASS_ZONE_SHAPE = 0x7B,                        // g_zoneShapeClass: a shape a point is tested against: a cone guard's leash and sight zones, a signal repeater's trigger shapes (signal_repeater.h)
     CLASS_RAT_HOLE = 0x7C,                          // g_ratHoleClass: the hole a rat (0x41) hides in [inference] (transform_object.h)
     CLASS_LEVEL_EXIT = 0x7D,                        // g_levelExitClass
     CLASS_POINT_OBJECT = 0x7E,                      // g_pointObjectClass: point_object.h
@@ -137,7 +137,7 @@ enum ClassId {
     CLASS_BINOCUCOM_LABEL = 0x82,                   // g_binocucomLabelClass: a text label the Binocucom shows at its point (point_object.h)
     CLASS_ANIMATION = 0x83,                         // g_animationClass: animation.h
     CLASS_BLEND_ANIMATION = 0x84,                   // g_blendAnimationClass: a BlendAnimation mixing several animations (BuildCombinedBlendAnimation)
-    CLASS_UNNAMED_85 = 0x85,                        // a child of the base object with nothing of its own; no code makes or tests one, only level data or a script's class id
+    CLASS_UNNAMED_85 = 0x85,                        // a child of the base object with nothing of its own; unused: no code makes or tests one, and no US or PAL level places one
     CLASS_VISIBILITY_AREA_TREE = 0x86,              // g_visibilityAreaTreeClass: the level's BSP tree of visibility areas (visibility_area_tree.h)
     CLASS_ACTIVATION_GROUP = 0x87,                  // g_activationGroupClass: objects started and frozen together (activation_group.h)
     CLASS_STATE_GRAPH = 0x88,                       // g_stateGraphClass

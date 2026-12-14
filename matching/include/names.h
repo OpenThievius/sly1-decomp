@@ -208,7 +208,7 @@
 #define g_flashlightAgentClass                            D_0021BE98
 #define g_contactHazardClass                              D_0021C038
 #define g_hazardZoneClass                                 D_0021C168
-#define g_flagShapeObjectClass                            D_0021C298
+#define g_zoneShapeClass                                  D_0021C298
 #define g_signalRepeaterClass                             D_0021C318
 #define g_pointGraphObjectClass                           D_0021C448
 #define g_skyDomeClass                                    D_0021C4C8
@@ -420,7 +420,7 @@
 #define g_groupMembersProperties                          D_00242EF8
 #define g_recordMemberProperties                          D_00242FD0
 #define g_holdingMemberProperties                         D_00243130
-#define g_flagShapeObjectProperties                       D_00243418
+#define g_zoneShapeProperties                             D_00243418
 #define g_ratHoleProperties                               D_002434E8
 #define g_levelExitProperties                             D_002435B8
 #define g_pointObjectProperties                           D_002436C8
