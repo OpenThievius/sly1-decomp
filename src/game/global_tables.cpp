@@ -1060,7 +1060,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_copiedTextCaption,
     (void*)&g_replayPromptElement,
     (void*)&g_mapScreenList,
-    (void*)&g_hideoutCaption,
+    (void*)&g_hideoutCaptionText,
     (void*)&g_movieSelector,
     (void*)&g_pauseMenuElement,
     (void*)&g_leftArcElement,

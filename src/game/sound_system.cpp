@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The sound system (the level music's bank and the stream voices, the sound levels, the sound
 // records and their listener, attenuation and Doppler, the volume channels, the world's sound
-// entries and the music's parameters, whose statics g_levelMusicState to g_soundLevelBelowZero
+// entries and the music's parameters, whose statics g_levelMusicPlayState to g_soundLevelBelowZero
 // only these functions read, apart from g_previousSoundLevel), then class 0x66 (a caption
 // speaker) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
 // most of its code.
@@ -133,7 +133,7 @@ void ClearMusicParams(void);
 void ApplyMusicOption(s32 musicOff);
 void ApplySpeakersOption(s32 mono);
 
-s32 g_levelMusicState = 0;
+s32 g_levelMusicPlayState = 0;
 s32 g_levelMusicKey = 0;
 s32 g_levelMusicVoice = 0;
 s32 g_streamVoice = 0;
@@ -174,7 +174,7 @@ void UnloadLevelMusic(void)
         }
         g_levelMusicBank = 0;
     }
-    g_levelMusicState = LEVEL_MUSIC_NONE;
+    g_levelMusicPlayState = LEVEL_MUSIC_NONE;
     g_levelMusicVoice = 0;
 }
 
@@ -460,10 +460,10 @@ void ResumeStreamVoice(void)
 // it for a null record.
 void StopLevelMusic(void)
 {
-    if (g_levelMusicState == LEVEL_MUSIC_PLAYING) {
+    if (g_levelMusicPlayState == LEVEL_MUSIC_PLAYING) {
         StopSoundVoice(g_levelMusicVoice);
         g_levelMusicVoice = 0;
-        g_levelMusicState = LEVEL_MUSIC_LOADED;
+        g_levelMusicPlayState = LEVEL_MUSIC_LOADED;
     }
 }
 
@@ -474,17 +474,17 @@ void StoreLevelMusicBank(s32 handle, s64 callbackArg)
     g_levelMusicBank = handle;
     if (handle != 0) {
         NotifyIopBanksChanged();
-        g_levelMusicState = LEVEL_MUSIC_LOADED;
+        g_levelMusicPlayState = LEVEL_MUSIC_LOADED;
     } else {
         g_levelMusicKey = 0;
-        g_levelMusicState = LEVEL_MUSIC_NONE;
+        g_levelMusicPlayState = LEVEL_MUSIC_NONE;
     }
 }
 
 // Waits while the level music's bank is loading and IOP commands are still pending.
 static inline void WaitForLevelMusicLoad(void)
 {
-    while (PollIopCommands() != 0 && g_levelMusicState == LEVEL_MUSIC_LOADING) {
+    while (PollIopCommands() != 0 && g_levelMusicPlayState == LEVEL_MUSIC_LOADING) {
         SyncDataCache(0);
     }
 }
@@ -514,7 +514,7 @@ void LoadLevelMusic(KeyRecord* self)
     } else {
         sameBank = ((self->idA ^ self->idB) ^ (staged->idA ^ staged->idB)) == 0;
     }
-    if (sameBank != 0 && g_levelMusicState != LEVEL_MUSIC_NONE) {
+    if (sameBank != 0 && g_levelMusicPlayState != LEVEL_MUSIC_NONE) {
         return;
     }
     // Let a load in flight finish, drop the old bank and start loading the new one.
@@ -532,7 +532,7 @@ void LoadLevelMusic(KeyRecord* self)
         hasLocation = second != 0;
     }
     if (hasLocation != 0) {
-        g_levelMusicState = LEVEL_MUSIC_LOADING;
+        g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
         SyncDiscRead(0);
         StartSoundBankLoad(location.first, 0, StoreLevelMusicBank, 0);
     }
@@ -545,11 +545,11 @@ void StartLevelMusic(void* self)
     LoadLevelMusic((KeyRecord*)self);
     if (self == NULL) return;
     WaitForLevelMusicLoad();
-    if (g_levelMusicState == LEVEL_MUSIC_LOADED) {
+    if (g_levelMusicPlayState == LEVEL_MUSIC_LOADED) {
         s32 voice = StartSoundVoice(g_levelMusicBank, 0, VOICE_FULL_VOLUME, -1, 0, 0);
         g_levelMusicVoice = voice;
         if (voice == 0) return;
-        g_levelMusicState = LEVEL_MUSIC_PLAYING;
+        g_levelMusicPlayState = LEVEL_MUSIC_PLAYING;
     }
 }
 

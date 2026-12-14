@@ -237,7 +237,7 @@ void SetupHideoutChoices(Hideout* self)
             TeleportStateWalker(self->walkers[3].walker, key);
         }
     }
-    PushStackElement(&g_elementStack, &g_hideoutCaption);
+    PushStackElement(&g_elementStack, &g_hideoutCaptionText);
 }
 #else
 void SetupHideoutChoices(Hideout* self)
@@ -323,13 +323,13 @@ void SetupHideoutChoices(Hideout* self)
         if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
         if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
     }
-    PushStackElement(&g_elementStack, &g_hideoutCaption);
+    PushStackElement(&g_elementStack, &g_hideoutCaptionText);
 }
 #endif
 
 // The hideout's start method (class 0x69), after loading: starts the placed object, sets the
 // two-bit field at bits 40-41 of its flags to 1 (as InitLight clears it; its meaning is not
-// known), records it in the hideout caption (g_hideoutCaption.hideout, HideoutCaption::hideout),
+// known), records it in the hideout caption (g_hideoutCaptionText.hideout, HideoutCaption::hideout),
 // puts the element stack in its hideout state (also the state play resumes as, so warps count from
 // the hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of
 // its choices for after the level has started.
@@ -337,7 +337,7 @@ void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    g_hideoutCaption.hideout = self;
+    g_hideoutCaptionText.hideout = self;
     g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
     ResolveObjectLinks(self, 0x12, g_hideoutLinks);
@@ -381,10 +381,10 @@ void ShowHideoutCaptions(Hideout* self)
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
-        g_hideoutCaption.vt->setText(&g_hideoutCaption, GetTextTableEntry(PAL_TEXT_START_MISSION));
-        g_hideoutCaption.vt->show(&g_hideoutCaption);
+        g_hideoutCaptionText.vt->setText(&g_hideoutCaptionText, GetTextTableEntry(PAL_TEXT_START_MISSION));
+        g_hideoutCaptionText.vt->show(&g_hideoutCaptionText);
     } else {
-        g_hideoutCaption.vt->hide(&g_hideoutCaption);
+        g_hideoutCaptionText.vt->hide(&g_hideoutCaptionText);
     }
 }
 #else
@@ -416,10 +416,10 @@ void ShowHideoutCaptions(Hideout* self)
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
-        g_hideoutCaption.vt->setText(&g_hideoutCaption, "Press &2X&. to Start Mission!");
-        g_hideoutCaption.vt->show(&g_hideoutCaption);
+        g_hideoutCaptionText.vt->setText(&g_hideoutCaptionText, "Press &2X&. to Start Mission!");
+        g_hideoutCaptionText.vt->show(&g_hideoutCaptionText);
     } else {
-        g_hideoutCaption.vt->hide(&g_hideoutCaption);
+        g_hideoutCaptionText.vt->hide(&g_hideoutCaptionText);
     }
 }
 #endif
@@ -524,7 +524,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
-            HideoutCaption* caption = &g_hideoutCaption;
+            HideoutCaption* caption = &g_hideoutCaptionText;
             if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastLineTime) {
                 line = (KeyRecord*)GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
                 caption->lastLineTime = g_gameClock.time;
@@ -532,7 +532,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         }
         if (line) {
             StartStreamVoice(line);
-            g_hideoutCaption.voicePlaying = HasStreamVoice();
+            g_hideoutCaptionText.voicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).
@@ -565,14 +565,14 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
             }
         } else {
             f32 now = g_gameClock.time;
-            if (g_hideoutChoiceSoundGap <= now - g_hideoutCaption.lastLineTime) {
-                g_hideoutCaption.lastLineTime = now;
+            if (g_hideoutChoiceSoundGap <= now - g_hideoutCaptionText.lastLineTime) {
+                g_hideoutCaptionText.lastLineTime = now;
                 line = &g_hideoutChoiceSounds[choice];
             }
         }
         if (line) {
             StartStreamVoice(line);
-            g_hideoutCaption.voicePlaying = HasStreamVoice();
+            g_hideoutCaptionText.voicePlaying = HasStreamVoice();
         }
     }
     // Send walker 0 toward the choice's key (teleporting it on the first choice).

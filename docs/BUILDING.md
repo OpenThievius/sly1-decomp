@@ -114,6 +114,24 @@ Sony's manuals, which are confidential.
 
 Each replacement was checked against retail's function, for its results and for its speed.
 
+## Where the code differs from retail's
+
+Apart from `src/asm/` and the VU section, the game's build compiles the same source as the
+matching build, so its functions are retail's code at other addresses;
+`matching/tools/address_check.py` compares each with retail's, relocations aside, and reports
+any whose words differ.
+
+The compiler's choice between two equally good registers can depend on how a name is spelled.
+The matching build spells every global and function by its address name
+(`matching/include/names.h`, `D_00274720`), the game's build by its readable name, so a readable
+name can give a function other registers than retail's while the matching build still matches.
+Three did: `DrawBinocucomRim`, `SetupHideoutChoices` and `UnloadLevelMusic`, each with two
+callee-saved registers traded (`s2` and `s3`, `s7` and `s8`, `s0` and `s1`), because of one
+global each. Those globals are named `g_binocucomBlueColor`, `g_hideoutCaptionText` and
+`g_levelMusicPlayState`, spellings that give retail's registers in US and PAL alike, so no
+function differs now. Renaming one of them can bring a swap back; `address_check.py` reports it
+as "compiled to other code than retail's".
+
 ## Checking that it runs
 
 In PCSX2, boot `build/us/SCUS_971.98` with your disc for its data
@@ -128,3 +146,8 @@ second, with the code checks passing.
 The PAL build, `build/eu/SCES_509.17` with the PAL disc, was run the same way on 2026-12-10: the
 title screen, a level and a movie looked and played as in the real game, at 50 frames a second,
 with the code checks passing.
+
+To repeat these runs: the frame rate is PCSX2's on-screen counter, and the three checks' flags
+are words whose addresses `build/us/SCUS_971.98.map` (`build/eu/SCES_509.17.map` for PAL) gives;
+read them in PCSX2's debugger (its memory view) once the title screen shows. Each is 0 when its
+check passed.

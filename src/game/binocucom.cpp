@@ -184,7 +184,7 @@ Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f, 0.0f };         
 Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f, 0.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
 Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f, 0.0f };             // 8 above the center at the ends, 18 at the middle
 GsColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
-GsColor g_binocucomBlue(0x00, 0x52, 0x7E, 0x80);
+GsColor g_binocucomBlueColor(0x00, 0x52, 0x7E, 0x80);
 GsColor g_binocucomDarkBlue(0x19, 0x1E, 0x6E, 0x80);
 GsColor g_binocucomReticleOrange(0x7E, 0x28, 0x0A, 0x80);
 GsColor g_binocucomReticleDarkRed(0x50, 0x28, 0x28, 0x80);
@@ -507,7 +507,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     // The neighbors in blue.
     layout.h = (f32)self->compassFont->height * self->compassFont->sy;
     layout.w = g_binocucomCompassLabelWidth;
-    *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
+    *(GsColor*)&layout.color = GsColor(g_binocucomBlueColor);
     layout.x = previousX;
     layout.y = labelTop;
     DrawWrappedAlignedText(&previousText, &layout, NULL, gs);
@@ -519,7 +519,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     {
         Parabola brightness = { 0.0f, 4.0f, -4.0f };
         f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
+        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
     }
     layout.x = facedX;
     layout.y = labelTop;
@@ -616,7 +616,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     font = self->compassFont;
     layout.h = (f32)font->height * font->sy;
     layout.w = g_binocucomCompassLabelWidth;
-    *(GsColor*)&layout.color = GsColor(g_binocucomBlue);
+    *(GsColor*)&layout.color = GsColor(g_binocucomBlueColor);
     layout.x = previousX;
     layout.y = labelTop;
     DrawFontString(self->compassFont, g_binocucomCompassPoints[previous], &layout, NULL, gs);
@@ -629,7 +629,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     {
         Parabola brightness = { 0.0f, 4.0f, -4.0f };
         f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlue, BINOCUCOM_LIGHT_BLUE, t);
+        *(GsColor*)&layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
     }
     layout.x = facedX;
     layout.y = labelTop;
@@ -718,7 +718,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     // The zoom gauge, as US draws it (DrawBinocucomZoomGaugeAndLabels), above PAL's y 348.6.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
-        const GsColor* const lit = &g_binocucomBlue;
+        const GsColor* const lit = &g_binocucomBlueColor;
         const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 348.610168f;
@@ -804,7 +804,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     // camera's zoom reaches its middle, else dark blue.
     for (s32 i = 0; i < 8; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
-        const GsColor* const lit = &g_binocucomBlue;
+        const GsColor* const lit = &g_binocucomBlueColor;
         const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = 372.800018f;
@@ -927,7 +927,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
             GsColor color = g_binocucomDarkBlue;
             color.a = alpha;
             darkColor = color;
-            color = g_binocucomBlue;
+            color = g_binocucomBlueColor;
             color.a = alpha;
             brightColor = color;
         }
@@ -1085,11 +1085,11 @@ void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
     f32 t;
     // Three colors from the dark blue to the blue, a quarter turn apart along the color wave.
     t = 0.5f - Cosine(self->colorPhase) * 0.5f;
-    outerColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    outerColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
     t = 0.5f - Cosine(self->colorPhase + PI / 2.0f) * 0.5f;
-    middleColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    middleColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
     t = 0.5f - Cosine(self->colorPhase + PI) * 0.5f;
-    edgeColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
+    edgeColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
     s32 i;
     f32 u;
 

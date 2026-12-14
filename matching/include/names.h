@@ -748,7 +748,7 @@
 #define g_binocucomBottomEdgeParabola                     D_002610B0
 #define g_binocucomReticleParabola                        D_002610C0
 #define g_binocucomMaskColor                              D_002610D0
-#define g_binocucomBlue                                   D_002610D8
+#define g_binocucomBlueColor                              D_002610D8
 #define g_binocucomDarkBlue                               D_002610E0
 #define g_binocucomReticleOrange                          D_002610E8
 #define g_binocucomReticleDarkRed                         D_002610F0
@@ -1449,7 +1449,7 @@
 #define g_mapScreenList                                   D_0026F808
 #define g_mapScreenListOpen                               D_0026FA64
 #define g_currentWarpPage                                 D_0026FA68
-#define g_hideoutCaption                                  D_0026FA90
+#define g_hideoutCaptionText                              D_0026FA90
 #define g_hideoutCaptionHideout                           D_0026FCF0
 #define g_hideoutCaptionVoicePlaying                      D_0026FCF4
 #define g_movieSelector                                   D_0026FD00
@@ -1538,7 +1538,7 @@
 #define g_colliderPositionGains                           D_002746C0
 #define g_colliderRotationGains                           D_002746D0
 #define g_anchorPresets                                   D_002746E0
-#define g_levelMusicState                                 D_00274720
+#define g_levelMusicPlayState                             D_00274720
 #define g_levelMusicKey                                   D_00274724
 #define g_levelMusicVoice                                 D_00274728
 #define g_streamVoice                                     D_0027472C

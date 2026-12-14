@@ -133,7 +133,7 @@ PointerTextCaption g_pointerTextCaption;
 CopiedTextCaption g_copiedTextCaption;
 ReplayPromptElement g_replayPromptElement;
 WarpPageList g_mapScreenList;
-HideoutCaption g_hideoutCaption;
+HideoutCaption g_hideoutCaptionText;
 MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
 BinocucomScreen g_binocucomScreen;
@@ -176,7 +176,7 @@ void InstallScreenElements()
     g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
     g_replayPromptElement.vt = &g_replayPromptElementMethods;
     g_mapScreenList.vt = &g_mapScreenListMethods;
-    g_hideoutCaption.vt = &g_hideoutCaptionMethods;
+    g_hideoutCaptionText.vt = &g_hideoutCaptionMethods;
     g_movieSelector.vt = &g_movieSelectorMethods;
     g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
     g_binocucomScreen.vt = &g_binocucomScreenMethods;

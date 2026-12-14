@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x69 (descriptor g_hideoutClass, 0x350 bytes): the hideout's episode choice, a placed object
-// (class 0x02) that records itself in the hideout caption (g_hideoutCaption.hideout)
+// (class 0x02) that records itself in the hideout caption (g_hideoutCaptionText.hideout)
 // after loading. Its choices are Bentley's movie selector and the five
 // episodes; state walkers move between the choices' states (g_hideoutChoiceKeys). Written for this
 // project from what the game's code does.

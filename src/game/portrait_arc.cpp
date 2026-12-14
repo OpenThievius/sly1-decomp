@@ -82,7 +82,7 @@ struct ArcPointStep {
 
 extern u8 g_arcGrayColor[8];
 extern f32 g_arcLightRange[2];
-extern Rgba4 g_binocucomBlue;
+extern Rgba4 g_binocucomBlueColor;
 extern Rgba4 g_binocucomDarkBlue;
 extern Vec4 g_lightColor;
 extern f32 g_lightFirstAngle;
@@ -322,7 +322,7 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
 #define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
 
 // Writes the arc's ticks: one blended strip, its color fading in 0.2 s (since fadeSince) to
-// g_binocucomBlue while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
+// g_binocucomBlueColor while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
 // the edge by the first visible point, a tick pointing out from each visible point, to a cap past
 // the last.
 void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
@@ -339,7 +339,7 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     {
-        Rgba4 from = g_binocucomBlue;
+        Rgba4 from = g_binocucomBlueColor;
         Rgba4 to = g_binocucomDarkBlue;
         Rgba4 mixed;
         mixed.r = RoundedLerp::Of(from.r, to.r, amount);

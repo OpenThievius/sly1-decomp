@@ -1256,7 +1256,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
     ResetCounter((Counter*)g_sprintSpeedUpCounter);
-    RestoreHideoutCamera(&g_hideoutCaption);
+    RestoreHideoutCamera(&g_hideoutCaptionText);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_gameClock.step);
     if (self->flags & WORLD_LOAD_FLAG_SHOW_LIVES) g_livesCaption.vt->show(&g_livesCaption);

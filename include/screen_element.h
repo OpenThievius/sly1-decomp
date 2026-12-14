@@ -567,12 +567,12 @@ struct WarpPageList : ScreenElement {
     f32 scaleTarget;            // 0x280: 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
 };
 
-// g_hideoutCaptionMethods (g_hideoutCaption): the hideout's caption, which runs its episode choice from the pad.
+// g_hideoutCaptionMethods (g_hideoutCaptionText): the hideout's caption, which runs its episode choice from the pad.
 struct HideoutCaption : ScreenElement {
     Hideout* hideout;           // 0x260: the hideout whose choice it runs; StartHideout stores itself here
-                                // through the label g_hideoutCaption.hideout
+                                // through the label g_hideoutCaptionText.hideout
     s32 voicePlaying;           // 0x264: HasStreamVoice() after a voice line opens (SetHideoutChoice, through the
-                                // label g_hideoutCaption.voicePlaying), 0 once it ends or the caption closes
+                                // label g_hideoutCaptionText.voicePlaying), 0 once it ends or the caption closes
     f32 lastLineTime;           // 0x268: the clock when the last episode line opened; -g_hideoutChoiceSoundGap at
                                 // the start, so the first test passes
 };
@@ -667,7 +667,7 @@ extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
 extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
 extern ReplayPromptElement g_replayPromptElement; // g_replayPromptElementMethods
 extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
-extern HideoutCaption g_hideoutCaption; // g_hideoutCaptionMethods
+extern HideoutCaption g_hideoutCaptionText; // g_hideoutCaptionMethods
 extern MovieSelector g_movieSelector;        // g_movieSelectorMethods
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
 extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
