@@ -19,7 +19,14 @@ checked.
 
 A function's disassembly is in `matching/asm/us/text.s`, at its `nonmatching func_XXXXXXXX` line (`grep -n -A80 'nonmatching func_0011A338' matching/asm/us/text.s`).
 
-## 1. Pick
+## 1. Coordinate
+
+Before you start, and before you hand work to agents: read the pinned
+[Contributor coordination](https://github.com/OpenThievius/sly1-decomp/issues/1) issue, make sure
+you have exactly one comment there, and reserve what you will work on in it (AGENTS.md,
+"Coordinating work"). At most 500 unfinished functions per contributor, all agents included.
+
+## 2. Pick
 
 Sort by size with `matching/tools/todo.py`, and match by tier:
 
@@ -42,7 +49,7 @@ where retail's is; `check.py` compares the whole literal with retail's and
 prints `EXACT: ... (rodata)`. A table of data read by address is an `extern`, as ever. A worker stops
 at its bound and hands its attempt up a tier.
 
-## 2. Write C++ until it is EXACT
+## 3. Write C++ until it is EXACT
 
 The game is C++ built by SN Systems' GCC 2.95.3 for the PS2 (docs/TOOLCHAIN.md). For each
 function:
@@ -326,7 +333,7 @@ Measured on this compiler; add to this list when you learn something.
   Keep each prototype, and each struct with an `__attribute__` in front of it, on one line:
   `matching/tools/todo.py` reads source files line by line.
 
-## 3. When to stop
+## 4. When to stop
 
 Stop when it is not a function (it reads registers it never sets, or has no `jr $ra`; it starts
 with a stray `addiu $sp, $sp, +N`), when it is hand-written (a bare busy-wait of `nop`s, a loop in
@@ -467,7 +474,7 @@ writes each file's verdict line (`// BYTES n/size (p%), checked DATE`) and the i
 as `fuzzy_match_percent`; matched functions and code still count EXACT functions only. Landing a
 function removes its staged file.
 
-## 4. Land
+## 5. Land
 
 A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 
@@ -479,12 +486,14 @@ A worker's `EXACT` is not a match: the full build is. The lead (or you, alone):
 3. runs `python3 matching/tools/version_check.py`, `python3 matching/tools/progress.py`, the unit
    tests (`make check` and the matching build's) and `python3 tests/check_repository.py`;
 4. commits: the matches with what was verified in the body, the regenerated reports in their own
-   commit (CONTRIBUTING.md, "Commits"), and opens the pull request.
+   commit (CONTRIBUTING.md, "Commits"), and opens the pull request;
+5. updates its coordination comment: finished functions come off it once they are on `master`.
 
 ## Running a team of agents
 
-- The lead splits the work between workers: no two workers share a function, and contiguous
-  functions go to one worker, since they often belong to one class.
+- The lead reserves the wave's functions in its coordination comment first, then splits them
+  between workers: no two workers share a function, and contiguous functions go to one worker,
+  since they often belong to one class.
 - Workers write in their own folder (`matching/build/swarm/<worker>/`, one `.cpp` per function) and never
   edit `src/`; only the lead lands. Each reports one line per function: `EXACT`, `NEAR` (what
   still differs) or `SKIP` (why).

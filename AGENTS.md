@@ -90,6 +90,27 @@ retail's code does.
   only where a source file needs it, since the compiler writes that string from the class name
   (docs/NAMING.md). Never a name recalled from the game or another project.
 
+## Coordinating work
+
+The pinned [Contributor coordination](https://github.com/OpenThievius/sly1-decomp/issues/1) issue
+coordinates matching work. It is a noticeboard. It is not a task queue and not a record of what is
+done: `master` is the authority.
+
+- **One comment per contributor.** Before you match anything or give work to agents, check that
+  your contributor has exactly one comment in the issue, and add it if missing. Edit that comment
+  in place. Never edit another person's comment.
+- **Your own reservations only.** Put the scope first: one or a few source files
+  (`src/game/agent.cpp`), then single functions where a file scope would be too large. Do not
+  copy or summarize other people's reservations.
+- **A cap of 500 unfinished functions per contributor**, counting all branches, worktrees and
+  agents. Functions already on `master` are not counted; local matches and open pull requests are.
+- **Read the other comments first** and do not overlap. Another person's scope belongs to them;
+  ask in a comment if you need it.
+- **A reservation ends** once its functions are on `master`, or when you release them in your
+  comment.
+- **Agents** check their contributor's comment and the remaining allowance before they start or
+  assign work. They never grow a reservation beyond 500, and never touch any other comment.
+
 ## Rules
 
 - **Everything is our own derivation.** Everything here is derived from the retail executable of

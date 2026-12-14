@@ -95,8 +95,9 @@ The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](doc
 Contributions are welcome in several areas: code readability, research into the game's data formats, tooling and documentation.
 
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md) first. The core rules: derive everything from the retail executable of your own disc and public hardware documentation, take nothing from anyone else's work, and commit nothing proprietary.
+- Claim tasks in the pinned **[Contributor coordination](https://github.com/OpenThievius/sly1-decomp/issues/1)** issue.
 - Run `make check` before committing.
-- Discussion and questions take place on **[Discord](https://discord.gg/58HZCCvxHh)**.
+- Discussion, questions and coordination take place on **[Discord](https://discord.gg/58HZCCvxHh)**.
 
 ---
 
