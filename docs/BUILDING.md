@@ -44,8 +44,9 @@ The Makefile's variables:
 
 - **The link lists.** `link/us.txt` and `link/eu.txt` list the files each version links, one
   path per line, in link order: C and C++ files, the files of `src/asm/`, and
-  `src/vu/section.vsm` last. Lines starting with `#` are comments. PAL's list leaves out the one
-  file PAL does not link (`src/sdk/substring.cpp`) and adds the files only PAL links
+  `src/vu/section.vsm` last. Lines starting with `#` are comments (the Makefile skips every line
+  that starts with punctuation). PAL's list leaves out the one file PAL does not link
+  (`src/sdk/substring.cpp`) and adds the files only PAL links
   (`src/eu/only/`).
 - **Compiling.** `tools/compile.py SRC OUT` compiles each C or C++ file with its compiler and
   flags from `config/cflags.tsv` ([TOOLCHAIN.md](TOOLCHAIN.md)): the preprocessor, `cc1` or

@@ -41,3 +41,20 @@ jobs:
 
       - name: Parse the source with Clang (syntax check)
         run: python tools/modern_check.py --check
+
+  makefile-macos:
+    # macOS ships GNU Make 3.81, which parses some constructs differently from
+    # the 4.x on Ubuntu. A dry run reads the whole Makefile and both link lists
+    # without needing the compiler.
+    runs-on: macos-latest
+    steps:
+      - name: Fetch the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Dry-run both builds with the system make
+        run: |
+          make --version | head -1
+          make -n > /dev/null
+          make -n VERSION=eu > /dev/null

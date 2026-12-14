@@ -27,7 +27,7 @@ $(error VERSION is us or eu)
 endif
 
 BUILD ?= build/$(VERSION)
-SOURCES := $(shell sed '/^[#]/d' link/$(VERSION).txt)
+SOURCES := $(shell grep -v '^[[:punct:]]' link/$(VERSION).txt)
 OBJECTS := $(SOURCES:%=$(BUILD)/%.o)
 ASFLAGS := -EL -march=r5900 -mabi=eabi -G0 -no-pad-sections -I include
 
