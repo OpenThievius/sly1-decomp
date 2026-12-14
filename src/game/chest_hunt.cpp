@@ -256,7 +256,7 @@ ObjectLink g_crabLinks[6] = {
     { 0x2, 0x2A2, offsetof(Crab, graphState8) }
 };
 
-ObjectLink g_treasureChestLoadLinks[1] = { { 0x2, 0x2A3, offsetof(TreasureChest, soundGraph) } };
+ObjectLink g_treasureChestLoadLinks[1] = { { 0x2, 0x2A3, offsetof(TreasureChest, stateGraph) } };
 
 ObjectLink g_treasureChestStartLinks[1] = { { 0x6, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
@@ -1903,7 +1903,7 @@ void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 }
 
 // The treasure chest's start method: starts the placed object, resolves its link, keeps its effect
-// spawner's interval range (UpdateTreasureChest scales it), starts its sound walker, and takes it out
+// spawner's interval range (UpdateTreasureChest scales it), starts its state walker, and takes it out
 // of the world untouched until the controller places it.
 void StartTreasureChest(TreasureChest* self)
 {
@@ -1912,8 +1912,8 @@ void StartTreasureChest(TreasureChest* self)
     if (self->scaledObject != NULL) {
         self->spawnerInterval = self->scaledObject->rateRange;
     }
-    if (self->soundGraph != NULL) {
-        self->soundWalker = CreateStateWalker(self->soundGraph, self, -1, 0);
+    if (self->stateGraph != NULL) {
+        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     }
     SetTreasureChestState(self, TREASURE_CHEST_UNTOUCHED);
     self->desc->removeFromParent(self);
@@ -2031,7 +2031,7 @@ done:
 }
 
 // Changes a treasure chest's state: tells the controller when it leaves TREASURE_CHEST_BROKEN, stamps the
-// clock and moves its sound walker to the new state's sound (jumping straight there for the first
+// clock and moves its state walker to the new state's key (jumping straight there for the first
 // state).
 void SetTreasureChestState(TreasureChest* self, s32 value)
 {
@@ -2044,7 +2044,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     }
     self->state = value;
     self->stateTime = g_gameClock.time;
-    StateWalker* walker = self->soundWalker;
+    StateWalker* walker = self->stateWalker;
     if (walker != NULL) {
         s32 stateKey = g_treasureChestStateIds[value];
         if (old == -1) {

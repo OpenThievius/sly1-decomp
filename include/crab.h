@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x42 (descriptor g_crabClass, 0x5C0 bytes), a crab of Treasure in the Depths [inference]
+// Class 0x42 (descriptor g_crabClass, 0x5C0 bytes), a crab of Treasure in the Depths, its only level
 // (formerly named PairedObject): it leaves a tube, chases and grabs a treasure chest and carries it
 // back to a tube (CrabState, chest_hunt.cpp). A direct child of class 0x03 with one state
 // (0x550) and the objects of that state. Written for this project from what the game's code does;

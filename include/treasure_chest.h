@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x43 (descriptor g_treasureChestClass, 0x5B0 bytes), a treasure chest of Treasure in the
-// Depths [inference] (formerly named HitTarget): dropped in by the chest hunt manager, it sinks
+// Depths, its only level (formerly named HitTarget): dropped in by the chest hunt manager, it sinks
 // (its effect spawner runs by its fall speed), and breaks open after hitLimit hits (8 by default;
 // the level may load another), which counts it as opened; a crab may grab it and carry it off. A direct child of class 0x03: a state (0x550) that
 // counts up through eight steps (0x568) as it is hit, then is done at 9. Written
@@ -22,8 +22,8 @@ struct TreasureChest : Collider {
     f32 stateTime;  // 0x554: the time of the last state change
     ChestHuntManager* controller; // 0x558: told when the state leaves 9 (SetTreasureChestState)
     Collider* partner; // 0x55C
-    StateGraph* soundGraph; // 0x560: the graph of its sound states (the start method starts a walker on it with CreateStateWalker)
-    StateWalker* soundWalker; // 0x564: that walker; SetTreasureChestState moves it to the sound of each state
+    StateGraph* stateGraph; // 0x560: its animation state graph (link 0x2A3; the start method starts a walker on it with CreateStateWalker)
+    StateWalker* stateWalker; // 0x564: that walker; SetTreasureChestState moves it to each state's key (g_treasureChestStateIds)
     s32 hitLimit;   // 0x568: 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
     f32 recoverDelay; // 0x56C: 1.0 at set-up (ChooseTreasureChestState)
     f32 hitInterval; // 0x570: 0.2 at set-up (the time between two hits)

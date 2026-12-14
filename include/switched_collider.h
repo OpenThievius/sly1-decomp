@@ -136,7 +136,7 @@ struct SwitchedColliderData {
             PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
             f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
             PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
-            PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_turretMurrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+            PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
             Effect* effects[9]; // 0x2C (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
             s32 effectCount; // 0x50 (0x5D0): how many entries effects holds
             u8 pad54[0x60 - 0x54];
@@ -754,7 +754,7 @@ struct Agent : TurningCollider {
     Vec4 snappedGoal;       // 0xA50: goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
     s32 pathValid;          // 0xA60: set by BuildAgentPath; cleared when the goal moves more than g_agentGoalReplanDistance, the path graph changes, a leap starts or lands, or the guard unregisters
     f32 pathBuiltTime;      // 0xA64: the clock when BuildAgentPath last built the path; a valid path is built again after g_agentPathRebuildInterval
-    s32 hitsLeft;           // 0xA68: the damaging hits it survives: a hit with hitsLeft above 0 hurts it (AGENT_STATE_HURT uses one up), one at 0 defeats it. A property (object_host_functions.cpp, offset 2664), 0 unless the level sets it, so by default one hit defeats a guard; HandleTurretMurrayObjectEvent and DecrementMzRubyBossGauge also write it, and Muggshot's HURT gives one back
+    s32 hitsLeft;           // 0xA68: the damaging hits it survives: a hit with hitsLeft above 0 hurts it (AGENT_STATE_HURT uses one up), one at 0 defeats it. A property (object_host_functions.cpp, offset 2664), 0 unless the level sets it, so by default one hit defeats a guard; HandleMurrayObjectEvent and DecrementMzRubyBossGauge also write it, and Muggshot's HURT gives one back
     s32 hurtSteers;         // 0xA6C: set, in AGENT_STATE_HURT it steers with rates eased by the hurt clip's progress instead of StepTurningCollider (StepAgent)
     f32 fadeDelay;          // 0xA70: the wait after the defeat clip before it fades out (EnterAgentState, when fadesOut is set)
     PatrolStop* patrolStop; // 0xA74: the patrol stop patrolClip reached (OBJECT_NOTIFY_ANIMATION_OBJECT), whose animation PATROL_ACTION plays
@@ -807,7 +807,7 @@ struct Agent : TurningCollider {
     u8 padBA8[0xBB0 - 0xBA8];
     Vec4 hermiteEnd;        // 0xBB0: the end point of the leap curve
     Vec4 hermiteEndVelocity; // 0xBC0: the end velocity of the leap curve
-    f32 pushTurnFraction;   // 0xBD0: the share of the turn toward an object event's push it makes (1 at set-up, 0 for TurretMurray)
+    f32 pushTurnFraction;   // 0xBD0: the share of the turn toward an object event's push it makes (1 at set-up, 0 for Murray)
     s32 fadesOut;           // 0xBD4: set when state 11 fades the object out
     u32 requestsBlocked;    // 0xBD8: set to refuse requests and object events
     s32 turnsToPush;        // 0xBDC: 1 at set-up
@@ -943,21 +943,23 @@ struct PandaKingBoss : Agent {
     u8 padC28[0xC30 - 0xC28];
 };
 
-// 0x0E, Murray as a blasting station covers him [inference: from behavior]: the friendly character a
-// turret covers (Turret, StartTurret finds it as OBJECT_ID_PARTNER). The level's script gives it a
-// frame to go to (stateTarget) and the objects to be dealt with there (objects); its sight test is
-// whether any of them is left (HasAttachedSeekingTarget), so its squad is alerted and it heads for
-// the frame (CHASE, FACE_TARGET) only while one is, and otherwise it goes back to its walk target
+// 0x0E, Murray, Sly's partner: the levels place him (as id 7, OBJECT_ID_PARTNER) in his four
+// levels, Murray's Big Gamble, The King of the Hill, At the Dog Track and A Desperate Race. The
+// friendly character a turret covers (Turret, StartTurret finds it as OBJECT_ID_PARTNER). The
+// level's script gives it a frame to go to (stateTarget) and the objects to be dealt with there
+// (objects); its sight test is whether any of them is left (HasAttachedSeekingTarget), so its
+// squad is alerted and it heads for the frame (CHASE, FACE_TARGET) only while one is, and
+// otherwise it goes back to its walk target
 // (RETURN). It never attacks. A hit defeats it unless Sly wears a lucky charm and the hit was not
 // the turret's own shot, and a marker of its state clip costs the player a life
-// (SEEK_MARKER_LOSE_LIFE, HandleTurretMurrayNotification).
-struct TurretMurray : Agent {
-    s32 objectCount;        // 0xC10: the number of objects (AddTurretMurrayObject)
+// (SEEK_MARKER_LOSE_LIFE, HandleMurrayNotification).
+struct Murray : Agent {
+    s32 objectCount;        // 0xC10: the number of objects (AddMurrayObject)
     Agent* objects[4];      // 0xC14: the objects to be dealt with at stateTarget (a script built-in adds them)
     BaseObject* walkTarget; // 0xC24: a frame (class 0x73) RETURN heads for and IDLE faces along (script property)
     BaseObject* stateTarget; // 0xC28: a frame (class 0x73) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
     Turret* partner;        // 0xC2C: the turret that covers it (StartTurret); leaving HURT calls its finishHit
-    s32 hitKind;            // 0xC30: the HitKind of the last hit it took (ApplyHitToTurretMurray): HIT_KIND_SINK picks the alternate clips
+    s32 hitKind;            // 0xC30: the HitKind of the last hit it took (ApplyHitToMurray): HIT_KIND_SINK picks the alternate clips
     s32 hitByTurretShot;    // 0xC34: set when the last hit was a HIT_KIND_KNOCKBACK from the partner's pool
     Animation* defeatClip;  // 0xC38: clip 0x16C
     Animation* hurtClip;    // 0xC3C: clip 0x16D
@@ -966,8 +968,7 @@ struct TurretMurray : Agent {
     u8 padC48[0xC50 - 0xC48];
 };
 
-// 0x0F, a piranha of Piranha Lake [inference: from its timer, its count of torches and its fleeing
-// the boat (UpdatePiranhaGoal)].
+// 0x0F, a piranha of Piranha Lake, the one level that holds them (twelve).
 struct Piranha : Agent {
     LiquidVolume* liquid; // 0xC10: the liquid volume it rides [inference: the lake's water], from
                             // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
@@ -1065,11 +1066,12 @@ enum HoverBlasterKey {
 };
 
 // Class 0x14 (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
-// Rapid Fire Assault [inference: Sly rides inside it (playerFrameObject) and steers it with both
-// sticks, the left moving it (up to 800 units a second, headingVelocity) and the right turning
-// it to face the stick and, once it faces within 0.5 radians, sending its walker to
+// Rapid Fire Assault (the levels that hold it, besides the hubs where it is parked; Sly rides
+// inside it (playerFrameObject) and steers it with both sticks, the left moving it (up to 800
+// units a second, headingVelocity) and the right turning it to face the stick and, once it faces
+// within 0.5 radians, sending its walker to
 // HOVER_BLASTER_KEY_AIMED (whose clip fires [inference]), the job's controls; the submarine
-// (0x15) and the hacking avatar (0x1D) are the game's other twin-stick vehicles]. A turning
+// (0x15) and the hacking avatar (0x1D) are the game's other twin-stick vehicles). A turning
 // collider whose color blends to red while it is hit: with a Lucky Charm it only flashes, without
 // one Sly is thrown out of it. Cross parks it when it is parkable. Formerly named
 // TintBlendCollider. state: HoverBlasterState.
@@ -1093,9 +1095,8 @@ struct HoverBlaster : TurningCollider {
 };
 typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
-// Class 0x15 (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths
-// [inference: the chest hunt manager watches it, and the job is the game's twin-stick submarine
-// job]: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
+// Class 0x15 (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths, its only
+// level: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
 // [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
 // the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
 struct Submarine : SwitchedCollider {
@@ -1354,11 +1355,11 @@ struct PathFollower : SwitchedCollider {
     u8 padBA4[0xBB0 - 0xBA4];
 };
 
-// Class 0x1A (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path
-// [inference: it is a path follower, the class of the race vehicles (laps, nitros, places;
+// Class 0x1A (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path,
+// its only level (it is a path follower, the class of the race vehicles (laps, nitros, places;
 // 0x19), that Sly rides on a path the level gives while he aims a reticle (its Up following the
 // pause menu's "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly
-// rides the van's turret while Murray drives a fixed route]. The stick alone moves the reticle;
+// rides the van's turret while Murray drives a fixed route). The stick alone moves the reticle;
 // the aim spot nearest it on screen sets the depth (at least 1000) at which the reticle's point is
 // projected into the world, and becomes its target (SteerTurretVanReticle). A hit with a Lucky Charm only flashes it red
 // (TURRET_VAN_MODE_HIT, Cross in the clip's window recovering early); without one Sly is thrown
@@ -1463,11 +1464,11 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     MzRubyBoss* boss;       // 0x68C: Mz. Ruby
 };
 
-// Class 0x1D (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through
-// [inference: the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
+// Class 0x1D (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through,
+// its only level (the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
 // caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
 // pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the
-// Lucky Charm that saves it once its bars are gone]. Each touch of a loose item (class 0x21,
+// Lucky Charm that saves it once its bars are gone). Each touch of a loose item (class 0x21,
 // [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows
 // the game and swells the collider to push what touches it away; with none left a touch is a
 // real hit: a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens.
@@ -1522,7 +1523,7 @@ typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 typedef char check_RaleighBoss[sizeof(RaleighBoss) == 0xCA0 ? 1 : -1];
 typedef char check_MuggshotBoss[sizeof(MuggshotBoss) == 0xE50 ? 1 : -1];
 typedef char check_PandaKingBoss[sizeof(PandaKingBoss) == 0xC30 ? 1 : -1];
-typedef char check_TurretMurray[sizeof(TurretMurray) == 0xC50 ? 1 : -1];
+typedef char check_Murray[sizeof(Murray) == 0xC50 ? 1 : -1];
 typedef char check_Piranha[sizeof(Piranha) == 0xC20 ? 1 : -1];
 typedef char check_ChickenHuntAgent[sizeof(ChickenHuntAgent) == 0xC20 ? 1 : -1];
 typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];

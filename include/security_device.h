@@ -4,7 +4,7 @@
 // hook that picks the next state) that an alarm (class 0x2F, alarm.h) takes as one of its
 // devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
-// (g_floorSensorClass, 0x620 bytes), the floor sensor [inference], three frame ranges and a blink.
+// (g_floorSensorClass, 0x620 bytes), the floor sensor, three frame ranges and a blink.
 // Written for this project from what the game's code does
 // (src/game/security_device.cpp).
 //
@@ -162,8 +162,8 @@ struct FrameRange {
     s32 mode;               // 0x0C
 };
 
-// 0x33, the floor sensor [inference: from the lit frames it shows on a cycle and the shock it
-// gives when touched in alarm mode]: a part that an accepted body touching it trips. It stays
+// 0x33, the floor sensor (Bentley's "electronic floor sensors"; the levels place them in A Rocky
+// Start and Boneyard Casino only): a part that an accepted body touching it trips. It stays
 // armed for armedDuration, blinks out over its end duration (where touching it trips nothing),
 // stays off for restartDelay and comes on again, showing a frame range of its own in each state.
 struct FloorSensor : SecurityDevice {

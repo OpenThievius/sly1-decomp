@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x46 (descriptor g_dartClass, 0x590 bytes): a dart [inference: from behavior]. A dart
+// Class 0x46 (descriptor g_dartClass, 0x590 bytes): a dart, placed in A Cunning Disguise and A Daring Rescue. A dart
 // shooter (class 0x23, masked_collider.h) takes one from the world's shared queue (+0x1C78) and
 // fires it at Sly or at a rat; it flies straight, knocks Sly back unless he is in a barrel (class
 // 0x3A), sticks in a barrel (plays its landing clip and fades after its delay) and goes back to

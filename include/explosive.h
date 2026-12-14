@@ -93,7 +93,7 @@ struct Explosive : Collider {
 // animation; while ready it faces its velocity. It ignores contacts with the launcher's root
 // (allowedContact) and with up to four object ids and four object kinds (TestExplosiveShotIgnoresContact).
 struct ExplosiveShot : Explosive {
-    f32 initialSpeed;       // 0x690: a launch speed: a Carmelita chaser launches a straight shot (class 0x3D) at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
+    f32 initialSpeed;       // 0x690: a launch speed: Carmelita launches a straight shot (class 0x3D) at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
     PlacedObject* anchorObject; // 0x694: the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0: the target point the launch gives, in anchorObject's frame (in the world without one)

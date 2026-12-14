@@ -680,7 +680,7 @@ void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 
 // The contact slot of the latching class: LatchContactObject, then the other body of the contact
 // is remembered when it is an accepted switched collider (Sly).
-void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 index)
+void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index)
 {
     BaseObject* other;
 
@@ -696,7 +696,7 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
 
 // The update method: updates the masked collider; a latched switched collider that is still the
 // active one (Sly) is hit with the collider's hit kind, then forgotten.
-void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
+void UpdateLandMine(LandMine* self, f32 dt)
 {
     HitRequest request;
     UpdateMaskedCollider(self, dt);

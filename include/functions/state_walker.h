@@ -8,11 +8,11 @@
 
 struct AnimationPlayer;
 struct BufferedStream;
-struct CameraPositionedObject;
 struct FreeListPool;
 struct ModelPartRequest;
 struct PlacedObject;
 struct Point2;
+struct SkyDome;
 struct StateGraph;
 struct StateWalker;
 struct TriangleAnimator;
@@ -23,8 +23,8 @@ void CopyVec2(Point2* dst, Point2* src);
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
 u16 MapCharToCode(u8 ch);
 void ConvertStringToCharCodes(u8* src, u16* dst);
-void StartCameraPositionedObject(CameraPositionedObject* self);
-void MoveObjectToCamera(CameraPositionedObject* self, f32 dt);
+void StartSkyDome(SkyDome* self);
+void MoveObjectToCamera(SkyDome* self, f32 dt);
 void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count);
 void InitSlotPool(FreeListPool* pool, s32 size, s32 count);
 void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count);

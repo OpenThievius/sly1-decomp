@@ -94,7 +94,7 @@ void StartTurret(Turret* self)
     BaseObject* linked;
     s32 i;
     s32 resolved;
-    TurretMurray* agent;
+    Murray* agent;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_turretLinks);
@@ -102,7 +102,7 @@ void StartTurret(Turret* self)
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
-    agent = (TurretMurray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
+    agent = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
     if (agent != NULL) {
         self->target = agent;
         self->agent = agent;
@@ -270,7 +270,7 @@ void AimTurret(Turret* self)
             target->frameObject = found;
             TransformPointBetweenFrames(NULL, found, &hit.q[0], &pool->target.point);
             aimPoint = hit.q[0];
-            if (IsObjectOfKind(found->root, CLASS_TURRET_MURRAY) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
+            if (IsObjectOfKind(found->root, CLASS_MURRAY) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
             } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;

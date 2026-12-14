@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x20 (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
-// 0x24) and 0x25 (the contact breakable, and 0x26 under it). A collision object with a queue of
+// 0x24) and 0x25 (the contact breakable, and 0x26, the land mine, under it). A collision object with a queue of
 // commands (+0x550), a mask of the objects it reacts to (+0x63C, with the lists it names) and a flag
 // it sets while it is busy (+0x678). Written for this project from what the game's code does; one
 // struct per class, named by class id until the naming step, each derived from its parent's.
@@ -107,7 +107,7 @@ struct AlarmBox : PlayerFlaggedCollider {
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
-// Class 0x23: a dart shooter [inference: from behavior]. It fills the world's shared queue with
+// Class 0x23: a dart shooter, placed in A Cunning Disguise (9) and A Daring Rescue (3). It fills the world's shared queue with
 // copies of its template dart (class 0x46), aims a turning part (aimPart) at Sly or at a rat that
 // scripts report in range (RecordCollectedItem), and fires darts (dart.cpp). Breaking it
 // (its activation slot, as the alarm box's) lets go of the held dart.
@@ -144,8 +144,9 @@ typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
-// Class 0x24, a fire slug [inference: the fire slugs that crawl up toward Sly in A Temporary
-// Truce, the one level where its hit burns; the game names none]: an object that runs along a path
+// Class 0x24, a fire slug: the levels place them in A Temporary Truce, where they crawl up toward
+// Sly and their hit burns, and in A Hazardous Path, where a pool of ten launched by the level's
+// script runs them along paths: an object that runs along a path
 // curve in a set time and then strikes the player (UpdateFireSlug): the script sets the path and
 // the time (BuildPathSpeedProfile), which spreads the time over the path by the speed its bends
 // allow; at the end, or near it within g_fireSlugHitRange of the player, it hits him and leaves.
@@ -182,12 +183,15 @@ struct ContactBreakable : MaskedCollider {
 
 typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 
-struct LatchedSwitchCollider : ContactBreakable {
+// Class 0x26, a land mine: all 18 of them are in A Hazardous Path, the van level with mines. It
+// breaks open like the contact breakable, latches the switched collider that touched it, and on
+// its next update hits that collider with hitKind if it is still the active one (UpdateLandMine).
+struct LandMine : ContactBreakable {
     s32 hitKind;            // 0x6D0: the HitKind of the hit it hands out (InitHitRequest), set by the level's script
     SwitchedCollider* latchedCollider; // 0x6D4
     u8 pad6D8[0x6E0 - 0x6D8];
 };
 
-typedef char check_LatchedSwitchCollider[sizeof(LatchedSwitchCollider) == 0x6E0 ? 1 : -1];
+typedef char check_LandMine[sizeof(LandMine) == 0x6E0 ? 1 : -1];
 
 #endif

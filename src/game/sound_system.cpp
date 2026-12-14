@@ -38,7 +38,7 @@
 #include "list_iter.h"
 #include "collider.h"
 #include "state_graph.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "world.h"
 #include "attachment.h"
 #include "state_walker.h"
@@ -411,7 +411,7 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 
 // Gives the stream voice a playing-sound record placed at an object with the given ranges and
 // applies its volume and pan at once; the record is detached again (left to play out) when the
-// caller gave no slot for its handle. A Carmelita chaser places its random voice line so.
+// caller gave no slot for its handle. Carmelita places its random voice line so.
 void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
 {
     s32 releaseHandle = 0;

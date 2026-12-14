@@ -28,17 +28,17 @@ struct TriggerVolume : Collider {
     u8 pad794[0x7A0 - 0x794];
 };
 
-// Class 0x2A, the Carmelita perch zone: a trigger volume that tells the current Carmelita chaser
+// Class 0x2A, the Carmelita perch zone: a trigger volume that tells the current Carmelita
 // (class 0x47) where to stand while it is on: the perch (anchor) she leaps to, and the attack
 // pattern (class 0x64) she fires with from there. Its zone turning on appends it to her list of
 // zones, turning off removes it (HandleCarmelitaPerchZoneNotification); she follows the newest
-// (ChooseCarmelitaChaserMode). Only the Carmelita chaser reads it.
+// (ChooseCarmelitaMode). Only Carmelita reads it.
 struct CarmelitaPerchZone : TriggerVolume {
     s32 anchorId;           // 0x7A0: the id of its perch; -1 (none) at set-up
     BaseObject* anchor;     // 0x7A4: the perch: the object of anchorId, or its first child of kind 0x7E (post-load)
     s32 tuneObjectId;       // 0x7A8: the id of its attack pattern; -1 at set-up
-    CarmelitaAttackPattern* tuneObject; // 0x7AC: its attack pattern (post-load), or none: a Carmelita chaser on its perch then idles without firing
-    ObjectListLink followablesLink; // 0x7B0: the link in the current Carmelita chaser's list of zones that are on (CarmelitaChaser::followables)
+    CarmelitaAttackPattern* tuneObject; // 0x7AC: its attack pattern (post-load), or none: Carmelita on its perch then idles without firing
+    ObjectListLink followablesLink; // 0x7B0: the link in the current Carmelita's list of zones that are on (Carmelita::followables)
     u8 pad7B8[0x7C0 - 0x7B8];
 };
 

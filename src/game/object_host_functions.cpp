@@ -18,7 +18,7 @@
 #include "security_device.h"
 #include "contact_hazard.h"
 #include "explosive.h"
-#include "carmelita_chaser.h"
+#include "carmelita.h"
 #include "clockwerk_boss.h"
 #include "decoy.h"
 #include "camera_shot.h"
@@ -40,7 +40,7 @@
 #include "alarm.h"
 #include "assist_controller.h"
 #include "attachment.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "camera_zone.h"
 #include "chain_link.h"
 #include "chest_hunt_manager.h"
@@ -94,7 +94,7 @@
 #include "functions/power_up.h"
 #include "functions/player_climb.h"
 #include "functions/point_graph.h"
-#include "functions/turret_murray.h"
+#include "functions/murray.h"
 #include "functions/climbable.h"
 #include "functions/dart.h"
 #include "functions/step_sequence.h"
@@ -104,7 +104,7 @@
 #include "functions/state_walker.h"
 #include "functions/flashlight_guard.h"
 #include "functions/switched_collider.h"
-#include "functions/carmelita_chaser.h"
+#include "functions/carmelita.h"
 #include "functions/security_device.h"
 #include "functions/hover_blaster.h"
 #include "functions/turning_collider.h"
@@ -1962,22 +1962,22 @@ ScriptValue AddScriptPatrolStopWalkerTarget(PatrolStop* obj, s32 count, ScriptVa
     return result;
 }
 
-// Script function: makes the Carmelita chaser the current one (SetCurrentCarmelitaChaser).
-ScriptValue SetScriptCurrentCarmelitaChaser(CarmelitaChaser* obj, s32 count, ScriptValue* args)
+// Script function: makes Carmelita the current one (SetCurrentCarmelita).
+ScriptValue SetScriptCurrentCarmelita(Carmelita* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SetCurrentCarmelitaChaser(obj);
+    SetCurrentCarmelita(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Script function: clears the current Carmelita chaser (ClearCurrentCarmelitaChaser).
-ScriptValue ClearScriptCurrentCarmelitaChaser(CarmelitaChaser* obj, s32 count, ScriptValue* args)
+// Script function: clears the current Carmelita (ClearCurrentCarmelita).
+ScriptValue ClearScriptCurrentCarmelita(Carmelita* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ClearCurrentCarmelitaChaser(obj);
+    ClearCurrentCarmelita(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2311,14 +2311,14 @@ ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, 
 
 // Script function: adds an agent to Murray's list of four objects when it is attached
 // (and, if it is of kind 8, not in state 0xB), and gives whether it was added.
-ScriptValue AddScriptTurretMurrayObject(TurretMurray* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptMurrayObject(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
     Agent* agent;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &agent);
-    SetScriptValueBool(&result, AddTurretMurrayObject(obj, agent));
+    SetScriptValueBool(&result, AddMurrayObject(obj, agent));
     return result;
 }
 
@@ -3089,7 +3089,7 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, linearAnchorPreset); p->putter = offsetof(ContactBreakable, linearAnchorPreset); p->offset = offsetof(ContactBreakable, linearAnchorPreset); p++;
     p->type = ARG_WORD | 0x0; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, angularAnchorPreset); p->putter = offsetof(ContactBreakable, angularAnchorPreset); p->offset = offsetof(ContactBreakable, angularAnchorPreset); p++;
     p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactBreakable, cur); p->putter = offsetof(ContactBreakable, cur); p++;
-    p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LatchedSwitchCollider, hitKind); p->putter = offsetof(LatchedSwitchCollider, hitKind); p->offset = offsetof(LatchedSwitchCollider, hitKind); p++;
+    p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LandMine, hitKind); p->putter = offsetof(LandMine, hitKind); p->offset = offsetof(LandMine, hitKind); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, param); p->putter = offsetof(Debris, param); p->offset = offsetof(Debris, param); p->floatValue = 1.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, limit); p->putter = offsetof(Debris, limit); p->offset = offsetof(Debris, limit); p->floatValue = 10.0f; p++;
     // Debris, switches and trigger volumes: queues, included and excluded ids and kinds,
@@ -3465,7 +3465,7 @@ void FillObjectPropertyTable()
     p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CameraShot, upHint); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptObjectCameraController; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptObjectCameraController; p->putter = 0; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraPositionedObject, followHeight); p->putter = offsetof(CameraPositionedObject, followHeight); p->offset = offsetof(CameraPositionedObject, followHeight); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SkyDome, followHeight); p->putter = offsetof(SkyDome, followHeight); p->offset = offsetof(SkyDome, followHeight); p++;
     p->type = ARG_WORD | 0x1C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.hitKind); p->putter = offsetof(ContactHazard, rec.hitKind); p->offset = offsetof(ContactHazard, rec.hitKind); p++;
     // Hazards' return points, flagged object ids and clue bottles.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
@@ -3752,13 +3752,13 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0xD; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, forcedState); p->putter = (sptr)SetCameraZoneForcedState; p->offset = offsetof(CameraZone, forcedState); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.springStiffness); p->putter = offsetof(CameraZone, cameraSettings.springStiffness); p->offset = offsetof(CameraZone, cameraSettings.springStiffness); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.springDamping); p->putter = offsetof(CameraZone, cameraSettings.springDamping); p->offset = offsetof(CameraZone, cameraSettings.springDamping); p++;
-    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)FollowObjectById; p->offset = offsetof(CarmelitaChaser, followedObjectId); p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCurrentCarmelitaChaser; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptCurrentCarmelitaChaser; p->putter = 0; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, voiceEnabled); p->putter = offsetof(CarmelitaChaser, voiceEnabled); p->offset = offsetof(CarmelitaChaser, voiceEnabled); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, soundFarRange); p->putter = offsetof(CarmelitaChaser, soundFarRange); p->offset = offsetof(CarmelitaChaser, soundFarRange); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, soundNearRange); p->putter = offsetof(CarmelitaChaser, soundNearRange); p->offset = offsetof(CarmelitaChaser, soundNearRange); p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaChaser, stepHalted); p->putter = offsetof(CarmelitaChaser, stepHalted); p->offset = offsetof(CarmelitaChaser, stepHalted); p++;
+    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)FollowObjectById; p->offset = offsetof(Carmelita, followedObjectId); p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCurrentCarmelita; p->putter = 0; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptCurrentCarmelita; p->putter = 0; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Carmelita, voiceEnabled); p->putter = offsetof(Carmelita, voiceEnabled); p->offset = offsetof(Carmelita, voiceEnabled); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Carmelita, soundFarRange); p->putter = offsetof(Carmelita, soundFarRange); p->offset = offsetof(Carmelita, soundFarRange); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Carmelita, soundNearRange); p->putter = offsetof(Carmelita, soundNearRange); p->offset = offsetof(Carmelita, soundNearRange); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Carmelita, stepHalted); p->putter = offsetof(Carmelita, stepHalted); p->offset = offsetof(Carmelita, stepHalted); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CarmelitaPerchZone, anchorId); p++;
     p->type = ARG_OBJECT | CLASS_POINT_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CarmelitaPerchZone, anchor); p->putter = offsetof(CarmelitaPerchZone, anchor); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CarmelitaPerchZone, tuneObjectId); p++;
@@ -3977,9 +3977,9 @@ void FillObjectPropertyTable()
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, secondRange); p->putter = offsetof(PathFollower, secondRange); p->offset = offsetof(PathFollower, secondRange); p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptPointAgainstObjectShape; p->putter = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptPointInsideFaceTreeObject; p->putter = 1; p++;
-    p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptTurretMurrayObject; p->putter = 1; p++;
-    p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretMurray, stateTarget); p->putter = (sptr)SetTurretMurrayStateTarget; p++;
-    p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretMurray, walkTarget); p->putter = (sptr)SetTurretMurrayTarget; p++;
+    p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptMurrayObject; p->putter = 1; p++;
+    p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Murray, stateTarget); p->putter = (sptr)SetMurrayStateTarget; p++;
+    p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Murray, walkTarget); p->putter = (sptr)SetMurrayTarget; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)PickRandomPointOnPointGraph; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp); p->putter = offsetof(FireSlug, ramp); p->offset = offsetof(FireSlug, ramp); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp.endSpeed); p->putter = offsetof(FireSlug, ramp.endSpeed); p->offset = offsetof(FireSlug, ramp.endSpeed); p++;

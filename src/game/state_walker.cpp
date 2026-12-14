@@ -14,7 +14,7 @@
 #include "list_iter.h"
 #include "collider.h"
 #include "state_graph.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "world.h"
 #include "attachment.h"
 #include "state_walker.h"
@@ -270,7 +270,7 @@ void ConvertStringToCharCodes(u8* src, u16* dst)
 }
 
 // Starts the placed object and sets the two-bit field at flag bits 40-41 to 1.
-void StartCameraPositionedObject(CameraPositionedObject* self)
+void StartSkyDome(SkyDome* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
@@ -278,7 +278,7 @@ void StartCameraPositionedObject(CameraPositionedObject* self)
 
 // Updates the object, then moves it to the camera's position, keeping its own height unless it
 // follows the camera's.
-void MoveObjectToCamera(CameraPositionedObject* self, f32 dt)
+void MoveObjectToCamera(SkyDome* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     Vec4 position = g_camera->position;

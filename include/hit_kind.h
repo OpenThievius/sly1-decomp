@@ -4,7 +4,7 @@
 // Written for this project from what the game's code does; the player's answer to each is in
 // player_hurt.cpp. The senders named below are among those of the C. The level's scripts and
 // data set the kind of a guard's attack part (AddScriptAgentAttackPart), a contact hazard or
-// hazard zone (HazardReturnPoints::hitKind), a latched hit zone (LatchedSwitchCollider::hitKind)
+// hazard zone (HazardReturnPoints::hitKind), a latched hit zone (LandMine::hitKind)
 // and a blast (Explosive::hitKind), which is how kinds 4 and 6, which no C sends, reach the
 // player.
 #ifndef HIT_KIND_H

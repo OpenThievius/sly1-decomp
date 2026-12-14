@@ -5,8 +5,8 @@
 // hides inside it for 3 to 15 seconds and comes out once the collider is 600 away. It hops when
 // stuck. Hit, it plays its catch sound, drops coins (DropRewardPickups) and leaves. It draws
 // itself as a flipbook: an idle object, then a cycle of frames (ids 0x269 to 0x278 wandering,
-// 0x279 to 0x287 fleeing) that steps each time it has moved a set distance. [inference: the
-// game's rats, from this behavior alone; the game names none] Written for this project from
+// 0x279 to 0x287 fleeing) that steps each time it has moved a set distance. The levels place
+// rats in Paris, Into the Machine, A Cunning Disguise and The Gunboat Graveyard. Written for this project from
 // what the game's code does (src/game/rat.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every

@@ -32,7 +32,7 @@
 #include "switched_collider.h"
 #include "collider.h"
 #include "state_graph.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "attachment.h"
 #include "model_part.h"
 #include "model_part_request.h"

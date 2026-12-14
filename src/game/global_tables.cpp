@@ -45,11 +45,11 @@ extern const ClassDescriptor<74> g_maskedColliderClass;
 extern const ClassDescriptor<72> g_debrisClass;
 extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
 extern const ClassDescriptor<74> g_contactBreakableClass;
-extern const ClassDescriptor<74> g_latchedSwitchColliderClass;
+extern const ClassDescriptor<74> g_landMineClass;
 extern const ClassDescriptor<72> g_triggerVolumeClass;
 extern const ClassDescriptor<72> g_switchClass;
 extern const ClassDescriptor<28> g_activationGroupClass;
-extern const ClassDescriptor<48> g_unnamedClass4F;
+extern const ClassDescriptor<48> g_boneClass;
 extern const ClassDescriptor<72> g_unnamedClass2B;
 extern const ClassDescriptor<28> g_visibilityAreaTreeClass;
 extern const ClassDescriptor<28> g_unnamedClass85;
@@ -99,7 +99,7 @@ extern const ClassDescriptor<72> g_hazardZoneClass;
 extern const ClassDescriptor<28> g_flagShapeObjectClass;
 extern const ClassDescriptor<72> g_signalRepeaterClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
-extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
+extern const ClassDescriptor<48> g_skyDomeClass;
 extern const ClassDescriptor<72> g_beeClass;
 extern const ClassDescriptor<48> g_pickupClass;
 extern const ClassDescriptor<48> g_coinPickupClass;
@@ -140,14 +140,14 @@ extern const ClassDescriptor<100> g_mzRubyBossClass;
 extern const ClassDescriptor<28> g_mzRubyTimelineClass;
 extern const ClassDescriptor<48> g_carmelitaAttackPatternClass;
 extern const ClassDescriptor<72> g_carmelitaPerchZoneClass;
-extern const ClassDescriptor<72> g_carmelitaChaserClass;
+extern const ClassDescriptor<72> g_carmelitaClass;
 extern const ClassDescriptor<28> g_spirePointClass;
 extern const ClassDescriptor<28> g_railClass;
 extern const ClassDescriptor<28> g_perchCurveClass;
 extern const ClassDescriptor<28> g_oscillatorClass;
 extern const ClassDescriptor<88> g_hoverBlasterClass;
 extern const ClassDescriptor<84> g_turretClass;
-extern const ClassDescriptor<100> g_turretMurrayClass;
+extern const ClassDescriptor<100> g_murrayClass;
 extern const ClassDescriptor<84> g_swampSkiffClass;
 extern const ClassDescriptor<100> g_piranhaAgentClass;
 extern const ClassDescriptor<72> g_tikiTorchClass;
@@ -391,7 +391,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_raleighBossClass,
     &g_muggshotBossClass,
     &g_pandaKingBossClass,
-    &g_turretMurrayClass,
+    &g_murrayClass,
     &g_piranhaAgentClass,
     &g_chickenHuntAgentClass,
     &g_chickenAgentClass,
@@ -415,7 +415,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_dartShooterClass,
     &g_fireSlugClass,
     &g_contactBreakableClass,
-    &g_latchedSwitchColliderClass,
+    &g_landMineClass,
     &g_debrisClass,
     &g_switchClass,
     &g_triggerVolumeClass,
@@ -448,7 +448,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_spawnPointClass,
     &g_chestHuntKeyHolderClass,
     &g_dartClass,
-    &g_carmelitaChaserClass,
+    &g_carmelitaClass,
     &g_tikiTorchClass,
     &g_contactlessColliderClass,
     &g_clockwerkBossClass,
@@ -456,12 +456,12 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_decoyClass,
     &g_particleSystemClass,
     &g_cameraShotClass,
-    &g_unnamedClass4F,
+    &g_boneClass,
     &g_effectSpawnerClass,
     &g_lightClass,
     &g_drawForwardingObjectClass,
     &g_objectGroupClass,
-    &g_cameraPositionedObjectClass,
+    &g_skyDomeClass,
     &g_pickupClass,
     &g_luckyCharmPickupClass,
     &g_extraLifePickupClass,

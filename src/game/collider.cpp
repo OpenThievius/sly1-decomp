@@ -15,7 +15,7 @@
 #include "list_iter.h"
 #include "collider.h"
 #include "state_graph.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "world.h"
 #include "attachment.h"
 #include "state_walker.h"

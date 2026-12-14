@@ -35,7 +35,7 @@ D_0024CB90	0024CB90	132	.rodata	src/game/placed_object_model.cpp
 D_0024CC14	0024CC14	12	.rodata	src/game/target_lists.cpp
 D_0024CC20	0024CC20	1	.rodata	src/game/selection_menus.cpp
 D_0024CC24	0024CC24	12	.rodata	src/game/two_bone_chain.cpp
-D_0024CC30	0024CC30	88	.rodata	src/game/carmelita_chaser.cpp
+D_0024CC30	0024CC30	88	.rodata	src/game/carmelita.cpp
 D_0024CC88	0024CC88	24	.rodata	src/game/pad_input.cpp
 D_0024CCA0	0024CCA0	1844	.rodata	src/game/player.cpp
 D_0024D3E0	0024D3E0	84	.rodata	src/game/target_arc.cpp
@@ -52,7 +52,7 @@ D_0024D6B0	0024D6B0	4	.rodata	src/game/muggshot_boss.cpp
 D_0024D6C0	0024D6C0	436	.rodata	src/game/memory_card.cpp
 D_0024D878	0024D878	64	.rodata	src/game/movie_player.cpp
 D_0024D8C0	0024D8C0	44	.rodata	src/game/model_part_collider.cpp
-D_0024D8F0	0024D8F0	60	.rodata	src/game/turret_murray.cpp
+D_0024D8F0	0024D8F0	60	.rodata	src/game/murray.cpp
 D_0024D92C	0024D92C	4	.rodata	src/game/point_graph.cpp
 D_0024D930	0024D930	4	.rodata	src/game/climbable.cpp
 D_0024D940	0024D940	1000	.rodata	src/game/pause_menu.cpp
@@ -183,7 +183,7 @@ D_002637B0	002637B0	592	.data	src/game/display.cpp
 D_00263A00	00263A00	20	.data	src/game/texture_upload.cpp
 D_00263A18	00263A18	44	.data	src/game/target_lists.cpp
 D_00263A48	00263A48	484	.data	src/game/selection_menus.cpp
-D_00263C30	00263C30	104	.data	src/game/carmelita_chaser.cpp
+D_00263C30	00263C30	104	.data	src/game/carmelita.cpp
 D_00263C98	00263C98	980	.data	src/game/pad_input.cpp
 D_00264070	00264070	2988	.data	src/game/player.cpp
 D_00264C20	00264C20	256	.data	src/game/target_arc.cpp
@@ -201,7 +201,7 @@ D_00265CA0	00265CA0	20324	.data	src/game/memory_card.cpp
 D_0026AC04	0026AC04	8	.data	src/game/heap.cpp
 D_0026AC10	0026AC10	432	.data	src/game/movie_player.cpp
 D_0026ADC0	0026ADC0	16	.data	src/game/model_part_collider.cpp
-D_0026ADD0	0026ADD0	24	.data	src/game/turret_murray.cpp
+D_0026ADD0	0026ADD0	24	.data	src/game/murray.cpp
 D_0026ADE8	0026ADE8	48	.data	src/game/point_graph.cpp
 D_0026AE18	0026AE18	12	.data	src/game/climbable.cpp
 D_0026AE30	0026AE30	280	.data	src/game/switched_collider.cpp

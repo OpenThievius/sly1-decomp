@@ -14,7 +14,7 @@
 #include "alarm.h"
 #include "base_object.h"
 #include "camera.h"
-#include "camera_positioned_object.h"
+#include "sky_dome.h"
 #include "chain_link.h"
 #include "chicken_hunt.h"
 #include "clockwerk_head.h"
@@ -67,7 +67,7 @@
 #include "padlock.h"
 #include "switch.h"
 #include "switched_collider.h"
-#include "carmelita_chaser.h"
+#include "carmelita.h"
 #include "tiki_torch.h"
 #include "transform_object.h"
 #include "treasure_chest.h"
@@ -132,7 +132,7 @@
 #include "functions/player_hurt.h"
 #include "functions/player_air.h"
 #include "functions/point_graph.h"
-#include "functions/turret_murray.h"
+#include "functions/murray.h"
 #include "functions/model_part_collider.h"
 #include "functions/climbable.h"
 #include "functions/dart.h"
@@ -147,7 +147,7 @@
 #include "functions/state_walker.h"
 #include "functions/flashlight_guard.h"
 #include "functions/switched_collider.h"
-#include "functions/carmelita_chaser.h"
+#include "functions/carmelita.h"
 #include "functions/target_lists.h"
 #include "functions/binocucom.h"
 #include "functions/security_device.h"
@@ -552,12 +552,12 @@ extern const ClassDescriptor<74> g_contactBreakableClass = { &g_maskedColliderCl
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMaskedColliderActivation, NULL,
 } };
-extern const ClassDescriptor<74> g_latchedSwitchColliderClass = { &g_contactBreakableClass, CLASS_LATCHED_SWITCH_COLLIDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(LatchedSwitchCollider), {
+extern const ClassDescriptor<74> g_landMineClass = { &g_contactBreakableClass, CLASS_LAND_MINE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(LandMine), {
     (Fn_Table)InitContactBreakable, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, NULL,
     NULL, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartMaskedCollider, (Fn_Table)UpdateLatchedSwitchCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)StartMaskedCollider, (Fn_Table)UpdateLandMine, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -622,7 +622,7 @@ extern const ClassDescriptor<28> g_activationGroupClass = { &g_objectClass, CLAS
     NULL, (Fn_Table)ReparentObject, NULL, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<48> g_unnamedClass4F = { &g_placedObjectClass, CLASS_UNNAMED_4F, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
+extern const ClassDescriptor<48> g_boneClass = { &g_placedObjectClass, CLASS_BONE, CLASS_FLAG_PLACED_OBJECT, 0x2D0, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadPlacedObject, NULL,
@@ -1457,12 +1457,12 @@ extern const ClassDescriptor<28> g_pointGraphObjectClass = { &g_objectClass, CLA
     NULL, (Fn_Table)ReparentObject, NULL, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<48> g_cameraPositionedObjectClass = { &g_placedObjectClass, CLASS_CAMERA_POSITIONED_OBJECT, CLASS_FLAG_PLACED_OBJECT, sizeof(CameraPositionedObject), {
+extern const ClassDescriptor<48> g_skyDomeClass = { &g_placedObjectClass, CLASS_SKY_DOME, CLASS_FLAG_PLACED_OBJECT, sizeof(SkyDome), {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPlacedObject, (Fn_Table)LoadPlacedObject, NULL,
     NULL, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartCameraPositionedObject, (Fn_Table)MoveObjectToCamera, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)StartSkyDome, (Fn_Table)MoveObjectToCamera, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePlacedObject,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -2211,15 +2211,15 @@ extern const ClassDescriptor<72> g_carmelitaPerchZoneClass = { &g_triggerVolumeC
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<72> g_carmelitaChaserClass = { &g_colliderClass, CLASS_CARMELITA_CHASER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(CarmelitaChaser), {
-    (Fn_Table)InitCarmelitaChaser, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<72> g_carmelitaClass = { &g_colliderClass, CLASS_CARMELITA, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Carmelita), {
+    (Fn_Table)InitCarmelita, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCarmelitaChaserRecords, NULL,
-    NULL, (Fn_Table)HandleCarmelitaChaserNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)ResolveCarmelitaChaserLinks, (Fn_Table)UpdateCarmelitaChaser, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCarmelitaRecords, NULL,
+    NULL, (Fn_Table)HandleCarmelitaNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)ResolveCarmelitaLinks, (Fn_Table)UpdateCarmelita, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
-    (Fn_Table)StepCarmelitaChaser, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
+    (Fn_Table)StepCarmelita, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCollider, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
@@ -2314,31 +2314,31 @@ extern const ClassDescriptor<84> g_turretClass = { &g_switchedColliderClass, CLA
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartTurretEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetTurretInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetTurretTarget,
 } };
-extern const ClassDescriptor<100> g_turretMurrayClass = { &g_agentClass, CLASS_TURRET_MURRAY, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, sizeof(TurretMurray), {
-    (Fn_Table)InitTurretMurray, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<100> g_murrayClass = { &g_agentClass, CLASS_MURRAY, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, sizeof(Murray), {
+    (Fn_Table)InitMurray, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterAgent, (Fn_Table)UnregisterAgent,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyAgent, (Fn_Table)LoadAgent, NULL,
-    NULL, (Fn_Table)HandleTurretMurrayNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadAgent,
-    (Fn_Table)StartTurretMurray, (Fn_Table)UpdateAgent, (Fn_Table)RecomputeTurningColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    NULL, (Fn_Table)HandleMurrayNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadAgent,
+    (Fn_Table)StartMurray, (Fn_Table)UpdateAgent, (Fn_Table)RecomputeTurningColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepAgent, (Fn_Table)SetColliderPosition, (Fn_Table)SetTurningColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetTurningColliderPose,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawAgent, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleTurretMurrayObjectEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleMurrayObjectEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyTurningColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeTurningColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
     (Fn_Table)TestAgentIgnoresContact, (Fn_Table)CollideColliderParts, (Fn_Table)CollideAgentWithObject, (Fn_Table)AddContactVertexBlendVelocity,
     (Fn_Table)ComputeAgentContactValue, (Fn_Table)ResolveTurningColliderContact, (Fn_Table)ClampAgentContactLimit, (Fn_Table)CollectTurningColliderContacts,
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareAgentHit,
-    (Fn_Table)HandleSwitchedColliderActivation, NULL, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsTurretMurrayImmuneToHit,
-    (Fn_Table)ApplyHitToTurretMurray, (Fn_Table)GetTurretMurrayStateKind, (Fn_Table)StartTurretMurrayEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)HandleSwitchedColliderActivation, NULL, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsMurrayImmuneToHit,
+    (Fn_Table)ApplyHitToMurray, (Fn_Table)GetMurrayStateKind, (Fn_Table)StartMurrayEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)HasAttachedSeekingTarget,
-    (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateTurretMurrayState, (Fn_Table)LeaveTurretMurrayState,
-    (Fn_Table)EnterTurretMurrayState, (Fn_Table)CanTurretMurrayAttackTarget, (Fn_Table)UpdateTurretMurrayGoal, (Fn_Table)BuildAgentPath,
+    (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateMurrayState, (Fn_Table)LeaveMurrayState,
+    (Fn_Table)EnterMurrayState, (Fn_Table)CanMurrayAttackTarget, (Fn_Table)UpdateMurrayGoal, (Fn_Table)BuildAgentPath,
     (Fn_Table)LandAgentLeap, (Fn_Table)LeapAgentToPathPoint, (Fn_Table)SelectAgentTarget, NULL,
 } };
 extern const ClassDescriptor<84> g_swampSkiffClass = { &g_switchedColliderClass, CLASS_SWAMP_SKIFF, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_SWITCHED_COLLIDER, sizeof(SwampSkiff), {

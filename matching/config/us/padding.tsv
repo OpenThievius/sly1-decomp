@@ -13,7 +13,7 @@ address	size	align	before
 0024A018	8	16	src/game/step_sequence.cpp .rodata
 0024A114	12	16	src/game/effect_spawner.cpp .rodata
 0024A184	12	16	src/game/bee.cpp .rodata
-0024A7E8	8	16	src/game/carmelita_chaser.cpp .rodata
+0024A7E8	8	16	src/game/carmelita.cpp .rodata
 0024AF94	12	16	src/game/target_arc.cpp .rodata
 0024AFF8	8	16	src/game/entry_queue.cpp .rodata
 0024B054	12	16	src/game/player_air.cpp .rodata
@@ -22,7 +22,7 @@ address	size	align	before
 0024B274	12	16	src/game/memory_card.cpp .rodata
 0024B434	4	8	src/game/movie_player.cpp .rodata
 0024B5D8	8	16	src/game/model_part_collider.cpp .rodata
-0024B60C	4	16	src/game/turret_murray.cpp .rodata
+0024B60C	4	16	src/game/murray.cpp .rodata
 0024B654	12	16	src/game/pause_menu.cpp .rodata
 0024C86C	4	16	src/game/vault.cpp .rodata
 0024C8C8	8	16	src/game/rat.cpp .rodata
@@ -85,7 +85,7 @@ address	size	align	before
 00262478	8	16	src/game/display.cpp .data
 002626E4	4	8	src/game/target_lists.cpp .data
 00262714	4	8	src/game/selection_menus.cpp .data
-002629C4	4	8	src/game/carmelita_chaser.cpp .data
+002629C4	4	8	src/game/carmelita.cpp .data
 00262E04	12	16	src/game/player.cpp .data
 002639BC	4	16	src/game/target_arc.cpp .data
 00263E48	8	16	src/game/player_air.cpp .data

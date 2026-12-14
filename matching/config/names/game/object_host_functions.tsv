@@ -134,8 +134,8 @@ func_001061C0	CollectScriptItem	builtin wrapper: one value passed to RecordColle
 func_00106270	AddScriptShotIgnoredId	builtin: one argument forwarded to AddShotIgnoredId, empty result
 func_00106320	AddScriptShotIgnoredKind	builtin: one argument forwarded to AddShotIgnoredKind, empty result
 func_001063D0	AddScriptPatrolStopWalkerTarget	host function: its arguments to AddPatrolStopWalkerTarget on its object, returns the empty result
-func_001064C0	SetScriptCurrentCarmelitaChaser	builtin wrapper: no arguments, calls SetCurrentCarmelitaChaser on its object
-func_00106560	ClearScriptCurrentCarmelitaChaser	builtin wrapper: no arguments; calls ClearCurrentCarmelitaChaser which stores 0 in g_currentCarmelitaChaser, the current Carmelita chaser
+func_001064C0	SetScriptCurrentCarmelita	builtin wrapper: no arguments, calls SetCurrentCarmelita on its object
+func_00106560	ClearScriptCurrentCarmelita	builtin wrapper: no arguments; calls ClearCurrentCarmelita which stores 0 in g_currentCarmelita, the current Carmelita
 func_00106600	AddScriptObjectPoolEntry	builtin wrapper: unpacks four ints and passes them to AddObjectPoolEntry
 func_001066F0	EnableScriptObjectPoolEntry	builtin wrapper: one value to EnableObjectPoolEntry
 func_001067A0	DisableScriptObjectPoolEntry	builtin wrapper: one value to DisableObjectPoolEntry
@@ -162,7 +162,7 @@ func_00107570	AddScriptPathFollowerActiveEntry	builtin: five arguments forwarded
 func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFollower on the object, empty result
 func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInsideObjectFaces on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
-func_00107898	AddScriptTurretMurrayObject	builtin: one argument, the result of AddTurretMurrayObject returned as a script bool
+func_00107898	AddScriptMurrayObject	builtin: one argument, the result of AddMurrayObject returned as a script bool
 func_00107948	SetScriptFireSlugPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at FireSlug::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
 func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls ResetEntryQueue
 func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to BindEntryQueueToObject

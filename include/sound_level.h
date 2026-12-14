@@ -5,7 +5,7 @@
 // once when it rises above 0, otherwise one notch every three frames (UpdateSoundEmitters).
 // Objects and scripts (PushSoundLevelBuiltin) hold the one they pushed and give it back with
 // RemoveSoundLevelAndRecompute or ReleaseSoundLevel: an alerted guard squad, a sounding alarm and a
-// Carmelita chaser with a tune push the top, 0x6B; a flashlight guard near its target and the
+// Carmelita with a tune push the top, 0x6B; a flashlight guard near its target and the
 // player in a sneak, vault or invisibility context mode push the bottom, -20. Below 0 the music
 // fades toward two thirds (VOLUME_ROW_SOUND_LEVEL) and the player's footsteps add a drone
 // (PlaySoundWithWanderingPitch). A script can also set World::soundLevel, which SetWorldSoundLevel

@@ -2,7 +2,7 @@
 // The explosive (class 0x3B): an object that, once hit, touched or told to, waits for its blast
 // time and blows: it pushes away or knocks back the colliders around it, sets off the other
 // explosives it reaches, announces the blast with its sound and scatters its debris. Its subclasses
-// are the explosive shots (0x3C to 0x3E) a pool or a Carmelita chaser launches and the Mine
+// are the explosive shots (0x3C to 0x3E) a pool or Carmelita launches and the Mine
 // power-up's explosive hat (0x3F).
 #include "common.h"
 #include "game_clock.h"

@@ -57,13 +57,13 @@ func_001A6F28	FindTouchedTreasureChest	walks the child list at +0x480 and return
 func_001A6F88	InitTreasureChest	slot 0 of the 0x43 class: after the collider set-up sets state -1, hit limit 8, recover delay and scale polynomial x to 1.0, hit interval 0.2 and clears the polynomial's other terms; the class is a treasure chest of Treasure in the Depths [inference: dropped in 40 times, opened after hitLimit hits, 8 by default and a loadable property (0x568), carried off by crabs]
 func_001A7008	LoadTreasureChest	slot 10 of the 0x43 class: LoadCollider, resolves its object link from g_treasureChestLoadLinks and calls FindOrBuildMemberGroup on its notify record
 func_001A7050	CopyTreasureChest	slot 9 of the 0x43 class: saves the 8-byte field at 0x5A0, runs CopyCollider and restores it
-func_001A7098	StartTreasureChest	slot 16 of the 0x43 class: StartPlacedObject, resolves links from g_treasureChestStartLinks, copies the scaled object's pair at +0x2DC, starts its sound with CreateStateWalker, sets state 0 with SetTreasureChestState and calls its own slot 7
+func_001A7098	StartTreasureChest	slot 16 of the 0x43 class: StartPlacedObject, resolves links from g_treasureChestStartLinks, copies the scaled object's pair at +0x2DC, starts its state walker with CreateStateWalker, sets state 0 with SetTreasureChestState and calls its own slot 7
 func_001A7128	UpdateTreasureChest	slot 17 of the 0x43 class: runs the base step, moves to the state ChooseTreasureChestState chooses, then scales the scaled object's pair at +0x2DC/+0x2E0 by a clamped quadratic of the elapsed value, enabling or disabling it with ResumeEffectSpawner and StopEffectSpawner
 func_001A7230	StepTreasureChest	slot 0x80 (step) of class 0x43: StepCollider, then with no parent TurnColliderTowardRotation with its placement and the table g_treasureChestTurnRamp
 func_001A7290	ComputeTreasureChestContactValue	slot 0x100 of class 0x43: scales the contact's value at +0x98 by 0.6
 func_001A72B0	ApplyTreasureChestHit	on a hit (flag 0x10) after the hit interval it moves the state up one, to 9 at the hit limit where it also messages its notify record
 func_001A7420	ChooseTreasureChestState	returns the state a TreasureChest should be in: one step lower once the recovery delay has passed since the last change, 0 from 9
-func_001A7480	SetTreasureChestState	stores a TreasureChest's new state and time, tells its controller when it leaves state 9 and changes the sound it plays by the state
+func_001A7480	SetTreasureChestState	stores a TreasureChest's new state and time, tells its controller when it leaves state 9 and moves its state walker to the state's key (g_treasureChestStateIds)
 func_001A7520	InitSpawnPoint	slot 0 of the 0x44 class, the spawn point the chest hunt's crabs and Piranha Lake's piranhas come into play from: after the collider set-up sets state -1
 func_001A7550	LoadSpawnPoint	slot 10 of the 0x44 class: LoadCollider and resolves its object link from g_spawnPointLinks
 func_001A7588	CopySpawnPoint	slot 9 of the 0x44 class: saves the 8-byte field keptBytes, runs CopyCollider and restores it

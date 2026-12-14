@@ -51,7 +51,7 @@ src/game/texture_upload.cpp
 src/game/target_lists.cpp
 src/game/selection_menus.cpp
 src/game/two_bone_chain.cpp
-src/game/carmelita_chaser.cpp
+src/game/carmelita.cpp
 src/game/pad_input.cpp
 src/game/player.cpp
 src/game/target_arc.cpp
@@ -72,7 +72,7 @@ src/game/memory_card.cpp
 src/game/heap.cpp
 src/game/movie_player.cpp
 src/game/model_part_collider.cpp
-src/game/turret_murray.cpp
+src/game/murray.cpp
 src/game/point_graph.cpp
 src/game/climbable.cpp
 src/game/switched_collider.cpp
