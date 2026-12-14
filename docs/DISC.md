@@ -64,10 +64,12 @@ PAL has the same scheme in its own tables (see PAL).
 
 A level's goal flags (0, 2 or 0xE) say which goals it offers, each kept done or not in
 the bit of the same value in the level's save word, whose bit 0x1 says it has been
-entered: 0x4 a collection goal, set by the collection code (OpenVault), 0x8 a best time
-(SetSprintCaptionState), and 0x2 a further goal whose setter is not identified. The
-completion percentage and the unlocks count these bits over every level that offers
-them (ComputeCompletionPercent, ComputeCompletedGoals).
+entered: 0x2 the level's treasure key, set when its key (class 0x59) is collected
+(SetTreasureKeyState), 0x4 its vault (OpenVault) and 0x8 its Master Thief Sprint
+(SetSprintCaptionState). The 28 levels that offer 0x2 are exactly the 28 whose object lists hold a
+treasure key. These three functions and the entering of a level are the only writes to the save
+word; no script property reaches it. The completion percentage and the unlocks count these bits
+over every level that offers them (ComputeCompletionPercent, ComputeCompletedGoals).
 
 Reading goes through the CD library's sector read (ReadDiscSectors), called by a blocking retry
 wrapper (StartLowLevelDiscReadUntilAccepted). Levels are read by a ring-buffered stream (RefillBufferedStreamFromSectors) and decompressed
