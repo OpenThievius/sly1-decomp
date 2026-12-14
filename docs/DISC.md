@@ -214,6 +214,18 @@ The tree in the file is not the tree the game runs:
 - The game also makes objects the file does not hold: the camera, 10 effect owners and 40
   particle systems, kept out of the tree, the default lights, and the copies above.
 
+### Reading the levels
+
+`matching/tools/levels.py` reads the levels of your US disc the way retail does. Its package,
+`matching/tools/levelread/`, mirrors LoadWorld and every class's load method, read for read, each
+Python function naming the retail function it follows: the unpacking (UnpackBufferedStream,
+with its 8 KiB window), the header, the script entries, the property records (whose 1,179
+descriptors it takes from FillObjectPropertyTable in the source), the texture tables, and the
+object tree with each object's class, id, placement and properties. `levels.py check` reads all
+46 levels and passes only when each one's objects end exactly where its texture data must
+start; `levels.py census --class 0x40 --positions` lists where a class is placed. It keeps the
+unpacked levels in `matching/build/levels/us/` and writes nothing into the repository.
+
 ### Geometry
 
 The geometry block (ReadPlacedObjectModel) is 52% of all level bytes. It holds a model as a list of

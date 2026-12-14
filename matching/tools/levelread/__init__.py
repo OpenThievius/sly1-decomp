@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: CC0-1.0
+"""A reader for the US disc's levels, written from retail's loaders (docs/DISC.md, "Reading the levels").
+
+Each module mirrors the retail functions it names, read for read, so a level parses exactly as
+LoadWorld reads it. matching/tools/levels.py is the command line. The reader keeps what the
+loaders read as plain Python values; it renders nothing and writes nothing into the repository.
+
+    stream    the LZSS unpacking (UnpackBufferedStream) and the little-endian reads
+    source    the disc image, the level records of g_levelInfos, and the unpacked level cache
+    model     the object tree the reader builds (Obj)
+    registry  which loader each class has (from matching/config/us/classes.tsv) and the Python
+              loaders registered under the retail loader's name
+    props     the property descriptors (FillObjectPropertyTable) and ReadPropertyRecords
+    world     LoadWorld: the header, script entries, textures, and the object list
+    common    LoadObjectProperties, LoadPlacedObject, LoadCollider and what they read
+    anim      animations, state graphs, events and step sequences
+    classes_* the classes' own loaders
+"""
