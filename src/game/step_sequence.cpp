@@ -8,7 +8,6 @@
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "player_state.h"
-#include "masked_collider.h"
 #include "animation.h"
 #include "attachment.h"
 #include "globals.h"

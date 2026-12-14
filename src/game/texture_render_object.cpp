@@ -4,7 +4,6 @@
 #include "common.h"
 #include "packet_writer.h"
 #include "texture_render_object.h"
-#include "globals.h"
 #include "texture_header.h"
 #include "range_record.h"
 #include "deferred_request.h"

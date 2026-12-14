@@ -8,7 +8,6 @@
 // The name is ours, after its role.
 #include "common.h"
 #include "mark_stacks.h"
-#include "entry_pool.h"
 #include "world.h"
 #include "script_value.h"
 #include "script_builtin.h"

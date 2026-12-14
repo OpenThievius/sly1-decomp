@@ -7,7 +7,6 @@
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "globals.h"
-#include "functions/curve_segment.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/math_helpers.h"

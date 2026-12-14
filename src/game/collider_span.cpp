@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "asm_functions.h"
 #include "vu0.h"
 #include "collider.h"
 #include "trigger_volume.h"

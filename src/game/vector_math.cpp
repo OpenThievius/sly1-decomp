@@ -6,7 +6,6 @@
 #include "fpu.h"
 #include "globals.h"
 #include "functions/math_helpers.h"
-#include "functions/vector_math.h"
 #include "math_constants.h"
 
 // What ComputeSinCos writes for ComputePolarOffset.

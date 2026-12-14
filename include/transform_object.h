@@ -12,7 +12,6 @@
 
 #include "base_object.h"
 #include "placed_object.h"
-#include "path_curve.h"
 #include "shapes.h"
 #include "walker_target_entry.h"
 struct MemberGroup;

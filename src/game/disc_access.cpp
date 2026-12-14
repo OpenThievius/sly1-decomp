@@ -10,7 +10,6 @@
 #include "pause_menu_page.h"
 #include "key_id.h"
 #include "screen_element.h"
-#include "disc_read_mode.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 

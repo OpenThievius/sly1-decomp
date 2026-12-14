@@ -7,7 +7,6 @@
 // ours, after its role.
 #include "common.h"
 #include "game_clock.h"
-#include "asm_functions.h"
 #include "vu0.h"
 #include "world.h"
 #include "globals.h"
@@ -15,10 +14,8 @@
 #include "collider.h"
 #include "script_value.h"
 #include "script_builtin.h"
-#include "aim_blend_grid.h"
 #include "object_finder.h"
 #include "pad_record.h"
-#include "functions/base_object.h"
 #include "functions/effect_spawner.h"
 #include "functions/heap.h"
 #include "functions/pad_input.h"

@@ -18,7 +18,6 @@
 #include "functions/placed_object.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
-#include "functions/world_update.h"
 #include "functions/math_helpers.h"
 
 // The memory check's place, what is left of it and its sum.

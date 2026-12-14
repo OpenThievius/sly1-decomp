@@ -7,7 +7,6 @@
 #define OBJECT_MESSAGE_H
 
 #include "common.h"
-#include "shapes.h"
 #include "placed_object.h"
 
 struct SpawnFrame;      // effect_spawner.h

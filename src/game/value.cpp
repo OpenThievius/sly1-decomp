@@ -13,7 +13,6 @@
 #include "entry_pool.h"
 #include "script_value.h"
 #include "script_builtin.h"
-#include "buffered_stream.h"
 #include "shapes.h"
 #include "functions/heap.h"
 #include "functions/script_machine.h"

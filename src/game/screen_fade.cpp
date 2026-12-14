@@ -14,7 +14,6 @@
 #include "functions/group_marker.h"
 #include "functions/camera_zone.h"
 #include "functions/pad_input.h"
-#include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/game_progress.h"
 #include "functions/world.h"

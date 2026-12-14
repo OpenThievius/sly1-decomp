@@ -24,12 +24,8 @@
 // functions after it).
 #include "common.h"
 #include "class_id.h"
-#include "asm_functions.h"
 #include "property_descriptor.h"
-#include "list_iter.h"
 #include "placed_object.h"
-#include "alarm.h"
-#include "masked_collider.h"
 #include "animation.h"
 #include "attachment.h"
 #include "vu0.h"
@@ -56,7 +52,6 @@
 
 #include "world.h"
 
-#include "entry_pool.h"
 
 #include "buffered_stream.h"
 

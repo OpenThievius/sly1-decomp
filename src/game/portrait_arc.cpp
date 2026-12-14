@@ -8,7 +8,6 @@
 #include "class_id.h"
 #include "world.h"
 #include "game_clock.h"
-#include "switched_collider.h"
 #include "fpu.h"
 #include "packet_writer.h"
 #include "screen_element.h"

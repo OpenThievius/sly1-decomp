@@ -26,7 +26,6 @@
 #include "functions/object_pool.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
-#include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/binocucom.h"

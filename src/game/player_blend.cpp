@@ -14,7 +14,6 @@
 #include "vu0.h"
 #include "functions/blend_animation.h"
 #include "functions/heap.h"
-#include "functions/player_blend.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"

@@ -19,8 +19,6 @@
 #include "key_record.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
-#include "switched_collider.h"
-#include "alarm.h"
 #include "world.h"
 #include "screen_element.h"
 #include "font.h"

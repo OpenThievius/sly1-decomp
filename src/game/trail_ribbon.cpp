@@ -4,13 +4,11 @@
 // them: a vertex batch of two vertices a point, fading with the point's age, queued in the
 // translucent draw group. Its name is ours, after its role.
 #include "common.h"
-#include "packet_writer.h"
 #include "globals.h"
 #include "shapes.h"
 #include "vertex_batch.h"
 #include "value_range.h"
 #include "game_clock.h"
-#include "treasure_chest.h"
 #include "deferred_request.h"
 #include "vu0.h"
 #include "trail_ring.h"

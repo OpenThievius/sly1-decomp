@@ -4,7 +4,6 @@
 // a probe vertex below its lowest vertex, takes ground contacts at that probe, places its feet on
 // the ground and plays the step sounds of a walking player.
 #include "common.h"
-#include "asm_functions.h"
 #include "switched_collider.h"
 #include "fpu.h"
 #include "vu0.h"

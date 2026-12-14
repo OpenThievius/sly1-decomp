@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "switched_collider.h"
 #include "fpu.h"
 #include "shapes.h"
 #include "vu0.h"

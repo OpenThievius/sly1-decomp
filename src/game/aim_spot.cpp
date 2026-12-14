@@ -3,12 +3,8 @@
 // up, ClearAimSpotList empties it, and the class's methods add and remove themselves.
 #include "common.h"
 #include "attack_kind.h"
-#include "switched_collider.h"
-#include "world.h"
-#include "globals.h"
 #include "transform_object.h"
 #include "functions/base_object.h"
-#include "functions/oscillator.h"
 #include "functions/object_list.h"
 
 AimSpotList g_aimSpotList = {NULL};

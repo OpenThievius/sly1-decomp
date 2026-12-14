@@ -7,7 +7,6 @@
 #include "common.h"
 #include "screen_element.h"
 #include "game_clock.h"
-#include "globals.h"
 #include "pad_record.h"
 #include "screen_fade.h"
 #include "functions/screen_element.h"

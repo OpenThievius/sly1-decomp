@@ -27,7 +27,6 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
-#include "object_event.h"
 #include "treasure_chest.h"
 #include "math_constants.h"
 

@@ -7,7 +7,6 @@
 #include "object_event.h"
 #include "player_state.h"
 #include "switched_collider.h"
-#include "fpu.h"
 #include "globals.h"
 #include "pad_record.h"
 #include "attachment.h"

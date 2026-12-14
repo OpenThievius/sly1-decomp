@@ -11,7 +11,6 @@
 
 #include "base_object.h"
 #include "placed_object.h"   // Vec4, Mat3, PlacedObject
-#include "shapes.h"   // Quad16
 #include "time_polynomial.h"
 #include "value_range.h"
 

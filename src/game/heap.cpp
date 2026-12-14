@@ -17,7 +17,6 @@
 // the other cursor is not detected. Every block starts and ends on 16 bytes.
 #include "common.h"
 #include "key_id.h"
-#include "library_state.h"
 #include "recursive_lock.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"

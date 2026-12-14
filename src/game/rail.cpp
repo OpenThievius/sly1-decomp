@@ -3,12 +3,10 @@
 // keeps in its list of rails, with an optional steering guide and height limit.
 // Its name is ours, after the class.
 #include "common.h"
-#include "switched_collider.h"
 #include "path_curve_object.h"
 #include "globals.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
-#include "functions/rail.h"
 #include "functions/object_list.h"
 #include "math_constants.h"
 

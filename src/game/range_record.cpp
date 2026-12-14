@@ -4,7 +4,6 @@
 // its bounds, its owner slots on draw parts and its VIF packet. The file ends with two methods of
 // the path-curve object.
 #include "common.h"
-#include "asm_functions.h"
 #include "fpu.h"
 #include "vu0.h"
 #include "path_curve_object.h"

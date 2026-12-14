@@ -8,7 +8,6 @@
 #include "colored_triangle_set.h"
 #include "camera.h"
 #include "globals.h"
-#include "packet_writer.h"
 #include "switched_collider.h"
 #include "object_finder.h"
 #include "clamp_helper.h"

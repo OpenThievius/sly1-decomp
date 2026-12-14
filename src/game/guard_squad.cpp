@@ -8,7 +8,6 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "agent_state.h"
-#include "asm_functions.h"
 #include "globals.h"
 #include "guard_squad.h"
 #include "alarm.h"

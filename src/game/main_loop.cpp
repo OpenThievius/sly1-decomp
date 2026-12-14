@@ -40,7 +40,6 @@
 #include "functions/target_lists.h"
 #include "functions/text_format.h"
 #include "functions/particle_system.h"
-#include "fpu.h"
 #include "attachment.h"
 #include "globals.h"
 #include "game_clock.h"

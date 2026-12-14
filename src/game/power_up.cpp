@@ -17,7 +17,6 @@
 #include "game_clock.h"
 #include "vu0.h"
 #include "object_finder.h"
-#include "pickup.h"
 #include "object_event.h"
 #include "hit_request.h"
 #include "class_id.h"

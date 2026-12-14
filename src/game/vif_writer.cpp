@@ -5,7 +5,6 @@
 #include "common.h"
 #include "globals.h"
 #include "functions/packet_writer.h"
-#include "functions/vif_writer.h"
 
 extern u8 g_packetWriterVtable[];
 

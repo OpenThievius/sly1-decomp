@@ -3,13 +3,6 @@
 // registers and transfers, the masked image packets, the mesh queue's entries and the texture
 // render target. The name is ours, after its role.
 #include "common.h"
-#include "system.h"
-#include "barrel.h"
-#include "dart.h"
-#include "path_curve_object.h"
-#include "point_object.h"
-#include "list_iter.h"
-#include "attachment.h"
 #include "globals.h"
 #include "strip_mesh.h"
 #include "bump_allocator.h"
@@ -22,7 +15,6 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "texture_upload_packet.h"
-#include "dma_chain_block.h"
 #include "functions/game_progress.h"
 #include "functions/vif_writer.h"
 #include "gs_registers.h"

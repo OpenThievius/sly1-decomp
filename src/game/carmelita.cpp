@@ -5,7 +5,6 @@
 // to leap to and its attack pattern. Its name is ours, after the class most of its code serves.
 #include "common.h"
 #include "switched_collider.h"
-#include "draw_forwarding_object.h"
 #include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
 #include "explosive.h"
@@ -18,7 +17,6 @@
 #include "transform_object.h"
 #include "object_pool.h"
 #include "world.h"
-#include "game_progress.h"
 #include "shapes.h"
 #include "vu0.h"
 #include "object_finder.h"

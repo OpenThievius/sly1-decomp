@@ -18,7 +18,6 @@
 #include "boss_stage.h"
 #include "hit_kind.h"
 #include "player_state.h"
-#include "asm_functions.h"
 #include "switched_collider.h"
 #include "clockwerk_boss.h"
 #include "clockwerk_head.h"

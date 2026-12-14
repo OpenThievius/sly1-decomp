@@ -9,7 +9,6 @@
 #define WARP_PAGE_H
 
 #include "placed_object.h"
-#include "shapes.h"
 
 struct PlayingSound;    // playing_sound.h
 struct AnimationPlayer;

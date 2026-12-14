@@ -4,7 +4,6 @@
 // vectors. Named after what it holds.
 #include "common.h"
 #include "class_descriptor.h"
-#include "anim_curve.h"
 #include "level_info.h"
 #include "key_record.h"
 #include "screen_element.h"
