@@ -47,7 +47,7 @@ enum ClassId {
     CLASS_SWITCH = 0x28,                            // g_switchClass: a slider, lever, pressure plate, struck or hook switch (switch.h)
     CLASS_TRIGGER_VOLUME = 0x29,                    // g_triggerVolumeClass: the trigger volume (TriggerVolume, trigger_volume.h)
     CLASS_CARMELITA_PERCH_ZONE = 0x2A,              // g_carmelitaPerchZoneClass: gives Carmelita a perch and an attack pattern (trigger_volume.h)
-    CLASS_UNNAMED_2B = 0x2B,                        // under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh, holding their bodies; no code makes or tests one
+    CLASS_UNNAMED_2B = 0x2B,                        // under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh, holding their bodies; a collider in all but its id, which nothing in the code, levels or scripts names
     CLASS_COLLECTIBLE = 0x2C,                       // g_collectibleClass: collected within the active collider's reach; base of 0x2D and 0x2E (collectible.h)
     CLASS_PERSISTENT_COLLECTIBLE = 0x2D,            // g_persistentCollectibleClass: a collectible collected only once, by a flag-table bit (collectible.h)
     CLASS_CLUE_BOTTLE = 0x2E,                       // g_clueBottleClass
