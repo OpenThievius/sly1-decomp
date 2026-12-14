@@ -37,7 +37,6 @@
 #include "globals.h"
 #include "group_marker.h"
 #include "deferred_request.h"
-#include "screen_flash.h"
 #include "crab.h"
 #include "treasure_chest.h"
 #include "spawn_point.h"

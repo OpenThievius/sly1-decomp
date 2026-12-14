@@ -24,7 +24,6 @@
 #include "world.h"
 #include "globals.h"
 #include "deferred_request.h"
-#include "screen_flash.h"
 #include "base_object.h"
 #include "packet_writer.h"
 #include "font.h"
