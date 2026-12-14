@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: CC0-1.0 */
+/* The 64-bit product the compiler calls for a long long multiply. C, built by the Linux cc1 of
+ * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). The low halves multiply with MUL_WIDE
+ * (include/mul_wide.h), as the division files do. */
+#include "mul_wide.h"
+#include "halves.h"
+
+/* The 64-bit product: the full 64-bit product of the two low words plus the two cross products
+ * added into the high word. */
+s64 MultiplySigned64(s64 a, s64 b)
+{
+    Halves aHalves, bHalves, product;
+
+    aHalves.all = a;
+    bHalves.all = b;
+    MUL_WIDE(product.h.hi, product.h.lo, aHalves.h.lo, bHalves.h.lo);
+    product.h.hi += (u32)aHalves.h.lo * (u32)bHalves.h.hi + (u32)aHalves.h.hi * (u32)bHalves.h.lo;
+    return product.all;
+}

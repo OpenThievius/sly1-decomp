@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The product of two rotation matrices as the game's inline code computes it: b's rows each
-// rotated by a, kept in vector locals and a matrix local, then copied to the result. The groups
-// of stack stores in retail's frames show the locals. Three forms are kept because retail's
-// sites differ in how a's rows are read (where they are, or loaded once as values) and in the
-// order of each row's two stores; the one source form the original had is not known yet, and a
-// matched function uses the form whose stores retail shows (docs/TOOLCHAIN.md, "The VU0
-// helpers"). Written for this project from what retail's code does.
+// The product b a of two rotation matrices as the game's inline code computes it: each row of b
+// times a (a row vector turns by b, then by a), kept in vector locals and a matrix local, then
+// copied to the result. Three forms are kept, differing in how a's rows are read (where they
+// are, or loaded once as values) and in the order of each row's two stores. Written for this
+// project from the game's code.
 #ifndef MUL_ROTATION_H
 #define MUL_ROTATION_H
 
@@ -13,7 +11,7 @@
 #include "vu0.h"
 #include "placed_object.h"
 
-// The product a b of two rotations into out: b's rows each rotated by a, a's rows read where
+// The product b a of two rotations into out: b's rows each rotated by a, a's rows read where
 // they are (Vu0::RotateUntied), each result row stored to its vector local and then to the
 // matrix local (placed_object.cpp's frame functions).
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
@@ -189,7 +187,7 @@ static inline void MulRotationRowsIntoIndexed(Mat3* out, const Mat3& a, const Ma
 
 // MulRotationIntoRot with the matrix local declared before the row locals, so its rows sit
 // below them in the frame, and every row stored to its local and then to the matrix
-// (ApplyPoseSourceRotation's eased product: retail copies the rows from the lower block).
+// (ApplyPoseSourceRotation's eased product).
 template <class O> static inline void MulRotationIntoRotMatFirst(O* o, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -214,9 +212,6 @@ template <class O> static inline void MulRotationIntoRotMatFirst(O* o, const Mat
 // product's rows are u128, so each argument is converted and g++ binds a temporary of s128 to
 // the reference: a scalar's slot in the frame (MEM_SCALAR_P), stored though nothing reads it
 // back, the three alive together for the call and so at three addresses above the locals.
-// Loads of structure members through a pointer never wait for such stores
-// (fixed_scalar_and_varying_struct_p), so they sink below later code as retail's do
-// (docs/TOOLCHAIN.md, "Three row copies made by one call").
 static inline void SetRows(Mat3& m, const s128& x, const s128& y, const s128& z)
 {
     Vu0::Q(m.r[0]) = x;
@@ -224,7 +219,7 @@ static inline void SetRows(Mat3& m, const s128& x, const s128& y, const s128& z)
     Vu0::Q(m.r[2]) = z;
 }
 
-// The product a b with a's rows loaded once as values and the three result rows put in the
+// The product b a with a's rows loaded once as values and the three result rows put in the
 // matrix local by SetRows, then copied to out (GetIdentityPoseRotation).
 static inline void MulRotationSetRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -247,15 +242,11 @@ static inline void SetRowsFrom(Mat3& m, const u128& x, const u128& y, const u128
     Vu0::Q(m.r[2]) = z;
 }
 
-// The product a b into out with the matrix local r the caller's: a's rows loaded once as values,
+// The product b a into out with the matrix local r the caller's: a's rows loaded once as values,
 // b's read as Vec members, and each result row, in SetRowsFrom's own argument, copied through a
 // cast (Vu0::Scalar's copy, a scalar's slot) and then stored to r's row, which is what the call
 // reads. The three slots are temporaries of the one call statement, so they are distinct and
-// alive together; each is stored before its row of r, as retail's last row shows (the slot's
-// store and r's tie at the block's end, and the earlier insn goes first). b's rows as structure
-// members never wait for the slots' stores (fixed_scalar_and_varying_struct_p), only for r's
-// (OrientPlayerSpinPart's second product; docs/TOOLCHAIN.md, "A rotation
-// product's last two stores").
+// alive together; each is stored before its row of r (OrientPlayerSpinPart's second product).
 static inline void MulRotationCopiedVia(Mat3* out, Mat3& r, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -281,7 +272,7 @@ static inline void MulRotationCopied(Mat3* out, const Mat3& a, const Mat3& b)
                 Vu0::Q(r.r[2]) = Vu0::Q((s128)(z = Vu0::RotateRows(a0, a1, a2, q[2].q))));
 }
 
-// The product a b with the three rows computed first and then set into out by SetRowsFrom
+// The product b a with the three rows computed first and then set into out by SetRowsFrom
 // through their casts' copies, three slots of the one call (OrientPlayerSpinPart's first product).
 static inline void MulRotationThenCopy(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -296,8 +287,7 @@ static inline void MulRotationThenCopy(Mat3* out, const Mat3& a, const Mat3& b)
 // MulRotationThenCopy through the caller's matrix local r: each row's cast copy stored to r's
 // row in SetRowsFrom's own argument, so a slot's store and r's row alternate in the expand
 // order, and out is set from r's rows (UpdateTargetCameraController's second product, the
-// camera's matrix set through a local: retail stores r's row 0 between the first and second
-// slots).
+// camera's matrix set through a local).
 static inline void MulRotationThenCopyVia(Mat3* out, Mat3& r, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// Path curves (PathCurve): key-frame curves (src/main/path_curve.cpp). A curve is a heap object that
-// CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at
-// +0 and the kind at +4; the slot-10 loaders of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
+// Path curves (PathCurve): key-frame curves (src/game/path_curve.cpp). A curve is a heap object that
+// CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at +0 and
+// the kind at +4; the load methods of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
 // (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63
-// (LoadOnOffObject, OnOffObject+0x2E4) keep it and read it from the level stream with slot 0.
+// (LoadCameraZone, CameraZone+0x2E4) keep it and read it from the level stream with its read method.
 //
 // Kind 0 is the base (table g_pathCurveKind0Methods, a time-sorted list of 16-byte points); kind 1
 // (SplinePathCurve, table g_pathCurveKind1Methods) keeps in and out tangents as well (a Hermite spline) and a
-// cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the
-// abstract base with slots 5 to 8 only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
-// functions). Written for this project from what retail's code does (docs/DISC.md).
+// cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the abstract base
+// with lengthAtTime to endLength only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
+// functions). Written for this project from what the game's code does (docs/DISC.md).
 #ifndef PATH_CURVE_H
 #define PATH_CURVE_H
 
@@ -32,16 +32,17 @@ enum PathCurveKind {
 #define SPLINE_SEGMENT_SAMPLE_COUNT 20
 
 // The table (14 slots, 4 bytes each), with the parameters both kinds' functions take; kind 1's
-// functions take its SplinePathCurve, and in slot 9 kind 1's returns nothing. Slots 7 and 8 are
-// shared by both kinds. The searches of slots 10 to 12 find the point of the curve nearest pos
-// (its difference from pos constrained by anchor when there is one) and give that point, the
-// curve's direction there, its time and its arc length, each when its pointer is not null;
-// slots 11 and 12 search from the segment of a time or of an arc length outwards.
+// functions take its SplinePathCurve, and in fillLengths kind 1's returns nothing. endTime and
+// endLength are shared by both kinds. The searches findNearestPoint, findNearestNearTime and
+// findNearestNearLength find the point of the curve nearest pos (its difference from pos
+// constrained by anchor when there is one) and give that point, the curve's direction there, its
+// time and its arc length, each when its pointer is not null; the last two search from the segment
+// of a time or of an arc length outwards.
 struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);                       // 0x00: load, then calls fillLengths (ReadPathCurve, ReadSplinePathCurve)
     void (*sampleAtTime)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);          // 0x04: the point and direction at a time
     void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);   // 0x08: the point and direction at an arc length
-    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5); // 0x0C: draws segment idx through m (kind 1 ignores a5)
+    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest); // 0x0C: draws segment idx through matrix (kind 1 ignores depthTest)
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // 0x10: moves the points from one frame to another
     f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // 0x14: arc length at a time
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // 0x18: the time of an arc length
@@ -51,11 +52,11 @@ struct PathCurveVt {
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
     void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x30: the nearest point, from an arc length
-    void* m13;                                                                   // 0x34
+    void* m13;                                                                   // 0x34: 0 in both tables; no code calls it
 };
 
 // Kind 0 (0x1C bytes). The count, times, arc lengths and points are read in this order by
-// ReadPathCurve (wrap first); the arc lengths are filled by slot 9.
+// ReadPathCurve (wrap first); the arc lengths are filled by fillLengths.
 struct PathCurve {
     const PathCurveVt* vt;  // 0x00
     s32 kind;               // 0x04: 0 or 1

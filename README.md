@@ -4,57 +4,26 @@
 
 [![OpenThievius](https://img.shields.io/badge/Project-OpenThievius-2a6db5?logo=github&logoColor=white)](https://github.com/OpenThievius/OpenThievius)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/58HZCCvxHh)
-[![Progress report](https://github.com/OpenThievius/sly1-decomp/actions/workflows/progress.yml/badge.svg)](https://github.com/OpenThievius/sly1-decomp/actions/workflows/progress.yml)
-[![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent)](https://bytematch.dev/OpenThievius/sly1-decomp)
-[![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions)](https://bytematch.dev/OpenThievius/sly1-decomp)
 
-A complete **matching decompilation** of the PlayStation 2 game *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Productions, 2002). The primary target is `SCUS_971.98`, NTSC-U v1.00. The project is part of **[OpenThievius](https://github.com/OpenThievius/OpenThievius)**.
+A complete **decompilation** of the PlayStation 2 game *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Productions, 2002) to C++. It covers two releases: NTSC-U v1.00 (`SCUS_971.98`) and PAL (`SCES_509.17`, *Sly Raccoon*). The project is part of **[OpenThievius](https://github.com/OpenThievius/OpenThievius)**.
 
-Compiling the C++ source with the game's original compiler reproduces the retail executable byte for byte. All functions of both supported versions match, and names and types are readable throughout. The matching build is maintained as a regression test during ongoing cleanup and development of the native port.
+`make` builds the NTSC-U executable from this repository and the original compiler, with no disc; `make VERSION=eu` builds the PAL one. A second build, the matching build in [`matching/`](matching/README.md), rebuilds both retail executables byte for byte from the same C++, which proves the source is the game's own code, compiled as the original was. It holds everything about the original executables' addresses and layout. It needs your disc, because there the assembly functions and VU microprograms are retail's own instructions, which can't be hosted here. `make` uses replacements written for this project instead (`src/asm/`, `src/vu/`).
 
 > [!NOTE]
-> The repository contains **no game assets, retail executables or disassembly**. Building requires a legally owned copy of the game. Read [`LEGAL.md`](LEGAL.md) before contributing.
+> The repository contains **no game assets, retail executables or disassembly**. Playing the game requires a legally owned copy of it. Read [`LEGAL.md`](LEGAL.md) before contributing.
 
 ---
 
-## Progress
-
-Live figures: **[bytematch.dev/OpenThievius/sly1-decomp](https://bytematch.dev/OpenThievius/sly1-decomp)**.
-
-<!-- progress:begin (tools/progress.py) -->
-| Version | Region | Target | Code | Functions | In the committed report |
-|---|---|---|---|---|---|
-| v1.00 | NTSC-U (North America) | `SCUS_971.98` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | 4,807 of 4,807 functions, 100.00% of code (4,496 exact C, 311 original assembly; 0 C with inline assembly to match) |
-| v1.00 | PAL (Europe; En, Fr, De, Es, It) | `SCES_509.17` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | 4,831 of 4,831 functions, 100.00% of code (4,520 exact C, 311 original assembly; 0 C with inline assembly to match) |
-
-A US function counts when the build links its C and still prints `MATCH`; a PAL function when that same C also builds PAL's bytes at its counterpart (`tools/version_check.py`). Original assembly (hand-written code and the linker's leftovers, `docs/ASM_CLASSIFICATION.md`) counts as finished too and is shown apart from the exact C. C with inline assembly (compiled C around a few instructions the compiler cannot emit) is C still to match, with shared helpers (AGENTS.md).
-<!-- progress:end -->
-
-## Supported versions
-
-- **NTSC-U** (`SCUS_971.98`) is the primary target.
-- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same C; its bytes are reproduced exactly from its own assembly. [`docs/VERSIONS.md`](docs/VERSIONS.md) compares the two.
-- The E3 prototype of May 2002 is detected by the tools, but nothing is derived from it ([`docs/PROTOTYPE.md`](docs/PROTOTYPE.md)).
-
-### Build facts
-
-- Each function is linked at its retail address. Most are built from C; 311 are built from their original assembly because they were hand-written or are linker leftovers.
-- 99.97% of the US data is C. Part of the PAL data is still built from its disassembly ([`docs/ROADMAP.md`](docs/ROADMAP.md)).
-- The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)).
-- The game data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).
-
----
-
-## Quick start
+## Building the game
 
 ### Requirements
 
 | Requirement | Notes |
 |---|---|
-| Python 3.9 or later, and git | |
+| Python 3.9 or later, `make` and git | |
 | GNU binutils for MIPS | `brew install mips-linux-gnu-binutils`, or `binutils-mips-linux-gnu` from the distribution |
+| The compiler | SN Systems' GCC 2.95.3, which built the game, and Sony's 2.9-ee-991111, which built its libraries, both from Sony's PlayStation 2 SDK 2.4 |
 | [wibo](https://github.com/decompals/wibo) or Wine | Runs the compiler, which is a Windows program |
-| A disc image you own | NTSC-U `SCUS-97198`; optionally PAL `SCES-50917` |
 
 ### Building
 
@@ -64,30 +33,45 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
    cd sly1-decomp
    ```
 
-2. Register the disc images. Place them in `baserom/` under any name (an `.iso`, or the `.img` of a raw CD dump), or pass the folder that contains them. For each recognized version the script prints `ok: us baserom/us/SCUS_971.98 ...`.
-   ```sh
-   python3 tools/setup.py            # or: python3 tools/setup.py ~/path/to/discs
-   ```
-
-3. Install the Python packages and split the executables (the `eu` line only with the PAL disc).
-   ```sh
-   python3 -m venv venv && venv/bin/pip install -r tools/requirements.txt
-   venv/bin/python tools/setup_asm.py --version us
-   venv/bin/python tools/setup_asm.py --version eu    # PAL only
-   ```
-
-4. Supply the compiler. The build needs SN Systems' GCC 2.95.3, which built the game, and Sony's 2.9-ee-991111, which built its libraries, both from Sony's PlayStation 2 SDK 2.4. They are proprietary: the project does not distribute them or say where to get them, and you must obtain them yourself. Link the compiler's `ee/gcc` directory and wibo into the checkout (git ignores both links; [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) has what the tools expect).
+2. Supply the compiler. It is proprietary: the project does not distribute it or say where to get it, and you must obtain it yourself. Link the compiler's `ee/gcc` directory and wibo into the checkout (git ignores both links; [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) has what the tools expect).
    ```sh
    ln -s /path/to/ee/gcc toolchain
    ln -s /path/to/wibo wibo
    python3 tools/toolchain.py        # finds both and compiles a test unit
    ```
 
-5. Build and verify. Each build prints `MATCH` when the output is identical to the retail executable.
+3. Build.
    ```sh
-   python3 tools/build.py                 # MATCH: build/us/SCUS_971.98 sha1 57dc305d... with N functions from C
-   python3 tools/build.py --version eu    # PAL only; MATCH: build/eu/SCES_509.17 sha1 f23240fc...
+   make                              # built: build/us/SCUS_971.98
+   make VERSION=eu                   # built: build/eu/SCES_509.17, the PAL version
    ```
+
+4. Run it in a PS2 emulator with your disc for the game's data: `pcsx2-qt -elf build/us/SCUS_971.98 -- <disc image>` (the PAL executable with the PAL disc).
+
+[`docs/BUILDING.md`](docs/BUILDING.md) describes what the build does and how its hand-written parts (`src/asm/`, `src/vu/`) were checked against retail's.
+
+### Editing the source
+
+Edit or add files in `src/` and run `make`: it compiles what changed and links `build/us/SCUS_971.98`. Only the program's start has a fixed address, so when code or data grows or shrinks, everything after it moves and the executable still runs.
+
+```sh
+make            # built: build/us/SCUS_971.98
+make check      # the source checks and the unit tests (no disc, no compiler)
+make clean      # removes build/
+```
+
+- **The game's code checksums** (four CRC-32 checks of its own code) are computed after the link, so an edited build does not trip them.
+- **A new file** gets a line in the link list, `link/us.txt` (and `link/eu.txt` if PAL links it), where its code belongs. Its static initializers run at start-up: the build lists every file's (`tools/constructors.py`).
+
+---
+
+## Supported versions
+
+- **NTSC-U** (`SCUS_971.98`) is the primary target.
+- **PAL** (`SCES_509.17`, *Sly Raccoon*) uses the same source, with its own code where its bytes differ written under `VERSION_EU`, and the one library only it links in `src/eu/only/`. `make VERSION=eu` builds it.
+- The tools recognize the May 2002 prototype, but nothing is derived from it ([`matching/docs/PROTOTYPE.md`](matching/docs/PROTOTYPE.md)).
+
+The game is C++, compiled with SN Systems' GCC 2.95.3 ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)). Its data is stored on the disc outside the file system and contains no code ([`docs/DISC.md`](docs/DISC.md)).
 
 ---
 
@@ -95,21 +79,24 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 
 | Document | Contents |
 |---|---|
+| [`docs/BUILDING.md`](docs/BUILDING.md) | Building the game, and its hand-written parts |
 | [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) | Compiler, assembler and flags, and how each was measured |
-| [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) | Step-by-step function matching, for people and AI agents |
+| [`docs/PORTING.md`](docs/PORTING.md) | Where the PS2-specific code is, for porting |
+| [`docs/VU_MICROCODE.md`](docs/VU_MICROCODE.md) | The VU microprograms and their assembler |
+| [`docs/DISC.md`](docs/DISC.md), [`docs/OBJECTS.md`](docs/OBJECTS.md) | The disc's data formats, and the level data's object classes and events |
+| [`docs/NAMING.md`](docs/NAMING.md) | How functions, globals and types are named |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Completed and planned work |
-| [`docs/PORTING.md`](docs/PORTING.md) | Location of the PS2-specific code, for porting |
-| [`AGENTS.md`](AGENTS.md) | Repository layout and the usage of every tool |
+| [`AGENTS.md`](AGENTS.md) | Repository layout, the rules and every tool |
 
 ---
 
 ## Contributing
 
-Contributions are accepted in several areas: code readability, research into the game's data formats, the native port, tooling and documentation.
+Contributions are welcome in several areas: code readability, research into the game's data formats, tooling and documentation.
 
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md) first. The core rules: derive everything from the retail executable of your own disc and public hardware documentation, take nothing from anyone else's work, and commit nothing proprietary.
 - Claim tasks in the pinned **[Contributor coordination](https://github.com/OpenThievius/sly1-decomp/issues/1)** issue.
-- Run `python3 -m unittest discover -s tests` and `python3 tests/check_repository.py` before committing.
+- Run `make check` before committing.
 - Discussion, questions and coordination take place on **[Discord](https://discord.gg/58HZCCvxHh)**.
 
 ---
@@ -120,12 +107,7 @@ sly1-decomp is part of [OpenThievius](https://github.com/OpenThievius/OpenThievi
 
 Thanks to the developers of [OpenRAC](https://github.com/OpenRAC/OpenRAC), whose PlayStation 2 *Ratchet & Clank* decompilations inspired this project.
 
-Tools (installed by each contributor, not part of the repository):
-
-- [splat](https://github.com/ethteck/splat), [spimdisasm](https://github.com/Decompollaborate/spimdisasm), [rabbitizer](https://github.com/Decompollaborate/rabbitizer): splitting and MIPS disassembly.
-- [wibo](https://github.com/decompals/wibo): runs the Windows compiler on Linux and macOS.
-- [objdiff](https://github.com/encounter/objdiff): the report format, validated in CI.
-- [ByteMatch](https://bytematch.dev): progress tracking.
+The build runs the Windows compiler with [wibo](https://github.com/decompals/wibo) on Linux and macOS; each contributor installs it.
 
 ---
 

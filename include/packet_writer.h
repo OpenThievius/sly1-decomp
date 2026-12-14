@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The packet writer (PacketWriter), the display-list writer (a C++ object with one virtual, vptr at +0x18), two GCC
 // vtables: g_packetWriterVtable (the base: InitPacketBuffer and InitPacketWriter store it) and g_gifPacketMethods (the
-// writer InitGifPacket makes). Written for this project from what retail's code does
-// (config/us/tables.tsv, kinds.tsv).
+// writer InitGifPacket makes). Written for this project from what the game's code does.
 //
 // A plain struct with an explicit vptr: the entries are GCC 2.95's {s16 delta; s16 index; fn},
 // entry 0 being {offset-to-top, rtti} = {0, 0, 0}, so the one virtual is entry 1, called as
 // `vt->close.fn((u8*)self + vt->adj1, flag)`. No `virtual`, so GCC emits no vtable of its own
-// (the tables are defined in pooled_object.cpp and game_progress.cpp).
+// (the tables are defined in packet_writer.cpp and game_progress.cpp).
 //
 // The writer appends 64-bit words at `cur`; a packet starts with a header word whose count
 // CloseGifTag patches when the packet is closed.
@@ -15,7 +14,6 @@
 #define PACKET_WRITER_H
 
 #include "common.h"
-#include "ee_registers.h"
 
 struct PacketWriter;
 
@@ -58,23 +56,6 @@ typedef char check_PacketWriter[sizeof(PacketWriter) == 0x30 ? 1 : -1];
 // The address a DMA tag takes for a buffer: the physical address, the low 28 bits of the pointer.
 // The cast between a pointer and an integer is the operation itself (a mask on the address).
 #define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
-
-// VIF codes: the command in bits 24-31 of a code word, the code's immediate value below it.
-enum VifCode {
-    VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length, cycle length
-    VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
-    VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
-    VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
-    VIF_CODE_FLUSH = 0x11000000,
-    VIF_CODE_FLUSHA = 0x13000000,
-    VIF_CODE_MSCAL = 0x14000000,     // start the microprogram at the address / 8
-    VIF_CODE_MSCALF = 0x15000000,    // the same after waiting for the GIF
-    VIF_CODE_STMASK = 0x20000000,
-    VIF_CODE_STROW = 0x30000000,
-    VIF_CODE_DIRECT = 0x50000000,
-    VIF_CODE_UNPACK = 0x60000000,    // its format in bits 24-27 (VifUnpackFormat)
-};
-#define VIF_CODE_INTERRUPT 0x80000000 // a code's interrupt bit
 
 // An UNPACK's format (its vn/vl bits; ReserveVifUnpack's format), and its flags.
 enum VifUnpackFormat {

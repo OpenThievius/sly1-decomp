@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The remainder of x / y for floats, with the sign of x (the kernel, unchecked). One of the math library's files, each its own object in retail
- * (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The remainder of x / y for floats, with the sign of x (the kernel, unchecked). One of the math
+ * library's files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 
@@ -20,33 +20,33 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     /* Signs off; the special cases first. */
     FLOAT_TO_BITS(xBits, x);
     FLOAT_TO_BITS(yBits, y);
-    sign = xBits & 0x80000000;
-    yBits &= 0x7FFFFFFF;
+    sign = xBits & FLOAT_SIGN_BIT;
+    yBits &= FLOAT_ABS_MASK;
     xBits ^= sign;
-    if (yBits == 0 || xBits > 0x7F7FFFFF || yBits > 0x7F800000) {
+    if (yBits == 0 || xBits > FLOAT_MAX_BITS || yBits > FLOAT_INFINITY_BITS) {
         product = x * y;
         return product / product;
     }
     if (xBits < yBits) return x;
     if (xBits == yBits) return g_signedZeros[(u32)sign >> 31];
     /* The binary exponents, counting the leading zeros of a denormal. */
-    if (xBits < 0x00800000) {
-        xExp = -126;
+    if (xBits < FLOAT_MIN_NORMAL_BITS) {
+        xExp = FLOAT_MIN_EXPONENT;
         for (probe = xBits << 8; probe > 0; probe <<= 1) xExp -= 1;
     } else {
-        xExp = (xBits >> 23) - 127;
+        xExp = (xBits >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     }
-    if (yBits < 0x00800000) {
-        yExp = -126;
+    if (yBits < FLOAT_MIN_NORMAL_BITS) {
+        yExp = FLOAT_MIN_EXPONENT;
         for (probe = yBits << 8; probe >= 0; probe <<= 1) yExp -= 1;
     } else {
-        yExp = (yBits >> 23) - 127;
+        yExp = (yBits >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     }
     /* The mantissas with their hidden bit (a denormal shifted up to match). */
-    if (xExp >= -126) xBits = (xBits & 0x007FFFFF) | 0x00800000;
-    else { shift = -126 - xExp; xBits = xBits << shift; }
-    if (yExp >= -126) yBits = (yBits & 0x007FFFFF) | 0x00800000;
-    else { shift = -126 - yExp; yBits = yBits << shift; }
+    if (xExp >= FLOAT_MIN_EXPONENT) xBits = (xBits & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS;
+    else { shift = FLOAT_MIN_EXPONENT - xExp; xBits = xBits << shift; }
+    if (yExp >= FLOAT_MIN_EXPONENT) yBits = (yBits & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS;
+    else { shift = FLOAT_MIN_EXPONENT - yExp; yBits = yBits << shift; }
     /* Long division, one exponent step at a time: subtract y where it fits and double. */
     shift = xExp - yExp;
     while (shift-- > 0) {
@@ -61,15 +61,15 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     if (diff >= 0) xBits = diff;
     /* Normalize the remainder and rebuild the float at y's exponent (a denormal when too small). */
     if (xBits == 0) return g_signedZeros[(u32)sign >> 31];
-    while (xBits < 0x00800000) {
+    while (xBits < FLOAT_MIN_NORMAL_BITS) {
         xBits = xBits + xBits;
         yExp -= 1;
     }
-    if (yExp >= -126) {
-        xBits = (xBits - 0x00800000) | ((yExp + 127) << 23);
+    if (yExp >= FLOAT_MIN_EXPONENT) {
+        xBits = (xBits - FLOAT_MIN_NORMAL_BITS) | ((yExp + FLOAT_EXPONENT_BIAS) << FLOAT_MANTISSA_BITS);
         BITS_TO_FLOAT(x, xBits | sign);
     } else {
-        shift = -126 - yExp;
+        shift = FLOAT_MIN_EXPONENT - yExp;
         xBits = xBits >> shift;
         BITS_TO_FLOAT(x, xBits | sign);
     }

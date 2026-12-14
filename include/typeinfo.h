@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's type information, its classes named as retail's type-name strings spell them
+// The C++ runtime's type information, its classes named as the program's type-name strings spell them
 // (docs/NAMING.md). The one file that says `#pragma implementation "typeinfo.h"`
-// (src/lib/type_info.cpp) writes out their inline members, vtables and type information.
-// Written for this project from retail's code.
+// (src/sdk/type_info.cpp) writes out their inline members, vtables and type information.
+// Written for this project from the game's code.
 #ifndef TYPEINFO_H
 #define TYPEINFO_H
 #pragma interface
@@ -44,7 +44,7 @@ public:
     __user_type_info(const char* name) : type_info(name) {}
     // The address of the `target` subobject of the object at `object`, or 0.
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = 0, void* subObject = 0) const;
+                        const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 // A class with one public, non-virtual base at offset 0.
@@ -55,7 +55,7 @@ public:
     __si_type_info(const char* name, const __user_type_info& base)
         : __user_type_info(name), base_(base) {}
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = 0, void* subObject = 0) const;
+                        const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 // Any other class: its list of bases.
@@ -77,7 +77,7 @@ public:
     __class_type_info(const char* name, const Base* bases, size_t count)
         : __user_type_info(name), bases_(bases), count_(count) {}
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = 0, void* subObject = 0) const;
+                        const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 #endif

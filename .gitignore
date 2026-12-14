@@ -1,10 +1,16 @@
 # Game data stays out of git (LEGAL.md; enforced by tests/check_repository.py):
-# disc images, extracted executables, splat output and anything built.
-/baserom/*
-!/baserom/README.md
+# disc images, extracted executables, splat output and anything built. The
+# matching build keeps your discs and what is made from them under matching/.
+/matching/baserom/*
+!/matching/baserom/README.md
+/matching/asm/
+/matching/assets/
+/matching/build/
+/build/
+# Where these were before the matching build moved under matching/: move them there.
+/baserom/
 /asm/
 /assets/
-/build/
 *.iso
 *.img
 *.bin
@@ -17,13 +23,13 @@
 /wibo
 
 # Stale splat output from before its macro-file generation was disabled
-# (config/splat/, generate_asm_macros_files). The project maintains
+# (matching/config/splat/, generate_asm_macros_files). The project maintains
 # include/macro.inc itself.
 /include/include_asm.h
 /include/labels.inc
 
 # Third-party tools fetched locally and never redistributed (decomp-permuter)
-/tools/ext/
+/matching/tools/ext/
 
 # Python environments and caches, editor and OS files
 venv/

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* What the math library's files (src/libm/) share: the record a checked function hands to the
  * error hook, the error mode and the double infinity it reads, and the runtime's software double
- * routines it calls. Written for this project from retail's code. */
+ * routines it calls. Written for this project from the game's code. */
 #ifndef LIBM_H
 #define LIBM_H
 

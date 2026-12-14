@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: CC0-1.0
+// The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
+// with the payload pools' slot counts.
+#include "common.h"
+#include "mark_stacks.h"
+#include "entry_pool.h"
+#include "script_value.h"
+#include "functions/script_machine.h"
+#include "functions/state_walker.h"
+#include "functions/value_pools.h"
+#include "functions/heap.h"
+#include "world.h"
+
+#define POOL_ENTRY_HEADER_SIZE ((s32)sizeof(PoolEntryHeader))
+
+// The slot sizes of the five payload pools: a vector, a 4x4 matrix, a quadratic's coefficients, a
+// pair and a triple of floats.
+enum PayloadSlotSize {
+    PAYLOAD_VECTOR_SIZE = 0x10,
+    PAYLOAD_MATRIX_SIZE = 0x40,
+    PAYLOAD_QUADRATIC_SIZE = 0x10,
+    PAYLOAD_PAIR_SIZE = 0x08,
+    PAYLOAD_TRIPLE_SIZE = 0x0C,
+};
+
+
+// The payload pools (a free-list pool each: the slot size, then the first slot's address, from
+// which the Release functions index the reference counts), their first slots and their reference
+// counts (one byte per slot).
+FreeListPool g_vectorPayloadPool __attribute__((aligned(8)));
+FreeListPool g_matrixPayloadPool __attribute__((aligned(8)));
+FreeListPool g_quadraticPayloadPool __attribute__((aligned(8)));
+FreeListPool g_pairPayloadPool __attribute__((aligned(8)));
+FreeListPool g_triplePayloadPool __attribute__((aligned(8)));
+u8* g_vectorPayloadRefCounts __attribute__((aligned(16)));
+u8* g_matrixPayloadRefCounts;
+u8* g_quadraticPayloadRefCounts;
+u8* g_pairPayloadRefCounts;
+u8* g_triplePayloadRefCounts;
+
+// Drops one reference of the payload whose count is refCount and gives its slot back to the pool
+// when none is left.
+static inline void ReleasePayloadSlot(FreeListPool* pool, u8* refCount, void* payload)
+{
+    *refCount = *refCount - 1;
+    if (*refCount == 0) {
+        PushFreeSlot(pool, payload);
+    }
+}
+
+// Takes a cleared slot from a payload pool; if the pool is empty it runs the script value collector
+// and takes from what that frees.
+static inline f32* AcquirePayloadSlot(FreeListPool* pool)
+{
+    void* payload = PopFreeSlot(pool);
+    if (payload != NULL) {
+        FillMemory(payload, 0, pool->size);
+    } else {
+        CollectScriptPools(&g_markStacks);
+        payload = PopZeroedFreeSlot(pool);
+    }
+    return (f32*)payload;
+}
+
+// Adds one reference to the payload whose count is refCount and gives the new count.
+static inline s32 AddPayloadRef(u8* refCount)
+{
+    s32 count = *refCount + 1;
+    *refCount = count;
+    return count;
+}
+
+s32 g_vectorPayloadCapacity = 256;
+s32 g_matrixPayloadCapacity = 256;
+s32 g_quadraticPayloadCapacity = 64;
+s32 g_pairPayloadCapacity = 64;
+s32 g_triplePayloadCapacity[16] = { 32 };
+
+// Allocates the pool's memory (entryCount entries of payloadSize bytes plus each entry's 8-byte
+// header) from front memory and chains all entries into the free list.
+void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
+{
+    pool->stride = payloadSize + POOL_ENTRY_HEADER_SIZE;
+    pool->count = entryCount;
+    pool->mem = (u8*)AllocateFrontMemory((payloadSize + POOL_ENTRY_HEADER_SIZE) * entryCount);
+    // Link each entry to the next one; the last ends the free list.
+    PoolEntryHeader* entry = (PoolEntryHeader*)GetPoolEntry(pool, 0);
+    pool->freeList = entry;
+    for (s32 i = 1; i < entryCount; i++) {
+        PoolEntryHeader* prev = entry;
+        entry = (PoolEntryHeader*)GetPoolEntry(pool, i);
+        prev->next = entry;
+    }
+    entry->next = NULL;
+    pool->liveHead = NULL;
+    pool->liveMark = NULL;
+}
+
+// Shutting an entry pool down: nothing to do (its memory is the level's front memory).
+void ShutDownEntryPool(EntryPool* pool)
+{
+}
+
+// Takes an entry from the free list (running the collector first if it is empty), puts it at the
+// head of the live list and gives back its payload; 0 if still none.
+void* PopPoolFreeEntry(EntryPool* self)
+{
+    if (self->freeList == NULL) {
+        CollectScriptPools(&g_markStacks);
+    }
+    PoolEntryHeader* entry = self->freeList;
+    if (entry != NULL) {
+        self->freeList = entry->next;
+        entry->next = self->liveHead;
+        self->liveHead = entry;
+        return GetPoolEntryPayload(entry);
+    }
+    return NULL;
+}
+
+// Takes an entry (PopPoolFreeEntry) and clears its payload.
+void* TakePoolEntry(EntryPool* self)
+{
+    void* payload = PopPoolFreeEntry(self);
+    FillMemory(payload, 0, self->stride - POOL_ENTRY_HEADER_SIZE);
+    return payload;
+}
+
+// The address of entry number index in the pool's memory.
+void* GetPoolEntry(EntryPool* self, s32 index)
+{
+    return self->mem + index * self->stride;
+}
+
+// Remembers the current head of the live list as the pool's mark; the sweep only looks past it.
+void MarkPoolLiveEnd(EntryPool* self)
+{
+    self->liveMark = self->liveHead;
+}
+
+// Unmarks every live entry, the start of a collection.
+void ClearPoolLiveStates(EntryPool* self)
+{
+    PoolEntryHeader* entry = self->liveHead;
+    if (entry == NULL) return;
+    do {
+        entry->state = POOL_ENTRY_UNMARKED;
+        entry = entry->next;
+    } while (entry != NULL);
+}
+
+// The sweep of the pool's collector: walks the live entries from the mark (MarkPoolLiveEnd) on
+// and moves each one still unmarked back to the free list, calling the pool's remove callback on
+// its payload first; the marked ones stay, and the mark moves to the new end.
+void ReleaseDeadPoolEntries(EntryPool* self)
+{
+    // Find the last entry before the mark: the newer entries ahead of it are not swept. The list
+    // head itself stands in as the entry before the first (its link is the header's first word).
+    PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveHead;
+    PoolEntryHeader* cur = self->liveHead;
+    if (cur != NULL && cur != self->liveMark) {
+        prev = cur;
+        for (;;) {
+            cur = cur->next;
+            if (cur == NULL || cur == self->liveMark) {
+                break;
+            }
+            prev = cur;
+        }
+    }
+    PoolEntryHeader* lastLive = prev;
+    cur = lastLive->next;
+    // Free each unmarked entry from there on.
+    while (cur != NULL) {
+        if (cur->state != POOL_ENTRY_UNMARKED) {
+            prev = cur;
+        } else {
+            prev->next = cur->next;
+            cur->next = self->freeList;
+            self->freeList = cur;
+            if (self->removeCallback != NULL) {
+                self->removeCallback(GetPoolEntryPayload(cur));
+            }
+        }
+        cur = prev->next;
+    }
+    self->liveMark = lastLive->next;
+}
+
+// The payload of a pool entry: the bytes after its 8-byte header.
+void* GetPoolEntryPayload(PoolEntryHeader* entry)
+{
+    return (u8*)entry + POOL_ENTRY_HEADER_SIZE;
+}
+
+// The header of the pool entry whose payload starts at base.
+PoolEntryHeader* GetPoolEntryHeader(u8* base)
+{
+    return (PoolEntryHeader*)(base - POOL_ENTRY_HEADER_SIZE);
+}
+
+// Whether the collector has not marked this payload's entry as used.
+s32 IsPoolEntryUnmarked(void* payload)
+{
+    return GetPoolEntryHeader((u8*)payload)->state == POOL_ENTRY_UNMARKED;
+}
+
+// Marks the payload's entry as used so the sweep keeps it.
+void MarkPoolEntryUsed(void* payload)
+{
+    GetPoolEntryHeader((u8*)payload)->state = POOL_ENTRY_MARKED;
+}
+
+// Copies a chain of keyed values: each node's key and value (the value cloned with cloneMode),
+// making a new node for each next link.
+void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 cloneMode)
+{
+    dest->key = source->key;
+    CloneScriptValue(&source->value, &dest->value, cloneMode);
+    if (source->next != NULL) {
+        KeyedScriptValue* nextCopy = NewKeyedValue();
+        CopyKeyedValueChain(source->next, nextCopy, cloneMode);
+        dest->next = nextCopy;
+    }
+}
+
+// Takes a node from the keyed value pool, clears it and leaves its value unset.
+KeyedScriptValue* NewKeyedValue(void)
+{
+    return new (&g_keyedValuePool) KeyedScriptValue;
+}
+
+// Releases the node's value (its payload; the node stays in its pool for the collector).
+void DestroyKeyedValue(KeyedScriptValue* node)
+{
+    node->~KeyedScriptValue();
+}
+
+// Takes a cleared slot from the vector payload pool; if the pool is empty it runs the script
+// value collector and takes from what that frees.
+f32* AcquireVectorPayload(void)
+{
+    return AcquirePayloadSlot(&g_vectorPayloadPool);
+}
+
+// Adds one reference to a vector payload (counted per 16-byte slot) and gives the new count.
+s32 AddRefVectorPayload(void* payload)
+{
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - g_vectorPayloadPool.base) / PAYLOAD_VECTOR_SIZE;
+    return AddPayloadRef(refCount);
+}
+
+// Drops one reference of a vector payload (16-byte slots) and frees its slot when none is left.
+void ReleaseVectorPayload(void* payload)
+{
+    FreeListPool* pool = &g_vectorPayloadPool;
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_SIZE;
+    ReleasePayloadSlot(pool, refCount, payload);
+}
+
+// The same as AcquireVectorPayload, for the matrix payload pool.
+f32* AcquireMatrixPayload(void)
+{
+    return AcquirePayloadSlot(&g_matrixPayloadPool);
+}
+
+// Adds one reference to a matrix payload (counted per 64-byte slot) and gives the new count.
+s32 AddRefMatrixPayload(void* payload)
+{
+    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - g_matrixPayloadPool.base) / PAYLOAD_MATRIX_SIZE;
+    return AddPayloadRef(refCount);
+}
+
+// Drops one reference of a matrix payload (64-byte slots) and frees its slot when none is left.
+void ReleaseMatrixPayload(void* payload)
+{
+    FreeListPool* pool = &g_matrixPayloadPool;
+    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_MATRIX_SIZE;
+    ReleasePayloadSlot(pool, refCount, payload);
+}
+
+// Returns a matrix payload slot to its pool without touching its reference count.
+void FreeMatrixPayload(void* payload)
+{
+    PushFreeSlot(&g_matrixPayloadPool, payload);
+}
+
+// The same as AcquireVectorPayload, for the quadratic payload pool.
+f32* AcquireQuadraticPayload(void)
+{
+    return AcquirePayloadSlot(&g_quadraticPayloadPool);
+}
+
+// Adds one reference to a quadratic payload (counted per 16-byte slot) and gives the new count.
+s32 AddRefQuadraticPayload(void* payload)
+{
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - g_quadraticPayloadPool.base) / PAYLOAD_QUADRATIC_SIZE;
+    return AddPayloadRef(refCount);
+}
+
+// Drops one reference of a quadratic payload (16-byte slots) and frees its slot when none is left.
+void ReleaseQuadraticPayload(void* payload)
+{
+    FreeListPool* pool = &g_quadraticPayloadPool;
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_QUADRATIC_SIZE;
+    ReleasePayloadSlot(pool, refCount, payload);
+}
+
+// The same as AcquireVectorPayload, for the pair payload pool.
+f32* AcquirePairPayload(void)
+{
+    return AcquirePayloadSlot(&g_pairPayloadPool);
+}
+
+// Adds one reference to a pair payload (counted per 8-byte slot) and gives the new count.
+s32 AddRefPairPayload(void* payload)
+{
+    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - g_pairPayloadPool.base) / PAYLOAD_PAIR_SIZE;
+    return AddPayloadRef(refCount);
+}
+
+// Drops one reference of a pair payload (8-byte slots) and frees its slot when none is left.
+void ReleasePairPayload(void* payload)
+{
+    FreeListPool* pool = &g_pairPayloadPool;
+    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_PAIR_SIZE;
+    ReleasePayloadSlot(pool, refCount, payload);
+}
+
+// The same as AcquireVectorPayload, for the triple payload pool (12-byte slots).
+f32* AcquireTriplePayload(void)
+{
+    return AcquirePayloadSlot(&g_triplePayloadPool);
+}
+
+// Adds one reference to a triple payload (counted per 12-byte slot) and gives the new count.
+s32 AddRefTriplePayload(void* payload)
+{
+    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - g_triplePayloadPool.base) / PAYLOAD_TRIPLE_SIZE;
+    return AddPayloadRef(refCount);
+}
+
+// Drops one reference of a triple payload and, when none is left, gives its slot back to the
+// pool.
+void ReleaseTriplePayload(void* payload)
+{
+    FreeListPool* pool = &g_triplePayloadPool;
+    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_TRIPLE_SIZE;
+    ReleasePayloadSlot(pool, refCount, payload);
+}
+
+// Sets up one slot pool of the given slot size and capacity, and its zeroed reference counts.
+static inline void InitPayloadPool(FreeListPool* pool, s32 slotSize, s32* capacity, u8** refCounts)
+{
+    InitSlotPool(pool, slotSize, *capacity);
+    *refCounts = (u8*)AllocateZeroedFrontMemory(*capacity);
+}
+
+// Initializes the five pools that hold the script values' payloads, each with its capacity and
+// reference counts.
+void InitPayloadPools(void)
+{
+    InitPayloadPool(&g_vectorPayloadPool, PAYLOAD_VECTOR_SIZE, &g_vectorPayloadCapacity, &g_vectorPayloadRefCounts);
+    InitPayloadPool(&g_matrixPayloadPool, PAYLOAD_MATRIX_SIZE, &g_matrixPayloadCapacity, &g_matrixPayloadRefCounts);
+    InitPayloadPool(&g_quadraticPayloadPool, PAYLOAD_QUADRATIC_SIZE, &g_quadraticPayloadCapacity, &g_quadraticPayloadRefCounts);
+    InitPayloadPool(&g_pairPayloadPool, PAYLOAD_PAIR_SIZE, &g_pairPayloadCapacity, &g_pairPayloadRefCounts);
+    InitPayloadPool(&g_triplePayloadPool, PAYLOAD_TRIPLE_SIZE, g_triplePayloadCapacity, &g_triplePayloadRefCounts);
+}
+
+// Shutting the payload pools down: nothing to do.
+void ShutDownPayloadPools(void)
+{
+}

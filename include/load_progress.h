@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The loading progress record: InitLoadProgress (InitLoadProgress(rec, a, b, c, d)) fills it, and
+// The loading progress record: InitLoadProgress(rec, barColor, color0, color1, color2) fills it, and
 // RunPendingWorldLoad keeps one in a 0x28-byte local and gives it to the
 // buffered stream it loads the world from as the stream's owner. The record InitLoadProgress fills and returns (pause_menu.cpp): five words, then
 // four words it stores one by one with swl/swr (its arguments 1 to 4 are such words too).
-// RunPendingWorldLoad keeps one in a 0x28-byte local. Written for this project from what retail's code
-// does (build/swarm/st3/groups.tsv, g4869 and g4870).
+// RunPendingWorldLoad keeps one in a 0x28-byte local. Written for this project from what the game's code
+// does.
 #ifndef LOAD_PROGRESS_H
 #define LOAD_PROGRESS_H
 

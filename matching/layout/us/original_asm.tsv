@@ -1,0 +1,267 @@
+name	address	size	kind	why
+func_00100000	00100000	4	remnant	padding before the entry routine
+func_00100008	00100008	172	handwritten	marked handwritten by the disassembler
+func_001000B8	001000B8	8	handwritten	a tail jump, which the game's compiler never writes
+func_001000C0	001000C0	8	handwritten	marked handwritten by the disassembler
+func_0011C610	0011C610	4	remnant	stripped-function leftover
+func_0011C850	0011C850	4	remnant	stripped-function leftover
+func_0011C960	0011C960	4	remnant	stripped-function leftover
+func_0011D060	0011D060	20	remnant	stripped-function leftover
+func_0011D138	0011D138	4	remnant	stripped-function leftover
+func_0011D3E8	0011D3E8	52	remnant	stripped-function leftover
+func_0011D510	0011D510	12	remnant	stripped-function leftover
+func_0011D5D8	0011D5D8	36	remnant	stripped-function leftover
+func_0011D630	0011D630	12	remnant	stripped-function leftover
+func_0011D6A0	0011D6A0	4	remnant	stripped-function leftover
+func_0011D790	0011D790	4	remnant	stripped-function leftover
+func_0011D808	0011D808	4	remnant	stripped-function leftover
+func_0011D848	0011D848	20	remnant	stripped-function leftover
+func_0011D8A0	0011D8A0	12	remnant	stripped-function leftover
+func_0011D920	0011D920	4	remnant	stripped-function leftover
+func_0011D958	0011D958	12	remnant	stripped-function leftover
+func_0011E040	0011E040	4	remnant	stripped-function leftover
+func_0011E0A8	0011E0A8	4	remnant	stripped-function leftover
+func_0011E3D8	0011E3D8	76	remnant	stripped-function leftover
+func_0011E488	0011E488	12	remnant	stripped-function leftover
+func_0011E520	0011E520	20	remnant	stripped-function leftover
+func_00127468	00127468	12	remnant	stripped-function leftover
+func_0012B6A0	0012B6A0	20	remnant	stripped-function leftover
+func_0012D5C8	0012D5C8	4	remnant	stripped-function leftover
+func_0012FD98	0012FD98	4	remnant	stripped-function leftover
+func_00135E20	00135E20	12	remnant	stripped-function leftover
+func_00135E40	00135E40	4	remnant	stripped-function leftover
+func_00135E70	00135E70	4	remnant	stripped-function leftover
+func_00137CB8	00137CB8	4	remnant	stripped-function leftover
+func_00137DF0	00137DF0	4	remnant	stripped-function leftover
+func_00138510	00138510	4	remnant	stripped-function leftover
+func_001399F0	001399F0	4	remnant	stripped-function leftover
+func_0013CCF0	0013CCF0	4	remnant	stripped-function leftover
+func_0013E650	0013E650	4	remnant	stripped-function leftover
+func_00140D88	00140D88	4	remnant	stripped-function leftover
+func_00142990	00142990	4	remnant	stripped-function leftover
+func_00142EC8	00142EC8	4	remnant	stripped-function leftover
+func_00145080	00145080	4	remnant	stripped-function leftover
+func_0014DB70	0014DB70	4	remnant	stripped-function leftover
+func_0014DCF8	0014DCF8	4	remnant	stripped-function leftover
+func_001525F8	001525F8	4	remnant	stripped-function leftover
+func_00152B30	00152B30	4	remnant	stripped-function leftover
+func_00152E20	00152E20	4	remnant	stripped-function leftover
+func_00157FF0	00157FF0	4	remnant	stripped-function leftover
+func_00159668	00159668	20	remnant	stripped-function leftover
+func_0015A8B0	0015A8B0	4	remnant	stripped-function leftover
+func_0015C630	0015C630	4	remnant	stripped-function leftover
+func_0015E678	0015E678	44	remnant	stripped-function leftover
+func_00160090	00160090	12	remnant	stripped-function leftover
+func_00160178	00160178	4	remnant	stripped-function leftover
+func_001601D0	001601D0	4	remnant	stripped-function leftover
+func_00160C90	00160C90	12	remnant	stripped-function leftover
+func_00161760	00161760	4	remnant	stripped-function leftover
+func_00161858	00161858	4	remnant	stripped-function leftover
+func_00161950	00161950	4	remnant	stripped-function leftover
+func_001626A0	001626A0	4	remnant	stripped-function leftover
+func_0016C440	0016C440	12	remnant	stripped-function leftover
+func_0016C4D8	0016C4D8	12	remnant	stripped-function leftover
+func_0016EC80	0016EC80	4	remnant	stripped-function leftover
+func_0016F1F0	0016F1F0	4	remnant	stripped-function leftover
+func_0016F470	0016F470	4	remnant	stripped-function leftover
+func_001782A8	001782A8	20	remnant	stripped-function leftover
+func_00183050	00183050	4	remnant	stripped-function leftover
+func_001886F8	001886F8	4	remnant	stripped-function leftover
+func_00188848	00188848	4	remnant	stripped-function leftover
+func_00188CC8	00188CC8	20	remnant	stripped-function leftover
+func_00188FD0	00188FD0	4	remnant	stripped-function leftover
+func_00189430	00189430	4	remnant	stripped-function leftover
+func_0018C9F8	0018C9F8	20	remnant	stripped-function leftover
+func_0018D2E0	0018D2E0	4	remnant	stripped-function leftover
+func_0018D408	0018D408	4	remnant	stripped-function leftover
+func_0018D4F0	0018D4F0	4	remnant	stripped-function leftover
+func_0018F938	0018F938	4	remnant	stripped-function leftover
+func_00192988	00192988	4	remnant	stripped-function leftover
+func_001963A8	001963A8	12	remnant	stripped-function leftover
+func_001A1028	001A1028	4	remnant	stripped-function leftover
+func_001A3AC8	001A3AC8	20	remnant	stripped-function leftover
+func_001AA890	001AA890	4	remnant	stripped-function leftover
+func_001AEC80	001AEC80	12	remnant	stripped-function leftover
+func_001B4180	001B4180	4	remnant	stripped-function leftover
+func_001B4670	001B4670	20	remnant	stripped-function leftover
+func_001B5B48	001B5B48	12	remnant	stripped-function leftover
+func_001B5E98	001B5E98	4	remnant	stripped-function leftover
+func_001B5F48	001B5F48	4	remnant	stripped-function leftover
+func_001B8FE0	001B8FE0	4	remnant	stripped-function leftover
+func_001B9938	001B9938	4	remnant	stripped-function leftover
+func_001B9AA8	001B9AA8	4	remnant	stripped-function leftover
+func_001B9D08	001B9D08	4	remnant	stripped-function leftover
+func_001B9F28	001B9F28	4	remnant	stripped-function leftover
+func_001BE990	001BE990	4	remnant	stripped-function leftover
+func_001BF1E8	001BF1E8	4	remnant	stripped-function leftover
+func_001C27A8	001C27A8	4	remnant	stripped-function leftover
+func_001CC3F8	001CC3F8	20	remnant	stripped-function leftover
+func_001D70E8	001D70E8	20	remnant	stripped-function leftover
+func_001DB448	001DB448	20	remnant	stripped-function leftover
+func_001DDBF0	001DDBF0	4	remnant	stripped-function leftover
+func_001E0820	001E0820	4	remnant	stripped-function leftover
+func_001E08C8	001E08C8	12	remnant	stripped-function leftover
+func_001E20B0	001E20B0	4	remnant	stripped-function leftover
+func_001E20F8	001E20F8	4	remnant	stripped-function leftover
+func_001E2210	001E2210	4	remnant	stripped-function leftover
+func_001E22B8	001E22B8	4	remnant	stripped-function leftover
+func_001E2390	001E2390	4	remnant	stripped-function leftover
+func_001EA720	001EA720	4	remnant	stripped-function leftover
+func_001EB458	001EB458	4	remnant	stripped-function leftover
+func_001ED638	001ED638	20	remnant	stripped-function leftover
+func_001ED900	001ED900	4	remnant	stripped-function leftover
+func_001EE360	001EE360	4	remnant	stripped-function leftover
+func_001EFCE0	001EFCE0	4	remnant	stripped-function leftover
+func_001F0218	001F0218	4	remnant	stripped-function leftover
+func_001F2728	001F2728	12	remnant	stripped-function leftover
+func_001F59C4	001F59C4	148	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_001F5A58	001F5A58	176	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_001F5B08	001F5B08	260	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_001F5C0C	001F5C0C	192	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_001F6738	001F6738	324	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_001F6900	001F6900	16	handwritten	marked handwritten by the disassembler
+func_001F6910	001F6910	16	handwritten	marked handwritten by the disassembler
+func_001F6920	001F6920	16	handwritten	marked handwritten by the disassembler
+func_001F6930	001F6930	16	handwritten	marked handwritten by the disassembler
+func_001F6940	001F6940	16	handwritten	marked handwritten by the disassembler
+func_001F6950	001F6950	16	handwritten	marked handwritten by the disassembler
+func_001F6960	001F6960	16	handwritten	marked handwritten by the disassembler
+func_001F6970	001F6970	16	handwritten	marked handwritten by the disassembler
+func_001F6980	001F6980	16	handwritten	marked handwritten by the disassembler
+func_001F6990	001F6990	16	handwritten	marked handwritten by the disassembler
+func_001F69A0	001F69A0	16	handwritten	marked handwritten by the disassembler
+func_001F69B0	001F69B0	16	handwritten	marked handwritten by the disassembler
+func_001F69C0	001F69C0	16	handwritten	marked handwritten by the disassembler
+func_001F69D0	001F69D0	16	handwritten	marked handwritten by the disassembler
+func_001F69E0	001F69E0	16	handwritten	marked handwritten by the disassembler
+func_001F69F0	001F69F0	16	handwritten	marked handwritten by the disassembler
+func_001F6A00	001F6A00	16	handwritten	marked handwritten by the disassembler
+func_001F6A10	001F6A10	16	handwritten	marked handwritten by the disassembler
+func_001F6A20	001F6A20	16	handwritten	marked handwritten by the disassembler
+func_001F6A30	001F6A30	16	handwritten	marked handwritten by the disassembler
+func_001F6A40	001F6A40	16	handwritten	marked handwritten by the disassembler
+func_001F6A50	001F6A50	16	handwritten	marked handwritten by the disassembler
+func_001F6A60	001F6A60	16	handwritten	marked handwritten by the disassembler
+func_001F6A70	001F6A70	16	handwritten	marked handwritten by the disassembler
+func_001F6A80	001F6A80	16	handwritten	marked handwritten by the disassembler
+func_001F6A90	001F6A90	16	handwritten	marked handwritten by the disassembler
+func_001F6AA0	001F6AA0	16	handwritten	marked handwritten by the disassembler
+func_001F6AB0	001F6AB0	16	handwritten	marked handwritten by the disassembler
+func_001F6AC0	001F6AC0	16	handwritten	marked handwritten by the disassembler
+func_001F6AD0	001F6AD0	16	handwritten	marked handwritten by the disassembler
+func_001F6AE0	001F6AE0	16	handwritten	marked handwritten by the disassembler
+func_001F6AF0	001F6AF0	16	handwritten	marked handwritten by the disassembler
+func_001F6B00	001F6B00	16	handwritten	marked handwritten by the disassembler
+func_001F6B10	001F6B10	16	handwritten	marked handwritten by the disassembler
+func_001F6B20	001F6B20	16	handwritten	marked handwritten by the disassembler
+func_001F6B30	001F6B30	16	handwritten	marked handwritten by the disassembler
+func_001F6B40	001F6B40	16	handwritten	marked handwritten by the disassembler
+func_001F6B50	001F6B50	16	handwritten	marked handwritten by the disassembler
+func_001F6B60	001F6B60	16	handwritten	marked handwritten by the disassembler
+func_001F6B70	001F6B70	16	handwritten	marked handwritten by the disassembler
+func_001F6B80	001F6B80	16	handwritten	marked handwritten by the disassembler
+func_001F6B90	001F6B90	16	handwritten	marked handwritten by the disassembler
+func_001F6BA0	001F6BA0	16	handwritten	marked handwritten by the disassembler
+func_001F6BB0	001F6BB0	16	handwritten	marked handwritten by the disassembler
+func_001F6BC0	001F6BC0	16	handwritten	marked handwritten by the disassembler
+func_001F6BD0	001F6BD0	16	handwritten	marked handwritten by the disassembler
+func_001F6BE0	001F6BE0	16	handwritten	marked handwritten by the disassembler
+func_001F6BF0	001F6BF0	16	handwritten	marked handwritten by the disassembler
+func_001F6C00	001F6C00	16	handwritten	marked handwritten by the disassembler
+func_001F6C10	001F6C10	16	handwritten	marked handwritten by the disassembler
+func_001F6C20	001F6C20	16	handwritten	marked handwritten by the disassembler
+func_001F6C30	001F6C30	16	handwritten	marked handwritten by the disassembler
+func_001F6C40	001F6C40	16	handwritten	marked handwritten by the disassembler
+func_001F6C50	001F6C50	16	handwritten	marked handwritten by the disassembler
+func_001F6C60	001F6C60	16	handwritten	marked handwritten by the disassembler
+func_001F6C70	001F6C70	16	handwritten	marked handwritten by the disassembler
+func_001F6C80	001F6C80	16	handwritten	marked handwritten by the disassembler
+func_001F6C90	001F6C90	16	handwritten	marked handwritten by the disassembler
+func_001F6CA0	001F6CA0	16	handwritten	marked handwritten by the disassembler
+func_001F6CB0	001F6CB0	16	handwritten	marked handwritten by the disassembler
+func_001F6CC0	001F6CC0	16	handwritten	marked handwritten by the disassembler
+func_001F6CD0	001F6CD0	16	handwritten	marked handwritten by the disassembler
+func_001F6CE0	001F6CE0	16	handwritten	marked handwritten by the disassembler
+func_001F6CF0	001F6CF0	16	handwritten	marked handwritten by the disassembler
+func_001F6D00	001F6D00	16	handwritten	marked handwritten by the disassembler
+func_001F6D10	001F6D10	16	handwritten	marked handwritten by the disassembler
+func_001F6D20	001F6D20	16	handwritten	marked handwritten by the disassembler
+func_001F6D30	001F6D30	16	handwritten	marked handwritten by the disassembler
+func_001F6EE0	001F6EE0	16	handwritten	marked handwritten by the disassembler
+func_001F6EF0	001F6EF0	16	handwritten	marked handwritten by the disassembler
+func_001F6F38	001F6F38	16	handwritten	marked handwritten by the disassembler
+func_001F7268	001F7268	4	remnant	stripped-function leftover
+func_001F84C0	001F84C0	20	remnant	stripped-function leftover
+func_001F8BF0	001F8BF0	4	remnant	stripped-function leftover
+func_001F8C30	001F8C30	4	remnant	stripped-function leftover
+func_001F9638	001F9638	84	remnant	stripped-function leftover
+func_001F9858	001F9858	12	remnant	stripped-function leftover
+func_001F9AB0	001F9AB0	36	remnant	stripped-function leftover
+func_001F9D60	001F9D60	72	handwritten	marked handwritten by the disassembler
+func_001F9DA8	001F9DA8	24	handwritten	marked handwritten by the disassembler
+func_001F9E40	001F9E40	16	handwritten	marked handwritten by the disassembler
+func_001F9E90	001F9E90	16	handwritten	marked handwritten by the disassembler
+func_001F9EA0	001F9EA0	4	remnant	stripped-function leftover
+func_001F9EE8	001F9EE8	16	handwritten	marked handwritten by the disassembler
+func_001F9EF8	001F9EF8	16	handwritten	marked handwritten by the disassembler
+func_001F9F40	001F9F40	16	handwritten	marked handwritten by the disassembler
+func_001FA070	001FA070	4	remnant	stripped-function leftover
+func_001FA0B0	001FA0B0	36	remnant	stripped-function leftover
+func_001FA108	001FA108	52	remnant	stripped-function leftover
+func_001FA168	001FA168	36	remnant	stripped-function leftover
+func_001FA1D8	001FA1D8	12	remnant	stripped-function leftover
+func_001FA7D8	001FA7D8	172	handwritten	marked handwritten by the disassembler
+func_001FA884	001FA884	8	remnant	stripped-function epilogue
+func_001FA890	001FA890	16	handwritten	marked handwritten by the disassembler
+func_001FA8D8	001FA8D8	16	handwritten	marked handwritten by the disassembler
+func_001FA8E8	001FA8E8	16	handwritten	marked handwritten by the disassembler
+func_001FA9B0	001FA9B0	16	handwritten	marked handwritten by the disassembler
+func_001FAC00	001FAC00	536	handwritten	128-bit MMI instruction
+func_001FD770	001FD770	44	remnant	stripped-function leftover
+func_00201570	00201570	4	remnant	stripped-function leftover
+func_00201690	00201690	12	remnant	stripped-function leftover
+func_00201720	00201720	444	handwritten	assembled from a .S source (the toolchain's libc.a)
+func_002018E0	002018E0	4	remnant	stripped-function leftover
+func_002018E8	002018E8	160	handwritten	VU0 macro instruction
+func_00201988	00201988	140	handwritten	VU0 macro instruction
+func_00202660	00202660	260	handwritten	kernel or system instruction (sync)
+func_00202B58	00202B58	12	remnant	stripped-function leftover
+func_00202C30	00202C30	4	remnant	stripped-function leftover
+func_00202D00	00202D00	4	remnant	stripped-function leftover
+func_00202D98	00202D98	4	remnant	stripped-function leftover
+func_00202E40	00202E40	12	remnant	stripped-function leftover
+func_00203008	00203008	4	remnant	stripped-function leftover
+func_002030B8	002030B8	4	remnant	stripped-function leftover
+func_00204608	00204608	4	remnant	stripped-function leftover
+func_002046C8	002046C8	4	remnant	stripped-function leftover
+func_002047F0	002047F0	4	remnant	stripped-function leftover
+func_00204DA0	00204DA0	20	remnant	stripped-function leftover
+func_00204E20	00204E20	164	handwritten	marked handwritten by the disassembler
+func_00204F48	00204F48	28	remnant	stripped-function leftover
+func_002095A8	002095A8	4	remnant	stripped-function leftover
+func_002097D8	002097D8	4	remnant	stripped-function leftover
+func_00209E40	00209E40	4	remnant	stripped-function leftover
+func_00209FA0	00209FA0	4	remnant	stripped-function leftover
+func_0020A070	0020A070	4	remnant	stripped-function leftover
+func_0020A218	0020A218	4	remnant	stripped-function leftover
+func_0020B050	0020B050	4	remnant	stripped-function leftover
+func_0020B0A0	0020B0A0	12	remnant	stripped-function leftover
+func_0020B208	0020B208	52	remnant	stripped-function leftover
+func_0020D138	0020D138	116	handwritten	128-bit MMI instruction
+func_0020D1B0	0020D1B0	148	handwritten	128-bit MMI instruction
+func_0020D248	0020D248	180	handwritten	128-bit MMI instruction
+func_0020D300	0020D300	204	handwritten	128-bit MMI instruction
+func_0020D3D0	0020D3D0	172	handwritten	128-bit MMI instruction
+func_0020D480	0020D480	184	handwritten	128-bit MMI instruction
+func_0020D538	0020D538	248	handwritten	128-bit MMI instruction
+func_0020D630	0020D630	252	handwritten	128-bit MMI instruction
+func_0020D730	0020D730	156	handwritten	128-bit MMI instruction
+func_0020D7D0	0020D7D0	172	handwritten	128-bit MMI instruction
+func_0020D880	0020D880	220	handwritten	128-bit MMI instruction
+func_0020D960	0020D960	228	handwritten	128-bit MMI instruction
+func_0020DA48	0020DA48	212	handwritten	128-bit MMI instruction
+func_0020DB20	0020DB20	208	handwritten	128-bit MMI instruction
+func_0020DBF0	0020DBF0	288	handwritten	128-bit MMI instruction
+func_0020DD10	0020DD10	276	handwritten	128-bit MMI instruction
+func_0020DE28	0020DE28	92	handwritten	128-bit MMI instruction
+func_0020DE88	0020DE88	96	handwritten	128-bit MMI instruction

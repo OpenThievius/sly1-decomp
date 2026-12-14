@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
-// no class under it. Written for this project from what retail's code does
-// (config/us/classes.tsv). Its own methods are InitObjectPool (slot 0), UnregisterObjectPool (7),
-// CopyObjectPool (9), StartObjectPool (16) and ClearObjectPoolChoiceIfFlag (20); the functions
+// no class under it. Written for this project from what the game's code does. Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
+// CopyObjectPool (copy), StartObjectPool (start) and ClearObjectPoolChoiceIfFlag (freeze); the functions
 // LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
 // and nodes of other classes) and are not this class's.
 //
-// Fields follow the root's and end at the descriptor's size; pads keep each at its retail offset.
+// Fields follow the root's and end at the descriptor's size; pads keep each at its offset.
 #ifndef OBJECT_POOL_H
 #define OBJECT_POOL_H
 
 #include "base_object.h"
 #include "placed_object.h"   // Vec4, Mat3, PlacedObject
-#include "shapes.h"   // Quad16
 #include "time_polynomial.h"
 #include "value_range.h"
 
@@ -51,6 +49,16 @@ struct ObjectPoolPose {
     Vec4 angles;            // 0x10: PlacedObject::initialAngles
 };
 
+struct ObjectPoolShare;
+
+// A sharer's link in its owner's list of sharers (ObjectPoolShare::sharers, whose link offset is
+// this link's, 0x18): the next and the previous sharer's record (CopyObjectPool appends it,
+// IsObjectPoolItemFree walks the list).
+struct ObjectPoolShareLink {
+    ObjectPoolShare* next;  // 0x00
+    ObjectPoolShare* prev;  // 0x04
+};
+
 // 0x20 bytes: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
 struct ObjectPoolShare {
     ObjectPool* owner;      // 0x00: the pool
@@ -62,7 +70,7 @@ struct ObjectPoolShare {
         ObjectList sharers; // 0x14: the owner's list of its sharers' records
         struct {
             ObjectPool* original; // 0x14: a sharer's original
-            void* link;     // 0x18: a sharer's link in its owner's list
+            ObjectPoolShareLink link; // 0x18: a sharer's link in its owner's list
         };
     };
 };
@@ -79,7 +87,7 @@ enum ObjectPoolEntryFlag {
 struct ObjectPoolEntry {
     s32 id;                 // 0x00: the id of the object (AddObjectPoolEntry, SpawnObjectPoolCopies)
     s32 count;              // 0x04: the objects in use; SetObjectPoolEntryCount caps it at total
-    void** objects;         // 0x08: the object and its copies
+    PlacedObject** objects; // 0x08: the object and its copies (SpawnObjectPoolCopies: FindFirstObjectById, CreateObjectCopy)
     s32 total;              // 0x0C: the objects SpawnObjectPoolCopies made
     s32 flags;              // 0x10: ObjectPoolEntryFlag
 };
@@ -99,7 +107,7 @@ struct ObjectPoolLaunch {
     Vec4 velocity;                  // 0x50: the shot's velocity, preset or aimed (LaunchChosenPoolObject)
     Vec4 spin;                      // 0x60: the shot's spin when spinRange gives none
     ValueRange spinRange;           // 0x70: the size of a random spin, when its upper end is above 0
-    f32 lifetime;                   // 0x78: the time a shot of class 0x3B lives (5 s by default)
+    f32 lifetime;                   // 0x78: the time after which a shot of class 0x3B blows at the latest (its blastTime; 5 s by default)
     u8 pad7C[0x80 - 0x7C];
 };
 
@@ -166,10 +174,10 @@ struct ObjectPool : BaseObject {
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];
 
-void InitObjectPool(ObjectPool* self);                  // slot 0
-void UnregisterObjectPool(ObjectPool* self);            // slot 7
-void CopyObjectPool(ObjectPool* self, ObjectPool* other); // slot 9
-void StartObjectPool(ObjectPool* self);                 // slot 16
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // slot 20
+void InitObjectPool(ObjectPool* self);                  // init method
+void UnregisterObjectPool(ObjectPool* self);            // unregister method
+void CopyObjectPool(ObjectPool* self, ObjectPool* other); // copy method
+void StartObjectPool(ObjectPool* self);                 // start method
+void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // freeze method
 
 #endif

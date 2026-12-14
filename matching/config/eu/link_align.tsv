@@ -1,0 +1,3 @@
+source	section	align	evidence
+src/sdk/system_calls.cpp	.text	64	retail starts it at 0x1F7900, 0xC bytes after strncpy.c's .text ends (0x1F78F4), which 8 or 16 would not give; as in US, the one .text that asks for 64
+src/sdk/global_constructors.cpp	.text	64	retail starts it at 0x1FBFC0, 0x3C bytes after tlb.cpp's .text ends (0x1FBF84), which 8 or 16 would not give (in US, 16 and 64 give the same start)

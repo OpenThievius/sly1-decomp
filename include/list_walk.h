@@ -52,6 +52,17 @@ struct ListWalkNextBase {
     }
 };
 
+// The next element as a T: the walk's typed step, which RemoveFromList keeps valid (the frame is
+// on g_activeListFrames).
+template <class T> struct NextInList {
+    static T* Of(ListFrame* it)
+    {
+        T* obj = *(T**)it->link;
+        it->link = (u8*)obj + it->offset;
+        return obj;
+    }
+};
+
 // A walk as an object: the frame, pushed by the constructor and popped by the destructor.
 struct ListWalk : ListFrame {
     ListWalk(ObjectList* l)
@@ -100,19 +111,25 @@ struct ListWalkSteps {
 // The same walk as a frame of its own: the list, the cursor, the link's offset and the walk it
 // interrupts.
 struct ScopedListFrame {
-    void* list;
-    void* cursor;
+    ObjectList* list;
+    u8* cursor;         // the link of the next element (as ListFrame::link)
     s32 next_off;
     ScopedListFrame* prev;
     ScopedListFrame(ObjectList* l)
     {
         list = l;
-        cursor = l;
+        cursor = (u8*)l;
         next_off = l->offset;
         prev = (ScopedListFrame*)g_activeListFrames;
         g_activeListFrames = (ListFrame*)this;
     }
     ~ScopedListFrame() { g_activeListFrames = (ListFrame*)prev; }
+    void* Next()
+    {
+        void* n = *(void**)cursor;
+        cursor = (u8*)n + next_off;
+        return n;
+    }
 };
 
 #endif

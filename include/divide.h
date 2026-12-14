@@ -1,30 +1,20 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its
- * statement macros, which each of the runtime's division files compiles in (src/lib/divide.c,
- * remainder.c, divide_unsigned.c, remainder_unsigned.c), as retail has one copy of the code, and
- * of its table of significant bits, per routine: each file that includes this gets its own copy
- * of the table. C, for cc1 (docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * statement macros, which each of the runtime's division files compiles in (src/sdk/divide.c,
+ * remainder.c, divide_unsigned.c, remainder_unsigned.c), with its table of significant bits:
+ * each file that includes this gets its own copy of the table. C, for cc1 (docs/TOOLCHAIN.md).
+ * Written for this project from the game's code. */
 #ifndef DIVIDE_H
 #define DIVIDE_H
 
 #include "mul_wide.h"
+#include "halves.h"
 
 typedef unsigned char u8;
-typedef unsigned int u32;
 typedef unsigned long long u64;
-typedef int s32;
-typedef long long s64;
-
-typedef union {
-    s64 all;
-    struct {
-        u32 lo;
-        s32 hi;
-    } h;
-} Halves;
 
 /* The number of significant bits of each byte value. Static: each division file has its own
- * copy, as each of retail's objects has its own table in .rodata. */
+ * copy. */
 static const u8 bits_table[256] = {
     0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
@@ -153,7 +143,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
             }
             DIV_STEP(q0, n0, n1, n0, d0);
         }
-        if (remp != 0) {
+        if (remp != NULL) {
             rr.h.lo = n0 >> bm;
             rr.h.hi = 0;
             *remp = rr.all;
@@ -162,7 +152,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
         if (d1 > n1) {
             q0 = 0;
             q1 = 0;
-            if (remp != 0) {
+            if (remp != NULL) {
                 rr.h.lo = n0;
                 rr.h.hi = n1;
                 *remp = rr.all;
@@ -177,7 +167,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                     q0 = 0;
                 }
                 q1 = 0;
-                if (remp != 0) {
+                if (remp != NULL) {
                     rr.h.lo = n0;
                     rr.h.hi = n1;
                     *remp = rr.all;
@@ -198,7 +188,7 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                     SUBTRACT_WIDE(m1, m0, d1, d0);
                 }
                 q1 = 0;
-                if (remp != 0) {
+                if (remp != NULL) {
                     SUBTRACT_WIDE(n1, n0, m1, m0);
                     rr.h.lo = (n1 << b) | (n0 >> bm);
                     rr.h.hi = n1 >> bm;

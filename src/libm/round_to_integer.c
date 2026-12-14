@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A double rounded to an integer in the current rounding direction, with software double arithmetic.
- * One of the math library's files, each its own object (config/us/files.tsv). Written for
- * this project from retail's code. */
+/* A double rounded to an integer in the current rounding direction, with software double
+ * arithmetic. One of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01
+ * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 
@@ -18,23 +18,23 @@ double RoundToInteger(double value)
 
     DOUBLE_TO_WORDS(high, low, value);
     sign = (u32)high >> 31;
-    exponent = ((high >> 20) & 0x7FF) - 0x3FF;
+    exponent = ((high >> DOUBLE_HIGH_MANTISSA_BITS) & DOUBLE_EXPONENT_FIELD_MAX) - DOUBLE_EXPONENT_BIAS;
     /* The integer part within the high word: clear the fraction below one half,
      * keeping a sticky bit, before rounding. */
-    if (exponent < 20) {
+    if (exponent < DOUBLE_HIGH_MANTISSA_BITS) {
         if (exponent < 0) {
-            if (((high & 0x7FFFFFFF) | low) == 0) return value;
-            low |= high & 0xFFFFF;
+            if (((high & DOUBLE_HIGH_ABS_MASK) | low) == 0) return value;
+            low |= high & DOUBLE_HIGH_MANTISSA_MASK;
             high &= 0xFFFE0000;
             high |= ((u32)(low | -low) >> 12) & 0x80000;
             SET_DOUBLE_HIGH(value, high);
             biased = g_roundBias[sign] + value;
             rounded = biased - g_roundBias[sign];
             DOUBLE_HIGH(high, rounded);
-            SET_DOUBLE_HIGH(rounded, (high & 0x7FFFFFFF) | (sign << 31));
+            SET_DOUBLE_HIGH(rounded, (high & DOUBLE_HIGH_ABS_MASK) | (sign << 31));
             return rounded;
         }
-        mask = 0xFFFFF >> exponent;
+        mask = DOUBLE_HIGH_MANTISSA_MASK >> exponent;
         if (((high & mask) | low) == 0) return value;
         mask >>= 1;
         if (((high & mask) | low) != 0) {
@@ -42,14 +42,14 @@ double RoundToInteger(double value)
             else high = (high & ~mask) | (0x20000 >> exponent);
         }
     /* Already an integer (or an infinity or NaN). */
-    } else if (exponent >= 52) {
-        if (exponent == 0x400) return value + value;
+    } else if (exponent >= DOUBLE_MANTISSA_BITS) {
+        if (exponent == DOUBLE_EXPONENT_FIELD_MAX - DOUBLE_EXPONENT_BIAS) return value + value;
         return value;
     } else {
-        mask = 0xFFFFFFFFu >> (exponent - 20);
+        mask = 0xFFFFFFFFu >> (exponent - DOUBLE_HIGH_MANTISSA_BITS);
         if ((low & mask) == 0) return value;
         mask >>= 1;
-        if ((low & mask) != 0) low = (low & ~mask) | (0x40000000 >> (exponent - 20));
+        if ((low & mask) != 0) low = (low & ~mask) | (0x40000000 >> (exponent - DOUBLE_HIGH_MANTISSA_BITS));
     }
     /* Adding and subtracting 2^52 rounds in the current mode. */
     WORDS_TO_DOUBLE(value, high, low);

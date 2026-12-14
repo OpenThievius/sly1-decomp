@@ -2,8 +2,9 @@
 // A DMA channel's register block, as GetDmaChannel gives it and the game's code
 // sets it: the scratchpad transfers (StartToSprChain and StartFromSprChain, object_properties.cpp)
 // write the control register and the scratchpad address. InitDmaChannels
-// takes the channels and pooled_object.cpp defines the pointers. Written for this project from
-// what retail's code does.
+// takes the channels and packet_writer.cpp defines the pointers. The DMA library (src/sdk/dma.c)
+// describes the whole block itself, with the control register volatile, as its waits need it.
+// Written for this project from what the game's code does.
 #ifndef DMA_CHANNEL_H
 #define DMA_CHANNEL_H
 

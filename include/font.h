@@ -1,20 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
 // The font (Font), a C++ class with virtual functions, and its abstract base (FontBase). Written
-// for this project from what retail's code does (config/us/tables.tsv, kinds.tsv).
+// for this project from what the game's code does.
 //
 // FontBase holds what every font has, its metrics and a small stack of scales, and declares the
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin
 // sets it, End puts the full screen back). Font adds the font's images and glyph table and
 // defines the rest. GCC 2.95 puts a class's vtable pointer after its own fields, so FontBase's is
-// at 0x4C and Font's fields follow it. src/main/font.cpp defines the methods, so the compiler
-// writes both vtables there: Font's, then FontBase's (0x24A220, g_fontMethods, and 0x58 bytes
-// on), FontBase's abstract slots holding the runtime's pure-virtual handler (HandleAbstractCall).
+// at 0x4C and Font's fields follow it. src/game/font.cpp defines the methods, so the compiler
+// writes both vtables there: Font's, then FontBase's (g_fontMethods), FontBase's abstract slots
+// holding the runtime's pure-virtual handler (HandleAbstractCall).
 #ifndef FONT_H
 #define FONT_H
 
 #include "common.h"
 
 struct Font;
+
+// The fonts by id, the index g_fonts registers each under (LoadFont, GetFontById): every world
+// holds its fonts and gives each its id. A text's '&' code names a font by the key
+// g_fontEscapeKeys gives its id (font.cpp). From the glyphs of the fonts of PAL's and US's worlds:
+enum FontId {
+    FONT_ID_DEFAULT = 0,        // the text font, g_defaultFont ("&0")
+    FONT_ID_ICONS = 1,          // the buttons', sticks' and memory card's glyphs ("&2X&." is Cross)
+    FONT_ID_COUNTER = 2,        // the counters' and timers' digits and the frames' glyphs ("&1")
+    FONT_ID_FALLBACK_A = 3,     // glyphs the others lack, the key's and the vault's ("&3k&.")
+    FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
+};
 
 // An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages reads
 // AddFontImagesToFrame sends the two words at +0x10 to the packet.
@@ -29,7 +40,7 @@ struct ImageRecord {
     u32 bytes;                       // 0x0C: its size (ReadImageRecordA)
     union {
         s32 dataOffset; // 0x10: as read from the file, an offset
-        void* data;     // made absolute by ReadImageRecordA
+        u8* data;       // the pixels, made absolute in the level's image data by ReadImageRecordA
     };
     s32 blockCount;     // 0x14: the size in 16-byte blocks (ReadImageRecordA)
     u64 texWord;        // 0x18
@@ -43,7 +54,7 @@ struct PaletteRecord {
     u16 bumpSize;              // 0x06
     union {
         s32 dataOffset; // 0x08: as read from the file, an offset
-        void* data;     // made absolute by ReadImageRecordA
+        u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
     };
     s32 blockCount;     // 0x0C
     u64 texWordBits;    // 0x10
@@ -68,7 +79,7 @@ struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 f00;                // 0x00
+    s32 f00;                // 0x00: byte 4 of the font's header (LoadFont); never read
     s32 advance;            // 0x04: width of a character the table lacks (Width, Draw)
     s32 height;             // 0x08: line height in texels
     s32 depth;              // 0x0C: how many scales the stack holds
@@ -76,7 +87,7 @@ struct FontBase {
     s32 useTestWord;        // 0x30
     u8 pad34[4];            // 0x34
     union {
-        s64 testWord;       // 0x38: a register word used when f30 is set (Font::Begin)
+        s64 testWord;       // 0x38: a register word used when useTestWord is set (Font::Begin)
         u64 testWordU;
     };
     s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
@@ -108,7 +119,7 @@ struct FontBase {
 // A loaded font: its images, its texture word and its glyph table. Clone allocates 0x88 bytes;
 // a text reader holds one for the font codes of its text (TextReader::inlineFont).
 struct Font : FontBase {
-    s32 id;                 // 0x50: index in g_fonts (LoadFont)
+    s32 id;                 // 0x50: index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
     ImageRecord* imgA;      // 0x54
     PaletteRecord* imgB;    // 0x58
     u8 pad5C[4];            // 0x5C
@@ -117,9 +128,10 @@ struct Font : FontBase {
         u64 texWordU;
     };
     s32 imageTagCount;      // 0x68
-    void* imageTagData;     // 0x6C
+    u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
+                            //       UploadFontImages); AddFontImagesToFrame sends it
     s32 paletteTagCount;    // 0x70
-    void* paletteTagData;   // 0x74
+    u8* paletteTagData;     // 0x74: the same for the palettes' packet
     s32 glyphCount;         // 0x78
     FontGlyph* glyphs;      // 0x7C
     u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent

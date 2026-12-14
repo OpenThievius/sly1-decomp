@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
 // matrices of floats, an unaligned word and a color. Written for this project from what
-// retail's code does with them (build/swarm/st3/PLAN.md, section 6).
+// the game's code does with them.
 //
-// The alignment is part of each shape: GCC 2.95 copies a 16-aligned block with lq/sq, a
-// 4-aligned one with four lw/sw, a packed one with lwl/lwr (ldl/ldr for a doubleword), and it
-// gives a 16-aligned local a 16-aligned stack slot. So a view takes the shape whose alignment
+// The alignment is part of each shape: a 16-aligned block is copied as a quadword, a 4-aligned
+// one as four words, a packed one as unaligned words, and a 16-aligned local gets a 16-aligned
+// stack slot. So a view takes the shape whose alignment
 // it has, never another one of the same size. The 16-aligned four floats and the three-row
 // matrix are Vec4 and Mat3 (placed_object.h); this header does not repeat them.
 #ifndef SHAPES_H
@@ -19,10 +19,7 @@ struct __attribute__((aligned(16))) Quad16 {
 };
 
 // The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
-// 16-aligned. Its first float is a union's member, which retail's brace initializers show: the
-// compiler puts a CLOBBER of a union member's storage before its non-zero initializer's store,
-// and the scheduler orders the object's other stores around it (docs/toolchain/large-functions.md,
-// "A brace initializer's union member is a CLOBBER": a ring's rows, the spawn block's first and
+// 16-aligned. Its first float is a union's member (a ring's rows, the spawn block's first and
 // last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
@@ -32,6 +29,13 @@ struct __attribute__((aligned(16))) Quadratic16 {
     f32 y;                  // 0x04
     f32 z;                  // 0x08
     f32 w;                  // 0x0C
+};
+
+// A quadratic in t, c[0] + t * (c[1] + t * c[2]), as the three coefficients its readers pass as an
+// f32* (agent.cpp's EvaluateQuadratic, the hacking avatar's step curve), padded to a 16-aligned
+// quadword like Quadratic16 (agent.cpp, hacking_avatar.cpp).
+struct __attribute__((aligned(16))) PaddedQuadratic {
+    f32 c[3];               // 0x00
 };
 
 // Four words moved one by one (the views that copy with four lw/sw).
@@ -51,18 +55,22 @@ struct __attribute__((packed)) U32P {
     u32 v;                  // 0x00
 };
 
-// A pointer read and written with lwl/lwr, as U32P reads a word (a caption's child:
-// SetPairControllerState, StartWarpPage).
+// A pointer stored with swl/swr, as U32P does a word: the view a site casts a pointer field to
+// so the store is unaligned. Generic by design: each site writes a field of its own type through
+// it, and the field keeps that type (MemoryCard::saveSlot's CardSlot* in ResetGameSession,
+// CounterCaption::target's s32* in StartHackingAvatar, BinocucomScreen::sequence in
+// SetChestHuntState and ShowSequenceOnBinocucomScreen, WarpPageList::current's WarpPage* in
+// StartWarpPage).
 struct __attribute__((packed)) PtrP {
-    void* v;                // 0x00
+    void* v;                // 0x00: the pointer, of the type of the field the site casts
 };
 
-// A doubleword read and written with ldl/ldr (U64_12A678, U64_1626C0, U64P).
+// A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetLightRange).
 struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A color, one byte per channel (g_defaultModelColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
+// A color, one byte per channel (g_defaultOutlineColor, g_binocucomBlueColor, g_binocucomDarkBlue and the views of them).
 struct Rgba4 {
     u8 r;                   // 0x00
     u8 g;                   // 0x01
@@ -84,9 +92,9 @@ struct ColorWord {
     ColorWord(u32 v) { rgba = v; }
 };
 
-// The color a model is drawn with when it has none of its own, and the one the tints blend from:
-// 0x80101010 (placed_object_model.cpp defines it, set by its static initializer).
-extern ColorWord g_defaultModelColor;
+// The outlines' color when their skin gives none of its own (DrawModelPart), and the one the hurt
+// and charm tints blend from: 0x80101010 (defined and built at startup in placed_object_model.cpp).
+extern ColorWord g_defaultOutlineColor;
 
 // Three floats: a point or a direction without the fourth word (24 views).
 struct Vec3 {
@@ -141,11 +149,11 @@ typedef char check_Mat4A[sizeof(Mat4A) == 0x40 && __alignof__(Mat4A) == 16 ? 1 :
 typedef char check_PaddedMat4A[sizeof(PaddedMat4A) == 0x70 ? 1 : -1];
 
 // The 4x4 identity, in .rodata (global_tables.cpp defines it): effect_spawner, range_record,
-// world_listed_object and point_graph copy its matrix as a starting transform.
+// particle_system and point_graph copy its matrix as a starting transform.
 extern const PaddedMat4A g_identityMatrix4;
 
-// Sixteen zero bytes (warp_menu.cpp defines it): the fallback GetAimYawCurve and GetAimPitchCurve
-// copy when the object has no aim attachment, and the pull StepStandIn steers with when idle.
+// Sixteen zero bytes (math_helpers.cpp defines it): the fallback GetAimYawCurve and GetAimPitchCurve
+// copy when the object has no aim attachment, and the pull StepExplosiveHat steers with when idle.
 extern Quad16 g_zeroQuad;
 
 #endif

@@ -13,10 +13,10 @@
 // voice, UpdateSoundEmitters updates each one every frame and FreeSoundRecord gives it back.
 struct PlayingSound {
     s32 entry;              // 0x00: its row of g_soundEntries, -2 for the stream voice
-    s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordIfIdMatches
+    s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordFinished
     s32 bank;               // 0x08: the bank handle its voice starts from (StartSoundRecordVoice)
     PlayingSound** owner;   // 0x0C: the caller's pointer to it, cleared when it ends
-    f32 startTime;          // 0x10: g_gameTime when its voice started
+    f32 startTime;          // 0x10: g_gameTime when its voice started; never read
     f32 baseVolume;         // 0x14: the volume before distance; SetSoundRecordVolume rescales by it
     s32 voice;              // 0x18: the IOP voice handle, 0 while silent
     u8 pad1C[4];
@@ -27,7 +27,7 @@ struct PlayingSound {
     s32 keepWhenFar;        // 0x3C: silenced instead of ended out of range
     s32 silent;             // 0x40: no voice is playing
     s32 positional;         // 0x44: volume and pan follow the listener
-    s32 finished;           // 0x48: its voice has ended (MarkSoundRecordIfIdMatches sets it)
+    s32 finished;           // 0x48: its voice has ended (MarkSoundRecordFinished sets it)
     u8 pollTick;            // 0x4C: frames to the next end-of-voice query, modulo 4
     f32 volume;             // 0x50
     f32 pan;                // 0x54

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The globals many files read whose type is a class or a type of the existing headers: the
 // world, the camera, the player, the constant vectors, the packet streams, the list heads.
-// Written for this project from what retail's code does (build/swarm/st3/globals.tsv).
+// Written for this project from what the game's code does.
 //
 // One declaration each; a global defined in C stays defined where it is (the file named), and
 // takes this type there. The records that have a type of their own are declared with it, in
@@ -11,18 +11,15 @@
 #define GLOBALS_H
 
 #include "base_object.h"
-#include "placed_object.h"
-#include "switched_collider.h"
-#include "step_sequence.h"
-#include "world.h"
-#include "camera.h"
+#include "hit_request.h"
+#include "common.h"
+#include "mesh_feature.h"
 #include "packet_writer.h"
 #include "font.h"
 
 // The player, an object of class 0x07 (switched_collider.h): its views reach 0x2758..0x275C, inside the class's
-// 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07
-// (config/us/classes.tsv), and SelectPowerUp and SetStunActive, which name it, are class 0x07's
-// (methods.tsv). player.cpp defines it (= 0).
+// 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07, and
+// SelectPowerUp and SetStunActive, which name it, are class 0x07's. player.cpp defines it (= 0).
 extern Player* g_player;
 
 // The axes, in .rodata (global_tables.cpp defines them): read as whole vectors (lq). The
@@ -46,22 +43,20 @@ extern PacketWriter g_gsPacketWriter;
 extern ImageRecord* g_imageRecordsA;
 extern PaletteRecord* g_imageRecordsB;
 
-// List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_partList
-// in target_lists.cpp, g_pointObjects in player_state2.cpp): each label is 0xC bytes (g_deferredReleaseListC's and g_pointObjects's run to the next
-// label with a word or a pad after them).
+// List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_barrelList
+// in target_lists.cpp, g_pointObjects in player_air.cpp): each is 0xC bytes.
 extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern ObjectList g_targetCurveList;
 extern ObjectList g_targetPointList;
-extern ObjectList g_partList;       // the class 0x3A parts, linked at ListedCollisionPart::listLink (SelectEarliestPooledObject)
+extern ObjectList g_barrelList;     // the barrels (class 0x3A), linked at Barrel::listLink (SelectEarliestDart)
 extern ObjectList g_pointObjects;
-// A list head (SetListLinkOffset(g_targetVectors, 0x38) sets it up, point_graph.cpp defines it): 0xC
-// bytes like every other; its label runs to g_followZRamp because switched_collider.cpp's .data
-// starts there, after the linker's padding.
-struct TargetVectorList {
+// A list head (SetListLinkOffset(g_climbables, 0x38) sets it up, climbable.cpp defines it): 0xC
+// bytes like every other.
+struct ClimbableList {
     ObjectList list;            // 0x00
 };
-extern TargetVectorList g_targetVectors;
+extern ClimbableList g_climbables;
 
 #endif

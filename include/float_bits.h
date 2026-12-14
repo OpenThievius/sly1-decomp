@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A float's bits as an integer, a double's two words, and back, and a float's fields as bits, for
-// the math library (src/libm/). Written for this project. Retail's math library did this through macros of
-// this do/while(0) form: GCC 2.9-ee takes each one for a loop, which puts the next label on
-// an 8-byte boundary and orders the function's entry as retail has it (docs/TOOLCHAIN.md).
+// the math library (src/libm/), as macros of the do/while(0) form. Written for this project.
 // Only src/libm uses them.
 #ifndef FLOAT_BITS_H
 #define FLOAT_BITS_H
@@ -24,6 +22,16 @@
 #define FLOAT_EXPONENT_FIELD_MAX 0xFF       // the exponent field of infinity and NaN
 #define FLOAT_MAX_BITS 0x7F7FFFFF           // the largest finite float
 #define FLOAT_MINUS_ONE_BITS 0xBF800000     // -1.0
+#define FLOAT_TWO_BITS 0x40000000           // 2.0
+#define FLOAT_MIN_EXPONENT (-126)           // the binary exponent of the smallest normal float
+
+// A double's fields as its high word holds them (the low word holds the mantissa's low 32 bits).
+#define DOUBLE_HIGH_ABS_MASK 0x7FFFFFFF     // everything but the sign
+#define DOUBLE_HIGH_MANTISSA_MASK 0xFFFFF   // the mantissa's top 20 bits
+#define DOUBLE_HIGH_MANTISSA_BITS 20        // the exponent's shift in the high word
+#define DOUBLE_MANTISSA_BITS 52
+#define DOUBLE_EXPONENT_BIAS 0x3FF
+#define DOUBLE_EXPONENT_FIELD_MAX 0x7FF     // the exponent field of infinity and NaN
 
 typedef union FloatBits {
     f32 f;

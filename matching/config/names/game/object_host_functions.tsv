@@ -1,0 +1,203 @@
+symbol	name	evidence
+func_001000C8	TestScriptObjectOfKind	IsObjectOfKind with kind mask 7 on the object and one int argument, returned as a script bool
+func_00100178	QueueScriptObjectRemovalAtStart	no-argument builtin whose only effect is QueueObjectRemovalAtStart on the object
+func_00100218	RemoveScriptObjectFromParentList	builtin: no arguments, calls slot 3 (RemoveObjectFromParentList) on the object, empty result
+func_001002C0	AddScriptObjectToParentList	builtin: no arguments, calls slot 2 (AddObjectToParentList) on the object, empty result
+func_00100368	CreateScriptObjectCopy	builtin: two int arguments to CreateObjectCopy, result returned as a script pointer
+func_00100438	ReparentScriptObject	builtin: one argument forwarded to slot 21 (ReparentObject), with the object argument as the new parent, empty result
+func_001004F0	TestScriptObjectDescendantOf	builtin: IsObjectDescendantOf(object, pointer argument) returned as a script bool
+func_001005A0	TestScriptObjectIdMatch	builtin: MatchesObjectId(object, int argument) returned as a script bool
+func_00100650	SetScriptExtraObjectPropertyBool	builtin: two int arguments forwarded to SetExtraObjectPropertyBool, empty result
+func_00100720	SetScriptExtraObjectPropertyInt	builtin: two arguments forwarded to SetExtraObjectPropertyInt, empty result
+func_001007F0	SetScriptExtraObjectPropertyFloat	builtin: int and float arguments forwarded to SetExtraObjectPropertyFloat, empty result
+func_001008B8	SetScriptExtraObjectPropertyQuadratic	builtin: two arguments forwarded to SetExtraObjectPropertyQuadratic, empty result
+func_00100998	SetScriptExtraObjectPropertyPair	builtin: int and vector arguments forwarded to SetExtraObjectPropertyPair, empty result
+func_00100A78	SetScriptExtraObjectPropertyWord	builtin: two arguments forwarded to SetExtraObjectPropertyWord, empty result
+func_00100B48	SetScriptExtraObjectPropertyVector	builtin: two arguments forwarded to SetExtraObjectPropertyVector, empty result
+func_00100C28	ClearScriptObjectRecordValues	builtin without arguments: calls ClearObjectRecordValues on the object, empty result
+func_00100CC8	ClearScriptAimHold	builtin without arguments: calls ClearAimHold on the object, empty result
+func_00100D68	SetScriptAimHold	builtin without arguments: calls SetAimHold on the object, empty result
+func_00100E08	SetScriptValueAttachment	builtin: two floats and an int forwarded to SetValueAttachment, empty result
+func_00100EE0	SetScriptElementsScrollScale	builtin: two arguments forwarded to SetElementsScrollScale, empty result
+func_00100FA8	SetScriptCrossfadeRatioDeep	builtin: one argument forwarded to SetCrossfadeRatioDeep, empty result
+func_00101058	StartScriptSoundWithParams	builtin: int, three floats and a vector forwarded to StartSoundWithParams, empty result
+func_00101168	StopScriptPlayingSound	builtin without arguments: calls StopPlayingSound on the object, empty result
+func_00101208	FadeInScriptPlacedObject	host function: one float argument (the time) to FadeInPlacedObject on its object, returns the empty result
+func_001012B8	FadeOutScriptPlacedObject	host function: one float argument (the time) to FadeOutPlacedObject on its object, returns the empty result
+func_00101368	FindScriptObjectHandle	builtin: FindObjectHandle(object, int argument) returned as a script pointer
+func_00101418	FindScriptObjectAnimationPlayer	builtin: FindObjectAnimationPlayer(object, int argument) returned as a script pointer
+func_001014C8	FindScriptTrackPlayer	builtin without arguments: FindTrackPlayer(object) returned as a script pointer
+func_00101568	CopyScriptPlacedObjectFrame	builtin: one argument forwarded to slot 31 of class 0x02 (CopyPlacedObjectFrame), with the object argument as the source, empty result
+func_00101620	SetScriptFollowObjects	builtin: two int arguments forwarded to SetFollowObjects, empty result
+func_001016F0	SetScriptColliderLedgeClass	builtin: one int argument forwarded to SetColliderLedgeClass, empty result
+func_001017A0	TestScriptPointInsideCollider	builtin: one vector argument, the result of IsPointInsideCollider on the object returned as a script bool
+func_00101860	SetScriptTransformObjectKeyedValue	builtin: four int arguments forwarded to SetTransformObjectKeyedValue, empty result
+func_00101950	PlaceScriptAtArrivalPoint	host function: no arguments, calls PlaceAtArrivalPoint on its object, returns the empty result
+func_001019F0	StartScriptLevelExitFinish	host function: no arguments, calls StartLevelExitFinish on its object, returns the empty result
+func_00101A90	CreateScriptAnimationPlayer	builtin: four arguments to CreateAnimationPlayerReturned, result returned as a script pointer
+func_00101B80	FindOrCreateScriptSeekedAnimationPlayer	builtin: five arguments, the result of FindOrCreateSeekedAnimationPlayer returned as a script pointer
+func_00101C88	GetScriptAnimationMarkerTime	builtin: one int argument (the key) to GetAnimationMarkerTime, returned as a script float
+func_00101D38	SeekScriptAnimationPlayer	builtin: three arguments forwarded to SeekAnimationPlayer, empty result
+func_00101E10	StopScriptAnimationPlayer	builtin without arguments: calls StopAnimationPlayer, empty result
+func_00101EB0	ApplyScriptListedPoseSources	builtin: one argument forwarded to ApplyListedPoseSources, empty result
+func_00101F60	ReleaseScriptPlayerAttachment	builtin: two arguments forwarded to ReleasePlayerAttachment, empty result
+func_00102030	ClearScriptLiquidVolumeTrackedNodes	host function: no arguments, calls ClearLiquidVolumeTrackedNodes on its object (forgetting the liquid volume's return points), returns the empty result
+func_001020D0	HandleScriptMaskedColliderActivation	builtin without arguments: calls slot 72 (HandleMaskedColliderActivation) on the object, empty result
+func_00102178	SetScriptSwitchWalkerTarget	builtin of the switch (class 0x28), also run at load: four arguments forwarded to SetSwitchWalkerTarget, empty result
+func_00102268	SetScriptTriggerVolumeWalkerTarget	builtin of the trigger volume (class 0x29), also run at load: four arguments forwarded to SetTriggerVolumeWalkerTarget, empty result
+func_00102358	ActivateScriptSwitchedColliderUnlessActive	builtin without arguments: calls ActivateSwitchedColliderUnlessActive, empty result
+func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit) returned as a script bool
+func_001024B0	SetScriptAlarmStateFromMessage	builtin of the alarm (class 0x2F): one argument (an alarm message: 0 sound, 1 silence, 2 disable) forwarded to SetAlarmStateFromMessage, empty result
+func_00102560	AddScriptAlarmWalkerTarget	builtin of the alarm (class 0x2F), also run at load: four int arguments forwarded to AddAlarmWalkerTarget, empty result
+func_00102650	SetScriptSecurityDeviceAlarmMode	builtin: one argument forwarded to slot 73, when present (SetLaserAlarmMode, SetSearchlightAlarmMode), empty result
+func_00102710	ShutDownScriptSecurityDevice	builtin: no arguments, calls slot 74, when present (ShutDownLaser, ShutDownSearchlight) on the object, empty result
+func_001027C0	SetScriptLaserFadeInTime	builtin: one float forwarded to SetLaserFadeInTime, empty result
+func_00102870	SetScriptLaserFadeOutTime	builtin: one float forwarded to SetLaserFadeOutTime, empty result
+func_00102920	HoldScriptEffectSpawnerFor	builtin: one float forwarded to HoldEffectSpawnerFor, empty result
+func_001029D0	StopScriptEffectSpawner	builtin without arguments: calls StopEffectSpawner, empty result
+func_00102A70	ResumeScriptEffectSpawner	builtin: no arguments, calls ResumeEffectSpawner on the object, empty result
+func_00102B10	AddScriptSpawnRangeEntry	builtin: six arguments forwarded to AddSpawnRangeEntry, empty result
+func_00102C28	AddScriptRecordMemberRangeEntry	builtin: six arguments forwarded to AddRecordMemberRangeEntry, empty result
+func_00102D40	SendScriptHoldingMemberEmptyMessage	builtin: no arguments, calls SendEmptyMessage (on a class 0x7A object) on the object, empty result
+func_00102DE0	SendScriptHoldingMemberTwoVectorMessage	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x7A object), empty result
+func_00102F10	SendScriptMemberGroupEmptyMessage	builtin: no arguments, calls SendEmptyMessage (on a class 0x78 object) on the object, empty result
+func_00102FB0	SendScriptMemberGroupTwoVectorMessage	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x78 object), empty result
+func_001030E0	CreateScriptStateWalker	builtin: three arguments to CreateStateWalker, result returned as a script pointer
+func_001031C0	DestroyScriptStateWalker	builtin without arguments: calls DestroyStateWalker, empty result
+func_00103260	ScatterScriptRandomCoins	builtin: three arguments forwarded to ScatterRandomCoins, empty result
+func_00103350	SetScriptIopChannel2Setting	builtin: two arguments forwarded to SetIopChannel2Setting, empty result
+func_00103420	PushScriptIopChannel2Setting	builtin: two arguments forwarded to PushIopChannel2Setting, empty result
+func_001034F0	PopScriptIopChannel2Setting	builtin without arguments: calls PopIopChannel2Setting, empty result
+func_00103590	IsScriptLevelVisited	builtin: one argument to IsLevelVisited, returned as a script bool
+func_00103640	IsScriptKeyFound	builtin: one argument to IsKeyFound, returned as a script bool
+func_001036F0	IsScriptVaultOpened	builtin: one argument to IsVaultOpened, returned as a script bool
+func_001037A0	IsScriptSprintBeaten	builtin: one argument to IsSprintBeaten, returned as a script bool
+func_00103850	IsScriptKeyUnlocked	builtin: one argument to IsKeyUnlocked, returned as a script bool
+func_00103900	IsScriptVaultUnlocked	builtin: one argument to IsVaultUnlocked, returned as a script bool
+func_001039B0	IsScriptSprintUnlocked	builtin: one argument to IsSprintUnlocked, returned as a script bool
+func_00103A60	SetScriptEntrySlotValue	builtin: three arguments forwarded to SetEntrySlotValue, empty result
+func_00103B40	GetScriptEntrySlotValue	builtin: two arguments to GetEntrySlotValue, result returned as a script int
+func_00103C10	IsScriptEpisodeVisited	builtin: one argument to IsEpisodeVisited, returned as a script bool
+func_00103CC0	IsScriptBossBeaten	builtin: one argument to IsBossBeaten, returned as a script bool
+func_00103D70	RecomputeScriptSaveCompletion	builtin: no arguments, the result of RecomputeSaveCompletion returned as a script int
+func_00103E10	PopScriptActiveSequenceElement	builtin: no arguments, calls PopActiveSequenceElement on the object, empty result
+func_00103EB0	ShowScriptPauseMenuPageWith	builtin: two arguments forwarded to ShowPauseMenuPageWith, empty result
+func_00103F80	ShowScriptLetterbox	builtin without arguments: calls ShowLetterbox (one more hold on the letterbox bars), empty result
+func_00104020	HideScriptLetterbox	builtin without arguments: calls HideLetterbox (one less hold on the letterbox bars), empty result
+func_001040C0	PushScriptSoundLevel	builtin: one argument, the result of PushSoundLevelBuiltin returned as a script int
+func_00104170	RemoveScriptSoundLevel	builtin: one argument forwarded to RemoveSoundLevelBuiltin, empty result
+func_00104220	SetScriptMusicParam	builtin: two arguments forwarded to SetMusicParamBuiltin, empty result
+func_001042F0	GetScriptMusicParam	builtin: one argument, the result of GetMusicParamBuiltin returned as a script int
+func_001043A0	ReadBackScriptMusicParam	builtin: two arguments forwarded to ReadBackMusicParamBuiltin, empty result
+func_00104470	AcquireScriptPadSelectFlag	builtin without arguments: calls AcquirePadSelectFlag, empty result
+func_00104510	ReleaseScriptPadSelectFlag	builtin without arguments: calls ReleasePadSelectFlag, empty result
+func_001045B0	DisallowScriptVaultRewardBit	builtin: one argument forwarded to DisallowWorldVaultRewardBit, empty result
+func_00104660	AllowScriptVaultRewardBit	builtin: one argument forwarded to AllowWorldVaultRewardBit, empty result
+func_00104710	PushScriptCameraStackValue	builtin: one argument forwarded to PushCameraStackValue, empty result
+func_001047C0	PopScriptCameraStackValue	builtin without arguments: PopCameraStackValue returned as a script int
+func_00104860	PeekScriptCameraStackValue	builtin without arguments: PeekCameraStackValue returned as a script int
+func_00104900	SetScriptCameraControllerSettings	builtin: an int and two floats forwarded to SetCameraControllerSettings, which stores them at +0x50, +0x54 and +0x58 of the target controller at +0x460 (the numbers InitTargetCameraController sets to 0.5 and -1), empty result
+func_001049D8	StartScriptCameraShake	builtin without arguments: calls StartCameraShake on the camera, empty result
+func_00104A78	RequestScriptPlainCameraSnap	builtin without arguments: calls RequestPlainCameraSnap on the camera, empty result
+func_00104B18	TestScriptSphereInCameraView	builtin: a vector and two floats to IsSphereInCameraView, returned as a script bool
+func_00104C00	PushScriptObjectCameraController	builtin wrapper: unpacks no arguments and calls PushObjectCameraController on its object, a camera shot, handing it the camera; returns the empty result tag 0x22
+func_00104CA0	RemoveScriptObjectCameraController	builtin wrapper: no arguments, calls RemoveObjectCameraController on its object, a camera shot, taking the camera back; returns the empty result
+func_00104D40	ClearScriptTrackedNodes	builtin wrapper: no arguments, calls ClearTrackedNodes on its object, a contact hazard, forgetting its return points; returns the empty result
+func_00104DE0	CollectScriptClueBottle	builtin: CallCollectClueBottle on the object
+func_00104E80	SetScriptAgentStateClipId	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to SetAgentStateClipId
+func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to SetAgentStateClip
+func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns GetAgentStateClip of it as a pointer value (SetScriptValueObject)
+func_001050D0	AddScriptAgentClipGroup	builtin wrapper: unpacks four ints and passes them to AddAgentClipGroup
+func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and passes them to AddAgentAttackPart
+func_00105290	AddScriptAgentExtraClip	builtin wrapper: unpacks two values and passes them to AddAgentHitClip
+func_00105360	ForceScriptAgentState	host function: its arguments to ForceAgentState on its object, returns the empty result
+func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints and passes them to SetAgentSecondaryClipId
+func_00105500	LeapScriptAgentToPathPoint	builtin without arguments: calls slot 97 of class 0x08 (LeapAgentToPathPoint) on the object, empty result
+func_001055A8	SetScriptAgentPatrolClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to SetAgentPatrolClip
+func_00105658	SetScriptFlashlightGuardLookId	builtin: two int arguments forwarded to SetFlashlightGuardLookId, empty result
+func_00105728	StartScriptExplosiveCountdown	builtin wrapper: unpacks one value, the seconds, and passes it to StartExplosiveCountdown: the explosive blows that long from now
+func_001057D8	DetonateScriptExplosive	builtin without arguments: calls DetonateExplosive, the blast UpdateExplosive also runs, which records the hit pose (RecordExplosiveHitPose), blows and removes the explosive, empty result
+func_00105878	LaunchScriptPlayerOnArc	builtin: its three arguments (target, angle, air steer scale) forwarded to LaunchPlayerOnArc, empty result
+func_00105960	DropScriptPlayerFromHold	builtin: no arguments, calls DropPlayerFromHold on the object, empty result
+func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to IgnorePlayerArgument, an empty function, empty result; its sibling SetScriptPlayerScripted uses the real SetPlayerScripted the same way
+func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to GrabClimbable, empty result
+func_00105B60	SetScriptPlayerScripted	builtin: one int argument forwarded to SetPlayerScripted, empty result
+func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument; the only caller that turns the stun on [inference: from the stun clip's script, Player::stunAnim]
+func_00105CC0	DropScriptPlayerExplosiveHat	host function: no arguments, calls DropPlayerExplosiveHat on its object, returns the empty result
+func_00105D60	QueueScriptPlayerWalkerActivation	host function: one argument to QueuePlayerWalkerActivation on its object, returns the empty result
+func_00105E10	QueueScriptPlayerFirstActivation	host function: one argument to QueuePlayerFirstActivation on its object, returns the empty result
+func_00105EC0	QueueScriptPlayerSecondActivation	host function: one argument to QueuePlayerSecondActivation on its object, returns the empty result
+func_00105F70	SetScriptAimBlendGridVector	builtin: three floats forwarded to SetAimBlendGridVector, empty result
+func_00106048	SetScriptAimBlendGridVectorFlagged	builtin: three floats forwarded to SetAimBlendGridVectorFlagged, empty result
+func_00106120	ResetScriptCollectedItems	builtin wrapper: no arguments; calls ResetCollectedItems which zeroes the collected count at 0x78C and the flag at 0x7B0
+func_001061C0	CollectScriptItem	builtin wrapper: one value passed to RecordCollectedItem, which appends it to the list at 0x790 (max 8) when it is in the list at 0x76C
+func_00106270	AddScriptShotIgnoredId	builtin: one argument forwarded to AddShotIgnoredId, empty result
+func_00106320	AddScriptShotIgnoredKind	builtin: one argument forwarded to AddShotIgnoredKind, empty result
+func_001063D0	AddScriptPatrolStopWalkerTarget	host function: its arguments to AddPatrolStopWalkerTarget on its object, returns the empty result
+func_001064C0	SetScriptCurrentCarmelita	builtin wrapper: no arguments, calls SetCurrentCarmelita on its object
+func_00106560	ClearScriptCurrentCarmelita	builtin wrapper: no arguments; calls ClearCurrentCarmelita which stores 0 in g_currentCarmelita, the current Carmelita
+func_00106600	AddScriptObjectPoolEntry	builtin wrapper: unpacks four ints and passes them to AddObjectPoolEntry
+func_001066F0	EnableScriptObjectPoolEntry	builtin wrapper: one value to EnableObjectPoolEntry
+func_001067A0	DisableScriptObjectPoolEntry	builtin wrapper: one value to DisableObjectPoolEntry
+func_00106850	SetScriptObjectPoolEntryCount	builtin wrapper: two ints to SetObjectPoolEntryCount
+func_00106920	ChooseScriptObjectPoolItem	builtin wrapper: no arguments, calls ChooseObjectPoolItem
+func_001069C0	ReleaseScriptObjectPoolItem	builtin: one int argument to LaunchChosenPoolObject, which places the pool's chosen item and releases it (LaunchPoolItemAtTarget calls it), result returned as a script bool
+func_00106A70	ResetScriptObjectPoolLaunch	host function: calls ResetObjectPoolLaunch on its object, returns the empty result
+func_00106B10	ResetScriptObjectPoolTarget	builtin without arguments: calls ResetObjectPoolTarget, which zeroes the 0x70 bytes at +0xE0 and resets the values at +0x110, +0x120 and +0x124 (1, 0, 20000) that LaunchChosenPoolObject clamps its release distance by, empty result
+func_00106BB0	ClearScriptObjectPoolHeading	builtin without arguments: calls ClearObjectPoolHeading, which zeroes the 0x18-byte record at +0x150 that LaunchChosenPoolObject passes to GetObjectPoolHeadingYaw, empty result
+func_00106C50	SetScriptStepSequenceFramedCaptionMode	load-time property call of the step sequence class: calls SetStepSequenceFramedCaptionMode (mode SEQUENCE_MODE_FRAMED_CAPTION) on the object, empty result
+func_00106CF0	SetScriptStepSequenceCutsceneMode	load-time property call of the step sequence class: calls SetStepSequenceCutsceneMode (mode SEQUENCE_MODE_CUTSCENE, an in-engine cutscene) on the object, empty result
+func_00106D90	AddScriptStepSequencePlayedSlot	load-time property call: a level key and a played-flag id (g_getScriptEntrySlotValueArgKinds) to AddStepSequencePlayedSlot, empty result
+func_00106E60	TriggerScriptStepSequence	builtin wrapper: no arguments, calls TriggerStepSequence, which triggers the step sequence, empty result
+func_00106F00	ResetScriptStepSequence	builtin wrapper: no arguments, calls ResetStepSequence (back to idle unless waiting or running), empty result
+func_00106FA0	QueueScriptWalkerActivationOnPlayer	builtin without arguments: calls QueueWalkerActivationOnPlayer on the object, empty result
+func_00107040	AddScriptOscillatorWave	builtin: no arguments, calls AddOscillatorWave on the object, empty result
+func_001070E0	AddScriptOscillatorWobble	builtin: no arguments, calls AddOscillatorWobble on the object, empty result
+func_00107180	AddScriptWobbleTurnOctave	builtin: four arguments forwarded to AddWobbleTurnOctave, empty result
+func_00107268	AddScriptWobbleTiltOctave	builtin: four arguments forwarded to AddWobbleTiltOctave, empty result
+func_00107350	AdvanceScriptMuggshotBossPhase	builtin: no arguments, calls AdvanceMuggshotBossPhase on the object, empty result
+func_001073F0	AddScriptVaultReactionKey	builtin: AddVaultReactionKey
+func_001074C0	AddScriptPathFollowerEntry	builtin: one argument forwarded to AddPathFollowerEntry, empty result
+func_00107570	AddScriptPathFollowerActiveEntry	builtin: five arguments forwarded to AddPathFollowerActiveEntry, empty result
+func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFollower on the object, empty result
+func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
+func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInsideObjectFaces on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
+func_00107898	AddScriptMurrayObject	builtin: one argument, the result of AddMurrayObject returned as a script bool
+func_00107948	SetScriptRoboFalconPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at RoboFalcon::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
+func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls ResetEntryQueue
+func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to BindEntryQueueToObject
+func_00107B60	UnbindScriptEntryQueue	builtin wrapper: no arguments, calls UnbindEntryQueue
+func_00107C00	AddScriptQueueEntryKind0	builtin: one argument forwarded to AddQueueFindObjectEntry, empty result
+func_00107CB0	AddScriptQueueEntryKind1	builtin: one argument forwarded to AddQueuePlacePlayerEntry, empty result
+func_00107D60	AddScriptQueueEntryKind10	builtin: one argument forwarded to AddQueueLookAtNodeEntry, empty result
+func_00107E10	AddScriptQueueEntryKind2	builtin: one argument forwarded to AddQueueScriptEventEntry, empty result
+func_00107EC0	AddScriptQueueEntryKind3	builtin: one argument forwarded to AddQueueForceCameraZoneEntry, empty result
+func_00107F70	AddScriptQueueEntryKind4	builtin: two arguments forwarded to AddQueueWaitEntry, empty result
+func_00108038	AddScriptQueueEntryKind5	builtin: four arguments forwarded to AddQueueJumpEntry, empty result
+func_00108128	AddScriptQueueEntryKind6	builtin: three arguments forwarded to AddQueueWalkToNodeEntry, empty result
+func_00108208	AddScriptQueueEntryKind7	builtin: three arguments forwarded to AddQueueFollowAimCurveEntry, empty result
+func_001082E8	AddScriptQueueEntryKind8	builtin: three arguments forwarded to AddQueueMoveEntry, empty result
+func_001083C8	AddScriptQueueEntryKind9	builtin: two arguments forwarded to AddQueuePlayAnimationEntry, empty result
+func_00108498	AddScriptQueueEntryKind11	builtin: one argument forwarded to AddQueueClockScaleEntry, empty result
+func_00108548	AddScriptQueueEntryKind12	builtin: no arguments, calls AddQueueWaitLeapEndEntry on the object, empty result
+func_001085E8	StartScriptScreenFlash	builtin wrapper: no arguments, calls StartScreenFlash
+func_00108688	PlayScriptClockwerkBossHitAnimation	builtin: no arguments, calls PlayClockwerkBossHitAnimation on the object, empty result
+func_00108728	SetScriptClockwerkBossHitAnimation	builtin: one argument forwarded to SetClockwerkBossHitAnimation, empty result
+func_001087D8	PlaceScriptJetpackAtAnchor	builtin wrapper: no arguments, calls PlaceJetpackAtAnchor
+func_00108878	SetScriptMzRubyBossPendingTimeline	host function: its argument to SetMzRubyBossPendingTimeline on its object, returns the empty result
+func_00108928	EndScriptMzRubyBossTimeline	builtin: no arguments, calls EndMzRubyBossTimeline on the object, empty result
+func_001089C8	AddScriptMzRubyBossSyncedPlayer	builtin: two arguments forwarded to AddMzRubyBossSyncedPlayer, empty result
+func_00108A98	RemoveScriptMzRubyBossEntry	host function: its argument to RemoveMzRubyBossSyncedPlayer on its object, returns the empty result
+func_00108B48	DecrementScriptMzRubyBossGauge	host function: calls DecrementMzRubyBossGauge on its object, returns the empty result
+func_00108BE8	AppendScriptMzRubyTimelineNote	builtin: three arguments forwarded to AppendMzRubyTimelineNote, empty result
+func_00108CC8	AppendScriptMzRubyTimelineScriptEvent	builtin: three arguments forwarded to AppendMzRubyTimelineScriptEvent, empty result
+func_00108DA8	AppendScriptMzRubyTimelineResponseStart	builtin: two arguments forwarded to AppendMzRubyTimelineResponseStart, empty result
+func_00108E70	AppendScriptMzRubyTimelineResponseEnd	builtin: two arguments forwarded to AppendMzRubyTimelineResponseEnd, empty result
+func_00108F38	AppendScriptMzRubyTimelineCallStart	builtin: two arguments forwarded to AppendMzRubyTimelineCallStart, empty result
+func_00109000	AppendScriptMzRubyTimelineCallEnd	builtin: two arguments forwarded to AppendMzRubyTimelineCallEnd, empty result
+func_001090C8	SetScriptPandaKingBossValues	builtin: three arguments forwarded to SetPandaKingBossValues, empty result
+func_001091A8	SendScriptHackingAvatarRequest	builtin: one int argument forwarded to SendHackingAvatarRequest, empty result
+func_00109258	AddScriptHackingAvatarPlacePoint	builtin: one argument forwarded to AddHackingAvatarPlacePoint, empty result
+func_00109308	AddScriptHackingAvatarItem	builtin: one object argument forwarded to PlaceHackingAvatarItem, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
+func_001093B8	TakeScriptDecoyHit	builtin: two arguments forwarded to TakeDecoyHit, empty result
+func_00109488	FillObjectPropertyTable	original assembly: fills the 32-byte records of g_objectPropertyDescriptors (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, SetPlacedObjectScaleXY and others); InitObjectBuiltinTable calls it

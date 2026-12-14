@@ -8,8 +8,10 @@
 
 #include "common.h"
 
+struct ObjectList;      // base_object.h
+
 struct ListFrame {
-    void* list;
+    ObjectList* list;
     u8* link;
     s32 offset;
     ListFrame* prev;
@@ -19,7 +21,7 @@ extern ListFrame* g_activeListFrames;
 
 // The same frame as some walks keep it: four words, each pointer handled as an int.
 struct WordListFrame {
-    sptr list;
+    sptr list;              // set by the walks; never read (RemoveFromList reads only link and prev)
     sptr link;
     s32 offset;
     sptr prev;

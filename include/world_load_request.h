@@ -1,25 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
-// The world load QueueWorldLoad asks for and RunPendingWorldLoad carries out (on_off_object.cpp
+// The world load QueueWorldLoad asks for and RunPendingWorldLoad carries out (camera_zone.cpp
 // defines both and g_worldLoadRequest; the main loop runs a queued one).
 #ifndef WORLD_LOAD_REQUEST_H
 #define WORLD_LOAD_REQUEST_H
 
 #include "common.h"
-
-// The eight scrambled words that locate a level's data on the disc: the key of the sector
-// range is w[0] ^ w[5] and w[1] ^ w[7]; two blocks are the same level when w[2] ^ w[6] agree.
-struct WorldKeyBlock { u32 w[8]; };
+#include "identity_key.h"
 
 // Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
-// constructor for on_off_object.cpp are ConstructWorldLoadRequestGlobal and
-// ConstructWorldLoadRequestGlobalAtStartup (config/us/generated.tsv).
+// constructor for camera_zone.cpp are ConstructWorldLoadRequestGlobal and
+// ConstructWorldLoadRequestGlobalAtStartup.
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued
-    WorldKeyBlock* key;     // 0x04: the level to load, or 0 to stay
+    IdentityKey* key;       // 0x04: the level to load, or 0 to stay (the key of its sector range is
+                            // words 0 ^ 5 and 1 ^ 7, KeyId)
     s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
     s32 arrivalKeyB;        // 0x0C
-    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadFlags)
-    WorldKeyBlock current;  // 0x14: the level loaded last (g_loadedLevelKey)
+    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadRequest.flags)
+    IdentityKey current;    // 0x14: the level loaded last (g_worldLoadRequest.current)
     WorldLoadRequest();
 };
 

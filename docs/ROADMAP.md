@@ -1,91 +1,61 @@
 # Roadmap
 
-What is set up, what comes next, and what is still to decide. Everything is
-derived by this project from the retail executable: no code, names, maps or
-splits are taken from other projects or from the prototype
-([PROTOTYPE.md](PROTOTYPE.md)).
+Where the project stands and what is left. Everything is derived by this project from the retail
+executable: no code, names, maps or splits are taken from other projects or from the prototype
+([PROTOTYPE.md](../matching/docs/PROTOTYPE.md)).
 
 ## Done
 
-- [x] Disc recognition and executable extraction (`tools/setup.py`, `tools/disc.py`)
-- [x] Both executables split by splat and built byte for byte from assembly (`tools/build.py`)
-- [x] Every function of each version, and PAL's pairing with US (`tools/inventory.py`)
-- [x] The compiler qualified: SN GCC 2.95.3, C++, `-O2 -G0 -fno-exceptions` ([TOOLCHAIN.md](TOOLCHAIN.md))
-- [x] The per-function checker, on US and on PAL (`tools/check.py`)
-- [x] C linked into the US build at each function's address (`tools/c_layout.py`)
-- [x] The ByteMatch reports and their CI (`tools/progress.py`, `.github/workflows/progress.yml`):
-  units for game code, libraries and data sections, each in its category (`config/<version>/layout.tsv`)
-- [x] The coordination issue and the matching workflow ([AGENT_WORKFLOW.md](AGENT_WORKFLOW.md))
-- [x] Repository checks and CI that need no game data, with a scan for proprietary material
-- [x] **Matching** (2026-11-13): every function of both versions. US 4,807 of 4,807 (4,498
-  exact C, 311 original assembly), PAL 4,831 of 4,831 (4,520 exact C, 311 original assembly), no
-  C with inline assembly left to match. `nonmatching/` holds no near misses.
-- [x] **Original assembly**: the 311 functions not made from C, and the linker's leftovers,
-  classified in `config/us/original_asm.tsv` and `config/eu/original_asm.tsv`
-  ([ASM_CLASSIFICATION.md](ASM_CLASSIFICATION.md)).
-- [x] **File boundaries**: every byte of code, 0x100000 to 0x211E0C, in one of 195 proved
-  source files named by role (`config/us/files.tsv`); where an edge is not proved by retail, the
-  file's head says so and gives the range it could lie in.
-- [x] **PAL's own code**: every function only PAL has defined under `src/versions/eu/`, and every
-  C function checked at its PAL counterpart (`tools/version_check.py`: 4,520 match, 24 have none).
-- [x] **Declarations** (2026-11-14, #148): declarations agree with their functions' C
-  definitions in parameters and return type (`tools/params.py`, `tools/decls.py`), so the source
-  links with a normal linker; what is left, and the places a 64-bit port must change, are listed
-  in #148.
+- **The game builds from the repository.** `make` builds the NTSC-U executable and
+  `make VERSION=eu` the PAL one, from the source and your compiler alone, with no disc
+  ([BUILDING.md](BUILDING.md)). Both boot and play in PCSX2 with their discs.
+- **Every function is source.** Every function of both versions is C or C++ in `src/`, but the
+  ones retail wrote in assembly, which `src/asm/` replaces, and the linker's leftovers of
+  stripped functions, which the build leaves out. PAL's own functions and data are written in the
+  shared files under `VERSION_EU`.
+- **The VU microprograms are our own** (`src/vu/`, [VU_MICROCODE.md](VU_MICROCODE.md)).
+- **Source files.** The code and data are split into 198 source files named by role, linked in
+  the order `link/us.txt` and `link/eu.txt` list.
+- **Declarations** agree with their functions' definitions in parameters and return type, so
+  the source links with a normal linker.
+- **Names.** Every function and global the source defines goes by a readable name, its real
+  symbol ([NAMING.md](NAMING.md)). Every global and field the source uses has been read for a role, the
+  libraries' per-function views of an object are one type per object, and class-id and size
+  names are replaced by role names.
+- **The disc's data.** How the game finds its data, and the formats of a level's textures,
+  objects, geometry, collision, animations and events, of the sound banks and of PAL's data, each
+  from the code that reads it ([DISC.md](DISC.md)); what every object class and event kind is in
+  the game ([OBJECTS.md](OBJECTS.md)).
+- **Pointer-sized integers.** Where the code keeps an address in an integer, the integer is
+  `sptr` or `uptr` ([PORTING.md](PORTING.md)).
 
 ## Next
 
-What is still open, on 2026-12-06 (the README's table and `tools/progress.py` have the counts):
+1. **Names and types.** Left:
+   - 33 globals still without a role name, each with its reason in `matching/config/unnamed.tsv`: 26 never
+     read and 7 whose role the code does not show (the descriptors and property lists of
+     classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
+   - 59 fields still named by offset, 32 of `include/` and 27 of the sources' local types,
+     listed the same way: 56 never read and 3 whose role the code does not show;
+   - 371 types still defined locally in a source file (268 in game code, 100 in the libraries,
+     3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
+     type is used by its file alone, or is a view whose shared form changes the code (a stack
+     slot, a copy width, a store's alignment), and its comment says which;
+   - 29 fields of `include/` still typed `void*`, down from 54, each with a comment saying why:
+     11 method slots that are 0 in every table and never called; generic lists, callback
+     contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
+     `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptHostCall::self`,
+     `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`, `PtrP::v`); the
+     library's callback arguments and handler type words; the class descriptors' parent, whose
+     two kinds a brace initializer cannot share; a table of zero words nothing reads; and code
+     addresses nothing dereferences.
+2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
+   the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
+3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'
+   handles, the hardware layers (graphics, DMA, the IOP and its sound driver), and the
+   structures' size checks, which assume 4-byte pointers.
 
-1. **Data from C.** US: 99.97% of data counts (430,959 of 431,059 bytes). PAL: its data is checked at its counterparts
-   (`tools/version_check.py`, `tools/data_check.py`, `config/eu/c_data_status.tsv`): 232 of the
-   273 globals match (85.8% of PAL's data counts), 25 are absent (`.bss`, no bytes in the file) and 16 differ, each for a cause
-   docs/VERSIONS.md lists (a PAL function with no C, a global C++ cannot write, tables PAL grew past
-   US's labels, included labels, the hash tables of `global_tables.cpp`).
-2. **Names and types.** Ours, from what the code does (docs/NAMING.md). Done: every C function has
-   a readable name (the 151 left with their address names are the linker's leftovers of stripped
-   functions, which have no role and keep them by rule; `ScriptValue`'s constructors, destructor
-   and assignment are C++ members); 6,874 symbols are named in `config/names/`, PAL's own globals
-   among them (`D_eu_XXXXXXXX`); every global and field the sources use has been read for a role;
-   the libraries' per-function views made into one type per object (the MPEG decoder, the IOP
-   clients, the exception runtime, `include/mpeg_decoder.h`, `include/mpeg_bit_reader.h`); class-id
-   and size names replaced by role names, and views folded into their classes.
-   Left:
-   - 59 globals still named by address, each with its reason in `config/unnamed.tsv`: 48 never
-     read, 8 whose role the code does not show, 3 whose only role is their value;
-   - 67 fields of `include/` and 57 of the sources' local types still named by offset, listed the
-     same way (92 never read, 31 whose role the code does not show, 1 whose only role is its
-     value);
-   - types still defined locally rather than shared in `include/`: 524 in game code and 25 PAL
-     per-function copies (`src/versions/eu/`), among them views of a class kept for a stated
-     reason;
-   - 136 fields of `include/` still typed `void*`: method slots; unions and generic arguments that
-     hold several kinds; fields a function serving several kinds fills through a `void**`
-     (FindOrBuildMemberGroup, ReadMeshTables); fields seen only through a local view type; a few
-     whose stores and reads disagree; and fields no code reads. The casts to byte pointers left
-     in the sources are the lists' link arithmetic, DMA packets, strings, memory copies and
-     strided records, not fields reached by offset.
-3. **The disc's data**, each format from the code that reads it ([DISC.md](DISC.md)). How the
-   game finds its data is described, and a level's textures, objects, geometry, collision,
-   animations and events, PAL's data, and since 2026-11-14 (#150) every level field's role
-   where the code shows one and the sound banks, measured from the disc's bytes and the
-   calls the game sends the IOP's sound driver. What every object class and event kind
-   is in the game, from the code that loads and runs it, is in [OBJECTS.md](OBJECTS.md). Left:
-   the roles the code does not show, the sound banks' fields only the driver uses; then
-   OpenThievius's extractor, written from these readers.
-4. **A 64-bit port** ([PORTING.md](PORTING.md)). The addresses the code keeps in integers are
-   pointer-sized (`sptr`, `uptr`, #151). Left for the port itself: the script values' handles,
-   the hardware layers (graphics, DMA, the IOP and its sound driver), and the structures'
-   size checks, which assume 4-byte pointers.
-
-## Decided
-
-- **The assembly macros** (2026-11-11). `include/macro.inc` is the project's own: the label
-  macros the listings use (`glabel`, `endlabel`, `alabel`, `jlabel`, `dlabel`, `enddlabel`, and
-  `nonmatching`, which emits nothing), for GNU as. splat's generated copies are off
-  (`generate_asm_macros_files: False` in `config/splat/`). The toolchain's own 1999 assembler
-  never reads them: `tools/asm_func.py` writes the macros out for the functions a whole file
-  includes.
+The matching build's progress is in [matching/README.md](../matching/README.md).
 
 ## Open decisions
 

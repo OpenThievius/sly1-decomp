@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: CC0-1.0
+// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes,
+// the target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the
+// helpers that count and find the darts stuck in a barrel, and FindRingPointTowardCollider. The
+// name is ours, after its role.
+#include "common.h"
+#include "list_walk.h"
+#include "game_clock.h"
+#include "player_state.h"
+#include "barrel.h"
+#include "dart.h"
+#include "class_id.h"
+#include "collider.h"
+#include "path_curve_object.h"
+#include "point_object.h"
+#include "camera_zone.h"
+#include "list_iter.h"
+#include "attachment.h"
+#include "globals.h"
+#include "switched_collider.h"
+#include "shapes.h"
+#include "vu0.h"
+#include "object_finder.h"
+#include "functions/base_object.h"
+#include "functions/collider.h"
+#include "functions/heap.h"
+#include "functions/matrix.h"
+#include "functions/climbable.h"
+#include "functions/switched_collider.h"
+#include "functions/placed_object.h"
+#include "functions/object_list.h"
+#include "functions/math_helpers.h"
+#include "functions/vector_math.h"
+#include "math_constants.h"
+
+// What FindTargetCurveLengthNearCollider asks the curve (its findNearestPoint method): a point in
+// the curve's parent's frame, the constraint that drops the part along the up axis from the
+// difference, and the arc length it answers.
+struct CurveProbe {
+    Vec4 pos;
+    VectorConstraint anchor;
+    f32 length;
+};
+
+// SetBarrelHeldByPlayer's matrices when the player takes the part.
+struct HoldMatrices {
+    Mat3 playerUpright;  // the player's rotation turned upright
+    Mat3 partUpright;    // the part's rotation turned upright
+    Mat3 partTilt;       // the rotation that turns the part upright
+    Vec4 tiltAxis;       // partTilt as an axis and an angle (not used further)
+    f32 tiltAngle;
+    u8 pad[0xC];
+};
+typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
+
+// The largest float: no limit.
+#define TARGET_NO_LIMIT F32_MAX
+// How far the player stands off a target curve, point or held part in each sneak mode.
+#define SNEAK_STAND_OFF 20.0f
+#define SNEAK_REVERSED_STAND_OFF 70.0f
+// How far from the ends of an open target curve the player is kept.
+#define TARGET_CURVE_END_MARGIN 30.0f
+// TargetCurve::openEnds: both ends open.
+#define TARGET_CURVE_BOTH_ENDS_OPEN 3
+// SetColliderAnchors' mode that pins a held part to its parent [inference].
+#define PART_ANCHOR_PINNED 3
+
+extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+
+// The three object lists.
+ObjectList g_targetCurveList = { NULL };
+ObjectList g_targetPointList = { NULL };
+ObjectList g_barrelList = { NULL };
+
+// Sets the link offset of the three lists: each class's own list link.
+void SetObjectListLinkOffsets()
+{
+    SetListLinkOffset(&g_targetCurveList, offsetof(TargetCurve, link));
+    SetListLinkOffset(&g_targetPointList, offsetof(TargetPoint, link));
+    SetListLinkOffset(&g_barrelList, offsetof(Barrel, listLink));
+}
+
+// Empties the three lists (target curves, target points, parts).
+void ClearObjectLists()
+{
+    ClearList(&g_targetCurveList);
+    ClearList(&g_targetPointList);
+    ClearList(&g_barrelList);
+}
+
+// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesCameraZone set, both
+// ends open and no height limit.
+void InitTargetCurve(TargetCurve* self)
+{
+    InitObject(self);
+    self->targetId = -1;
+    self->sneakUsesCameraZone = 1;
+    self->openEnds = TARGET_CURVE_BOTH_ENDS_OPEN;
+    self->maxHeightAbove = TARGET_NO_LIMIT;
+}
+
+// Registers a target curve as an object and adds it to the list of target curves.
+void RegisterTargetCurve(TargetCurve* self)
+{
+    RegisterObject(self);
+    AppendToList(&g_targetCurveList, self);
+}
+
+// Undoes RegisterTargetCurve.
+void UnregisterTargetCurve(TargetCurve* self)
+{
+    UnregisterObject(self);
+    RemoveFromList(&g_targetCurveList, self);
+}
+
+// After loading: finds the camera zone the curve targets by id (under its parent), keeps it and
+// clears its forced state.
+void PostLoadTargetCurve(TargetCurve* self)
+{
+    if (self->targetId != -1) {
+        CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
+        self->target = target;
+        target->forcedState = 0;
+    }
+}
+
+// Copy of a target curve: copies the object data but keeps its own list link.
+void CopyTargetCurve(TargetCurve* self, TargetCurve* src)
+{
+    PathCurveObjectLink saved = self->link;
+    CopyObjectData(self, src);
+    self->link = saved;
+}
+
+// Gives the place on a target curve at arc length `length` where the player is held: the curve's
+// point (in the world) stood off sideways by the sneak mode's distance, and the heading that faces
+// along the curve (turned half a turn for the reversed sneak).
+void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
+{
+    Vec4 pos;
+    Vec4 tangent;
+    PathCurve* curve = self->curve;
+    if (curve->vt->sampleAtLength != NULL) {
+        curve->vt->sampleAtLength(curve, length, &pos, &tangent);
+    }
+    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &pos, &pos);
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &tangent, &tangent);
+    f32 standOff;
+    switch (self->sneakMode) {
+    case PLAYER_CONTEXT_MODE_SNEAK:
+        standOff = SNEAK_STAND_OFF;
+        break;
+    case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+        standOff = SNEAK_REVERSED_STAND_OFF;
+        break;
+    default:
+        standOff = 0.0f;
+        break;
+    }
+    if (out) {
+        // Sideways is the tangent crossed with up.
+        u128 curvePoint = Vu0::Q(pos);
+        u128 standOffScale = Vu0::Scalar(standOff);
+        u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(tangent), Vu0::Q(g_unitZVector)), Vu0::Q(g_zeroVector));
+        Vu0::Q(*out) = Vu0::MulAddX(curvePoint, side, standOffScale);
+    }
+    if (angleOut) {
+        *angleOut = ArctangentOfRatio(-tangent.x, tangent.y);
+        if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED) {
+            *angleOut = WrapAngle(*angleOut + PI);
+        }
+    }
+}
+
+// Finds the arc length along a target curve nearest the active switched collider (the player),
+// kept TARGET_CURVE_END_MARGIN from the ends of an open curve, and puts the place and heading at
+// that length (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
+void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut)
+{
+    CurveProbe probe;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PathCurve* curve = self->curve;
+    // Ask in the curve's frame, measuring along the ground (up dropped).
+    probe.anchor.kind = 1;
+    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
+    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
+    if (curve->vt->findNearestPoint != NULL) {
+        curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
+    }
+    if (curve->wrap == 0) {
+        f32 margin = TARGET_CURVE_END_MARGIN;
+        f32 last = self->curve->vt->endLength(self->curve) - margin;
+        f32 length = probe.length;
+        if (length < margin) {
+            length = margin;
+        } else if (last < length) {
+            length = last;
+        }
+        probe.length = length;
+    }
+    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, probe.length);
+    *lengthOut = probe.length;
+}
+
+// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesCameraZone set and no
+// height limit.
+void InitTargetPoint(TargetPoint* self)
+{
+    InitObject(self);
+    self->targetId = -1;
+    self->sneakUsesCameraZone = 1;
+    self->maxHeightAbove = TARGET_NO_LIMIT;
+}
+
+// Registers a target point as an object and adds it to the list of target points.
+void RegisterTargetPoint(TargetPoint* self)
+{
+    RegisterObject(self);
+    AppendToList(&g_targetPointList, self);
+}
+
+// Undoes RegisterTargetPoint.
+void UnregisterTargetPoint(TargetPoint* self)
+{
+    UnregisterObject(self);
+    RemoveFromList(&g_targetPointList, self);
+}
+
+// After loading: finds the camera zone the point targets by id (under its parent), keeps it and
+// clears its forced state.
+void PostLoadTargetPoint(TargetPoint* self)
+{
+    if (self->targetId != -1) {
+        CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
+        self->target = target;
+        target->forcedState = 0;
+    }
+}
+
+// Copy of a target point: copies the object data but keeps its own list link.
+void CopyTargetPoint(TargetPoint* self, TargetPoint* src)
+{
+    PointObjectLink saved = self->link;
+    CopyObjectData(self, src);
+    self->link = saved;
+}
+
+// Gives the place on a target point's circle at distance `arcLength` round it (the angle
+// arcLength / circleRadius): the point's position plus the offset at that angle, the radius grown
+// by the sneak mode's stand-off, and the heading (turned half a turn for the reversed sneak).
+void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLength)
+{
+    Vec4 offset;
+    f32 angle = arcLength / self->circleRadius;
+    if (out) {
+        f32 radius = self->circleRadius;
+        switch (self->sneakMode) {
+        case PLAYER_CONTEXT_MODE_SNEAK:
+            radius += SNEAK_STAND_OFF;
+            break;
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+            radius += SNEAK_REVERSED_STAND_OFF;
+            break;
+        }
+        ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
+        ConvertPositionToWorld(self, out);
+        Vu0::Q(*out) = Vu0::Add(Vu0::Q(*out), Vu0::Q(offset));
+    }
+    if (angleOut) {
+        *angleOut = angle;
+        if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
+            *angleOut = WrapAngle(angle + PI);
+    }
+}
+
+// Places the player on the target point's circle at the angle from the point toward the active
+// switched collider (PlaceOnTargetPoint).
+void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
+{
+    Vec4 center;
+    Vec4 toPlayer;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    ConvertPositionToWorld(self, &center);
+    Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
+    PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
+}
+
+// Initializer of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
+// rotation ramp) and a leap height limit of 300.
+void InitBarrel(Barrel* self)
+{
+    InitCollider(self);
+    SetScaledRotationSpring(self, 3.0f);
+    SetScaledSpinSpring(self, 3.0f);
+    SetScaledPositionRamp(self, 3.0f);
+    SetScaledRotationRamp(self, 2.0f);
+    self->maxHeightAbove = 300.0f;
+}
+
+// Loads a barrel: its collider data, then gives its link record (allocated when
+// missing) a first offset rotation, the identity.
+void LoadBarrel(Barrel* self, BufferedStream* stream)
+{
+    Quad16* dst;
+    Quad16* src;
+
+    LoadCollider(self, stream);
+    if (self->linkRecord == NULL) {
+        self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
+    }
+    self->linkRecord->flags |= LINK_FIRST_OFFSET;
+    // The identity, copied row by row.
+    dst = (Quad16*)&self->linkRecord->m[0];
+    src = (Quad16*)&g_identityMatrix;
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+}
+
+// Registers a collision part as a collider and adds it to the list of parts.
+void AddToBarrelList(Barrel* self)
+{
+    RegisterCollider(self);
+    AppendToList(&g_barrelList, self);
+}
+
+// Undoes AddToBarrelList.
+void RemoveFromBarrelList(Barrel* self)
+{
+    UnregisterCollider(self);
+    RemoveFromList(&g_barrelList, self);
+}
+
+// Copy of a barrel that keeps its own list link, so it stays on its own list.
+void CopyKeepingListLink(Barrel* self, Barrel* src)
+{
+    ObjectListLink link = self->listLink;
+    CopyCollider(self, src);
+    self->listLink = link;
+}
+
+// The contact filter of a barrel: it ignores the player that is holding it;
+// otherwise the common test.
+s32 TestBarrelIgnoresContact(Collider* self, Collider* other)
+{
+    if ((void*)other == g_player && (void*)self == ((Player*)other)->heldObject) {
+        return 1;
+    }
+    return TestCollidersIgnoreContact(self, other);
+}
+
+// Per-frame step of a barrel: the collider's, then, unless the player holds it,
+// steers it toward its own rotation made upright.
+void StepBarrel(Barrel* self, f32 dt)
+{
+    Mat3U upright;
+
+    StepCollider(self, dt);
+    if (self->heldByPlayer != 0) {
+        return;
+    }
+    RotateMatrixUpright(&self->rot, NULL, (Mat3*)&upright);
+    SteerColliderTowardRotation(self, (Mat3*)&upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
+}
+
+// Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors
+// and raises SCRIPT_EVENT_DEACTIVATED; taking it reparents it to the player, stops it, pins it, and
+// keeps in its link record the player's upright rotation times its own upright rotation (its
+// pose in the player's hands), raising SCRIPT_EVENT_ACTIVATED. The time of the change is stamped.
+void SetBarrelHeldByPlayer(Barrel* self, s32 held)
+{
+    HoldMatrices hold;
+
+    if (self->heldByPlayer == held) {
+        return;
+    }
+    if (self->heldByPlayer == 1) {
+        self->desc->reparent(self, NULL);
+        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
+    }
+    if (held == 1) {
+        self->desc->reparent(self, (BaseObject*)g_player);
+        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->desc02()->setSpin(self, &g_zeroVector);
+        SetColliderAnchors(self, PART_ANCHOR_PINNED, NULL, PART_ANCHOR_PINNED, NULL);
+        RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
+        RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
+        MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
+        MultiplyTransposedByMatrix3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
+    }
+    self->heldByPlayer = held;
+    self->holdTime = g_gameClock.time;
+}
+
+// The number of darts (class 0x46) stuck in the barrel (settling or landed), those it holds now.
+s32 CountDartsInBarrel(PlacedObject* self)
+{
+    ListWalk walk(&self->children);
+    s32 count = 0;
+    void* child = walk.Next();
+    while (child != NULL) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
+            s32 state = ((Dart*)child)->state;
+            if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
+                count++;
+            }
+        }
+        child = walk.Next();
+    }
+    return count;
+}
+
+// Finds the dart (class 0x46) stuck in the barrel longest (landed earliest); null when there is
+// none.
+Dart* FindEarliestDartInBarrel(PlacedObject* self)
+{
+    ListWalk walk(&self->children);
+    void* earliest = NULL;
+    f32 earliestTime = TARGET_NO_LIMIT;
+    void* child = walk.Next();
+    while (child != NULL) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
+            Dart* dart = (Dart*)child;
+            if (dart->state == DART_STATE_LANDED && dart->stateTime < earliestTime) {
+                earliest = child;
+                earliestTime = dart->stateTime;
+            }
+        }
+        child = walk.Next();
+    }
+    return (Dart*)earliest;
+}
+
+// Gives the point on the ring round a part the player holds (its ring radius plus the reversed
+// sneak's stand-off) toward the active switched collider, in the horizontal plane, and the heading
+// of that direction turned half a turn (facing the part).
+void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut)
+{
+    Vec4 toPlayer;
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    u128 center = Vu0::Q(self->worldPos);
+    Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), center);
+    toPlayer.z = 0.0f;
+    if (out) {
+        u128 radius = Vu0::Scalar(self->ringRadius + SNEAK_REVERSED_STAND_OFF);
+        Vu0::Q(*out) = Vu0::MulAddX(center, Vu0::NormalizeOr(Vu0::Q(toPlayer), Vu0::Q(g_unitXVector)), radius);
+    }
+    if (angleOut) {
+        *angleOut = WrapAngle(ArctangentOfRatio(toPlayer.y, toPlayer.x) + PI);
+    }
+}

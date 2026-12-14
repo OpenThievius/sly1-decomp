@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The element stack, one object at g_elementStack to D_00275BF4 (g_elementStack): the menus push and pop
+// The element stack, one object at g_elementStack (0x34 bytes): the menus push and pop
 // screen elements on it, and the world load reads its resume state. Split out of screen_element.h so
 // that the files that only set or test its state need not take the whole element header.
 #ifndef ELEMENT_STACK_H
@@ -9,12 +9,12 @@
 
 struct ScreenElement;
 
-// ElementStack::state, set by SetElementStackState (warp_menu.cpp).
+// ElementStack::state, set by SetElementStackState (element_stack.cpp).
 enum ElementStackState {
     ELEMENT_STACK_NO_RESUME = -1,       // resumeState: state 3 stands for itself
-    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check (a script message sets it) [inference]
+    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check: the front end's level enters it at boot (ANIM_EVENT_ENTER_MEMORY_CARD_CHECK)
     ELEMENT_STACK_TITLE = 1,            // the title screen
-    ELEMENT_STACK_SELECTION = 2,        // a placed object's choice menu is current (BecomeCurrentObject)
+    ELEMENT_STACK_HIDEOUT = 2,          // the hideout's episode choice is current (StartHideout); warps count from the hideout
     ELEMENT_STACK_PLAY = 3,             // play, or the resume state when one is set
     ELEMENT_STACK_PAUSING = 4,          // the game slows to a stop
     ELEMENT_STACK_PAUSED = 5,
@@ -25,7 +25,7 @@ enum ElementStackState {
 
 // The stack of screen elements the menus push and pop (g_elementStack): its state
 // (SetElementStackState), and the elements, whose top gets the pad each frame
-// (UpdateElementStack, warp_menu.cpp).
+// (UpdateElementStack, element_stack.cpp).
 struct ElementStack {
     u8 pad00[4];
     s32 state;              // 0x04: 0 .. 8 (SetElementStackState)
@@ -35,7 +35,7 @@ struct ElementStack {
     s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
 };
 
-// The one stack, g_elementStack to D_00275BF4, defined whole in warp_menu.cpp.
+// The one stack, g_elementStack (0x34 bytes), defined whole in element_stack.cpp.
 extern ElementStack g_elementStack;
 
 #endif

@@ -17,7 +17,11 @@ struct FontUploadFrame { PacketWriter a; u8 buf[0x100]; };
 // scale it is drawn at and its color.
 struct FrameStyle {
     Font* font;             // 0x00
+#ifdef VERSION_EU
+    u8 glyph;               // 0x04: the same, read unsigned in PAL's build (Font::DrawFrame)
+#else
     s8 glyph;               // 0x04: the character of the font glyph the box is cut from
+#endif
     u8 pad5[3];
     f32 paddingX;           // 0x08
     f32 paddingY;           // 0x0C
@@ -37,8 +41,7 @@ enum FrameLine {
 // The screen elements' styles are FrameStyle itself, built by a function written out with the
 // same stores (ConstructScreenTextStyles) until their file's static initializer is written with
 // these constructors. The paddings are integers converted where they are stored, and the glyph is
-// chosen from the kind of line: retail loads both after the clear, where a float or a character
-// passed in would be held across the call.
+// chosen from the kind of line.
 struct BuiltFrameStyle : FrameStyle {
     BuiltFrameStyle(FrameLine line, s32 paddingX_, f32 scale)
     {

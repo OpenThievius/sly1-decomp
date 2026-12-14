@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The reduction of a large float argument by pi / 2 on a table of the digits of 2 / pi, 8 bits
- * to a float. One of the math library's files, each its own object (config/us/files.tsv).
- * Written for this project from retail's code. */
+/* The reduction of a large float argument by pi / 2 on a table of the digits of 2 / pi, 8 bits to
+ * a float. One of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01
+ * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
-#include "float_bits.h"
 
 f32 ScaleByPowerOfTwo(f32 x, s32 n);
 f32 RoundDown(f32 x);

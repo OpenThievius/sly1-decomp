@@ -3,24 +3,17 @@
 
     python3 tools/headers.py write     # (re)write include/functions/*.h from the definitions
     python3 tools/headers.py check     # the headers agree with the definitions (CI)
-    python3 tools/headers.py apply     # replace the files' own declarations by the headers
 
-Each C++ file of src/main/ and src/lib/ that defines functions gets include/functions/<file>.h:
+Each C++ file of src/game/ and src/sdk/ that defines functions gets include/functions/<file>.h:
 the prototype of every free function it defines, as the definition spells it, in the file's
 order, with the types it names forward-declared or, where a header of include/ defines them,
-that header included. A file that calls another file's functions includes that file's header
-instead of declaring them itself, so a signature is written once, where it is defined.
-
-`apply` (a one-time conversion of src/main/, kept for files that still declare their own)
-removes a file's own declaration of a function only where it agrees with the definition: the
-same return type, the same parameter types in the object's symbol (tools/params.py, which
-reads the last full build), a single line, no default argument, one spelling in the file. A
-declaration that differs is a view the file keeps on purpose (#148 lists them) and stays, and
-the file then does not include that function's header, whose declaration would conflict; nor
-a header that forward-declares a name the file typedefs, nor its own header where PAL
-redefines some of its functions (src/versions/eu/main/<file>/). The libraries keep their own
-declarations: Sony's compiler, which builds them, does not take the game's headers. The build
-must print the same MATCH after, and tools/version_check.py the same counts.
+that header included. A function only PAL has, which a file defines under VERSION_EU, has its
+prototype there too, under `#ifdef VERSION_EU`; a function both have whose PAL definition takes
+other types has PAL's prototype under `#ifdef VERSION_EU` and US's under `#else`. The functions
+with C linkage come first, in an `extern "C"` block a C file can include (a struct parameter
+spelled `struct T`), and the rest under `#ifdef __cplusplus`. A file that calls another file's
+functions includes that file's header instead of declaring them itself, so a signature is
+written once, where it is defined.
 """
 
 import argparse
@@ -29,10 +22,12 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import units  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "include" / "functions"
-NAMES = ROOT / "include" / "names.h"
-SOURCES = ("src/main", "src/lib")
+SOURCES = ("src/game", "src/sdk")
 
 KEYWORDS = set("""auto bool break case char class const continue default delete do double else enum
 extern float for goto if inline int long new operator private protected public register return
@@ -42,16 +37,8 @@ BUILTIN = set("s8 u8 s16 u16 s32 u64 s64 u32 f32 sptr uptr".split())
 SKIP_START = ("#", "//", "/*", " ", "\t", "}", "{", "static ", "typedef ", "struct ", "class ",
               "union ", "enum ", "namespace ", "template ", "return ", "inline ", "using ")
 IDENT = re.compile(r"[A-Za-z_]\w*")
-
-
-def names():
-    """{readable name: address name} from include/names.h."""
-    out = {}
-    for line in NAMES.read_text().splitlines():
-        m = re.match(r"#define (\w+)\s+(func_\w+)\s*$", line)
-        if m:
-            out[m.group(1)] = m.group(2)
-    return out
+# The most lines a signature takes.
+MAX_SIGNATURE_LINES = 12
 
 
 def sources():
@@ -69,10 +56,12 @@ def strip_comments(s):
     return re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", s), flags=re.S)
 
 
-def items(path):
+def items(path, key=None):
     """[(kind 'def' or 'decl', name, signature text, first line, last line, linkage C)] of the
-    file-scope functions declared or defined in the first column."""
-    lines = path.read_text(errors="replace").split("\n")
+    file-scope functions declared or defined in the first column, as the version compiles the file
+    (US by default: code written for another version alone, under its macro, is not read;
+    tools/units.py)."""
+    lines = units.view(path.read_text(errors="replace"), key or units.PRIMARY).split("\n")
     out = []
     c_block = 0
     i = 0
@@ -98,12 +87,12 @@ def items(path):
         j = i
         open_at = text.find("(")
         end = close_of(text, open_at)
-        while end < 0 and j + 1 < len(lines):
+        while end < 0 and j + 1 < len(lines) and j - i < MAX_SIGNATURE_LINES:
             j += 1
             text += " " + strip_comments(lines[j]).strip()
             end = close_of(text, open_at)
         if end < 0:
-            i = j + 1
+            i += 1      # not a signature: an expression that goes on, or a parenthesis in a string
             continue
         text = text.rstrip()
         rest = text[end + 1:].strip()
@@ -212,23 +201,54 @@ def local_typedefs(path):
     return out
 
 
-def definitions(readable):
-    """{source: [(symbol, signature, linkage)]} for the free functions each file defines, and
-    {symbol: source}."""
-    defs, where = collections.OrderedDict(), {}
+def shape(sig):
+    """A signature's return type and parameter types: its parameter names (type_names' rule),
+    default arguments and spaces left out, so that two spellings of one function's types are equal."""
+    params = []
+    for p in split_params(sig[sig.find("(") + 1:sig.rfind(")")]):
+        p = re.sub(r"=.*$", "", p).strip()
+        m = None if "(" in p else re.search(r"([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*$", p)
+        if m and len(IDENT.findall(p)) > 1:
+            p = p[:m.start(1)] + (m.group(2) or "")
+        params.append(re.sub(r"\s", "", p))
+    return returns(sig), tuple(p for p in params if p != "void")
+
+
+def definitions():
+    """{source: [(name, signature, linkage)]} for the free functions each file defines for NTSC-U;
+    {source: {version: ([rows], {name: row})}} for what a file defines for another version under
+    its macro (VERSION_EU): the functions only that version has, and the version's definitions of
+    functions both have that take other types there; and {name: source}."""
+    defs, own, where = collections.OrderedDict(), {}, {}
     for src in sources():
         rows = []
         for kind, name, sig, _, _, linkage in items(src):
-            if kind != "def":
+            if kind != "def" or name in where:
                 continue
-            sym = readable.get(name, name if name.startswith("func_") else None)
-            if sym is None or sym in where:
-                continue
-            rows.append((sym, sig, linkage))
-            where[sym] = src
+            rows.append((name, sig, linkage))
+            where[name] = src
         if rows:
             defs[src] = rows
-    return defs, where
+    primary = set(where)
+    for src in sources():
+        if "VERSION_" not in src.read_text():
+            continue
+        shapes = {name: shape(sig) for name, sig, _ in defs.get(src, [])}
+        for key in units.VERSIONS:
+            if key == units.PRIMARY:
+                continue
+            mine, other = [], {}
+            for kind, name, sig, _, _, linkage in items(src, key):
+                if kind != "def":
+                    continue
+                if name not in primary and name not in where:
+                    mine.append((name, sig, linkage))
+                    where[name] = src
+                elif name in shapes and shape(sig) != shapes[name] and name not in other:
+                    other[name] = (name, sig, linkage)
+            if mine or other:
+                own.setdefault(src, {})[key] = (mine, other)
+    return defs, own, where
 
 
 def exportable(src, rows, inc):
@@ -250,6 +270,8 @@ def exportable(src, rows, inc):
             else:
                 m = re.search(r"\b(struct|class|union)\s+%s\b" % re.escape(t), text)
                 header, key = None, "union" if m and m.group(1) == "union" else "struct"
+            if key is not None and header is not None and re.search(r"\b%s::" % re.escape(t), sig):
+                key = None  # a type nested in it (Vu0::Vec) needs its whole definition
             if key is None:
                 includes.add(header)
             else:
@@ -258,45 +280,122 @@ def exportable(src, rows, inc):
     return ok, fwd, includes
 
 
-def header_text(src, rows, fwd, includes):
+def header_text(src, rows, fwd, includes, own=(), c_part=None):
+    """The header's text: the prototypes of `rows`, with, for each (key, rows only that version has,
+    {symbol: the version's own row of one of `rows`}, forward declarations, includes) of `own`, the
+    version's own prototype of a row under its macro, then the functions only that version has.
+
+    c_part: (rows, fwd, includes, own) of the functions with C linkage, in the same form, for a
+    file that defines any. They come first, in an `extern "C"` block a C file can include too
+    (its struct parameters spelled `struct T`); the rest is under `#ifdef __cplusplus`."""
     rel = Path(src).relative_to(ROOT).as_posix()
     guard = "FUNCTIONS_%s_H" % re.sub(r"\W", "_", Path(src).stem).upper()
     lines = ["// SPDX-License-Identifier: CC0-1.0",
              "// The functions %s defines, as its definitions spell them." % rel,
              "// Generated by tools/headers.py write; do not edit.",
              "#ifndef " + guard, "#define " + guard, "", '#include "common.h"']
-    for h in sorted(includes - {"common.h", "names.h"}):
-        lines.append('#include <%s>' % h)
-    lines.append("")
-    for key, t in sorted(fwd, key=lambda kt: kt[1]):
-        lines.append("%s %s;" % (key, t))
-    if fwd:
-        lines.append("")
-    for sym, sig, linkage in rows:
-        lines.append(('extern "C" ' if linkage else "") + sig + ";")
-    lines += ["", "#endif", ""]
+    if c_part is None:
+        lines += section(rows, fwd, includes, own, {"common.h", "names.h"}, set())
+        return "\n".join(lines + ["", "#endif", ""])
+    c_rows, c_fwd, c_includes, c_own = c_part
+    lines += section(c_rows, c_fwd, c_includes, c_own, {"common.h", "names.h"}, set(), elaborate=True)
+    lines += ["#ifdef __cplusplus", "}"]
+    if rows or any(mine or other for _k, mine, other, _f, _i in own):
+        seen = c_includes | {h for v in c_own for h in v[4]} | {"common.h", "names.h"}
+        seen_fwd = c_fwd | {kt for v in c_own for kt in v[3]}
+        lines += section(rows, fwd, includes, own, seen, seen_fwd)
+    lines += ["#endif", "", "#endif", ""]
     return "\n".join(lines)
 
 
+def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False):
+    """The lines of one part of a header (header_text): its includes and forward declarations not
+    yet written (`seen`, `seen_fwd`), then its prototypes. `elaborate`: the C part, whose
+    prototypes go in an `extern "C"` block, a struct named `struct T` (as C needs)."""
+    lines = []
+    for h in sorted(includes - seen):
+        lines.append('#include <%s>' % h)
+    lines.append("")
+    new_fwd = sorted(fwd - seen_fwd, key=lambda kt: kt[1])
+    for key, t in new_fwd:
+        lines.append("%s %s;" % (key, t))
+    if new_fwd:
+        lines.append("")
+    named = {t: key for key, t in fwd | {kt for v in own for kt in v[3]}}
+
+    def prototype(row):
+        if not elaborate:
+            return ('extern "C" ' if row[2] else "") + row[1] + ";"
+        sig = row[1]
+        for t, key in named.items():
+            sig = re.sub(r"(?<!struct )(?<!union )\b%s\b(?=\s*\*)" % re.escape(t), "%s %s" % (key, t), sig)
+        return sig + ";"
+    for key, _mine, _other, mine_fwd, mine_includes in own:
+        extra = ['#include <%s>' % h for h in sorted(mine_includes - includes - seen)]
+        extra += ["%s %s;" % (k, t) for k, t in sorted(mine_fwd - fwd - seen_fwd, key=lambda kt: kt[1])]
+        if extra:
+            lines += ["#ifdef VERSION_%s" % key.upper()] + extra + ["#endif", ""]
+    if elaborate:
+        lines += ["#ifdef __cplusplus", 'extern "C" {', "#endif"]
+    for row in rows:
+        theirs = [(key, other[row[0]]) for key, _mine, other, _f, _i in own if row[0] in other]
+        for key, other_row in theirs:
+            lines += ["#ifdef VERSION_%s" % key.upper(), prototype(other_row), "#else"]
+        lines.append(prototype(row))
+        lines += ["#endif"] * len(theirs)
+    for key, mine, _other, _f, _i in own:
+        if mine:
+            lines += ["", "#ifdef VERSION_%s" % key.upper()] + [prototype(row) for row in mine] + ["#endif"]
+    return lines
+
+
+def split_linkage(src, rows, own, inc):
+    """(the C++ part, the C part) of a header: each (rows, fwd, includes, own) as exportable and
+    generate make them, the C part None when the file defines no function with C linkage."""
+    def part(keep):
+        ok, fwd, includes = exportable(src, [r for r in rows if keep(r)], inc)
+        versions = []
+        for key, mine, other, _f, _i in own:
+            mine = [r for r in mine if keep(r)]
+            other = {s: r for s, r in other.items() if keep(r)}
+            mine, mine_fwd, mine_includes = exportable(src, mine, inc)
+            other_ok, other_fwd, other_includes = exportable(src, list(other.values()), inc)
+            if mine or other_ok:
+                versions.append((key, mine, {r[0]: r for r in other_ok}, mine_fwd | other_fwd,
+                                 mine_includes | other_includes))
+        return ok, fwd, includes, versions
+    if not any(r[2] for r in rows) and not any(r[2] for v in own for r in list(v[1]) + list(v[2].values())):
+        return part(lambda r: True), None
+    return part(lambda r: not r[2]), part(lambda r: r[2])
+
+
 def generate():
-    readable = names()
     inc = include_types()
-    defs, where = definitions(readable)
+    defs, own, where = definitions()
     texts, exported = {}, {}
     generate.forward = {}
-    for src, rows in defs.items():
-        ok, fwd, includes = exportable(src, rows, inc)
-        if not ok:
+    for src in list(defs) + [s for s in own if s not in defs]:
+        ok, fwd, includes = exportable(src, defs.get(src, []), inc)
+        versions_own = []
+        for key, (mine, other) in sorted(own.get(src, {}).items()):
+            mine, mine_fwd, mine_includes = exportable(src, mine, inc)
+            other_ok, other_fwd, other_includes = exportable(src, list(other.values()), inc)
+            if mine or other_ok:
+                versions_own.append((key, mine, {r[0]: r for r in other_ok}, mine_fwd | other_fwd,
+                                     mine_includes | other_includes))
+                exported.update({sym: src for sym, _, _ in mine})
+        if not ok and not versions_own:
             continue
-        texts[header_of(src)] = header_text(src, ok, fwd, includes)
-        generate.forward[header_of(src)] = {n for _, n in fwd}
+        cxx, c_part = split_linkage(src, ok, versions_own, inc)
+        texts[header_of(src)] = header_text(src, *cxx, c_part=c_part)
+        generate.forward[header_of(src)] = {n for _, n in fwd} | {n for v in versions_own for _, n in v[3]}
         for sym, _, _ in ok:
             exported[sym] = src
-    return texts, exported, readable
+    return texts, exported
 
 
 def cmd_write(_):
-    texts, _, _ = generate()
+    texts, _ = generate()
     OUT.mkdir(exist_ok=True)
     for p in OUT.glob("*.h"):
         if p not in texts:
@@ -308,7 +407,7 @@ def cmd_write(_):
 
 
 def cmd_check(_):
-    texts, _, _ = generate()
+    texts, _ = generate()
     bad = [p for p, t in texts.items() if not p.exists() or p.read_text() != t]
     bad += [p for p in OUT.glob("*.h") if p not in texts]
     for p in bad:
@@ -325,90 +424,13 @@ def returns(sig):
     return re.sub(r"\b(static|inline|extern)\b|\s", "", head)
 
 
-def cmd_apply(args):
-    import params
-    texts, exported, readable = generate()
-    defs, _ = definitions(readable)
-    defret = {sym: returns(sig) for rows in defs.values() for sym, sig, _ in rows}
-    spell = params.spellings()
-    # {symbol: definition params}; {(symbol, file): set of params spelled there}
-    defp, filep = {}, collections.defaultdict(set)
-    for sym, lists in spell.items():
-        for p, uses in lists.items():
-            for f, d in uses:
-                if d:
-                    defp[sym] = p
-                else:
-                    filep[(sym, f)].add(p)
-    only = set(args.files) if args.files else None
-    removed_total = kept_total = 0
-    for src in sources():
-        rel = src.relative_to(ROOT / "src").as_posix()
-        # The libraries are built by Sony's compiler, which does not take the game's class
-        # headers: they keep their own declarations.
-        if not rel.startswith("main/"):
-            continue
-        if only and str(src.relative_to(ROOT)) not in only:
-            continue
-        lines = src.read_text().split("\n")
-        drop = {}
-        own_types = local_typedefs(src)
-        blocked = set()
-        if (ROOT / "src" / "versions" / "eu" / "main" / src.stem).is_dir():
-            # PAL redefines some of this file's functions, at times with other parameters, in
-            # the file's own unit (docs/VERSIONS.md): its own header would add the US overloads.
-            blocked.add(header_of(src))
-        for kind, name, sig, a, b, linkage in items(src):
-            if kind != "decl":
-                continue
-            sym = readable.get(name, name if name.startswith("func_") else None)
-            if sym is None or sym not in exported:
-                continue
-            header = header_of(exported[sym])
-            spelled = filep.get((sym, rel), set())
-            if returns(sig) != defret.get(sym):
-                blocked.add(header)     # the same parameters with another return type: the
-                kept_total += 1         # header's declaration would conflict with this one
-                continue
-            if a != b or "=" in sig.split("(", 1)[1] or len(spelled) > 1 or \
-                    (spelled and spelled != {defp.get(sym)}):
-                kept_total += 1
-                continue
-            if generate.forward.get(header, set()) & own_types:
-                blocked.add(header)     # the header would forward-declare a name this file typedefs
-                kept_total += 1
-                continue
-            drop[a] = header
-        need = {h for a, h in drop.items() if h not in blocked}
-        drop = {a for a, h in drop.items() if h not in blocked}
-        if not drop:
-            continue
-        removed_total += len(drop)
-        out = [l for k, l in enumerate(lines) if k not in drop]
-        # Include the headers after the file's first block of includes.
-        last = next((k for k, l in enumerate(out) if l.startswith("#include")), None)
-        while last is not None and last + 1 < len(out) and out[last + 1].startswith("#include"):
-            last += 1
-        incs = ['#include "functions/%s"' % h.name for h in sorted(need)
-                if '#include "functions/%s"' % h.name not in out]
-        if last is None:
-            first = next(k for k, l in enumerate(out) if l and not l.startswith("//"))
-            out[first:first] = incs + [""]
-        else:
-            out[last + 1:last + 1] = incs
-        src.write_text("\n".join(out))
-    print("removed %d declarations, kept %d that differ" % (removed_total, kept_total))
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("write")
     sub.add_parser("check")
-    a = sub.add_parser("apply")
-    a.add_argument("files", nargs="*")
     args = ap.parse_args(argv)
-    {"write": cmd_write, "check": cmd_check, "apply": cmd_apply}[args.cmd](args)
+    {"write": cmd_write, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 #define CLAMPED_QUADRATIC_H
 
 #include "common.h"
-#include "pair_controller.h"
+#include "chest_hunt_manager.h"
 #include "value_range.h"
 
 // The coefficients of a quadratic in t (a + bt + ct^2), as the pose holds them.

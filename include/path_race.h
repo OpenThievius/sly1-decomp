@@ -2,14 +2,19 @@
 // The vehicle contests that class 0x19, the path follower (switched_collider.h's PathFollower),
 // drives: its kinds and modes, and the keys of the race's state walker, which the object of id
 // RACE_GRAPH_ID holds (world.cpp, path_follower_helpers.cpp and pause_menu.cpp read it). Written for
-// this project from what retail's code does.
+// this project from what the game's code does.
 #ifndef PATH_RACE_H
 #define PATH_RACE_H
 
 // PathFollower::kind.
 enum PathFollowerKind {
-    PATH_FOLLOWER_KIND_RACE = 0,    // a lap race: nitros, laps and places
-    PATH_FOLLOWER_KIND_TALLY = 1,   // a contest of two tallies: the first to g_pathFollowerTallyGoal wins
+    PATH_FOLLOWER_KIND_RACE = 0,    // a lap race: nitros, laps and places, Square spends a nitro
+                                    // [inference: the Cooper Van's races, At the Dog Track and A
+                                    // Desperate Race (LEVEL_KEY_RACE_A and _B in pause_menu.cpp)]
+    PATH_FOLLOWER_KIND_TALLY = 1,   // a contest of two tallies: the first to g_pathFollowerTallyGoal (60)
+                                    // wins, Square works the walker and lets it push every body again
+                                    // [inference: Burning Rubber, the van's battering ram against the
+                                    // fire slugs, first to 60 computers]
     PATH_FOLLOWER_KIND_PLAIN = 2    // neither: no captions, no progress
 };
 

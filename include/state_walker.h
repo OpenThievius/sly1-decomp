@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// The handle CreateStateWalker(owner, a, key, b) makes for an object: taken from the world's pool
-// at World+0x1B88 (PopZeroedFreeSlot; InitWorldPools makes it of 0x100 entries of 0x40 bytes), its table
-// g_stateWalkerMethods stored at +0, and put in the world's list at +0x1B94 and the owner's at +0x48.
-// StateTrigger::walker holds one, and so do TintBlendCollider+0x75C, Vault+0x614, ModeWalker+0xBBC and PathSpeedCollider+0x6C8. GetStateWalkerTargetKey,
-// TeleportStateWalker, StartNextStateWalkerEdge and NotifyStateWalkerChange (state_walker.cpp) read it. Written for this project
-// from what retail's code does (build/swarm/st3/groups.tsv, g1937).
+// A state walker: what moves one object through a state graph (state_graph.h). CreateStateWalker
+// takes it from the world's pool (World::walkerHandlePool; InitWorldPools makes 0x100 entries of
+// 0x40 bytes), lists it in the world's and the graph's lists and starts it on its first edge.
+// Given a target state (SetStateWalkerTarget, by key), StartNextStateWalkerEdge walks it there over
+// the graph's edges by the fewest steps, picking at random by weight among equal ones; each edge's
+// animation plays on the object, and every arrival is told to the script
+// (SCRIPT_EVENT_STATE_CHANGED) and to its listeners. On arriving at its target it goes on to the
+// state's nextTarget, if any. The bosses' phases, the minigames' stages, vaults, alarms, turrets,
+// hover blasters and other objects run their own sequences this way; the guards' AgentState machine
+// does not. Written for this project from what the game's code does.
 #ifndef STATE_WALKER_H
 #define STATE_WALKER_H
 
@@ -14,22 +18,23 @@ struct StateGraph;
 struct StateEdge;
 struct AnimationPlayer;
 struct QueuedCall;
+struct ClassHead;       // base_object.h
 
 struct StateWalker {
-    const void* vt;         // 0x00: g_stateWalkerMethods
+    const ClassHead* vt;    // 0x00: g_stateWalkerMethods (CreateStateWalker), a class head of id CLASS_STATE_WALKER_METHODS
     u8 pad04[0x08 - 0x04];
-    StateWalker* next;      // 0x08: in its graph's list (FindListNodeByKey walks it)
+    StateWalker* next;      // 0x08: in its graph's list (FindStateWalkerForObject walks it)
     u8 pad0C[0x10 - 0x0C];
     StateWalker* worldNext; // 0x10: in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
     u8 pad14[0x18 - 0x14];
-    StateGraph* owner;      // 0x18: CreateStateWalker's first argument; GetStateWalkerTargetKey, TeleportStateWalker
+    StateGraph* owner;      // 0x18: the graph it walks (CreateStateWalker's first argument)
     BaseObject* object;     // 0x1C: the second: the object it drives, its key in the graph's list
-    s32 playerFlags;        // 0x20: the fourth
+    s32 playFlags;          // 0x20: the play mode flags each edge's animation player is created with (CreateStateWalker's fourth argument)
     AnimationPlayer* player; // 0x24: what plays the current edge's animation (StartNextStateWalkerEdge); a
-                             // message from it names it as its source (HandleModeWalkerNotification)
-    s32 currentEntry;       // 0x28: TeleportStateWalker
-    s32 nextEntry;          // 0x2C: -1 at set-up; TeleportStateWalker
-    s32 index;              // 0x30: GetStateWalkerTargetKey, TeleportStateWalker
+                             // message from it names it as its source (HandleTurretVanNotification)
+    s32 currentState;       // 0x28: the index of the state it is in, -1 none (GetStateWalkerCurrentKey)
+    s32 nextState;          // 0x2C: the index of the state at the far end of the edge it is on, -1 none (GetStateWalkerNextKey)
+    s32 targetState;        // 0x30: the index of the state it heads for, -1 none (SetStateWalkerTarget, GetStateWalkerTargetKey)
     StateEdge* edge;        // 0x34: the edge it is on (StartNextStateWalkerEdge)
     f32 speed;              // 0x38: 1 at set-up; the speed along an edge
     QueuedCall* calls;      // 0x3C: told of each change (CallStateWalkerListeners), released with it

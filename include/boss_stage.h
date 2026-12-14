@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
 // The stages of two boss fights: keys of the state walkers their levels give them (StateWalker),
-// which the bosses' code steps and tests. Written for this project from what retail's code does;
+// which the bosses' code steps and tests. Written for this project from what the game's code does;
 // the phases follow the fights as the game plays them.
 #ifndef BOSS_STAGE_H
 #define BOSS_STAGE_H
 
-// Sir Raleigh (RaleighBoss::phase): he bounces after Sly over a ring of six platforms (bouncesLeft)
-// and can be hit once he deflates; each hit (AGENT_STATE_HURT) moves to the next phase.
+// Sir Raleigh (RaleighBoss::phase): he bounces after Sly over a ring of six platforms (bouncesLeft);
+// when they run out he gives the chase up and stands facing Sly [inference: deflated, open to the
+// cane]; each hit (AGENT_STATE_HURT) moves to the next phase.
 enum RaleighPhase {
     RALEIGH_PHASE_INTRO = 0x2D7,        // the walker's first key
     RALEIGH_PHASE_1 = 0x2D8,            // every platform raised
     RALEIGH_PHASE_2 = 0x2D9,            // every platform sunk but the one nearest Sly
-    RALEIGH_PHASE_3 = 0x2DA,            // each platform he lands on sinks a little later; landings count his bounces
+    RALEIGH_PHASE_3 = 0x2DA,            // each new platform he lands on starts sinking, but not the one his last bounce lands on; landings count his bounces
     RALEIGH_PHASE_4 = 0x2DB,            // every platform sunk but Sly's; the only phase he attacks in (his tongue spin)
-    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC,
+    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC, // a hurt state in RALEIGH_PHASE_4 moves here
     RALEIGH_PHASE_DEFEATED = 0x2DD,
 };
 
@@ -25,7 +26,8 @@ enum RaleighPlatformState {
 };
 
 // Muggshot (MuggshotBoss::walker's key): he fights from three places in turn and retreats after
-// each hit (g_muggshotBossRetreatStages).
+// each fight, which the level's script ends (AdvanceMuggshotBossPhase,
+// g_muggshotBossRetreatStages).
 enum MuggshotStage {
     MUGGSHOT_STAGE_START = 0x438,       // stays at home; idle while his squad is calm
     MUGGSHOT_STAGE_WAITING = 0x439,     // stays at home (role not shown)
@@ -40,7 +42,10 @@ enum MuggshotStage {
 // Mz. Ruby (MzRubyBoss::walker's key): four rounds, each a spell she casts (notes Sly answers
 // with the buttons, MzRubyNote) and then a slam that opens her to a hit, between them the
 // stages after each hit. The rounds' order and the hits follow the fight's four; which round
-// is which spell is [inference].
+// is which spell is [inference]. The code sets the first round apart: in INTRO, CAST_1 and SLAM_1
+// her idle loops every two beats, and SLAM_1's slam spans two beats rather than a bar
+// (EnterMzRubyBossState) [inference: the first round is the temple's jaws, the next three the
+// button rounds].
 enum MzRubyStage {
     MZ_RUBY_STAGE_INTRO = 0x4EC,
     MZ_RUBY_STAGE_CAST_1 = 0x4ED,       // she casts notes; she attacks only with a note's clip pending
@@ -84,8 +89,9 @@ enum MzRubySlamGate {
     MZ_RUBY_SLAM_GATE_OPEN = 2,
 };
 
-// Clockwerk's fight. Sly flies Bentley's jetpack (Jetpack, class 0x1B): the stick aims and steers,
-// Square fires its rockets [inference: from the fight's tutorial line]. Its modes:
+// Clockwerk's fight. Sly flies a jetpack (Jetpack, class 0x1B): the stick steers it and aims its
+// reticle, Square works its state walker [inference: fires its rockets, from the fight's tutorial
+// line]. Its modes (SetJetpackMode):
 enum JetpackMode {
     JETPACK_MODE_NONE = -1,
     JETPACK_MODE_FLY = 2,           // flying: the stick moves the aim reticle; modes 0 and 1 are set by no C
@@ -93,12 +99,13 @@ enum JetpackMode {
     JETPACK_MODE_FALL = 4,          // hit without one: Sly falls (HIT_KIND_PIT) at the clip's event 0x467
 };
 
-// ClockwerkBoss::mode (class 0x4A), set by the level's script; 2 and 3 are not told apart by the
-// code.
+// ClockwerkBoss::mode (class 0x4A), set by the level's script (property 0x256). Modes 2 and 3 both
+// hide the power meter, give up the world's active follower and stop the mode's blend; nothing in
+// the code tells them apart, so they have no names.
 enum ClockwerkBossMode {
     CLOCKWERK_BOSS_MODE_NONE = -1,
-    CLOCKWERK_BOSS_MODE_FLY = 0,    // its blend follows its forward speed; the power meter shown [inference: the chase]
-    CLOCKWERK_BOSS_MODE_HOVER = 1,  // its blend follows its forward and side speeds [inference]
+    CLOCKWERK_BOSS_MODE_FLY = 0,    // the flight blend by his velocity along x; the power meter refilled and shown [inference: the chase]
+    CLOCKWERK_BOSS_MODE_HOVER = 1,  // the hover blend by his velocity along x and y; the meter refilled and shown [inference]
 };
 
 // ClockwerkHead::state (class 0x4B), the end of the fight: 16 hits (4 segments of 4 on the power

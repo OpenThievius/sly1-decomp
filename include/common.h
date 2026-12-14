@@ -19,7 +19,7 @@ typedef float f32;
 
 // An integer that holds an address: a field or value that carries a pointer in some uses and a
 // number in others, or an address the code does arithmetic on. The PS2's pointers are 32 bits,
-// so these are retail's 32-bit integers; a port to 64-bit pointers changes only these two lines
+// so these are 32-bit integers; a port to 64-bit pointers changes only these two lines
 // (docs/PORTING.md).
 typedef s32 sptr;
 typedef u32 uptr;
@@ -29,7 +29,9 @@ typedef u32 uptr;
 #define offsetof(type, member) ((uptr)&((type*)0)->member)
 #endif
 
-// Readable names for address-named symbols (docs/NAMING.md).
-#include "names.h"
+// The null pointer, as <stddef.h> defines it for C++: a plain 0 converts to any pointer type.
+#ifndef NULL
+#define NULL 0
+#endif
 
 #endif

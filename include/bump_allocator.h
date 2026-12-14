@@ -2,9 +2,9 @@
 // Three words InitBumpAllocator(allocator, start, limit) sets to { start, start, limit }
 // (texture_upload.cpp): AllocateBump hands out the next size units and moves the cursor past them
 // (returning the old one), ResetBumpAllocator puts the cursor back at the start, PlaceMaskedImages
-// reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it; its label runs 0x10 bytes),
+// reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it),
 // UploadImagesByMask and LoadScreenResources keep one on their stacks. Written for this project from what
-// retail's code does (build/swarm/st3/groups.tsv, g1873).
+// the game's code does.
 #ifndef BUMP_ALLOCATOR_H
 #define BUMP_ALLOCATOR_H
 

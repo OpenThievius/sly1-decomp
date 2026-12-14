@@ -2,10 +2,10 @@
 // The attachments of a placed object (class 0x02, placed_object.h): a record that gives the
 // object a position, an orientation and values of its own, or takes them from somewhere else
 // (another object, a track of an animation, an aim). Written for this project from what
-// retail's code does (config/us/tables.tsv, docs/DISC.md "Objects").
+// the game's code does (docs/DISC.md "Objects").
 //
 // The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
-// table at +0 and calls its slot 0; ReleasePoseSource, slot 2, gives it back). An object keeps its
+// table at +0 and calls its init method; ReleasePoseSource, its release method, gives it back). An object keeps its
 // attachments in the list at PlacedObject::attachments (the link at +8), and the ones that give its position
 // and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (g_ownerPoseSourceMethods ...) of ten slots make
 // eight variants; they share this base, up to +0x17, and each adds fields from there.
@@ -24,8 +24,8 @@ struct AnimEvent;     // an animation event (animation.h)
 struct QueuedCall;    // a callback record (queued_call.h)
 struct Attachment;
 
-// The table. Slots 4 and 5 give the position and the orientation (each with a vector next to
-// it), slot 6 a float and its slope, slot 7 a matrix, slot 8 a float by index.
+// The table. getPos and getRot give the position and the orientation (each with a vector next
+// to it), getValue a float and its slope, getMatrix a matrix, getIndexed a float by index.
 struct AttachmentMethods {
     void (*init)(Attachment* self, PlacedObject* owner);                     // 0x00: set up for an owner
     void (*copy)(Attachment* self, Attachment* src);                         // 0x04: copy src's record, keeping the owner and the link
@@ -36,7 +36,7 @@ struct AttachmentMethods {
     void (*getValue)(Attachment* self, f32* value, f32* slope);              // 0x18
     void (*getMatrix)(Attachment* self, Mat3* out);                          // 0x1C
     f32 (*getIndexed)(Attachment* self, s32 index);                          // 0x20
-    void* m9;                                                                // 0x24
+    void* m9;                                                                // 0x24: slot 9, 0 in all eight tables (the seven AttachmentMethods of class_descriptors.cpp and g_aimPoseSourceBases.attachment) and never called
 };
 
 // The types of the table's slots, to define a table with.
@@ -54,7 +54,7 @@ typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 // GetOwnerRotation, ...; class_descriptors.cpp defines it).
 extern const AttachmentMethods g_ownerPoseSourceMethods;
 
-// The link in the owner's list (an unaligned doubleword, as PlacedObject::pendingStartLink and the others).
+// The link in the owner's list (an unaligned doubleword, as PlacedObject::activeRootLink and the others).
 struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
     Attachment* prev;            // 0x04
@@ -62,7 +62,7 @@ struct __attribute__((packed)) AttachmentListLink {
 
 struct Attachment {
     const AttachmentMethods* vt; // 0x00
-    PlacedObject* owner;    // 0x04: set by slot 0
+    PlacedObject* owner;    // 0x04: set by the init method
     AttachmentListLink link; // 0x08: in PlacedObject::attachments
     s8 positionMode;        // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
     s8 rotationMode;        // 0x11: the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
@@ -86,8 +86,8 @@ enum LinkRecordFlag {
     LINK_RESOLVED = 0x8000,
 };
 
-// LinkRecord::linkFlags bits ApplyLinkConstraint reads (LINK_CHAIN_LIMIT_REACH is the one
-// SetTurningColliderLinkFlag toggles).
+// LinkRecord::linkFlags bits SolveTwoBoneChain reads (LINK_CHAIN_LIMIT_REACH is the one
+// SetTurningColliderArmReachLimit toggles).
 enum LinkChainFlag {
     LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
     LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
@@ -108,16 +108,16 @@ struct LinkRecord {
                                   // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
             BaseObject* second; // 0x64: the second one (flag 0x40); with flag 0x10 a mark instead,
                                 // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
-                                // ApplyPlacedObjectTransform set it, ApplyLinkConstraint clears it)
+                                // ApplyPlacedObjectTransform set it, SolveTwoBoneChain clears it)
             u8 pad68[0x80 - 0x68]; // 0x68
             s32 linkParent;     // 0x80: the parent of chainEnd (flag 0x20)
             BaseObject* chainEnd; // 0x84: flag 0x20: the lower segment of the two-segment chain
-                                  // ApplyLinkConstraint poses, under linkParent
+                                  // SolveTwoBoneChain poses, under linkParent
             PlacedObject* chainTop; // 0x88: the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // 0x8C: the angle the link started at
             f32 angle;          // 0x90: EvaluateAngleBlendCurve
             f32 angleSlope;     // 0x94: copied with angle (CopyPlacedObjectFrame)
-            s32 linkFlags;      // 0x98: 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderLinkFlag when flags has 0x20
+            s32 linkFlags;      // 0x98: 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderArmReachLimit when flags has 0x20
         };
     };
     s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
@@ -133,10 +133,10 @@ struct LinkRecord {
 // stores the table g_animationPlayerMethods at +0, makes the list at +0x44 with offset 0x20 and points +0x60
 // at its own +0x64).
 struct AnimationPlayer {
-    const void* vt;         // 0x00: g_animationPlayerMethods
+    const ClassHead* vt;    // 0x00: g_animationPlayerMethods
     u8 pad04[0x08 - 0x04];  // 0x04
     Animation* anim;        // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
-    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its slot 14, BaseObjectDescriptor::sendNotification)
+    BaseObject* object;     // 0x0C: an object NotifyAnimationPlayerCallbacks tells first (its send-notification method, BaseObjectDescriptor::sendNotification)
     f32 delay;              // 0x10: the time left before the player runs
     f32 time;               // 0x14
     f32 speed;              // 0x18
@@ -184,13 +184,13 @@ struct OwnerSnapshotAttachment : Attachment {
     Vec4 vec;               // 0x30
     Mat3 rot;               // 0x40: PlacedObject::initialRot
     Vec4 rotVec;            // 0x70: the vector getRot gives with rot (GetSnapshotRotation); a pose source
-                            // on another adds it to the rotated one (GetNextPoseSourceRotation)
+                            // on another adds it to the rotated one (GetIdentityPoseRotation)
     f32 value;              // 0x80: the value getValue gives (GetSnapshotValue): LinkRecord::initialAngle,
                             // when its flag is set
     f32 slope;              // 0x84: and its slope (GetSnapshotValue)
     u8 pad88[0x90 - 0x88];  // 0x88
     Mat3 matrix;            // 0x90: the identity; the matrix getMatrix gives (GetSnapshotMatrix)
-    s32 valueCount;         // 0xC0: PlacedObject::valueCount
+    s32 valueCount;         // 0xC0: PlacedObject::valueCount, copied at set-up; never read
     f32* values;            // 0xC4: the owner's values (+0x274)
 };
 
@@ -205,7 +205,7 @@ struct OwnerPointerAttachment : Attachment {
                             // when its flag is set
     f32* slope;             // 0x30: and its slope: g_zeroVector
     Mat3* ident;            // 0x34: g_identityMatrix
-    s32* count;             // 0x38: &PlacedObject::valueCount
+    s32* count;             // 0x38: &PlacedObject::valueCount; never read (nor dereferenced)
     f32* values;            // 0x3C: the owner's values (+0x274)
 };
 
@@ -224,12 +224,20 @@ struct TiltValueAttachment : Attachment {
     f32 sampleTime;         // 0x20: 0.25
 };
 
-// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it (slots 4 to 8
-// ask the track's curves).
+// g_childSumPoseSourceMethods: sums the poses of the attachments after it (SumChildPoseOffsets adds
+// their offsets, CombineChildPoseRotations composes their rotations).
+struct ChildSumPoseSource : Attachment {
+    u8 pad18[0x1C - 0x18];  // 0x18
+    s32 count;              // 0x1C: how many of the attachments after it that give a pose it takes; the
+                            // player sets 2 (StartTurningCollider)
+};
+
+// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it
+// (getPos to getIndexed ask the track's curves).
 struct TrackFollowAttachment : Attachment {
     f32 endTime;            // 0x18
     AnimationPlayer* player; // 0x1C
-    S32PairP playerLink;    // 0x20: kept by slot 1
+    S32PairP playerLink;    // 0x20: kept by the copy method
     s32 index;              // 0x28: the track
 };
 
@@ -280,6 +288,7 @@ enum PoseSourceMode {
     POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
     POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
     POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
+    POSE_SOURCE_MODE_SELF_DRIVEN = 5,  // not applied: the owner moves itself (MovePlacedObject skips it); an agent steers after it (ComputeObjectSteeringHeading), ANIM_EVENT_FREEZE_ATTACHMENT sets it
     POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
     POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
     POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled

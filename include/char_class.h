@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The character class table's bits (g_charClassFlags, one byte per character): text_format.cpp's
+// The character class table's bits ((g_charClassTable + 1), one byte per character): text_format.cpp's
 // case and digit tests, screen_element.cpp's number parsing.
 #ifndef CHAR_CLASS_H
 #define CHAR_CLASS_H

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8F (descriptor g_entryQueueClass, 0x6C bytes), a direct child of 0x01. Written for this
-// project from what retail's code does (config/us/classes.tsv). Fields follow the parent's
-// 0x34 bytes; pads keep each at its retail offset.
+// project from what the game's code does. Fields follow the parent's
+// 0x34 bytes; pads keep each at its offset.
 #ifndef ENTRY_QUEUE_H
 #define ENTRY_QUEUE_H
 
 #include "base_object.h"
 
-struct OnOffObject;     // class 0x63 (on_off_object.h)
+struct CameraZone;     // class 0x63 (camera_zone.h)
 struct Player;
 struct AnimationPlayer;
 
@@ -16,7 +16,7 @@ enum QueueEntryKind {
     QUEUE_ENTRY_FIND_OBJECT = 0,        // remember the object, where the next entries look from
     QUEUE_ENTRY_PLACE_PLAYER = 1,       // put the player at an arrival point or a node
     QUEUE_ENTRY_SCRIPT_EVENT = 2,       // send SCRIPT_EVENT_QUEUE_SIGNAL with the value
-    QUEUE_ENTRY_FORCE_ON_OFF = 3,       // take over an on/off object
+    QUEUE_ENTRY_FORCE_CAMERA_ZONE = 3,  // take over a camera zone
     QUEUE_ENTRY_WAIT = 4,               // wait valueF seconds, facing the node
     QUEUE_ENTRY_JUMP = 5,               // jump onto the node (value: QueueJumpVelocity)
     QUEUE_ENTRY_WALK_TO_NODE = 6,       // walk to the node at stick level valueF (along a rail on one)
@@ -47,7 +47,7 @@ enum QueueMove {
 // A 0x14-byte entry of the queue's buffer (0x80 of them, AddQueueEntry): its kind, an id, whether
 // the queue runs on without waiting for it (AdvanceEntryQueue) and one or two values.
 struct QueueEntry {
-    s32 kind;               // 0x00: QueueEntryKind (the adders, AddQueueEntryKind0 .. AddQueueEntryKind12)
+    s32 kind;               // 0x00: QueueEntryKind (the adders, AddQueueFindObjectEntry .. AddQueueWaitLeapEndEntry)
     s32 id;                 // 0x04: the object (node) the entry acts on, -1 for none
     s32 noWait;             // 0x08: the queue starts the next entry without waiting for this one
     union {
@@ -60,7 +60,7 @@ struct QueueEntry {
 typedef char check_QueueEntry[sizeof(QueueEntry) == 0x14 ? 1 : -1];
 
 // 0x8F: a scripted sequence of entries that drives the player (the scripted entrances into a
-// level, ControlPlayer). InitEntryQueue (slot 0) allocates the entry buffer.
+// level, ControlPlayer). InitEntryQueue (the init method) allocates the entry buffer.
 struct EntryQueue : BaseObject {
     s32 entryCount;         // 0x34: the entries in the queue's buffer
     QueueEntry* buffer;     // 0x38: the ENTRY_QUEUE_CAPACITY entries
@@ -71,8 +71,8 @@ struct EntryQueue : BaseObject {
     BaseObject* lastFoundObject; // 0x4C: the object the last entry found, where the next looks from
     AnimationPlayer* animationPlayer; // 0x50: the animation player a queue entry started
     BaseObject* aimTarget;  // 0x54: the object SetEntryQueueTargetNode aims the player at
-    OnOffObject* forcedOnOffObject; // 0x58: the on-off object it forces on (ReplaceQueueOnOffObject)
-    s32 startedForced;      // 0x5C: forcedOnOffObject was not attached, so the queue put it in its parent's list
+    CameraZone* forcedCameraZone; // 0x58: the camera zone it forces on (ReplaceQueueCameraZone)
+    s32 startedForced;      // 0x5C: forcedCameraZone was not attached, so the queue put it in its parent's list
     f32 targetTrackPos;     // 0x60: QUEUE_ENTRY_WALK_TO_NODE: the place on the rail nearest the node
     f32 targetPathPos;      // 0x64: QUEUE_ENTRY_FOLLOW_AIM_CURVE: the aim curve length nearest the node (Player::pathPos)
     s32 takesPadSelect;     // 0x68: set at init: a bound queue holds pad select bit 4 and the world's pad select flag
@@ -80,6 +80,6 @@ struct EntryQueue : BaseObject {
 
 typedef char check_EntryQueue[sizeof(EntryQueue) == 0x6C ? 1 : -1];
 
-void InitEntryQueue(EntryQueue* self);   // slot 0
+void InitEntryQueue(EntryQueue* self);   // init method
 
 #endif

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The assist controller, the 0x24-byte record at g_assistController (g_assistController; pooled_object.cpp
+// The assist controller, the 0x24-byte record at g_assistController (assist_controller.cpp
 // defines it as zeros), and its tunings. Each level keeps in the save an assist level (0 to 1,
 // LevelRecord::assistLevel): failures raise it (RaiseAssistForFailure: a life lost, a race or a
 // minigame lost), each checkpoint reached for the first time lowers it (LowerAssistForProgress),
@@ -7,8 +7,8 @@
 // lucky charms (ApplyLevelEntryAssist); bosses, minigames and races blend their difficulty by it;
 // and it makes the controller's bigger coin drops come more often. A second meter,
 // LevelRecord::extraLifeMeter, rises with failures too and lets a drop now and then be an extra
-// life instead of coins (DropRewardPickups). Written for this project from what retail's code
-// does. The size is the label's (0x24).
+// life instead of coins (DropRewardPickups). Written for this project from what the game's code
+// does. The record is 0x24 bytes.
 #ifndef ASSIST_CONTROLLER_H
 #define ASSIST_CONTROLLER_H
 
@@ -66,6 +66,6 @@ struct AssistController {
 
 typedef char check_AssistController[sizeof(AssistController) == 0x24 ? 1 : -1];
 
-extern AssistController g_assistController;      // pooled_object.cpp
+extern AssistController g_assistController;      // assist_controller.cpp
 
 #endif

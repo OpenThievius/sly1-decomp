@@ -1,12 +1,26 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, each its
- * own object (config/us/files.tsv), built as C (config/cflags.tsv). */
+/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, built as C
+ * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 
 f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 f32 ScaleByPowerOfTwo(f32 x, s32 n);
+
+/* The thresholds of PowerKernel, as float bits: the largest float below 2^24 (every float above
+ * it is an even integer); 2^27, a y huge enough to overflow or underflow unless x is next to 1;
+ * the bounds of "next to 1"; the mantissas of sqrt(3/2) and sqrt(3), which pick the base the
+ * mantissa is reduced against; and 128 and 150, where 2 to the power overflows and underflows. */
+#define POW_BELOW_EVEN_INTEGERS_BITS 0x4B7FFFFF
+#define POW_HUGE_Y_BITS 0x4D000000
+#define POW_NEAR_ONE_LOW_BITS 0x3F7FFFF8
+#define POW_NEAR_ONE_HIGH_BITS 0x3F800007
+#define POW_SQRT_3_OVER_2_MANTISSA 0x1CC471
+#define POW_SQRT_3_MANTISSA 0x5DB3D7
+#define POW_OVERFLOW_BITS 0x43000000           /* 128.0f */
+#define POW_UNDERFLOW_BITS 0x43160000          /* 150.0f */
+#define POW_NEGATIVE_UNDERFLOW_BITS 0xC3160000 /* -150.0f */
 
 /* Long values are carried as a head and a tail: the head (cut to FLOAT_HIGH_HALF_MASK) has
  * exact products, the tail keeps the rest. */
@@ -69,9 +83,9 @@ f32 PowerKernel(f32 x, f32 y)
     /* For a negative x, what y is: 0 not an integer, 1 an odd integer, 2 an even integer. */
     yIntKind = 0;
     if (xBits < 0) {
-        if (yMag > 0x4b7fffff) {
+        if (yMag > POW_BELOW_EVEN_INTEGERS_BITS) {
             yIntKind = 2;
-        } else if (yMag > 0x3f7fffff) {
+        } else if (yMag > FLOAT_ONE_BITS - 1) {
             slot = (yMag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
             word = yMag >> (FLOAT_MANTISSA_BITS - slot);
             if ((word << (FLOAT_MANTISSA_BITS - slot)) == yMag) {
@@ -96,10 +110,10 @@ f32 PowerKernel(f32 x, f32 y)
         }
         return x;
     }
-    if (yBits == 0x40000000) {
+    if (yBits == FLOAT_TWO_BITS) {
         return x * x;
     }
-    if (yBits == 0x3f000000 && xBits >= 0) {
+    if (yBits == FLOAT_HALF_BITS && xBits >= 0) {
         return SquareRootKernel(x);
     }
 
@@ -127,11 +141,11 @@ f32 PowerKernel(f32 x, f32 y)
 
     /* Huge y: overflow or underflow at once unless x is next to 1, where log2(x) is a short
      * series in x - 1. */
-    if (yMag > 0x4d000000) {
-        if (xMag < 0x3f7ffff8) {
+    if (yMag > POW_HUGE_Y_BITS) {
+        if (xMag < POW_NEAR_ONE_LOW_BITS) {
             return (yBits < 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
         }
-        if (xMag > 0x3f800007) {
+        if (xMag > POW_NEAR_ONE_HIGH_BITS) {
             return (yBits > 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
         }
         scratch = x - g_one;
@@ -155,9 +169,9 @@ f32 PowerKernel(f32 x, f32 y)
         n += (xMag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
         word = xMag & FLOAT_MANTISSA_MASK;
         xMag = word | FLOAT_ONE_BITS;
-        if (word <= 0x1cc471) {
+        if (word <= POW_SQRT_3_OVER_2_MANTISSA) {
             slot = 0;
-        } else if (word < 0x5db3d7) {
+        } else if (word < POW_SQRT_3_MANTISSA) {
             slot = 1;
         } else {
             slot = 0;
@@ -211,22 +225,22 @@ f32 PowerKernel(f32 x, f32 y)
 
     /* y times log2(x), in two parts; overflow and underflow when it is out of a float's range. */
     FLOAT_TO_BITS(chopBits, y);
-    chopBits &= 0xfffff000;
+    chopBits &= FLOAT_HIGH_HALF_MASK;
     BITS_TO_FLOAT(yHead, chopBits);
     prodTail = (y - yHead) * log2Head + y * log2Tail;
     prodHead = yHead * log2Head;
     value = prodTail + prodHead;
     FLOAT_TO_BITS(word, value);
-    /* 0x43000000 is 128.0f (2^128 overflows), 0xc3160000 is -150.0f (2^-150 underflows). */
-    if (word > 0x43000000) {
+    /* 2^128 overflows, 2^-150 underflows. */
+    if (word > POW_OVERFLOW_BITS) {
         return factor * g_tenTo30 * g_tenTo30;
-    } else if (word == 0x43000000) {
+    } else if (word == POW_OVERFLOW_BITS) {
         if (prodTail + g_overflowMargin > value - prodHead) {
             return factor * g_tenTo30 * g_tenTo30;
         }
-    } else if ((word & FLOAT_ABS_MASK) > 0x43160000) {
+    } else if ((word & FLOAT_ABS_MASK) > POW_UNDERFLOW_BITS) {
         return factor * g_tenToMinus30 * g_tenToMinus30;
-    } else if ((u32)word == 0xc3160000) {
+    } else if ((u32)word == POW_NEGATIVE_UNDERFLOW_BITS) {
         if (prodTail <= value - prodHead) {
             return factor * g_tenToMinus30 * g_tenToMinus30;
         }
@@ -237,7 +251,7 @@ f32 PowerKernel(f32 x, f32 y)
     mag = word & FLOAT_ABS_MASK;
     slot = (mag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     n = 0;
-    if (mag > 0x3f000000) {
+    if (mag > FLOAT_HALF_BITS) {
         n = word + (FLOAT_MIN_NORMAL_BITS >> (slot + 1));
         slot = ((n & FLOAT_ABS_MASK) >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
         BITS_TO_FLOAT(scratch, n & ~(FLOAT_MANTISSA_MASK >> slot));

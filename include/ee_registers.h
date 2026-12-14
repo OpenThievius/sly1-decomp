@@ -2,9 +2,9 @@
 // The EE's hardware registers, from the public EE documentation: the IPU's registers, the fields
 // of its control register and of its commands, the DMA channels by number and their registers
 // (the GIF's, the IPU's, the IOP's and the scratchpad's), the DMA controller's status and enable
-// registers, the GIF's and VIF1's control registers, the address segments, the DMA source-chain
-// tags, and the wait for the IPU. Each is a plain constant, so the code is the constant written
-// out.
+// registers, the GIF's and VIF1's control registers, the VIF codes, the address segments, the DMA
+// source-chain tags, and the wait for the IPU. Each is a plain constant, so the code is the
+// constant written out.
 #ifndef EE_REGISTERS_H
 #define EE_REGISTERS_H
 
@@ -70,12 +70,34 @@ enum IpuVdecTable {
 #define VIF1_FBRST 0x10003C10               // VIF1_FBRST: reset, force break, stop, cancel stall
 #define VIF_FBRST_STC 0x8                   // cancels the stall an interrupt bit raised; VIF goes on
 
+// VIF codes: the command in bits 24-31 of a code word, the code's immediate value below it.
+enum VifCode {
+    VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length (bits 8-15), cycle length (bits 0-7)
+    VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
+    VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
+    VIF_CODE_ITOP = 0x04000000,      // the value the microprogram reads with XTOP
+    VIF_CODE_STMOD = 0x05000000,     // the unpacks' addition mode (0: none)
+    VIF_CODE_MSKPATH3 = 0x06000000,  // masks PATH3 (bit 15 set) or unmasks it
+    VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
+    VIF_CODE_FLUSH = 0x11000000,
+    VIF_CODE_FLUSHA = 0x13000000,
+    VIF_CODE_MSCAL = 0x14000000,     // start the microprogram at the address / 8
+    VIF_CODE_MSCALF = 0x15000000,    // the same after waiting for the GIF
+    VIF_CODE_STMASK = 0x20000000,    // the next word is the unpacks' write mask
+    VIF_CODE_STROW = 0x30000000,
+    VIF_CODE_DIRECT = 0x50000000,
+    VIF_CODE_UNPACK = 0x60000000,    // its format in bits 24-27 (VifUnpackFormat)
+};
+#define VIF_CODE_INTERRUPT 0x80000000 // a code's interrupt bit
+
 // The INTC's interrupt causes.
 #define INTC_CAUSE_GS 0                     // the GS raised an interrupt (FINISH, signal...)
 #define INTC_CAUSE_VBLANK_START 2           // the vertical blank began
 #define INTC_CAUSE_VIF1 5                   // a VIFcode with its interrupt bit reached the VIF1
 
 // The DMA channels' registers.
+#define DMA_VIF0_CHCR 0x10008000            // channel 0, into VIF0
+#define DMA_VIF1_CHCR 0x10009000            // channel 1, into VIF1
 #define DMA_GIF_CHCR 0x1000A000             // channel 2, into the GIF (to the GS)
 #define DMA_GIF_MADR 0x1000A010
 #define DMA_GIF_QWC 0x1000A020
@@ -87,6 +109,8 @@ enum IpuVdecTable {
 #define DMA_TO_IPU_QWC 0x1000B420
 #define DMA_TO_IPU_TADR 0x1000B430
 #define DMA_FROM_SIF0_CHCR 0x1000C000       // channel 5, from the IOP (SIF0)
+#define DMA_TO_SIF1_CHCR 0x1000C400         // channel 6, to the IOP (SIF1)
+#define DMA_SIF2_CHCR 0x1000C800            // channel 7, SIF2
 #define DMA_FROM_SPR_CHCR 0x1000D000        // channel 8, out of the scratchpad
 #define DMA_FROM_SPR_MADR 0x1000D010
 #define DMA_FROM_SPR_QWC 0x1000D020

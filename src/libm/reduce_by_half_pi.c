@@ -1,12 +1,25 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The reduction of a float argument by pi / 2: the quadrant and the remainder in two floats.
- * One of the math library's files, each its own object (config/us/files.tsv). Written for this
- * project from retail's code. */
+/* The reduction of a float argument by pi / 2: the quadrant and the remainder in two floats. One
+ * of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
+ * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
 
 f32 AbsoluteValue(f32 x);
 s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s32 precision, const s32* twoOverPi);
+
+/* The bits of the limits of each way of reducing: pi/4, 3pi/4 and 2^7 pi/2; pi/2's bits above
+ * their last four, where the first piece of pi/2 cancels; the entries of g_halfPiMultiples and
+ * the bits of a multiple they compare (all but the last eight). */
+#define QUARTER_PI_BITS 0x3F490FD8
+#define THREE_QUARTER_PI_BITS 0x4016CBE3
+#define MEDIUM_LIMIT_BITS 0x43490F80
+#define HALF_PI_HIGH_BITS 0x3FC90FD0
+#define HALF_PI_HIGH_MASK 0xFFFFFFF0
+#define HALF_PI_MULTIPLE_COUNT 32
+#define HALF_PI_MULTIPLE_MASK 0xFFFFFF00
+/* The exponent that scales a large argument into [2^7, 2^8), its first 8-bit digit. */
+#define FIRST_DIGIT_EXPONENT (FLOAT_EXPONENT_BIAS + 7)
 
 static const s32 g_digits2OverPi[] = {
     0xA2, 0xF9, 0x83, 0x6E, 0x4E, 0x44, 0x15, 0x29, 0xFC, 0x27, 0x57, 0xD1,
@@ -60,19 +73,19 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
     f32 scaled, rem, correction, reduceFrom, quadrantF, digits[3];
 
     FLOAT_TO_BITS(bits, x);
-    magnitude = bits & 0x7FFFFFFF;
+    magnitude = bits & FLOAT_ABS_MASK;
     /* |x| <= pi/4 needs no reduction */
-    if (magnitude <= 0x3F490FD8) {
+    if (magnitude <= QUARTER_PI_BITS) {
         parts[0] = x;
         parts[1] = 0.0f;
         return 0;
     }
     /* |x| <= 3pi/4: one pi/2 off, in two pieces (three near pi/2 itself, where the first
      * cancels) */
-    if (magnitude <= 0x4016CBE3) {
+    if (magnitude <= THREE_QUARTER_PI_BITS) {
         if (bits > 0) {
             scaled = x - g_halfPiHead1;
-            if ((magnitude & 0xFFFFFFF0) != 0x3FC90FD0) {
+            if ((magnitude & HALF_PI_HIGH_MASK) != HALF_PI_HIGH_BITS) {
                 parts[0] = scaled - g_halfPiTail1;
                 parts[1] = (scaled - parts[0]) - g_halfPiTail1;
             } else {
@@ -83,7 +96,7 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
             return 1;
         } else {
             scaled = x + g_halfPiHead1;
-            if ((magnitude & 0xFFFFFFF0) != 0x3FC90FD0) {
+            if ((magnitude & HALF_PI_HIGH_MASK) != HALF_PI_HIGH_BITS) {
                 parts[0] = scaled + g_halfPiTail1;
                 parts[1] = (scaled - parts[0]) + g_halfPiTail1;
             } else {
@@ -96,19 +109,19 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
     }
     /* |x| up to about 2^7 pi/2: n is the nearest multiple; when the subtraction cancels many
      * bits (n's multiple matches x, or the exponent drops), pi/2's next pieces refine it */
-    if (magnitude <= 0x43490F80) {
+    if (magnitude <= MEDIUM_LIMIT_BITS) {
         reduceFrom = AbsoluteValue(x);
         quadrant = (s32)(reduceFrom * g_invHalfPi + g_half);
         quadrantF = (f32)quadrant;
         rem = reduceFrom - quadrantF * g_halfPiHead1;
         correction = quadrantF * g_halfPiTail1;
-        if (quadrant < 32 && (magnitude & 0xFFFFFF00) != g_halfPiMultiples[quadrant - 1]) {
+        if (quadrant < HALF_PI_MULTIPLE_COUNT && (magnitude & HALF_PI_MULTIPLE_MASK) != g_halfPiMultiples[quadrant - 1]) {
             parts[0] = rem - correction;
         } else {
             parts[0] = rem - correction;
-            xExp = magnitude >> 23;
+            xExp = magnitude >> FLOAT_MANTISSA_BITS;
             FLOAT_TO_BITS(remBits, parts[0]);
-            i = xExp - (((u32)remBits >> 23) & 0xFF);
+            i = xExp - (((u32)remBits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX);
             if (i > 8) {
                 /* The next pieces of pi/2 come off the remainder so far */
                 reduceFrom = rem;
@@ -117,7 +130,7 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
                 correction = quadrantF * g_halfPiTail2 - ((reduceFrom - rem) - correction);
                 parts[0] = rem - correction;
                 FLOAT_TO_BITS(remBits, parts[0]);
-                i = xExp - (((u32)remBits >> 23) & 0xFF);
+                i = xExp - (((u32)remBits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX);
                 if (i > 25) {
                     reduceFrom = rem;
                     correction = quadrantF * g_halfPiHead3;
@@ -136,13 +149,13 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
         return quadrant;
     }
     /* Infinity and NaN give NaN */
-    if (magnitude > 0x7F7FFFFF) {
+    if (magnitude > FLOAT_MAX_BITS) {
         parts[0] = parts[1] = x - x;
         return 0;
     }
     /* Large arguments: x as three 8-bit digits, reduced against the digits of 2/pi */
-    exponent = (magnitude >> 23) - 134;
-    BITS_TO_FLOAT(scaled, magnitude - (exponent << 23));
+    exponent = (magnitude >> FLOAT_MANTISSA_BITS) - FIRST_DIGIT_EXPONENT;
+    BITS_TO_FLOAT(scaled, magnitude - (exponent << FLOAT_MANTISSA_BITS));
     for (i = 0; i < 2; i++) {
         digits[i] = (f32)(s32)scaled;
         scaled = (scaled - digits[i]) * g_digitBase;

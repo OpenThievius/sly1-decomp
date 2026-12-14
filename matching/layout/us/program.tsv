@@ -1,0 +1,7 @@
+# The program entry's constants (src/asm/entry.cpp): from .sbss's start it clears through the
+# main thread's stack, which is .stack in retail's section headers. Written by
+# matching/tools/layout.py from them.
+name	value
+bss_start	0027B300
+stack	0062C700
+stack_size	00020000

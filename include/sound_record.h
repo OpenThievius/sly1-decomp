@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): EnsureSoundRecord has InitSoundParams make it when the
-// field is empty, class 0x02's slot 9 (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
-// and HandlePlacedObjectNotification (slot 13) and SetPlacedObjectFrozen (slot 20) read it. Written for this project from
-// what retail's code does (build/swarm/st3/groups.tsv, g885). InitSoundParams makes it with its
+// field is empty, class 0x02's copy method (CopyPlacedObject) copies it with CopyToFrontMemory(0x24, src),
+// and the notification handler (HandlePlacedObjectNotification) and the freeze method (SetPlacedObjectFrozen) read it. Written for this project from
+// what the game's code does. InitSoundParams makes it with its
 // defaults.
 #ifndef SOUND_RECORD_H
 #define SOUND_RECORD_H
@@ -12,10 +12,7 @@
 struct PlayingSound;    // playing_sound.h
 
 struct SoundRecord {
-    union {
-        s32 soundId;        // 0x00: HandlePlacedObjectNotification
-        void* p00;          // 0x00: SetPlacedObjectFrozen
-    };
+    s32 soundId;            // 0x00: HandlePlacedObjectNotification, SetPlacedObjectFrozen
     f32 outerRange;         // 0x04: HandlePlacedObjectNotification, SetPlacedObjectFrozen
     f32 innerRange;         // 0x08
     f32 baseVolume;         // 0x0C

@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import headers  # noqa: E402
@@ -52,9 +53,45 @@ class ItemsTest(unittest.TestCase):
         self.assertEqual(headers.returns("Bar* Defined(Foo* self, s32 n)"), "Bar*")
 
 
+class VersionPrototypeTest(unittest.TestCase):
+    def test_what_pal_defines_differently_is_declared_under_its_macro(self):
+        text = ('#include "common.h"\n'
+                "s32 Echo(s32 a) { return a; }\n"
+                "#ifdef VERSION_EU\n"
+                "void PrintText(u8* text)\n{\n}\n"
+                "#else\n"
+                "void PrintText(const char* s)\n{\n}\n"
+                "#endif\n"
+                "#ifdef VERSION_EU\n"
+                "void ReadPalChar(Reader* reader)\n{\n}\n"
+                "#endif\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "unit.cpp"
+            src.write_text(text)
+            with mock.patch.object(headers, "sources", return_value=[src]):
+                defs, own, where = headers.definitions()
+            self.assertEqual(defs, {src: [("Echo", "s32 Echo(s32 a)", False),
+                                          ("PrintText", "void PrintText(const char* s)", False)]})
+            mine = [("ReadPalChar", "void ReadPalChar(Reader* reader)", False)]
+            other = {"PrintText": ("PrintText", "void PrintText(u8* text)", False)}
+            self.assertEqual(own, {src: {"eu": (mine, other)}})
+            header = headers.header_text(headers.ROOT / "src" / "game" / "unit.cpp", defs[src], set(), set(),
+                                         [("eu", mine, other, {("struct", "Reader")}, set())])
+        self.assertIn("#ifdef VERSION_EU\nstruct Reader;\n#endif\n\ns32 Echo(s32 a);\n"
+                      "#ifdef VERSION_EU\nvoid PrintText(u8* text);\n#else\n"
+                      "void PrintText(const char* s);\n#endif\n\n"
+                      "#ifdef VERSION_EU\nvoid ReadPalChar(Reader* reader);\n#endif\n", header)
+
+    def test_a_parameter_name_alone_is_no_other_signature(self):
+        self.assertEqual(headers.shape("f32 F(Font* self, const char* s = 0)"), headers.shape("f32 F(Font*, const char* text)"))
+        self.assertEqual(headers.shape("s32 F(void)"), headers.shape("s32 F()"))
+        self.assertNotEqual(headers.shape("f32 F(Font* self, const char* s)"), headers.shape("f32 F(Font* self, const u8* s)"))
+        self.assertNotEqual(headers.shape("u32 F(const u16* s)"), headers.shape("s32 F(const u16* s)"))
+
+
 class CommittedHeadersTest(unittest.TestCase):
     def test_the_headers_agree_with_the_definitions(self):
-        texts, _, _ = headers.generate()
+        texts, _ = headers.generate()
         stale = [p.name for p, t in texts.items() if not p.exists() or p.read_text() != t]
         self.assertEqual(stale, [], "run python3 tools/headers.py write")
 

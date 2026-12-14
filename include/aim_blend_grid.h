@@ -4,7 +4,7 @@
 // level stream (LoadAimBlendGrid) that is made of a grid of positions, a list of points on it, and
 // triangles linked to their neighbors; after loading (StartAimBlendGrid) it finds its
 // objects, fills a table of 24 slots, and measures it. Written for this project from what
-// retail's code does (config/us/classes.tsv).
+// the game's code does.
 //
 // The slots are 0x20 bytes each from 0xE4; the stream's 24 ids land in their last word
 // (0xF0, stride 0x20), so the loader's own fields (0xA0..0xE0) end where the first slot starts.
@@ -12,7 +12,7 @@
 #define AIM_BLEND_GRID_H
 
 #include "base_object.h"
-#include "animation.h"  // Animation, RuntimeAnimation
+#include "animation.h"  // Animation, BlendAnimation
 
 #include "shapes.h"   // Quad16
 #include "collider.h"  // CollisionMesh
@@ -23,29 +23,31 @@ struct SlotObject { SlotObjectFn* vtbl; };
 
 // A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
 // behind and in front of it (0 where that side ends in a leaf cell, AimPlaneEdge).
-struct AimPlaneNode { u8* face; AimPlaneNode* behind; AimPlaneNode* front; };
+struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
 // The leaf cells a node's two sides end in, when they have no child node.
 struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
-// A grid point's record: its id and its 24 slot weights (ComputeGridBlendWeights).
+// A grid point's record: its id and its 24 slot weights (ComputeGridBlendWeights). The id is a
+// stream byte per point LoadAimBlendGrid stores; never read.
 struct GridRecord { s32 id; f32 weights[24]; };
 
 // A track of an animation (Animation::tracks, 0x1C bytes each, trackCount of them) as
 // FindEntryByObjectId gives it: the target's id, the position curve, whose first method moves a
-// body (UpdateAgentGoal), and the rotation curve, whose flag at 0x18 SetBlendEntryRecordFlag sets.
+// body (UpdateAgentGoal), and the rotation curve, whose flag at 0x18 SetBlendRotationsComposed sets.
 struct PoseSource;
 typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, void* out, s32 w);
-// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): FindCyclicRangeIndex's pairs.
+// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): a BlendSequence, the key ranges
+// FindCyclicRangeIndex searches.
 struct CyclicRanges {
     u8 pad00[0x04];
-    s32 count;              // 0x04
-    BlendTimeScale* pairs;  // 0x08
+    s32 rangeCount;         // 0x04
+    BlendKeyRange* ranges;  // 0x08
 };
 struct PoseSource {
     PoseSourceFn* vtbl;
     u8 pad04[0x10 - 0x04];
     CyclicRanges* ranges;   // 0x10: of a clip's mover (UpdateMuggshotBossState)
 };
-struct FlaggedSource { u8 pad[0x18]; s32 flag; };
+struct FlaggedSource { u8 pad[0x18]; s32 flag; }; // flag: BlendedRotationCurve::multiplyRotations (EvaluateBlendedRotationCurve reads it)
 struct BlendSourceEntry {
     s32 key;                // 0x00: the object id FindEntryByObjectId matches
     PoseSource* mover;      // 0x04
@@ -70,7 +72,7 @@ struct GridBlendSlot {
     SlotObject* object;         // 0x04: the object named by the id
     u8 pad8[4];
     s32 id;                 // 0x0C: the id read from the stream
-    u8 timePairs[0x10];     // 0x10: the slot clip's marker time pairs (ComputeWrappedDeltas)
+    u8 keyRanges[0x10];     // 0x10: the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {
@@ -81,11 +83,11 @@ struct AimBlendGrid : BaseObject {
     u8 pad44[0x48 - 0x44];
     s32 resolution;         // 0x48: grid size, read from the stream
     u8 pad4C[0x50 - 0x4C];
-    s32 started;            // 0x50: 1 once StartAimBlendGrid has run
+    s32 started;            // 0x50: 1 once StartAimBlendGrid has run; never read
     f32 blendX;             // 0x54
     f32 blendY;             // 0x58
     f32 blendZ;             // 0x5C
-    f32 sampleTime;         // 0x60
+    f32 sampleTime;         // 0x60: the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
     u8 pad64[0x70 - 0x64];
     Quad16 blendPoint;      // 0x70
     s32 hasSecondVector;    // 0x80
@@ -98,19 +100,19 @@ struct AimBlendGrid : BaseObject {
     s32 cellCount;          // 0xC8
     u8* cells;              // 0xCC: cellCount records of 16 bytes
     s32 nodeCount;          // 0xD0
-    s32 loadedNodeCount;    // 0xD4: nodeCount as loaded
+    s32 loadedNodeCount;    // 0xD4: nodeCount as loaded (LoadAimBlendGrid); never read
     AimPlaneNode* nodes;    // 0xD8
     AimPlaneEdge* leaves;   // 0xDC
-    f32 fE0;                // 0xE0
+    f32 fE0;                // 0xE0: the stream's last float (LoadAimBlendGrid); never read
     GridBlendSlot slots[24]; // 0xE4
-    RuntimeAnimation* blendAnimation; // 0x3E4
+    BlendAnimation* blendAnimation; // 0x3E4
     u8 pad3E8[0x3F0 - 0x3E8];
 };
 
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];
 
-void InitAimBlendGrid(AimBlendGrid* self);                  // 0x8B slot 0
-// LoadAimBlendGrid (slot 10) takes the level stream the source file declares.
-void StartAimBlendGrid(AimBlendGrid* self);                 // 0x8B slot 16
+void InitAimBlendGrid(AimBlendGrid* self);                  // class 0x8B's init method
+// LoadAimBlendGrid (its load method) takes the level stream the source file declares.
+void StartAimBlendGrid(AimBlendGrid* self);                 // class 0x8B's start method
 
 #endif
