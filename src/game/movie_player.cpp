@@ -23,6 +23,7 @@
 #include "pad_record.h"
 #include "game_progress.h"
 #include "globals.h"
+#include "world.h"
 #include "movie_player.h"
 #include "thread_params.h"
 #include "packet_writer.h"

@@ -42,6 +42,7 @@
 #include "value_range.h"
 #include "clamp_helper.h"
 #include "globals.h"
+#include "collider.h"
 #include "functions/effect.h"
 #include "functions/font.h"
 #include "functions/game_progress.h"

@@ -5,7 +5,6 @@
 #include "common.h"
 #include "buffered_stream.h"
 #include "key_id.h"
-#include "anim_curve.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"

@@ -17,7 +17,6 @@
 #ifndef PICKUP_H
 #define PICKUP_H
 
-#include "class_id.h"
 #include "placed_object.h"
 
 struct StateGraph;      // state_graph.h

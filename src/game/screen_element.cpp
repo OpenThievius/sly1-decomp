@@ -13,6 +13,7 @@
 #include "switched_collider.h"
 #include "world.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "font.h"
 #include "shapes.h"
 #include "game_clock.h"

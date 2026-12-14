@@ -11,11 +11,9 @@
 #define GLOBALS_H
 
 #include "base_object.h"
-#include "placed_object.h"
-#include "switched_collider.h"
-#include "step_sequence.h"
-#include "world.h"
-#include "camera.h"
+#include "hit_request.h"
+#include "common.h"
+#include "mesh_feature.h"
 #include "packet_writer.h"
 #include "font.h"
 

@@ -6,6 +6,8 @@
 #include "list_iter.h"
 #include "list_walk.h"
 #include "globals.h"
+#include "switched_collider.h"
+#include "shapes.h"
 #include "liquid_volume.h"
 #include "object_message.h"
 #include "oscillator.h"

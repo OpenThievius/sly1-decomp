@@ -696,6 +696,5 @@ typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
 typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
 #endif
 
-#include "element_stack.h"
 
 #endif

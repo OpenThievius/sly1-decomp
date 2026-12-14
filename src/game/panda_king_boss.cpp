@@ -9,6 +9,7 @@
 #include "attachment.h"
 
 #include "globals.h"
+#include "switched_collider.h"
 #include "memory_card.h"
 #include "functions/agent.h"
 #include "functions/game_progress.h"
@@ -19,6 +20,7 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 #include "object_event.h"
+#include "attack_kind.h"
 #include "object_message.h"
 
 #define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]

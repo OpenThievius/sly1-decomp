@@ -56,6 +56,7 @@
 #include "functions/vif_writer.h"
 #include "functions/screen_fade.h"
 #include "placed_model_parts.h"
+#include "model_part.h"
 #include "gs_registers.h"
 #include "fn_table.h"
 #ifdef VERSION_EU

@@ -10,7 +10,6 @@
 #include "common.h"
 #include "placed_object.h"
 #include "shapes.h"
-#include "cursor_animator.h"
 
 struct StripMesh;           // strip_mesh.h
 struct StripUnpack;         // placed_model_parts.h

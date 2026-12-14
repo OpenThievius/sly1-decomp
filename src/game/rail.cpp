@@ -4,7 +4,10 @@
 // Its name is ours, after the class.
 #include "common.h"
 #include "path_curve_object.h"
-#include "globals.h"
+#include "base_object.h"
+#include "placed_object.h"
+#include "shapes.h"
+#include "world.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"

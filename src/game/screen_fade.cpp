@@ -3,9 +3,12 @@
 // g_screenFade) and StartLevelFade, which starts one. Its name is ours, after the fade.
 #include "common.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "world_load_request.h"
 #include "warp_page.h"
 #include "globals.h"
+#include "world.h"
+#include "step_sequence.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "screen_fade.h"

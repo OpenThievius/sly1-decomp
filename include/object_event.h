@@ -10,7 +10,6 @@
 
 #include "common.h"
 #include "placed_object.h"
-#include "attack_kind.h"
 
 extern "C" void* FillMemory(void* dst, s32 value, s32 size);
 

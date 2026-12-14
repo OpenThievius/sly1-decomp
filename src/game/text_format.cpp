@@ -3,15 +3,10 @@
 // tables and strings), the string functions, the recursive lock and the render thread. Its name
 // is ours, after the text formatter, which holds most of its code.
 #include "common.h"
-#include "collider.h"
-#include "camera_controller.h"
 #include "output_buffer.h"
-#include "game_progress.h"
 #include "semaphore_params.h"
 #include "thread_params.h"
 #include "vu0.h"
-#include "ramp_profile.h"
-#include "value_range.h"
 #include "functions/heap.h"
 #include "functions/output_buffer.h"
 #include "functions/render_frame.h"

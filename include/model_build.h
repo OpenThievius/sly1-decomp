@@ -8,7 +8,6 @@
 
 #include "common.h"
 #include "placed_object.h"
-#include "model_part.h"
 struct Oscillator;      // oscillator.h
 
 // A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.

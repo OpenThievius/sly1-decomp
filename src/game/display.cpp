@@ -4,7 +4,7 @@
 // name is ours, after its role.
 #include "common.h"
 #include "system.h"
-#include "globals.h"
+#include "packet_writer.h"
 #include "shapes.h"
 #include "vu0.h"
 #include "functions/group_marker.h"

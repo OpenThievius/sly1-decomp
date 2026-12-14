@@ -11,6 +11,7 @@
 #include "game_clock.h"
 #include "asm_functions.h"
 #include "globals.h"
+#include "shapes.h"
 #include "switched_collider.h"
 #include "collider.h"
 #include "base_object.h"

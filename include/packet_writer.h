@@ -14,7 +14,6 @@
 #define PACKET_WRITER_H
 
 #include "common.h"
-#include "ee_registers.h"
 
 struct PacketWriter;
 

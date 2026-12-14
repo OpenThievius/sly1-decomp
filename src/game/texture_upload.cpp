@@ -4,10 +4,10 @@
 // render target. The name is ours, after its role.
 #include "common.h"
 #include "globals.h"
+#include "ee_registers.h"
 #include "strip_mesh.h"
 #include "bump_allocator.h"
 #include "texture_header.h"
-#include "shapes.h"
 #include "vu0.h"
 #include "functions/anim_record.h"
 #include "functions/display.h"

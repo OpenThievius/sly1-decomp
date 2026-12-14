@@ -11,6 +11,7 @@
 #include "rat.h"
 #include "effect_spawner.h"
 #include "globals.h"
+#include "world.h"
 #include "object_message.h"
 #include "object_event.h"
 #include "object_link.h"

@@ -5,7 +5,6 @@
 #ifndef POWER_UP_H
 #define POWER_UP_H
 
-#include "player_state.h"   // the states the power-ups put the player in
 
 // g_selectedPowerUp, an index into g_powerUpRewards and g_powerUpLabels.
 enum PowerUp {

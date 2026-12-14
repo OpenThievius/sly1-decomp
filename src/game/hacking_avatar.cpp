@@ -13,6 +13,7 @@
 #include "base_object.h"
 #include "switched_collider.h"
 #include "globals.h"
+#include "camera.h"
 #include "screen_element.h"
 #include "shapes.h"
 #include "attachment.h"

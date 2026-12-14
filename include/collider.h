@@ -11,7 +11,7 @@
 #define COLLIDER_H
 
 #include "placed_object.h"
-#include "shapes.h"
+#include "common.h"
 #include "mesh_feature.h"
 
 // The collider's hook as InitColliderMeshMotion builds it: two vectors per vertex, and the three

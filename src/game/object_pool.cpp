@@ -15,6 +15,7 @@
 #include "point_object.h"
 #include "game_clock.h"
 #include "globals.h"
+#include "switched_collider.h"
 #include "object_finder.h"
 #include "functions/agent.h"
 #include "functions/collider.h"
@@ -27,7 +28,9 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
-#include "treasure_chest.h"
+#include "collider.h"
+#include "effect_spawner.h"
+#include "time_polynomial.h"
 #include "math_constants.h"
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for

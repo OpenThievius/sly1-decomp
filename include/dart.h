@@ -10,7 +10,6 @@
 #define DART_H
 
 #include "collider.h"
-#include "class_id.h"
 
 struct DartShooter;     // masked_collider.h
 struct MemberObject;    // transform_object.h

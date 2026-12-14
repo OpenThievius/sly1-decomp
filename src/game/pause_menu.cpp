@@ -37,6 +37,7 @@
 #include "game_clock.h"
 #include "pause_menu_page.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "packet_writer.h"
 #include "font.h"
 #include "shapes.h"

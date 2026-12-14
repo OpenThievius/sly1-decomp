@@ -7,6 +7,7 @@
 #include "switched_collider.h"
 #include "game_clock.h"
 #include "globals.h"
+#include "camera.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"

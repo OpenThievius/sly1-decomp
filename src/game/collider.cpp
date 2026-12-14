@@ -13,6 +13,7 @@
 #include "collider.h"
 #include "world.h"
 #include "globals.h"
+#include "camera.h"
 #include "object_event.h"
 #include "base_object.h"
 #include "fpu.h"

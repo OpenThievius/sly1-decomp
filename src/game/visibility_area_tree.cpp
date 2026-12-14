@@ -3,14 +3,17 @@
 // of area masks, read from the stream, and the queries that give the mask of the areas a point or
 // a sphere is in. Its name is ours, after the class.
 #include "common.h"
-#include "globals.h"
+#include "base_object.h"
+#include "placed_object.h"
+#include "shapes.h"
+#include "world.h"
 #include "visibility_area_tree.h"
 #include "plane_node.h"
 #include "functions/base_object.h"
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/buffered_stream.h"
-#include "functions/visibility_area_tree.h"
+#include "vu0.h"
 
 // The visibility area tree's init method: base init and registers itself as its world's tree.
 void InitVisibilityAreaTree(VisibilityAreaTree* self)

@@ -8,6 +8,7 @@
 #include "transform_object.h"
 #include "world.h"
 #include "object_event.h"
+#include "attack_kind.h"
 #include "screen_fade.h"
 #include "class_id.h"
 #include "flag_table.h"

@@ -7,6 +7,7 @@
 #include "world.h"
 #include "switched_collider.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "object_message.h"
 #include "camera.h"
 #include "state_walker.h"

@@ -9,6 +9,7 @@
 #include "texture_render_object.h"
 #include "packet_writer.h"
 #include "globals.h"
+#include "collider.h"
 #include "active_set_solver.h"
 #include "range_record.h"
 #include "deferred_request.h"

@@ -7,7 +7,10 @@
 #include "switched_collider.h"
 #include "mesh_collision.h"
 #include "path_curve_object.h"
-#include "effect_spawner.h"
+#include "placed_object.h"
+#include "path_curve.h"
+#include "transform_object.h"
+#include "shapes.h"
 #include "aim_blend_grid.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -17,7 +20,7 @@
 #include "functions/aim_blend_grid.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
-#include "functions/math_helpers.h"
+#include "vu0.h"
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
 // point table at 0xA8 and the record table at 0xC4.

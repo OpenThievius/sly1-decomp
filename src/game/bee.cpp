@@ -17,7 +17,6 @@
 #include "globals.h"
 #include "base_object.h"
 #include "font.h"
-#include "vu0.h"
 #include "object_link.h"
 #include "value_range.h"
 #include "functions/base_object.h"

@@ -6,7 +6,7 @@
 #include "common.h"
 #include "script_value.h"
 #include "script_builtin.h"
-#include "collider.h"
+#include "placed_object.h"
 #include "world.h"
 #include "object_event.h"
 #include "base_object.h"

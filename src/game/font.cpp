@@ -6,7 +6,6 @@
 #include "common.h"
 #include "vu0.h"
 #include "shapes.h"
-#include "transform_object.h"
 #include "globals.h"
 #include "base_object.h"
 #include "packet_writer.h"
@@ -14,7 +13,6 @@
 #include "render_frame.h"
 #include "text_reader.h"
 #include "text_box_layout.h"
-#include "vu0.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 #include "functions/packet_writer.h"
@@ -26,6 +24,7 @@
 #include "screen_to_gs.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
+#include "pal_text_lines.h"
 #include "functions/text_format.h"
 #include "functions/world.h"
 

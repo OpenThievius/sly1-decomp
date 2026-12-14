@@ -10,6 +10,7 @@
 #include "vu0.h"
 #include "world.h"
 #include "globals.h"
+#include "camera.h"
 #include "shapes.h"
 #include "collider.h"
 #include "script_value.h"

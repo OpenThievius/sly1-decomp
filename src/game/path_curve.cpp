@@ -7,7 +7,6 @@
 #include "path_curve.h"
 #include "shapes.h"
 #include "placed_object.h"
-#include "vu0.h"
 #include "functions/buffered_stream.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"

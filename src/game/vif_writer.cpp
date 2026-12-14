@@ -3,7 +3,8 @@
 // STCYCL, STROW, STMASK, UNPACK, DIRECT), with the unpack sizes g_unpackBytesPerElement. Its name
 // is ours, after its role.
 #include "common.h"
-#include "globals.h"
+#include "packet_writer.h"
+#include "ee_registers.h"
 #include "functions/packet_writer.h"
 
 extern u8 g_packetWriterVtable[];

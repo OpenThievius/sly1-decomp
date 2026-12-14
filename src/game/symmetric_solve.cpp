@@ -3,10 +3,7 @@
 // substitution the active-set solver (active_set_solver.cpp) runs each round. The name is ours,
 // after its role.
 #include "common.h"
-#include "shapes.h"
-#include "hit_request.h"
 #include "vu0.h"
-#include "ramp_profile.h"
 
 // Element (row, col) of an n by n row-major matrix.
 #define AT(m, row, col) (m)[(row) * n + (col)]

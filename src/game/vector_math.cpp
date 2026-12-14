@@ -5,6 +5,8 @@
 #include "common.h"
 #include "fpu.h"
 #include "globals.h"
+#include "collider.h"
+#include "world.h"
 #include "functions/math_helpers.h"
 #include "math_constants.h"
 

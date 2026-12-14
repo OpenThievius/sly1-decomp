@@ -15,6 +15,7 @@
 #include "screen_element.h"
 #include "shapes.h"
 #include "globals.h"
+#include "world.h"
 #include "game_progress.h"
 #include "screen_fade.h"
 #include "contact_hazard.h"

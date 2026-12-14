@@ -12,6 +12,7 @@
 #include "mul_rotation.h"
 #include "switched_collider.h"
 #include "globals.h"
+#include "world.h"
 #include "game_progress.h"
 #include "value_range.h"
 #include "object_finder.h"

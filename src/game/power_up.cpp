@@ -5,8 +5,10 @@
 // power-ups (include/power_up.h).
 #include "common.h"
 #include "power_up.h"
+#include "player_state.h"
 #include "vu0.h"
 #include "decoy.h"
+#include "shapes.h"
 #include "switched_collider.h"
 #include "explosive.h"
 #include "globals.h"
@@ -15,7 +17,6 @@
 #include "object_message.h"
 #include "screen_element.h"
 #include "game_clock.h"
-#include "vu0.h"
 #include "object_finder.h"
 #include "object_event.h"
 #include "hit_request.h"

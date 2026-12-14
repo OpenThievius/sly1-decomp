@@ -9,7 +9,7 @@
 
 #include "collider.h"
 #include "ramp_profile.h"
-#include "sound_record.h"
+#include "common.h"
 
 struct StateGraph;      // state_graph.h
 struct MemberObject;    // transform_object.h

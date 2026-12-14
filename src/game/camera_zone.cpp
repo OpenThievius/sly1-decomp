@@ -17,6 +17,7 @@
 #include "camera_controller.h"
 #include "camera.h"
 #include "globals.h"
+#include "switched_collider.h"
 #include "buffered_stream.h"
 #include "key_id.h"
 #include "load_progress.h"

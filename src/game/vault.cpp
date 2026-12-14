@@ -6,8 +6,11 @@
 #include "common.h"
 #include "switched_collider.h"
 #include "globals.h"
+#include "world.h"
+#include "step_sequence.h"
 #include "object_link.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "pad_record.h"
 #include "object_finder.h"
 #include "memory_card.h"
@@ -27,6 +30,7 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "power_up.h"
+#include "player_state.h"
 
 #define SEQUENCE_VAULT_FIRST 0x39A
 #define SEQUENCE_VAULT_SECOND 0x39B

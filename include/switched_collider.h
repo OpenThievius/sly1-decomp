@@ -9,6 +9,7 @@
 
 #include "hit_request.h"
 #include "collider.h"
+#include "shapes.h"
 #include "trail_ring.h"
 #include "value_range.h"
 #include "blend_item_slot.h"

@@ -4,11 +4,9 @@
 // after its role.
 #include "common.h"
 #include "screen_element.h"
+#include "element_stack.h"
 #include "font.h"
-#include "shapes.h"
-#include "hit_request.h"
 #include "vu0.h"
-#include "ramp_profile.h"
 #include "functions/world.h"
 
 extern f32 g_timeScale;

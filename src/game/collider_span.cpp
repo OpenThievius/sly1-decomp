@@ -3,7 +3,6 @@
 #include "vu0.h"
 #include "collider.h"
 #include "trigger_volume.h"
-#include "shapes.h"
 #include "fpu.h"
 #include "globals.h"
 #include "functions/collider_contact.h"

@@ -9,7 +9,6 @@
 #include "common.h"
 #include "font.h"
 #include "shapes.h"
-#include "pal_text_lines.h"
 
 // The reader (US TextReader), 0xC0 bytes: built on a byte string (InitByteTextReader), a 16-bit
 // string (InitWideTextReader) or a text id (InitTextReaderFromTextTable), then measured or drawn.

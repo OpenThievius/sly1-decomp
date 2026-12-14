@@ -59,6 +59,7 @@
 
 #include "ramp_profile.h"
 #include "globals.h"
+#include "collider.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 

@@ -4,7 +4,10 @@
 #define PLACED_MODEL_PARTS_H
 
 #include "common.h"
-#include "model_build.h"
+#include "placed_object.h"
+#include "shapes.h"
+#include "cursor_animator.h"
+#include "model_part.h"
 
 struct CursorAnimator;     // cursor_animator.h
 

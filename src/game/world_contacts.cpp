@@ -4,7 +4,6 @@
 #include "common.h"
 #include "asm_functions.h"
 #include "world.h"
-#include "anim_curve.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"

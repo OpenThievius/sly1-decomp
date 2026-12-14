@@ -5,6 +5,7 @@
 // the writer.
 #include "common.h"
 #include "packet_writer.h"
+#include "ee_registers.h"
 #include "dma_channel.h"
 #include "functions/heap.h"
 // An entry of a vtable as this file defines g_packetWriterVtable (packet_writer.h).

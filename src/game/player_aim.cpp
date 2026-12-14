@@ -4,9 +4,11 @@
 // nearest aim spot ahead. Its name is ours, after the player's aim, which holds most of its code.
 #include "common.h"
 #include "animation.h"
-#include "object_event.h"
+#include "placed_object.h"
+#include "attack_kind.h"
 #include "player_state.h"
 #include "switched_collider.h"
+#include "shapes.h"
 #include "globals.h"
 #include "pad_record.h"
 #include "attachment.h"
