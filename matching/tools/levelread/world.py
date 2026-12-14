@@ -7,6 +7,8 @@ checks that the objects end exactly where the texture data must start for the fi
 does (docs/DISC.md, "Levels").
 """
 
+import struct
+
 from . import common, anim, classes_a, classes_b, classes_c, props  # noqa: F401 (loaders register)
 from . import registry
 from .model import Obj
@@ -83,34 +85,49 @@ def skip_buffered_blocks(s, ctx):
     return count
 
 
+_SCRIPT_PAYLOAD_FORMAT = {
+    SCRIPT_TAG_INT: "i", SCRIPT_TAG_FLOAT: "f", SCRIPT_TAG_BOOL: "I", SCRIPT_TAG_OBJECT: "I",
+    SCRIPT_TAG_SYMBOL: "I", SCRIPT_TAG_BUILTIN: "I", SCRIPT_TAG_VECTOR: "3f", SCRIPT_TAG_MATRIX: "16f",
+    SCRIPT_TAG_QUADRATIC: "3f", SCRIPT_TAG_FLOAT_PAIR: "2f", SCRIPT_TAG_FLOAT_TRIPLE: "3f",
+}
+
+
 def read_script_value_chain(s, ctx):
-    """ReadScriptValueChain; gives the node count read. Iterates along the chain (retail recurses
-    on the next node after the payload, which is the same order)."""
-    nodes = 0
+    """ReadScriptValueChain: gives the chain as a list of (tag, payload) nodes; a list's payload is
+    its own chain, a one-word payload a number, and tags 0-19 carry none (None). Iterates along
+    the chain (retail recurses on the next node after the payload, which is the same order)."""
+    nodes = []
     while True:
         tag_byte = s.u8()
         if tag_byte == SCRIPT_STREAM_END:
             return nodes
-        nodes += 1
         tag = tag_byte & SCRIPT_STREAM_TAG_MASK
         if ctx.script_extras:
             for _ in range(5):
                 s.u16()
         if tag == SCRIPT_TAG_LIST:
-            nodes += read_script_value_chain(s, ctx)
+            payload = read_script_value_chain(s, ctx)
         else:
-            s.skip(4 * _SCRIPT_PAYLOAD_WORDS.get(tag, 0))
+            fmt = _SCRIPT_PAYLOAD_FORMAT.get(tag)
+            if fmt is None:
+                payload = None
+            else:
+                values = struct.unpack("<" + fmt, s.bytes(4 * _SCRIPT_PAYLOAD_WORDS[tag]))
+                payload = values[0] if len(values) == 1 else values
+        nodes.append((tag, payload))
         if not tag_byte & SCRIPT_STREAM_HAS_NEXT:
             return nodes
 
 
 def load_script_entry_table(s, ctx):
-    """LoadScriptEntryTable (object_properties.cpp): the stream reads only."""
+    """LoadScriptEntryTable (object_properties.cpp): gives the entries' chains and the count of the
+    script's names."""
     count = s.u32()
     name_count = s.s32()
     extra_block_count = s.s32()
+    chains = []
     for _ in range(count):
-        read_script_value_chain(s, ctx)
+        chains.append(read_script_value_chain(s, ctx))
         if ctx.script_extras:
             for _ in range(3):
                 s.skip_block()
@@ -119,7 +136,7 @@ def load_script_entry_table(s, ctx):
             s.skip_block()
         for _ in range(max(extra_block_count, 0)):
             s.skip_block()
-    return count, name_count
+    return chains, name_count
 
 
 def read_texture_table(s, ctx):
@@ -203,7 +220,8 @@ def read_level(data, level):
     if ctx.version == "eu":
         # PAL: LoadTextTable, a u16 count of wide strings
         world.fields["textTable"] = [s.wide_string() for _ in range(s.u16())]
-    entries, names = load_script_entry_table(s, ctx)
+    scripts, names = load_script_entry_table(s, ctx)
+    world.fields["scripts"] = scripts
     props.read_property_records(s, world, ctx)
     world.fields["commentaryRecord"] = s.key_record()
     world.fields["creditsText"] = s.string()
@@ -230,7 +248,7 @@ def read_level(data, level):
         "header size": size,
         "time stamp": stamp,
         "sound bank": sound_bank,
-        "script entries": entries,
+        "script entries": len(scripts),
         "script names": names,
         "textures": textures,
         "objects": len(objects),
