@@ -2,8 +2,9 @@
 """The world's load (LoadWorld, src/game/world.cpp): everything a level's stream holds before and
 after its objects, and the object lists (ReadSlotObjects) every loader with children uses.
 
-read_level(data, level) reads one unpacked US level front to back and checks that the objects end
-exactly where the texture data must start for the file to end as it does (docs/DISC.md, "Levels").
+read_level(data, level) reads one unpacked level (US, or one PAL language's copy) front to back and
+checks that the objects end exactly where the texture data must start for the file to end as it
+does (docs/DISC.md, "Levels").
 """
 
 from . import common, anim, classes_a, classes_b, classes_c, props  # noqa: F401 (loaders register)
@@ -45,7 +46,9 @@ TEXTURE_TABLE_STREAM_SIZE = 6
 FONT_HEADER_SIZE = 16
 FONT_GLYPH_SIZE = 8
 
-TAIL_MIN, TAIL_MAX = 26, 747
+# The never-read tail after the texture data repeats the bytes 0x1FFF before it (26 to 747 bytes on
+# US, up to 902 on PAL); its length only has to fit within that distance.
+TAIL_MIN, TAIL_MAX = 1, 0x1FFF
 TAIL_COPY_DISTANCE = 0x1FFF
 
 
@@ -59,6 +62,7 @@ class Context:
 
     def __init__(self, level):
         self.level = level
+        self.version = level.version  # "us" or "eu": PAL reads its text as text tables and ids
         self.world = None
         self.script_extras = 0       # g_scriptStreamExtras
         self.image_count_a = 0       # g_imageRecordCountA
@@ -138,7 +142,7 @@ def load_font(s):
 
 
 def load_screen_resources(s, ctx):
-    """LoadScreenResources (US): LoadImageRecordsB, LoadImageRecordsA, the animated image records
+    """LoadScreenResources (PAL's too): LoadImageRecordsB, LoadImageRecordsA, the animated image records
     with their animators and texture tables, then LoadFonts. Gives the table counts."""
     ctx.image_count_b = s.u16()
     for _ in range(ctx.image_count_b):
@@ -196,11 +200,17 @@ def read_level(data, level):
     sound_bank = s.s16()
     world.fields["soundBank"] = sound_bank
     skip_buffered_blocks(s, ctx)
+    if ctx.version == "eu":
+        # PAL: LoadTextTable, a u16 count of wide strings
+        world.fields["textTable"] = [s.wide_string() for _ in range(s.u16())]
     entries, names = load_script_entry_table(s, ctx)
     props.read_property_records(s, world, ctx)
     world.fields["commentaryRecord"] = s.key_record()
     world.fields["creditsText"] = s.string()
     world.fields["levelMusic"] = s.key_record()
+    if ctx.version == "eu":
+        # PAL: 14 more key records (g_loadedKeyRecords)
+        world.fields["loadedKeyRecords"] = [s.key_record() for _ in range(14)]
     textures = load_screen_resources(s, ctx)
     objects_start = s.pos
     objects = read_object_list(s, world, ctx)

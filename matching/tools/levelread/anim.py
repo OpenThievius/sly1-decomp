@@ -143,7 +143,7 @@ _EV_START_ANIMATION = 28
 _EV_PAD_RECORD_PATTERN = 37
 _EV_ONE_S16 = (6, 12, 13, 17, 18, 22, 24, 29, 30, 31, 32, 35, 36, 39, 41, 59)
 _EV_SCRIPT_EVENT = 40
-_EV_TWO_S16 = (38, 45, 47)                    # NOTIFY_OBJECT, SELECT_VALUE_ENTRY, DESTROY_STATE_WALKER (US)
+_EV_TWO_S16 = (38, 45, 47)                    # NOTIFY_OBJECT, SELECT_VALUE_ENTRY, DESTROY_STATE_WALKER
 _EV_SEND_REQUEST = 48
 _EV_SHOW_HIDE = (9, 10)
 _EV_THREE_S16 = (46, 52)                      # CREATE_STATE_WALKER, RESIZE_CAPTIONS
@@ -235,7 +235,10 @@ def read_animation_events(s, obj, ctx, timed=False):
             ev["ids"] = (s.s16(), s.s16(), s.s16())
         elif kind == _EV_POST_CAPTION:
             ev["ids"] = (s.s16(), s.s16())
-            ev["caption"] = s.string()
+            if ctx.version == "eu":
+                ev["captionTextId"] = s.s16()   # PAL: a text id where US reads a string
+            else:
+                ev["caption"] = s.string()
         elif kind in _EV_FLOAT:
             ev["value"] = s.f32()
         events.append(ev)
@@ -336,7 +339,7 @@ def read_sequence_steps(s, obj=None, ctx=None):
             step["animationId"] = s.s16()
             step["subjectId"] = s.s16()
             step["anchorId"] = s.s16()
-            step["text"] = s.string()
+            step["text"] = s.wide_string() if ctx.version == "eu" else s.string()
         elif t == STEP_SCRIPT_EVENT:
             step["arg"] = s.s16()
         steps.append(step)

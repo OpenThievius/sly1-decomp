@@ -1,32 +1,39 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Where the levels come from: your US disc image (matching/baserom/), the level table
-g_levelInfos in its executable, and the unpacked levels, kept in matching/build/levels/us/.
+"""Where the levels come from: your disc image (matching/baserom/), the level table
+g_levelInfos in its executable, and the unpacked levels, kept in matching/build/levels/<version>/.
 
-Each LevelInfo (include/level_info.h, 0x2C bytes) starts with the level's key record, whose
-words give the packed level's start sector and size (stream.decode_key_record); then the level id
-((episode << 8) | level), a pointer to its name and its LevelFlag bits.
+A US LevelInfo (include/level_info.h, 0x2C bytes) starts with the level's key record, whose words
+give the packed level's start sector and size (stream.decode_key_record); then the level id
+((episode << 8) | level), a pointer to its name and its LevelFlag bits. A PAL LevelInfo (0xAC
+bytes) holds a key record per language (PAL_LANGUAGE_COUNT, by PalLanguageId: each language has
+its own copy of every level), then the id, the name's text id and the flags; the reader names PAL's
+levels from the US table by id.
 """
 
 import struct
 from pathlib import Path
 
 import disc
-import paths
 import elf
+import paths
 import versions
 
 from . import stream
 
-VERSION = "us"
-LEVEL_INFOS = 0x247AF0      # g_levelInfos (matching/config/names/data.tsv)
-LEVEL_INFO_SIZE = 0x2C
 LEVEL_INFO_COUNT = 46       # LEVEL_INFO_COUNT
-CACHE = paths.BUILD / "levels" / VERSION
+TABLES = {
+    # g_levelInfos (matching/config/names/data.tsv; PAL's address from matching/layout/eu/names.tsv)
+    "us": {"address": 0x247AF0, "size": 0x2C, "keys": 1, "id": 0x20},
+    "eu": {"address": 0x2490F0, "size": 0xAC, "keys": 5, "id": 0xA0},
+}
+LANGUAGES = ("English", "French", "Italian", "German", "Spanish")    # PalLanguageId
 IMAGE_SUFFIXES = (".iso", ".img", ".bin")
 
 
 class Level:
-    def __init__(self, index, sector, size, level_id, name, flags):
+    def __init__(self, version, lang, index, sector, size, level_id, name, flags):
+        self.version = version
+        self.lang = lang            # the PAL language whose copy this is; 0 on US
         self.index = index
         self.sector = sector
         self.size = size
@@ -40,15 +47,15 @@ class Level:
         return "0x%04X" % self.id
 
     def __repr__(self):
-        return "Level(%s %s, sector %d, %d bytes)" % (self.code, self.name, self.sector, self.size)
+        return "Level(%s %s %s, sector %d, %d bytes)" % (self.version, self.code, self.name, self.sector, self.size)
 
 
-def find_image(path=None):
-    """The disc image to read: `path`, or the image in matching/baserom/ that boots the US
+def find_image(version="us", path=None):
+    """The disc image to read: `path`, or the image in matching/baserom/ that boots the version's
     executable."""
     if path:
         return Path(path)
-    boot = versions.get(VERSION)["boot"]["name"]
+    boot = versions.get(version)["boot"]["name"]
     for p in sorted(paths.BASEROM.iterdir()):
         if p.suffix.lower() in IMAGE_SUFFIXES and p.is_file():
             try:
@@ -57,22 +64,33 @@ def find_image(path=None):
                         return p
             except disc.DiscError:
                 continue
-    raise SystemExit("no US disc image in %s (matching/baserom/README.md); give one with --disc" % paths.BASEROM)
+    raise SystemExit("no %s disc image in %s (matching/baserom/README.md); give one with --disc" % (version, paths.BASEROM))
 
 
-def read_levels(exe_path=None):
-    """The 46 levels of g_levelInfos, in table order, from the US executable."""
-    exe = elf.Elf(Path(exe_path or paths.boot_path(VERSION)).read_bytes())
-    table = exe.read_vaddr(LEVEL_INFOS, LEVEL_INFO_SIZE * LEVEL_INFO_COUNT)
+def read_levels(version="us", exe_path=None, lang=0):
+    """The 46 levels of g_levelInfos, in table order; on PAL, language `lang`'s copies."""
+    table = TABLES[version]
+    if not 0 <= lang < table["keys"]:
+        raise SystemExit("%s has %d language(s); no language %d" % (version, table["keys"], lang))
+    exe = elf.Elf(Path(exe_path or paths.boot_path(version)).read_bytes())
+    raw_table = exe.read_vaddr(table["address"], table["size"] * LEVEL_INFO_COUNT)
+    names = _us_names() if version != "us" else None
     levels = []
     for i in range(LEVEL_INFO_COUNT):
-        raw = table[i * LEVEL_INFO_SIZE:(i + 1) * LEVEL_INFO_SIZE]
-        record = stream.decode_key_record(raw[:32])
-        level_id, name_ptr, flags = struct.unpack_from("<iII", raw, 0x20)
-        name = _c_string(exe, name_ptr)
+        raw = raw_table[i * table["size"]:(i + 1) * table["size"]]
+        record = stream.decode_key_record(raw[lang * 0x20:lang * 0x20 + 0x20])
+        level_id, name_word, flags = struct.unpack_from("<iII", raw, table["id"])
+        name = _c_string(exe, name_word) if names is None else names.get(level_id, "level 0x%04X" % level_id)
         sector, size = record if record else (0, 0)
-        levels.append(Level(i, sector, size, level_id, name, flags))
+        levels.append(Level(version, lang, i, sector, size, level_id, name, flags))
     return levels
+
+
+def _us_names():
+    """{level id: name} from the US table, when its executable is there (PAL keeps text ids)."""
+    if not paths.boot_path("us").exists():
+        return {}
+    return {lv.id: lv.name for lv in read_levels("us")}
 
 
 def _c_string(exe, addr):
@@ -107,8 +125,10 @@ def find_level(levels, key):
 
 def unpacked(level, image):
     """The level's unpacked bytes, from the cache or unpacked from the disc (and cached)."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / ("%04X.bin" % level.id)
+    cache = paths.BUILD / "levels" / level.version
+    cache.mkdir(parents=True, exist_ok=True)
+    suffix = "" if level.version == "us" else "-%d" % level.lang
+    path = cache / ("%04X%s.bin" % (level.id, suffix))
     if path.exists():
         return path.read_bytes()
     with disc.Disc(str(image)) as d:

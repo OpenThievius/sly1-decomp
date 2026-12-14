@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Read the levels of your US disc the way retail's loaders do (docs/DISC.md, "Reading the levels").
+"""Read the levels of your disc the way retail's loaders do (docs/DISC.md, "Reading the levels").
 
     python3 matching/tools/levels.py list                      # the 46 levels of g_levelInfos
     python3 matching/tools/levels.py read LEVEL [--tree]       # one level: its parts, or its object tree
     python3 matching/tools/levels.py check                     # read every level; the first failure of each
     python3 matching/tools/levels.py census [--class 0x40]     # which levels hold which classes
 
-LEVEL is a table index, a level id (0x0100) or part of a name ("Stealthy"). The unpacked levels are
-cached in matching/build/levels/us/; nothing is written into the repository.
+Each takes --version us|eu (US by default) and, on PAL, --lang 0-4 (English, French, Italian,
+German, Spanish: PAL keeps a copy of every level per language). LEVEL is a table index, a level id
+(0x0100) or part of a name ("Stealthy"). The unpacked levels are cached in
+matching/build/levels/<version>/; nothing is written into the repository.
 """
 
 import argparse
@@ -22,7 +24,7 @@ from levelread import source, world  # noqa: E402
 
 
 def cmd_list(args):
-    for lv in source.read_levels(args.exe):
+    for lv in source.read_levels(args.version, args.exe, args.lang):
         print("%2d  %s  sector %7d  %8d bytes  flags 0x%X  %s" % (lv.index, lv.code, lv.sector, lv.size, lv.flags, lv.name))
 
 
@@ -32,8 +34,8 @@ def _read(lv, image):
 
 
 def cmd_read(args):
-    image = source.find_image(args.disc)
-    lv = source.find_level(source.read_levels(args.exe), args.level)
+    image = source.find_image(args.version, args.disc)
+    lv = source.find_level(source.read_levels(args.version, args.exe, args.lang), args.level)
     t = time.time()
     root, info = _read(lv, image)
     print("%s %s: read in %.1f s" % (lv.code, lv.name, time.time() - t))
@@ -51,9 +53,9 @@ def cmd_read(args):
 
 
 def cmd_check(args):
-    image = source.find_image(args.disc)
+    image = source.find_image(args.version, args.disc)
     failed = 0
-    for lv in source.read_levels(args.exe):
+    for lv in source.read_levels(args.version, args.exe, args.lang):
         if lv.size == 0:
             continue
         t = time.time()
@@ -71,10 +73,10 @@ def cmd_check(args):
 
 
 def cmd_census(args):
-    image = source.find_image(args.disc)
+    image = source.find_image(args.version, args.disc)
     want = int(args.cls, 0) if args.cls else None
     counts = collections.defaultdict(collections.Counter)
-    for lv in source.read_levels(args.exe):
+    for lv in source.read_levels(args.version, args.exe, args.lang):
         if lv.size == 0:
             continue
         root, _ = _read(lv, image)
@@ -97,8 +99,10 @@ def cmd_census(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--disc", help="the US disc image (default: the one in matching/baserom/)")
-    ap.add_argument("--exe", help="the US executable (default: matching/baserom/us/SCUS_971.98)")
+    ap.add_argument("--version", choices=sorted(source.TABLES), default="us")
+    ap.add_argument("--lang", type=int, default=0, help="PAL: the language's copy of the levels (0-4)")
+    ap.add_argument("--disc", help="the disc image (default: the version's in matching/baserom/)")
+    ap.add_argument("--exe", help="the executable (default: the version's in matching/baserom/)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     p = sub.add_parser("read")

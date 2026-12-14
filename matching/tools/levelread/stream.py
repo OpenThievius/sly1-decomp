@@ -145,6 +145,10 @@ class Stream:
         """ReadBufferedString: a u16 length, then that many bytes (no terminator on the disc)."""
         return self.bytes(self.u16())
 
+    def wide_string(self):
+        """ReadBufferedWideString (PAL): a u16 count, then that many 16-bit characters."""
+        return self.bytes(2 * self.u16()).decode("utf-16-le", "replace")
+
     def skip_block(self):
         """SkipBufferedBlock: a u16 length and that many bytes."""
         self.skip(self.u16())

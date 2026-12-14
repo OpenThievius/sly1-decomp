@@ -297,9 +297,9 @@ def load_point_object(s, obj, ctx):
 
 @loader("LoadBinocucomLabel")
 def load_binocucom_label(s, obj, ctx):
-    """LoadBinocucomLabel (src/game/climbable.cpp), US: ReadBufferedString."""
+    """LoadBinocucomLabel (climbable.cpp): ReadBufferedString; PAL ReadBufferedWideString."""
     load_point_object(s, obj, ctx)
-    obj.fields["text"] = s.string().decode("latin-1")
+    obj.fields["text"] = s.wide_string() if ctx.version == "eu" else s.string().decode("latin-1")
 
 
 @loader("LoadVisibilityAreaTree")
