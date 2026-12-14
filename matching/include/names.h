@@ -283,7 +283,7 @@
 #define g_roboFalconClass                                 D_00220958
 #define g_turretVanClass                                  D_00220A90
 #define g_spinningSpriteElementMethods                    D_00220BF0
-#define g_colorFadeClass                                  D_00220C40
+#define g_screenFlashClass                                D_00220C40
 #define g_hackingAvatarClass                              D_00220CC0
 #define g_modelPartColliderClass                          D_00220E20
 #define g_captionSpeakerClass                             D_00220F50
@@ -442,7 +442,7 @@
 #define g_coloredTriangleSetProperties                    D_002444F8
 #define g_entryQueueProperties                            D_002445A0
 #define g_mzRubyTimelineProperties                        D_002446D0
-#define g_colorFadeProperties                             D_002447A8
+#define g_screenFlashProperties                           D_002447A8
 #define g_animationPlayerProperties                       D_00244890
 #define g_stateWalkerProperties                           D_002448F8
 #define g_classPropertyLists                              D_00244950
@@ -2406,7 +2406,7 @@
 #define AddScriptQueueEntryKind9                          func_001083C8
 #define AddScriptQueueEntryKind11                         func_00108498
 #define AddScriptQueueEntryKind12                         func_00108548
-#define StartScriptColorFade                              func_001085E8
+#define StartScriptScreenFlash                            func_001085E8
 #define PlayScriptClockwerkBossHitAnimation               func_00108688
 #define SetScriptClockwerkBossHitAnimation                func_00108728
 #define PlaceScriptJetpackAtAnchor                        func_001087D8
@@ -3814,8 +3814,8 @@
 #define AddObjectNodeToWorld                              func_00159BB0
 #define RemoveObjectNodeFromWorld                         func_00159C28
 #define DrawScreenFill                                    func_00159CA0
-#define UpdateColorFade                                   func_00159D00
-#define StartColorFade                                    func_00159ED0
+#define UpdateScreenFlash                                 func_00159D00
+#define StartScreenFlash                                  func_00159ED0
 #define GetHashedSlot                                     func_00159F20
 #define CollectObjectInSearchScope                        func_00159F48
 #define GatherObjectsWithId                               func_0015A198

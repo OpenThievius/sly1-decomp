@@ -6,8 +6,10 @@
 // (SaveFlagTableSnapshot), which a death restores (RestoreFlagTableSnapshot) and whose arrival
 // point the player is put back at (StartScreenFadeFromFlagTable, FindArrivalPoint); it lowers the
 // level's assist for the progress (LowerAssistForProgress, by its ordinal), plays its animations
-// (class 0x83) and sends its state walker to activated or activated again. [inference: Bentley's
-// signal repeaters, the checkpoints the manual names; no string of the game ties the class to them.]
+// (class 0x83) and sends its state walker to activated or activated again. These are Bentley's
+// signal repeaters, the checkpoints the manual names, which snap Sly's picture when he passes: 43
+// of the 51 the levels place hold a screen flash (class 0x91, screen_flash.h) that their
+// activation animation sets off, a 0.14 s near-white flash. No string of the game names the class.
 // Written for this project from what the game's code does.
 #ifndef SIGNAL_REPEATER_H
 #define SIGNAL_REPEATER_H

@@ -149,7 +149,7 @@ enum ClassId {
     CLASS_COLORED_TRIANGLE_SET = 0x8E,              // g_coloredTriangleSetClass
     CLASS_ENTRY_QUEUE = 0x8F,                       // g_entryQueueClass
     CLASS_MZ_RUBY_TIMELINE = 0x90,                  // g_mzRubyTimelineClass
-    CLASS_COLOR_FADE = 0x91,                        // g_colorFadeClass
+    CLASS_SCREEN_FLASH = 0x91,                        // g_screenFlashClass
     CLASS_ANIMATION_PLAYER_METHODS = 0x92,          // g_animationPlayerMethods: a head, a parent and id without slots
     CLASS_STATE_WALKER_METHODS = 0x93,              // g_stateWalkerMethods: a head, a parent and id without slots
 };

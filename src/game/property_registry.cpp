@@ -4850,7 +4850,7 @@ extern const PropertyEntry g_mzRubyTimelineProperties[27] = {
     PROP(0x20, 20), PROP(0x3F4, 1162), PROP(0x471, 1161), PROP(0x489, 1163),
     PROP(0x48A, 1164), PROP(0x48B, 1165), PROP(0x48C, 1166),
 };
-extern const PropertyEntry g_colorFadeProperties[29] = {
+extern const PropertyEntry g_screenFlashProperties[29] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4908,7 +4908,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 33, g_blendAnimationProperties }, { 21, g_unnamedClass85Properties }, { 21, g_visibilityAreaTreeProperties }, { 22, g_activationGroupProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
-    { 27, g_mzRubyTimelineProperties }, { 29, g_colorFadeProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
+    { 27, g_mzRubyTimelineProperties }, { 29, g_screenFlashProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
 }, { 0, g_classPropertyLists.lists, 0x2000 },
     { ARG_OBJECT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_ID, ARG_OBJECT, ARG_WORD, ARG_WORD, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_WORD, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } };
 #undef PROP

@@ -145,7 +145,7 @@ struct World : BaseObject {
     ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
     ObjectList chickenHuntAgents; // 0x1CCC: the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink (0xC10)
-    ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
+    ObjectList runningScreenFlashes; // 0x1CD8: the screen flashes that are running (StartScreenFlash), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is class 0x32's default for its +0x5D4 (StartSearchlight),

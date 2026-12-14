@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
-// and their delayed messages, the crossfade animator, the color fade, the object gathering by id
+// and their delayed messages, the crossfade animator, the screen flash, the object gathering by id
 // and the flashlight beam (class 0x60). The spawner and the member objects share the spawn record
 // and its helpers. Its name is ours, after its largest family, the effect spawner, whose spawn
 // record the member objects share.
@@ -32,7 +32,7 @@
 #include "world.h"
 #include "globals.h"
 #include "deferred_request.h"
-#include "color_fade.h"
+#include "screen_flash.h"
 #include "base_object.h"
 #include "packet_writer.h"
 #include "font.h"
@@ -123,7 +123,7 @@ struct ScaledDrawFrame { Quad16 scale[4]; ScaledTransform transform; Quad16 prod
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
-// The color UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
+// The color UpdateScreenFlash blends, word-aligned, and its request: DeferredRequest's layout
 // with that color at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
 struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
@@ -2461,7 +2461,7 @@ void RemoveObjectNodeFromWorld(WorldObjectNode* node)
     PushFreeSlot(&g_currentWorld->clockNodePool, node);
 }
 
-// Draws a full-screen color fill (a deferred request UpdateColorFade queues): builds the packet
+// Draws a full-screen color fill (a deferred request UpdateScreenFlash queues): builds the packet
 // from the request's color and sends it to the VIF as a direct packet.
 void DrawScreenFill(DeferredRequest* request)
 {
@@ -2474,11 +2474,11 @@ void DrawScreenFill(DeferredRequest* request)
     CloseDmaTag(writer);
 }
 
-// Per-frame step of a timed color fade: the color goes from the start color to the hold color
+// Per-frame step of a timed screen flash: the color goes from the start color to the hold color
 // over fadeInTime, stays for holdTime, then fades out over fadeOutTime; at the end it stops and
 // leaves the world's fade list. Does nothing unless the element stack is in state 3 and the
 // Binocucom screen is in neither state 1 nor 2 (its view up).
-void UpdateColorFade(ColorFade* self)
+void UpdateScreenFlash(ScreenFlash* self)
 {
     if (g_elementStack.state != ELEMENT_STACK_PLAY) return;
     s32 binocucomState = g_binocucomScreen.state;
@@ -2503,7 +2503,7 @@ void UpdateColorFade(ColorFade* self)
             elapsed -= self->holdTime;
             if (!(elapsed < self->fadeOutTime)) {
                 self->running = 0;
-                RemoveFromList(&g_currentWorld->runningColorFades, self);
+                RemoveFromList(&g_currentWorld->runningScreenFlashes, self);
                 return;
             }
             from = self->holdColor; to = self->endColor;
@@ -2528,12 +2528,12 @@ void UpdateColorFade(ColorFade* self)
 
 // Starts the fade if it is not running: stamps the game time and appends it to the world's list of
 // fades.
-void StartColorFade(ColorFade* self)
+void StartScreenFlash(ScreenFlash* self)
 {
     if (self->running == 0) {
         self->running = 1;
         self->startTime = g_gameTime;
-        AppendToList(&g_currentWorld->runningColorFades, self);
+        AppendToList(&g_currentWorld->runningScreenFlashes, self);
     }
 }
 

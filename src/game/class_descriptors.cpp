@@ -20,7 +20,7 @@
 #include "clockwerk_head.h"
 #include "code_checksum.h"
 #include "collider.h"
-#include "color_fade.h"
+#include "screen_flash.h"
 #include "colored_triangle_set.h"
 #include "light.h"
 #include "contact_hazard.h"
@@ -2657,7 +2657,7 @@ extern const ClassDescriptor<84> g_turretVanClass = { &g_pathFollowerClass, CLAS
     (Fn_Table)FinishTurretVanHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ScreenElementMethods g_spinningSpriteElementMethods = { (ElementIntFn)InitScreenElement, (ElementFn)SetupScreenElementText, (ElementFn)UpdateScreenElementSlide, NULL, NULL, (ElementFn)ResetScreenElement, NULL, NULL, (ElementTextFn)SET_SCREEN_ELEMENT_TEXT, (ElementFn)DrawSpinningSpriteElement, NULL, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, NULL };
-extern const ClassDescriptor<28> g_colorFadeClass = { &g_objectClass, CLASS_COLOR_FADE, 0, sizeof(ColorFade), {
+extern const ClassDescriptor<28> g_screenFlashClass = { &g_objectClass, CLASS_SCREEN_FLASH, 0, sizeof(ScreenFlash), {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, NULL,

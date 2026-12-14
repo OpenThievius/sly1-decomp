@@ -961,7 +961,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->worldClockNodes, 0xC);
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
-    SetListLinkOffset(&self->runningColorFades, 0x34);
+    SetListLinkOffset(&self->runningScreenFlashes, 0x34);
     // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each collider,
     // but the player sets his own, class 0x3D zeroes its own and the level can override any), the
     // fill color, the sound bank, the timers and the world's value

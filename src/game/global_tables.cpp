@@ -162,7 +162,7 @@ extern const ClassDescriptor<72> g_clockwerkBossClass;
 extern const ClassDescriptor<72> g_clockwerkHeadClass;
 extern const ClassDescriptor<74> g_roboFalconClass;
 extern const ClassDescriptor<84> g_turretVanClass;
-extern const ClassDescriptor<28> g_colorFadeClass;
+extern const ClassDescriptor<28> g_screenFlashClass;
 extern const ClassDescriptor<84> g_hackingAvatarClass;
 extern const ClassDescriptor<72> g_modelPartColliderClass;
 extern const ClassDescriptor<48> g_captionSpeakerClass;
@@ -522,7 +522,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_coloredTriangleSetClass,
     &g_entryQueueClass,
     &g_mzRubyTimelineClass,
-    &g_colorFadeClass,
+    &g_screenFlashClass,
     &g_animationPlayerMethods,
     &g_stateWalkerMethods,
     &g_emptyClass

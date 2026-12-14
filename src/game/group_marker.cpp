@@ -21,7 +21,7 @@
 #include "screen_to_gs.h"
 #include "group_marker.h"
 #include "deferred_request.h"
-#include "color_fade.h"
+#include "screen_flash.h"
 #include "render_frame.h"
 #include "warp_page.h"
 #include "functions/effect_spawner.h"
@@ -146,7 +146,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
 #define DRAW_HOOK_SLOT 40
 
 // Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
-// (resetting the deferred request cursor first) and updates each color fade of the third.
+// (resetting the deferred request cursor first) and updates each screen flash of the third.
 void RunWorldFrameLists(World* self, void* camera)
 {
     ListFrame startFrame;
@@ -166,7 +166,7 @@ void RunWorldFrameLists(World* self, void* camera)
     startFrame.link = (u8*)(startHead + startOffset);
     s32 node = startHead;
     while (node != 0) {
-        ColorFade* object = (ColorFade*)node;
+        ScreenFlash* object = (ScreenFlash*)node;
         object->methods[DRAW_HOOK_SLOT](object, camera, 0);
         s32 next = *(s32*)startFrame.link;
         startFrame.link = (u8*)(next + startFrame.offset);
@@ -185,25 +185,25 @@ void RunWorldFrameLists(World* self, void* camera)
     stepFrame.link = (u8*)(stepHead + stepOffset);
     node = stepHead;
     while (node != 0) {
-        ColorFade* object = (ColorFade*)node;
+        ScreenFlash* object = (ScreenFlash*)node;
         object->methods[DRAW_HOOK_SLOT](object, camera, 0);
         s32 next = *(s32*)stepFrame.link;
         stepFrame.link = (u8*)(next + stepFrame.offset);
         node = next;
     }
-    // The running color fades
-    s32 fadeList = (s32)&self->runningColorFades;
+    // The running screen flashes
+    s32 fadeList = (s32)&self->runningScreenFlashes;
     s32 fadeOuterFrame = (s32)g_activeListFrames;
     s32 fadeOffset = ((ObjectList*)fadeList)->offset;
     fadeFrame.prev = (ListFrame*)fadeOuterFrame;
     g_activeListFrames = &fadeFrame;
     fadeFrame.list = (ObjectList*)fadeList;
-    s32 fadeHead = *(s32*)&self->runningColorFades;
+    s32 fadeHead = *(s32*)&self->runningScreenFlashes;
     fadeFrame.offset = fadeOffset;
     fadeFrame.link = (u8*)(fadeHead + fadeOffset);
     node = fadeHead;
     while (node != 0) {
-        UpdateColorFade((ColorFade*)node);
+        UpdateScreenFlash((ScreenFlash*)node);
         s32 next = *(s32*)fadeFrame.link;
         fadeFrame.link = (u8*)(next + fadeFrame.offset);
         node = next;

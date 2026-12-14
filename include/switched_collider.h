@@ -684,7 +684,7 @@ struct Player : TurningCollider {
     f32 speedUpAmount;      // 0x2748: the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
     Animation* decoyAnim;   // 0x274C: link 0x153; SetPlayerState plays it in state DECOY; it sets the decoy out [inference: its script]
     Decoy* decoy;           // 0x2750: link 0x151, needed by POWER_UP_DECOY; entering state DECOY puts it under Sly, out of the world, for decoyAnim to set out [inference]; agents chase it (SetAgentDecoyTarget); the player hands it contacts (PrunePlayerContacts)
-    Animation* stunAnim;    // 0x2754: link 0x154; SetPlayerState plays it in state STUN
+    Animation* stunAnim;    // 0x2754: link 0x154; SetPlayerState plays it in state STUN; in the levels a clip event of it starts the Stun's flash bang, the screen flash (class 0x91) under Sly
     f32 stunTime;           // 0x2758: when the stun was last turned on or off (SetStunActive); UpdatePowerUps ends the stun 3 seconds after it
     s32 stunActive;         // 0x275C: set while the stun is on (SetStunActive): guards keep their state and facing
     Animation* mineDropAnim; // 0x2760: link 0x155; SetPlayerState plays it in MINE_DROP

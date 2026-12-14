@@ -12,7 +12,7 @@
 
 // The draw groups, in the order SubmitDeferredRequests draws them (DeferredRequest::group): a
 // model part goes to the group of its kind (ModelPart::kind), a fading one of kinds 3, 4, 7 and 8
-// to 13 and of kinds 5 and 9 to 14; a color fade's full-screen fill goes to 1 (mode 0) or 16
+// to 13 and of kinds 5 and 9 to 14; a screen flash's full-screen fill goes to 1 (mode 0) or 16
 // (mode 1). Each group's row says what is sent before it (InitGroupMarkers); groups 1, 4, 8 and
 // 13 are sorted farthest first (BucketDeferredRequests). The groups named here are those other
 // code names or whose row is their own.
@@ -20,7 +20,7 @@ enum DrawGroup {
     DRAW_GROUP_TEXTURE_TARGETS = 0, // texture render objects (QueuePlacedObjectDraw), drawn before any
                                     // clear, with their own projection constants
     DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and standing for the color clear
-                                    // (PrepareBackgroundGroup): color fades' full-screen fills of mode 0
+                                    // (PrepareBackgroundGroup): screen flashes' full-screen fills of mode 0
     DRAW_GROUP_PORTRAIT = 2,        // a portrait arc's packets and the parts it shows (ARC_DRAW_GROUP)
     DRAW_GROUP_TRANSLUCENT = 13,    // model parts fading out of kinds 3, 4, 7 and 8, the trail
                                     // ribbons, the burn and shock rings

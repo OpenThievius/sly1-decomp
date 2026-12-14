@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x80-byte requests QueueDeferredRequest (group_marker.cpp) queues in the table at g_deferredRequests (.bss),
-// 16-aligned; UpdateColorFade fills one. Written for this project from what the game's code does.
+// 16-aligned; UpdateScreenFlash fills one. Written for this project from what the game's code does.
 #ifndef DEFERRED_REQUEST_H
 #define DEFERRED_REQUEST_H
 
@@ -17,7 +17,7 @@ struct TrailRing;           // trail_ring.h
 
 struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
-                            // DrawPlacedObjectParts, DrawScreenFill (UpdateColorFade), DrawTrailRibbon, the bosses' and
+                            // DrawPlacedObjectParts, DrawScreenFill (UpdateScreenFlash), DrawTrailRibbon, the bosses' and
                             // Sly's ring draws; DrawModelPart takes it through its own type (ModelPartRequest);
                             // a group marker's prepares its group (InitGroupMarkers)
     f32 depth;              // 0x04: the object's distance along the camera's view direction, set by
@@ -29,7 +29,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)
     union {                 // 0x60: what the callback works on, the one its queuer stores:
-        Rgba4 col;          //       the fill's color (UpdateColorFade, DrawScreenFill)
+        Rgba4 col;          //       the fill's color (UpdateScreenFlash, DrawScreenFill)
         TextureRenderObject* textureObject; // QueuePlacedObjectDraw, DrawPlacedObjectParts
         Player* player;     //       QueuePlayerEffectRingDraw: DrawPlayerShockRing, DrawPlayerBurnRing,
                             //       DrawPlayerElectricRollRing

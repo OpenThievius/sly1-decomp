@@ -46,7 +46,7 @@
 #include "chest_hunt_manager.h"
 #include "chicken_hunt.h"
 #include "clockwerk_head.h"
-#include "color_fade.h"
+#include "screen_flash.h"
 #include "light.h"
 #include "crab.h"
 #include "carmelita_attack_pattern.h"
@@ -2551,13 +2551,13 @@ ScriptValue AddScriptQueueEntryKind12(EntryQueue* obj, s32 count, ScriptValue* a
     return result;
 }
 
-// Script function: starts the color fade, noting the time and adding it to the world's list at
+// Script function: starts the screen flash, noting the time and adding it to the world's list at
 // 0x1CD8; nothing if it is already running.
-ScriptValue StartScriptColorFade(ColorFade* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptScreenFlash(ScreenFlash* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    StartColorFade(obj);
+    StartScreenFlash(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3987,7 +3987,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.maxAccel); p->putter = offsetof(RoboFalcon, ramp.maxAccel); p->offset = offsetof(RoboFalcon, ramp.maxAccel); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptRoboFalconPath; p->putter = 2; p++;
     p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretVan, walkerMode); p->putter = (sptr)SetTurretVanMode; p++;
-    // Entry queues and their entries by kind; color fades.
+    // Entry queues and their entries by kind; screen flashes.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)BindScriptEntryQueueToObject; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)UnbindScriptEntryQueue; p->putter = 0; p++;
@@ -4005,14 +4005,14 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptQueueEntryKind11; p->putter = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryQueue, takesPadSelect); p->putter = offsetof(EntryQueue, takesPadSelect); p->offset = offsetof(EntryQueue, takesPadSelect); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptQueueEntryKind12; p->putter = 0; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)StartScriptColorFade; p->putter = 0; p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, startColor); p->putter = offsetof(ColorFade, startColor); p->offset = offsetof(ColorFade, startColor); p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, holdColor); p->putter = offsetof(ColorFade, holdColor); p->offset = offsetof(ColorFade, holdColor); p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, endColor); p->putter = offsetof(ColorFade, endColor); p->offset = offsetof(ColorFade, endColor); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, fadeInTime); p->putter = offsetof(ColorFade, fadeInTime); p->offset = offsetof(ColorFade, fadeInTime); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, fadeOutTime); p->putter = offsetof(ColorFade, fadeOutTime); p->offset = offsetof(ColorFade, fadeOutTime); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, holdTime); p->putter = offsetof(ColorFade, holdTime); p->offset = offsetof(ColorFade, holdTime); p++;
-    p->type = ARG_WORD | 0x5C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ColorFade, mode); p->putter = offsetof(ColorFade, mode); p->offset = offsetof(ColorFade, mode); p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)StartScriptScreenFlash; p->putter = 0; p++;
+    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, startColor); p->putter = offsetof(ScreenFlash, startColor); p->offset = offsetof(ScreenFlash, startColor); p++;
+    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, holdColor); p->putter = offsetof(ScreenFlash, holdColor); p->offset = offsetof(ScreenFlash, holdColor); p++;
+    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, endColor); p->putter = offsetof(ScreenFlash, endColor); p->offset = offsetof(ScreenFlash, endColor); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, fadeInTime); p->putter = offsetof(ScreenFlash, fadeInTime); p->offset = offsetof(ScreenFlash, fadeInTime); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, fadeOutTime); p->putter = offsetof(ScreenFlash, fadeOutTime); p->offset = offsetof(ScreenFlash, fadeOutTime); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, holdTime); p->putter = offsetof(ScreenFlash, holdTime); p->offset = offsetof(ScreenFlash, holdTime); p++;
+    p->type = ARG_WORD | 0x5C; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, mode); p->putter = offsetof(ScreenFlash, mode); p->offset = offsetof(ScreenFlash, mode); p++;
     p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ClockwerkBoss, weakPoint); p->putter = offsetof(ClockwerkBoss, weakPoint); p++;
     // Clockwerk, the jetpack, Mz. Ruby's rhythm timeline and the Panda King.
     p->type = ARG_WORD | 0x5E; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(ClockwerkBoss, mode); p->putter = (sptr)SetClockwerkBossMode; p++;

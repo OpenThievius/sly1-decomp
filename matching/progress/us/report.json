@@ -1924,7 +1924,7 @@
      "address": "34080",
      "metadata": {
       "virtual_address": "1082856",
-      "demangled_name": "StartScriptColorFade"
+      "demangled_name": "StartScriptScreenFlash"
      }
     },
     {
@@ -17525,7 +17525,7 @@
      "address": "21304",
      "metadata": {
       "virtual_address": "1416448",
-      "demangled_name": "UpdateColorFade"
+      "demangled_name": "UpdateScreenFlash"
      }
     },
     {
@@ -17535,7 +17535,7 @@
      "address": "21768",
      "metadata": {
       "virtual_address": "1416912",
-      "demangled_name": "StartColorFade"
+      "demangled_name": "StartScreenFlash"
      }
     },
     {

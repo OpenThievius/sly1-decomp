@@ -22,7 +22,7 @@
 #include "flashlight_beam.h"
 #include "world.h"
 #include "deferred_request.h"
-#include "color_fade.h"
+#include "screen_flash.h"
 #include "base_object.h"
 #include "packet_writer.h"
 #include "camera.h"
