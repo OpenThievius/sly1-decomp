@@ -280,7 +280,7 @@
 #define g_jetpackClass                                    D_00220598
 #define g_clockwerkBossClass                              D_002206F8
 #define g_clockwerkHeadClass                              D_00220828
-#define g_fireSlugClass                                   D_00220958
+#define g_roboFalconClass                                 D_00220958
 #define g_turretVanClass                                  D_00220A90
 #define g_spinningSpriteElementMethods                    D_00220BF0
 #define g_colorFadeClass                                  D_00220C40
@@ -333,7 +333,7 @@
 #define g_playerFlaggedColliderProperties                 D_0022C010
 #define g_alarmBoxProperties                              D_0022C5A8
 #define g_dartShooterProperties                           D_0022CB48
-#define g_fireSlugProperties                              D_0022D118
+#define g_roboFalconProperties                            D_0022D118
 #define g_contactBreakableProperties                      D_0022D6D8
 #define g_landMineProperties                              D_0022DC90
 #define g_debrisProperties                                D_0022E250
@@ -512,7 +512,7 @@
 #define g_setScriptObjectPoolEntryCountArgKinds           D_00248F20
 #define g_addScriptWobbleOctaveArgKinds                   D_00248F28
 #define g_addScriptPathFollowerActiveEntryArgKinds        D_00248F38
-#define g_setScriptFireSlugPathArgKinds                   D_00248F50
+#define g_setScriptRoboFalconPathArgKinds                 D_00248F50
 #define g_addScriptQueueEntryKind4ArgKinds                D_00248F58
 #define g_addScriptQueueEntryKind5ArgKinds                D_00248F60
 #define g_addScriptQueueEntryKind6ArgKinds                D_00248F70
@@ -1211,10 +1211,10 @@
 #define g_turretVanReticleSpinRate                        D_002641C4
 #define g_turretVanReticleTexCoords                       D_002641C8
 #define g_turretVanReticleCorners                         D_002641F0
-#define g_fireSlugLinks                                   D_00264230
-#define g_fireSlugNearEndTime                             D_00264248
-#define g_fireSlugHitRange                                D_0026424C
-#define g_fireSlugRotationRamp                            D_00264250
+#define g_roboFalconLinks                                 D_00264230
+#define g_roboFalconNearEndTime                           D_00264248
+#define g_roboFalconHitRange                              D_0026424C
+#define g_roboFalconRotationRamp                          D_00264250
 #define g_lightingChangeFrame                             D_00264260
 #define g_lightCount                                      D_00264264
 #define g_sortedLights                                    D_00264268
@@ -2389,7 +2389,7 @@
 #define TestScriptPointAgainstObjectShape                 func_00107718
 #define TestScriptPointInsideFaceTreeObject               func_001077D8
 #define AddScriptMurrayObject                             func_00107898
-#define SetScriptFireSlugPath                             func_00107948
+#define SetScriptRoboFalconPath                           func_00107948
 #define ResetScriptEntryQueue                             func_00107A10
 #define BindScriptEntryQueueToObject                      func_00107AB0
 #define UnbindScriptEntryQueue                            func_00107B60
@@ -4312,10 +4312,10 @@
 #define SetTurretVanMode                                  func_00181DA8
 #define SteerTurretVanReticle                             func_00181ED0
 #define DrawSpinningSpriteElement                         func_001821B0
-#define InitFireSlug                                      func_00182470
-#define StartFireSlug                                     func_001824D8
-#define UpdateFireSlug                                    func_00182548
-#define MoveFireSlug                                      func_00182748
+#define InitRoboFalcon                                    func_00182470
+#define StartRoboFalcon                                   func_001824D8
+#define UpdateRoboFalcon                                  func_00182548
+#define MoveRoboFalcon                                    func_00182748
 #define BuildPathSpeedProfile                             func_00182948
 #define InitObject                                        func_00182C18
 #define StartObject                                       func_00182C58

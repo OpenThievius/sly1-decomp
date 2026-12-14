@@ -89,7 +89,7 @@
 #include "functions/oscillator.h"
 #include "functions/chest_hunt.h"
 #include "functions/explosive_hat.h"
-#include "functions/fire_slug.h"
+#include "functions/robo_falcon.h"
 #include "functions/player.h"
 #include "functions/power_up.h"
 #include "functions/player_climb.h"
@@ -172,7 +172,7 @@ extern const Kinds4 g_addScriptObjectPoolEntryArgKinds = { { ARG_ID, ARG_INT, AR
 extern const Kinds2 g_setScriptObjectPoolEntryCountArgKinds = { { ARG_ID, ARG_INT } };
 extern const Kinds4 g_addScriptWobbleOctaveArgKinds = { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } };
 extern const PaddedKinds5 g_addScriptPathFollowerActiveEntryArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT } }, 0 };
-extern const Kinds2 g_setScriptFireSlugPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
+extern const Kinds2 g_setScriptRoboFalconPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
 extern const Kinds2 g_addScriptQueueEntryKind4ArgKinds = { { ARG_ID, ARG_FLOAT } };
 extern const Kinds4 g_addScriptQueueEntryKind5ArgKinds = { { ARG_ID, ARG_WORD, ARG_WORD, ARG_BOOL } };
 extern const PaddedKinds3 g_addScriptQueueEntryKind6ArgKinds = { { { ARG_ID, ARG_FLOAT, ARG_BOOL } }, 0 };
@@ -2324,13 +2324,13 @@ ScriptValue AddScriptMurrayObject(Murray* obj, s32 count, ScriptValue* args)
 
 // Script function: builds the speed table of a path curve for the given time
 // (BuildPathSpeedProfile).
-ScriptValue SetScriptFireSlugPath(FireSlug* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptRoboFalconPath(RoboFalcon* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
     PathCurveObject* path;
     f32 duration;
-    kinds = g_setScriptFireSlugPathArgKinds;
+    kinds = g_setScriptRoboFalconPathArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &path, &duration);
     BuildPathSpeedProfile(obj, path, duration);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -3981,11 +3981,11 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Murray, stateTarget); p->putter = (sptr)SetMurrayStateTarget; p++;
     p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Murray, walkTarget); p->putter = (sptr)SetMurrayTarget; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)PickRandomPointOnPointGraph; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp); p->putter = offsetof(FireSlug, ramp); p->offset = offsetof(FireSlug, ramp); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp.endSpeed); p->putter = offsetof(FireSlug, ramp.endSpeed); p->offset = offsetof(FireSlug, ramp.endSpeed); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp.rampTime); p->putter = offsetof(FireSlug, ramp.rampTime); p->offset = offsetof(FireSlug, ramp.rampTime); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FireSlug, ramp.maxAccel); p->putter = offsetof(FireSlug, ramp.maxAccel); p->offset = offsetof(FireSlug, ramp.maxAccel); p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptFireSlugPath; p->putter = 2; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp); p->putter = offsetof(RoboFalcon, ramp); p->offset = offsetof(RoboFalcon, ramp); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.endSpeed); p->putter = offsetof(RoboFalcon, ramp.endSpeed); p->offset = offsetof(RoboFalcon, ramp.endSpeed); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.rampTime); p->putter = offsetof(RoboFalcon, ramp.rampTime); p->offset = offsetof(RoboFalcon, ramp.rampTime); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.maxAccel); p->putter = offsetof(RoboFalcon, ramp.maxAccel); p->offset = offsetof(RoboFalcon, ramp.maxAccel); p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptRoboFalconPath; p->putter = 2; p++;
     p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretVan, walkerMode); p->putter = (sptr)SetTurretVanMode; p++;
     // Entry queues and their entries by kind; color fades.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;

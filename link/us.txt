@@ -62,7 +62,7 @@ src/game/colored_triangle_set.cpp
 src/game/perch_curve.cpp
 src/game/turret_van.cpp
 src/game/aim_reticle.cpp
-src/game/fire_slug.cpp
+src/game/robo_falcon.cpp
 src/game/base_object.cpp
 src/game/main_loop.cpp
 src/game/collider_contact.cpp

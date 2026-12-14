@@ -1754,7 +1754,7 @@
      "address": "30848",
      "metadata": {
       "virtual_address": "1079624",
-      "demangled_name": "SetScriptFireSlugPath"
+      "demangled_name": "SetScriptRoboFalconPath"
      }
     },
     {
@@ -23321,7 +23321,7 @@
    }
   },
   {
-   "name": "game/fire_slug",
+   "name": "game/robo_falcon",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "1956",
@@ -23348,7 +23348,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1582192",
-      "demangled_name": "InitFireSlug"
+      "demangled_name": "InitRoboFalcon"
      }
     },
     {
@@ -23358,7 +23358,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1582296",
-      "demangled_name": "StartFireSlug"
+      "demangled_name": "StartRoboFalcon"
      }
     },
     {
@@ -23368,7 +23368,7 @@
      "address": "216",
      "metadata": {
       "virtual_address": "1582408",
-      "demangled_name": "UpdateFireSlug"
+      "demangled_name": "UpdateRoboFalcon"
      }
     },
     {
@@ -23378,7 +23378,7 @@
      "address": "728",
      "metadata": {
       "virtual_address": "1582920",
-      "demangled_name": "MoveFireSlug"
+      "demangled_name": "MoveRoboFalcon"
      }
     },
     {
@@ -23397,7 +23397,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/fire_slug.cpp"
+    "source_path": "src/game/robo_falcon.cpp"
    }
   },
   {

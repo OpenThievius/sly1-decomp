@@ -193,7 +193,7 @@ D_002650B0	002650B0	580	.data	src/game/player_air.cpp
 D_002652F8	002652F8	16	.data	src/game/colored_triangle_set.cpp
 D_00265310	00265310	228	.data	src/game/turret_van.cpp
 D_002653F8	002653F8	152	.data	src/game/aim_reticle.cpp
-D_00265490	00265490	48	.data	src/game/fire_slug.cpp
+D_00265490	00265490	48	.data	src/game/robo_falcon.cpp
 D_002654C0	002654C0	1500	.data	src/game/main_loop.cpp
 D_00265AA0	00265AA0	208	.data	src/game/collider_contact.cpp
 D_00265B70	00265B70	300	.data	src/game/muggshot_boss.cpp

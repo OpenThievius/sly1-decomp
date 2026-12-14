@@ -144,29 +144,30 @@ typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
-// Class 0x24, a fire slug: the levels place them in A Temporary Truce, where they crawl up toward
-// Sly and their hit burns, and in A Hazardous Path, where a pool of ten launched by the level's
-// script runs them along paths: an object that runs along a path
-// curve in a set time and then strikes the player (UpdateFireSlug): the script sets the path and
-// the time (BuildPathSpeedProfile), which spreads the time over the path by the speed its bends
-// allow; at the end, or near it within g_fireSlugHitRange of the player, it hits him and leaves.
-// Its hit burns in the level LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere.
-// Against a turret (Carmelita's gun in that level) it strikes the object the turret stands for.
-// The level data places the class in two levels: A Temporary Truce (object 1381, and a copy of
-// it) and A Hazardous Path (object 1489, in an object group), where it is never seen in play.
-struct FireSlug : PlayerFlaggedCollider {
-    PathCurveObject* path;  // 0x6C0: the path object it follows (MoveFireSlug)
-    StateGraph* stateGraph; // 0x6C4: loaded (g_fireSlugLinks)
+// Class 0x24, a robo-falcon: the levels place the class only in A Hazardous Path, where an object
+// pool of ten (object 1489 in its group) is the template the level's script sends out in waves at
+// the van, and A Temporary Truce (object 1381 and a copy), the two levels whose robo-falcons
+// swarm and dive-bomb and are only ever shot, from the van's turret and Carmelita's gun. It is
+// an object that flies along a path curve in a set time and then strikes the player
+// (UpdateRoboFalcon): the script sets the path and the time (BuildPathSpeedProfile), which
+// spreads the time over the path by the speed its bends allow; at the end, or near it within
+// g_roboFalconHitRange of the player, it hits him and leaves. Its hit burns in the level
+// LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere. Against a turret (Carmelita's gun
+// in that level, the van's) it strikes the object the turret stands for. The game's fire slugs are
+// not this class but cone guards (class 0x0A) with a chain-link body (switched_collider.h).
+struct RoboFalcon : PlayerFlaggedCollider {
+    PathCurveObject* path;  // 0x6C0: the path object it follows (MoveRoboFalcon)
+    StateGraph* stateGraph; // 0x6C4: loaded (g_roboFalconLinks)
     StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for stateGraph
     RampProfile ramp;       // 0x6CC: the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
     f32 travelDuration;     // 0x6DC: the seconds the run along the path takes (BuildPathSpeedProfile's duration; 10 at set-up)
     f32 timeScale;          // 0x6E0: how fast travelTime advances with the clock (1 at set-up)
-    f32 travelTime;         // 0x6E4: the time into the run, 0 to travelDuration, raised by timeScale each second (UpdateFireSlug)
+    f32 travelTime;         // 0x6E4: the time into the run, 0 to travelDuration, raised by timeScale each second (UpdateRoboFalcon)
     HermiteScalarCurve* curveTable; // 0x6E8: the distance along the path over travelTime, a key at each of the path's nodes (BuildPathSpeedProfile)
-    MemberObject* messageTarget; // 0x6EC: loaded (g_fireSlugLinks)
+    MemberObject* messageTarget; // 0x6EC: loaded (g_roboFalconLinks)
 };
 
-typedef char check_FireSlug[sizeof(FireSlug) == 0x6F0 ? 1 : -1];
+typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 
 // Class 0x25 (descriptor g_contactBreakableClass, 0x6D0 bytes), the contact breakable: a breakable
 // that breaks open on the update after an object it accepts touches it. Its mask is 1 at set-up (Sly

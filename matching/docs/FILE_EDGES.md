@@ -77,15 +77,15 @@ It is cut by role, and every cut inside it is a choice:
   the cut is where the grid's methods begin. The grid ends where group_marker.cpp starts
   (0x19D410, its .data at 0x26ABF0).
 - **src/game/aim_reticle.cpp, src/game/turret_van.cpp, src/game/perch_curve.cpp,
-  src/game/fire_slug.cpp.** perch_curve.cpp's start is proved: colored_triangle_set.cpp ends
+  src/game/robo_falcon.cpp.** perch_curve.cpp's start is proved: colored_triangle_set.cpp ends
   with its `_GLOBAL_$I$` at 0x180E90. Its end is by role: none of its functions, nor InitTurretVan
   after them, reads .rodata or .data, and StartTurretVan is the first reader of turret_van.cpp's,
   so the cut could lie at 0x180EE8, 0x180F20, 0x180F68 or 0x180F98; it is at 0x180F68. The
   turret van's last read of .data is ThrowPlayerFromTurretVan's and of .rodata SetTurretVanMode's
   (the FLT_MAX at 0x24B168); the reticle's first of both is SteerTurretVanReticle's; so the cut
   between them could lie at 0x181BC8, 0x181D28, 0x181D88, 0x181DA8 or 0x181ED0 (it is at
-  0x181ED0). The reticle and the fire slug read neither side's .data and have no .rodata there:
-  that cut could lie from 0x1821B0 to 0x182470 (it is at 0x182470). The fire slug ends at
+  0x181ED0). The reticle and the robo-falcon read neither side's .data and have no .rodata there:
+  that cut could lie from 0x1821B0 to 0x182470 (it is at 0x182470). The robo-falcon ends at
   base_object.cpp's proved start (0x182C18).
 - **src/game/binocucom.cpp.** Its static initializer's `_GLOBAL_$I$`
   (ConstructBinocucomStaticsAtStartup) ends it, and its .rodata starts a file on 16 at 0x249CA0

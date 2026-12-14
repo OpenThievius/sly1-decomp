@@ -40,7 +40,7 @@ enum ClassId {
     CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the dart shooters (0x23)
     CLASS_ALARM_BOX = 0x22,                         // g_alarmBoxClass: a breakable that disables its alarm once it and the alarm's other boxes are broken (masked_collider.h)
     CLASS_DART_SHOOTER = 0x23,                      // g_dartShooterClass: the dart shooters of A Cunning Disguise and A Daring Rescue (masked_collider.h)
-    CLASS_FIRE_SLUG = 0x24,                         // g_fireSlugClass: a fire slug: placed in A Temporary Truce, launched from a pool in A Hazardous Path (masked_collider.h)
+    CLASS_ROBO_FALCON = 0x24,                       // g_roboFalconClass: a robo-falcon of A Hazardous Path (pooled, in waves) and A Temporary Truce (masked_collider.h)
     CLASS_CONTACT_BREAKABLE = 0x25,                 // g_contactBreakableClass: breaks open the update after Sly or a path follower touches it (masked_collider.h)
     CLASS_LAND_MINE = 0x26,                         // g_landMineClass: a land mine of A Hazardous Path, its only level: breaks on contact, hits the toucher (masked_collider.h)
     CLASS_DEBRIS = 0x27,                            // g_debrisClass: a piece a breakable flings out or an explosive scatters; fades out at rest (debris.h)

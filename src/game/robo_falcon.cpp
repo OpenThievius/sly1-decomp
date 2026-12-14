@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The fire slug (class 0x24, under 0x21): its set-up, start, update and per-frame motion, and
-// BuildPathSpeedProfile, the travel-time table its motion steps through. The name is ours, after
-// its role.
+// The robo-falcon (class 0x24, under 0x21; masked_collider.h names the levels that hold it): its
+// set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the travel-time table its
+// motion steps through.
 #include "common.h"
 #include "hit_kind.h"
 #include "vu0.h"
@@ -40,27 +40,27 @@
 #include "functions/pose_source.h"
 
 // The state walker's keys: the start of the run, and the near end.
-#define FIRE_SLUG_KEY_START 0x36E
-#define FIRE_SLUG_KEY_NEAR_END 0x36F
+#define ROBO_FALCON_KEY_START 0x36E
+#define ROBO_FALCON_KEY_NEAR_END 0x36F
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
 // the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
-#define FIRE_SLUG_BURN_LEVEL 0x505
+#define ROBO_FALCON_BURN_LEVEL 0x505
 // The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
 // before it is 4 too.
-#define FIRE_SLUG_KEY_KIND 4
+#define ROBO_FALCON_KEY_KIND 4
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
-#define FIRE_SLUG_CURVE_BYTES 0xC00
+#define ROBO_FALCON_CURVE_BYTES 0xC00
 
 // The file's data.
-ObjectLink g_fireSlugLinks[2] = { { 0, 0x36B, offsetof(FireSlug, stateGraph) }, { 0x20, 0x36C, offsetof(FireSlug, messageTarget) } };
-f32 g_fireSlugNearEndTime = 2.5f;
-f32 g_fireSlugHitRange = 300.0f;
-RampProfile g_fireSlugRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
+ObjectLink g_roboFalconLinks[2] = { { 0, 0x36B, offsetof(RoboFalcon, stateGraph) }, { 0x20, 0x36C, offsetof(RoboFalcon, messageTarget) } };
+f32 g_roboFalconNearEndTime = 2.5f;
+f32 g_roboFalconHitRange = 300.0f;
+RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// Initializes a fire slug (its init method): the player-flagged collider's defaults, then
+// Initializes a robo-falcon (its init method): the player-flagged collider's defaults, then
 // a run of 10 seconds at time scale 1 and the speed ramp toward the path's end (top speed 1000,
 // end speed 0, ramp time 0.5, top acceleration 3000).
-void InitFireSlug(FireSlug* self)
+void InitRoboFalcon(RoboFalcon* self)
 {
     InitPlayerFlaggedCollider(self);
     self->travelDuration = 10.0f;
@@ -71,25 +71,25 @@ void InitFireSlug(FireSlug* self)
     self->ramp.rampTime = 0.5f;
 }
 
-// Starts a fire slug: starts it as a masked collider, resolves its links, creates its
+// Starts a robo-falcon: starts it as a masked collider, resolves its links, creates its
 // state walker and the curve table (an empty Hermite scalar curve with room for its keys) that
 // BuildPathSpeedProfile fills.
-void StartFireSlug(FireSlug* self)
+void StartRoboFalcon(RoboFalcon* self)
 {
     StartMaskedCollider(self);
-    ResolveObjectLinks(self, 2, g_fireSlugLinks);
-    self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, FIRE_SLUG_KEY_START, 0);
+    ResolveObjectLinks(self, 2, g_roboFalconLinks);
+    self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, ROBO_FALCON_KEY_START, 0);
     HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(0);
     self->curveTable = curve;
     curve->count = 0;
-    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(FIRE_SLUG_CURVE_BYTES);
+    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(ROBO_FALCON_CURVE_BYTES);
 }
 
-// Per-frame update of the fire slug: advances its travel time by timeScale (kept between 0
+// Per-frame update of the robo-falcon: advances its travel time by timeScale (kept between 0
 // and travelDuration); when the run is over, or when the walker is at the near-end key and the
-// player is within g_fireSlugHitRange, it hits the player, notifies its message target,
+// player is within g_roboFalconHitRange, it hits the player, notifies its message target,
 // leaves its parent and raises script event 2; near the end it sends its walker to the near-end key.
-void UpdateFireSlug(FireSlug* self, f32 dt)
+void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 {
     SwitchedCollider* target;
     HitRequest hit;
@@ -116,8 +116,8 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
             GetStateWalkerCurrentKey(self->walker, &key);
         }
         s32 done = 0;
-        if (key == FIRE_SLUG_KEY_NEAR_END && target != NULL &&
-            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_fireSlugHitRange) {
+        if (key == ROBO_FALCON_KEY_NEAR_END && target != NULL &&
+            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_roboFalconHitRange) {
             done = 1;
         } else if (self->travelTime >= self->travelDuration) {
             done = 1;
@@ -125,7 +125,7 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
         // Done: hit the player (a burn in A Temporary Truce, else a knockback), tell the message
         // target, leave and raise event 2.
         if (done) {
-            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == FIRE_SLUG_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, &hit);
             SendEmptyMessage(self->messageTarget);
             self->desc->removeFromParent(self);
@@ -133,18 +133,18 @@ void UpdateFireSlug(FireSlug* self, f32 dt)
             return;
         }
         // Close to the end: send the walker to the near-end key.
-        if (self->walker != NULL && self->travelDuration - self->travelTime < g_fireSlugNearEndTime) {
-            SetStateWalkerTarget(self->walker, FIRE_SLUG_KEY_NEAR_END);
+        if (self->walker != NULL && self->travelDuration - self->travelTime < g_roboFalconNearEndTime) {
+            SetStateWalkerTarget(self->walker, ROBO_FALCON_KEY_NEAR_END);
         }
     }
     ResetRootRestFrames(self);
 }
 
-// Moves the fire slug (its class's move slot, each frame) to the point and velocity its
+// Moves the robo-falcon (its class's move slot, each frame) to the point and velocity its
 // curve table gives for the current travel time, turns it toward the velocity (with the
 // acceleration relative to gravity as its up hint) through a rotation ramp, moves its placed
 // children, and lets the class rebuild its frame unless skipRecompute is set.
-void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
+void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
 {
     if (self->curveTable != NULL) {
         Vec4 pos;
@@ -172,7 +172,7 @@ void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
         self->pos = pos;
         self->velocity = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, &g_fireSlugRotationRamp, dt, &self->rot, &self->angularVelocity);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
     // Move the placed children with it, then let the class rebuild the frame.
     ScopedListFrame frame(&self->children);
@@ -200,7 +200,7 @@ void MoveFireSlug(FireSlug* self, s32 skipRecompute, f32 dt)
 // the node, and by a ramp toward the end; the times to each node are accumulated and the table is
 // rescaled so the whole path takes the duration. Restarts the run at time 0 and the walker at its
 // start key.
-void BuildPathSpeedProfile(FireSlug* self, PathCurveObject* path, f32 duration)
+void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
     Vec4 after;
@@ -240,7 +240,7 @@ void BuildPathSpeedProfile(FireSlug* self, PathCurveObject* path, f32 duration)
         } else {
             key->time = key[-1].time + (key->value - key[-1].value) * 2.0f / (speeds[i] + speeds[i - 1]);
         }
-        key->inKind = FIRE_SLUG_KEY_KIND;
+        key->inKind = ROBO_FALCON_KEY_KIND;
         key->inSlope = speeds[i];
     }
     // Rescale the times so that the whole path takes the duration (the slopes scale inversely).
@@ -253,10 +253,10 @@ void BuildPathSpeedProfile(FireSlug* self, PathCurveObject* path, f32 duration)
     // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
-        key->outKind = FIRE_SLUG_KEY_KIND;
+        key->outKind = ROBO_FALCON_KEY_KIND;
         key->outSlope = key->inSlope;
     }
     self->travelTime = 0.0f;
-    TeleportStateWalker(self->walker, FIRE_SLUG_KEY_START);
+    TeleportStateWalker(self->walker, ROBO_FALCON_KEY_START);
     PopBackMemoryMark();
 }

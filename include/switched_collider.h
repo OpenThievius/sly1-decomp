@@ -601,7 +601,7 @@ struct Player : TurningCollider {
     Collider* containingCollider; // 0x2438: the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
     TextureRenderObject* textureObject; // 0x243C
     Vec4U footstepCues[5];  // 0x2440: per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_footstepCueDefaults0 to 4 at set-up (InitPlayer)
-    ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
+    ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
     ChainLink* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
     f32 f249C;              // 0x249C
@@ -862,7 +862,9 @@ enum FlashlightSightFlag {
 // seen the target it keeps seeing it until the target leaves the leash, hiding or not. It keeps the
 // agent's answer to the search poll, so its squad never searches (ChooseGuardSquadState)
 // [inference: the guards without a flashlight, which stay at their post and turn to Sly]. Sir
-// Raleigh (RaleighBoss) is one.
+// Raleigh (RaleighBoss) is one. The fire slugs are cone guards too: the levels place four in
+// Burning Rubber and nine in A Temporary Truce, each with a chain-link body (class 0x5E, the code
+// of Sly's tail, as the developers say of the slugs), two bones and a burning contact hazard.
 struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
@@ -1141,9 +1143,9 @@ typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 // launches the pool's chosen shot (HandleTurretNotification). The reticle turns red on the player
 // or Murray (class 0x0E), yellow on a guard. It stands for the agent it covers (target,
 // agent; OBJECT_ID_PARTNER in its nearest group level), else the player: while the object it
-// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). A fire slug
-// collider that hunts the active collider hunts the object a turret stands for instead
-// (UpdateFireSlug). [inference: the blasting stations of Murray's Big Gamble and The King
+// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). A robo-falcon
+// that hunts the active collider hunts the object a turret stands for instead
+// (UpdateRoboFalcon). [inference: the blasting stations of Murray's Big Gamble and The King
 // of the Hill, where Sly covers Murray (class 0x0E, whose route the level gives, and whom
 // a stray shot hurts: the red reticle); with no agent, Carmelita's shock pistol in A Temporary
 // Truce, covering Sly, whom an entry queue (a scripted sequence) drives while ControlTurret
