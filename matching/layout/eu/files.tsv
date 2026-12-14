@@ -40,7 +40,7 @@ src/game/packet_writer.cpp	00152AC8	001530E0	0024C910	00263214	-	-
 src/game/texture_render_object.cpp	001530E0	00153660	-	-	-	-
 src/game/active_set_solver.cpp	00153660	00154C80	0024C930	00263230	-	-
 src/game/effect_spawner.cpp	00154C80	0015AD98	0024C950	00263270	00285790	-
-src/game/flying_critter.cpp	0015AD98	0015C430	0024C9C0	00263480	-	-
+src/game/bee.cpp	0015AD98	0015C430	0024C9C0	00263480	-	-
 src/game/font.cpp	0015C430	0015EB70	0024CA50	00263550	-	-
 src/game/render_frame.cpp	0015EB70	0015FB40	-	00263590	-	-
 src/game/game_progress.cpp	0015FB40	00162EF0	0024CB00	002636D8	-	-

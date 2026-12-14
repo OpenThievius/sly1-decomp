@@ -41,7 +41,7 @@
 #include "light.h"
 #include "delayed_message.h"
 #include "object_group.h"
-#include "flying_critter.h"
+#include "bee.h"
 #include "rat.h"
 #include "dart.h"
 #include "chain_link.h"
@@ -947,7 +947,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->rangeRecords, offsetof(RangeRecord, next));
     SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
-    SetListLinkOffset(&self->flyingCritters, offsetof(FlyingCritter, critterLink));
+    SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, 0x90);

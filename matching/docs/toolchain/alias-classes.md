@@ -673,7 +673,7 @@ no flag next to stores through a pointer.
 ### A slot store after reload, and which load passes it (func_0015BFC0)
 
 func_0015BFC0 (whether an active collider's position plus half its velocity is within f684 of
-the critter) matched on 2026-11-10 from 65.8%, with `-dS -dR -dc -fsched-verbose-6` dumps:
+the bee) matched on 2026-11-10 from 65.8%, with `-dS -dR -dc -fsched-verbose-6` dumps:
 
 - **sched2 sees every frame store as varying.** After reload a slot's address is `$sp + n`, and
   rtx_varies_p counts only the frame, hard frame and argument pointers as fixed, not the stack

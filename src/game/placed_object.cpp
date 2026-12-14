@@ -36,7 +36,7 @@
 #include "globals.h"
 #include "pad_record.h"
 #include "movie_player.h"
-#include "flying_critter.h"
+#include "bee.h"
 #include "crab.h"
 #include "buffered_stream.h"
 #include "ring_params.h"
@@ -2035,7 +2035,7 @@ void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
 }
 
 // Sets the velocity from three floats through method 0x20.
-void SetPlacedObjectVelocityFromFloats(FlyingCritter* self, f32 x, f32 y, f32 z)
+void SetPlacedObjectVelocityFromFloats(Bee* self, f32 x, f32 y, f32 z)
 {
     Vec3 v;
     v.x = x;

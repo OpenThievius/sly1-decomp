@@ -100,7 +100,7 @@ extern const ClassDescriptor<28> g_flagShapeObjectClass;
 extern const ClassDescriptor<72> g_signalRepeaterClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
-extern const ClassDescriptor<72> g_flyingCritterClass;
+extern const ClassDescriptor<72> g_beeClass;
 extern const ClassDescriptor<48> g_pickupClass;
 extern const ClassDescriptor<48> g_coinPickupClass;
 extern const ClassDescriptor<48> g_luckyCharmPickupClass;
@@ -441,7 +441,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_straightShotClass,
     &g_homingShotClass,
     &g_explosiveHatClass,
-    &g_flyingCritterClass,
+    &g_beeClass,
     &g_ratClass,
     &g_crabClass,
     &g_treasureChestClass,

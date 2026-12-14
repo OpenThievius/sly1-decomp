@@ -477,7 +477,7 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
         return 0;
     }
     if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_DEBRIS) != 0 ||
-        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_FLYING_CRITTER) != 0 ||
+        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_BEE) != 0 ||
         IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE) != 0) {
         return 0;
     }

@@ -15,7 +15,7 @@
 #include "transform_object.h"
 #include "object_group.h"
 #include "cursor_animator.h"
-#include "flying_critter.h"
+#include "bee.h"
 #include "flashlight_beam.h"
 #include "world.h"
 #include "globals.h"

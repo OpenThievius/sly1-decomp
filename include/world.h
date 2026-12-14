@@ -133,14 +133,14 @@ struct World : BaseObject {
     ObjectList worldClockNodes; // 0x1C24: the nodes of objects on the world clock
     ObjectList stepClockNodes; // 0x1C30: the nodes of objects on the frame step clock
     ObjectList objectGroups; // 0x1C3C: class 0x53's objects
-    ObjectList flyingCritters; // 0x1C48: the flying critters (class 0x40) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
+    ObjectList bees; // 0x1C48: the bees (class 0x40) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
     ObjectList pickupList;  // 0x1C54: the pickups (include/pickup.h)
     ObjectList rats; // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList ratHoles; // 0x1C6C: class 0x7C's objects (RegisterRatHole, UnregisterRatHole)
     ObjectList darts; // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
-    ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves flying critters land on (FindFlyingCritterLandingPoint)
+    ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves bees land on (FindBeeLandingPoint)
     ObjectList lasers; // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList activeParticleSystems; // 0x1CB4: the particle systems in use (class 0x4D), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // 0x1CC0: the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)

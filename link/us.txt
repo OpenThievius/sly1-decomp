@@ -40,7 +40,7 @@ src/game/packet_writer.cpp
 src/game/texture_render_object.cpp
 src/game/active_set_solver.cpp
 src/game/effect_spawner.cpp
-src/game/flying_critter.cpp
+src/game/bee.cpp
 src/game/font.cpp
 src/game/render_frame.cpp
 src/game/game_progress.cpp

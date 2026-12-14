@@ -68,7 +68,7 @@ enum ClassId {
     CLASS_STRAIGHT_SHOT = 0x3D,                     // g_straightShotClass: a shot without gravity that steers to a kept velocity (explosive.h)
     CLASS_HOMING_SHOT = 0x3E,                       // g_homingShotClass: flies a Hermite curve to its target, arriving at a set time (explosive.h)
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (explosive.h)
-    CLASS_FLYING_CRITTER = 0x40,                    // g_flyingCritterClass: a flying critter [inference]; some perch, any hit strikes it (flying_critter.h)
+    CLASS_BEE = 0x40,                               // g_beeClass: a bee of A Stealthy Approach and Raleigh's fight; any hit strikes it (bee.h)
     CLASS_RAT = 0x41,                               // g_ratClass: a rat [inference] that scurries to a rat hole (0x7C) when Sly nears and drops coins when hit (rat.h)
     CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)
     CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)

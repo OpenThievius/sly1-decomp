@@ -2803,7 +2803,7 @@ extern const PropertyEntry g_explosiveHatProperties[169] = {
     PROP(0x307, 727), PROP(0x308, 728), PROP(0x309, 729), PROP(0x30A, 730),
     PROP(0x30B, 731),
 };
-extern const PropertyEntry g_flyingCritterProperties[167] = {
+extern const PropertyEntry g_beeProperties[167] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4888,7 +4888,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 153, g_teleportVolumeProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactHazardProperties }, { 156, g_hazardZoneProperties },
     { 152, g_signalRepeaterProperties }, { 150, g_conveyorBeltProperties }, { 152, g_barrelProperties }, { 169, g_explosiveProperties },
     { 175, g_explosiveShotProperties }, { 178, g_straightShotProperties }, { 179, g_homingShotProperties }, { 169, g_explosiveHatProperties },
-    { 167, g_flyingCritterProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
+    { 167, g_beeProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_spawnPointProperties }, { 149, g_chestHuntKeyHolderProperties }, { 155, g_dartProperties }, { 156, g_carmelitaChaserProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_cameraShotProperties }, { 127, g_unnamedClass4FProperties },

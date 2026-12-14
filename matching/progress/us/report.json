@@ -17707,7 +17707,7 @@
    }
   },
   {
-   "name": "game/flying_critter",
+   "name": "game/bee",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "5768",
@@ -17734,7 +17734,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1420000",
-      "demangled_name": "InitFlyingCritter"
+      "demangled_name": "InitBee"
      }
     },
     {
@@ -17744,7 +17744,7 @@
      "address": "296",
      "metadata": {
       "virtual_address": "1420296",
-      "demangled_name": "LoadFlyingCritter"
+      "demangled_name": "LoadBee"
      }
     },
     {
@@ -17754,7 +17754,7 @@
      "address": "672",
      "metadata": {
       "virtual_address": "1420672",
-      "demangled_name": "CopyFlyingCritter"
+      "demangled_name": "CopyBee"
      }
     },
     {
@@ -17764,7 +17764,7 @@
      "address": "856",
      "metadata": {
       "virtual_address": "1420856",
-      "demangled_name": "SetFlyingCritterHandle"
+      "demangled_name": "SetBeeHandle"
      }
     },
     {
@@ -17774,7 +17774,7 @@
      "address": "976",
      "metadata": {
       "virtual_address": "1420976",
-      "demangled_name": "StartFlyingCritter"
+      "demangled_name": "StartBee"
      }
     },
     {
@@ -17784,7 +17784,7 @@
      "address": "1136",
      "metadata": {
       "virtual_address": "1421136",
-      "demangled_name": "StepFlyingCritter"
+      "demangled_name": "StepBee"
      }
     },
     {
@@ -17794,7 +17794,7 @@
      "address": "1608",
      "metadata": {
       "virtual_address": "1421608",
-      "demangled_name": "UpdateFlyingCritter"
+      "demangled_name": "UpdateBee"
      }
     },
     {
@@ -17804,7 +17804,7 @@
      "address": "2544",
      "metadata": {
       "virtual_address": "1422544",
-      "demangled_name": "DrawFlyingCritter"
+      "demangled_name": "DrawBee"
      }
     },
     {
@@ -17814,7 +17814,7 @@
      "address": "3136",
      "metadata": {
       "virtual_address": "1423136",
-      "demangled_name": "HandleFlyingCritterObjectEvent"
+      "demangled_name": "HandleBeeObjectEvent"
      }
     },
     {
@@ -17824,7 +17824,7 @@
      "address": "3288",
      "metadata": {
       "virtual_address": "1423288",
-      "demangled_name": "SetFlyingCritterState"
+      "demangled_name": "SetBeeState"
      }
     },
     {
@@ -17834,7 +17834,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1424504",
-      "demangled_name": "SendFlyingCritterMessage"
+      "demangled_name": "SendBeeMessage"
      }
     },
     {
@@ -17844,7 +17844,7 @@
      "address": "4712",
      "metadata": {
       "virtual_address": "1424712",
-      "demangled_name": "FindFlyingCritterLandingPoint"
+      "demangled_name": "FindBeeLandingPoint"
      }
     },
     {
@@ -17854,7 +17854,7 @@
      "address": "5136",
      "metadata": {
       "virtual_address": "1425136",
-      "demangled_name": "ChooseFlyingCritterNextState"
+      "demangled_name": "ChooseBeeNextState"
      }
     },
     {
@@ -17864,7 +17864,7 @@
      "address": "5344",
      "metadata": {
       "virtual_address": "1425344",
-      "demangled_name": "IsActiveColliderNearFlyingCritter"
+      "demangled_name": "IsActiveColliderNearBee"
      }
     },
     {
@@ -17874,7 +17874,7 @@
      "address": "5496",
      "metadata": {
       "virtual_address": "1425496",
-      "demangled_name": "IsCritterGroundCandidate"
+      "demangled_name": "IsBeeGroundCandidate"
      }
     },
     {
@@ -17884,7 +17884,7 @@
      "address": "5568",
      "metadata": {
       "virtual_address": "1425568",
-      "demangled_name": "IsFlyingCritterUnsupported"
+      "demangled_name": "IsBeeUnsupported"
      }
     }
    ],
@@ -17893,7 +17893,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/flying_critter.cpp"
+    "source_path": "src/game/bee.cpp"
    }
   },
   {

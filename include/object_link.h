@@ -42,8 +42,8 @@ extern ObjectLink g_pickupLinks[];
 extern ObjectLink g_chickenHuntManagerLinks[];
 extern ObjectLink g_dartLinks[];
 extern ObjectLink g_takerLinks[];
-extern ObjectLink g_flyingCritterLoadLinks[];
-extern ObjectLink g_flyingCritterStartLinks[];
+extern ObjectLink g_beeLoadLinks[];
+extern ObjectLink g_beeStartLinks[];
 // Nine entries and the zero word after them, which selection_menus.cpp defines with the label.
 struct SouvenirDisplayLinks { ObjectLink links[9]; s32 end; };
 extern SouvenirDisplayLinks g_souvenirDisplayLinks;

@@ -169,12 +169,12 @@ It is cut by role, and every cut inside it is a choice:
   0x249C90, on 16 after RunSeekAnimationEvents's jump table; no .data or .bss), and N allows any
   start after SampleAnimationFrameChain; it is at 0x130168, where the curves begin.
   placed_object.cpp could still be several files.
-- **src/game/effect_spawner.cpp, src/game/flying_critter.cpp, src/game/font.cpp,
+- **src/game/effect_spawner.cpp, src/game/bee.cpp, src/game/font.cpp,
   src/game/render_frame.cpp, src/game/game_progress.cpp.** effect_spawner.cpp's start is exact;
-  its end, at the flying critter, is by role, and its smaller groups after the spawner could be
+  its end, at the bee, is by role, and its smaller groups after the spawner could be
   files of their own. The font's .rodata is the two vtables of its classes (g_fontMethods), which
   end the range's .rodata at 0x24A2D0, consistent with the file but not proving its start. The
-  cut from the flying critter could lie from 0x15C0A0 to 0x15C178, the one to the render frames
+  cut from the bee could lie from 0x15C0A0 to 0x15C178, the one to the render frames
   from 0x15E5F0 to 0x15E6A8 (the font's .data ends before g_gsPacketWriter). The render frames'
   end is certain (the constructor list names ResetPacketWriters). game_progress.cpp's .rodata
   ends with a vtable at 0x24A710, so the FLT_MAX after it starts placed_object_model.cpp's; the

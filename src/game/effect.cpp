@@ -193,7 +193,7 @@ Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 Vec4 g_phaseFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[4] = { CLASS_FLYING_CRITTER, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
+s32 g_effectImpactIgnoredKinds[4] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
 f32 g_tumbleSpinCurve[4] = { 0.0f, -0.01f, 0.0f, 0.0f };
 
@@ -2066,7 +2066,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     self->drag = drag;
 }
 
-// Impact handler of the tumbling effect: ignores flying critters (0x40) and turning colliders (6),
+// Impact handler of the tumbling effect: ignores bees (0x40) and turning colliders (6),
 // else attaches a hit mark, re-expresses its rotation in the struck object's frame and removes the
 // effect.
 s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* normal)
@@ -2074,7 +2074,7 @@ s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* norma
     PlacedObject* other = (PlacedObject*)hit;
     Effect* mark;
 
-    if (IsObjectOfKind(other->root, CLASS_FLYING_CRITTER) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_BEE) != 0) {
         return 0;
     }
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {

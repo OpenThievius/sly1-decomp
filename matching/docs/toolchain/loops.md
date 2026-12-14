@@ -1337,7 +1337,7 @@ other 32 do not change.
     has no .data; its .rodata would start at 0x249B20, 0x249C10 or 0x249C90 (the two jump
     tables and func_00130C58's FLT_MAX, each on 16), depending on where the cut is. Nothing
     shows a boundary either: no padding gap, no vtable, no `_GLOBAL_$I$`. func_00130C58 is
-    called by func_00130C20 just before it and by func_0015B7B8 (flying_critter.cpp), so it is
+    called by func_00130C20 just before it and by func_0015B7B8 (bee.cpp), so it is
     not file-local, and func_00130C20 would go with it.
   - path_follower.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
     data of the file; it is called by func_001D9338 before it and by func_001D9C98 after it
@@ -1427,7 +1427,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   vf15) and curve_segment.cpp (0x130168 to 0x130F48, vf30: the seven curve segment helpers,
   func_00130168 to func_00130C58). func_00130C58 stays `INCLUDE_ASM`; its near miss is 6 lines
   off at the new unit's flags. Contrary to the map's note above, func_00130C20 does not call it
-  (it calls func_00130B48 and func_0014D0A8); its one caller is func_0015B7B8 (flying_critter.cpp),
+  (it calls func_00130B48 and func_0014D0A8); its one caller is func_0015B7B8 (bee.cpp),
   so the calls bind nothing to it. The data allows any start from 0x12E5D0 (after
   func_0012E4E0's jump table, `.rodata` from 0x249C90, func_00130C58's FLT_MAX) to 0x130C58,
   and the unit reads no `.data` or `.bss` of the file, so nothing crosses the cut; the earlier

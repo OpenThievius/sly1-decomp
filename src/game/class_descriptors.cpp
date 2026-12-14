@@ -44,7 +44,7 @@
 #include "masked_collider.h"
 #include "mz_ruby_timeline.h"
 #include "chest_hunt_key_holder.h"
-#include "flying_critter.h"
+#include "bee.h"
 #include "object_group.h"
 #include "object_pool.h"
 #include "collectible.h"
@@ -106,7 +106,7 @@
 #include "functions/perch_curve.h"
 #include "functions/aim_reticle.h"
 #include "functions/movie_player.h"
-#include "functions/flying_critter.h"
+#include "functions/bee.h"
 #include "functions/collectible.h"
 #include "functions/vault.h"
 #include "functions/rail.h"
@@ -1471,19 +1471,19 @@ extern const ClassDescriptor<48> g_cameraPositionedObjectClass = { &g_placedObje
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, NULL, NULL,
 } };
-extern const ClassDescriptor<72> g_flyingCritterClass = { &g_colliderClass, CLASS_FLYING_CRITTER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(FlyingCritter), {
-    (Fn_Table)InitFlyingCritter, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<72> g_beeClass = { &g_colliderClass, CLASS_BEE, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Bee), {
+    (Fn_Table)InitBee, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyFlyingCritter, (Fn_Table)LoadFlyingCritter, NULL,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyBee, (Fn_Table)LoadBee, NULL,
     NULL, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartFlyingCritter, (Fn_Table)UpdateFlyingCritter, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
-    (Fn_Table)SetFlyingCritterHandle, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
+    (Fn_Table)StartBee, (Fn_Table)UpdateBee, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)SetBeeHandle, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
-    (Fn_Table)StepFlyingCritter, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
+    (Fn_Table)StepBee, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawFlyingCritter, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawBee, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleFlyingCritterObjectEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleBeeObjectEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
     (Fn_Table)TestCollidersIgnoreContact, (Fn_Table)CollideColliderParts, NULL, (Fn_Table)AddContactVertexBlendVelocity,

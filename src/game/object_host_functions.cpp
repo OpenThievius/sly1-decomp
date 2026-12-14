@@ -53,7 +53,7 @@
 #include "teleport_volume.h"
 #include "caption_speaker.h"
 #include "barrel.h"
-#include "flying_critter.h"
+#include "bee.h"
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "dart.h"
@@ -77,7 +77,7 @@
 #include "functions/hacking_avatar.h"
 #include "functions/turret_van.h"
 #include "functions/movie_player.h"
-#include "functions/flying_critter.h"
+#include "functions/bee.h"
 #include "functions/collectible.h"
 #include "functions/vault.h"
 #include "functions/aim_blend_grid.h"
@@ -3814,25 +3814,25 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading.speed); p->putter = offsetof(ObjectPool, heading.speed); p->offset = offsetof(ObjectPool, heading.speed); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectPool, frameId); p++;
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD; p->getter = offsetof(ObjectPool, launchFrame); p++;
-    p->type = ARG_WORD | 0x3B; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, mode); p->offset = offsetof(FlyingCritter, mode); p->intValue = 0; p++;
-    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, startState); p->offset = offsetof(FlyingCritter, startState); p->intValue = 0; p++;
-    // Flying critters and step sequences.
-    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(FlyingCritter, state); p->putter = (sptr)SetFlyingCritterState; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, targetRadiusRange); p->putter = offsetof(FlyingCritter, targetRadiusRange); p->offset = offsetof(FlyingCritter, targetRadiusRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, targetHeightRange); p->putter = offsetof(FlyingCritter, targetHeightRange); p->offset = offsetof(FlyingCritter, targetHeightRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, tangentRadiusRange); p->putter = offsetof(FlyingCritter, tangentRadiusRange); p->offset = offsetof(FlyingCritter, tangentRadiusRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, tangentHeightRange); p->putter = offsetof(FlyingCritter, tangentHeightRange); p->offset = offsetof(FlyingCritter, tangentHeightRange); p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(FlyingCritter, swapKind); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, swapTail); p->putter = offsetof(FlyingCritter, swapTail); p->offset = offsetof(FlyingCritter, swapTail); p->floatValue = 0.800000011920929f; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, checkDelay); p->putter = offsetof(FlyingCritter, checkDelay); p->offset = offsetof(FlyingCritter, checkDelay); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, stepInterval); p->putter = offsetof(FlyingCritter, stepInterval); p->offset = offsetof(FlyingCritter, stepInterval); p->floatValue = 0.019999999552965164f; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, holdExtraRange); p->putter = offsetof(FlyingCritter, holdExtraRange); p->offset = offsetof(FlyingCritter, holdExtraRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, advanceDelayRange); p->putter = offsetof(FlyingCritter, advanceDelayRange); p->offset = offsetof(FlyingCritter, advanceDelayRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, wrapDelayRange); p->putter = offsetof(FlyingCritter, wrapDelayRange); p->offset = offsetof(FlyingCritter, wrapDelayRange); p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, messageIntervalRange); p->putter = offsetof(FlyingCritter, messageIntervalRange); p->offset = offsetof(FlyingCritter, messageIntervalRange); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FlyingCritter, triggerDistance); p->putter = offsetof(FlyingCritter, triggerDistance); p->offset = offsetof(FlyingCritter, triggerDistance); p->floatValue = 300.0f; p++;
-    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, coinDropCount); p->putter = offsetof(FlyingCritter, coinDropCount); p->offset = offsetof(FlyingCritter, coinDropCount); p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlyingCritter, coinDropKeepsCountdowns); p->putter = offsetof(FlyingCritter, coinDropKeepsCountdowns); p->offset = offsetof(FlyingCritter, coinDropKeepsCountdowns); p++;
+    p->type = ARG_WORD | 0x3B; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, mode); p->offset = offsetof(Bee, mode); p->intValue = 0; p++;
+    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, startState); p->offset = offsetof(Bee, startState); p->intValue = 0; p++;
+    // Bees and step sequences.
+    p->type = ARG_WORD | 0x3C; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Bee, state); p->putter = (sptr)SetBeeState; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, targetRadiusRange); p->putter = offsetof(Bee, targetRadiusRange); p->offset = offsetof(Bee, targetRadiusRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, targetHeightRange); p->putter = offsetof(Bee, targetHeightRange); p->offset = offsetof(Bee, targetHeightRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, tangentRadiusRange); p->putter = offsetof(Bee, tangentRadiusRange); p->offset = offsetof(Bee, tangentRadiusRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, tangentHeightRange); p->putter = offsetof(Bee, tangentHeightRange); p->offset = offsetof(Bee, tangentHeightRange); p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(Bee, swapKind); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, swapTail); p->putter = offsetof(Bee, swapTail); p->offset = offsetof(Bee, swapTail); p->floatValue = 0.800000011920929f; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, checkDelay); p->putter = offsetof(Bee, checkDelay); p->offset = offsetof(Bee, checkDelay); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, stepInterval); p->putter = offsetof(Bee, stepInterval); p->offset = offsetof(Bee, stepInterval); p->floatValue = 0.019999999552965164f; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, holdExtraRange); p->putter = offsetof(Bee, holdExtraRange); p->offset = offsetof(Bee, holdExtraRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, advanceDelayRange); p->putter = offsetof(Bee, advanceDelayRange); p->offset = offsetof(Bee, advanceDelayRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, wrapDelayRange); p->putter = offsetof(Bee, wrapDelayRange); p->offset = offsetof(Bee, wrapDelayRange); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, messageIntervalRange); p->putter = offsetof(Bee, messageIntervalRange); p->offset = offsetof(Bee, messageIntervalRange); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, triggerDistance); p->putter = offsetof(Bee, triggerDistance); p->offset = offsetof(Bee, triggerDistance); p->floatValue = 300.0f; p++;
+    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, coinDropCount); p->putter = offsetof(Bee, coinDropCount); p->offset = offsetof(Bee, coinDropCount); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, coinDropKeepsCountdowns); p->putter = offsetof(Bee, coinDropKeepsCountdowns); p->offset = offsetof(Bee, coinDropKeepsCountdowns); p++;
     p->type = ARG_WORD | 0x47; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(StepSequence, state); p->putter = (sptr)SetStepSequenceState; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(StepSequence, cameraAnchorId); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, startPending); p->putter = offsetof(StepSequence, startPending); p->offset = offsetof(StepSequence, startPending); p++;
