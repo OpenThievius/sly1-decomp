@@ -20,7 +20,7 @@ struct HitRequest {
     void* context;          // 0x08: the callback's first argument, of the kind the callback takes: the sender, which
                             //       InitHitRequest stores (LaunchObjectWithAgentVelocity, ApplyExplosiveKnockback,
                             //       ThrowPlayerFromTurretVan, ThrowPlayerFromHoverBlaster,
-                            //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromPooledObject, and
+                            //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromDart, and
                             //       PushRequesterAwayFromSender with SendHackingAvatarRequest's requester), or the
                             //       ContactTrackerRecord that took the hit over (PrepareTrackedNodeHit, for
                             //       ReturnPlayerToTrackedNode). The receivers call the callback with it untouched

@@ -15466,7 +15466,7 @@
    }
   },
   {
-   "name": "game/pooled_object",
+   "name": "game/dart",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "5744",
@@ -15493,7 +15493,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1372400",
-      "demangled_name": "InitPooledObject"
+      "demangled_name": "InitDart"
      }
     },
     {
@@ -15523,7 +15523,7 @@
      "address": "256",
      "metadata": {
       "virtual_address": "1372656",
-      "demangled_name": "CopyPooledObject"
+      "demangled_name": "CopyDart"
      }
     },
     {
@@ -15533,7 +15533,7 @@
      "address": "328",
      "metadata": {
       "virtual_address": "1372728",
-      "demangled_name": "LoadPooledObject"
+      "demangled_name": "LoadDart"
      }
     },
     {
@@ -15543,7 +15543,7 @@
      "address": "376",
      "metadata": {
       "virtual_address": "1372776",
-      "demangled_name": "HandlePooledObjectNotification"
+      "demangled_name": "HandleDartNotification"
      }
     },
     {
@@ -15553,7 +15553,7 @@
      "address": "480",
      "metadata": {
       "virtual_address": "1372880",
-      "demangled_name": "StartPooledObject"
+      "demangled_name": "StartDart"
      }
     },
     {
@@ -15563,7 +15563,7 @@
      "address": "536",
      "metadata": {
       "virtual_address": "1372936",
-      "demangled_name": "UpdatePooledObject"
+      "demangled_name": "UpdateDart"
      }
     },
     {
@@ -15573,7 +15573,7 @@
      "address": "720",
      "metadata": {
       "virtual_address": "1373120",
-      "demangled_name": "SetPooledObjectState"
+      "demangled_name": "SetDartState"
      }
     },
     {
@@ -15583,7 +15583,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1373208",
-      "demangled_name": "LaunchObjectFromPooledObject"
+      "demangled_name": "LaunchObjectFromDart"
      }
     },
     {
@@ -15593,7 +15593,7 @@
      "address": "1072",
      "metadata": {
       "virtual_address": "1373472",
-      "demangled_name": "UpdateThrownPooledObject"
+      "demangled_name": "UpdateThrownDart"
      }
     },
     {
@@ -15603,7 +15603,7 @@
      "address": "2304",
      "metadata": {
       "virtual_address": "1374704",
-      "demangled_name": "InitPooledHolder"
+      "demangled_name": "InitDartShooter"
      }
     },
     {
@@ -15613,7 +15613,7 @@
      "address": "2352",
      "metadata": {
       "virtual_address": "1374752",
-      "demangled_name": "HandlePooledHolderNotification"
+      "demangled_name": "HandleDartShooterNotification"
      }
     },
     {
@@ -15623,7 +15623,7 @@
      "address": "2576",
      "metadata": {
       "virtual_address": "1374976",
-      "demangled_name": "PostLoadPooledHolder"
+      "demangled_name": "PostLoadDartShooter"
      }
     },
     {
@@ -15633,7 +15633,7 @@
      "address": "2752",
      "metadata": {
       "virtual_address": "1375152",
-      "demangled_name": "SyncPooledHolderWithPlayer"
+      "demangled_name": "SyncDartShooterWithPlayer"
      }
     },
     {
@@ -15643,7 +15643,7 @@
      "address": "2784",
      "metadata": {
       "virtual_address": "1375184",
-      "demangled_name": "StartPooledHolder"
+      "demangled_name": "StartDartShooter"
      }
     },
     {
@@ -15653,7 +15653,7 @@
      "address": "3144",
      "metadata": {
       "virtual_address": "1375544",
-      "demangled_name": "UpdatePooledHolder"
+      "demangled_name": "UpdateDartShooter"
      }
     },
     {
@@ -15663,7 +15663,7 @@
      "address": "3488",
      "metadata": {
       "virtual_address": "1375888",
-      "demangled_name": "TestPooledHolderIgnoresContact"
+      "demangled_name": "TestDartShooterIgnoresContact"
      }
     },
     {
@@ -15673,7 +15673,7 @@
      "address": "3576",
      "metadata": {
       "virtual_address": "1375976",
-      "demangled_name": "ReleasePooledHolder"
+      "demangled_name": "ReleaseDartShooter"
      }
     },
     {
@@ -15683,7 +15683,7 @@
      "address": "3752",
      "metadata": {
       "virtual_address": "1376152",
-      "demangled_name": "SetPooledHolderWalkerState"
+      "demangled_name": "SetDartShooterWalkerState"
      }
     },
     {
@@ -15693,7 +15693,7 @@
      "address": "3944",
      "metadata": {
       "virtual_address": "1376344",
-      "demangled_name": "UpdatePooledHolderAim"
+      "demangled_name": "UpdateDartShooterAim"
      }
     },
     {
@@ -15703,7 +15703,7 @@
      "address": "4224",
      "metadata": {
       "virtual_address": "1376624",
-      "demangled_name": "AcquirePooledObject"
+      "demangled_name": "AcquireDart"
      }
     },
     {
@@ -15713,7 +15713,7 @@
      "address": "4552",
      "metadata": {
       "virtual_address": "1376952",
-      "demangled_name": "ThrowHeldPooledObject"
+      "demangled_name": "ThrowHeldDart"
      }
     },
     {
@@ -15723,7 +15723,7 @@
      "address": "5208",
      "metadata": {
       "virtual_address": "1377608",
-      "demangled_name": "SelectEarliestPooledObject"
+      "demangled_name": "SelectEarliestDart"
      }
     },
     {
@@ -15733,7 +15733,7 @@
      "address": "5368",
      "metadata": {
       "virtual_address": "1377768",
-      "demangled_name": "FindFirstAttachedPooledObject"
+      "demangled_name": "FindFirstAttachedRat"
      }
     },
     {
@@ -15743,7 +15743,7 @@
      "address": "5536",
      "metadata": {
       "virtual_address": "1377936",
-      "demangled_name": "AddPooledHolderItem"
+      "demangled_name": "AddDartShooterItem"
      }
     },
     {
@@ -15772,7 +15772,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/pooled_object.cpp"
+    "source_path": "src/game/dart.cpp"
    }
   },
   {
@@ -20436,7 +20436,7 @@
      "address": "1872",
      "metadata": {
       "virtual_address": "1485312",
-      "demangled_name": "InitListedCollisionPart"
+      "demangled_name": "InitBarrel"
      }
     },
     {
@@ -20446,7 +20446,7 @@
      "address": "1992",
      "metadata": {
       "virtual_address": "1485432",
-      "demangled_name": "LoadListedCollisionPart"
+      "demangled_name": "LoadBarrel"
      }
     },
     {
@@ -20456,7 +20456,7 @@
      "address": "2104",
      "metadata": {
       "virtual_address": "1485544",
-      "demangled_name": "AddToPartList"
+      "demangled_name": "AddToBarrelList"
      }
     },
     {
@@ -20466,7 +20466,7 @@
      "address": "2160",
      "metadata": {
       "virtual_address": "1485600",
-      "demangled_name": "RemoveFromPartList"
+      "demangled_name": "RemoveFromBarrelList"
      }
     },
     {
@@ -20486,7 +20486,7 @@
      "address": "2288",
      "metadata": {
       "virtual_address": "1485728",
-      "demangled_name": "TestListedCollisionPartIgnoresContact"
+      "demangled_name": "TestBarrelIgnoresContact"
      }
     },
     {
@@ -20496,7 +20496,7 @@
      "address": "2344",
      "metadata": {
       "virtual_address": "1485784",
-      "demangled_name": "StepListedCollisionPart"
+      "demangled_name": "StepBarrel"
      }
     },
     {
@@ -20506,7 +20506,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1485896",
-      "demangled_name": "SetPartHeldByPlayer"
+      "demangled_name": "SetBarrelHeldByPlayer"
      }
     },
     {
@@ -20516,7 +20516,7 @@
      "address": "2816",
      "metadata": {
       "virtual_address": "1486256",
-      "demangled_name": "CountHeldPooledChildren"
+      "demangled_name": "CountDartsInBarrel"
      }
     },
     {
@@ -20526,7 +20526,7 @@
      "address": "3016",
      "metadata": {
       "virtual_address": "1486456",
-      "demangled_name": "FindEarliestPooledChild"
+      "demangled_name": "FindEarliestDartInBarrel"
      }
     },
     {

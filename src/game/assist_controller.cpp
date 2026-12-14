@@ -6,7 +6,7 @@
 #include "common.h"
 #include "world_load_request.h"
 #include "screen_fade.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "assist_controller.h"
 #include "signal_repeater.h"
 #include "globals.h"

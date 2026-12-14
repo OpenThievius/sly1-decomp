@@ -70,7 +70,7 @@ extern const ClassDescriptor<48> g_objectGroupClass;
 extern const ClassDescriptor<48> g_stepSequenceClass;
 extern const ClassDescriptor<28> g_targetCurveClass;
 extern const ClassDescriptor<28> g_targetPointClass;
-extern const ClassDescriptor<72> g_listedCollisionPartClass;
+extern const ClassDescriptor<72> g_barrelClass;
 extern const ClassDescriptor<28> g_aimBlendGridClass;
 extern const ClassDescriptor<88> g_turningColliderClass;
 extern const ClassDescriptor<74> g_alarmBoxClass;
@@ -122,8 +122,8 @@ extern const ClassDescriptor<72> g_crabClass;
 extern const ClassDescriptor<72> g_treasureChestClass;
 extern const ClassDescriptor<72> g_soundStateObjectClass;
 extern const ClassDescriptor<72> g_objectCreatorClass;
-extern const ClassDescriptor<72> g_pooledObjectClass;
-extern const ClassDescriptor<74> g_pooledHolderClass;
+extern const ClassDescriptor<72> g_dartClass;
+extern const ClassDescriptor<74> g_dartShooterClass;
 extern const ClassDescriptor<48> g_scalingVolumeClass;
 extern const ClassDescriptor<74> g_contactListObjectClass;
 extern const ClassDescriptor<74> g_contactListObjectWithoutGravityClass;
@@ -412,7 +412,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_maskedColliderClass,
     &g_playerFlaggedColliderClass,
     &g_alarmBoxClass,
-    &g_pooledHolderClass,
+    &g_dartShooterClass,
     &g_fireSlugClass,
     &g_massScalingColliderClass,
     &g_latchedSwitchColliderClass,
@@ -435,7 +435,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_overlapTrackerClass,
     &g_signalRepeaterClass,
     &g_scaledOffsetObjectClass,
-    &g_listedCollisionPartClass,
+    &g_barrelClass,
     &g_explosiveClass,
     &g_contactListObjectClass,
     &g_contactListObjectWithoutGravityClass,
@@ -447,7 +447,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_treasureChestClass,
     &g_soundStateObjectClass,
     &g_objectCreatorClass,
-    &g_pooledObjectClass,
+    &g_dartClass,
     &g_targetFollowerClass,
     &g_tikiTorchClass,
     &g_contactlessColliderClass,

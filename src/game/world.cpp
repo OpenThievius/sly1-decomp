@@ -43,7 +43,7 @@
 #include "object_group.h"
 #include "object_cycler.h"
 #include "rat.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"
@@ -950,7 +950,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, 0x90);
-    SetListLinkOffset(&self->pooledObjects, offsetof(PooledObject, ownWords));
+    SetListLinkOffset(&self->darts, offsetof(Dart, ownWords));
     SetListLinkOffset(&self->spirePoints, offsetof(SpirePoint, link));
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->perchCurves, offsetof(PerchCurve, link));

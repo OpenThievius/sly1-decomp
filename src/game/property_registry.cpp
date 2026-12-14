@@ -1544,7 +1544,7 @@ extern const PropertyEntry g_alarmBoxProperties[180] = {
     PROP(0x196, 235), PROP(0x197, 236), PROP(0x198, 237), PROP(0x199, 238),
     PROP(0x19A, 239), PROP(0x19B, 240), PROP(0x19C, 241), PROP(0x1C4, 298),
 };
-extern const PropertyEntry g_pooledHolderProperties[186] = {
+extern const PropertyEntry g_dartShooterProperties[186] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2533,7 +2533,7 @@ extern const PropertyEntry g_scaledOffsetObjectProperties[150] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148), PROP(0x2B2, 625),
 };
-extern const PropertyEntry g_listedCollisionPartProperties[152] = {
+extern const PropertyEntry g_barrelProperties[152] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3050,7 +3050,7 @@ extern const PropertyEntry g_objectCreatorProperties[149] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148),
 };
-extern const PropertyEntry g_pooledObjectProperties[155] = {
+extern const PropertyEntry g_dartProperties[155] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4880,16 +4880,16 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 158, g_hoverBlasterProperties }, { 154, g_submarineProperties }, { 160, g_turretProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_turretVanProperties }, { 156, g_jetpackProperties },
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_liquidVolumeProperties },
-    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_pooledHolderProperties },
+    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_dartShooterProperties },
     { 184, g_fireSlugProperties }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
     { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_followableObjectProperties }, { 149, g_unnamedClass2BProperties },
     { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_alarmProperties },
     { 163, g_securityDeviceProperties }, { 167, g_laserProperties }, { 167, g_searchlightProperties }, { 179, g_floorSensorProperties },
     { 153, g_idFilterObjectProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
-    { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_explosiveProperties },
+    { 152, g_signalRepeaterProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_barrelProperties }, { 169, g_explosiveProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_explosiveHatProperties },
     { 167, g_objectCyclerProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
-    { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
+    { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_dartProperties }, { 156, g_targetFollowerProperties },
     { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_lookupObjectProperties }, { 127, g_unnamedClass4FProperties },
     { 200, g_effectSpawnerProperties }, { 149, g_coneVolumeProperties }, { 127, g_drawForwardingObjectProperties }, { 127, g_objectGroupProperties },

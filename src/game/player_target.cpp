@@ -23,7 +23,7 @@
 #include "point_object.h"
 #include "path_curve_object.h"
 #include "transform_object.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "functions/collider_contact.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
@@ -87,7 +87,7 @@ enum PlayerTargetKind {
     PLAYER_TARGET_KIND_NONE = -1,
     PLAYER_TARGET_KIND_CURVE = 0,   // a target curve (TargetCurve)
     PLAYER_TARGET_KIND_POINT = 1,   // a target point's circle (TargetPoint)
-    PLAYER_TARGET_KIND_PART = 2,    // a collision part's ring (ListedCollisionPart)
+    PLAYER_TARGET_KIND_BARREL = 2,  // a barrel's ring (Barrel)
     PLAYER_TARGET_KIND_SPIRE = 3,   // a spire (SpirePoint)
     PLAYER_TARGET_KIND_RAIL = 4,    // a rail (Rail)
     PLAYER_TARGET_KIND_VAULT = 5,   // the level's vault
@@ -150,7 +150,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     f32 best = target != NULL ? -F32_MAX : g_nearbyTargetRange;
     HookSpot* hookSpot;
     TargetCurve* curve;
-    ListedCollisionPart* part;
+    Barrel* part;
     TargetPoint* point;
     Climbable* climbable;
     Vault* targetVault;
@@ -183,13 +183,13 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             kind = PLAYER_TARGET_KIND_POINT;
         }
     }
-    for (ListedCollisionPart* candidatePart = (ListedCollisionPart*)g_partList.head; candidatePart != NULL; candidatePart = *(ListedCollisionPart**)&candidatePart->listLink) {
+    for (Barrel* candidatePart = (Barrel*)g_barrelList.head; candidatePart != NULL; candidatePart = *(Barrel**)&candidatePart->listLink) {
         dist = Vu0::Distance(candidatePart->worldPos, self->worldPos);
         dist = __builtin_fabsf(dist - candidatePart->ringRadius);
         if (dist < best || candidatePart == target) {
             part = candidatePart;
             best = best <? dist;
-            kind = PLAYER_TARGET_KIND_PART;
+            kind = PLAYER_TARGET_KIND_BARREL;
         }
     }
     // Hooks and climbables count from the edge of the cane's reach, and only within it.
@@ -247,7 +247,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
         substate = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetPoint = point;
         break;
-    case PLAYER_TARGET_KIND_PART:
+    case PLAYER_TARGET_KIND_BARREL:
         *contextMode = PLAYER_CONTEXT_MODE_SNEAK_REVERSED;
         substate = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->heldObject = part;

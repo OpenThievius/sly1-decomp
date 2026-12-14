@@ -4,8 +4,8 @@
 // render target. The name is ours, after its role.
 #include "common.h"
 #include "system.h"
-#include "listed_collision_part.h"
-#include "pooled_object.h"
+#include "barrel.h"
+#include "dart.h"
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "list_iter.h"

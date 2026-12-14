@@ -13,7 +13,7 @@
 #include "switched_collider.h"
 #include "alarm.h"
 #include "state_walker.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "hideout.h"

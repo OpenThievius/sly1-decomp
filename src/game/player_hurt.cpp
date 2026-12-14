@@ -25,7 +25,7 @@
 #include "globals.h"
 #include "game_clock.h"
 #include "placed_object.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "vertex_batch.h"
 #include "packet_writer.h"
 #include "vu0.h"

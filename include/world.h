@@ -137,7 +137,7 @@ struct World : BaseObject {
     ObjectList pickupList;  // 0x1C54: the pickups (include/pickup.h)
     ObjectList rats; // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList ratHoles; // 0x1C6C: class 0x7C's objects (RegisterRatHole, UnregisterRatHole)
-    ObjectList pooledObjects; // 0x1C78: class 0x46's objects (offset 0x56C)
+    ObjectList darts; // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList spirePoints; // 0x1C84: class 0x81's objects
     ObjectList rails;       // 0x1C90: the rails (class 0x71)
     ObjectList perchCurves; // 0x1C9C: class 0x72's objects, the curves object cyclers land on (FindObjectCyclerLandingPoint)

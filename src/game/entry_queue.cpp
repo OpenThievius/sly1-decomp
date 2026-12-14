@@ -228,7 +228,7 @@ void StartNextQueueEntry(EntryQueue* self)
             break;
         }
         if (IsObjectOfKind(node, CLASS_TARGET_POINT) || IsObjectOfKind(node, CLASS_TARGET_CURVE)
-            || IsObjectOfKind(node, CLASS_LISTED_COLLISION_PART) || IsObjectOfKind(node, CLASS_CLIMBABLE)
+            || IsObjectOfKind(node, CLASS_BARREL) || IsObjectOfKind(node, CLASS_CLIMBABLE)
             || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
             if (subState != -1) {

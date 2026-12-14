@@ -88,7 +88,7 @@ struct AimAttachment;    // attachment.h
 struct SoundLevelEntry;  // sound_level.h
 struct TargetFindingPoint; // class 0x80 (point_object.h)
 struct SpirePoint; // class 0x81 (point_object.h)
-struct ListedCollisionPart; // class 0x3A (listed_collision_part.h)
+struct Barrel; // class 0x3A (barrel.h)
 struct Vault;            // class 0x17, below
 struct Turret; // below
 
@@ -573,7 +573,7 @@ struct Player : TurningCollider {
     f32 targetCurvePos;     // 0x23A4: the player's place along targetCurve
     TargetPoint* targetPoint; // 0x23A8: the point he sneaks round; its revealsPlayer the same (IsPlayerHiddenFromAgent)
     f32 targetPointPlace;   // 0x23AC: the place on the point at 0x23A8 (UpdatePlayerInAir)
-    ListedCollisionPart* heldObject; // 0x23B0: the part the player holds (PrunePlayerContacts, TestListedCollisionPartIgnoresContact)
+    Barrel* heldObject;     // 0x23B0: the barrel the player is in (PrunePlayerContacts, TestBarrelIgnoresContact)
     TargetFindingPoint* leapTarget; // 0x23B4: the point object the player leaps to (ControlPlayerInAir)
     SpirePoint* spire;      // 0x23B8: the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
     Rail* rail;             // 0x23BC: the rail leapt to (PLAYER_SUBSTATE_LEAP_TO_RAIL) or ridden (PLAYER_CONTEXT_MODE_RAIL), set by ChoosePlayerTargetByCost

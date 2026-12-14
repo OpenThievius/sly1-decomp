@@ -172,7 +172,7 @@ D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods 
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
 D_0021A5E0	g_targetPointClass	class descriptor of TargetPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetPoint methods and its parent chain is read from the descriptor)
-D_0021A660	g_listedCollisionPartClass	class descriptor of ListedCollisionPart (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ListedCollisionPart methods and its parent chain is read from the descriptor)
+D_0021A660	g_barrelClass	class descriptor of Barrel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Barrel methods and its parent chain is read from the descriptor). Identified as the barrel Sly leaps into: ControlPlayerInAir makes an object of this class (on g_barrelList) the leap's target for PLAYER_CONTEXT_MODE_BARREL, and entering and leaving that mode take and drop it (SetBarrelHeldByPlayer); thrown darts stick in it [inference: the word barrel comes from the mode's name and its sounds]
 D_0021A790	g_aimSwitchPoseSourceMethods	pose-source table with InitAim, update SwitchAimByTargetDistance and GetAimRotation
 D_0021A7B8	g_aimBlendGridClass	class descriptor of AimBlendGrid (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AimBlendGrid methods and its parent chain is read from the descriptor)
 D_0021A838	g_turningColliderClass	class descriptor of TurningCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TurningCollider methods and its parent chain is read from the descriptor)
@@ -226,8 +226,8 @@ D_0021D718	g_crabClass	class descriptor of Crab (include/crab.h names it as the 
 D_0021D848	g_treasureChestClass	class descriptor of TreasureChest (include/treasure_chest.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D978	g_soundStateObjectClass	class descriptor of SoundStateObject (include/sound_state_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021DAA8	g_objectCreatorClass	class descriptor of ObjectCreator (include/object_creator.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021DBD8	g_pooledObjectClass	class descriptor of PooledObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PooledObject methods and its parent chain is read from the descriptor)
-D_0021DD08	g_pooledHolderClass	class descriptor of PooledHolder (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PooledHolder methods and its parent chain is read from the descriptor)
+D_0021DBD8	g_dartClass	class descriptor of Dart (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Dart methods and its parent chain is read from the descriptor). Identified as a dart [inference: from behavior]: a dart shooter (class 0x23) fires it from the world's shared queue; it knocks Sly back unless he is in a barrel (PLAYER_CONTEXT_MODE_BARREL) and sticks in a barrel (class 0x3A), as the darts of the game's booby-trapped rugs and dart shooters do
+D_0021DD08	g_dartShooterClass	class descriptor of DartShooter (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named DartShooter methods and its parent chain is read from the descriptor). Identified as a dart shooter [inference: from behavior]: it fires darts (class 0x46) at Sly or at the rats (class 0x41) scripts report in range, like the game's dart shooters and booby-trapped rugs, whose darts pin rats
 D_0021DE40	g_scalingVolumeClass	class descriptor of ScalingVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ScalingVolume methods and its parent chain is read from the descriptor)
 D_0021DF10	g_contactListObjectClass	class descriptor of ContactListObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactListObject methods and its parent chain is read from the descriptor)
 D_0021E048	g_contactListObjectWithoutGravityClass	class descriptor of ContactListObjectWithoutGravity (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactListObjectWithoutGravity methods and its parent chain is read from the descriptor)
@@ -324,7 +324,7 @@ D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of c
 D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_classPropertyLists[32]; ObjectProperties indexes that registry by the object's class id
 D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_classPropertyLists[33]; ObjectProperties indexes that registry by the object's class id
 D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_classPropertyLists[0x22]; ObjectProperties indexes that registry by the object's class id
-D_0022CB48	g_pooledHolderProperties	the 186 (property id, descriptor) pairs of class g_pooledHolderClass in g_classPropertyLists[35]; ObjectProperties indexes that registry by the object's class id
+D_0022CB48	g_dartShooterProperties	the 186 (property id, descriptor) pairs of class g_dartShooterClass in g_classPropertyLists[35]; ObjectProperties indexes that registry by the object's class id
 D_0022D118	g_fireSlugProperties	the 184 (property id, descriptor) pairs of class g_fireSlugClass in g_classPropertyLists[0x24]; ObjectProperties indexes that registry by the object's class id
 D_0022D6D8	g_massScalingColliderProperties	the 183 (property id, descriptor) pairs of class g_massScalingColliderClass in g_classPropertyLists[37]; ObjectProperties indexes that registry by the object's class id
 D_0022DC90	g_latchedSwitchColliderProperties	the 184 (property id, descriptor) pairs of class g_latchedSwitchColliderClass in g_classPropertyLists[38]; ObjectProperties indexes that registry by the object's class id
@@ -347,7 +347,7 @@ D_00232D10	g_contactTrackerProperties	the 156 (property id, descriptor) pairs of
 D_002331F0	g_overlapTrackerProperties	the 156 (property id, descriptor) pairs of class g_overlapTrackerClass in g_classPropertyLists[0x37]; ObjectProperties indexes that registry by the object's class id
 D_002336D0	g_signalRepeaterProperties	the 152 (property id, descriptor) pairs of class g_signalRepeaterClass in g_classPropertyLists[56]; ObjectProperties indexes that registry by the object's class id
 D_00233B90	g_scaledOffsetObjectProperties	the 150 (property id, descriptor) pairs of class g_scaledOffsetObjectClass in g_classPropertyLists[57]; ObjectProperties indexes that registry by the object's class id
-D_00234040	g_listedCollisionPartProperties	the 152 (property id, descriptor) pairs of class g_listedCollisionPartClass in g_classPropertyLists[58]; ObjectProperties indexes that registry by the object's class id
+D_00234040	g_barrelProperties	the 152 (property id, descriptor) pairs of class g_barrelClass in g_classPropertyLists[58]; ObjectProperties indexes that registry by the object's class id
 D_00234500	g_explosiveProperties	the 169 (property id, descriptor) pairs of class g_explosiveClass in g_classPropertyLists[59]; ObjectProperties indexes that registry by the object's class id
 D_00234A48	g_contactListObjectProperties	the 175 (property id, descriptor) pairs of class g_contactListObjectClass in g_classPropertyLists[60]; ObjectProperties indexes that registry by the object's class id
 D_00234FC0	g_contactListObjectWithoutGravityProperties	the 178 (property id, descriptor) pairs of class g_contactListObjectWithoutGravityClass in g_classPropertyLists[61]; ObjectProperties indexes that registry by the object's class id
@@ -359,7 +359,7 @@ D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_c
 D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_classPropertyLists[67]; ObjectProperties indexes that registry by the object's class id
 D_002373E0	g_soundStateObjectProperties	the 149 (property id, descriptor) pairs of class g_soundStateObjectClass in g_classPropertyLists[68]; ObjectProperties indexes that registry by the object's class id
 D_00237888	g_objectCreatorProperties	the 149 (property id, descriptor) pairs of class g_objectCreatorClass in g_classPropertyLists[69]; ObjectProperties indexes that registry by the object's class id
-D_00237D30	g_pooledObjectProperties	the 155 (property id, descriptor) pairs of class g_pooledObjectClass in g_classPropertyLists[70]; ObjectProperties indexes that registry by the object's class id
+D_00237D30	g_dartProperties	the 155 (property id, descriptor) pairs of class g_dartClass in g_classPropertyLists[70]; ObjectProperties indexes that registry by the object's class id
 D_00238208	g_targetFollowerProperties	the 156 (property id, descriptor) pairs of class g_targetFollowerClass in g_classPropertyLists[71]; ObjectProperties indexes that registry by the object's class id
 D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of class g_tikiTorchClass in g_classPropertyLists[72]; ObjectProperties indexes that registry by the object's class id
 D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of class g_boxColliderClass in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
@@ -872,9 +872,9 @@ D_00261C90	g_chickenGoalPeriod	4: UpdateChickenFleeGoal does its search only on 
 D_00261C94	g_chickenNearRadius	900.0: CanChickenSeeTarget sets the agent's active flag fC20 when its target is closer than this
 D_00261C98	g_chickenFarRadius	1200.0: CanChickenSeeTarget clears the active flag fC20 when the target is farther than this
 D_00261CA0	g_chickenHuntManagerLinks	three-entry link table the ChickenHuntManager function StartChickenHuntManager installs through ResolveObjectLinks
-D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through ResolveObjectLinks
-D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplies the unit horizontal direction of the pooled object's velocity by it for the launch velocity it gives the other object
-D_00261CD8	g_launchLiftSpeed	800.0: LaunchObjectFromPooledObject adds this much along z to that launch velocity
+D_00261CC8	g_dartLinks	one-entry link table StartDart (class 0x46) resolves through ResolveObjectLinks
+D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromDart multiplies the unit horizontal direction of the dart's velocity by it for the launch velocity it gives the other object
+D_00261CD8	g_launchLiftSpeed	800.0: LaunchObjectFromDart adds this much along z to that launch velocity
 D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves through ResolveObjectLinks
 D_00261D08	g_stepWaitButtonMasks	16 pad flag masks TestStepWaitConditions ANDs with the pad record's flags (default case, indexed by the wait kind k): 0x40, 0x40, 0x80, 0x20, 0x10, 4, 1, 8, 2 and zeros
 D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores as the Binocucom screen's buttonGlyph while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
@@ -967,7 +967,7 @@ D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueNodeLink ap
 D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadScreenResources
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
-D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList removes from
+D_00262708	g_barrelList	list AddToBarrelList appends to and RemoveFromBarrelList removes from
 D_00262718	g_souvenirDisplayLinks	the nine-entry link table StartSouvenirDisplay (slot 16 of class 0x6A) resolves (ResolveObjectLinks): souvenirs 0x51A to 0x522 into SouvenirDisplay::souvenirs
 D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
@@ -1901,7 +1901,7 @@ D_00275DC0	g_mzRubyUnusedWords	four words (1, 2, 0, 0) that end mz_ruby_boss.cpp
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
-D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
+D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; dart, game_progress and player test it for IDLE or FADING_OUT
 D_00275FC0	g_warpMenuUnavailableScale	0.5, the target HandleWarpMenuInput eases WarpPageList::scale to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise); nothing reads that field, DrawWarpMenu included
 D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeRecord::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
 D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, marks and anchors

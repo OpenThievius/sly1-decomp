@@ -32,7 +32,7 @@ src/game/symmetric_solve.cpp
 src/game/agent_registration.cpp
 src/game/chicken_hunt.cpp
 src/game/path_curve.cpp
-src/game/pooled_object.cpp
+src/game/dart.cpp
 src/game/step_sequence.cpp
 src/game/assist_controller.cpp
 src/game/object_list.cpp

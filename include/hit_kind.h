@@ -10,7 +10,7 @@
 #define HIT_KIND_H
 
 enum HitKind {
-    // A guard's attack part, a thrown or shot projectile (UpdateThrownPooledObject), a bomb rooster,
+    // A guard's attack part, a thrown or shot projectile (UpdateThrownDart), a bomb rooster,
     // a blast, a hitting part touched (part mode 1 or 4, UpdatePlayer), the fire slug
     // outside A Temporary Truce, the hover blaster and the turret van throwing Sly off: knocked
     // back, then a charm or death

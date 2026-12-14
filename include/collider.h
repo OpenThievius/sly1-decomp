@@ -397,7 +397,7 @@ enum ColliderFlagBit {
                                             // (SetColliderTreeContactsDropped; every effect owner)
     COLLIDER_FLAG_PART_UNTOUCHABLE_BIT = 43, // takes no contacts of its own; queries without a filter leave
                                             // it out (SetColliderContactsDropped; contactless colliders,
-                                            // attack volumes, a pooled object on a catcher)
+                                            // attack volumes, a dart on a barrel)
     COLLIDER_FLAG_NO_SWEEP_BIT = 44,        // its motion is not swept for fast contacts; drops its contacts
                                             // of kind 8 or 9 (SetColliderKindContactsDropped) [inference]
     COLLIDER_FLAG_ACTIVE_SWITCHED_BIT = 45, // the switched collider in play (ActivateSwitchedCollider), which

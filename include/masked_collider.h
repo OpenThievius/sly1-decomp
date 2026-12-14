@@ -19,7 +19,7 @@ struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 struct MaskedCollider;
 struct Alarm;
 struct SwitchedCollider;
-struct PooledObject;
+struct Dart;
 struct Rat;  // rat.h
 
 // MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
@@ -50,7 +50,7 @@ enum MaskedAcceptBit {
 
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
 struct MaskedColliderDescriptor : ColliderDescriptor {
-    void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleasePooledHolder)
+    void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
     void* m49;                                       // 0x134: slot 73, 0 in this class and every class under it, never called through this type
 };
 
@@ -107,35 +107,39 @@ struct AlarmBox : PlayerFlaggedCollider {
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
-struct PooledHolder : PlayerFlaggedCollider {
+// Class 0x23: a dart shooter [inference: from behavior]. It fills the world's shared queue with
+// copies of its template dart (class 0x46), aims a turning part (aimPart) at Sly or at a rat that
+// scripts report in range (RecordCollectedItem), and fires darts (dart.cpp). Breaking it
+// (its activation slot, as the alarm box's) lets go of the held dart.
+struct DartShooter : PlayerFlaggedCollider {
     s32 templateId;         // 0x6C0: -1 at set-up; the kind of object the start method looks up
-    s32 objectCount;        // 0x6C4: how many pooled objects StartPooledHolder makes, the template included
+    s32 objectCount;        // 0x6C4: how many darts StartDartShooter makes, the template included
     BaseObject* heldObject; // 0x6C8: the activation handler lets go of it
-    PooledObject* reservedObject; // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
-    f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
-    f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldPooledObject)
-    f32 acquireTime;        // 0x6D8: the clock when AcquirePooledObject took the object
-    PlacedObject* throwTarget; // 0x6DC: Sly's rig object, what it throws at without an aimed item (SyncPooledHolderWithPlayer)
-    PooledObject* targetObject; // 0x6E0: the collected item it aims at (UpdatePooledHolderAim)
+    Dart* reservedObject;   // 0x6CC: the dart it holds while its state is 5 (AcquireDart)
+    f32 acquireDelay;       // 0x6D0: how long before AcquireDart is tried again
+    f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldDart)
+    f32 acquireTime;        // 0x6D8: the clock when AcquireDart took the object
+    PlacedObject* throwTarget; // 0x6DC: Sly's rig object, what it throws at without an aimed rat (SyncDartShooterWithPlayer)
+    Rat* targetObject;      // 0x6E0: the rat it aims at (UpdateDartShooterAim)
     u8 pad6E4[0x6F0 - 0x6E4];
-    Vec4 savedPos;          // 0x6F0: the template object's initial position, where AcquirePooledObject puts an object
+    Vec4 savedPos;          // 0x6F0: the template object's initial position, where AcquireDart puts an object
     Mat3 savedRot;          // 0x700: and its initial rotation
     BaseObject* savedParent; // 0x730
-    PlacedObject* aimPart;  // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
+    PlacedObject* aimPart;  // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandleDartShooterNotification)
     PlacedObject* aimPartMount; // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
     StateGraph* stateGraph; // 0x73C
     StateWalker* walker;    // 0x740
     s32 itemIdCount;        // 0x744
     s32 itemIds[8];         // 0x748: object ids
     s32 itemCount;          // 0x768
-    Rat* items[8]; // 0x76C: the objects of itemIds that are rats (PostLoadPooledHolder); RecordCollectedItem collects those it touches
+    Rat* items[8];          // 0x76C: the objects of itemIds that are rats (PostLoadDartShooter); RecordCollectedItem collects those it touches
     s32 collectedCount;     // 0x78C
-    PooledObject* collected[8]; // 0x790
-    s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)
+    Rat* collected[8];      // 0x790: the rats in range (RecordCollectedItem)
+    s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
     u8 pad7B4[0x7C0 - 0x7B4];
 };
 
-typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
+typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
 
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;

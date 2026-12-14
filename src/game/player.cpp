@@ -61,13 +61,13 @@
 #include "state_walker_group.h"
 #include "state_walker_object.h"
 #include "warp_page.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "object_pool.h"
 #include "sound_level.h"
 #include "state_graph.h"
 #include "target_binding.h"
 #include "point_object.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "texture_render_object.h"
 #include "object_finder.h"
 #include "collider_pose.h"
@@ -1785,7 +1785,7 @@ void UpdatePlayerSpin(Player* self)
 #define CONTACT_KIND_TWO_SIDED 0xB
 
 // Filters Sly's contact list after collision: contacts with the held object go back to the pool
-// unless the other side is a pooled object, and contacts with the decoy that isGroundContact accepts
+// unless the other side is a dart, and contacts with the decoy that isGroundContact accepts
 // move onto the decoy's chain. Hanging from a ledge, it also makes the ledge point the ground
 // contact and drops the contacts with the ledge's root, except the path pins.
 void PrunePlayerContacts(Player* self)
@@ -1806,7 +1806,7 @@ void PrunePlayerContacts(Player* self)
                     s32 side = (contact->end[0].body != self);
                     if (contact->end[side].part == self->heldObject) {
                         void* other = contact->end[1 - side].body;
-                        if (other == NULL || IsObjectOfKind((BaseObject*)other, CLASS_POOLED_OBJECT) == 0) {
+                        if (other == NULL || IsObjectOfKind((BaseObject*)other, CLASS_DART) == 0) {
                             *slot = contact->next;
                             contact->next = head;
                             head = contact;
@@ -3417,7 +3417,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
                 StartSoundEffect(SOUND_EFFECT_BARREL_EXIT, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-                SetPartHeldByPlayer(self->heldObject, 0);
+                SetBarrelHeldByPlayer(self->heldObject, 0);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 StopListeningToGrabbedObject(self, self->spire);
@@ -3728,7 +3728,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 StopPlayerAnimation(self);
                 StartSoundEffect(SOUND_EFFECT_BARREL_ENTER, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
                 loud = 1;
-                SetPartHeldByPlayer(self->heldObject, 1);
+                SetBarrelHeldByPlayer(self->heldObject, 1);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 ListenToGrabbedObject(self, self->spire);

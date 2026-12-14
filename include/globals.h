@@ -45,14 +45,14 @@ extern PacketWriter g_gsPacketWriter;
 extern ImageRecord* g_imageRecordsA;
 extern PaletteRecord* g_imageRecordsB;
 
-// List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_partList
+// List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_barrelList
 // in target_lists.cpp, g_pointObjects in player_air.cpp): each is 0xC bytes.
 extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern ObjectList g_targetCurveList;
 extern ObjectList g_targetPointList;
-extern ObjectList g_partList;       // the class 0x3A parts, linked at ListedCollisionPart::listLink (SelectEarliestPooledObject)
+extern ObjectList g_barrelList;     // the barrels (class 0x3A), linked at Barrel::listLink (SelectEarliestDart)
 extern ObjectList g_pointObjects;
 // A list head (SetListLinkOffset(g_climbables, 0x38) sets it up, climbable.cpp defines it): 0xC
 // bytes like every other.

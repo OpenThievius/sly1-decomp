@@ -12,7 +12,7 @@
 #include "screen_element.h"
 #include "font.h"
 #include "chicken_hunt.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "masked_collider.h"
 #include "object_link.h"
 #include "assist_controller.h"

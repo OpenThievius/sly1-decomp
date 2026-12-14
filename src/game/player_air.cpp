@@ -47,7 +47,7 @@
 #include "attachment.h"
 #include "animation.h"
 #include "mesh_collision.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "path_curve_object.h"
 #include "functions/curve_segment.h"
 #include "functions/heap.h"
@@ -327,13 +327,13 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         Vec4 land;
         Vec4 bestLand;
         ListFrame frame;
-        ListedCollisionPart* bestPart = NULL;
+        Barrel* bestPart = NULL;
         TargetFindingPoint* bestPoint = NULL;
         f32 bestCost = LEAP_MAX_COST;
         f32 bestTime;
         f32 time;
         f32 cost;
-        for (ListedCollisionPart* part = (ListedCollisionPart*)g_partList.head; part != NULL; part = *(ListedCollisionPart**)&part->listLink) {
+        for (Barrel* part = (Barrel*)g_barrelList.head; part != NULL; part = *(Barrel**)&part->listLink) {
             if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(part->worldPos, self->worldPos)) {
                 continue;
             }

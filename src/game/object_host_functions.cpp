@@ -52,11 +52,11 @@
 #include "entry_table_object.h"
 #include "id_filter_object.h"
 #include "id_linked_object.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "object_cycler.h"
 #include "path_curve_object.h"
 #include "point_object.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "rat.h"
 #include "scaled_offset_object.h"
 #include "sound_record.h"
@@ -96,7 +96,7 @@
 #include "functions/point_graph.h"
 #include "functions/seeking_agent.h"
 #include "functions/climbable.h"
-#include "functions/pooled_object.h"
+#include "functions/dart.h"
 #include "functions/step_sequence.h"
 #include "functions/assist_controller.h"
 #include "functions/sound_system.h"
@@ -1895,7 +1895,7 @@ ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, Scr
 }
 
 // Script function: clears the holder's count of collected items and its flag.
-ScriptValue ResetScriptCollectedItems(PooledHolder* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -1906,7 +1906,7 @@ ScriptValue ResetScriptCollectedItems(PooledHolder* obj, s32 count, ScriptValue*
 
 // Script function: records that the player collected the given item (RecordCollectedItem): a kind
 // 7 object sets a flag, a kind 0x41 object goes on a list of collected items.
-ScriptValue CollectScriptItem(PooledHolder* obj, s32 count, ScriptValue* args)
+ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds;
@@ -3498,9 +3498,9 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, revealsPlayer); p->putter = offsetof(TargetCurve, revealsPlayer); p->offset = offsetof(TargetCurve, revealsPlayer); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, maxHeightAbove); p->putter = offsetof(TargetCurve, maxHeightAbove); p->offset = offsetof(TargetCurve, maxHeightAbove); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, skipsTargetMemo); p->putter = offsetof(TargetCurve, skipsTargetMemo); p->offset = offsetof(TargetCurve, skipsTargetMemo); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ListedCollisionPart, ringRadius); p->putter = offsetof(ListedCollisionPart, ringRadius); p->offset = offsetof(ListedCollisionPart, ringRadius); p->floatValue = 50.0f; p++;
-    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ListedCollisionPart, heldLimit); p->putter = offsetof(ListedCollisionPart, heldLimit); p->offset = offsetof(ListedCollisionPart, heldLimit); p->intValue = 10; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ListedCollisionPart, maxHeightAbove); p->putter = offsetof(ListedCollisionPart, maxHeightAbove); p->offset = offsetof(ListedCollisionPart, maxHeightAbove); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Barrel, ringRadius); p->putter = offsetof(Barrel, ringRadius); p->offset = offsetof(Barrel, ringRadius); p->floatValue = 50.0f; p++;
+    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Barrel, heldLimit); p->putter = offsetof(Barrel, heldLimit); p->offset = offsetof(Barrel, heldLimit); p->intValue = 10; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Barrel, maxHeightAbove); p->putter = offsetof(Barrel, maxHeightAbove); p->offset = offsetof(Barrel, maxHeightAbove); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, sideAxis); p->putter = offsetof(Climbable, sideAxis); p->offset = offsetof(Climbable, sideAxis); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, grabSound); p->putter = offsetof(Climbable, grabSound); p->offset = offsetof(Climbable, grabSound); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, releaseSound); p->putter = offsetof(Climbable, releaseSound); p->offset = offsetof(Climbable, releaseSound); p++;
@@ -3673,18 +3673,18 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, hitInterval); p->putter = offsetof(TreasureChest, hitInterval); p->offset = offsetof(TreasureChest, hitInterval); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, recoverDelay); p->putter = offsetof(TreasureChest, recoverDelay); p->offset = offsetof(TreasureChest, recoverDelay); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, scalePoly); p->putter = offsetof(TreasureChest, scalePoly); p->offset = offsetof(TreasureChest, scalePoly); p++;
-    // Pooled objects, collected items, contact lists and patrol stops.
-    p->type = ARG_WORD | 0x31; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(PooledObject, state); p->putter = (sptr)SetPooledObjectState; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledObject, flightSpeed); p->putter = offsetof(PooledObject, flightSpeed); p->offset = offsetof(PooledObject, flightSpeed); p->floatValue = 2500.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledObject, throwEventValue); p->putter = offsetof(PooledObject, throwEventValue); p->offset = offsetof(PooledObject, throwEventValue); p->floatValue = 20.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledObject, landEventValue); p->putter = offsetof(PooledObject, landEventValue); p->offset = offsetof(PooledObject, landEventValue); p->floatValue = 30.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledObject, fadeOutTime); p->putter = offsetof(PooledObject, fadeOutTime); p->offset = offsetof(PooledObject, fadeOutTime); p->floatValue = 1.5f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledObject, delay); p->putter = offsetof(PooledObject, delay); p->offset = offsetof(PooledObject, delay); p->floatValue = 10.0f; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(PooledHolder, templateId); p++;
-    p->type = ARG_INT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(PooledHolder, objectCount); p->intValue = 5; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledHolder, acquireDelay); p->putter = offsetof(PooledHolder, acquireDelay); p->offset = offsetof(PooledHolder, acquireDelay); p->floatValue = 1.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(PooledHolder, throwHeight); p->putter = offsetof(PooledHolder, throwHeight); p->offset = offsetof(PooledHolder, throwHeight); p->floatValue = 20.0f; p++;
-    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddPooledHolderItem; p++;
+    // Darts, collected items, contact lists and patrol stops.
+    p->type = ARG_WORD | 0x31; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Dart, state); p->putter = (sptr)SetDartState; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, flightSpeed); p->putter = offsetof(Dart, flightSpeed); p->offset = offsetof(Dart, flightSpeed); p->floatValue = 2500.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, throwEventValue); p->putter = offsetof(Dart, throwEventValue); p->offset = offsetof(Dart, throwEventValue); p->floatValue = 20.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, landEventValue); p->putter = offsetof(Dart, landEventValue); p->offset = offsetof(Dart, landEventValue); p->floatValue = 30.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, fadeOutTime); p->putter = offsetof(Dart, fadeOutTime); p->offset = offsetof(Dart, fadeOutTime); p->floatValue = 1.5f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, delay); p->putter = offsetof(Dart, delay); p->offset = offsetof(Dart, delay); p->floatValue = 10.0f; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(DartShooter, templateId); p++;
+    p->type = ARG_INT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(DartShooter, objectCount); p->intValue = 5; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(DartShooter, acquireDelay); p->putter = offsetof(DartShooter, acquireDelay); p->offset = offsetof(DartShooter, acquireDelay); p->floatValue = 1.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(DartShooter, throwHeight); p->putter = offsetof(DartShooter, throwHeight); p->offset = offsetof(DartShooter, throwHeight); p->floatValue = 20.0f; p++;
+    p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddDartShooterItem; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptCollectedItems; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)CollectScriptItem; p->putter = 1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(ContactListObject, initialSpeed); p->putter = offsetof(ContactListObject, initialSpeed); p->offset = offsetof(ContactListObject, initialSpeed); p->floatValue = 800.0f; p++;

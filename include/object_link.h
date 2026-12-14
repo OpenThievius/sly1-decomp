@@ -40,7 +40,7 @@ typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 extern ObjectLink g_signalRepeaterLinks[];
 extern ObjectLink g_pickupLinks[];
 extern ObjectLink g_chickenHuntManagerLinks[];
-extern ObjectLink g_pooledObjectLinks[];
+extern ObjectLink g_dartLinks[];
 extern ObjectLink g_takerLinks[];
 extern ObjectLink g_objectCyclerLoadLinks[];
 extern ObjectLink g_objectCyclerStartLinks[];

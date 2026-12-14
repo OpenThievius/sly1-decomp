@@ -32,7 +32,7 @@ src/game/symmetric_solve.cpp	0014B370	0014B800	-	-	-	-
 src/game/agent_registration.cpp	0014B800	0014B958	-	-	00285788	-
 src/game/chicken_hunt.cpp	0014B958	0014D358	0024C720	00262F90	0028578C	-
 src/game/path_curve.cpp	0014D358	0014F0F0	0024C7EC	-	-	-
-src/game/pooled_object.cpp	0014F0F0	00150790	0024C810	00262FC8	-	-
+src/game/dart.cpp	0014F0F0	00150790	0024C810	00262FC8	-	-
 src/game/step_sequence.cpp	00150790	00151D10	0024C850	00263008	-	-
 src/game/assist_controller.cpp	00151D10	001526F0	-	00263040	-	-
 src/game/object_list.cpp	001526F0	00152AC8	-	-	-	-

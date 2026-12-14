@@ -9,7 +9,7 @@ address	size	align	before
 00249E14	4	8	src/game/disc_access.cpp .rodata
 00249E94	12	16	src/game/camera_controller.cpp .rodata
 00249EE4	12	16	src/game/chicken_hunt.cpp .rodata
-00249FD4	12	16	src/game/pooled_object.cpp .rodata
+00249FD4	12	16	src/game/dart.cpp .rodata
 0024A018	8	16	src/game/step_sequence.cpp .rodata
 0024A114	12	16	src/game/effect_spawner.cpp .rodata
 0024A184	12	16	src/game/object_cycler.cpp .rodata
@@ -77,7 +77,7 @@ address	size	align	before
 0026131C	4	16	src/game/explosive.cpp .data
 00261994	12	16	src/game/pickup.cpp .data
 00261BE8	8	16	src/game/camera_controller.cpp .data
-00261CC4	4	8	src/game/pooled_object.cpp .data
+00261CC4	4	8	src/game/dart.cpp .data
 00261D04	4	8	src/game/step_sequence.cpp .data
 00261D3C	4	8	src/game/assist_controller.cpp .data
 00261F28	8	16	src/game/active_set_solver.cpp .data

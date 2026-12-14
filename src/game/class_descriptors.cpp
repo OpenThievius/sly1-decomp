@@ -39,7 +39,7 @@
 #include "id_lookup_object.h"
 #include "level_exit.h"
 #include "liquid_volume.h"
-#include "listed_collision_part.h"
+#include "barrel.h"
 #include "lookup_object.h"
 #include "masked_collider.h"
 #include "mz_ruby_timeline.h"
@@ -55,7 +55,7 @@
 #include "placed_object.h"
 #include "point_graph_object.h"
 #include "point_object.h"
-#include "pooled_object.h"
+#include "dart.h"
 #include "rat.h"
 #include "scaled_offset_object.h"
 #include "security_device.h"
@@ -135,7 +135,7 @@
 #include "functions/seeking_agent.h"
 #include "functions/model_part_collider.h"
 #include "functions/climbable.h"
-#include "functions/pooled_object.h"
+#include "functions/dart.h"
 #include "functions/step_sequence.h"
 #include "functions/texture_render_object.h"
 #include "functions/pose_source.h"
@@ -934,22 +934,22 @@ extern const ClassDescriptor<28> g_targetPointClass = { &g_pointObjectClass, CLA
     NULL, (Fn_Table)ReparentPointObject, (Fn_Table)ConvertPointObjectPosition, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<72> g_listedCollisionPartClass = { &g_colliderClass, CLASS_LISTED_COLLISION_PART, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(ListedCollisionPart), {
-    (Fn_Table)InitListedCollisionPart, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)AddToPartList, (Fn_Table)RemoveFromPartList,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyKeepingListLink, (Fn_Table)LoadListedCollisionPart, NULL,
+extern const ClassDescriptor<72> g_barrelClass = { &g_colliderClass, CLASS_BARREL, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Barrel), {
+    (Fn_Table)InitBarrel, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)AddToBarrelList, (Fn_Table)RemoveFromBarrelList,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyKeepingListLink, (Fn_Table)LoadBarrel, NULL,
     NULL, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
     (Fn_Table)StartPlacedObject, (Fn_Table)UpdateCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
-    (Fn_Table)StepListedCollisionPart, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
+    (Fn_Table)StepBarrel, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCollider, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
-    (Fn_Table)TestListedCollisionPartIgnoresContact, (Fn_Table)CollideColliderParts, NULL, (Fn_Table)AddContactVertexBlendVelocity,
+    (Fn_Table)TestBarrelIgnoresContact, (Fn_Table)CollideColliderParts, NULL, (Fn_Table)AddContactVertexBlendVelocity,
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
@@ -1849,12 +1849,12 @@ extern const ClassDescriptor<72> g_objectCreatorClass = { &g_colliderClass, CLAS
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<72> g_pooledObjectClass = { &g_colliderClass, CLASS_POOLED_OBJECT, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(PooledObject), {
-    (Fn_Table)InitPooledObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)AddToWorldQueue,
+extern const ClassDescriptor<72> g_dartClass = { &g_colliderClass, CLASS_DART, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Dart), {
+    (Fn_Table)InitDart, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)AddToWorldQueue,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RemoveFromWorldQueue, (Fn_Table)UnregisterCollider,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPooledObject, (Fn_Table)LoadPooledObject, NULL,
-    NULL, (Fn_Table)HandlePooledObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartPooledObject, (Fn_Table)UpdatePooledObject, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyDart, (Fn_Table)LoadDart, NULL,
+    NULL, (Fn_Table)HandleDartNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartDart, (Fn_Table)UpdateDart, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -1869,12 +1869,12 @@ extern const ClassDescriptor<72> g_pooledObjectClass = { &g_colliderClass, CLASS
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<74> g_pooledHolderClass = { &g_playerFlaggedColliderClass, CLASS_POOLED_HOLDER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(PooledHolder), {
-    (Fn_Table)InitPooledHolder, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<74> g_dartShooterClass = { &g_playerFlaggedColliderClass, CLASS_DART_SHOOTER, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(DartShooter), {
+    (Fn_Table)InitDartShooter, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, NULL,
-    NULL, (Fn_Table)HandlePooledHolderNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPooledHolder,
-    (Fn_Table)StartPooledHolder, (Fn_Table)UpdatePooledHolder, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    NULL, (Fn_Table)HandleDartShooterNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadDartShooter,
+    (Fn_Table)StartDartShooter, (Fn_Table)UpdateDartShooter, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
@@ -1884,11 +1884,11 @@ extern const ClassDescriptor<74> g_pooledHolderClass = { &g_playerFlaggedCollide
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleMaskedColliderEvent, NULL, (Fn_Table)ApplyColliderPendingMove,
     (Fn_Table)ApplyColliderPendingImpulse, (Fn_Table)ApplyColliderPendingImpulseHalfStep, (Fn_Table)UpdateColliderBounds, (Fn_Table)IgnoreColliderAttachmentStep,
     (Fn_Table)CopyColliderMeshesInFrame, (Fn_Table)NumberColliderParts, (Fn_Table)ComputeColliderImpulseResponse, (Fn_Table)AddParentVelocityToChildRows,
-    (Fn_Table)TestPooledHolderIgnoresContact, (Fn_Table)CollideColliderParts, NULL, (Fn_Table)AddContactVertexBlendVelocity,
+    (Fn_Table)TestDartShooterIgnoresContact, (Fn_Table)CollideColliderParts, NULL, (Fn_Table)AddContactVertexBlendVelocity,
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
-    (Fn_Table)ReleasePooledHolder, NULL,
+    (Fn_Table)ReleaseDartShooter, NULL,
 } };
 extern const ClassDescriptor<48> g_scalingVolumeClass = { &g_placedObjectClass, CLASS_SCALING_VOLUME, CLASS_FLAG_PLACED_OBJECT, 0x300, {
     (Fn_Table)InitScalingVolume, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

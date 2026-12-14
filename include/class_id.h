@@ -37,9 +37,9 @@ enum ClassId {
     CLASS_EFFECT_OWNER = 0x1E,                      // g_effectOwnerClass
     CLASS_LIQUID_VOLUME = 0x1F,                     // g_liquidVolumeClass
     CLASS_MASKED_COLLIDER = 0x20,                   // g_maskedColliderClass
-    CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the pooled holders (0x23)
+    CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,           // g_playerFlaggedColliderClass: masked_collider.h; the base of the dart shooters (0x23)
     CLASS_ALARM_BOX = 0x22,                         // g_alarmBoxClass: a breakable that disables its alarm once it and the alarm's other boxes are broken (masked_collider.h)
-    CLASS_POOLED_HOLDER = 0x23,                     // g_pooledHolderClass
+    CLASS_DART_SHOOTER = 0x23,                      // g_dartShooterClass: fires darts (0x46) at Sly or at rats in range [inference] (masked_collider.h)
     CLASS_FIRE_SLUG = 0x24,                         // g_fireSlugClass: a fire slug [inference] that crawls a path to Sly and burns him in A Temporary Truce (masked_collider.h)
     CLASS_MASS_SCALING_COLLIDER = 0x25,             // g_massScalingColliderClass
     CLASS_LATCHED_SWITCH_COLLIDER = 0x26,           // g_latchedSwitchColliderClass
@@ -62,7 +62,7 @@ enum ClassId {
     CLASS_OVERLAP_TRACKER = 0x37,                   // g_overlapTrackerClass
     CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
     CLASS_SCALED_OFFSET_OBJECT = 0x39,              // g_scaledOffsetObjectClass
-    CLASS_LISTED_COLLISION_PART = 0x3A,             // g_listedCollisionPartClass: a part that catches thrown pooled objects and holds up to heldLimit of them
+    CLASS_BARREL = 0x3A,                            // g_barrelClass: the barrel Sly leaps into and walks in (PLAYER_CONTEXT_MODE_BARREL); darts (0x46) stick in it up to heldLimit (barrel.h)
     CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (explosive.h)
     CLASS_CONTACT_LIST_OBJECT = 0x3C,               // g_contactListObjectClass
     CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (explosive.h)
@@ -74,7 +74,7 @@ enum ClassId {
     CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass
     CLASS_OBJECT_CREATOR = 0x45,                    // g_objectCreatorClass
-    CLASS_POOLED_OBJECT = 0x46,                     // g_pooledObjectClass: pooled_object.h
+    CLASS_DART = 0x46,                              // g_dartClass: a dart [inference]; sticks in barrels (0x3A), spares Sly in one (dart.h)
     CLASS_TARGET_FOLLOWER = 0x47,                   // g_targetFollowerClass
     CLASS_TIKI_TORCH = 0x48,                        // g_tikiTorchClass
     CLASS_CONTACTLESS_COLLIDER = 0x49,              // g_contactlessColliderClass

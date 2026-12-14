@@ -23,7 +23,7 @@ D_00249E50	00249E50	68	.rodata	src/game/pickup.cpp
 D_00249EA0	00249EA0	68	.rodata	src/game/camera_controller.cpp
 D_00249EF0	00249EF0	204	.rodata	src/game/chicken_hunt.cpp
 D_00249FBC	00249FBC	24	.rodata	src/game/path_curve.cpp
-D_00249FE0	00249FE0	56	.rodata	src/game/pooled_object.cpp
+D_00249FE0	00249FE0	56	.rodata	src/game/dart.cpp
 D_0024A020	0024A020	192	.rodata	src/game/step_sequence.cpp
 D_0024A0E0	0024A0E0	32	.rodata	src/game/packet_writer.cpp
 D_0024A100	0024A100	20	.rodata	src/game/active_set_solver.cpp
@@ -167,7 +167,7 @@ D_00261880	00261880	276	.data	src/game/camera.cpp
 D_002619A0	002619A0	584	.data	src/game/pickup.cpp
 D_00261BF0	00261BF0	160	.data	src/game/camera_controller.cpp
 D_00261C90	00261C90	52	.data	src/game/chicken_hunt.cpp
-D_00261CC8	00261CC8	60	.data	src/game/pooled_object.cpp
+D_00261CC8	00261CC8	60	.data	src/game/dart.cpp
 D_00261D08	00261D08	52	.data	src/game/step_sequence.cpp
 D_00261D40	00261D40	468	.data	src/game/assist_controller.cpp
 D_00261F14	00261F14	20	.data	src/game/packet_writer.cpp

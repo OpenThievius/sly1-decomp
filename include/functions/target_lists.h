@@ -6,11 +6,11 @@
 
 #include "common.h"
 
+struct Barrel;
 struct BufferedStream;
 struct Collider;
-struct ListedCollisionPart;
+struct Dart;
 struct PlacedObject;
-struct PooledObject;
 struct TargetCurve;
 struct TargetPoint;
 struct Vec4;
@@ -31,16 +31,16 @@ void PostLoadTargetPoint(TargetPoint* self);
 void CopyTargetPoint(TargetPoint* self, TargetPoint* src);
 void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLength);
 void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut);
-void InitListedCollisionPart(ListedCollisionPart* self);
-void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream);
-void AddToPartList(ListedCollisionPart* self);
-void RemoveFromPartList(ListedCollisionPart* self);
-void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src);
-s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other);
-void StepListedCollisionPart(ListedCollisionPart* self, f32 dt);
-void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held);
-s32 CountHeldPooledChildren(PlacedObject* self);
-PooledObject* FindEarliestPooledChild(PlacedObject* self);
-void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut);
+void InitBarrel(Barrel* self);
+void LoadBarrel(Barrel* self, BufferedStream* stream);
+void AddToBarrelList(Barrel* self);
+void RemoveFromBarrelList(Barrel* self);
+void CopyKeepingListLink(Barrel* self, Barrel* src);
+s32 TestBarrelIgnoresContact(Collider* self, Collider* other);
+void StepBarrel(Barrel* self, f32 dt);
+void SetBarrelHeldByPlayer(Barrel* self, s32 held);
+s32 CountDartsInBarrel(PlacedObject* self);
+Dart* FindEarliestDartInBarrel(PlacedObject* self);
+void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut);
 
 #endif

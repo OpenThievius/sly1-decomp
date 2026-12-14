@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 // The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes,
-// the target curve (0x6F), the target point (0x7F) and the listed collision part (0x3A), then the
-// pooled children's hold helpers and FindRingPointTowardCollider. The name is ours, after its role.
+// the target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the
+// helpers that count and find the darts stuck in a barrel, and FindRingPointTowardCollider. The
+// name is ours, after its role.
 #include "common.h"
 #include "list_walk.h"
 #include "game_clock.h"
 #include "player_state.h"
 #include "system.h"
-#include "listed_collision_part.h"
-#include "pooled_object.h"
+#include "barrel.h"
+#include "dart.h"
 #include "collider.h"
 #include "path_curve_object.h"
 #include "point_object.h"
@@ -57,7 +58,7 @@ struct CurveProbe {
     f32 length;
 };
 
-// SetPartHeldByPlayer's matrices when the player takes the part.
+// SetBarrelHeldByPlayer's matrices when the player takes the part.
 struct HoldMatrices {
     Mat3 playerUpright;  // the player's rotation turned upright
     Mat3 partUpright;    // the part's rotation turned upright
@@ -85,14 +86,14 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // The three object lists.
 ObjectList g_targetCurveList = { NULL };
 ObjectList g_targetPointList = { NULL };
-ObjectList g_partList = { NULL };
+ObjectList g_barrelList = { NULL };
 
 // Sets the link offset of the three lists: each class's own list link.
 void SetObjectListLinkOffsets()
 {
     SetListLinkOffset(&g_targetCurveList, offsetof(TargetCurve, link));
     SetListLinkOffset(&g_targetPointList, offsetof(TargetPoint, link));
-    SetListLinkOffset(&g_partList, offsetof(ListedCollisionPart, listLink));
+    SetListLinkOffset(&g_barrelList, offsetof(Barrel, listLink));
 }
 
 // Empties the three lists (target curves, target points, parts).
@@ -100,7 +101,7 @@ void ClearObjectLists()
 {
     ClearList(&g_targetCurveList);
     ClearList(&g_targetPointList);
-    ClearList(&g_partList);
+    ClearList(&g_barrelList);
 }
 
 // Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesCameraZone set, both
@@ -302,7 +303,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
 
 // Initializer of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
 // rotation ramp) and a leap height limit of 300.
-void InitListedCollisionPart(ListedCollisionPart* self)
+void InitBarrel(Barrel* self)
 {
     InitCollider(self);
     SetScaledRotationSpring(self, 3.0f);
@@ -312,9 +313,9 @@ void InitListedCollisionPart(ListedCollisionPart* self)
     self->maxHeightAbove = 300.0f;
 }
 
-// Loads a listed collision part: its collider data, then gives its link record (allocated when
+// Loads a barrel: its collider data, then gives its link record (allocated when
 // missing) a first offset rotation, the identity.
-void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
+void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
     Quad16* dst;
     Quad16* src;
@@ -333,30 +334,30 @@ void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
 }
 
 // Registers a collision part as a collider and adds it to the list of parts.
-void AddToPartList(ListedCollisionPart* self)
+void AddToBarrelList(Barrel* self)
 {
     RegisterCollider(self);
-    AppendToList(&g_partList, self);
+    AppendToList(&g_barrelList, self);
 }
 
-// Undoes AddToPartList.
-void RemoveFromPartList(ListedCollisionPart* self)
+// Undoes AddToBarrelList.
+void RemoveFromBarrelList(Barrel* self)
 {
     UnregisterCollider(self);
-    RemoveFromList(&g_partList, self);
+    RemoveFromList(&g_barrelList, self);
 }
 
-// Copy of a listed collision part that keeps its own list link, so it stays on its own list.
-void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src)
+// Copy of a barrel that keeps its own list link, so it stays on its own list.
+void CopyKeepingListLink(Barrel* self, Barrel* src)
 {
     ObjectListLink link = self->listLink;
     CopyCollider(self, src);
     self->listLink = link;
 }
 
-// The contact filter of a listed collision part: it ignores the player that is holding it;
+// The contact filter of a barrel: it ignores the player that is holding it;
 // otherwise the common test.
-s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other)
+s32 TestBarrelIgnoresContact(Collider* self, Collider* other)
 {
     if ((void*)other == g_player && (void*)self == ((Player*)other)->heldObject) {
         return 1;
@@ -364,9 +365,9 @@ s32 TestListedCollisionPartIgnoresContact(Collider* self, Collider* other)
     return TestCollidersIgnoreContact(self, other);
 }
 
-// Per-frame step of a listed collision part: the collider's, then, unless the player holds it,
+// Per-frame step of a barrel: the collider's, then, unless the player holds it,
 // steers it toward its own rotation made upright.
-void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
+void StepBarrel(Barrel* self, f32 dt)
 {
     Mat3U upright;
 
@@ -382,7 +383,7 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
 // and raises SCRIPT_EVENT_DEACTIVATED; taking it reparents it to the player, stops it, pins it, and
 // keeps in its link record the player's upright rotation times its own upright rotation (its
 // pose in the player's hands), raising SCRIPT_EVENT_ACTIVATED. The time of the change is stamped.
-void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
+void SetBarrelHeldByPlayer(Barrel* self, s32 held)
 {
     HoldMatrices hold;
 
@@ -409,17 +410,16 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
     self->holdTime = g_gameClock.time;
 }
 
-// The number of the object's pooled children (class 0x46) that have been caught (settling or
-// landed), that is those it is holding at the moment.
-s32 CountHeldPooledChildren(PlacedObject* self)
+// The number of darts (class 0x46) stuck in the barrel (settling or landed), those it holds now.
+s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
     s32 count = 0;
     void* child = walk.Next();
     while (child != NULL) {
-        if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
-            s32 state = ((PooledObject*)child)->state;
-            if (state == POOLED_STATE_SETTLING || state == POOLED_STATE_LANDED) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
+            s32 state = ((Dart*)child)->state;
+            if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
                 count++;
             }
         }
@@ -428,31 +428,31 @@ s32 CountHeldPooledChildren(PlacedObject* self)
     return count;
 }
 
-// Finds the pooled child (class 0x46) that landed earliest (the one that has been landed
-// longest); null when there is none.
-PooledObject* FindEarliestPooledChild(PlacedObject* self)
+// Finds the dart (class 0x46) stuck in the barrel longest (landed earliest); null when there is
+// none.
+Dart* FindEarliestDartInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
     void* earliest = NULL;
     f32 earliestTime = TARGET_NO_LIMIT;
     void* child = walk.Next();
     while (child != NULL) {
-        if (IsObjectOfKind((BaseObject*)child, CLASS_POOLED_OBJECT)) {
-            PooledObject* pooled = (PooledObject*)child;
-            if (pooled->state == POOLED_STATE_LANDED && pooled->stateTime < earliestTime) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
+            Dart* dart = (Dart*)child;
+            if (dart->state == DART_STATE_LANDED && dart->stateTime < earliestTime) {
                 earliest = child;
-                earliestTime = pooled->stateTime;
+                earliestTime = dart->stateTime;
             }
         }
         child = walk.Next();
     }
-    return (PooledObject*)earliest;
+    return (Dart*)earliest;
 }
 
 // Gives the point on the ring round a part the player holds (its ring radius plus the reversed
 // sneak's stand-off) toward the active switched collider, in the horizontal plane, and the heading
 // of that direction turned half a turn (facing the part).
-void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut)
+void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut)
 {
     Vec4 toPlayer;
     PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
