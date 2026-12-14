@@ -185,8 +185,8 @@ def _create(s, parent, ctx):
     start = s.pos
     cls = s.s16()
     obj_id = s.s16()
-    value_index = s.s16()
-    obj = Obj(cls, obj_id, value_index, parent, start)
+    script_entry = s.s16()
+    obj = Obj(cls, obj_id, script_entry, parent, start)
     if parent is not None:
         parent.children.append(obj)
     registry.load_object(s, obj, ctx)
@@ -195,7 +195,7 @@ def _create(s, parent, ctx):
 
 
 def read_object_list(s, parent, ctx):
-    """ReadSlotObjects: an s16 count, then per object s16 class, s16 id (key), s16 value index;
+    """ReadSlotObjects: an s16 count, then per object s16 class, s16 id (key), s16 script entry;
     CreateTypedRecord, then the class's load method. Gives the objects read."""
     count = s.s16()
     return [_create(s, parent, ctx) for _ in range(count)]
@@ -211,7 +211,7 @@ def read_level(data, level):
     s = Stream(data)
     ctx = Context(level)
     size, stamp = read_level_file_header(s)
-    world = Obj(CLASS_WORLD, -1, -1, None, s.pos)
+    world = Obj(CLASS_WORLD, 3, -1, None, s.pos)  # RunPendingWorldLoad creates the world with id 3
     ctx.world = world
     ctx.script_extras = s.u8()                  # g_scriptStreamExtras
     sound_bank = s.s16()

@@ -293,7 +293,7 @@ def skip_blend_animation_load(s, obj, ctx):
 def load_state_graph(s, obj, ctx):
     """LoadStateGraph (class 0x88): the states, the edges, the property records, an s16 retail
     discards, then for each edge flagged as having one an animation created inline
-    (CreateTypedRecord: s16 class, s16 id, s16 value index) and loaded."""
+    (CreateTypedRecord: s16 class, s16 id, s16 script entry) and loaded."""
     f = obj.fields
     f["states"] = [(s.s16(), s.s16()) for _ in range(s.u8())]   # (key, next target key)
     edges = []

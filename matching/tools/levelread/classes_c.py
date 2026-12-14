@@ -45,13 +45,15 @@ def read_path_curve(s, kind):
 
 
 def _create(s, parent, ctx):
-    """CreateTypedRecord(class, id, value index) followed by desc->load: world.create_inline."""
+    """CreateTypedRecord(class, id, script entry) followed by desc->load: world.create_inline."""
     return world.create_inline(s, parent, ctx)
 
 
 def _clone(o, parent):
-    """CreateObjectCopy: a copy of an object and the objects under it."""
-    c = Obj(o.cls, o.id, o.value_index, parent, o.start)
+    """CreateObjectCopy: a copy of an object and the objects under it. Retail creates the copy
+    with no script entry and then copies the source's scope (CopyObjectData), so the copy runs the
+    same handlers in a scope of its own; the reader keeps the source's entry."""
+    c = Obj(o.cls, o.id, o.script_entry, parent, o.start)
     c.end = o.end
     c.fields = dict(o.fields)
     c.fields["clone_of"] = o.start
@@ -93,10 +95,10 @@ def load_object_group(s, obj, ctx):
             member.parent = obj
             obj.children.append(member)
         else:
-            # CreateTypedRecord(class, world, NULL, id, value index), load, PushCloneBatch
+            # CreateTypedRecord(class, world, NULL, id, script entry), load, PushCloneBatch
             obj_id = s.s16()
-            value_index = s.s16()
-            member = Obj(cls_id, obj_id, value_index, obj, s.pos - 6)
+            script_entry = s.s16()
+            member = Obj(cls_id, obj_id, script_entry, obj, s.pos - 6)
             obj.children.append(member)
             world_load(s, member, ctx)
             total = s.s16()

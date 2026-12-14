@@ -230,6 +230,14 @@ more key records after the music, the caption event, step lines and Binocucom la
 230 of its level copies read to their end. It keeps the unpacked levels in
 `matching/build/levels/<version>/` and writes nothing into the repository.
 
+The reader gives the tree of the file, not the tree the game runs. It keeps every object where
+the file puts it, an object group's copies included, and does not take out what the loader
+detaches or make the objects the game adds (see above): a census counts placements and their
+copies, not what is drawn. Where it follows a class's links it searches the object's
+descendants depth first, which can find an object retail's lookup would not (one already out of
+the tree, or a group member behind its alias). Script entries are kept as the nodes the file
+holds (see Scripts); a name node (0x1C) is a variable whose value is known only at run time.
+
 ### Geometry
 
 The geometry block (ReadPlacedObjectModel) is 52% of all level bytes. It holds a model as a list of
