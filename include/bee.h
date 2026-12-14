@@ -56,7 +56,7 @@ enum BeeState {
 // 0x40: mode 0 shows its objects in turn, one a frame, and keeps a handle on its looping sound at
 // 0x5E4 (StartSoundEffect makes it); mode 1 steps through its objects with the timers below.
 struct Bee : Collider {
-    s32 mode;               // 0x550: BeeMode
+    s32 mode;               // 0x550: BeeMode; set only at load (a property record, class default 0): its property has no setter, so no script can write it, and no level sets it to 1
     s32 state;              // 0x554: BeeState, NONE at set-up
     f32 stateStart;         // 0x558: the time the state started
     f32 stateEnd;           // 0x55C: the time it ends
