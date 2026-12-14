@@ -1464,7 +1464,7 @@
      "address": "25592",
      "metadata": {
       "virtual_address": "1074368",
-      "demangled_name": "SetScriptCurrentTargetFollower"
+      "demangled_name": "SetScriptCurrentCarmelitaChaser"
      }
     },
     {
@@ -1474,7 +1474,7 @@
      "address": "25752",
      "metadata": {
       "virtual_address": "1074528",
-      "demangled_name": "ClearScriptCurrentTargetFollower"
+      "demangled_name": "ClearScriptCurrentCarmelitaChaser"
      }
     },
     {
@@ -1744,7 +1744,7 @@
      "address": "30672",
      "metadata": {
       "virtual_address": "1079448",
-      "demangled_name": "AddScriptSeekingAgentObject"
+      "demangled_name": "AddScriptTurretMurrayObject"
      }
     },
     {
@@ -17654,7 +17654,7 @@
      "address": "24304",
      "metadata": {
       "virtual_address": "1419448",
-      "demangled_name": "InitScalingVolume"
+      "demangled_name": "InitFlashlightBeam"
      }
     },
     {
@@ -17664,7 +17664,7 @@
      "address": "24400",
      "metadata": {
       "virtual_address": "1419544",
-      "demangled_name": "LoadScalingVolume"
+      "demangled_name": "LoadFlashlightBeam"
      }
     },
     {
@@ -17674,7 +17674,7 @@
      "address": "24472",
      "metadata": {
       "virtual_address": "1419616",
-      "demangled_name": "UpdateScalingVolume"
+      "demangled_name": "UpdateFlashlightBeam"
      }
     },
     {
@@ -17684,7 +17684,7 @@
      "address": "24544",
      "metadata": {
       "virtual_address": "1419688",
-      "demangled_name": "DrawScalingVolume"
+      "demangled_name": "DrawFlashlightBeam"
      }
     },
     {
@@ -20805,7 +20805,7 @@
    }
   },
   {
-   "name": "game/target_follower",
+   "name": "game/carmelita_chaser",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "4728",
@@ -20832,7 +20832,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1494528",
-      "demangled_name": "InitTargetFollower"
+      "demangled_name": "InitCarmelitaChaser"
      }
     },
     {
@@ -20842,7 +20842,7 @@
      "address": "128",
      "metadata": {
       "virtual_address": "1494656",
-      "demangled_name": "LoadTargetFollowerRecords"
+      "demangled_name": "LoadCarmelitaChaserRecords"
      }
     },
     {
@@ -20852,7 +20852,7 @@
      "address": "368",
      "metadata": {
       "virtual_address": "1494896",
-      "demangled_name": "ResolveTargetFollowerLinks"
+      "demangled_name": "ResolveCarmelitaChaserLinks"
      }
     },
     {
@@ -20872,7 +20872,7 @@
      "address": "704",
      "metadata": {
       "virtual_address": "1495232",
-      "demangled_name": "StepTargetFollower"
+      "demangled_name": "StepCarmelitaChaser"
      }
     },
     {
@@ -20882,7 +20882,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1495336",
-      "demangled_name": "UpdateTargetFollower"
+      "demangled_name": "UpdateCarmelitaChaser"
      }
     },
     {
@@ -20892,7 +20892,7 @@
      "address": "992",
      "metadata": {
       "virtual_address": "1495520",
-      "demangled_name": "ChooseTargetFollowerMode"
+      "demangled_name": "ChooseCarmelitaChaserMode"
      }
     },
     {
@@ -20922,7 +20922,7 @@
      "address": "2440",
      "metadata": {
       "virtual_address": "1496968",
-      "demangled_name": "PlaceTargetFollowerOnFollowed"
+      "demangled_name": "PlaceCarmelitaChaserOnFollowed"
      }
     },
     {
@@ -20932,7 +20932,7 @@
      "address": "2600",
      "metadata": {
       "virtual_address": "1497128",
-      "demangled_name": "LaunchTargetFollowerAtFollowed"
+      "demangled_name": "LaunchCarmelitaChaserAtFollowed"
      }
     },
     {
@@ -20962,7 +20962,7 @@
      "address": "3072",
      "metadata": {
       "virtual_address": "1497600",
-      "demangled_name": "HandleTargetFollowerNotification"
+      "demangled_name": "HandleCarmelitaChaserNotification"
      }
     },
     {
@@ -20972,7 +20972,7 @@
      "address": "3264",
      "metadata": {
       "virtual_address": "1497792",
-      "demangled_name": "SetTargetFollowerMode"
+      "demangled_name": "SetCarmelitaChaserMode"
      }
     },
     {
@@ -20982,7 +20982,7 @@
      "address": "3824",
      "metadata": {
       "virtual_address": "1498352",
-      "demangled_name": "SetCurrentTargetFollower"
+      "demangled_name": "SetCurrentCarmelitaChaser"
      }
     },
     {
@@ -20992,7 +20992,7 @@
      "address": "3840",
      "metadata": {
       "virtual_address": "1498368",
-      "demangled_name": "ClearCurrentTargetFollower"
+      "demangled_name": "ClearCurrentCarmelitaChaser"
      }
     },
     {
@@ -21071,7 +21071,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/target_follower.cpp"
+    "source_path": "src/game/carmelita_chaser.cpp"
    }
   },
   {
@@ -26088,7 +26088,7 @@
      "address": "1544",
      "metadata": {
       "virtual_address": "1629928",
-      "demangled_name": "LaunchTimedContactListObject"
+      "demangled_name": "LaunchHomingContactListObject"
      }
     },
     {
@@ -26098,7 +26098,7 @@
      "address": "1888",
      "metadata": {
       "virtual_address": "1630272",
-      "demangled_name": "MoveTimedContactListObject"
+      "demangled_name": "MoveHomingContactListObject"
      }
     },
     {
@@ -26530,7 +26530,7 @@
    }
   },
   {
-   "name": "game/seeking_agent",
+   "name": "game/turret_murray",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "2248",
@@ -26557,7 +26557,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1638136",
-      "demangled_name": "InitSeekingAgent"
+      "demangled_name": "InitTurretMurray"
      }
     },
     {
@@ -26567,7 +26567,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1638184",
-      "demangled_name": "StartSeekingAgent"
+      "demangled_name": "StartTurretMurray"
      }
     },
     {
@@ -26577,7 +26577,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1638320",
-      "demangled_name": "EnterSeekingAgentState"
+      "demangled_name": "EnterTurretMurrayState"
      }
     },
     {
@@ -26587,7 +26587,7 @@
      "address": "424",
      "metadata": {
       "virtual_address": "1638560",
-      "demangled_name": "LeaveSeekingAgentState"
+      "demangled_name": "LeaveTurretMurrayState"
      }
     },
     {
@@ -26597,7 +26597,7 @@
      "address": "560",
      "metadata": {
       "virtual_address": "1638696",
-      "demangled_name": "UpdateSeekingAgentGoal"
+      "demangled_name": "UpdateTurretMurrayGoal"
      }
     },
     {
@@ -26607,7 +26607,7 @@
      "address": "864",
      "metadata": {
       "virtual_address": "1639000",
-      "demangled_name": "UpdateSeekingAgentState"
+      "demangled_name": "UpdateTurretMurrayState"
      }
     },
     {
@@ -26617,7 +26617,7 @@
      "address": "1272",
      "metadata": {
       "virtual_address": "1639408",
-      "demangled_name": "IsSeekingAgentImmuneToHit"
+      "demangled_name": "IsTurretMurrayImmuneToHit"
      }
     },
     {
@@ -26627,7 +26627,7 @@
      "address": "1368",
      "metadata": {
       "virtual_address": "1639504",
-      "demangled_name": "ApplyHitToSeekingAgent"
+      "demangled_name": "ApplyHitToTurretMurray"
      }
     },
     {
@@ -26637,7 +26637,7 @@
      "address": "1512",
      "metadata": {
       "virtual_address": "1639648",
-      "demangled_name": "HandleSeekingAgentObjectEvent"
+      "demangled_name": "HandleTurretMurrayObjectEvent"
      }
     },
     {
@@ -26657,7 +26657,7 @@
      "address": "1888",
      "metadata": {
       "virtual_address": "1640024",
-      "demangled_name": "CanSeekingAgentAttackTarget"
+      "demangled_name": "CanTurretMurrayAttackTarget"
      }
     },
     {
@@ -26667,7 +26667,7 @@
      "address": "1896",
      "metadata": {
       "virtual_address": "1640032",
-      "demangled_name": "AddSeekingAgentObject"
+      "demangled_name": "AddTurretMurrayObject"
      }
     },
     {
@@ -26677,7 +26677,7 @@
      "address": "2032",
      "metadata": {
       "virtual_address": "1640168",
-      "demangled_name": "SetSeekingAgentStateTarget"
+      "demangled_name": "SetTurretMurrayStateTarget"
      }
     },
     {
@@ -26687,7 +26687,7 @@
      "address": "2040",
      "metadata": {
       "virtual_address": "1640176",
-      "demangled_name": "SetSeekingAgentTarget"
+      "demangled_name": "SetTurretMurrayTarget"
      }
     },
     {
@@ -26697,7 +26697,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1640184",
-      "demangled_name": "StartSeekingAgentEffect"
+      "demangled_name": "StartTurretMurrayEffect"
      }
     },
     {
@@ -26707,7 +26707,7 @@
      "address": "2120",
      "metadata": {
       "virtual_address": "1640256",
-      "demangled_name": "GetSeekingAgentStateKind"
+      "demangled_name": "GetTurretMurrayStateKind"
      }
     },
     {
@@ -26717,7 +26717,7 @@
      "address": "2168",
      "metadata": {
       "virtual_address": "1640304",
-      "demangled_name": "HandleSeekingAgentNotification"
+      "demangled_name": "HandleTurretMurrayNotification"
      }
     }
    ],
@@ -26726,7 +26726,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/game/seeking_agent.cpp"
+    "source_path": "src/game/turret_murray.cpp"
    }
   },
   {
@@ -31083,7 +31083,7 @@
      "address": "15400",
      "metadata": {
       "virtual_address": "1734408",
-      "demangled_name": "InitObjectCreator"
+      "demangled_name": "InitChestHuntKeyHolder"
      }
     },
     {
@@ -31093,7 +31093,7 @@
      "address": "15472",
      "metadata": {
       "virtual_address": "1734480",
-      "demangled_name": "LoadObjectCreator"
+      "demangled_name": "LoadChestHuntKeyHolder"
      }
     },
     {
@@ -31103,7 +31103,7 @@
      "address": "15544",
      "metadata": {
       "virtual_address": "1734552",
-      "demangled_name": "StartObjectCreator"
+      "demangled_name": "StartChestHuntKeyHolder"
      }
     },
     {
@@ -31113,7 +31113,7 @@
      "address": "15648",
      "metadata": {
       "virtual_address": "1734656",
-      "demangled_name": "UpdateObjectCreator"
+      "demangled_name": "UpdateChestHuntKeyHolder"
      }
     },
     {
@@ -31123,7 +31123,7 @@
      "address": "16056",
      "metadata": {
       "virtual_address": "1735064",
-      "demangled_name": "SetObjectCreatorState"
+      "demangled_name": "SetChestHuntKeyHolderState"
      }
     },
     {
@@ -31133,7 +31133,7 @@
      "address": "16320",
      "metadata": {
       "virtual_address": "1735328",
-      "demangled_name": "ChooseObjectCreatorState"
+      "demangled_name": "ChooseChestHuntKeyHolderState"
      }
     },
     {

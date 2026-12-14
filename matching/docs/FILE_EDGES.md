@@ -119,15 +119,15 @@ It is cut by role, and every cut inside it is a choice:
   0x1A3598 to 0x1A3B20, or the two could be one file. chest_hunt.cpp's families could themselves
   be several files.
 - **src/game/climbable.cpp, src/game/switched_collider.cpp, src/game/point_graph.cpp,
-  src/game/seeking_agent.cpp, src/game/model_part_collider.cpp.** model_part_collider.cpp starts
+  src/game/turret_murray.cpp, src/game/model_part_collider.cpp.** model_part_collider.cpp starts
   at movie_player.cpp's `_GLOBAL_$I$`. From there to the switched collider the .rodata and .data
   run on with no padding and no static initializer, so the cuts are by role:
-  - model part collider to seeking agent: g_pointFadeRamp (the jump table at 0x24B5F0) is read
-    by QueueModelPartDraws, which ends at 0x18FEF8, g_seekingAgentStartLinks by
-    StartSeekingAgent at 0x18FF28: at 0x18FEF8 or 0x18FF28; it is at 0x18FEF8, InitSeekingAgent,
+  - model part collider to turret_murray.cpp: g_pointFadeRamp (the jump table at 0x24B5F0) is read
+    by QueueModelPartDraws, which ends at 0x18FEF8, g_turretMurrayStartLinks by
+    StartTurretMurray at 0x18FF28: at 0x18FEF8 or 0x18FF28; it is at 0x18FEF8, InitTurretMurray,
     where class 0x0E's methods begin.
-  - seeking agent to point graph: the seeking agent's last data is read by 0x1903F0 (its jump
-    table at 0x24B610 by UpdateSeekingAgentState), the point graph's first from 0x191570 (its
+  - turret_murray.cpp to point graph: Murray's last data is read by 0x1903F0 (its jump
+    table at 0x24B610 by UpdateTurretMurrayState), the point graph's first from 0x191570 (its
     literal at 0x24B64C by SnapPointToPointGraph; g_turnAngleSearchOrder by FitStepToPointGraph
     at 0x191AC8): from 0x1903F0 to 0x191570; it is at 0x1907E0, GetNeighborFace, where class
     0x0E's methods end.

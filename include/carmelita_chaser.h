@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x47 (descriptor g_targetFollowerClass, 0x5E0 bytes): a collision object that keeps a path of
-// records it loads at +0x550, a list of the class 0x2A objects (include/trigger_volume.h) at +0x55C, and a
-// few tuning values (+0x5B0). It is a pursuer, not part of the camera: it follows the newest
-// followable zone the player is in by leaping from anchor to anchor, and from an anchor launches
-// its pool's items at targets of the zone's entry table and now and then opens a random stream
-// voice line [inference: Carmelita in the chase jobs, who leaps between perches out of reach and
-// shoots at windows and rooftops around Sly]. Written for this project from what the game's code does.
-#ifndef TARGET_FOLLOWER_H
-#define TARGET_FOLLOWER_H
+// Class 0x47 (descriptor g_carmelitaChaserClass, 0x5E0 bytes): Carmelita in the chase jobs
+// [inference: from behavior]. It keeps a path of records it loads at +0x550, a list of the class
+// 0x2A followable zones (include/trigger_volume.h) at +0x55C, and its tuning (+0x5B0). Only the
+// one a script makes current runs (g_currentCarmelitaChaser): it follows the newest followable
+// zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
+// explosive shots at him and at the scenery points of the zone's entry table, holds fire while he
+// is hurt, and now and then opens one of seven random stream voice lines. That matches Carmelita
+// in Two to Tango and Duel by the Dragon, who leaps between perches, shoots at Sly and at the
+// platforms around him, and has seven chase barks. Written for this project from what the game's
+// code does.
+#ifndef CARMELITA_CHASER_H
+#define CARMELITA_CHASER_H
 
 #include "collider.h"
 #include "sound_level.h"
@@ -19,7 +22,7 @@ struct StateEntry;      // state_graph.h
 struct FollowableObject;
 struct EntryTableObject; // class 0x64 (entry_table_object.h)
 
-// The 0x14-byte entries of the records at +0x550 (LoadTargetFollowerRecords looks for the one whose two
+// The 0x14-byte entries of the records at +0x550 (LoadCarmelitaChaserRecords looks for the one whose two
 // ends have the ids 0x2EF and 0x2F0 and reads a float at +0x34 of the object its first word
 // points to).
 struct LeadTimeRef {
@@ -45,14 +48,14 @@ struct FollowerStateGraph {
 // The spin limits the step method turns the follower toward its heading with
 // (TurnColliderTowardRotation's gain): the top spin, the spin it starts from and the time to reach
 // the top one.
-struct FollowerTuning {
+struct ChaserTuning {
     f32 maxSpin;            // 0x00: 25.0 at set-up
     f32 startSpin;          // 0x04: 0 at set-up
     f32 spinUpTime;         // 0x08: 0.25 at set-up
 };
 
-// TargetFollower::mode.
-enum TargetFollowerMode {
+// CarmelitaChaser::mode.
+enum CarmelitaChaserMode {
     FOLLOWER_MODE_TURN = 0,    // turning to leap to a new anchor
     FOLLOWER_MODE_LEAP = 1,    // in the air toward the anchor
     FOLLOWER_MODE_ATTACK = 2,  // at an anchor with a tune to attack with
@@ -60,27 +63,27 @@ enum TargetFollowerMode {
     FOLLOWER_MODE_IDLE = 4     // at an anchor without a tune
 };
 
-struct TargetFollower : Collider {
-    FollowerStateGraph* stateGraph; // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
+struct CarmelitaChaser : Collider {
+    FollowerStateGraph* stateGraph; // 0x550: loaded (table g_carmelitaChaserLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
     FollowableObject* followedObject; // 0x558: the class 0x2A object it follows (SetFollowedObject)
     ObjectList followables; // 0x55C: the 0x2A objects, linked at their +0x7B0 (init, HandleFollowableObjectNotification)
     BaseObject* heightObject; // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of heightObject
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (the start method)
-    f32 nextLaunchTime;     // 0x574: a time (SetTargetFollowerMode, mode 1)
+    f32 nextLaunchTime;     // 0x574: a time (SetCarmelitaChaserMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
     // Objects found by id and started (ResolveObjectLinks stores each and starts it); nothing reads
     // them after.
-    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_targetFollowerLoadLinks)
+    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_carmelitaChaserLoadLinks)
     BaseObject* f580;       // 0x580: id 0x2F9, at load
-    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_targetFollowerResolveLinks)
+    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_carmelitaChaserResolveLinks)
     BaseObject* f588;       // 0x588: id 0x2FB, at load
     BaseObject* f58C;       // 0x58C: id 0x2FC, at load
-    BaseObject* lookTarget; // 0x590: the object it looks at (SetTargetFollowerMode, mode 3)
+    BaseObject* lookTarget; // 0x590: the object it looks at (SetCarmelitaChaserMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
-    s32 mode;               // 0x598: a TargetFollowerMode; -1 at set-up
-    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetTargetFollowerMode); never read
+    s32 mode;               // 0x598: a CarmelitaChaserMode; -1 at set-up
+    f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetCarmelitaChaserMode); never read
     f32 heading;            // 0x5A0: read by the step method (BuildAxisAngleMatrix)
     f32 leadTime;           // 0x5A4: the load method reads it from stateGraph's entry
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
@@ -88,7 +91,7 @@ struct TargetFollower : Collider {
     union {
         u8 tuningBytes[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by the step method
         struct {
-            FollowerTuning tuning; // 0x5B0
+            ChaserTuning tuning; // 0x5B0
             SoundLevelEntry* soundLevel; // 0x5BC
             s32 voiceEnabled; // 0x5C0
             f32 soundFarRange; // 0x5C4: 3000.0 at set-up; the far range of its pending sound (PlaceStreamVoiceAtObject, PlayingSound::farRange)
@@ -102,12 +105,12 @@ struct TargetFollower : Collider {
     u8 pad5DC[0x5E0 - 0x5DC];
 };
 
-typedef char check_TargetFollower[sizeof(TargetFollower) == 0x5E0 ? 1 : -1];
+typedef char check_CarmelitaChaser[sizeof(CarmelitaChaser) == 0x5E0 ? 1 : -1];
 
-void InitTargetFollower(TargetFollower* self);                          // init
-void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream); // load
-void HandleTargetFollowerNotification(TargetFollower* self, s32 type, ObjectNotice* packet); // notification handler
-void ResolveTargetFollowerLinks(TargetFollower* self);                  // start
-void StepTargetFollower(TargetFollower* self, f32 t);                   // step
+void InitCarmelitaChaser(CarmelitaChaser* self);                          // init
+void LoadCarmelitaChaserRecords(CarmelitaChaser* self, BufferedStream* stream); // load
+void HandleCarmelitaChaserNotification(CarmelitaChaser* self, s32 type, ObjectNotice* packet); // notification handler
+void ResolveCarmelitaChaserLinks(CarmelitaChaser* self);                  // start
+void StepCarmelitaChaser(CarmelitaChaser* self, f32 t);                   // step
 
 #endif

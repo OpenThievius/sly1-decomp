@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The seeking agent (class 0x0E), the friendly agent a turret covers (SeekingAgent,
+// Murray (class 0x0E), the friendly agent a turret covers (TurretMurray,
 // switched_collider.h), with its states, goals, hits, objects and notifications. Its name is
 // ours, after the class.
 #include "common.h"
@@ -23,29 +23,29 @@
 #include "agent_state.h"
 #include "attachment.h"
 
-// The marker of a seeking agent's state player's clip that costs the player a life.
+// The marker of Murray's state player's clip that costs the player a life.
 #define SEEK_MARKER_LOSE_LIFE 0x53A
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-ObjectLink g_seekingAgentStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
+ObjectLink g_turretMurrayStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 
-// The seeking agent's init method: the agent's set-up, but it does not fade out when defeated
+// Murray's init method: the agent's set-up, but it does not fade out when defeated
 // (fadesOut) and does not turn with a hit's push (pushTurnFraction 0).
-void InitSeekingAgent(SeekingAgent* self)
+void InitTurretMurray(TurretMurray* self)
 {
     InitAgent(self);
     self->fadesOut = 0;
     self->pushTurnFraction = 0.0f;
 }
 
-// The seeking agent's start method: starts the agent, resolves its links and five clips: the key
+// Murray's start method: starts the agent, resolves its links and five clips: the key
 // scene's (0xEF, keyAnimation) and the defeat and hurt clips, each with its alternate for a
 // HIT_KIND_SINK hit (0x16C, 0x16D, 0x16A and 0x16B).
-void StartSeekingAgent(SeekingAgent* self)
+void StartTurretMurray(TurretMurray* self)
 {
     StartAgent(self);
-    ResolveObjectLinks(self, 2, g_seekingAgentStartLinks);
+    ResolveObjectLinks(self, 2, g_turretMurrayStartLinks);
     self->data.keyAnimation = (Animation*)ResolveAgentClip(self, 0xEF);
     self->defeatClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
@@ -53,11 +53,11 @@ void StartSeekingAgent(SeekingAgent* self)
     self->hurtClipSink = (Animation*)ResolveAgentClip(self, 0x16B);
 }
 
-// The seeking agent's enter-state method: RETURN forgets its state target and its
+// Murray's enter-state method: RETURN forgets its state target and its
 // objects; HURT and DEFEATED play their own clips (the alternates for a HIT_KIND_SINK hit), and
 // DEFEATED leaves its squad. Then the agent's entry runs with that clip (clipOverride otherwise),
 // and in HURT and DEFEATED contacts stay on.
-void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride)
+void EnterTurretMurrayState(TurretMurray* self, s32 evt, Animation* clipOverride)
 {
     Animation* clip = clipOverride;
     switch (self->state) {
@@ -92,11 +92,11 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
     }
 }
 
-// The seeking agent's leave-state method: after the agent's own leave handling, leaving HURT lets
+// Murray's leave-state method: after the agent's own leave handling, leaving HURT lets
 // the turret that covers it recover from the hit (its hit recovery, finishHit), and leaving
-// LOSE_TARGET (the key scene StartSeekingAgentEffect started) ends the key scene (its setMode
+// LOSE_TARGET (the key scene StartTurretMurrayEffect started) ends the key scene (its setMode
 // method, mode 0) when it is in mode 1.
-void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
+void LeaveTurretMurrayState(TurretMurray* self, s32 mode)
 {
     LeaveAgentState(self, mode);
     s32 state = self->state;
@@ -114,10 +114,10 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
     }
 }
 
-// The seeking agent's goal update: its goal point by state. On entering NOTICE, the first object of
+// Murray's goal update: its goal point by state. On entering NOTICE, the first object of
 // its list still attached; in RETURN, its walk target (or where it stands) unless a patrol clip
 // leads it; in CHASE and FACE_TARGET, its state target; otherwise the agent's own goals.
-void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
+void UpdateTurretMurrayGoal(TurretMurray* self, s32 flag)
 {
     Vec4 goal;
 
@@ -163,12 +163,12 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     }
 }
 
-// The seeking agent's state update, its per-frame state work: NOTICE faces the goal point; IDLE
+// Murray's state update, its per-frame state work: NOTICE faces the goal point; IDLE
 // faces along its walk target (or toward the active switched collider) unless a patrol clip plays;
 // FACE_TARGET faces along its state target; LOSE_TARGET faces the camera while the key scene's clip
 // plays; HURT and DEFEATED, after a shot of the covering turret, face away from the turret, turned
 // by 4 or 4.7 radians; the other states do the agent's work.
-void UpdateSeekingAgentState(SeekingAgent* self)
+void UpdateTurretMurrayState(TurretMurray* self)
 {
     Mat3 facing;    // the rotation to face along: its first row is the heading
     f32 angle;
@@ -237,9 +237,9 @@ void UpdateSeekingAgentState(SeekingAgent* self)
     }
 }
 
-// The seeking agent's hit-immunity test: immune while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the
+// Murray's hit-immunity test: immune while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the
 // scene hold is set (IsPadSelectFlagHeld), else as the agent's own test decides.
-s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind)
+s32 IsTurretMurrayImmuneToHit(TurretMurray* self, s32 kind)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
@@ -250,10 +250,10 @@ s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind)
     return 1;
 }
 
-// The seeking agent's hit handler: refuses a hit its hit-immunity test is immune to; otherwise
+// Murray's hit handler: refuses a hit its hit-immunity test is immune to; otherwise
 // records its kind and whether a HIT_KIND_KNOCKBACK came from the covering turret's pool (a stray
 // shot), then hands it to the agent.
-s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
+s32 ApplyHitToTurretMurray(TurretMurray* self, HitRequest* request)
 {
     if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
@@ -268,10 +268,10 @@ s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
     return ApplyHitToAgent(self, request);
 }
 
-// The seeking agent's event handler: it survives a hit (hitsLeft 1, so HURT) only while Sly wears a
+// Murray's event handler: it survives a hit (hitsLeft 1, so HURT) only while Sly wears a
 // lucky charm (HasLuckyCharm) and the hit was not the turret's own shot; otherwise it is defeated.
 // After the agent's handling it sends itself OBJECT_NOTIFY_HIT once more with the event's source.
-s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
+s32 HandleTurretMurrayObjectEvent(TurretMurray* self, ObjectEvent* ev)
 {
     HitNotice args;
     if (HasLuckyCharm() != 0 && self->hitByTurretShot == 0) {
@@ -288,11 +288,11 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
     return 1;
 }
 
-// The seeking agent's sight test: true while it has a state target and an object of
+// Murray's sight test: true while it has a state target and an object of
 // its list is still attached, an agent among them counting only when not defeated (nor, unless a
 // flashlight guard, taunting); otherwise it drops the state target. Its squad is alerted, and it
 // heads for the state target (CHASE), only while there is something there to deal with.
-s32 HasAttachedSeekingTarget(SeekingAgent* self)
+s32 HasAttachedSeekingTarget(TurretMurray* self)
 {
     s32 i;
     if (self->stateTarget != NULL) {
@@ -319,15 +319,15 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
     return 0;
 }
 
-// The seeking agent's attack test: it never attacks.
-s32 CanSeekingAgentAttackTarget(void)
+// Murray's attack test: it never attacks.
+s32 CanTurretMurrayAttackTarget(void)
 {
     return 0;
 }
 
 // Script built-in: appends an attached object to the agent's list of up to 4, unless it is a
 // defeated agent; gives 1 when added.
-s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
+s32 AddTurretMurrayObject(TurretMurray* self, Agent* item)
 {
     if (item != NULL && IsObjectAttached(item) != 0) {
         if (IsObjectOfKind(item, CLASS_AGENT) == 0 || item->state != AGENT_STATE_DEFEATED) {
@@ -343,20 +343,20 @@ s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
 }
 
 // Script setter: the frame CHASE heads for and FACE_TARGET faces along.
-void SetSeekingAgentStateTarget(SeekingAgent* self, void* value)
+void SetTurretMurrayStateTarget(TurretMurray* self, void* value)
 {
     self->stateTarget = (BaseObject*)value;
 }
 
 // Script setter: the frame RETURN heads for and IDLE faces along.
-void SetSeekingAgentTarget(SeekingAgent* self, void* value)
+void SetTurretMurrayTarget(TurretMurray* self, void* value)
 {
     self->walkTarget = (BaseObject*)value;
 }
 
-// The seeking agent's startEffect method: starts the switched collider's effect; mode 0 also
+// Murray's startEffect method: starts the switched collider's effect; mode 0 also
 // changes it to LOSE_TARGET with the key scene's clip (keyAnimation).
-void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
+void StartTurretMurrayEffect(TurretMurray* self, s32 flag, PlacedObject* extra)
 {
     StartSwitchedColliderEffect(self, flag, extra);
     if (flag == 0) {
@@ -364,8 +364,8 @@ void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
     }
 }
 
-// The seeking agent's hit phase (class 0x0E): 1 while hurt, 2 once defeated, else 0.
-s32 GetSeekingAgentStateKind(SeekingAgent* self)
+// Murray's hit phase (class 0x0E): 1 while hurt, 2 once defeated, else 0.
+s32 GetTurretMurrayStateKind(TurretMurray* self)
 {
     switch (self->state) {
     case AGENT_STATE_HURT: return 1;
@@ -374,9 +374,9 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
     return 0;
 }
 
-// The seeking agent's notification handler: the agent's handling, then a SEEK_MARKER_LOSE_LIFE
+// Murray's notification handler: the agent's handling, then a SEEK_MARKER_LOSE_LIFE
 // marker of its state clip costs the player a life (LoseLife).
-void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, ObjectNotice* req)
+void HandleTurretMurrayNotification(TurretMurray* self, s32 code, ObjectNotice* req)
 {
     HandleAgentNotification(self, code, req);
     if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {

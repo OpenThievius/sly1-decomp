@@ -22,7 +22,7 @@ address	size	align	before
 0024D6B4	12	16	src/game/memory_card.cpp .rodata
 0024D874	4	8	src/game/movie_player.cpp .rodata
 0024D8B8	8	16	src/game/model_part_collider.cpp .rodata
-0024D8EC	4	16	src/game/seeking_agent.cpp .rodata
+0024D8EC	4	16	src/game/turret_murray.cpp .rodata
 0024D934	12	16	src/game/pause_menu.cpp .rodata
 0024DD34	12	16	src/game/vault.cpp .rodata
 0024DD98	8	16	src/game/rat.cpp .rodata
@@ -86,7 +86,7 @@ address	size	align	before
 00263714	4	8	src/game/placed_object_model.cpp .data
 00263A14	4	8	src/game/target_lists.cpp .data
 00263A44	4	8	src/game/selection_menus.cpp .data
-00263C2C	4	8	src/game/target_follower.cpp .data
+00263C2C	4	8	src/game/carmelita_chaser.cpp .data
 0026406C	4	16	src/game/player.cpp .data
 00264C1C	4	16	src/game/target_arc.cpp .data
 002650A8	8	16	src/game/player_air.cpp .data

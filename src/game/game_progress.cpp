@@ -1187,7 +1187,7 @@ s32 GetMaxLuckyCharms(void)
 }
 
 // Takes a life when Sly dies (FinishPlayerDeath at the end of a death clip, or a marker of the
-// agent a turret covers, HandleSeekingAgentNotification), then restarts play:
+// agent a turret covers, HandleTurretMurrayNotification), then restarts play:
 // - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
 //   last life; a count below 0 goes back to 5 when the hub is entered (EnterLevel);
 // - elsewhere, while the count is still 0 or more, the level reloads at the last signal repeater

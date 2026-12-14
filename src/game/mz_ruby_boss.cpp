@@ -730,7 +730,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
             // when JudgeMzRubyDodgeInput counts a miss.
             f32 halfBeat = self->beatLength * 0.5f;
             f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time + self->dodgeCollider->timingWindowBeats * halfBeat;
-            // A glider [inference: the same two speeds a target follower gives one it launches
+            // A glider [inference: the same two speeds a Carmelita chaser gives one it launches
             // straight at a point over a flight time (class 0x3D)].
             ContactListGlider* note = (ContactListGlider*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];

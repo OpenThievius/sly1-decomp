@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
-// 0x43, 0x44 and 0x45 (the treasure chest, the sound state object, the object creator) and the
+// 0x43, 0x44 and 0x45 (the treasure chest, the sound state object, the key holder) and the
 // pad pattern player.
 //
 // The chest hunt is Treasure in the Depths, the submarine job of Tide of Terror [inference: its
@@ -9,12 +9,12 @@
 // [inference]) with the right; each chest breaks after hitLimit hits (8 by default; the level may
 // load another) and counts as opened; crabs come out of tubes (sound state objects), chase the
 // nearest free chest, grab it and carry it back to the nearest free tube. A crab hit on the way
-// drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's creator, class 0x45, is
+// drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's holder, class 0x45, is
 // started); one chest delivered to a tube fails the job (the try-again page). The pause menu
 // leaves level (1, 6), an episode 1 level, through this manager (LEVEL_KEY_CHEST_HUNT).
 // The families here could themselves be several files. Its name is ours, after the chest hunt:
 // every family but the pad pattern player (the submarine, the manager, the treasure chests, the
-// crabs and their tubes, the treasure key's creator) plays a part in it, and together they hold
+// crabs and their tubes, the treasure key's holder) plays a part in it, and together they hold
 // nearly all of its code.
 #include "common.h"
 #include "class_id.h"
@@ -41,7 +41,7 @@
 #include "crab.h"
 #include "treasure_chest.h"
 #include "sound_state_object.h"
-#include "object_creator.h"
+#include "chest_hunt_key_holder.h"
 #include "object_pool.h"
 #include "chest_hunt_manager.h"
 #include "step_sequence.h"
@@ -176,13 +176,13 @@ enum TubeState {
     TUBE_ACTIVE = 1,
 };
 
-// The object creator's states: it creates the level's treasure key (an object of class 0x59) and
+// The key holder's states: it holds the level's treasure key (an object of class 0x59) and
 // flies it to the watched object of its controller.
-enum ObjectCreatorState {
-    CREATOR_WAITING = 0,
-    CREATOR_OPENING = 1,        // plays its start animation
-    CREATOR_FLYING = 2,         // flies the key to the controller's watched object
-    CREATOR_DONE = 3,           // the level's key is already taken
+enum ChestHuntKeyHolderState {
+    KEY_HOLDER_WAITING = 0,
+    KEY_HOLDER_OPENING = 1,        // plays its start animation
+    KEY_HOLDER_FLYING = 2,         // flies the key to the controller's watched object
+    KEY_HOLDER_DONE = 3,           // the level's key is already taken
 };
 
 // A chest hunt manager's pose (0xC0 bytes, twelve quadwords): the table InitChestHuntManager copies into
@@ -222,8 +222,8 @@ void SetTreasureChestState(TreasureChest* self, s32 value);
 void* FindTouchedTreasureChest(Collider* self);
 s32 GetSoundStateObjectState(SoundStateObject* self);
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
-s32 ChooseObjectCreatorState(ObjectCreator* self);
-void SetObjectCreatorState(ObjectCreator* self, s32 flag);
+s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
+void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 flag);
 void StopPadPatternOutput(PadPatternPlayer* self);
 void SetPadPatternState(PadPatternPlayer* self, s32 state);
 void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
@@ -267,7 +267,7 @@ ObjectLink g_soundStateObjectLinks[1] = { { 0x2, 0x2AF, offsetof(SoundStateObjec
 
 s32 g_soundStateSoundIds[2] = { 688, 689 };
 
-ObjectLink g_objectCreatorLinks[1] = { { 0x2, 0x2B3, offsetof(ObjectCreator, startAnimation) } };
+ObjectLink g_chestHuntKeyHolderLinks[1] = { { 0x2, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
 
 PadPattern g_padPatterns[11] = {
     { 1, { { { 0x1, 0x0 }, { 0, 0 }, 0.05f } } },
@@ -731,7 +731,7 @@ void SetChestHuntSubmarineId(ChestHuntManager* self, s32 id)
     self->submarineId = id;
 }
 
-// Sets the id of the optional target (the object creator of the treasure key).
+// Sets the id of the optional target (the treasure key's holder).
 void SetChestHuntTargetId(ChestHuntManager* self, s32 id)
 {
     self->targetId = id;
@@ -778,7 +778,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         Crab* secondTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->crabTemplateId, self);
         secondTemplate->controller = self;
         if (self->targetId != -1) {
-            self->target = (ObjectCreator*)FindNearestObjectById(g_currentWorld, self->targetId, self);
+            self->target = (ChestHuntKeyHolder*)FindNearestObjectById(g_currentWorld, self->targetId, self);
             self->target->controller = self;
         }
         // Enough copies of each template (the template itself first) for the larger of the two
@@ -857,10 +857,10 @@ void BlendChestHuntManagerPose(ChestHuntManager* self)
 
 // Per-frame update of the controller: after the placed object update it steps its state until
 // ChooseChestHuntState agrees. While playing it drops a chest in (below the chest limit,
-// once its time has come) and sends a crab out of a tube when the crab's time has come; after a success it opens the target creator once no sequence plays.
+// once its time has come) and sends a crab out of a tube when the crab's time has come; after a success it opens the target key holder once no sequence plays.
 void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
 {
-    ObjectCreator* creator;
+    ChestHuntKeyHolder* keyHolder;
     s32 state;
     UpdatePlacedObject(self, dt);
     while ((state = ChooseChestHuntState(self)) != self->state) {
@@ -884,12 +884,12 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         }
         break;
     case CHEST_HUNT_STATE_SUCCEEDED: {
-        creator = self->target;
-        if (creator) {
-            if (creator->state == CREATOR_WAITING) {
+        keyHolder = self->target;
+        if (keyHolder) {
+            if (keyHolder->state == KEY_HOLDER_WAITING) {
                 StepSequence* sequence = self->link;
                 if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
-                    SetObjectCreatorState(creator, CREATOR_OPENING);
+                    SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
                 }
             }
         }
@@ -916,7 +916,7 @@ void ShowChestHuntCount(ChestHuntManager* self)
 // Chooses the controller's next state: play begins once the submarine has finished starting
 // and the intro sequence is over; a counted transition fails it, every spawn finished succeeds it.
 // A failure ends on the try-again page when its sequence is over; a success ends three seconds
-// after the target creator is done (with no target, five seconds in, once no sequence plays).
+// after the target key holder is done (with no target, five seconds in, once no sequence plays).
 s32 ChooseChestHuntState(ChestHuntManager* self)
 {
     u32 next = self->state;
@@ -936,7 +936,7 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
         if (self->target) {
-            if (self->target->state == CREATOR_DONE && self->target->stateTime + 3.0f < g_gameClock.time) next = CHEST_HUNT_STATE_DONE;
+            if (self->target->state == KEY_HOLDER_DONE && self->target->stateTime + 3.0f < g_gameClock.time) next = CHEST_HUNT_STATE_DONE;
         } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
             if (!self->link || self->link->state != SEQUENCE_STATE_RUNNING) next = CHEST_HUNT_STATE_DONE;
         }
@@ -2128,34 +2128,34 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 state)
     else SetStateWalkerTarget(walker, sound);
 }
 
-// The object creator's init method: collider set-up, no state yet (-1), pinned in place.
-void InitObjectCreator(ObjectCreator* self)
+// The key holder's init method: collider set-up, no state yet (-1), pinned in place.
+void InitChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     InitCollider(self);
     self->state = -1;
     SetColliderAnchors(self, 3, NULL, 3, NULL);
 }
 
-// The object creator's load method: loads the collider, resolves its object link and sets up its
+// The key holder's load method: loads the collider, resolves its object link and sets up its
 // notify group.
-void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
+void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_objectCreatorLinks);
+    ResolveObjectLinks(self, 1, g_chestHuntKeyHolderLinks);
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// The object creator's start method: starts the placed object; without a controller to fly to it
+// The key holder's start method: starts the placed object; without a controller to fly to it
 // leaves the world, otherwise it finds the key among its children and waits.
-void StartObjectCreator(ObjectCreator* self)
+void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     StartPlacedObject(self);
     if (self->controller == NULL) {
         self->desc->removeFromParent(self);
         return;
     }
-    self->created = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, CLASS_TREASURE_KEY, self->children.head);
-    SetObjectCreatorState(self, CREATOR_WAITING);
+    self->key = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, CLASS_TREASURE_KEY, self->children.head);
+    SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 
 // dir = d made unit length, or fallback when d is shorter than 0.0001.
@@ -2170,36 +2170,36 @@ static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
     }
 }
 
-// The creator's update method, each frame: settles its state; while flying, the key heads for the
+// The key holder's update method, each frame: settles its state; while flying, the key heads for the
 // controller's watched object, speeding up along a ramp to 3000 and facing where it goes.
-void UpdateObjectCreator(ObjectCreator* self, f32 dt)
+void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
 {
     Vec4 dir;
     RampProfile ramp;
     Vec4 vel;
     UpdateCollider(self, dt);
     s32 v;
-    while ((v = ChooseObjectCreatorState(self)) != self->state) {
-        SetObjectCreatorState(self, v);
+    while ((v = ChooseChestHuntKeyHolderState(self)) != self->state) {
+        SetChestHuntKeyHolderState(self, v);
     }
-    if (v == CREATOR_FLYING) {
+    if (v == KEY_HOLDER_FLYING) {
         ChestHuntManager* controller = self->controller;
-        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
-        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->created->velocity)));
+        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
+        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
-        self->created->desc02()->setVelocity(self->created, &vel);
+        self->key->desc02()->setVelocity(self->key, &vel);
         Mat3 basis;
         BuildBasisFromX(&dir, &basis);
-        self->created->desc02()->setRotation(self->created, &basis);
+        self->key->desc02()->setRotation(self->key, &basis);
     }
 }
 
-// Switches the creator's state (nothing if unchanged): stops its animation player; opening starts
+// Switches the key holder's state (nothing if unchanged): stops its animation player; opening starts
 // its start animation and sends its notify record its position; flying releases the key from the
-// creator and sets the key's state to 1.
-void SetObjectCreatorState(ObjectCreator* self, s32 idx)
+// key holder and sets the key's state to 1.
+void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
 {
     if (self->state != idx) {
         if (self->activeHandle != NULL) {
@@ -2210,7 +2210,7 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
         Animation* animation = NULL;
         self->stateTime = g_gameClock.time;
         switch (idx) {
-        case CREATOR_OPENING: {
+        case KEY_HOLDER_OPENING: {
             MemberObject* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
             if (notifyRecord != NULL) {
@@ -2221,10 +2221,10 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
             }
             break;
         }
-        case CREATOR_FLYING: {
+        case KEY_HOLDER_FLYING: {
             // The reparent may change the link, so the key is read again
-            self->created->desc->reparent(self->created, NULL);
-            self->created->desc02()->setState(self->created, 1);
+            self->key->desc->reparent(self->key, NULL);
+            self->key->desc02()->setState(self->key, 1);
             break;
         }
         }
@@ -2232,25 +2232,25 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
     }
 }
 
-// The state the object creator should be in: opening becomes flying when the start animation has
+// The state the key holder should be in: opening becomes flying when the start animation has
 // ended; while opening or flying, it is done once the level's key is taken.
-s32 ChooseObjectCreatorState(ObjectCreator* self)
+s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
 {
     s32 state = self->state;
     s32 next = state;
     switch (state) {
-    case CREATOR_WAITING:
+    case KEY_HOLDER_WAITING:
         break;
-    case CREATOR_OPENING: {
+    case KEY_HOLDER_OPENING: {
         AnimationPlayer* opening = self->activeHandle;
         if (opening == NULL || opening->anim->length <= opening->time) {
-            next = CREATOR_FLYING;
+            next = KEY_HOLDER_FLYING;
         }
     }
         // fall through: opening or flying, it is done once the key is taken
-    case CREATOR_FLYING:
+    case KEY_HOLDER_FLYING:
         if (g_currentLevel->flags & LEVEL_FLAG_KEY) {
-            next = CREATOR_DONE;
+            next = KEY_HOLDER_DONE;
         }
         break;
     }

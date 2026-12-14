@@ -15,7 +15,7 @@ struct RampProfile {
     f32 maxAccel;           // 0x0C: 0 for none (ApproachValueClampingVelocity)
 
     // The first three fields, as a caller fills a profile of its own on the stack
-    // (UpdateObjectCreator).
+    // (UpdateChestHuntKeyHolder).
     void Set(f32 max, f32 end, f32 time)
     {
         maxSpeed = max;

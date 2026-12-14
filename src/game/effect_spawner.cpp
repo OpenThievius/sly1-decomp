@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
 // and their delayed messages, the crossfade animator, the color fade, the object gathering by id
-// and the scaling volume (class 0x60). The spawner and the member objects share the spawn record
+// and the flashlight beam (class 0x60). The spawner and the member objects share the spawn record
 // and its helpers. Its name is ours, after its largest family, the effect spawner, whose spawn
 // record the member objects share.
 #include "common.h"
@@ -28,7 +28,7 @@
 #include "object_group.h"
 #include "cursor_animator.h"
 #include "object_cycler.h"
-#include "scaling_volume.h"
+#include "flashlight_beam.h"
 #include "world.h"
 #include "globals.h"
 #include "deferred_request.h"
@@ -116,7 +116,7 @@ struct LinkSourceObject : BaseObject {
     s32 linkCount;          // 0x34
 };
 
-// The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
+// The frame DrawFlashlightBeam builds: the uniform scale about the origin, the placed object's
 // transform, and their product, which is copied back over the transform and drawn.
 struct ScaledDrawFrame { Quad16 scale[4]; ScaledTransform transform; Quad16 product[4]; };
 
@@ -2859,10 +2859,10 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
     return NULL;
 }
 
-// The scaling volume's init method: initializes the placed object with current and target scale
+// The flashlight beam's init method: initializes the placed object with current and target scale
 // 1, and a scale ramp (the RampProfile's first three fields) of at most 1 a second, slowing to 0.2
 // over the last 0.1 seconds.
-void InitScalingVolume(ScalingVolume* self)
+void InitFlashlightBeam(FlashlightBeam* self)
 {
     InitPlacedObject(self);
     f32* ramp = self->v;
@@ -2874,21 +2874,21 @@ void InitScalingVolume(ScalingVolume* self)
 }
 
 // Loads the placed object, then its mesh tables (the volume's points and its face tree).
-void LoadScalingVolume(ScalingVolume* self, BufferedStream* stream)
+void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
     ReadMeshTables(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
 }
 
 // Updates the placed object and eases the scale toward its target with the ramp profile.
-void UpdateScalingVolume(ScalingVolume* self, f32 dt)
+void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_gameClock.dt, (RampProfile*)self->v, NULL);
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
-void DrawScalingVolume(ScalingVolume* self, void* camera, ScaledTransform* transform)
+void DrawFlashlightBeam(FlashlightBeam* self, void* camera, ScaledTransform* transform)
 {
     ScaledDrawFrame frame;
     BuildUniformScaleAboutPoint(NULL, frame.scale, self->currentScale);
@@ -2904,7 +2904,7 @@ void DrawScalingVolume(ScalingVolume* self, void* camera, ScaledTransform* trans
 
 // Tests a world point against the volume's face tree: the point is moved into the volume's frame
 // and divided by its scale; false if the scale is almost zero.
-s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
+s32 IsPointInsideObjectFaces(FlashlightBeam* self, void* point)
 {
     Vec4 localPoint;
     Vec4 inverseScale;

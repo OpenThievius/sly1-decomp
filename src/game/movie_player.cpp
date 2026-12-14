@@ -465,7 +465,7 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
 // Launches the object like LaunchContactListObject and sets the time at which it should reach the
 // anchor: glideSpeed seconds from now when that is positive, otherwise computed from the distance to
 // where the anchor will be and turnRate (at most four seconds).
-void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset)
+void LaunchHomingContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset)
 {
     Mat3 rot;
     Vec4 halfBack;
@@ -493,11 +493,11 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
     }
 }
 
-// The timed glider's mover (move): moves it one step of dt: until its arrival time it follows a
+// The homing glider's mover (move): moves it one step of dt: until its arrival time it follows a
 // Hermite curve to the anchor object's position a short time ahead, afterwards it coasts. Once
 // ready it faces its velocity with up from gravity; then it moves its flagged children and
 // recomputes its frame unless hold is set.
-void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
+void MoveHomingContactListObject(ContactListGlider* self, s32 hold, f32 dt)
 {
     Vec4 accel;
     f32 now = g_gameClock.time;

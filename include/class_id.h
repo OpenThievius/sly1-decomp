@@ -18,7 +18,7 @@ enum ClassId {
     CLASS_RALEIGH_BOSS = 0x0B,                      // g_raleighBossClass
     CLASS_MUGGSHOT_BOSS = 0x0C,                     // g_muggshotBossClass
     CLASS_PANDA_KING_BOSS = 0x0D,                   // g_pandaKingBossClass
-    CLASS_SEEKING_AGENT = 0x0E,                     // g_seekingAgentClass
+    CLASS_TURRET_MURRAY = 0x0E,                     // g_turretMurrayClass: Murray as a blasting station's turret covers him [inference] (switched_collider.h)
     CLASS_PIRANHA_AGENT = 0x0F,                     // g_piranhaAgentClass
     CLASS_WORLD_LISTED_AGENT = 0x10,                // g_worldListedAgentClass
     CLASS_CHICKEN_AGENT = 0x11,                     // g_chickenAgentClass
@@ -66,16 +66,16 @@ enum ClassId {
     CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (explosive.h)
     CLASS_CONTACT_LIST_OBJECT = 0x3C,               // g_contactListObjectClass
     CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY = 0x3D,// g_contactListObjectWithoutGravityClass: a contact-list object that keeps a velocity of its own (explosive.h)
-    CLASS_TIMED_CONTACT_LIST_OBJECT = 0x3E,         // g_timedContactListObjectClass
+    CLASS_HOMING_CONTACT_LIST_OBJECT = 0x3E,        // g_homingContactListObjectClass: flies a Hermite curve to its anchor object, arriving at a set time (movie_player.cpp)
     CLASS_EXPLOSIVE_HAT = 0x3F,                     // g_explosiveHatClass: the Mine power-up's hat (explosive.h)
     CLASS_OBJECT_CYCLER = 0x40,                     // g_objectCyclerClass
     CLASS_RAT = 0x41,                               // g_ratClass: a rat [inference] that scurries to a rat hole (0x7C) when Sly nears and drops coins when hit (rat.h)
     CLASS_CRAB = 0x42,                              // g_crabClass: a crab of Treasure in the Depths [inference] (crab.h)
     CLASS_TREASURE_CHEST = 0x43,                    // g_treasureChestClass: a treasure chest of Treasure in the Depths [inference] (treasure_chest.h)
     CLASS_SOUND_STATE_OBJECT = 0x44,                // g_soundStateObjectClass
-    CLASS_OBJECT_CREATOR = 0x45,                    // g_objectCreatorClass
+    CLASS_CHEST_HUNT_KEY_HOLDER = 0x45,             // g_chestHuntKeyHolderClass: holds the chest hunt's treasure key and flies it to the submarine (chest_hunt_key_holder.h)
     CLASS_DART = 0x46,                              // g_dartClass: a dart [inference]; sticks in barrels (0x3A), spares Sly in one (dart.h)
-    CLASS_TARGET_FOLLOWER = 0x47,                   // g_targetFollowerClass
+    CLASS_CARMELITA_CHASER = 0x47,                  // g_carmelitaChaserClass: Carmelita in the chase jobs [inference], leaping from perch to perch and firing at Sly (carmelita_chaser.h)
     CLASS_TIKI_TORCH = 0x48,                        // g_tikiTorchClass
     CLASS_CONTACTLESS_COLLIDER = 0x49,              // g_contactlessColliderClass
     CLASS_CLOCKWERK_BOSS = 0x4A,                    // g_clockwerkBossClass
@@ -100,7 +100,7 @@ enum ClassId {
     CLASS_STATE_WALKER_GROUP = 0x5D,                // g_stateWalkerGroupClass
     CLASS_CHAIN_LINK = 0x5E,                        // g_chainLinkClass
     CLASS_CHEST_HUNT_MANAGER = 0x5F,                // g_chestHuntManagerClass: Treasure in the Depths' manager [inference] (chest_hunt_manager.h)
-    CLASS_SCALING_VOLUME = 0x60,                    // g_scalingVolumeClass
+    CLASS_FLASHLIGHT_BEAM = 0x60,                   // g_flashlightBeamClass: a flashlight guard's beam, the volume it sees in (flashlight_beam.h)
     CLASS_TEXTURE_RENDER_OBJECT = 0x61,             // g_textureRenderObjectClass
     CLASS_PATROL_STOP = 0x62,                       // g_patrolStopClass: patrol_stop.h
     CLASS_CAMERA_ZONE = 0x63,                       // g_cameraZoneClass: camera_zone.h

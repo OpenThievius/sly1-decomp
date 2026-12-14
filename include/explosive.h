@@ -89,7 +89,7 @@ struct Explosive : Collider {
 // The movie player's object (movie_player.cpp): the lists of objects it asks about (its
 // ignores-contact test), the movie's data (+0x6B4) and a flag.
 struct ContactListObject : Explosive {
-    f32 initialSpeed;       // 0x690: the speed a target follower launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
+    f32 initialSpeed;       // 0x690: the speed a Carmelita chaser launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0
@@ -109,7 +109,7 @@ struct ContactListGlider : ContactListObject {
     f32 glideSpeed;         // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
     f32 turnRate;           // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
     f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint its rotation is
-                            // built from (with the world's gravity negated; MoveTimedContactListObject)
+                            // built from (with the world's gravity negated; MoveHomingContactListObject)
     f32 arrivalTime;
     Vec4 goalVelocity;     // 0x700: the velocity it keeps (the end velocity of its Hermite move)
 };

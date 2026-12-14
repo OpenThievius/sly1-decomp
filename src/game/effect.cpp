@@ -25,7 +25,7 @@
 #include "crab.h"
 #include "treasure_chest.h"
 #include "sound_state_object.h"
-#include "object_creator.h"
+#include "chest_hunt_key_holder.h"
 #include "object_pool.h"
 #include "chest_hunt_manager.h"
 #include "screen_element.h"

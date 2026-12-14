@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// The target follower (class 0x47, include/target_follower.h),
-// the entry-table object (0x64) and the followable object (0x2A) that tells it what to follow.
-// Its name is ours, after the follower that most of its code serves.
+// Carmelita as she chases Sly in the chase jobs (class 0x47, include/carmelita_chaser.h; "the
+// follower" below, after the zones it follows), the entry-table object (0x64) and the followable
+// object (0x2A) that tells it what to follow. Its name is ours, after the class most of its code
+// serves.
 #include "common.h"
 #include "switched_collider.h"
 #include "draw_forwarding_object.h"
 #include "entry_table_object.h"
 #include "trigger_volume.h"
 #include "explosive.h"
-#include "target_follower.h"
+#include "carmelita_chaser.h"
 #include "globals.h"
 #include "game_clock.h"
 #include "key_record.h"
@@ -49,12 +50,12 @@ extern const KeyRecord g_streamVoiceKeys[7];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // This file's functions, called before their definitions.
-void FollowObjectById(TargetFollower* self, s32 objectId);
-void SetFollowedObject(TargetFollower* self, FollowableObject* followable);
-void PlaceTargetFollowerOnFollowed(TargetFollower* self);
-void SetTargetFollowerMode(TargetFollower* self, s32 mode);
-void PlayPendingFollowerSound(TargetFollower* self);
-s32 ChooseTargetFollowerMode(TargetFollower* self);
+void FollowObjectById(CarmelitaChaser* self, s32 objectId);
+void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable);
+void PlaceCarmelitaChaserOnFollowed(CarmelitaChaser* self);
+void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode);
+void PlayPendingFollowerSound(CarmelitaChaser* self);
+s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self);
 void* ChooseEntryTableObject(EntryTableObject* self);
 
 // The state walker's target keys, one per mode (and clip variant).
@@ -79,17 +80,17 @@ enum FollowerMarkerCode {
 
 #define ENTRY_TABLE_CAPACITY 16         // EntryTableObject::entries
 
-// The target follower (class 0x47), the entry-table object (0x64) and the followable object
+// The Carmelita chaser (class 0x47), the entry-table object (0x64) and the followable object
 // (0x2A): the current follower, the two link tables of class 0x47 and the two floats
 // LaunchPoolItemAtTarget reads.
-TargetFollower* g_currentTargetFollower = NULL;
-s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, offsetof(TargetFollower, stateGraph), 0x0, 0x2F8, offsetof(TargetFollower, f57C), 0x0, 0x2F9, offsetof(TargetFollower, f580), 0x0, 0x2FB, offsetof(TargetFollower, f588), 0x0, 0x2FC, offsetof(TargetFollower, f58C), 0x0 };
-s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, offsetof(TargetFollower, f584), 0x0, 0x2F7, offsetof(TargetFollower, heightObject) };
+CarmelitaChaser* g_currentCarmelitaChaser = NULL;
+s32 g_carmelitaChaserLoadLinks[16] = { 0x0, 0x2EE, offsetof(CarmelitaChaser, stateGraph), 0x0, 0x2F8, offsetof(CarmelitaChaser, f57C), 0x0, 0x2F9, offsetof(CarmelitaChaser, f580), 0x0, 0x2FB, offsetof(CarmelitaChaser, f588), 0x0, 0x2FC, offsetof(CarmelitaChaser, f58C), 0x0 };
+s32 g_carmelitaChaserResolveLinks[6] = { 0x0, 0x2FA, offsetof(CarmelitaChaser, f584), 0x0, 0x2F7, offsetof(CarmelitaChaser, heightObject) };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
-// 1000 for its sound ranges, its tune values) and clears the current target follower.
-void InitTargetFollower(TargetFollower* self)
+// 1000 for its sound ranges, its tune values) and clears the current Carmelita chaser.
+void InitCarmelitaChaser(CarmelitaChaser* self)
 {
     InitCollider(self);
     self->followedObjectId = -1;
@@ -97,20 +98,20 @@ void InitTargetFollower(TargetFollower* self)
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
     SetListLinkOffset(&self->followables, offsetof(FollowableObject, followablesLink));
-    FollowerTuning* tuning = &self->tuning;
+    ChaserTuning* tuning = &self->tuning;
     tuning->maxSpin = 25.0f;
     tuning->spinUpTime = 0.25f;
     tuning->startSpin = 0.0f;
-    g_currentTargetFollower = NULL;
+    g_currentCarmelitaChaser = NULL;
 }
 
-// Loads a target follower: the collider data, its links, and the lead time of the state graph's
+// Loads a Carmelita chaser: the collider data, its links, and the lead time of the state graph's
 // transition from the turn key to the leap key.
-void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
+void LoadCarmelitaChaserRecords(CarmelitaChaser* self, BufferedStream* stream)
 {
     s32 i;
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 5, (ObjectLink*)g_targetFollowerLoadLinks);
+    ResolveObjectLinks(self, 5, (ObjectLink*)g_carmelitaChaserLoadLinks);
     // Find the turn-to-leap edge
     for (i = 0; i < self->stateGraph->count; i++) {
         FollowerStateEdge* edge = &self->stateGraph->items[i];
@@ -126,12 +127,12 @@ void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
 // Starts the placed object and resolves its links: creates its state walker, finds the launch
 // pool, works out the height offset of the follower above its anchor, and follows the object with
 // the saved id if there is one.
-void ResolveTargetFollowerLinks(TargetFollower* self)
+void ResolveCarmelitaChaserLinks(CarmelitaChaser* self)
 {
     Vec4 heightObjectPos;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
+    ResolveObjectLinks(self, 2, (ObjectLink*)g_carmelitaChaserResolveLinks);
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
@@ -146,24 +147,24 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
 
 // Remembers the id, finds that object and, if it exists, follows it and puts the follower on it,
 // attacking when the object has a tune object and idle when it has none.
-void FollowObjectById(TargetFollower* self, s32 objectId)
+void FollowObjectById(CarmelitaChaser* self, s32 objectId)
 {
     self->followedObjectId = objectId;
     FollowableObject* followable = (FollowableObject*)FindNearestObjectById(self->world, objectId, self);
     if (followable != NULL) {
         SetFollowedObject(self, followable);
-        PlaceTargetFollowerOnFollowed(self);
+        PlaceCarmelitaChaserOnFollowed(self);
         if (followable->tuneObject != NULL) {
-            SetTargetFollowerMode(self, FOLLOWER_MODE_ATTACK);
+            SetCarmelitaChaserMode(self, FOLLOWER_MODE_ATTACK);
         } else {
-            SetTargetFollowerMode(self, FOLLOWER_MODE_IDLE);
+            SetCarmelitaChaserMode(self, FOLLOWER_MODE_IDLE);
         }
     }
 }
 
 // Steps the collider and, unless stepping is halted, turns the collider toward a rotation about
 // the up axis by the follower's heading.
-void StepTargetFollower(TargetFollower* self, f32 dt)
+void StepCarmelitaChaser(CarmelitaChaser* self, f32 dt)
 {
     Mat3U facing;
 
@@ -175,19 +176,19 @@ void StepTargetFollower(TargetFollower* self, f32 dt)
     TurnColliderTowardRotation((Collider*)self, dt, (Mat3*)&facing, &self->tuning.maxSpin);
 }
 
-// Per-frame update: updates the collider and any pending sound; only the current target follower
+// Per-frame update: updates the collider and any pending sound; only the current Carmelita chaser
 // goes on, changing mode until the chosen mode is stable and, while at an anchor, turning its
 // heading toward the active switched collider (the player).
-void UpdateTargetFollower(TargetFollower* self, f32 dt)
+void UpdateCarmelitaChaser(CarmelitaChaser* self, f32 dt)
 {
     UpdateCollider(self, dt);
     PlayPendingFollowerSound(self);
-    if (self != g_currentTargetFollower) {
+    if (self != g_currentCarmelitaChaser) {
         return;
     }
     s32 mode;
-    while ((mode = ChooseTargetFollowerMode(self)) != self->mode) {
-        SetTargetFollowerMode(self, mode);
+    while ((mode = ChooseCarmelitaChaserMode(self)) != self->mode) {
+        SetCarmelitaChaserMode(self, mode);
     }
     switch (mode) {
     case FOLLOWER_MODE_TURN:
@@ -210,7 +211,7 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
 // Chooses the follower's next mode from the current one: at an anchor it follows the newest
 // followable the player is in and decides whether to attack, launch or leap; the leap's two
 // phases end at their set times.
-s32 ChooseTargetFollowerMode(TargetFollower* self)
+s32 ChooseCarmelitaChaserMode(CarmelitaChaser* self)
 {
     FollowableObject* newest;
     Collider* player;
@@ -295,7 +296,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
 
 // Makes followable the followed object (nothing if it is already); when its tune object differs
 // it records it and sets the trail countdown to 3, and passes the tune's mode to the launch pool.
-void SetFollowedObject(TargetFollower* self, FollowableObject* followable)
+void SetFollowedObject(CarmelitaChaser* self, FollowableObject* followable)
 {
     if (followable == self->followedObject) {
         return;
@@ -329,7 +330,7 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* followable)
 // Launches the chosen item of the follower's pool at the object it looks at (on the launch-item
 // marker): from the pool's launch transform, with a velocity worked out from the tune's values by
 // the item's kind, then sets when the next launch may go.
-void LaunchPoolItemAtTarget(TargetFollower* self)
+void LaunchPoolItemAtTarget(CarmelitaChaser* self)
 {
     Vec4 targetPos;
     Vec4 launchPos;
@@ -375,8 +376,9 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
             item->turnRate = (item->glideSpeed - speed) / (speedChange * tune->flightTime);
         }
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
-    // A dropper: thrown straight up, then falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_TIMED_CONTACT_LIST_OBJECT) != 0) {
+    // A homing shot: thrown straight up, then curving onto its target to arrive after the
+    // flight time, falling at the drop speed.
+    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_CONTACT_LIST_OBJECT) != 0) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
@@ -405,7 +407,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
 
 // Puts the follower on the followed object's anchor: clears the anchors and velocities, and moves
 // it to the anchor's world position raised by the height offset.
-void PlaceTargetFollowerOnFollowed(TargetFollower* self)
+void PlaceCarmelitaChaserOnFollowed(CarmelitaChaser* self)
 {
     Vec3 anchorPos;
     SetColliderAnchors(self, 3, NULL, 3, NULL);
@@ -419,7 +421,7 @@ void PlaceTargetFollowerOnFollowed(TargetFollower* self)
 // Throws the follower at the followed object: the target is the anchor's position raised by
 // heightOffset, the ballistic launch velocity to it is computed and applied, and the arrival time
 // (now plus distance / speed) and the end of the first phase (arrival minus leadTime) are stored.
-void LaunchTargetFollowerAtFollowed(TargetFollower* self)
+void LaunchCarmelitaChaserAtFollowed(CarmelitaChaser* self)
 {
     Vec4 target;
     Vec4 velocity;
@@ -437,10 +439,10 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     self->phaseOneEndTime = arrival - self->leadTime;
 }
 
-// With a 20 in 101 chance (a roll of 0 to 100 below 20), when voices are enabled and none is playing, opens one of six stream
-// voice keys at random and marks the voice pending (PAL: by its key record id, through
-// GetLoadedKeyRecord).
-void StartRandomStreamVoice(TargetFollower* self)
+// With a 20 in 101 chance (a roll of 0 to 100 below 20), when voices are enabled and none is
+// playing, opens one of the seven stream voice keys (RandomIntInRange(0, 6) includes both ends) at
+// random and marks the voice pending (PAL: by its key record id, through GetLoadedKeyRecord).
+void StartRandomStreamVoice(CarmelitaChaser* self)
 {
     s32 roll;
 
@@ -467,7 +469,7 @@ void StartRandomStreamVoice(TargetFollower* self)
 
 // When a voice is pending and the stream voice has finished loading, clears the pending flag and
 // places the stream voice at the follower with its far and near ranges.
-void PlayPendingFollowerSound(TargetFollower* self)
+void PlayPendingFollowerSound(CarmelitaChaser* self)
 {
     if (self->voicePending != 0) {
         if (CheckStreamVoicePending() == 0) {
@@ -479,7 +481,7 @@ void PlayPendingFollowerSound(TargetFollower* self)
 
 // On an animation marker, acts on the marker's code: launches a pool item at the look target,
 // may start a random voice line, goes back to attacking, or leaps at the followed object.
-void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, ObjectNotice* packet)
+void HandleCarmelitaChaserNotification(CarmelitaChaser* self, s32 kind, ObjectNotice* packet)
 {
     HandlePlacedObjectNotification(self, kind, packet);
     if (kind != OBJECT_NOTIFY_ANIMATION_MARKER) {
@@ -487,13 +489,13 @@ void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, ObjectNoti
     }
     switch (packet->code) {
     case FOLLOWER_MARKER_LEAP:
-        LaunchTargetFollowerAtFollowed(self);
+        LaunchCarmelitaChaserAtFollowed(self);
         break;
     case FOLLOWER_MARKER_LAUNCH_ITEM:
         LaunchPoolItemAtTarget(self);
         break;
     case FOLLOWER_MARKER_ATTACK:
-        SetTargetFollowerMode(self, FOLLOWER_MODE_ATTACK);
+        SetCarmelitaChaserMode(self, FOLLOWER_MODE_ATTACK);
         break;
     case FOLLOWER_MARKER_VOICE:
         StartRandomStreamVoice(self);
@@ -505,14 +507,14 @@ void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, ObjectNoti
 // the time, sets up what the new mode needs (facing and leap times when turning, a launch target
 // when launching, the earliest next launch when leaping) and sets the state walker's target key
 // for the mode's clip.
-void SetTargetFollowerMode(TargetFollower* self, s32 mode)
+void SetCarmelitaChaserMode(CarmelitaChaser* self, s32 mode)
 {
     s32 key;
     if (self->mode == mode) {
         return;
     }
     if (self->mode == FOLLOWER_MODE_LEAP) {
-        PlaceTargetFollowerOnFollowed(self);
+        PlaceCarmelitaChaserOnFollowed(self);
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
@@ -596,16 +598,16 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
     SetStateWalkerTarget(self->stateWalker, key);
 }
 
-// Makes follower the current target follower (a global).
-void SetCurrentTargetFollower(TargetFollower* follower)
+// Makes follower the current Carmelita chaser (a global).
+void SetCurrentCarmelitaChaser(CarmelitaChaser* follower)
 {
-    g_currentTargetFollower = follower;
+    g_currentCarmelitaChaser = follower;
 }
 
-// Clears the current target follower, whichever it was.
-void ClearCurrentTargetFollower(TargetFollower* follower)
+// Clears the current Carmelita chaser, whichever it was.
+void ClearCurrentCarmelitaChaser(CarmelitaChaser* follower)
 {
-    g_currentTargetFollower = NULL;
+    g_currentCarmelitaChaser = NULL;
 }
 
 // Initializes the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
@@ -695,7 +697,7 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
     self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
 }
 
-// Handles the placed-object notification and keeps the current target follower's list of
+// Handles the placed-object notification and keeps the current Carmelita chaser's list of
 // followables (the zones the player is in) in step: appends this object when its zone activates,
 // removes it when it deactivates or the object is taken out.
 void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* arg)
@@ -704,24 +706,24 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
     switch (kind)
     {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentTargetFollower != NULL)
+        if (g_currentCarmelitaChaser != NULL)
         {
-            if (IsInList(&g_currentTargetFollower->followables, self) != 0)
+            if (IsInList(&g_currentCarmelitaChaser->followables, self) != 0)
             {
-                RemoveFromList(&g_currentTargetFollower->followables, self);
+                RemoveFromList(&g_currentCarmelitaChaser->followables, self);
             }
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:
-        if (g_currentTargetFollower != NULL)
+        if (g_currentCarmelitaChaser != NULL)
         {
-            AppendToList(&g_currentTargetFollower->followables, self);
+            AppendToList(&g_currentCarmelitaChaser->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_DEACTIVATED:
-        if (g_currentTargetFollower != NULL)
+        if (g_currentCarmelitaChaser != NULL)
         {
-            RemoveFromList(&g_currentTargetFollower->followables, self);
+            RemoveFromList(&g_currentCarmelitaChaser->followables, self);
         }
         break;
     }

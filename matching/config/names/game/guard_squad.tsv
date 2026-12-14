@@ -4,7 +4,7 @@ func_001CB618	InitGuardSquad	slot 0 of the 0x89 class: after the base set-up (In
 func_001CB648	AddGuardSquadMember	appends an object to the 0x89 record's member list (at most 16), first setting the state to 0 (SetGuardSquadState) when the list was empty; StartAgent and RegisterAgent call it
 func_001CB6A8	AddGuardSquadMemberId	appends a value to the wanted list of the 0x89 object's first group (0x58 block) while it has fewer than 16
 func_001CB6D0	AddGuardSquadSearchSpotId	appends a value to the wanted list of the 0x89 object's second group (0xE0 block) while it has fewer than 16
-func_001CB6F8	RemoveGuardSquadMember	removes an object from the 0x89 record's member list, closing the gap with CopyMemory, and sets the state to 3 (SetGuardSquadState) when it is empty; UnregisterAgent and EnterSeekingAgentState call it
+func_001CB6F8	RemoveGuardSquadMember	removes an object from the 0x89 record's member list, closing the gap with CopyMemory, and sets the state to 3 (SetGuardSquadState) when it is empty; UnregisterAgent and EnterTurretMurrayState call it
 func_001CB7A0	ResolveGuardSquadIds	slot 15 of the 0x89 class: looks each wanted id of both groups up with FindNearestObjectById and appends what it finds to the group (setting the owner for the first group)
 func_001CB8B8	GroupGuardSquadPatrolStops	queued by CreateGuardSquad: gathers the patrol stops of each member's patrolClip (GatherAnimationEventObjects) and gives each stop without a group a new PatrolStopGroup owned by the squad, joined by the later members' stops of the same groupId
 func_001CBAA0	QueueGuardSquadUpdate	unless the 0x89 record is in state 3 or already queued (+0x17C), marks it and queues UpdateGuardSquad on the world; UpdateAgent calls it

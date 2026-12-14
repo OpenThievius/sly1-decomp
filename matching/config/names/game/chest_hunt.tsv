@@ -71,12 +71,12 @@ func_001A75D0	StartSoundStateObject	slot 16 of the 0x44 class: StartPlacedObject
 func_001A7648	UpdateSoundStateObject	slot 17 of the 0x44 class: base step then loops SetSoundStateObjectState until the state equals what GetSoundStateObjectState returns
 func_001A7698	GetSoundStateObjectState	returns the object's state field
 func_001A76A0	SetSoundStateObjectState	stores a SoundStateObject's new state and time and switches its sound to the one in g_soundStateSoundIds[state]
-func_001A7708	InitObjectCreator	slot 0 of the 0x45 class: after the collider set-up sets state -1 and calls SetColliderAnchors(3,0,3,0)
-func_001A7750	LoadObjectCreator	slot 10 of the 0x45 class: LoadCollider, resolves its object link from g_objectCreatorLinks and calls FindOrBuildMemberGroup on its notify record
-func_001A7798	StartObjectCreator	slot 16 of the 0x45 class: StartPlacedObject, then either calls its own slot 7 or creates an object of class 0x101/0x59 with FindFirstObjectOfClass and sets state 0 with SetObjectCreatorState
-func_001A7800	UpdateObjectCreator	slot 0x54 (update) of class 0x45: UpdateCollider, then SetObjectCreatorState to the state ChooseObjectCreatorState returns
-func_001A7998	SetObjectCreatorState	stops the active handle, stores the new state and time, and in states 1 and 2 messages the notify record or calls slots 25 and 51 of the created object
-func_001A7AA0	ChooseObjectCreatorState	returns the next state of an ObjectCreator from its current one: 1 goes to 2 when the handle's time is up, and bit 1 of the game flags gives 3
+func_001A7708	InitChestHuntKeyHolder	slot 0 of the 0x45 class: after the collider set-up sets state -1 and calls SetColliderAnchors(3,0,3,0)
+func_001A7750	LoadChestHuntKeyHolder	slot 10 of the 0x45 class: LoadCollider, resolves its object link from g_chestHuntKeyHolderLinks and calls FindOrBuildMemberGroup on its notify record
+func_001A7798	StartChestHuntKeyHolder	slot 16 of the 0x45 class: StartPlacedObject, then either calls its own slot 7 or creates an object of class 0x101/0x59 with FindFirstObjectOfClass and sets state 0 with SetChestHuntKeyHolderState
+func_001A7800	UpdateChestHuntKeyHolder	slot 0x54 (update) of class 0x45: UpdateCollider, then SetChestHuntKeyHolderState to the state ChooseChestHuntKeyHolderState returns
+func_001A7998	SetChestHuntKeyHolderState	stops the active handle, stores the new state and time, and in states 1 and 2 messages the notify record or calls slots 25 and 51 of the created object
+func_001A7AA0	ChooseChestHuntKeyHolderState	returns the next state of an ChestHuntKeyHolder from its current one: 1 goes to 2 when the handle's time is up, and bit 1 of the game flags gives 3
 func_001A7B20	RequestPadPattern	enters state 1 when idle (state 0) and state 3 otherwise with SetPadPatternState, then stores the two arguments
 func_001A7B88	UpdatePadPattern	per frame: in state 2 counts the delay down and, when it runs out, advances to the next table entry (wrapping at count) and sends its two bytes to SetPadActuatorBytes, ending in state 3 when the total time is used; in states 3 and 4 keeps sending zeros until the delay ends
 func_001A7CE8	StartPadPatternFromTable	starts the pattern entry index of the 0x104-byte-entry table g_padPatterns with StartPadPattern

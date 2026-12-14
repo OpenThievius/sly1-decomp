@@ -17,7 +17,7 @@
 struct Crab;
 struct SoundStateObject;
 
-struct ObjectCreator;  // the object at 0x358 (object_creator.h; UpdateChestHuntManager reads its state at 0x550)
+struct ChestHuntKeyHolder;  // the object at 0x358 (chest_hunt_key_holder.h; UpdateChestHuntManager reads its state at 0x550)
 struct StepSequence;   // class 0x65 (step_sequence.h)
 
 struct __attribute__((aligned(16))) AlignedQuad { f32 a, b, c, d; };
@@ -74,7 +74,7 @@ struct ChestHuntManager : PlacedObject {
     f32 yScale;             // 0x34C
     f32 spawnHeight;        // 0x350
     Submarine* submarine; // 0x354
-    ObjectCreator* target;  // 0x358
+    ChestHuntKeyHolder* target;  // 0x358
     union {
         Crab* claimedChestsHead;
         u8 claimedChests[0x368 - 0x35C];  // lists (SetListLinkOffset sets their element size)

@@ -94,8 +94,8 @@ func_0015A4B8	IsClassOfKind	walks up the descriptor of the class at g_classDescr
 func_0015A4F0	GatherObjectsOfClass	collects up to max objects of a class id and its subclasses (IsObjectOfKind, IsClassOfKind) by the low byte of the flags: from the world's per-class chains (World::objectsByClass), from the root's children, or from a parent chain; returns the count
 func_0015A838	FindFirstObjectOfClass	runs GatherObjectsOfClass with the given flags and 0x200, one result wanted, and returns it
 func_0015A868	FindCommonAncestor	returns the first object on the first parent chain that also appears on the second
-func_0015A8B8	InitScalingVolume	slot 0x10 of class 0x60: runs InitPlacedObject and sets its two scale floats to 1 and its three-float value to 1, 0.2, 0.1
-func_0015A918	LoadScalingVolume	slot 0x38 of class 0x60: runs LoadPlacedObject and reads its four mesh tables (ReadMeshTables)
-func_0015A960	UpdateScalingVolume	slot 0x54 of class 0x60: runs UpdatePlacedObject and moves the scale at +0x2EC toward +0x2F0 (ApproachValueWithRamp)
-func_0015A9A8	DrawScalingVolume	slot 0xA4 of class 0x60: draws the object with its transform scaled by the scale at +0x2EC
+func_0015A8B8	InitFlashlightBeam	slot 0x10 of class 0x60: runs InitPlacedObject and sets its two scale floats to 1 and its three-float value to 1, 0.2, 0.1
+func_0015A918	LoadFlashlightBeam	slot 0x38 of class 0x60: runs LoadPlacedObject and reads its four mesh tables (ReadMeshTables)
+func_0015A960	UpdateFlashlightBeam	slot 0x54 of class 0x60: runs UpdatePlacedObject and moves the scale at +0x2EC toward +0x2F0 (ApproachValueWithRamp)
+func_0015A9A8	DrawFlashlightBeam	slot 0xA4 of class 0x60: draws the object with its transform scaled by the scale at +0x2EC
 func_0015AA50	IsPointInsideObjectFaces	returns 0 for a tiny scale, else moves the point into the object's frame, divides by the scale (+0x2EC) and tests it with IsPointInsideFaceTree against the face tree at +0x2DC

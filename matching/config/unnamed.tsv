@@ -28,11 +28,11 @@ include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every 
 include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in all 12 classes that have it, 0x08 to 0x13 (matching/config/us/classes.tsv); never called: no code of US or PAL loads word 0x19C of a function table
 include/switched_collider.h:Player.f23DC	no reader	set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState), its only access in US and PAL besides CopyObjectData's copy of the whole object; no property or link table (g_playerObjectLinks, g_playerCharacterLinks) names it
 include/switched_collider.h:Player.f249C	no reader	set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState), its only access in US and PAL besides CopyObjectData's copy of the whole object; no property or link table names it
-include/target_follower.h:TargetFollower.f57C	no reader	the object of id 0x2F8, which LoadTargetFollowerRecords' ResolveObjectLinks (g_targetFollowerLoadLinks, flags 0) stores here and hands to StartAndDetachObject, as it does every link without OBJECT_LINK_NO_START: started and taken out of the follower's tree, which gives it no role of its own; no code of US or PAL reads it after (no function of target_follower.cpp or of class 0x47, no property of g_targetFollowerProperties)
-include/target_follower.h:TargetFollower.f580	no reader	the same for id 0x2F9
-include/target_follower.h:TargetFollower.f584	no reader	the same for id 0x2FA, resolved at start (ResolveTargetFollowerLinks, g_targetFollowerResolveLinks)
-include/target_follower.h:TargetFollower.f588	no reader	the same for id 0x2FB, at load
-include/target_follower.h:TargetFollower.f58C	no reader	the same for id 0x2FC, at load
+include/carmelita_chaser.h:CarmelitaChaser.f57C	no reader	the object of id 0x2F8, which LoadCarmelitaChaserRecords' ResolveObjectLinks (g_carmelitaChaserLoadLinks, flags 0) stores here and hands to StartAndDetachObject, as it does every link without OBJECT_LINK_NO_START: started and taken out of the follower's tree, which gives it no role of its own; no code of US or PAL reads it after (no function of carmelita_chaser.cpp or of class 0x47, no property of g_carmelitaChaserProperties)
+include/carmelita_chaser.h:CarmelitaChaser.f580	no reader	the same for id 0x2F9
+include/carmelita_chaser.h:CarmelitaChaser.f584	no reader	the same for id 0x2FA, resolved at start (ResolveCarmelitaChaserLinks, g_carmelitaChaserResolveLinks)
+include/carmelita_chaser.h:CarmelitaChaser.f588	no reader	the same for id 0x2FB, at load
+include/carmelita_chaser.h:CarmelitaChaser.f58C	no reader	the same for id 0x2FC, at load
 include/text_reader.h:TextReader.u00	no reader	the plain-word member of the union at 0x00 (beside text and start); no code of US or PAL reads or writes the reader's 0x00 through it
 include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDecodeThread and CreateRenderThread leave it 0 from their FillMemory of the record, and StartRequestThread never sets it in its stack record; the record goes only to MakeThread (system call 0x20), and no code of the program reads it
 src/sdk/command_channel.cpp:CommandChannel.f20	no reader	word 0x20 of g_commandChannel (a 0x28-byte .bss label); no code writes or reads it in US or PAL, though the record's address goes to the IOP through IOP register 0x80000001

@@ -8,7 +8,7 @@
 #include "agent_state.h"
 #include "attachment.h"
 #include "globals.h"
-#include "scaling_volume.h"
+#include "flashlight_beam.h"
 #include "game_clock.h"
 #include "object_finder.h"
 #include "vu0.h"
@@ -79,9 +79,9 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
     BaseObject* beam = NULL;
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, 0, NULL);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_FLASHLIGHT_BEAM, self, 0, NULL);
     BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
-    count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_SCALING_VOLUME, self, count, list);
+    count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_FLASHLIGHT_BEAM, self, count, list);
     if (count > 0) {
         do {
             if (MatchesObjectId(*list, self->beamId) != 0) {
@@ -93,7 +93,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
             count--;
         } while (count != 0);
     }
-    self->beam = (ScalingVolume*)beam;
+    self->beam = (FlashlightBeam*)beam;
     PopBackMemoryMark();
     // An aim pose source turns the beam.
     if (self->beam != NULL) {

@@ -563,7 +563,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             ObjectPoolHeading* heading = &pool->heading;
             // Timed shots and gliders fly straight, by yaw and pitch (the heading record's, else
             // toward the target) at a speed (the record's, else their own)
-            if (IsObjectOfKind((BaseObject*)obj, CLASS_TIMED_CONTACT_LIST_OBJECT) || IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY)) {
+            if (IsObjectOfKind((BaseObject*)obj, CLASS_HOMING_CONTACT_LIST_OBJECT) || IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY)) {
                 Vec4 delta;
                 Vec4 scale;
                 Mat3 headingRot;

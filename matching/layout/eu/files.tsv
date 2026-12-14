@@ -51,7 +51,7 @@ src/game/texture_upload.cpp	00169358	0016A2B0	-	00263A00	-	-
 src/game/target_lists.cpp	0016A2B0	0016B070	0024CC14	00263A18	-	-
 src/game/selection_menus.cpp	0016B070	0016CAB8	0024CC20	00263A48	-	-
 src/game/two_bone_chain.cpp	0016CAB8	0016D448	0024CC24	-	-	-
-src/game/target_follower.cpp	0016D448	0016E710	0024CC30	00263C30	-	-
+src/game/carmelita_chaser.cpp	0016D448	0016E710	0024CC30	00263C30	-	-
 src/game/pad_input.cpp	0016E710	0016FC58	0024CC88	00263C98	-	-
 src/game/player.cpp	0016FC58	00178920	0024CCA0	00264070	-	-
 src/game/target_arc.cpp	00178920	00179A20	0024D3E0	00264C20	-	-
@@ -72,7 +72,7 @@ src/game/memory_card.cpp	0018BBE8	0018DAA0	0024D6C0	00265CA0	-	-
 src/game/heap.cpp	0018DAA0	0018DF70	-	0026AC04	-	-
 src/game/movie_player.cpp	0018DF70	00190510	0024D878	0026AC10	-	-
 src/game/model_part_collider.cpp	00190510	00190A80	0024D8C0	0026ADC0	-	-
-src/game/seeking_agent.cpp	00190A80	00191368	0024D8F0	0026ADD0	-	-
+src/game/turret_murray.cpp	00190A80	00191368	0024D8F0	0026ADD0	-	-
 src/game/point_graph.cpp	00191368	00192A48	0024D92C	0026ADE8	-	-
 src/game/climbable.cpp	00192A48	00192D30	0024D930	0026AE18	-	-
 src/game/switched_collider.cpp	00192D30	00193D98	-	0026AE30	0060DE80	-

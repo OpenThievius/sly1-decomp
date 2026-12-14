@@ -67,7 +67,7 @@ src/game/player_hurt.cpp	001D4848	001D62E0	0024DBF0	00274FC0	00605550	-
 src/game/commentary_best_time.cpp	001DFE80	001E08F8	0024DCB0	002758E0	-	-
 src/game/aim_spot.cpp	001DFD48	001DFE80	-	002758D0	-	-
 src/game/model_part_collider.cpp	0018F988	0018FEF8	0024B5E0	00269B50	-	-
-src/game/seeking_agent.cpp	0018FEF8	001907E0	0024B610	00269B60	-	-
+src/game/turret_murray.cpp	0018FEF8	001907E0	0024B610	00269B60	-	-
 src/game/point_graph.cpp	001907E0	00191EC0	0024B64C	00269B78	-	-
 src/game/climbable.cpp	00191EC0	001921A8	0024B650	00269BA8	-	-
 src/game/switched_collider.cpp	001921A8	00193210	-	00269BC0	00604700	-
@@ -161,7 +161,7 @@ src/game/muggshot_boss.cpp	0018A388	0018B580	0024B270	00264910	002BE490	-
 src/game/collider_contact.cpp	00185C18	001884C0	0024B258	00264840	-	-
 src/game/matrix.cpp	001884C0	0018A388	0024B260	-	-	-
 src/game/pad_input.cpp	0016E0B8	0016F608	0024A848	00262A30	-	-
-src/game/target_follower.cpp	0016CE00	0016E0B8	0024A7F0	002629C8	-	-
+src/game/carmelita_chaser.cpp	0016CE00	0016E0B8	0024A7F0	002629C8	-	-
 src/game/entry_queue.cpp	0017B998	0017D248	0024B000	00263E34	002BE478	-
 src/game/player.cpp	0016F608	001782C0	0024A860	00262E10	-	-
 src/game/target_arc.cpp	001782C0	001793C0	0024AFA0	002639C0	-	-

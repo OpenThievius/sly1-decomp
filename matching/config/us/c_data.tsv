@@ -35,7 +35,7 @@ D_0024A710	0024A710	132	.rodata	src/game/placed_object_model.cpp
 D_0024A794	0024A794	12	.rodata	src/game/target_lists.cpp
 D_0024A7A0	0024A7A0	60	.rodata	src/game/selection_menus.cpp
 D_0024A7DC	0024A7DC	12	.rodata	src/game/two_bone_chain.cpp
-D_0024A7F0	0024A7F0	88	.rodata	src/game/target_follower.cpp
+D_0024A7F0	0024A7F0	88	.rodata	src/game/carmelita_chaser.cpp
 D_0024A848	0024A848	24	.rodata	src/game/pad_input.cpp
 D_0024A860	0024A860	1844	.rodata	src/game/player.cpp
 D_0024AFA0	0024AFA0	84	.rodata	src/game/target_arc.cpp
@@ -52,7 +52,7 @@ D_0024B270	0024B270	4	.rodata	src/game/muggshot_boss.cpp
 D_0024B280	0024B280	436	.rodata	src/game/memory_card.cpp
 D_0024B438	0024B438	416	.rodata	src/game/movie_player.cpp
 D_0024B5E0	0024B5E0	44	.rodata	src/game/model_part_collider.cpp
-D_0024B610	0024B610	60	.rodata	src/game/seeking_agent.cpp
+D_0024B610	0024B610	60	.rodata	src/game/turret_murray.cpp
 D_0024B64C	0024B64C	4	.rodata	src/game/point_graph.cpp
 D_0024B650	0024B650	4	.rodata	src/game/climbable.cpp
 D_0024B660	0024B660	4608	.rodata	src/game/pause_menu.cpp
@@ -182,7 +182,7 @@ D_00262480	00262480	592	.data	src/game/display.cpp
 D_002626D0	002626D0	20	.data	src/game/texture_upload.cpp
 D_002626E8	002626E8	44	.data	src/game/target_lists.cpp
 D_00262718	00262718	684	.data	src/game/selection_menus.cpp
-D_002629C8	002629C8	104	.data	src/game/target_follower.cpp
+D_002629C8	002629C8	104	.data	src/game/carmelita_chaser.cpp
 D_00262A30	00262A30	980	.data	src/game/pad_input.cpp
 D_00262E10	00262E10	2988	.data	src/game/player.cpp
 D_002639C0	002639C0	256	.data	src/game/target_arc.cpp
@@ -200,7 +200,7 @@ D_00264A40	00264A40	20324	.data	src/game/memory_card.cpp
 D_002699A4	002699A4	8	.data	src/game/heap.cpp
 D_002699B0	002699B0	416	.data	src/game/movie_player.cpp
 D_00269B50	00269B50	16	.data	src/game/model_part_collider.cpp
-D_00269B60	00269B60	24	.data	src/game/seeking_agent.cpp
+D_00269B60	00269B60	24	.data	src/game/turret_murray.cpp
 D_00269B78	00269B78	48	.data	src/game/point_graph.cpp
 D_00269BA8	00269BA8	12	.data	src/game/climbable.cpp
 D_00269BC0	00269BC0	280	.data	src/game/switched_collider.cpp

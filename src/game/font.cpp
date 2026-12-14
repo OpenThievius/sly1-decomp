@@ -16,7 +16,7 @@
 #include "object_group.h"
 #include "cursor_animator.h"
 #include "object_cycler.h"
-#include "scaling_volume.h"
+#include "flashlight_beam.h"
 #include "world.h"
 #include "globals.h"
 #include "deferred_request.h"
