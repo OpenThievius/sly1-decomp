@@ -16,11 +16,13 @@ enum HitKind {
     // robo-falcon outside A Temporary Truce, the hover blaster and the turret van throwing Sly
     // off: knocked back, then a charm or death
     HIT_KIND_KNOCKBACK = 0,
-    // A floor sensor in alarm mode (DetectFloorSensorTouch): held in place in
-    // PLAYER_SUBSTATE_HURT_SHOCKED, a ring of the Electric Roll's texture around him [inference: shocked]
+    // A floor sensor in alarm mode (DetectFloorSensorTouch), and in the levels Carmelita's
+    // shock-pistol shots (classes 0x3C, 0x3D, in every level that places her): held in place in
+    // PLAYER_SUBSTATE_HURT_SHOCKED, a ring of the Electric Roll's texture around him (shocked)
     HIT_KIND_SHOCK = 1,
     // A tripped laser or a searchlight's zap in alarm mode, the robo-falcon in A Temporary
-    // Truce: held in place in PLAYER_SUBSTATE_HURT_BURNED, a ring of fire around him [inference: burned]
+    // Truce, and in the levels the fire slugs' contact hazards: held in place in
+    // PLAYER_SUBSTATE_HURT_BURNED, a ring of fire around him (burned)
     HIT_KIND_BURN = 2,
     // Feet in a liquid volume that drowns (UpdatePlayerWaterContact): Water Safety or a charm
     // saves him, else he drowns
