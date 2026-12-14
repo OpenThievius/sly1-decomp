@@ -75,13 +75,16 @@ struct Carmelita : Collider {
     ObjectPool* launchPool; // 0x570: the object pool (class 0x8C) it launches from (the start method)
     f32 nextLaunchTime;     // 0x574: a time (SetCarmelitaMode, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
-    // Objects found by id and started (ResolveObjectLinks stores each and starts it); nothing reads
-    // them after.
-    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_carmelitaLoadLinks)
-    BaseObject* f580;       // 0x580: id 0x2F9, at load
-    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_carmelitaResolveLinks)
-    BaseObject* f588;       // 0x588: id 0x2FB, at load
-    BaseObject* f58C;       // 0x58C: id 0x2FC, at load
+    // Objects found by id (ResolveObjectLinks), each started and taken out of the tree
+    // (StartAndDetachObject), so never drawn, updated or collided with; nothing in US or PAL reads
+    // these fields after. All six levels that place her (Paris, Two to Tango, Duel by the Dragon, A
+    // Daring Rescue, A Temporary Truce, A Strange Reunion) hold the same five under her, on US and
+    // PAL; no script names their ids and no property holds them, so the game never shows them.
+    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_carmelitaLoadLinks): a small prop of three one-part pieces, two of them animated, placed above heightObject
+    BaseObject* f580;       // 0x580: id 0x2F9, at load: one larger model, placed just below heightObject
+    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_carmelitaResolveLinks): a point on the hand bone that also holds the point launchPool fires from; out of the tree it stays where the hand was at start
+    BaseObject* f588;       // 0x588: id 0x2FB, at load: a 24-frame animation of 0x2F8 and its two animated pieces, ending with an event that stops it
+    BaseObject* f58C;       // 0x58C: id 0x2FC, at load: a 60-frame animation of the same pieces
     BaseObject* lookTarget; // 0x590: the object it looks at (SetCarmelitaMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: a CarmelitaMode; -1 at set-up
