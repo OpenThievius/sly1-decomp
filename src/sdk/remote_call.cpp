@@ -73,7 +73,7 @@ struct IopCallPacket {
     u32 cmd;                // 0x20: a call's address of the data here; a lookup's service id
     s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
     s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
-    s32 cancelBuffer;       // 0x2C: a lookup reply's copy of the record's cancel buffer
+    s32 replyWord;          // 0x2C: a lookup reply's copy of the record's replyWord
     s32 pad30[4];           // 0x30: never written or read here; 0 in every reply sent
 };
 
@@ -88,12 +88,12 @@ struct ServiceGroup;
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
     u32 key;                // 0x00: the service id a lookup asks for (FindRemoteService)
-    s32 handler;            // 0x04
+    s32 pad04;              // 0x04: never written or read here
     s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
     s32 sendBytes;          // 0x0C: the queued call's byte count of that data
-    s32 cancelHandler;      // 0x10
-    s32 cancelBuffer;       // 0x14: sent as a lookup reply's third word (IopCallPacket::cancelBuffer)
-    s32 cancelBytes;        // 0x18
+    s32 pad10;              // 0x10: never written or read here
+    s32 replyWord;          // 0x14: sent as a lookup reply's third word (IopCallPacket::replyWord)
+    s32 pad18;              // 0x18: never written or read here
     s32 client;             // 0x1C: the queued call's client
     s32 senderPacket;       // 0x20: the queued call's self word, the sender's packet
     s32 cmd;                // 0x24: the queued call's command
@@ -350,11 +350,11 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     if (service == NULL) {
         reply->iopAddrOrRecord = 0;
         reply->countOrCallAddr = 0;
-        reply->cancelBuffer = 0;
+        reply->replyWord = 0;
     } else {
         reply->iopAddrOrRecord = (s32)service;
         reply->countOrCallAddr = service->callAddr;
-        reply->cancelBuffer = service->cancelBuffer;
+        reply->replyWord = service->replyWord;
     }
     SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, NULL, 0, 0);
 }

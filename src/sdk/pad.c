@@ -37,7 +37,7 @@ typedef struct PadFrame {
     u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
     u8 maskLevel;             /* 2 and more: the button mask is known */
-    u8 buttonDataReady;       /* cleared by OpenPadPort before the module writes the frame; never read */
+    u8 openCleared;           /* cleared by OpenPadPort before the module writes the frame; never read */
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
     u8 actuatorCount;         /* the entries of actuators */
@@ -282,7 +282,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
         frame->count = 0;
         frame->state = PAD_SLOT_STATE_EXECCMD;
         frame->requestState = PAD_REQUEST_BUSY;
-        frame->buttonDataReady = 0;
+        frame->openCleared = 0;
         FillMemory(frame, 0xFF, sizeof(frame->report));
         frame->size = 0;
         frame++;
