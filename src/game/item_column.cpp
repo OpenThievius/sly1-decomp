@@ -25,7 +25,7 @@
 
 // Initializer of the item column (its init method): the screen element SCREEN_ELEMENT_ITEM_COLUMN,
 // owning four items with the base table g_buttonHintElementMethods, each initialized in turn.
-void InitItemColumn(ItemColumn* self)
+void InitItemColumn(ItemColumn* self, s32 index)
 {
     u32 i;
 

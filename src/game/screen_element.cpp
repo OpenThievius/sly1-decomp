@@ -1025,7 +1025,7 @@ void FormatCounterCaption(CounterCaption* self)
 
 // How long a caption stays before sliding out (its holdTime method): 2.5 s while the game
 // clock runs, otherwise 0 (it stays until hidden).
-f32 GetCaptionHoldTime(void)
+f32 GetCaptionHoldTime(ScreenElement* self)
 {
     return g_gameClock.running != 0 ? 2.5f : 0.0f;
 }
@@ -1335,19 +1335,19 @@ void SetTimerState(TimerElement* self, s32 state)
 }
 
 // The chest hunt manager's count caption stays until hidden (hold time 0).
-f32 GetChestCountCaptionHoldTime(void)
+f32 GetChestCountCaptionHoldTime(ScreenElement* self)
 {
     return 0.0f;
 }
 
 // The minigame count caption stays until hidden (hold time 0).
-f32 GetMinigameCountCaptionHoldTime(void)
+f32 GetMinigameCountCaptionHoldTime(ScreenElement* self)
 {
     return 0.0f;
 }
 
 // The swamp skiff's fuel caption stays until hidden (hold time 0).
-f32 GetSwampSkiffFuelCaptionHoldTime(void)
+f32 GetSwampSkiffFuelCaptionHoldTime(ScreenElement* self)
 {
     return 0.0f;
 }

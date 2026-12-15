@@ -8,7 +8,7 @@
 
 struct ItemColumn;
 
-void InitItemColumn(ItemColumn* self);
+void InitItemColumn(ItemColumn* self, s32 index);
 void SetupItemColumn(ItemColumn* self);
 void SetItemColumnClock(ItemColumn* self, f32* clock);
 void UpdateItemColumnSlide(ItemColumn* self);
