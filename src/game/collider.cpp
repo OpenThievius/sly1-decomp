@@ -894,7 +894,7 @@ void SetColliderRotation(Collider* self, Mat3* src)
 // Tries up to ten positions starting at start and moving by step each time: puts the collider
 // there, updates the world's contacts and stops at the first position where none of its contacts
 // is deeper than 2 units.
-void PlaceColliderClearOfContacts(Collider* self, Vec4* start, Vec4* step)
+void PlaceColliderClearOfContacts(Collider* self, const Vec4* start, const Vec4* step)
 {
     Vec4 pos = *start;
     s32 triesLeft = 9;

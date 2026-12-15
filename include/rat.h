@@ -19,12 +19,6 @@
 struct RatHole;         // class 0x7C (transform_object.h)
 struct MemberObject;    // class 0x77 (transform_object.h)
 
-// A list link (next and previous) as CopyRat (the rat's copy method) keeps it across the copy, read
-// as one unaligned doubleword.
-struct __attribute__((packed)) PackedS64 {
-    s64 v;
-};
-
 // Rat::state (SetRatState, UpdateRat).
 enum RatState {
     RAT_STATE_NONE = -1,   // before the first state is set (StartRat)
@@ -51,7 +45,8 @@ struct Rat : Collider {
     MemberObject* group;    // 0x5F8: the member object (class 0x77) or member group (class 0x78) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
     PlacedObject* companionObject; // 0x5FC: the object turned on and off with the rat
-    PackedS64 ratLink; // 0x600: its link in the world's list of rats (World::rats' link offset)
+    U64P ratLink;           // 0x600: its link in the world's list of rats (World::rats' link offset), next and
+                            //        previous, which CopyRat keeps across the copy as one unaligned doubleword
     f32 idleTimeMin;        // 0x608: 0.5 at set-up
     f32 idleTimeMax;        // 0x60C: 1.0 at set-up
     f32 wanderRadius;       // 0x610: the radius about initialPos it picks its wander point within
@@ -60,7 +55,7 @@ struct Rat : Collider {
     f32 currentSpeed;       // 0x61C: the speed set each update, which its floor contacts drive it at (ResolveRatContact)
     f32 upwardPush;         // 0x620: the upward speed of a hop when it is stuck
     f32 neighborRadius;     // 0x624: how near another rat must be to flee with it; also how far a rat hole may be
-    u8 pad628[0x630 - 0x628];
+    u8 neighborRadiusPadding[0x630 - 0x628]; // to the 16-aligned heading
     Vec4 heading;           // 0x630: the direction it heads in
     Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
     Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (the start method copies it first): once
@@ -68,7 +63,7 @@ struct Rat : Collider {
     RatHole* hole; // 0x660: the rat hole it flees to (ChooseRatHole), a class 0x7C object
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns
-    u8 pad66C[0x670 - 0x66C];
+    u8 reserved[0x670 - 0x66C];
 };
 
 typedef char check_Rat[sizeof(Rat) == 0x670 ? 1 : -1];

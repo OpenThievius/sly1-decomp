@@ -28,10 +28,10 @@
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
 
-// The texture coordinates of a point's two vertices: (0, 1.0f) for the first edge, (0, 0) for
-// the second (the second array is 16 zero bytes).
-u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
-u8 g_trailZeroTexCoord[16] = { 0 };
+// The texture coordinates of a point's two vertices, each a pair of floats (u, v) in one
+// doubleword: (0, 1.0f) for the first edge, (0, 0) for the second (16 zero bytes).
+U64P g_trailEdgeTexCoord = { 0x3F80000000000000ULL };
+U64P g_trailZeroTexCoord[2] = { { 0 } };
 
 // Empties the trail's ring buffer (both ends back to 0).
 void ResetTrailRing(TrailRing* self)
@@ -237,14 +237,14 @@ void DrawTrailRibbon(DeferredRequest* self)
             } else {
                 color.a = 0;
             }
-            SetVertexTexCoord(&batch, (U64P*)g_trailEdgeTexCoord);
+            SetVertexTexCoord(&batch, &g_trailEdgeTexCoord);
             index++;
             vertexColor = color;
             SetVertexColor(&batch, &vertexColor);
             SetVertexPosition(&batch, (Vec3*)point->firstEdge);
             AddVertex(&batch, 0);
             color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
-            SetVertexTexCoord(&batch, (U64P*)g_trailZeroTexCoord);
+            SetVertexTexCoord(&batch, g_trailZeroTexCoord);
             vertexColor = color;
             SetVertexColor(&batch, &vertexColor);
             SetVertexPosition(&batch, (Vec3*)point->secondEdge);

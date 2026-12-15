@@ -50,7 +50,7 @@ struct ParticleChunk {
     ParticleSecondEnd* secondEnds; // 0x1088: a curved system's second ends, one per particle (pool World+0x1B4C)
     ParticleSystem* owner; // 0x108C: the particle system that keeps the chunk
     ParticleChunk* next;      // 0x1090: the next in the system's list (ParticleSystem::chunks)
-    u8 pad1094[0x10C0 - 0x1094];
+    u8 reserved[0x10C0 - 0x1094];
 };
 
 typedef char check_ParticleChunk[sizeof(ParticleChunk) == 0x10C0 ? 1 : -1];

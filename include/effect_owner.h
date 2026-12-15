@@ -23,7 +23,7 @@ struct EffectOwner : Collider {
     f32 boundsMargin;       // 0x554: the margin added to its bounds
     ObjectList effects;     // 0x558: the Effect records of its owners (link offset 0x10, SetListLinkOffset)
     EffectOwner* nextFree;  // 0x564: the next object in the world's unused list (+0x1B38)
-    u8 pad568[0x570 - 0x568];
+    u8 reserved[0x570 - 0x568];
 };
 
 typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];

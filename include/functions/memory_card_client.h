@@ -13,19 +13,17 @@ s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks, s32* outFo
 #ifdef __cplusplus
 }
 
-struct ReadHeadTail;
-
 s32 InitMemoryCardClient(void);
 s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags);
 s32 MakeCardDirectory(s32 port, s32 slot, const char* path);
 s32 CloseCardFile(s32 fd);
-void CopyCardReadReply(ReadHeadTail* reply);
+void CopyCardReadReply(void* reply);
 s32 ReadCardFile(s32 fd, void* buf, s32 size);
 s32 WriteCardFile(s32 fd, const void* src, s32 size);
 void WakeCardWaiter(s32 id, u16 time, s32 thread);
 void WaitCardTicks(u16 ticks);
 s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
-void CopyCardInfoReply(u32 base);
+void CopyCardInfoReply(void* base);
 s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries);
 s32 RequestCardFormat(s32 port, s32 slot);
 s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path);

@@ -24,7 +24,7 @@
 // The group RegisterLiquidVolumeGroup hands to the world (UnregisterObjectGroup, RegisterObjectGroup):
 // the volume itself, then its floaters.
 struct LiquidVolumeGroup {
-    u8 pad0[8];
+    u8 reserved[8];
     s32 count;              // 0x08
     Collider** items;       // 0x0C: a block of 0x80 bytes (StartLiquidVolume): the volume, then its floaters (RegisterLiquidVolumeGroup)
 };
@@ -32,7 +32,7 @@ struct LiquidVolumeGroup {
 struct LiquidVolume : Collider {
     ColliderAttachment* floaters; // 0x550: the colliders floating in it (linked at ColliderAttachment::nextOwn)
     LiquidVolumeGroup group; // 0x554
-    u8 pad564[0x570 - 0x564];
+    u8 groupPadding[0x570 - 0x564]; // to the 16-aligned flowVelocity
     Vec4 flowVelocity;      // 0x570: the liquid's own velocity, in the volume's frame (a script property);
                             //        GetLiquidFlowAtPoint starts from it, and floaters are dragged toward it
     s32 splashes;           // 0x580: nonzero (the class default), a collider falling in makes a splash

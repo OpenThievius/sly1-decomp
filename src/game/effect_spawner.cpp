@@ -99,7 +99,7 @@ struct SpawnRing {
 // placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0). A view: it
 // copies the block and the tail whole, which EffectSpawnerRecord's fields over those bytes do not
 // give.
-struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; EffectSpawnData block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
+struct __attribute__((aligned(16))) SpawnRecord { u8 usesAndKind[0x20]; Vec4 point; u8 shapeRest[0x30]; Vec4 direction; u8 directionRest[0x30]; EffectSpawnData block; s32 effectMode; u8 particleLook[0x8C]; SpawnTail tail; u8 kindParams[0x10]; };
 
 // An object a spawner or record member names as its record's link source
 // (EffectSpawner::linkSourceId, RecordMember::memberTargetId): its parent becomes the record's
@@ -124,10 +124,10 @@ struct SpawnVectors {
 };
 struct __attribute__((aligned(16))) SpawnTable {
     s32 effectMode;                 // 0x00: the record's 0x120
-    u8 pad04[0x10 - 0x04];
+    u8 effectModePadding[0x10 - 0x04];
     s32 motionMode;                 // 0x10
     s32 textureKey;                 // 0x14
-    u8 pad18[0x20 - 0x18];
+    u8 textureKeyPadding[0x20 - 0x18];
     f32 sizeCurve[4];               // 0x20
     f32 frameCurve[4];              // 0x30
     f32 colorWeightCurve[4];        // 0x40
@@ -144,17 +144,17 @@ struct __attribute__((aligned(16))) SpawnTable {
     s32 fixedTurnDirection;         // 0x78
     ParticleRange turnRateRange;    // 0x7C
     s32 randomAngle;                // 0x84
-    u8 pad88[0x90 - 0x88];
+    u8 randomAnglePadding[0x90 - 0x88];
     s32 effectKind;                 // 0x90
     s32 trailKind;                  // 0x94
-    u8 pad98[0xA0 - 0x98];
+    u8 trailKindPadding[0xA0 - 0x98];
     f32 effectSizeCurve[3];         // 0xA0
-    u8 padAC[0xB0 - 0xAC];
+    u8 effectSizeCurvePadding[0xB0 - 0xAC];
     ParticleRange effectScaleRange; // 0xB0
     BaseObject* found[3];           // 0xB8
     s32 ownerExclusive;             // 0xC4
     f32 boundsMargin;               // 0xC8
-    u8 padCC[0xD0 - 0xCC];
+    u8 boundsMarginPadding[0xD0 - 0xCC];
 };
 typedef char check_SpawnTable[sizeof(SpawnTable) == 0xD0 ? 1 : -1];
 
@@ -163,7 +163,7 @@ typedef char check_SpawnTable[sizeof(SpawnTable) == 0xD0 ? 1 : -1];
 struct SurfaceContactLook {
     s32 motionMode;                 // 0x00
     s32 textureKey;                 // 0x04
-    u8 pad08[0x10 - 0x08];
+    u8 textureKeyPadding[0x10 - 0x08];
     f32 sizeCurve[4];               // 0x10
     f32 frameCurve[4];              // 0x20
     f32 colorWeightCurve[4];        // 0x30
@@ -180,14 +180,14 @@ struct SurfaceContactLook {
     s32 fixedTurnDirection;         // 0x68
     ParticleRange turnRateRange;    // 0x6C
     s32 randomAngle;                // 0x74
-    u8 pad78[0x80 - 0x78];
+    u8 randomAnglePadding[0x80 - 0x78];
     s32 effectKind;                 // 0x80
     s32 trailKind;                  // 0x84
 };
 struct SurfaceContactSounds {
     s32 ids[4];                     // 0x00
     SurfaceContactLook largeLook;   // 0x10
-    u8 pad98[0xA0 - 0x98];
+    u8 largeLookPadding[0xA0 - 0x98];
     SurfaceContactLook smallLook;   // 0xA0
 };
 typedef char check_SurfaceContactSounds[sizeof(SurfaceContactSounds) == 0x128 ? 1 : -1];
@@ -196,7 +196,7 @@ struct SpawnRecordParts {
     SpawnVectors vectors;   // 0x10
     EffectSpawnData block;  // 0xA0
     SpawnTable table;       // 0x120
-    u8 pad1F0[0x200 - 0x1F0];
+    u8 kindParams[0x200 - 0x1F0]; // 0x1F0: the effect kind's own parameters
 };
 typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
 
@@ -205,7 +205,7 @@ typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
 // Its offsets are the record's less 0x10; the record has no member of this type to point at.
 struct SpawnShape {
     s32 kind;               // 0x00
-    u8 pad04[0xC];
+    u8 kindPadding[0xC];
     union {
         Vec4 point;        // 0x10
         struct {
@@ -221,10 +221,10 @@ struct SpawnShape {
         SpawnMesh mesh;     // 0x10
     };
     s32 mode;               // 0x40
-    u8 pad44[0x50 - 0x44];
+    u8 directionModePadding[0x50 - 0x44];
     Vec4 dir;               // 0x50
     ParticleRange jitter;   // 0x60
-    u8 pad68[4];
+    SpawnFrame* frame;      // 0x68: EffectSpawnerRecord::frame
     PlacedObject* anchor;   // 0x6C: the object whose frame the spawn is given in (EffectSpawnerRecord::target)
     s32 anchorMotionMode;   // 0x70: AnchorMotionMode
 };
@@ -236,7 +236,7 @@ struct SpawnShape {
 struct SpawnPlacement {
     ParticleRange speed;    // 0x00: the range of the velocity's length
     f32 flatten;            // 0x08: scales the velocity's z before it is turned to the axis
-    u8 pad0C[0x44 - 0x0C];
+    u8 velocityStep[0x44 - 0x0C]; // 0x0C: the spawn block's acceleration, drag, swirl and swirl mode (FillVelocityStep)
     ParticleRange ringSpan; // 0x44: the angles from the axis the rings spread over (InitSpawnRing)
     s32 ringSize;           // 0x4C: the slots of one ring, 0 for one per spawn
     f32 jitter;             // 0x50: the share of a ring step and a slot each direction is moved by at random
@@ -249,10 +249,10 @@ typedef char check_SpawnPlacement[sizeof(SpawnPlacement) == 0x68 ? 1 : -1];
 // A spawn record as GenerateSpawnArrays reads it: its shape (with the anchor it is given in at
 // 0x7C) from 0x10 and its placement from 0xA0.
 struct SpawnArraysRecord {
-    u8 pad00[0x10];
+    u8 uses[0x10];          // 0x00: EffectSpawnerRecord::uses and its padding
     union {
         SpawnShape shape;           // 0x10
-        u8 pad10[0xA0 - 0x10];
+        u8 shapeBytes[0xA0 - 0x10];
     };
     SpawnPlacement placement;       // 0xA0
 };
@@ -1034,7 +1034,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             };
             Vec4 pos = *contactPoint;
             pos.z += 30.0f;
-            SpawnEffectsAt((Quad16*)&pos, (Quad16*)&g_unitZVector, RandomIntInRange(4, 6), &tail, &block, 0, 0);
+            SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &tail, &block, 0, 0);
         }
     } else if (collider != NULL) {
         StopSoundRecord(collider->playingSound, 0);
@@ -1322,17 +1322,17 @@ void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 
 // The part of the spawn record that SpawnRecordEffects reads, from 0x120 on (EffectSpawnerRecord,
 // effect_spawner.h).
 struct SpawnEffectParams {
-    u8 pad00[0x90];
+    u8 particleLook[0x90];  // 0x120: effectMode and the particles' look
     s32 effectKind;         // 0x1B0: the kind of effect made for each point
     s32 trailKind;          // 0x1B4: the kind of effect that trails each one, -1 for none
-    u8 pad98[0xA4 - 0x98];
+    u8 sizeConstant[0xA4 - 0x98]; // 0x1B8: the padding before the size curve and its k0, replaced by the drawn scale
     f32 sizeLinear;         // 0x1C4: the k1 and k2 of the size curve at 0x1C0 (effectSizeCurve), put in each
     f32 sizeSquare;         // 0x1C8: effect unless both are 0; its k0 is the scale drawn below
-    u8 padAC[0xB0 - 0xAC];
+    u8 effectSizeCurvePadding[0xB0 - 0xAC];
     f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from
     f32 scaleMax;           // 0x1D4
     BaseObject* shownObject; // 0x1D8: the object each effect shows (found[0]); null keeps the kind's own
-    u8 padBC[0xC0 - 0xBC];
+    BaseObject* hitMarkObject; // 0x1DC: found[1], the object a projectile's hit mark shows
     Collider* collider;     // 0x1E0: the collider each effect is tested against (found[2], Effect::target)
     s32 ownerExclusive;     // 0x1E4: AcquireEffectOwner's exclusive: 1 for an owner whose effects collide
 };
@@ -1616,7 +1616,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 
 // Spawns count effects at point without a spawner: builds a temporary spawn record (effect mode 1)
 // from the point, direction, block and tail, and calls SpawnEffectsFromRecord with it.
-void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument)
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument)
 {
     SpawnRecord record;
     InitSpawnRecord(&record);
