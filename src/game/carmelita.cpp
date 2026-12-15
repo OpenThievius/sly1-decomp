@@ -155,14 +155,14 @@ void FollowObjectById(Carmelita* self, s32 objectId)
 // the up axis by the follower's heading.
 void StepCarmelita(Carmelita* self, f32 dt)
 {
-    Mat3U facing;
+    Mat3 facing;
 
     StepCollider(self, dt);
     if (self->stepHalted != 0) {
         return;
     }
-    BuildAxisAngleMatrix(&g_unitZVector, self->heading, (Mat3*)&facing);
-    TurnColliderTowardRotation((Collider*)self, dt, (Mat3*)&facing, &self->tuning.maxSpin);
+    BuildAxisAngleMatrix(&g_unitZVector, self->heading, &facing);
+    TurnColliderTowardRotation((Collider*)self, dt, &facing, &self->tuning.maxSpin);
 }
 
 // Per-frame update: updates the collider and any pending sound; only the current Carmelita
@@ -334,7 +334,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
     if (item == NULL) {
         return;
     }
-    GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
+    GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
     CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
     // A straight shot: straight at the target, its speed changing from start to end so that it
     // arrives after the flight time.

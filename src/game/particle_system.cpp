@@ -397,13 +397,13 @@ void AddParticleSystemListener(ParticleSystem* self, BaseObject* src)
 // microprogram's results, the velocity carried through the step matrix (BuildVelocityStepMatrix)
 // and the position moved by it times dt, a spinning sprite's angle (looks w) advanced by its turn
 // rate (z), and the two bounds come back updated. Returns how many were dropped.
-s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, Vec4* looks, s32 count, s32 mode,
+s32 FilterParticleVerticesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, Vec4* looks, s32 count, s32 mode,
                               void* lowBound, void* highBound)
 {
     s32 kept = -1;
     s32 dropped = 0;
     f32 now = g_gameTime;
-    Vu0::ParticleFilter::Start(*(u128*)stepMatrix, *(u128*)(stepMatrix + 4), *(u128*)(stepMatrix + 8), *(u128*)(stepMatrix + 12), dtBits,
+    Vu0::ParticleFilter::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]), Vu0::Q(stepMatrix->m[3]), dtBits,
                                *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
     for (s32 i = 0; i < count; i++) {
         if (vel[i].w <= now) {
@@ -446,11 +446,11 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
 {
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
-    Vec4 stepMatrix[4];
+    Mat4A stepMatrix;
     // Walk the chunks with a registered list walk; the first one's arrays go to the scratchpad
     // ahead of the loop.
     ListWalk walk(&self->chunks);
-    BuildVelocityStepMatrix(&self->velocityStep, dt, (f32*)stepMatrix);
+    BuildVelocityStepMatrix(&self->velocityStep, dt, &stepMatrix);
     ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
     SendPointsToScratchpad(points, record->count);
@@ -470,7 +470,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         u128 dtScalar = Vu0::ScalarInGpr(dt);
         s32 mode;
         GetSpriteKind(self, &mode);
-        s32 dropped = FilterParticleVerticesVu0((const f32*)stepMatrix, dtScalar, (Vec4*)SprBlock::Of(0), (Vec4*)SprBlock::Of(1), (Vec4*)SprBlock::Of(2),
+        s32 dropped = FilterParticleVerticesVu0(&stepMatrix, dtScalar, (Vec4*)SprBlock::Of(0), (Vec4*)SprBlock::Of(1), (Vec4*)SprBlock::Of(2),
                                                 record->count, mode, &lo, &hi);
         s32 otherBank = (record->bank + 1) & 1;
         points = record->points[otherBank];

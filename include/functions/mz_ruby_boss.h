@@ -44,7 +44,7 @@ void RegisterMzRubyBoss(MzRubyBoss* self);
 s32 CanMzRubyBossAttackTarget(MzRubyBoss* self);
 s32 CanMzRubyBossSeeTarget(void);
 void DrawMzRubyBossBurnRing(DeferredRequest* request);
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, void* xf);
+void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf);
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix);
 void LeaveMzRubyBossState(MzRubyBoss* self, s32 mode);
 void DecrementMzRubyBossGauge(MzRubyBoss* self);

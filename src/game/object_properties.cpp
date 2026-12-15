@@ -260,7 +260,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
         }
         case ARG_MATRIX: {
             void* payload = AcquireMatrixPayload();
-            CopyRotationMatrix((Quad16*)payload, (const Quad16*)source);
+            CopyRotationMatrix((Mat4A*)payload, (const Mat4A*)source);
             SetScriptValueMatrix(&result, (f32*)payload);
             break;
         }

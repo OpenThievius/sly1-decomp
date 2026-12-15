@@ -339,11 +339,11 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(lead->charmAnchor->worldPos), Vu0::Q(self->pos));
         offset.z *= g_pickupAimZScale;
         BuildBasisFromX(&offset, &facing);
-        BuildAxisAngleMatrix(&g_unitXVector, -2.5f, (Mat3*)&tilt);
+        BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &tilt);
         MulRotation(&facing, facing, tilt);
         f32 rollAngle = ApproachAngleWithRamp(self->spinAngle, 0.0f, dt, g_pickupRollRamp, NULL);
         self->spinAngle = rollAngle;
-        BuildAxisAngleMatrix((const Vec4*)&self->spinAxis.x, rollAngle, (Mat3*)&roll);
+        BuildAxisAngleMatrix((const Vec4*)&self->spinAxis.x, rollAngle, &roll);
         SetRotationProduct(self, roll, facing);
         break;
     }
@@ -361,7 +361,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, (Vec4*)&axis.x);
         f32 fraction = dt / (timeLeft >? dt);
-        BuildAxisAngleMatrix((const Vec4*)&axis.x, angle * fraction, (Mat3*)&turn);
+        BuildAxisAngleMatrix((const Vec4*)&axis.x, angle * fraction, &turn);
         SetRotationProductRows(self, turn, self->rot);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(targetPos), Vu0::Scalar(fraction), Vu0::Q(self->pos), Vu0::Scalar(1.0f - fraction));
         break;
@@ -704,7 +704,7 @@ void UpdatePickup(Pickup* self, f32 dt)
 // Sets scale (all four lanes) to the scale a charm is drawn at, a quadratic curve (Curve[0] +
 // Curve[1] x + Curve[2] x^2) of the fraction x of *Duration spent in the state, clamped to 0..1.
 template <f32* Duration, f32* Curve>
-static inline void SetScaleFromCurve(Quad16* scale, Pickup* self)
+static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 {
     f32 progress = (g_gameTime - self->stateSince) / *Duration;
     f32 x;
@@ -719,7 +719,7 @@ static inline void SetScaleFromCurve(Quad16* scale, Pickup* self)
 // Draw hook that scales an awarded lucky charm: while orbiting it grows (over g_pickupGrowTime
 // seconds from the state's start), while arriving it shrinks (over g_pickupArriveTime), applied to
 // the draw transform; does nothing for objects flagged hidden (bit 32).
-void ApplyPickupScale(Pickup* self, Camera* camera, void* transform)
+void ApplyPickupScale(Pickup* self, Camera* camera, ScaledTransform* transform)
 {
     if (self->flags & PLACED_FLAG_HIDDEN) return;
     s32 state = self->state;
@@ -727,21 +727,21 @@ void ApplyPickupScale(Pickup* self, Camera* camera, void* transform)
     case PICKUP_STATE_ORBITING:
     case PICKUP_STATE_ARRIVING: {
         ScaledTransform scaled;
-        Quad16 scale;
+        Vec4 scale;
         Mat4A scaleMatrix;
         if (state == PICKUP_STATE_ORBITING) {
             SetScaleFromCurve<&g_pickupGrowTime, g_pickupGrowScaleCurve>(&scale, self);
         } else {
             SetScaleFromCurve<&g_pickupArriveTime, g_pickupArriveScaleCurve>(&scale, self);
         }
-        BuildScaledTransformMatrix((f32*)&g_zeroVector, (f32 (*)[4])&g_identityMatrix, (f32*)&scale, (f32 (*)[4])&scaleMatrix);
-        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &scaled);
-        *(Mat4A*)&scaled = MultiplyMatrices(*(Mat4A*)&scaled, scaleMatrix);
+        BuildScaledTransformMatrix(&g_zeroVector, &g_identityMatrix, &scale, &scaleMatrix);
+        BuildPlacedObjectTransform(self, transform, &scaled);
+        scaled.matrix = MultiplyMatrices(scaled.matrix, scaleMatrix);
         transform = &scaled;
         break;
     }
     }
-    ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, transform);
 }
 
 // The pickup's state setter (the subclasses' setters end in it): leaving a state that has
@@ -810,7 +810,7 @@ void SetPickupState(Pickup* self, s32 state)
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(active->charmAnchor->worldPos), Vu0::Q(self->worldPos));
         dir.z = dir.z * g_pickupAimZScale;
         BuildBasisFromX(&dir, &basis);
-        BuildAxisAngleMatrix(&g_unitXVector, -2.5f, (Mat3*)&turned);
+        BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &turned);
         MulRotationRowsX(&basis, basis, turned);
         MultiplyTransposedByMatrix3x3(&basis, &self->worldRot, &turned);
         MatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
@@ -1022,9 +1022,9 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
                 effect->source = self;
                 effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
                 effect->object = self;
-                effect->rotation[0] = self->worldRot.r[0];
-                effect->rotation[1] = self->worldRot.r[1];
-                effect->rotation[2] = self->worldRot.r[2];
+                effect->rotation.r[0] = self->worldRot.r[0];
+                effect->rotation.r[1] = self->worldRot.r[1];
+                effect->rotation.r[2] = self->worldRot.r[2];
             } else {
                 CollectCoin(self);
             }
@@ -1394,9 +1394,9 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
             effect->params = &g_extraLifeCollectEffectParams;
             effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
             effect->object = self;
-            effect->rotation[0] = self->worldRot.r[0];
-            effect->rotation[1] = self->worldRot.r[1];
-            effect->rotation[2] = self->worldRot.r[2];
+            effect->rotation.r[0] = self->worldRot.r[0];
+            effect->rotation.r[1] = self->worldRot.r[1];
+            effect->rotation.r[2] = self->worldRot.r[2];
         } else {
             CollectExtraLife(self);
         }

@@ -17,6 +17,7 @@ struct ObjectEvent;
 struct ObjectNotice;
 struct Padlock;
 struct PersistentCollectible;
+struct ScaledTransform;
 
 void InitCollectible(Collectible* self);
 void LoadCollectible(Collectible* self, BufferedStream* stream);
@@ -53,7 +54,7 @@ void MarkClueBottleFound(ClueBottle* self);
 void GetClueBottleFound(ClueBottle* self, s32* found);
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved);
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event);
-void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn);
+void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* transformIn);
 void CollectAllClueBottles(s32 arg);
 void SetVaultRewards(s32 value);
 s32 IsLastVaultLocked(s32 reward);

@@ -76,7 +76,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
     request.fn = DrawModelPart;
     request.model = (AttachmentCopy*)self->model;
     request.obj = self;
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.m);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.block.matrix);
     if (self->drawPartCount < PART_BLOCK_COUNT) {
         blockCount = self->drawPartCount;
     }
@@ -170,15 +170,15 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 }
             }
             if (part->matrix != NULL) {
-                request.m = MultiplyMatrices(request.m, *part->matrix);
+                request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.m);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.block.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // A part that changed the matrix leaves it as the identity for the parts after it.
             if (part->matrix != NULL || part->cameraFacing != 0) {
-                request.m = g_identityMatrix4.m;
+                request.block.matrix = g_identityMatrix4.m;
             }
         }
         blockStart = nextStart;

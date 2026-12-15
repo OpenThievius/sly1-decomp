@@ -398,7 +398,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON) != 0) {
                 // The box: x and y scaled by the range into 0..1 around the center, every depth
                 eye = self->origin;
-                InitIdentityMatrix((Mat4*)&projection);
+                InitIdentityMatrix(&projection);
                 f32 scale = 0.5f / self->nearRange;
                 projection.m[0][0] = scale;
                 projection.m[1][1] = scale;
@@ -414,7 +414,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 f32 innerDepth = self->innerDistance - apexDistance;
                 Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
                 f32 outerDepth = self->outerDistance - apexDistance;
-                BuildProjectionMatrix((Mat4*)&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
+                BuildProjectionMatrix(&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
                 if (innerDepth < outerDepth) {
                     uniforms->nearZ = innerDepth;
                     uniforms->farZ = outerDepth;
@@ -425,8 +425,8 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
             }
             // The uniforms: the view-projection matrix and the link's color, halved (rounded)
-            BuildViewProjectionMatrix((f32*)&eye, (f32*)&basis, &projection, self->viewProjection);
-            CopyMemory(uniforms, self->viewProjection, sizeof(self->viewProjection));
+            BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
+            CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
             for (s32 i = 0; i < 4; i++) {
                 uniforms->color[i] = (self->link->color[i] + 1) >> 1;
             }

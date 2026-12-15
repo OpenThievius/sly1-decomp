@@ -924,7 +924,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32
     AngleSample sample;
     EvaluateAxisCurves(self->axis, owner, flags, &self->base, outRotation ? (f32*)&sample.angles : NULL, outRate ? (f32*)&sample.rates : NULL, key, scale);
     if (outRotation)
-        BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
+        BuildEulerRotationMatrix(&sample.angles, (Mat3*)outRotation);
     if (outRate)
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     if (owner)
@@ -979,7 +979,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s
                   outRotation ? (f32*)&sample.angles : NULL,
                   outRate ? (f32*)&sample.rates : NULL, key, scale);
     if (outRotation) {
-        BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
+        BuildEulerRotationMatrix(&sample.angles, (Mat3*)outRotation);
     }
     if (outRate) {
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
@@ -1007,8 +1007,8 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
     if (self->count < 2) {
         result = 1;
     } else {
-        BuildEulerRotationMatrix((f32*)&self->keys[0].value, (f32*)&ends.firstRotation);
-        BuildEulerRotationMatrix((f32*)&self->keys[self->count - 1].value, (f32*)&ends.lastRotation);
+        BuildEulerRotationMatrix(&self->keys[0].value, &ends.firstRotation);
+        BuildEulerRotationMatrix(&self->keys[self->count - 1].value, &ends.lastRotation);
         MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
         result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
@@ -1250,13 +1250,13 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
             continue;
         if (self->multiplyRotations) {
             if (totalWeight == 0.0f) {
-                BuildEulerRotationMatrix((f32*)&angles, (f32*)outRotation);
+                BuildEulerRotationMatrix(&angles, (Mat3*)outRotation);
             } else {
                 Vec4 axis;
                 Mat3 entryRotation;
                 Mat3 turn;
                 f32 angle;
-                BuildEulerRotationMatrix((f32*)&angles, (f32*)&entryRotation);
+                BuildEulerRotationMatrix(&angles, &entryRotation);
                 // Turn from this curve's rotation toward the blend so far by the weight so far's
                 // share of the new total.
                 MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
@@ -1270,7 +1270,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
         }
     }
     if (outRotation && !self->multiplyRotations)
-        BuildEulerRotationMatrix((f32*)&angleSum, (f32*)outRotation);
+        BuildEulerRotationMatrix(&angleSum, (Mat3*)outRotation);
     if (outSpin)
         ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
     if (owner)
@@ -1955,7 +1955,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         Vu0::Vec dtScalar;
         dtScalar.q = Vu0::ScalarInGpr(dt);
         Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(accel), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
-        BuildRotationFromVector((Vec4*)&step, (Mat3*)&turn);
+        BuildRotationFromVector((Vec4*)&step, &turn);
         MulRotationIntoRotX(owner, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
@@ -2039,7 +2039,7 @@ void ApplyPoseSourceRotation(Attachment* self)
                 Vec4 step;
                 Mat3 turn;
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - ((TrackFollowAttachment*)self)->endTime));
-                BuildRotationFromVector((Vec4*)&step, (Mat3*)&turn);
+                BuildRotationFromVector((Vec4*)&step, &turn);
                 MulRotationIntoRotMatFirst(owner, turn, sourceRot);
                 owner->angularVelocity = sourceSpin;
             }
@@ -2118,7 +2118,7 @@ void GetPlacedObjectRotationAt(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin)
         Vu0::Q(ahead) = Vu0::FromFloat(t);
         Vu0::Q(*spin) = current;
         Vu0::Q(turn) = Vu0::MulX(current, Vu0::Q(ahead));
-        BuildRotationFromVector((Vec4*)&turn, (Mat3*)&turnRotation);
+        BuildRotationFromVector((Vec4*)&turn, &turnRotation);
         MulRotationRowsIndexed(rot, turnRotation, self->rot);
     }
 }

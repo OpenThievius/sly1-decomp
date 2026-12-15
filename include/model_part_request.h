@@ -18,12 +18,9 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     void (*fn)(ModelPartRequest* self); // 0x00: DrawModelPart, which SubmitDeferredRequests calls as a DeferredRequest's callback
     f32 dist;               // 0x04: the sort depth: the part's own, or its squared distance from the camera
     s32 kind;               // 0x08: the draw group (ModelPart::kind)
-    union {
-        ScaledTransform block; // 0x10: the object's transform and the part's two fades (the outer one the
+    ScaledTransform block;  // 0x10: the object's transform and the part's two fades (the outer one the
                             // strips' alpha, the inner one, times the outer, the outlines'), as the queuers
-                            // build it
-        Mat4A m;            // 0x10: the transform, as DrawModelPart copies it into the part's header
-    };
+                            // build it; DrawModelPart copies the matrix into the part's header
     union {
         Vec4 pos;           // 0x60: the part's center in the world, as the queuers place it
         Quad16 center;      // 0x60: the same, as DrawModelPart copies it into the part's header

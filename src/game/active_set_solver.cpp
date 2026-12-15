@@ -28,18 +28,11 @@
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
 
-// What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the part's draw
-// request (the object's transform, the object, its model block and the part), and after it the view
-// matrix.
-struct PartDrawFrame {
-    ModelPartRequest request;
-    Quad16 matrix[4];     // 0x80: the view matrix the parts are drawn with
-    Quad16 product[4];    // 0xC0: the clip matrix times the draw range's view projection
-};
+
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// The frame's kind word [inference: DrawPlacedObjectParts is its one writer].
+// The kind of the part requests DrawPlacedObjectParts makes [inference: DrawPlacedObjectParts is its one writer].
 #define PART_DRAW_FRAME_KIND 3
 
 // What cut a pivot step short (PivotActiveSet): nothing (a full step), an at-low or at-high item
@@ -75,28 +68,25 @@ Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0
 // sends the second packet.
 void DrawPlacedObjectParts(DeferredRequest* self)
 {
-    PartDrawFrame frame;
+    ModelPartRequest request;
+    Mat4A matrix;
     TextureRenderObject* object = self->textureObject;
     AddDmaRefTag(&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
-    FillMemory(&frame.request, 0, sizeof(frame.request));
-    frame.request.kind = PART_DRAW_FRAME_KIND;
-    frame.request.fn = DrawModelPart;
-    frame.request.block = self->block;
-    frame.request.obj = object;
-    frame.request.model = (AttachmentCopy*)object->model;
-    // The product goes straight into the frame.
-    ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &object->drawRange->viewProjection);
-    frame.matrix[0] = frame.product[0];
-    frame.matrix[1] = frame.product[1];
-    frame.matrix[2] = frame.product[2];
-    frame.matrix[3] = frame.product[3];
+    FillMemory(&request, 0, sizeof(request));
+    request.kind = PART_DRAW_FRAME_KIND;
+    request.fn = DrawModelPart;
+    request.block = self->block;
+    request.obj = object;
+    request.model = (AttachmentCopy*)object->model;
+    Mat4A product = MultiplyMatrices(g_unitSquareToClipMatrix, object->drawRange->viewProjection);
+    matrix = product;
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)frame.matrix, 4);
+    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&matrix, 4);
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
-        frame.request.part = &object->drawParts[partIndex];
-        DrawModelPart(&frame.request);
+        request.part = &object->drawParts[partIndex];
+        DrawModelPart(&request);
     }
     AddDmaRefTag(&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }

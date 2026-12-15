@@ -371,9 +371,9 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 // and the fleeing cycle's while fleeing (the frame advancing each time the rat has moved
 // farther than the state's frame step since the last change: a flipbook run cycle); nothing while
 // hidden or when flag bit 32 is set.
-void ApplyRatTransform(Rat* self, void* cam, void* xf)
+void ApplyRatTransform(Rat* self, void* cam, ScaledTransform* xf)
 {
-    Vec4 transform[4];
+    Mat4A transform;    // room for the matrix only: the transform's two fades are written past it
     ListFrame frame;
     PlacedObject* obj;
     if (self->state == RAT_STATE_HIDDEN) {
@@ -382,11 +382,11 @@ void ApplyRatTransform(Rat* self, void* cam, void* xf)
     if (self->flags & OBJECT_FLAG_HIDE_DRAW) {
         return;
     }
-    BuildPlacedObjectTransform(self, (ScaledTransform*)xf, (ScaledTransform*)transform);
+    BuildPlacedObjectTransform(self, xf, (ScaledTransform*)&transform);
     switch (self->state) {
     case RAT_STATE_IDLE:
         obj = self->idleObject;
-        obj->desc02()->applyTransform(obj, cam, transform);
+        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     case RAT_STATE_WANDER: {
         f32 stepSquared = self->wanderFrameStep * self->wanderFrameStep;
@@ -397,7 +397,7 @@ void ApplyRatTransform(Rat* self, void* cam, void* xf)
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = self->wanderFrames[self->frame];
-        obj->desc02()->applyTransform(obj, cam, transform);
+        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     }
     case RAT_STATE_FLEE: {
@@ -409,7 +409,7 @@ void ApplyRatTransform(Rat* self, void* cam, void* xf)
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = self->fleeFrames[self->frame];
-        obj->desc02()->applyTransform(obj, cam, transform);
+        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     }
     default:

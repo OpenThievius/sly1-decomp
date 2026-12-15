@@ -540,15 +540,15 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
 // The warp page's transform method: builds the page's transform with the camera zoom forced to
 // WARP_PAGE_ZOOM (1.0, so the page ignores the zoom; PAL's 0.975), applies it, then restores the
 // camera's zoom and zoom goal.
-void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
+void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, ScaledTransform* xf)
 {
     ScaledTransform transform;
     Camera* camera = g_camera;
     f32 savedZoom = camera->fieldOfView;
     f32 savedZoomGoal = camera->fieldOfViewGoal;
     SnapCameraFieldOfView(camera, WARP_PAGE_ZOOM);
-    BuildPlacedObjectTransform(obj, (ScaledTransform*)xf, &transform);
-    BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
+    BuildPlacedObjectTransform(obj, xf, &transform);
+    BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, &transform.matrix);
     ApplyPlacedObjectTransform(obj, cam, &transform);
     SnapCameraFieldOfView(g_camera, savedZoom);
     g_camera->fieldOfViewGoal = savedZoomGoal;

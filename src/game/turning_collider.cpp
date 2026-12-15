@@ -392,7 +392,7 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
             self->probeIndex = i;
             Vec4* worldVert = self->meshCopy.verts + i;
             self->probeVertex = worldVert;
-            TransformByMatrixWithW((const Quad16*)&world, vert, 1.0f, worldVert);
+            TransformByMatrixWithW(&world, vert, 1.0f, worldVert);
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
             lowest = i;
@@ -770,12 +770,12 @@ void TurnColliderTowardHeading(TurningCollider* self)
 
 // Gives the rotation matrix of the collider turned toward its heading by at most limit
 // (matrix), and the turn rate as a vector along Z (out).
-void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 limit)
+void GetTurningColliderPose(TurningCollider* self, Mat3* matrix, Vec4* out, f32 limit)
 {
     f32 turn;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 angle = ApproachAngleWithRamp(facing, self->heading, limit, &self->turnRamp, &turn);
-    BuildAxisAngleMatrix(&g_unitZVector, angle, (Mat3*)matrix);
+    BuildAxisAngleMatrix(&g_unitZVector, angle, matrix);
     Vec4 turnRate;
     Vu0::Q(turnRate) = Vu0::FromFloatAt(turn);
     Vu0::Q(*out) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(turnRate));

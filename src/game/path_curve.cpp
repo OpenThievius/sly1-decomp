@@ -275,14 +275,14 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
 
 // Transforms count points in place as positions (w = 1) by the matrix that takes the frame from
 // into that of the object to (MultiplyInverseFrameByMatrix); TransformPathCurvePoints calls it.
-void TransformPointArray(s32 count, Quad16* points, Mat4A* from, Mat4A* to)
+void TransformPointArray(s32 count, Vec4* points, Mat4A* from, Mat4A* to)
 {
-    Quad16 matrix[4];
-    Quad16 transformed;
+    Mat4A matrix;
+    Vec4 transformed;
 
-    MultiplyInverseFrameByMatrix(to, from, matrix);
+    MultiplyInverseFrameByMatrix(to, from, &matrix);
     for (s32 i = 0; i < count; i++) {
-        TransformByMatrixWithW(matrix, (Vec4*)points, 1.0f, (Vec4*)&transformed);
+        TransformByMatrixWithW(&matrix, points, 1.0f, &transformed);
         *points = transformed;
         points++;
     }
@@ -446,10 +446,10 @@ void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 // Draws one segment of the path curve (its drawSegment method) as a line from point idx to the next
 // one (the first one, when wrap is set, for the last; otherwise nothing), with the points
 // transformed by matrix, in the color at color.
-void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, U32P* color, s32 depthTest)
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, U32P* color, s32 depthTest)
 {
-    Quad16 from;
-    Quad16 to;
+    Vec4 from;
+    Vec4 to;
     U32P lineColor;
     s32 next;
 
@@ -461,17 +461,17 @@ void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, 
     } else {
         next = idx + 1;
     }
-    TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[idx], 1.0f, (Vec4*)&from);
-    TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[next], 1.0f, (Vec4*)&to);
+    TransformByMatrixWithW(matrix, &self->points[idx], 1.0f, &from);
+    TransformByMatrixWithW(matrix, &self->points[next], 1.0f, &to);
     lineColor = *color;
-    DrawProjectedLine((Vec4*)&from, (Vec4*)&to, &lineColor, camera, depthTest);
+    DrawProjectedLine(&from, &to, &lineColor, camera, depthTest);
 }
 
 // Moves all the curve's points from one frame to another
 // (its transformPoints method, by TransformPointArray).
 void TransformPathCurvePoints(PathCurve* self, Mat4A* from, Mat4A* to)
 {
-    TransformPointArray(self->count, (Quad16*)self->points, from, to);
+    TransformPointArray(self->count, self->points, from, to);
 }
 
 // The arc length at the time given (its lengthAtTime method), interpolating the length table
@@ -608,7 +608,7 @@ void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4
 // Draws the segment from key idx to the next (kind 1's drawSegment method) as a curve through
 // matrix: its two points and their tangents, drawn in the
 // color at colorPtr (depthTest unused). The last key starts no segment.
-void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, U32P* colorPtr, s32 depthTest)
+void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, u8* camera, U32P* colorPtr, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -630,13 +630,13 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* c
 // (kind 1's transformPoints method), rotating the tangents too, and resets the segment cache.
 void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
-    Vec4 matrix[4];
+    Mat4A matrix;
     s32 i;
-    MultiplyInverseFrameByMatrix(to, from, (Quad16*)matrix);
-    Mat3* rotation = (Mat3*)matrix;
+    MultiplyInverseFrameByMatrix(to, from, &matrix);
+    Mat3* rotation = (Mat3*)&matrix;
     for (i = 0; i < self->count; i++) {
         Vec4* point = &self->points[i];
-        TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
+        TransformByMatrixWithW(&matrix, point, 1.0f, point);
         Vu0::Q(self->inTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->inTan[i]));
         Vu0::Q(self->outTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->outTan[i]));
     }

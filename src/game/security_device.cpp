@@ -533,7 +533,7 @@ void DrawLaser(Laser* self, void* camera, ScaledTransform* transform)
                 u128 end = Vu0::Q(points[k + 1]);
                 Vu0::Q(points[k + 1]) = Vu0::MulXSum(start, startWeight, end, endWeight);
             }
-            DrawBeamBetweenPoints(beamObject, (Camera*)camera, &points[k], &points[k + 1], 1.0f, transform != NULL ? ((ScaledTransform*)transform)->outerFade : 1.0f);
+            DrawBeamBetweenPoints(beamObject, (Camera*)camera, &points[k], &points[k + 1], 1.0f, transform != NULL ? transform->outerFade : 1.0f);
             drawnLength += segmentLength;
             if (rampLength < drawnLength) break;
         }
@@ -926,13 +926,13 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
 // over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In the
 // zap it shrinks to its thinnest, sends its beam out to the player over beamDuration while
 // thin, then grows back.
-void DrawSearchlight(Searchlight* self, PlacedObject* camera, Quad16* transform)
+void DrawSearchlight(Searchlight* self, PlacedObject* camera, ScaledTransform* transform)
 {
     Vec4 scale;
     ScaledTransform drawTransform;
     Collider* drawn;
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &drawTransform);
+        BuildPlacedObjectTransform(self, transform, &drawTransform);
         switch (self->state) {
         case SECURITY_DEVICE_STATE_BEGIN:
         case SECURITY_DEVICE_STATE_ALARM_BEGIN: {
@@ -1018,7 +1018,7 @@ void DrawSearchlight(Searchlight* self, PlacedObject* camera, Quad16* transform)
                 drawn = self->alarmModel;
             }
         }
-        BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&drawTransform);
+        BuildScaledTransformMatrix(&self->worldPos, &self->worldRot, &scale, &drawTransform.matrix);
         drawn->desc02()->queueModelParts(drawn, camera, &drawTransform);
     }
 }

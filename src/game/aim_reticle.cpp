@@ -79,14 +79,14 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
+    self->rate[0] = ApproachValueWithRamp(self->rate[0], pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
     f32 stickY = pad->stickY;
     if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
         stickY = -stickY;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_turretVanAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->rate[1] = ApproachValueWithRamp(self->rate[1], stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
+    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
     self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
     self->target = chosen;

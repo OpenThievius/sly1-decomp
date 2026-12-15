@@ -782,13 +782,13 @@ void RefreshLightShape(Light* self)
         }
         Vu0::Q(self->planes[4]) = Vu0::Q(self->basis.r[0]);
         far.w = -self->rangeMax - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
-        f32 proj[4][4];
-        f32 view[4][4];
+        Mat4A proj;
+        Mat4A view;
         f32 ramp[2][4];
         Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
         near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
-        BuildProjectionMatrix((Mat4*)proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->rangeMax);
-        BuildViewProjectionMatrix((f32*)&self->worldPos, (f32*)&self->basis, proj, (Quad16*)view);
+        BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->rangeMax);
+        BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
         if (self->mode == LIGHT_KIND_SPOT_SQUARE) {
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
@@ -805,7 +805,7 @@ void RefreshLightShape(Light* self)
         FitUnitRampBetweenPair((LinePoints*)&self->rangeMin, &ramp[0][3], &ramp[1][3]);
         CopyWordsToWriter(&writer, 0xC, 2, (u32*)ramp, 0x19);
         CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x1B);
-        CopyWordsToWriter(&writer, 0xC, 4, (u32*)view, 0x1C);
+        CopyWordsToWriter(&writer, 0xC, 4, (u32*)&view, 0x1C);
         WriteVifMscal(&writer, g_coneProgramMode23);
         break;
     }

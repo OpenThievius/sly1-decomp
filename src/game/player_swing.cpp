@@ -679,11 +679,11 @@ void UpdateHookArmPose(Player* self)
 
 // Gives the player's rotation (and spin) at time: while swinging (PLAYER_STATE_SWING) as a plain
 // placed object's, else as a turning collider's.
-void GetPlayerPose(Player* self, f32 time, void* rot, void* angularVel)
+void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
 {
     if (self->state == PLAYER_STATE_SWING) {
-        GetPlacedObjectRotationAt(self, time, (Mat3*)rot, (Vec4*)angularVel);
+        GetPlacedObjectRotationAt(self, time, rot, angularVel);
     } else {
-        GetTurningColliderPose(self, rot, (Vec4*)angularVel, time);
+        GetTurningColliderPose(self, rot, angularVel, time);
     }
 }

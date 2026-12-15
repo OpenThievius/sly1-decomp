@@ -448,7 +448,7 @@ void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->scaleCurve[0] = scale;
     self->alphaCurve = *(Vec4*)g_defaultEffectAlphaCurve;
     self->prevPos = self->pos = *(Vec4*)pos;
-    Mat3* rot = (Mat3*)self->rotation;
+    Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
     EffectOwner* owner = self->owner;
     f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(owner->worldPos))));
@@ -628,12 +628,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     return 1;
 }
 
-// The four rows MoveEffect builds a turn in: first the spin's unit axis and its rotation matrix,
-// then the three rows BuildVelocityStepMatrix fills to carry the velocity through a step.
-struct EffectFrame {
-    Vec4 axis;
-    Mat3 turn;
-};
+
 
 // The move method of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
 // over dt about its axis (when it is not negligible); then, when the effect moves or accelerates,
@@ -641,7 +636,14 @@ struct EffectFrame {
 // moved along it. prevPos keeps last frame's point for the sweeps.
 void MoveEffect(Effect* self, f32 dt)
 {
-    EffectFrame frame;
+    // The spin's turn, then the velocity's step, in the same storage.
+    union {
+        struct {
+            Vec4 axis;
+            Mat3 turn;
+        } spin;
+        Mat4A step;
+    } frame;
 
     if (IsSpinNegligible(&self->spin) == 0) {
         f32 rate;
@@ -649,16 +651,16 @@ void MoveEffect(Effect* self, f32 dt)
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
         rate = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->spin)));
         if (0.0001f < rate) {
-            Vu0::Q(frame.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
-            BuildAxisAngleMatrix(&frame.axis, rate * dt, &frame.turn);
-            MulRotationRowsIndexed(&turned, frame.turn, *(Mat3*)self->rotation);
-            *(Mat3*)self->rotation = turned;
+            Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
+            BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
+            MulRotationRowsIndexed(&turned, frame.spin.turn, self->rotation);
+            self->rotation = turned;
         }
     }
     self->prevPos = self->pos;
     if (IsVelocityNegligible(&self->velocity) == 0 || IsAccelerationNegligible(&self->acceleration) == 0) {
-        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, (f32*)&frame);
-        u128 velocity = Vu0::Transform(frame, Vu0::Q(self->velocity), 1.0f);
+        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, &frame.step);
+        u128 velocity = Vu0::Transform(frame.step, Vu0::Q(self->velocity), 1.0f);
         Vu0::Q(self->velocity) = velocity;
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), velocity, Vu0::Scalar(dt));
     }
@@ -701,7 +703,7 @@ void UpdateEffect(Effect* self, f32 dt)
 // (SubmitScaledPlacedObjectTransform) at that transform's position and fades, unrotated, scaled by
 // the x/y scale times the size and by the z scale. Gives 0 when the effect is over or too far away
 // (the caller removes it), else 1.
-s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
+s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
 {
     PlacedObject* object = (PlacedObject*)self->object;
     if (object == NULL) {
@@ -733,7 +735,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     ScaledTransform draw;
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(size);
-    BuildScaledTransformMatrix(&pos->x, rot, &scale.x, (f32 (*)[4])&draw);
+    BuildScaledTransformMatrix(pos, rot, &scale, &draw.matrix);
     draw.outerFade = alpha * fade;
     draw.innerFade = 1.0f;
     object->desc02()->queueModelParts(object, cam, &draw);
@@ -749,7 +751,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
 // The pose an oscillator displaces an effect to (DrawEffect).
 struct OscillatedPose {
     Vec4 pos;
-    Vec4 rotation[3];
+    Mat3 rotation;
 };
 
 // The draw method of most kinds: draws the effect at its position and rotation (or, when the object
@@ -759,16 +761,16 @@ void DrawEffect(Effect* self, void* camera)
 {
     OscillatedPose shaken;
     Vec4* drawPos;
-    Vec4* drawRot;
+    Mat3* drawRot;
     if (self->oscillator != NULL) {
-        ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation, &shaken.pos, shaken.rotation, NULL);
+        ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation.r, &shaken.pos, shaken.rotation.r, NULL);
         drawPos = &shaken.pos;
-        drawRot = shaken.rotation;
+        drawRot = &shaken.rotation;
     } else {
         drawPos = &self->pos;
-        drawRot = self->rotation;
+        drawRot = &self->rotation;
     }
-    if (DrawEffectAt(self, (Camera*)camera, drawPos, (f32 (*)[4])drawRot) == 0) {
+    if (DrawEffectAt(self, (Camera*)camera, drawPos, drawRot) == 0) {
         RemoveEffect(self);
     }
 }
@@ -1358,7 +1360,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     f32 age;
     Mat3 rotated;
     Mat3 turnAndSpin;
-    Mat3* rotation = (Mat3*)self->rotation;
+    Mat3* rotation = &self->rotation;
 
     UnprojectCameraPoint(cam, &self->cameraPoint, &point);
     MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
@@ -1369,7 +1371,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     MulRotationRowsInto(&turnAndSpin, follow, spin);
     MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
     out = rotated;
-    DrawEffectAt(self, cam, &point, (f32 (*)[4])&out);
+    DrawEffectAt(self, cam, &point, &out);
 }
 
 // Update method of the camera-space effect: at the end of its life removes it and runs the
@@ -1435,9 +1437,9 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
     Mat3 turn;
     Mat3 turned;
     BuildAxisAngleMatrix(&g_unitZVector, self->velocity.y * dt, &turn);
-    MulRotationRowsIndexed(&turned, turn, *(Mat3*)self->rotation);
+    MulRotationRowsIndexed(&turned, turn, self->rotation);
     Vec4* view = &g_camera->forward;
-    s32 flash = 0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation[0]), Vu0::Q(*view))) &&
+    s32 flash = 0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) &&
         Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && 0.5f < g_gameTime - self->start;
     if (flash) {
         Vec4 pos;
@@ -1454,9 +1456,9 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
             return;
         }
     }
-    self->rotation[0] = turned.r[0];
-    self->rotation[1] = turned.r[1];
-    self->rotation[2] = turned.r[2];
+    self->rotation.r[0] = turned.r[0];
+    self->rotation.r[1] = turned.r[1];
+    self->rotation.r[2] = turned.r[2];
 }
 
 // Draw method of the emitter effect: its position turned by its orientation, in the frame of
@@ -1468,7 +1470,7 @@ void DrawEmitterEffect(Effect* self, Camera* camera)
     Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->host->worldPos));
     rot = g_identityMatrix;
-    DrawEffectAt(self, camera, &pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &pos, &rot);
 }
 
 // Init method of the long streak effect (kind 17): a streak effect's whose streak reaches
@@ -1641,7 +1643,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 u128 to = Vu0::Q(p[1].base);
                 Vu0::Q(v) = Vu0::MulXSum3(from, w0.q, to, w1.q, Vu0::Q(rot.r[2]), Vu0::Scalar(lift));
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
+                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
                 model->desc02()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
@@ -1662,7 +1664,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
                 Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].base), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(lift)).q;
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
+                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
                 model->desc02()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
@@ -1722,8 +1724,8 @@ s32 CompareByFloatKeyAscending(HullPoint* a, HullPoint* b)
 // as the columns) and hands the product to ComputeProjectedHull, as a temporary returned by value.
 s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
 {
-    Mat4 toEye;
-    Mat4 lookAt;
+    Mat4A toEye;
+    Mat4A lookAt;
     Vec4 toTarget;
     Mat3 basis;
     Mat4A view;
@@ -1744,7 +1746,7 @@ s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
     lookAt.m[0][2] = basis.r[0].x;
     lookAt.m[1][2] = basis.r[0].y;
     lookAt.m[2][2] = basis.r[0].z;
-    view = MultiplyMatrices(*(Mat4A*)&lookAt, *(Mat4A*)&toEye);
+    view = MultiplyMatrices(lookAt, toEye);
     return ComputeProjectedHull(&view, count, pts);
 }
 
@@ -1752,7 +1754,7 @@ s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
 // by z): finds the lowest point of the projection and puts it first, sorts the others by the
 // angle around it and keeps the left turns (a Graham scan), in the same array. Gives the number
 // of points on the hull.
-s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
+s32 ComputeProjectedHull(const Mat4A* projection, s32 count, HullPoint* pts)
 {
     HullPoint swap;
     f32 lowest = F32_MAX;
@@ -1762,7 +1764,7 @@ s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
     // Project every point and find the lowest on screen.
     for (i = 0; i < count; i++) {
         p = &pts[i];
-        TransformByMatrixWithW((const Quad16*)projection, &p->world, 1.0f, &p->screen);
+        TransformByMatrixWithW(projection, &p->world, 1.0f, &p->screen);
         f32 depth = p->screen.z;
         p->screen.y /= depth;
         p->screen.x /= depth;
@@ -1824,7 +1826,7 @@ void DrawProjectileEffect(Effect* self, Camera* camera)
     }
     Vu0::Q(*upHintAt) = hint;
     BuildBasisFromXAndZHint(&self->velocity, &upHint, &rot);
-    DrawEffectAt(self, camera, &self->pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &self->pos, &rot);
 }
 
 // Makes a hit mark (kind 20) showing markObject where the effect hit another object: a random
@@ -1860,7 +1862,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             angles.y = flat;
             angles.x = flat;
             angles.z = RandomFloatInRange(flat, TWO_PI);
-            BuildEulerRotationMatrix((f32*)&angles, (f32*)&roll);
+            BuildEulerRotationMatrix(&angles, &roll);
             {
                 Mat3 placed;
                 Vec4 x;
@@ -1872,9 +1874,9 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
                 placed.r[1] = y;
                 Vu0::Q(z) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[2]));
                 placed.r[2] = z;
-                mark->rotation[0] = placed.r[0];
-                mark->rotation[1] = placed.r[1];
-                mark->rotation[2] = placed.r[2];
+                mark->rotation.r[0] = placed.r[0];
+                mark->rotation.r[1] = placed.r[1];
+                mark->rotation.r[2] = placed.r[2];
             }
             // On a steep surface the mark slides slowly down it.
             if (__builtin_fabsf(normal->z) < 0.7f) {
@@ -1932,8 +1934,8 @@ void DrawHitMarkEffect(Effect* self, Camera* camera)
     } world;
 
     TransformPointBetweenFrames(self->host, NULL, &self->pos, &world.pos);
-    TransformRotationBetweenFrames(self->host, NULL, (Mat3*)self->rotation, &world.rot);
-    DrawEffectAt(self, camera, &world.pos, (f32 (*)[4])&world.rot);
+    TransformRotationBetweenFrames(self->host, NULL, &self->rotation, &world.rot);
+    DrawEffectAt(self, camera, &world.pos, &world.rot);
 }
 
 // Spawner-record method of the tumbling effect (kind 21): a random orientation, built around a
@@ -1945,7 +1947,7 @@ void SetRandomEffectSpin(Effect* self)
     f32 y = RandomFloatInRange(-1.0f, 1.0f);
     f32 z = RandomFloatInRange(0.1f, 0.9f) + 0.1f;
     Vu0::Q(axis) = Vu0::FromFloats(x, y, z);
-    BuildBasisFromX((Vec4*)&axis, (Mat3*)self->rotation);
+    BuildBasisFromX((Vec4*)&axis, &self->rotation);
 }
 
 // A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1], as player_air.cpp
@@ -1983,7 +1985,7 @@ static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* tur
     Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, rotRows[1]);
     r.r[1] = y;
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, rotRows[2]);
-    *(Mat3*)effect->rotation = r;
+    effect->rotation = r;
 }
 
 // v made unit length in place, or set to fallback when shorter than 0.0001; returns the length.
@@ -2007,15 +2009,15 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 // the speed.
 void MoveTumblingEffect(Effect* self, f32 dt)
 {
-    f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation[0])));
+    f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation.r[0])));
     f32 spinRate = EvalClampedQuadratic(g_tumbleSpinCurve, g_tumbleSpinRange, value);
     Mat3 turn;
-    TurnEffectAboutRow(self, *(Mat3*)self->rotation, &turn, spinRate * dt);
+    TurnEffectAboutRow(self, self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;
     self->drag = 0.0f;
     Vec4 along;
     Vec4 across;
-    SplitVectorAlongAxis(&self->velocity, self->rotation, &along, &across);
+    SplitVectorAlongAxis(&self->velocity, &self->rotation.r[0], &along, &across);
     value = NormalizeInPlace(&along, g_unitXVector);
     Vu0::Q(self->velocity) =
         Vu0::MulXSum(Vu0::Vec::Of(along), Vu0::Vec::Scalar(g_tumbleTargetSpeed + (g_tumbleAlongDrag * dt + 1.0f) * (value - g_tumbleTargetSpeed)),
@@ -2039,7 +2041,7 @@ s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, V
     }
     AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
     if (mark != NULL) {
-        TransformRotationBetweenFrames(NULL, other, (Mat3*)mark->rotation, (Mat3*)mark->rotation);
+        TransformRotationBetweenFrames(NULL, other, &mark->rotation, &mark->rotation);
     }
     RemoveEffect(self);
     return 1;
@@ -2090,7 +2092,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     }
     PopBackMemoryMark();
     ScaleCurveInto(&self->scaleCurveQuad, speed, sizeCurve);
-    BuildBasisFromX(&self->velocity, (Mat3*)self->rotation);
+    BuildBasisFromX(&self->velocity, &self->rotation);
     Vu0::Q(self->velocity) = Vu0::Zero();
 }
 
@@ -2123,7 +2125,7 @@ void DrawStreakedEffect(Effect* self, void* camera)
     } else {
         Mat3 rot;
         BuildBasisFromXAndYHint(&self->velocity, &((Camera*)camera)->forward, &rot);
-        DrawEffectAt(self, (Camera*)camera, &self->pos, (f32 (*)[4])&rot);
+        DrawEffectAt(self, (Camera*)camera, &self->pos, &rot);
     }
 }
 
@@ -2201,7 +2203,7 @@ void DrawSpinningEffect(Effect* self, Camera* camera)
     Vec4 radius;
     Vu0::Q(radius) = Vu0::FromFloatAt(self->radius);
     Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(g_unitZVector), Vu0::Q(radius));
-    DrawEffectAt(self, camera, &pos, (f32 (*)[4])self->rotation);
+    DrawEffectAt(self, camera, &pos, &self->rotation);
 }
 
 // Init method of the facing effect (kind 25), a sprite turned to the camera: lives 0.5 s, with its
@@ -2257,7 +2259,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         draw.innerFade = 1.0f;
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
         MulRotationRowsX(&rot, basis, roll);
-        BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, (f32(*)[4])&draw);
+        BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
         ((PlacedObject*)self->object)->desc02()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
 }
@@ -2285,14 +2287,14 @@ void TakeDelayedEffectSourcePose(Effect* self)
     Mat3 turn;
     PlacedObject* src = (PlacedObject*)self->source;
     self->pos = src->worldPos;
-    self->rotation[0] = src->worldRot.r[0];
-    self->rotation[1] = src->worldRot.r[1];
-    self->rotation[2] = src->worldRot.r[2];
+    self->rotation.r[0] = src->worldRot.r[0];
+    self->rotation.r[1] = src->worldRot.r[1];
+    self->rotation.r[2] = src->worldRot.r[2];
     ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, self->life, &endPos, &endRot, NULL, NULL);
     // v = (end - start) / life - acceleration * life / 2
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
-    MultiplyTransposedByMatrix3x3(&endRot, (Mat3*)self->rotation, &turn);
+    MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
     MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
     if (0.0f < self->turnAngle) {
         self->turnAngle = self->turnAngle + TWO_PI;
@@ -2304,7 +2306,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
 }
 
 // The product b a with MulRotationRowsX's locals, its rows stored to out as quadwords.
-static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
+static inline void MulRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* aRows = (const u128*)&a;
     u128 row0 = aRows[0];
@@ -2317,9 +2319,9 @@ static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
     Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
     Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    Vu0::Q(out[0]) = Vu0::Q(r.r[0]);
-    Vu0::Q(out[1]) = Vu0::Q(r.r[1]);
-    Vu0::Q(out[2]) = Vu0::Q(r.r[2]);
+    Vu0::Q(out->r[0]) = Vu0::Q(r.r[0]);
+    Vu0::Q(out->r[1]) = Vu0::Q(r.r[1]);
+    Vu0::Q(out->r[2]) = Vu0::Q(r.r[2]);
 }
 
 // Move method of the delayed effect: once started, steers its position and velocity along a
@@ -2353,7 +2355,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
         BuildAxisAngleMatrix((Vec4*)&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
         self->pos = newPos;
         self->velocity = newVel;
-        MulRows(self->rotation, turn, endRot);
+        MulRows(&self->rotation, turn, endRot);
     }
 }
 

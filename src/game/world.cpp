@@ -614,7 +614,7 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(scaleX));
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(scaleY));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));
-        BuildMatrixFromRotationAndTranslation(&pos, &rot, (Mat4A*)&transform);
+        BuildMatrixFromRotationAndTranslation(&pos, &rot, &transform.matrix);
         self->bodyObject->desc02()->queueModelParts(self->bodyObject, viewer, &transform);
     }
     // The beams between the wheel pairs

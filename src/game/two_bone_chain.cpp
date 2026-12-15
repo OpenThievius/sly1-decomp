@@ -188,7 +188,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(reachVec) = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent)).q;
     // Swing the bent chain onto the target, twisted about it by the record's angle.
     Mat3 swing;
-    BuildRotationBetweenVectors(&reachVec, &toTarget, (f32*)&swing);
+    BuildRotationBetweenVectors(&reachVec, &toTarget, &swing);
     Mat3 twist;
     Vec4 dir = toTarget;
     Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;

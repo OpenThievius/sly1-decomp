@@ -147,11 +147,11 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 // fixed blue.
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
-    f32 matrix[16];
+    Mat4A matrix;
     s32 group;
-    BuildUniformScaleAboutPoint(NULL, matrix, scale);
-    matrix[12] = screenX;
-    matrix[13] = screenY;
+    BuildUniformScaleAboutPoint(NULL, &matrix, scale);
+    matrix.m[3][0] = screenX;
+    matrix.m[3][1] = screenY;
     // Alpha blending on, then each group as a triangle list in its color.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
@@ -172,7 +172,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
                 for (j = 2; j >= 0; j--) {
                     TrianglePoint point, projected;
                     point.v = self->points[*corner++].v;
-                    projected.v = TransformVector4(matrix, point.v);
+                    projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
                 }
             }
@@ -186,24 +186,24 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
 // is in state 2. When visible it adds a box between the bounds, with a fading outline at the end.
 void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
 {
-    f32 matrix[16];
+    Mat4A matrix;
     SwitchedCollider* collider;
 
     // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
-    BuildUniformScaleAboutPoint(NULL, matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
+    BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (collider != NULL && (collider = collider->desc05()->getTarget(collider)) != NULL && collider->desc05()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
         screenX = ClampHelper::Of(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
-        matrix[12] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
+        matrix.m[3][0] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
         screenY = ClampHelper::Of(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
-        matrix[13] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
+        matrix.m[3][1] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
     } else {
-        matrix[12] = SCREEN_CENTER_X;
-        matrix[13] = SCREEN_CENTER_Y;
+        matrix.m[3][0] = SCREEN_CENTER_X;
+        matrix.m[3][1] = SCREEN_CENTER_Y;
     }
     {
         TriangleColor base;
@@ -242,7 +242,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                     for (j = 2; j >= 0; j--, corner++) {
                         TrianglePoint point, projected;
                         point.v = self->points[*corner].v;
-                        projected.v = TransformVector4(matrix, point.v);
+                        projected.v = TransformVector4(&matrix, point.v);
                         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
                         visible = visible || 0.0f < projected.x || projected.x < SCREEN_WIDTH || 0.0f < projected.y || projected.y < SCREEN_HEIGHT;
                     }
@@ -254,8 +254,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         if (visible) {
             TrianglePoint boundsMin, boundsMax;
             f32 remaining;
-            boundsMin.v = TransformVector4(matrix, self->boundsMin.v);
-            boundsMax.v = TransformVector4(matrix, self->boundsMax.v);
+            boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
+            boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.c[3]), 0xB, FRAME_STRIP_REGISTERS);
             AddGifRgbaEntry(&g_gsPacketWriter, base.Rgba());
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);

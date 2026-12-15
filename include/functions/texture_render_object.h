@@ -7,10 +7,11 @@
 #include "common.h"
 
 struct RangeRecord;
+struct ScaledTransform;
 struct TextureRenderObject;
 
 void InitTextureRenderObject(TextureRenderObject* self);
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range);
-void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix);
+void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix);
 
 #endif

@@ -82,11 +82,11 @@ struct Camera : BaseObject {
                             //       view) pushes every draw and fade distance out by it
                             //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
     u8 rangeScalePadding[0xC0 - 0xB4];
-    Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
+    Mat4A projection;       // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
                             //       m[1][1], its x and y scales, go to VU1 with a particle system's
                             //       draw (WriteParticlePacket)
-    Mat4 viewProjection;    // 0x100: the view and projection together (UpdateCameraMatrices)
-    Mat4 inverseViewProjection; // 0x140
+    Mat4A viewProjection;   // 0x100: the view and projection together (UpdateCameraMatrices)
+    Mat4A inverseViewProjection; // 0x140
     Vec4 frustum[4];        // 0x180: the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
     f32 fieldOfView;        // 0x1C4: the vertical field of view in radians (1.0 at set-up), the

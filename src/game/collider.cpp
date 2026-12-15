@@ -1140,9 +1140,9 @@ void CopyCollider(Collider* self, Collider* other)
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | (listed << COLLIDER_FLAG_PART_LISTED_BIT);
     SetColliderPartListed(self, 1);
     // Rebuild the meshes and plane trees from the other's into this collider's own storage.
-    if (self->meshCopy.vertCount) CopyMeshTransformed(&other->meshCopy, 0, &self->meshCopy);
+    if (self->meshCopy.vertCount) CopyMeshTransformed(&other->meshCopy, NULL, &self->meshCopy);
     if (self->tree.nodes) CloneTreeNodes(&other->meshCopy, &other->tree, &self->meshCopy, &self->tree);
-    if (self->mesh2Copy.vertCount) CopyMeshTransformed(&other->mesh2Copy, 0, &self->mesh2Copy);
+    if (self->mesh2Copy.vertCount) CopyMeshTransformed(&other->mesh2Copy, NULL, &self->mesh2Copy);
     if (self->tree2.nodes) CloneTreeNodes(&other->mesh2Copy, &other->tree2, &self->mesh2Copy, &self->tree2);
     self->touching = NULL;
     self->colliderFlags |= COLLIDER_FLAG_COPIED;
@@ -1409,7 +1409,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     if (self->flags & PLACED_FLAG_MESH_SHARED) {
         self->meshCopy = self->mesh;
     } else {
-        CopyMeshTransformed(&self->mesh, 0, &self->meshCopy);
+        CopyMeshTransformed(&self->mesh, NULL, &self->meshCopy);
     }
     ReadFaceTree(in, &self->meshCopy, &self->tree);
     // Mass properties.
@@ -1455,7 +1455,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     if (self->flags & PLACED_FLAG_MESH_SHARED) {
         self->mesh2Copy = self->mesh2;
     } else {
-        CopyMeshTransformed(&self->mesh2, 0, &self->mesh2Copy);
+        CopyMeshTransformed(&self->mesh2, NULL, &self->mesh2Copy);
     }
     ReadFaceTree(in, &self->mesh2Copy, &self->tree2);
     LoadPlacedObject(self, in);
@@ -2039,9 +2039,9 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
     self->sphereRadius = Fpu::Sqrt(farthestSq);
     mesh = src->mesh;
     mesh.vertCount += extra;
-    CopyMeshTransformed(&mesh, (s32)&frame, &self->mesh);
+    CopyMeshTransformed(&mesh, &frame, &self->mesh);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &frame);
-    CopyMeshTransformed(&self->mesh, (s32)&frame, &self->meshCopy);
+    CopyMeshTransformed(&self->mesh, &frame, &self->meshCopy);
     self->stateBits = 0;
     CloneTreeNodes(&src->meshCopy, &src->tree, &self->meshCopy, &self->tree);
     CloneTreeNodes(&src->mesh2Copy, &src->tree2, &self->mesh2Copy, &self->tree2);

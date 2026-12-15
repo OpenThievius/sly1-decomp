@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct Mat3;
 struct ObjectPool;
 struct ObjectPoolEntry;
 struct ObjectPoolHeading;
@@ -37,7 +38,7 @@ void ClearObjectPoolChoice(ObjectPool* self);
 void ResetObjectPoolLaunch(ObjectPool* self);
 void ResetObjectPoolTarget(ObjectPool* self);
 void ClearObjectPoolHeading(ObjectPool* self);
-void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame);
+void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, void* frame);
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);

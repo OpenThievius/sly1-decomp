@@ -30,7 +30,7 @@ struct RangeRecord {
     f32 outerDistance;      // 0x44: 400 at set-up; StoreRangeRecordOuter, ScaleRangeRecordByAngle
     Vec4 boundsCenter;      // 0x50: the center of the sphere UpdateRangeRecordBounds puts around the slab, on its axis
     f32 boundsRadius;       // 0x60: that sphere's radius: half the slab's length for equal ranges, else the center's distance to the outer rim
-    Quad16 viewProjection[4]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet
+    Mat4A viewProjection;   // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet
     s32 textureObjectId;    // 0xB0: -1 at set-up; StartPlacedObject, SetRangeRecordCode
     TextureRenderObject* textureObject; // 0xB4: StartPlacedObject
     RangeRecord* next;      // 0xB8: in World::rangeRecords (CollectRangeRecordsInReach walks it)

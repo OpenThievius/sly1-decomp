@@ -659,7 +659,7 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 // The clue bottle's transform method: its transform for the frame. The bottle turns about the
 // vertical by its spin (kept upright when it has a parent), and bobs by stepping forward then back
 // through its keyframe objects over each cycle of twice halfCycle.
-void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn)
+void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* transformIn)
 {
     Mat3 spin;
     Mat3 turned;
@@ -673,8 +673,8 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn
     if (self->parent != NULL) {
         RotateMatrixUpright(&turned, NULL, &turned);
     }
-    BuildPlacedObjectTransform(self, (ScaledTransform*)transformIn, &transform);
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&transform);
+    BuildPlacedObjectTransform(self, transformIn, &transform);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, &transform.matrix);
     if (self->keyframeCount > 0) {
         Mat4A bob;
         self->cycleTime = self->cycleTime + g_gameClock.dt;
@@ -690,7 +690,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn
         }
         TransformObject* keyframe = ((TransformObject**)self->keyframes)[index];
         BuildMatrixFromRotationAndTranslation(&keyframe->pos, &keyframe->rot, &bob);
-        *(Mat4A*)&transform = MultiplyMatrices(*(Mat4A*)&transform, bob);
+        transform.matrix = MultiplyMatrices(transform.matrix, bob);
     }
     ApplyPlacedObjectTransform(self, camera, &transform);
 }

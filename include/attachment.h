@@ -78,7 +78,7 @@ enum LinkRecordFlag {
     LINK_FOLLOW = 0x10,           // followed is constrained to (by index until resolved)
     LINK_TWO_SEGMENT_CHAIN = 0x20, // the owner poses a two-segment chain ending at chainEnd (angle)
     LINK_PAIR = 0x40,             // followed and second
-    LINK_OWN_DRAW_QUADS = 0x80,   // the record keeps the draw matrix (quads; unscaleByParent read with it)
+    LINK_OWN_DRAW_MATRIX = 0x80,  // the record keeps the draw matrix (drawMatrix; unscaleByParent read with it)
     LINK_RESOLVED = 0x8000,
 };
 
@@ -91,11 +91,11 @@ enum LinkChainFlag {
 
 // The 0xC0-byte record the owner points to at PlacedObject::linkRecord (LoadFollowRecord reads it from the
 // stream by the flag bits at +0xB0): two matrices, then either the objects it follows (ids until
-// ResolveFollowRecordObjects resolves them) or, with flag 0x80, four quadwords of its own (DrawPlacedObject).
+// ResolveFollowRecordObjects resolves them) or, with flag 0x80, the draw matrix it keeps (DrawPlacedObject).
 struct LinkRecord {
     Mat3 m[2];             // 0x00: two matrices (flags 1 and 2), each the identity at first
     union {
-        Quad16 quads[4];      // 0x60: flag 0x80, given by DrawPlacedObject
+        Mat4A drawMatrix;     // 0x60: flag 0x80, the draw matrix DrawPlacedObject keeps
         struct {
             Vec4 chainTarget;   // 0x60: flag 0x20: the point the chain's end reaches for, in the owner's frame
             Vec4 chainEndOffset; // 0x70: flag 0x20: the end's offset from the lower segment
@@ -118,7 +118,7 @@ struct LinkRecord {
         };
     };
     s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
-    s32 hasDrawQuads;       // 0xA4: whether quads is set (DrawPlacedObject)
+    s32 hasDrawMatrix;       // 0xA4: whether drawMatrix is set (DrawPlacedObject)
     u8 reserved[8];         // 0xA8
     s32 flags;              // 0xB0: the flags; bit 0x20 gives the value at +0x8C
 };

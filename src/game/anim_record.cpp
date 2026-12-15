@@ -1233,7 +1233,7 @@ void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPart
     }
     const Vec4* facing;
     if (drawn->part->cameraFacing != 0) {
-        facing = (const Vec4*)&drawn->block.q[0];
+        facing = (const Vec4*)drawn->block.matrix.m[0];
     } else {
         facing = &g_camera->forward;
     }

@@ -539,16 +539,16 @@ s32 g_mzRubyPendingMusicSection = 0;
 s32 g_mzRubyUnusedWords[4] = { 1, 2, 0, 0 };   // unread
 // Mz. Ruby's transform method: while hurt she builds her own placed-object transform with its inner
 // fade cleared and applies that, otherwise it applies the one given.
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, void* xf)
+void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf)
 {
     ScaledTransform own;
-    void* applied = xf;
+    ScaledTransform* applied = xf;
     if (self->state == AGENT_STATE_HURT) {
-        BuildPlacedObjectTransform(self, (ScaledTransform*)xf, &own);
+        BuildPlacedObjectTransform(self, xf, &own);
         own.innerFade = 0.0f;
         applied = &own;
     }
-    ApplyPlacedObjectTransform(self, cam, (ScaledTransform*)applied);
+    ApplyPlacedObjectTransform(self, cam, applied);
 }
 
 // Mz. Ruby's draw method: draws the agent, and while hurt also queues a deferred request (group
@@ -736,7 +736,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
             // straight at a point over a flight time (class 0x3D)].
             SteeredShot* note = (SteeredShot*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
-            GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
+            GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
             // Where the target will be when the note arrives.
             ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));

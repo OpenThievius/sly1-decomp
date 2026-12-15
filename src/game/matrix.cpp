@@ -48,12 +48,12 @@ void ResetMatrixHomogeneous(Mat4A* self)
 
 // Copies the first three rows of a matrix and resets the homogeneous parts; returns the
 // destination.
-void* CopyRotationMatrix(Quad16* destination, const Quad16* source)
+void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
 {
-    destination[0] = source[0];
-    destination[1] = source[1];
-    destination[2] = source[2];
-    ResetMatrixHomogeneous((Mat4A*)destination);
+    Vu0::Q(destination->m[0]) = Vu0::Q(source->m[0]);
+    Vu0::Q(destination->m[1]) = Vu0::Q(source->m[1]);
+    Vu0::Q(destination->m[2]) = Vu0::Q(source->m[2]);
+    ResetMatrixHomogeneous(destination);
     return destination;
 }
 
@@ -67,7 +67,7 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b) return out
 }
 
 // Sets a 4x4 matrix to the identity.
-void InitIdentityMatrix(Mat4* self)
+void InitIdentityMatrix(Mat4A* self)
 {
     FillMemory(self, 0, sizeof(*self));
     self->m[3][3] = 1.0f;
@@ -79,12 +79,10 @@ void InitIdentityMatrix(Mat4* self)
 // Scales every element of a 4x4 matrix by scale's x into out; returns out.
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
 {
-    const Quad16* a = (const Quad16*)in;
-    Quad16* r = (Quad16*)out;
-    Vu0::Q(r[0]) = Vu0::MulX(Vu0::Q(a[0]), scale);
-    Vu0::Q(r[1]) = Vu0::MulX(Vu0::Q(a[1]), scale);
-    Vu0::Q(r[2]) = Vu0::MulX(Vu0::Q(a[2]), scale);
-    Vu0::Q(r[3]) = Vu0::MulX(Vu0::Q(a[3]), scale);
+    Vu0::Q(out->m[0]) = Vu0::MulX(Vu0::Q(in->m[0]), scale);
+    Vu0::Q(out->m[1]) = Vu0::MulX(Vu0::Q(in->m[1]), scale);
+    Vu0::Q(out->m[2]) = Vu0::MulX(Vu0::Q(in->m[2]), scale);
+    Vu0::Q(out->m[3]) = Vu0::MulX(Vu0::Q(in->m[3]), scale);
     return out;
 }
 
@@ -94,62 +92,60 @@ Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
 // row is stored to the result as soon as it is made.
 Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first) return out
 {
-    const Quad16* m = (const Quad16*)&second;
-    const Quad16* in = (const Quad16*)&first;
-    u128 m0 = Vu0::Q(m[0]);
-    u128 m1 = Vu0::Q(m[1]);
-    u128 m2 = Vu0::Q(m[2]);
-    u128 m3 = Vu0::Q(m[3]);
-    Quad16 r[4];
-    Vu0::Q(r[0]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(in[0]));
-    ((Quad16*)&out)[0] = r[0];
-    Vu0::Q(r[1]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(in[1]));
-    ((Quad16*)&out)[1] = r[1];
-    Vu0::Q(r[2]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(in[2]));
-    ((Quad16*)&out)[2] = r[2];
-    Vu0::Q(r[3]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(in[3]));
-    ((Quad16*)&out)[3] = r[3];
+    u128 m0 = Vu0::Q(second.m[0]);
+    u128 m1 = Vu0::Q(second.m[1]);
+    u128 m2 = Vu0::Q(second.m[2]);
+    u128 m3 = Vu0::Q(second.m[3]);
+    Mat4A r;
+    Vu0::Q(r.m[0]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[0]));
+    Vu0::Q(out.m[0]) = Vu0::Q(r.m[0]);
+    Vu0::Q(r.m[1]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[1]));
+    Vu0::Q(out.m[1]) = Vu0::Q(r.m[1]);
+    Vu0::Q(r.m[2]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[2]));
+    Vu0::Q(out.m[2]) = Vu0::Q(r.m[2]);
+    Vu0::Q(r.m[3]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[3]));
+    Vu0::Q(out.m[3]) = Vu0::Q(r.m[3]);
 }
 
 // The point v through m, with w as its fourth coordinate: v.x m[0] + v.y m[1] + v.z m[2] + w m[3]
 // (w 1 for a point, 0 for a direction).
-void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out)
+void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out)
 {
     Vu0::Q(*out) = Vu0::Transform(*m, Vu0::Q(*v), w);
 }
 
 // The 4-vector v through the 4x4 matrix m: v m, all four lanes.
-u128 TransformVector4(void* m, u128 v)
+u128 TransformVector4(const Mat4A* m, u128 v)
 {
-    const Quad16* r = (const Quad16*)m;
-    return Vu0::Transform4(Vu0::Q(r[0]), Vu0::Q(r[1]), Vu0::Q(r[2]), Vu0::Q(r[3]), v);
+    return Vu0::Transform4(Vu0::Q(m->m[0]), Vu0::Q(m->m[1]), Vu0::Q(m->m[2]), Vu0::Q(m->m[3]), v);
 }
 
 // Copies a 4x4 matrix and transposes the copy.
-void CopyTransposedMatrix(Quad16* src, Quad16* dst)
+void CopyTransposedMatrix(const Mat4A* src, Mat4A* dst)
 {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    f32 (*m)[4] = (f32 (*)[4])dst;
+    Vu0::Q(dst->m[0]) = Vu0::Q(src->m[0]);
+    Vu0::Q(dst->m[1]) = Vu0::Q(src->m[1]);
+    Vu0::Q(dst->m[2]) = Vu0::Q(src->m[2]);
+    Vu0::Q(dst->m[3]) = Vu0::Q(src->m[3]);
     // Swap each element above the diagonal with its mirror below it
     for (s32 i = 0; i < 3; i++) {
         for (s32 j = i + 1; j < 4; j++) {
-            f32 swapped = m[i][j];
-            f32* mirror = &((f32*)dst)[j * 4 + i];
-            m[i][j] = *mirror;
-            *mirror = swapped;
+            f32 swapped = dst->m[i][j];
+            dst->m[i][j] = dst->m[j][i];
+            dst->m[j][i] = swapped;
         }
     }
 }
 
 // out = a + b, element by element, for 16 floats.
-void AddMatrices(f32* a, f32* b, f32* out)
+void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out)
 {
+    const f32* x = &a->m[0][0];
+    const f32* y = &b->m[0][0];
+    f32* sum = &out->m[0][0];
     s32 count = 15;
     do {
-        *out++ = *a++ + *b++;
+        *sum++ = *x++ + *y++;
     } while (--count >= 0);
 }
 
@@ -216,36 +212,33 @@ void BuildRotationFromVector(Vec4* v, Mat3* mat)
 // about x, y and z, so a row vector turns about x first, then about y, then about z, all three
 // about the parent's fixed axes. Its first row is (cos y cos z, cos y sin z, -sin y).
 // MatrixToEulerAngles reads the angles back.
-void BuildEulerRotationMatrix(f32* in, f32* out)
+void BuildEulerRotationMatrix(const Vec4* angles, Mat3* out)
 {
     f32 sc[6];
-    ComputeSinCos(in[0], &sc[0], &sc[1]);
-    ComputeSinCos(in[1], &sc[2], &sc[3]);
-    ComputeSinCos(in[2], &sc[4], &sc[5]);
+    ComputeSinCos(angles->x, &sc[0], &sc[1]);
+    ComputeSinCos(angles->y, &sc[2], &sc[3]);
+    ComputeSinCos(angles->z, &sc[4], &sc[5]);
     f32 sa = sc[0], ca = sc[1], sb = sc[2], cb = sc[3], cg = sc[5], sg = sc[4];
     f32 sasb = sa * sb;
     f32 casb = ca * sb;
-    out[0] = cb * cg;
-    out[1] = cb * sg;
-    out[2] = -sb;
-    out[4] = sasb * cg - ca * sg;
-    out[5] = sasb * sg + ca * cg;
-    out[6] = sa * cb;
-    out[8] = casb * cg + sa * sg;
-    out[9] = casb * sg - sa * cg;
-    out[10] = ca * cb;
+    out->r[0].x = cb * cg;
+    out->r[0].y = cb * sg;
+    out->r[0].z = -sb;
+    out->r[1].x = sasb * cg - ca * sg;
+    out->r[1].y = sasb * sg + ca * cg;
+    out->r[1].z = sa * cb;
+    out->r[2].x = casb * cg + sa * sg;
+    out->r[2].y = casb * sg - sa * cg;
+    out->r[2].z = ca * cb;
 }
 
 // Builds a 4x4 transform from a rotation (rows with w 0) and a position (fourth row, w 1).
 void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out)
 {
-    const Quad16* translation = (const Quad16*)pos;
-    const Quad16* rows = (const Quad16*)rot;
-    Quad16* dst = (Quad16*)out;
-    dst[0] = rows[0];
-    dst[1] = rows[1];
-    dst[2] = rows[2];
-    dst[3] = *translation;
+    Vu0::Q(out->m[0]) = Vu0::Q(rot->r[0]);
+    Vu0::Q(out->m[1]) = Vu0::Q(rot->r[1]);
+    Vu0::Q(out->m[2]) = Vu0::Q(rot->r[2]);
+    Vu0::Q(out->m[3]) = Vu0::Q(*pos);
     out->m[0][3] = 0.0f;
     out->m[1][3] = 0.0f;
     out->m[2][3] = 0.0f;
@@ -254,10 +247,10 @@ void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat
 
 // Inverse of a rigid transform given as a translation and a rotation: the transposed rotation, with
 // the translation rotated by it and negated as the fourth row (w 1).
-void InvertRigidTransform(const void* position, const void* rotation, Mat4A* out)
+void InvertRigidTransform(const Vec4* position, const Mat3* rotation, Mat4A* out)
 {
     *(Vu0::Rows*)out = Vu0::Transpose(*(const Vu0::Rows*)rotation);
-    Vu0::Q(out->m[3]) = Vu0::RotateTransposed(*(const Vu0::Rows*)rotation, Vu0::Q(*(const Quad16*)position));
+    Vu0::Q(out->m[3]) = Vu0::RotateTransposed(*rotation, Vu0::Q(*position));
     Vu0::Q(out->m[3]) = Vu0::MulX(Vu0::Q(out->m[3]), Vu0::Scalar(-1.0f));
     out->m[0][3] = 0.0f;
     out->m[1][3] = 0.0f;
@@ -268,27 +261,27 @@ void InvertRigidTransform(const void* position, const void* rotation, Mat4A* out
 // Builds a transform: each rotation row times its scale component (diag(scale) rot, so the scale
 // acts along the object's own axes before the rotation), the position as the fourth row and
 // 0, 0, 0, 1 as the last column.
-void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[4])
+void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out)
 {
     s32 i;
     s32 j;
-    f32* trans = out[3];
-    f32* col = &out[0][3];
+    f32* trans = out->m[3];
+    f32* col = &out->m[0][3];
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++)
-            out[i][j] = rot[i][j] * scale[i];
+            out->m[i][j] = (&rot->r[i].x)[j] * (&scale->x)[i];
     }
     for (i = 0; i < 3; i++)
-        trans[i] = pos[i];
+        trans[i] = (&pos->x)[i];
     for (i = 2; i >= 0; i--)
         col[i * 4] = 0.0f;
-    out[3][3] = 1.0f;
+    out->m[3][3] = 1.0f;
 }
 
 // The cosine of the matrix's rotation angle: (trace - 1) / 2, limited to -1..1.
-f32 GetMatrixRotationCosine(f32* m)
+f32 GetMatrixRotationCosine(const Mat3* m)
 {
-    return ClampToMagnitude((m[0] + m[5] + m[10] - 1.0f) * 0.5f, 1.0f);
+    return ClampToMagnitude((m->r[0].x + m->r[1].y + m->r[2].z - 1.0f) * 0.5f, 1.0f);
 }
 
 // Converts a rotation matrix to an angle in radians (*angle, 0 to pi) and a unit axis, the inverse
@@ -355,22 +348,22 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 // Within 1e-4 of y = +-pi/2 cos y is 0 and only x - z (at +pi/2) or x + z (at -pi/2) is fixed by
 // the matrix: x is then 0 and z comes from m[1][0] and m[2][0]. At +pi/2 that z rebuilds the
 // matrix; at -pi/2 it is pi less than the z that would (atan2(-m[1][0], -m[2][0])).
-void MatrixToEulerAngles(Mat4* self, Vec3* out)
+void MatrixToEulerAngles(const Mat3* self, Vec4* out)
 {
     f32 nearQuarterTurn = 1.57069635f; // just under pi/2: beyond it the pitch is singular
-    f32 pitch = Arcsine(-self->m[0][2]);
+    f32 pitch = Arcsine(-self->r[0].z);
     out->y = pitch;
     if (pitch < nearQuarterTurn) {
         if (-nearQuarterTurn < pitch) {
-            out->x = ArctangentOfRatio(self->m[1][2], self->m[2][2]);
-            out->z = ArctangentOfRatio(self->m[0][1], self->m[0][0]);
+            out->x = ArctangentOfRatio(self->r[1].z, self->r[2].z);
+            out->z = ArctangentOfRatio(self->r[0].y, self->r[0].x);
         } else {
             out->x = 0.0f;
-            out->z = -ArctangentOfRatio(-self->m[1][0], self->m[2][0]);
+            out->z = -ArctangentOfRatio(-self->r[1].x, self->r[2].x);
         }
     } else {
         out->x = 0.0f;
-        out->z = ArctangentOfRatio(-self->m[1][0], self->m[2][0]);
+        out->z = ArctangentOfRatio(-self->r[1].x, self->r[2].x);
     }
 }
 
@@ -399,12 +392,12 @@ void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out)
 // translation row 3) times matrix: frame^-1 matrix, so a row vector goes into frame's local
 // coordinates first, then through matrix. For two frames, it carries a point fixed in frame to the
 // same local place in matrix's frame.
-void MultiplyInverseFrameByMatrix(Mat4A* frame, Mat4A* matrix, Quad16* out)
+void MultiplyInverseFrameByMatrix(const Mat4A* frame, const Mat4A* matrix, Mat4A* out)
 {
     Mat4A inverse;
 
-    InvertRigidTransform(frame->m[3], frame, &inverse);
-    *(Mat4A*)out = MultiplyMatrices(*matrix, inverse);
+    InvertRigidTransform((const Vec4*)frame->m[3], (const Mat3*)frame, &inverse);
+    *out = MultiplyMatrices(*matrix, inverse);
 }
 
 // The heading of a vector (from x toward y about z, atan2(y, x)) and its elevation above the xy
@@ -700,7 +693,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 // goes to (scaleX x + offsetX z, scaleY y + offsetY z, A z + B, z), with A = (near + far) /
 // (near - far) and B = near (1 - A), so after the divide by w = z the depth is 1 at z = near and
 // -1 at z = far, and x and y become scale x / z + offset.
-void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
+void BuildProjectionMatrix(Mat4A* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
 {
     FillMemory(self, 0, sizeof(*self));
     f32 value = (nearValue + farValue) / (nearValue - farValue);
@@ -714,11 +707,11 @@ void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 
 }
 
 // Builds the transform that scales by factor on all axes about a point, without rotation.
-void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor)
+void BuildUniformScaleAboutPoint(const Vec4* point, Mat4A* out, f32 factor)
 {
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(factor);
-    BuildScaleAboutFrame((const Vec4*)point, NULL, &scale.x, (Mat4A*)out);
+    BuildScaleAboutFrame(point, NULL, &scale, out);
 }
 
 // A matrix of zeros.
@@ -729,7 +722,7 @@ static inline void ClearMatrix(Mat4A* m)
 
 // The transform that scales by scale along the axes of the frame of rotation rot at pos (the
 // origin and identity when they are null): back into the frame, scaled, out again.
-void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Mat4A* out)
+void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out)
 {
     Mat4A frame;
     Mat4A inverse;
@@ -743,9 +736,9 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Ma
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);
     InvertRigidTransform(pos, rot, &inverse);
     ClearMatrix(&scaling);
-    scaling.m[0][0] = scale[0];
-    scaling.m[1][1] = scale[1];
-    scaling.m[2][2] = scale[2];
+    scaling.m[0][0] = scale->x;
+    scaling.m[1][1] = scale->y;
+    scaling.m[2][2] = scale->z;
     scaling.m[3][3] = 1.0f;
     step = MultiplyMatrices(scaling, inverse);
     *out = MultiplyMatrices(frame, step);
@@ -754,13 +747,13 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Ma
 // The rotation that turns a into the direction of b, about their cross product made unit (x
 // when the two are parallel), by the angle whose sine and cosine are the cross product's length
 // and the dot over the lengths' product; the identity when either is shorter than 1e-4.
-void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m)
+void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m)
 {
     Vec4 axis;
     f32 lengthA = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
     f32 lengthB = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*b)));
     if (lengthA < 0.0001f || lengthB < 0.0001f) {
-        *(Mat3*)m = g_identityMatrix;
+        *m = g_identityMatrix;
         return;
     }
     u128 cross = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));

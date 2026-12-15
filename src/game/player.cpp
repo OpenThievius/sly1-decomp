@@ -569,7 +569,7 @@ static inline f32 TiltRotation(Mat3* out, Mat3* turn, const Mat3& m, const Vec4&
 {
     const u128* mRows = (const u128*)&m;
     f32 angle = ComputeAngleBetweenVectors(&m.r[2], &to, axis);
-    BuildAxisAngleMatrix((const Vec4*)axis, angle, (Mat3*)turn);
+    BuildAxisAngleMatrix((const Vec4*)axis, angle, turn);
     const u128* turnRows = (const u128*)turn;
     u128 a0 = turnRows[0];
     u128 a1 = turnRows[1];
@@ -1265,7 +1265,7 @@ void PosePlayerTargetPart(Player* self)
             Vu0::Q(self->rigPoseSource->pos) = Vu0::Add(Vu0::Q(g_railWalkAttackRigPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackRigOffset), Vu0::Q(g_railWalkAttackRigPivot))));
             angles = g_railWalkAttackRigAngles;
         }
-        BuildEulerRotationMatrix((f32*)angles, (f32*)(&self->rigPoseSource->rot));
+        BuildEulerRotationMatrix((const Vec4*)angles, &self->rigPoseSource->rot);
     } else {
         mode = -1;
     }
@@ -1584,7 +1584,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
     } else {
         axis = g_unitXVector;
     }
-    BuildAxisAngleMatrix((const Vec4*)&axis, self->spinAngle - g_gameClock.dt * self->spinRate * t, (Mat3*)&spinTurn);
+    BuildAxisAngleMatrix((const Vec4*)&axis, self->spinAngle - g_gameClock.dt * self->spinRate * t, &spinTurn);
     Mat3 via;
     Mat3 turned;
     MulRotationThenCopy(&turned, self->rot, spinTurn);
@@ -1596,7 +1596,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
 // is under 1. It then sets the bounds radius to 500, adds a cane trail point (from the spinning
 // cane) and, except while looking through the Binocucom or in the warp menu's modes 2 and 3,
 // applies the transform to the object.
-void BlendPlayerPose(Player* self, Camera* camera, void* transform)
+void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
 {
     ScaledTransform out;
     Vec4 pos;
@@ -1626,7 +1626,7 @@ void BlendPlayerPose(Player* self, Camera* camera, void* transform)
     f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
     self->innerFadeScale = inner;
     if (self->outerFadeScale < 1.0f || inner < 1.0f) {
-        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &out);
+        BuildPlacedObjectTransform(self, transform, &out);
         transform = &out;
         out.innerFade = self->innerFadeScale;
         out.outerFade = out.outerFade * self->outerFadeScale;
@@ -1661,7 +1661,7 @@ void BlendPlayerPose(Player* self, Camera* camera, void* transform)
     if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - 2) < 2) {
         return;
     }
-    ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, transform);
     ((Collider*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
 }
 
@@ -1698,12 +1698,12 @@ void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
     {
         ((PlacedObject*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
-        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &matrix);
+        BuildPlacedObjectTransform(self, transform, &matrix);
         matrix.outerFade *= 0.25f; // each copy a quarter as opaque
         for (s32 i = 0; i < 4; i++)
         {
             OrientPlayerSpinPart(self, &spinRotation, (f32)i * 0.25f);
-            BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->armPartB)->worldPos, &spinRotation, (Mat4A*)&matrix);
+            BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->armPartB)->worldPos, &spinRotation, &matrix.matrix);
             ((PlacedObject*)self->armPartB)->desc02()->applyTransform((PlacedObject*)self->armPartB, camera, &matrix);
         }
         ((PlacedObject*)self->armPartB)->flags |= PLACED_FLAG_HIDDEN;

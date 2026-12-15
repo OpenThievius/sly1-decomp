@@ -1308,8 +1308,8 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
             if (entry->target != NULL) {
                 entry->target->desc02()->updateLinkConstraint(entry->target);
                 LinkRecord* link = entry->target->linkRecord;
-                if (link != NULL && (link->flags & LINK_OWN_DRAW_QUADS) && link->hasDrawQuads != 0) {
-                    attachedFrame = *(Mat4A*)link->quads;
+                if (link != NULL && (link->flags & LINK_OWN_DRAW_MATRIX) && link->hasDrawMatrix != 0) {
+                    attachedFrame = link->drawMatrix;
                     inObjectSpace = MultiplyMatrices(toParent, attachedFrame);
                 } else {
                     BuildMatrixFromRotationAndTranslation(&entry->target->worldPos, &entry->target->worldRot, &attachedFrame);
@@ -1574,8 +1574,8 @@ void DrawModelPart(ModelPartRequest* self)
     f32 stripRadius;
 
     // 1. The header batch.
-    header.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, &header.inverse);
+    header.m = self->block.matrix;
+    InvertRigidTransform((const Vec4*)self->block.matrix.m[3], (const Mat3*)&self->block.matrix, &header.inverse);
     header.fog = part->fog;
     staticLightCount = 0;
     lightCount = 0;
@@ -1824,7 +1824,7 @@ slow:
             }
         }
         if (rangeRecordCount != 0) {
-            TransformByMatrixWithW((const Quad16*)&header, &strip->pos, 1.0f, (Vec4*)&quad);
+            TransformByMatrixWithW(&header.m, &strip->pos, 1.0f, (Vec4*)&quad);
             stripRadius = strip->radius * part->radiusScale;
         }
         for (j = 0; j < rangeRecordCount; j++) {
