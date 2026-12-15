@@ -121,13 +121,13 @@ void SelectPowerUp(s32 powerUp)
         SetStunActive(g_player, 0);
         // Only the player in control keeps a selection
         if (g_player != NULL) {
-            if ((void*)g_player == GetActiveSwitchedCollider())
+            if (g_player == GetActiveSwitchedCollider())
                 g_selectedPowerUp = powerUp;
         }
     }
     // Show the new label under Triangle, longer when Sly is not in control
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
-        SetScreenElementHoldTime(&g_buttonHintElement, (g_player != NULL && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
+        SetScreenElementHoldTime(&g_buttonHintElement, (g_player != NULL && g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
 #ifdef VERSION_EU
         // PAL's label is the text table's entry for the id g_powerUpLabels holds.

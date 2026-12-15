@@ -1976,8 +1976,8 @@ void SetRandomEffectSpin(Effect* self)
     BuildBasisFromX((Vec4*)&axis, (Mat3*)self->rotation);
 }
 
-// A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1]; the same
-// inline as player_air.cpp's.
+// A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1], as player_air.cpp
+// evaluates it.
 static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
 {
     f32 v = poly[0] + z * (poly[1] + z * poly[2]);

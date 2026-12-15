@@ -38,11 +38,11 @@ enum ObjectPoolHeadingFlag {
 // ObjectPoolShare::role: the pool's place among the pools sharing one set of objects.
 enum ObjectPoolShareRole {
     OBJECT_POOL_SHARE_ROLE_NONE = 0,    // not shared yet
-    OBJECT_POOL_SHARE_ROLE_OWNER = 1,   // the original: sharers lists the copies' records
-    OBJECT_POOL_SHARE_ROLE_SHARER = 2,  // a copy: sharers is the original
+    OBJECT_POOL_SHARE_ROLE_OWNER = 1,   // the prototype: sharers lists the copies' records
+    OBJECT_POOL_SHARE_ROLE_SHARER = 2,  // a copy: sharers is the prototype
 };
 
-// The starting pose a shared pool saves for each entry's original object (SpawnObjectPoolCopies)
+// The starting pose a shared pool saves for each entry's prototype object (SpawnObjectPoolCopies)
 // and gives back to the object it launches (LaunchChosenPoolObject).
 struct ObjectPoolPose {
     Vec4 pos;               // 0x00: PlacedObject::initialPos
@@ -62,14 +62,14 @@ struct ObjectPoolShareLink {
 // 0x20 bytes: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
 struct ObjectPoolShare {
     ObjectPool* owner;      // 0x00: the pool
-    s32 shared;             // 0x04: nonzero on a copy that shares its original's objects
+    s32 shared;             // 0x04: nonzero on a copy that shares its prototype's objects
     s32 role;               // 0x08: ObjectPoolShareRole
     ObjectPoolPose* savedPoses; // 0x0C: one per entry, allocated by SpawnObjectPoolCopies
     ObjectPoolPose* chosenPose; // 0x10: the saved pose of the chosen object's entry
     union {
         ObjectList sharers; // 0x14: the owner's list of its sharers' records
         struct {
-            ObjectPool* original; // 0x14: a sharer's original
+            ObjectPool* prototype; // 0x14: a sharer's prototype pool
             ObjectPoolShareLink link; // 0x18: a sharer's link in its owner's list
         };
     };

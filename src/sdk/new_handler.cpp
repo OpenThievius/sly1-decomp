@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's allocation support: the handler an allocation failure calls, the two
-// placement allocations, and the allocation failure's class (include/new.h), whose inline member,
-// vtable, type information and destructor the compiler writes out here (`#pragma
-// implementation`), and the empty tag object of the allocations that do not throw. C++, built by
-// the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md).
+// placement allocations, and the allocation failure's class (include/new.h), whose inline
+// member, vtable, type information and destructor are defined here (`#pragma implementation`),
+// and the empty tag object of the allocations that do not throw. C++, built by the Linux
+// cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md).
 #include "common.h"
 #pragma implementation "new.h"
 #include "new.h"

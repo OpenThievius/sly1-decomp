@@ -995,7 +995,7 @@ void ResetWorldSubsystems(World* world)
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
         // Drop the coin counter's and the timer's callbacks (onDone and its argument, onWarn and
-        // onEnd); the first word of each is written unaligned
+        // onEnd)
         CounterCaption* coinCaption = &g_coinCountCaption;
         TimerElement* timer = &g_timerElement;
         g_camera = NULL;
@@ -2115,7 +2115,6 @@ void PopActiveSequenceElement(World* world)
 // Stores pageWord as the pause menu's page word and shows page page of its layer.
 void ShowPauseMenuPageWith(void* unused, s32 page, s32 pageWord)
 {
-    // the page word is written unaligned
     PauseMenu* menu = &g_pauseMenuElement;
     ((S32P*)&menu->walker)->v = pageWord;
     SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);

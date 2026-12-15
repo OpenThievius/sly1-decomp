@@ -394,7 +394,6 @@ void GetSwitchedColliderInteractFlags(void*, void*, s32* out)
 // the screen on the element stack.
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 {
-    // The screen's sequence pointer is stored unaligned.
     BinocucomScreen* screen = &g_binocucomScreen;
     ((PtrP*)&screen->sequence)->v = value;
     PushStackElement(&g_elementStack, &g_binocucomScreen);

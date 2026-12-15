@@ -118,7 +118,7 @@ static inline void BecomeObjectPoolShareOwner(ObjectPool* pool)
     SetListLinkOffset(&pool->share->sharers, offsetof(ObjectPoolShare, link));
 }
 
-// Takes a freshly made (or the original) pool object out of play until the pool releases it: its
+// Takes a freshly made (or the prototype) pool object out of play until the pool releases it: its
 // post-load and start methods, then off its parent and out of the world.
 static inline void ParkPoolObject(PlacedObject* object)
 {
@@ -128,7 +128,7 @@ static inline void ParkPoolObject(PlacedObject* object)
     object->desc->removeFromParent(object);
 }
 
-// Set-up of the pool's objects, queued by InitObjectPool: for each entry finds the original
+// Set-up of the pool's objects, queued by InitObjectPool: for each entry finds the prototype
 // object by id and creates copies of it up to the entry's count (fewer when the pool shares its
 // objects with copies of itself), parking each one and recording them in the entry's list.
 void SpawnObjectPoolCopies(ObjectPool* self)
@@ -142,10 +142,10 @@ void SpawnObjectPoolCopies(ObjectPool* self)
     }
     for (i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
-        PlacedObject* original = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
+        PlacedObject* prototype = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
         s32 slots;
         s32 copies;
-        if (original == NULL) {
+        if (prototype == NULL) {
             entry->count = 0;
             continue;
         }
@@ -173,23 +173,23 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             slots = entry->count;
             copies = slots - 1;
         }
-        // The original and its copies, each parked until the pool releases it
+        // The prototype and its copies, each parked until the pool releases it
         if (slots != 0) entry->objects = (PlacedObject**)AllocateFrontMemory(slots * sizeof(void*));
-        entry->objects[entry->total++] = original;
+        entry->objects[entry->total++] = prototype;
         if (copies > 0) {
             s32 left = copies;
             do {
-                PlacedObject* copy = (PlacedObject*)CreateObjectCopy(original, original->world, original->parent);
+                PlacedObject* copy = (PlacedObject*)CreateObjectCopy(prototype, prototype->world, prototype->parent);
                 entry->objects[entry->total++] = copy;
                 ParkPoolObject(copy);
             } while (--left);
         }
-        ParkPoolObject(original);
-        // A shared pool remembers the original's starting position and angles
+        ParkPoolObject(prototype);
+        // A shared pool remembers the prototype's starting position and angles
         if (self->share != NULL && self->share->shared != 0) {
             ObjectPoolPose* saved = &self->share->savedPoses[i];
-            saved->pos = original->initialPos;
-            saved->angles = original->initialAngles;
+            saved->pos = prototype->initialPos;
+            saved->angles = prototype->initialAngles;
         }
     }
 }
@@ -208,7 +208,7 @@ void CopyObjectPool(ObjectPool* self, ObjectPool* other)
         GetObjectPoolShare(self);
         self->share->shared = 1;
         self->share->role = OBJECT_POOL_SHARE_ROLE_SHARER;
-        self->share->original = other;
+        self->share->prototype = other;
         AppendToList(&other->share->sharers, self->share);
     } else {
         self->entries = (ObjectPoolEntry*)CopyToFrontMemory(other->entryCount * sizeof(ObjectPoolEntry), other->entries);
@@ -350,7 +350,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
             skip = NULL;
             break;
         case OBJECT_POOL_SHARE_ROLE_SHARER: {
-            ObjectPool* owner = share->original;
+            ObjectPool* owner = share->prototype;
             skip = self;
             if (owner->chosenObject == object) {
                 return 0;

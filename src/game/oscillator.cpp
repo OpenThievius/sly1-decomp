@@ -294,7 +294,7 @@ void RefreshOscillatorFrames(Oscillator* self)
     self->framesDirty = 0;
 }
 
-// A weight already in a VU0 register, stored to a slot of its own as Scalar's is.
+// A weight vector, passed through a slot of its own like Scalar's.
 static inline Vu0::Vec WeightOf(u128 w)
 {
     Vu0::Slot slot;

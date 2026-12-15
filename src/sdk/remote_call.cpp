@@ -56,8 +56,7 @@ struct RemoteCallPacket {
     s32 recvBytes;
     s32 wantsReply;
     s32 serverRecord;
-    s32 f38;                // 0x38: never written; 0 in every request sent, the pool being .bss
-    s32 f3C;                // 0x3C: the same
+    s32 pad38[2];           // 0x38: never written; 0 in every request sent, the pool being .bss
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
@@ -74,11 +73,8 @@ struct IopCallPacket {
     u32 cmd;                // 0x20: a call's address of the data here; a lookup's service id
     s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
     s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
-    s32 f2C;                // 0x2C: a lookup reply's copy of the record's word 0x14
-    s32 f30;                // 0x30 to 0x3C: never written or read here; 0 in every reply sent
-    s32 f34;
-    s32 f38;
-    s32 f3C;
+    s32 cancelBuffer;       // 0x2C: a lookup reply's copy of the record's cancel buffer
+    s32 pad30[4];           // 0x30: never written or read here; 0 in every reply sent
 };
 
 struct ServiceGroup;
@@ -92,12 +88,12 @@ struct ServiceGroup;
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
     u32 key;                // 0x00: the service id a lookup asks for (FindRemoteService)
-    s32 f4;                 // 0x04
+    s32 handler;            // 0x04
     s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
     s32 sendBytes;          // 0x0C: the queued call's byte count of that data
-    s32 f10;                // 0x10
-    s32 f14;                // 0x14: sent as a lookup reply's third word (IopCallPacket::f2C)
-    s32 f18;                // 0x18
+    s32 cancelHandler;      // 0x10
+    s32 cancelBuffer;       // 0x14: sent as a lookup reply's third word (IopCallPacket::cancelBuffer)
+    s32 cancelBytes;        // 0x18
     s32 client;             // 0x1C: the queued call's client
     s32 senderPacket;       // 0x20: the queued call's self word, the sender's packet
     s32 cmd;                // 0x24: the queued call's command
@@ -130,8 +126,8 @@ struct RemoteCallState {
     s32 nextId;
     RemoteCallPacket* packets;
     s32 packetCount;
-    s32 fC;                 // 0x0C: cleared by InitRemoteCalls, never read
-    s32 f10;                // 0x10: the same
+    s32 reserved0C;         // 0x0C: cleared by InitRemoteCalls, never read
+    s32 reserved10;         // 0x10: the same
     IopCallPacket* replies;
     s32 replyCount;
     RemoteCallPacket* thirdPool;
@@ -198,8 +194,8 @@ extern "C" void InitRemoteCalls(s32 mode)
     RemoteCallState* state = &g_remoteCallState;
     state->packets = (RemoteCallPacket*)((u32)g_remoteRequestPackets | EE_UNCACHED);
     state->packetCount = REMOTE_POOL_PACKETS;
-    state->fC = 0;
-    state->f10 = 0;
+    state->reserved0C = 0;
+    state->reserved10 = 0;
     state->replies = (IopCallPacket*)((u32)g_remoteReplyPackets | EE_UNCACHED);
     state->replyCount = REMOTE_POOL_PACKETS;
     state->thirdPool = (RemoteCallPacket*)((u32)g_remoteThirdPackets | EE_UNCACHED);
@@ -300,7 +296,7 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
         client = (RemoteCallClient*)reply->client;
         client->server = reply->sendBytes;
         client->callAddr = reply->recvAddr;
-        client->f18 = reply->recvBytes;
+        client->cancelBuffer = reply->recvBytes;
         break;
     }
     // Wake the waiting client and give its packet back.
@@ -341,7 +337,7 @@ ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools)
 }
 
 // The handler of REMOTE_CMD_BIND from the IOP: answers the lookup with the service this side
-// serves under that id (its record, call address and word 0x14), or zeros.
+// serves under that id (its record, call address and cancel buffer), or zeros.
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
 {
     IopCallPacket* reply = NextReplyPacket(pools);
@@ -354,11 +350,11 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     if (service == NULL) {
         reply->iopAddrOrRecord = 0;
         reply->countOrCallAddr = 0;
-        reply->f2C = 0;
+        reply->cancelBuffer = 0;
     } else {
         reply->iopAddrOrRecord = (s32)service;
         reply->countOrCallAddr = service->callAddr;
-        reply->f2C = service->f14;
+        reply->cancelBuffer = service->cancelBuffer;
     }
     SendCommandFromInterrupt(REMOTE_CMD_REPLY, reply, REMOTE_PACKET_SIZE, NULL, 0, 0);
 }
@@ -368,7 +364,7 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
 // client in). Returns a RemoteCallResult.
 extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 {
-    self->f10 = 0;
+    self->command = 0;
     self->server = 0;
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
     if (packet == NULL) return REMOTE_CALL_NO_PACKET;
