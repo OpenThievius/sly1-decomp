@@ -110,9 +110,9 @@ static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
 }
 
 // Each channel of out a rounded blend from a to b by t.
-static inline void LerpRgba4(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
+static inline void LerpRgba4(Rgba* out, Rgba* a, Rgba* b, f32 t)
 {
-    Rgba4 r;
+    Rgba r;
     r.r = RoundedLerp::Of(a->r, b->r, t);
     r.g = RoundedLerp::Of(a->g, b->g, t);
     r.b = RoundedLerp::Of(a->b, b->b, t);
@@ -131,7 +131,7 @@ void SetupScreenElementText(ScreenElement* self)
     u32 color = TEXT_COLOR_NO_TINT;
     self->font = g_defaultFont;
     self->scale = 1.0f;
-    self->color = color;
+    self->color.word = color;
 #ifdef VERSION_EU
     self->wideText[0] = 0;
 #else
@@ -371,8 +371,8 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
 
 // The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
-    TextBoxLayout box;       // 0x00
-    s32 color;                  // 0x20
+    TextBoxLayout box;          // 0x00
+    Rgba color;                 // 0x20
 };
 
 void DrawScreenElementText(ScreenElement* self)
@@ -382,10 +382,10 @@ void DrawScreenElementText(ScreenElement* self)
         PalTextLines* lines = &self->lines;
         f32 width = self->w;
         f32 height = self->h;
-        s32 color = self->color;
+        s32 color = self->color.word;
         layout.box.Pos(self->x, self->y);
         layout.box.Size(width, height);
-        layout.color = color;
+        layout.color.word = color;
         layout.box.Color(&layout.color);
         layout.box.SetHorizontalAlign((s32)lines);
         layout.box.SetVerticalAlign(0);
@@ -412,10 +412,11 @@ void DrawScreenElementText(ScreenElement* self)
     if (self->text[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
-        s32 elementColor = self->color;
+        s32 elementColor = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        s32 color = elementColor;
+        Rgba color;
+        color.word = elementColor;
         layout.Color(&color);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -780,12 +781,6 @@ void UpdateCounterCaption(CounterCaption* self)
 #endif
 }
 
-// A color word read whole or byte by byte.
-union PackedColor {
-    S32P word;
-    RgbaBytes bytes;
-};
-
 // Draws the counter caption's text, faded with the pause menu while that is up.
 #ifdef VERSION_EU
 // PAL: the 16-bit text through PAL's reader, the layout linked to the element's line record and
@@ -793,8 +788,8 @@ union PackedColor {
 void DrawCounterCaption(CounterCaption* self)
 {
     TextBoxLayout layout;
-    PackedColor faded;
-    Quad4 color;    // its first word is the color Color reads
+    Rgba faded;
+    Rgba color;
 
     if (self->wideText[0] == 0) {
         return;
@@ -804,16 +799,16 @@ void DrawCounterCaption(CounterCaption* self)
     if (pauseMenu->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         fade = pauseMenu->fade;
     }
-    faded.word = self->colorWord;
+    faded = self->color;
     PalTextLines* lines = &self->lines;
-    faded.bytes.c[3] = (u8)(s32)(fade * 255.0f);
-    s32 colorWord = faded.word.v;
+    faded.a = (u8)(s32)(fade * 255.0f);
+    s32 colorWord = faded.word;
     f32 width = self->w;
     f32 height = self->h;
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
-    color.w[0] = colorWord;
-    layout.Color(&color.w[0]);
+    color.word = colorWord;
+    layout.Color(&color);
     layout.SetHorizontalAlign((s32)(uptr)lines);
     layout.SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(&layout, 0);
@@ -826,8 +821,8 @@ void DrawCounterCaption(CounterCaption* self)
 void DrawCounterCaption(CounterCaption* self)
 {
     TextBoxLayout layout;
-    PackedColor faded;
-    Quad4 color;    // its first word is the color Color reads
+    Rgba faded;
+    Rgba color;
 
     if (self->text[0] == 0) {
         return;
@@ -837,15 +832,15 @@ void DrawCounterCaption(CounterCaption* self)
     if (g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         fade = g_pauseMenuElement.fade;
     }
-    faded.word = self->colorWord;
-    faded.bytes.c[3] = (u8)(s32)(fade * 255.0f);
-    s32 colorWord = faded.word.v;
+    faded = self->color;
+    faded.a = (u8)(s32)(fade * 255.0f);
+    s32 colorWord = faded.word;
     f32 width = self->w;
     f32 height = self->h;
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
-    color.w[0] = colorWord;
-    layout.Color(&color.w[0]);
+    color.word = colorWord;
+    layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     PushFontScale(self->font, self->scale, self->scale);
@@ -1066,7 +1061,7 @@ void UpdateTimerElement(TimerElement* self)
 
 // The timer's draw scratch: first the color word Color reads, then the clock icon's string.
 union TimerDrawScratch {
-    s32 color;
+    Rgba color;
     char icon[16];
 };
 
@@ -1079,14 +1074,14 @@ void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout layout;
     TimerDrawScratch scratch;
-    S32P warnColor;
+    Rgba warnColor;
     if (self->wideText[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
-        s32 color = self->color;
+        s32 color = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        scratch.color = color;
+        scratch.color.word = color;
         layout.Color(&scratch.color);
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(0);
@@ -1105,7 +1100,7 @@ void DrawTimerElement(TimerElement* self)
         layout.x = textX;
         if (self->warned != 0) {
             warnColor = self->warnColor;
-            *(S32P*)&layout.color = warnColor;
+            layout.color = warnColor;
         }
         PalTextReader reader(&self->wideText[1], self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -1117,14 +1112,14 @@ void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout layout;
     TimerDrawScratch scratch;
-    S32P warnColor;
+    Rgba warnColor;
     if (self->text[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
-        s32 color = self->color;
+        s32 color = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        scratch.color = color;
+        scratch.color.word = color;
         layout.Color(&scratch.color);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1142,7 +1137,7 @@ void DrawTimerElement(TimerElement* self)
         layout.x = textX;
         if (self->warned != 0) {
             warnColor = self->warnColor;
-            *(S32P*)&layout.color = warnColor;
+            layout.color = warnColor;
         }
         DrawFontString(self->font, &self->text[1], &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
@@ -1159,7 +1154,7 @@ void StartTimer(TimerElement* self, f32 startTime)
     self->limit = 0;
     self->onEnd = NULL;
     self->hideWhenStopped = 0;
-    self->color = TIMER_COLOR_GRAY;
+    self->color.word = TIMER_COLOR_GRAY;
     self->rate = -1.0f;
     self->lastSecond = -1;
     self->lastTenth = -1;
@@ -1476,7 +1471,7 @@ void DrawGauge(GaugeBar* self)
     {
         Quad4 colorWord;
         colorWord.w[0] = gray;
-        layout.Color(colorWord.w);
+        layout.Color((const Rgba*)colorWord.w);
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1485,7 +1480,7 @@ void DrawGauge(GaugeBar* self)
 #endif
     {
         // The fill's color starts as the dark bar's
-        Rgba4 fillColor;
+        Rgba fillColor;
         fillColor.r = 0x20; fillColor.g = 0x20; fillColor.b = 0x20; fillColor.a = 0xC0;
         WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
         {
@@ -1493,7 +1488,7 @@ void DrawGauge(GaugeBar* self)
             layout.y = self->y + self->barY + emptyHeight;
             layout.w = self->barW;
             layout.h = fillHeight;
-            Rgba4 settled, flashed;
+            Rgba settled, flashed;
             settled.r = 0x60; settled.g = 0; settled.b = 0; settled.a = 0xC0;
             flashed.r = 0xC0; flashed.g = 0xC0; flashed.b = 0xC0; flashed.a = 0xFF;
             LerpRgba4(&fillColor, &settled, &flashed, flash);
@@ -1502,7 +1497,7 @@ void DrawGauge(GaugeBar* self)
     }
     // The gauge's icon, then its letter, shaking after a change
     PushFontScale(self->font, self->scale, self->scale);
-    self->font->DrawTurned(self->x, self->y, GAUGE_GLYPH_ICON, layout.color.value, &g_gsPacketWriter);
+    self->font->DrawTurned(self->x, self->y, GAUGE_GLYPH_ICON, layout.color.word, &g_gsPacketWriter);
     f32 dx = 0.0f;
     f32 dy = 0.0f;
     if (shaking) {
@@ -1573,21 +1568,21 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
-    S32P fadedColor;
+    Rgba fadedColor;
     LayoutBuilder layout;
     if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
-        fadedColor = self->colorWord;
-        ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
+        fadedColor = self->color;
+        fadedColor.a = (u8)((f32)fadedColor.a * self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 held = fadedColor.v;
+        s32 held = fadedColor.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
         {
-            S32P colorWord;
-            colorWord.v = held;
-            layout.Color(&colorWord.v);
+            Rgba colorWord;
+            colorWord.word = held;
+            layout.Color(&colorWord);
         }
         layout.SetLines(lines);
         layout.SetVerticalAlign(0);
@@ -1595,10 +1590,10 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         FrameStyle* frame = self->frame;
         f32 scale;
         if (frame != NULL) {
-            S32P saved = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            Rgba saved = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = saved;
+            self->frame->color = saved;
         }
         scale = self->scale;
         PushFontScale(self->font, scale, scale);
@@ -1610,29 +1605,29 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
 #else
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
-    S32P fadedColor;
+    Rgba fadedColor;
     LayoutBuilder layout;
-    S32P colorWord;  // the text color Color reads, then the frame's saved color
+    Rgba colorWord;  // the text color Color reads, then the frame's saved color
 
     if (self->text[0] != 0) {
-        fadedColor = self->colorWord;
-        ColorAlpha(&fadedColor) = (u8)((f32)ColorAlpha(&fadedColor) * self->blend);
+        fadedColor = self->color;
+        fadedColor.a = (u8)((f32)fadedColor.a * self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 fadedBits = fadedColor.v;
+        s32 fadedBits = fadedColor.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        colorWord.v = fadedBits;
-        layout.Color(&colorWord.v);
+        colorWord.word = fadedBits;
+        layout.Color(&colorWord);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            colorWord = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            colorWord = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = colorWord;
+            self->frame->color = colorWord;
         }
         PushFontScale(self->font, self->scale, self->scale);
         TextReader reader(&self->text[0], self->font);
@@ -1650,7 +1645,7 @@ void InitPointerTextCaption(PointerTextCaption* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(0.9f, 0.9f);
-    self->color = 0xDF7F7F7Fu;
+    self->color.word = 0xDF7F7F7Fu;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_pointerCaptionStyle;
         self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
@@ -1809,7 +1804,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         f32 advance;
         progress = ClampFloatSelect(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
-        self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color, &g_gsPacketWriter);
+        self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color.word, &g_gsPacketWriter);
         advance = self->font->Width(ch);
         shownX += advance;
         hiddenX += advance;
@@ -2131,9 +2126,9 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 
 void DrawMessageElement(CopiedTextCaption* self)
 {
-    S32P textColor;
+    Rgba textColor;
     LayoutBuilder layout;
-    PackedColor color;
+    Rgba color;
     f32 fade;
     f32 dropY;
     f32 textScale;
@@ -2156,15 +2151,15 @@ void DrawMessageElement(CopiedTextCaption* self)
         dropY = 0.0f;
     }
     // the element's color with its alpha scaled by the fade
-    textColor = self->colorWord;
-    ColorAlpha(&textColor) = (u8)((f32)ColorAlpha(&textColor) * fade);
+    textColor = self->color;
+    textColor.a = (u8)((f32)textColor.a * fade);
     f32 width = self->w;
     f32 height = self->h;
-    s32 colorBits = textColor.v;
+    s32 colorBits = textColor.word;
     layout.Pos(self->shownX, self->shownY + dropY);
     layout.Size(width, height);
-    color.word.v = colorBits;
-    layout.Color(&color.word.v);
+    color.word = colorBits;
+    layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     layout.SetVerticalPlacement(0);
@@ -2177,15 +2172,15 @@ void DrawMessageElement(CopiedTextCaption* self)
         if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == 2) {
             barFade = 1.0f;
         }
-        color.bytes.c[0] = 0;
-        color.bytes.c[1] = 0;
-        color.bytes.c[2] = 0;
-        color.bytes.c[3] = (u8)(barFade * 64.0f);
+        color.r = 0;
+        color.g = 0;
+        color.b = 0;
+        color.a = (u8)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-        AddGifRgbaEntry(gs, color.word.v);
+        AddGifRgbaEntry(gs, color.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
         AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
@@ -2198,9 +2193,9 @@ void DrawMessageElement(CopiedTextCaption* self)
 #else
 void DrawMessageElement(CopiedTextCaption* self)
 {
-    S32P textColor;
+    Rgba textColor;
     LayoutBuilder layout;
-    PackedColor color;
+    Rgba color;
     f32 fade;
     f32 dropY;
     f32 width;
@@ -2223,15 +2218,15 @@ void DrawMessageElement(CopiedTextCaption* self)
         dropY = 0.0f;
     }
     // the element's color with its alpha scaled by the fade
-    textColor = self->colorWord;
-    ColorAlpha(&textColor) = (u8)(s32)((f32)ColorAlpha(&textColor) * fade);
-    colorBits = textColor.v;
+    textColor = self->color;
+    textColor.a = (u8)(s32)((f32)textColor.a * fade);
+    colorBits = textColor.word;
     width = self->w;
     height = self->h;
     layout.Pos(self->shownX, self->shownY + dropY);
     layout.Size(width, height);
-    color.word.v = colorBits;
-    layout.Color(&color.word.v);
+    color.word = colorBits;
+    layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
@@ -2243,15 +2238,15 @@ void DrawMessageElement(CopiedTextCaption* self)
             barFade = 1.0f;
         }
         // black, half opaque (64 of the GS's 128) at full fade
-        color.bytes.c[0] = 0;
-        color.bytes.c[1] = 0;
-        color.bytes.c[2] = 0;
-        color.bytes.c[3] = (u8)(s32)(barFade * 64.0f);
+        color.r = 0;
+        color.g = 0;
+        color.b = 0;
+        color.a = (u8)(s32)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
         AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-        AddGifRgbaEntry(gs, (u32)color.word.v);
+        AddGifRgbaEntry(gs, color.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
         AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
@@ -2296,7 +2291,7 @@ void UpdateReplayPromptElement(ReplayPromptElement* self)
 void DrawReplayPromptElement(ReplayPromptElement* self)
 {
     TextBoxLayout layout;
-    Quad4 color;
+    Rgba color;
     s32 gray = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
     f32 pulse = Cosine(WrapAngle(g_gameClock.elapsed * 8.0f)) * 0.5f + 0.5f;
@@ -2311,8 +2306,8 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     f32 height = (f32)font->height * font->sy;
     layout.Pos(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f);
     layout.Size(width, height);
-    color.w[0] = gray;
-    layout.Color(&color.w[0]);
+    color.word = gray;
+    layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
@@ -2518,22 +2513,22 @@ void InitPromptElement(PromptElement* self)
 // sizes the element to the text.
 void RebuildPromptText(PromptElement *self)
 {
-    RgbaBytes color;
+    Rgba color;
 
     if (self->controllerConnected != 0) {
-        color.c[0] = 0x6F;
-        color.c[1] = 0x6F;
-        color.c[2] = 0x6F;
-        color.c[3] = 0xFF;
-        self->rgba = color;
+        color.r = 0x6F;
+        color.g = 0x6F;
+        color.b = 0x6F;
+        color.a = 0xFF;
+        self->color = color;
         const char* startLine = g_promptTexts[self->offersResume ? PROMPT_TEXT_RESUME_GAME : PROMPT_TEXT_NEW_GAME];
         FormatToString(self->text, "%s\n%s", startLine, g_promptTexts[PROMPT_TEXT_MENU]);
     } else {
-        color.c[0] = 0x6F;
-        color.c[1] = 0x1F;
-        color.c[2] = 0x1F;
-        color.c[3] = 0xFF;
-        self->rgba = color;
+        color.r = 0x6F;
+        color.g = 0x1F;
+        color.b = 0x1F;
+        color.a = 0xFF;
+        self->color = color;
         CopyString(self->text, g_noControllerText);
     }
     PushFontScale(self->font, self->scale, self->scale);
@@ -2567,13 +2562,13 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
 void RebuildPromptWideText(PromptElement* self)
 {
     u16 text[256];
-    RgbaBytes c;
+    Rgba c;
     if (self->controllerConnected != 0) {
-        c.c[0] = 0x6F;
-        c.c[1] = 0x6F;
-        c.c[2] = 0x6F;
-        c.c[3] = 0xFF;
-        self->rgba = c;
+        c.r = 0x6F;
+        c.g = 0x6F;
+        c.b = 0x6F;
+        c.a = 0xFF;
+        self->color = c;
         CopyWideString(text, GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
         AppendStringToWide(text, (const u8*)"\n");
         AppendWideString(text, GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
@@ -2582,11 +2577,11 @@ void RebuildPromptWideText(PromptElement* self)
             AppendWideString(text, GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
-        c.c[0] = 0x6F;
-        c.c[1] = 0x1F;
-        c.c[2] = 0x1F;
-        c.c[3] = 0xFF;
-        self->rgba = c;
+        c.r = 0x6F;
+        c.g = 0x1F;
+        c.b = 0x1F;
+        c.a = 0xFF;
+        self->color = c;
         CopyWideString(text, GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
     }
     self->vt->setText(self, text);
@@ -2621,24 +2616,24 @@ void UpdatePromptElement(PromptElement* self)
 void DrawPromptElement(PromptElement* self)
 {
     LayoutBuilder layout;
-    S32P pulsingColor;
-    S32P color;
+    Rgba pulsingColor;
+    Rgba color;
 #ifdef VERSION_EU
     PalTextLines* lines = &self->lines;
 #endif
 
     f32 pulse = Sine(g_gameClock.elapsed * 3.0f);
-    pulsingColor = self->colorWord;
-    ColorAlpha(&pulsingColor) = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
+    pulsingColor = self->color;
+    pulsingColor.a = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
     f32 shown = g_titleElement.blend <? self->blend;
     f32 hidden = 1.0f - shown;
     f32 width = self->w;
     f32 height = self->h;
-    s32 colorBits = pulsingColor.v;
+    s32 colorBits = pulsingColor.word;
     layout.Pos(hidden * self->hiddenX + shown * self->shownX, hidden * self->hiddenY + shown * self->shownY);
     layout.Size(width, height);
-    color.v = colorBits;
-    layout.Color(&color.v);
+    color.word = colorBits;
+    layout.Color(&color);
 #ifdef VERSION_EU
     // PAL's layout: the line record, then the horizontal alignment (right), then the vertical
     layout.SetHorizontalAlign((s32)lines);
@@ -2672,17 +2667,16 @@ void DrawPromptElement(PromptElement* self)
 // Draws one line between two points in GS coordinates (x, y, z of each end) in the RGBA color
 // given (its alpha 0 to 255, halved to the GS's 0 to 128), blended when it is not opaque; with
 // depthTest, only where it is nearer than what is drawn.
-void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, void* color, s32 depthTest)
+void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, const Rgba* color, s32 depthTest)
 {
-    u8* rgba = (u8*)color;
-    BeginGifTag(&g_gsPacketWriter, rgba[3] < 0xFF ? GS_PRIM_LINE | GS_PRIM_BLEND : GS_PRIM_LINE, 4,
+    BeginGifTag(&g_gsPacketWriter, color->a < 0xFF ? GS_PRIM_LINE | GS_PRIM_BLEND : GS_PRIM_LINE, 4,
                 GIF_REGS4(GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1,
                         (u64)(depthTest ? LINE_TEST_FLAGS | GS_TEST_ATE : LINE_TEST_FLAGS)
                         | (depthTest ? GS_TEST_ZTST(GS_ZTEST_GREATER) : GS_TEST_ZTST(GS_ZTEST_ALWAYS)));
 
     // the alpha rounded to half, (a + 1) / 2, above the red, green and blue bytes
-    AddGifRgbaEntry(&g_gsPacketWriter, ((u32)((rgba[3] + 1) & 0x1FE) << 23) | (rgba[2] << 16) | (rgba[1] << 8) | rgba[0]);
+    AddGifRgbaEntry(&g_gsPacketWriter, ((u32)((color->a + 1) & 0x1FE) << 23) | (color->b << 16) | (color->g << 8) | color->r);
     AddGifXyzfEntry(&g_gsPacketWriter, x0, y0, z0, 0);
     AddGifXyzfEntry(&g_gsPacketWriter, x1, y1, z1, 0);
     g_gsPacketWriter.Close(0);
@@ -2743,7 +2737,6 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
 void DrawLetterGlyphElement(ScreenElement* self)
 {
     PopCurve curve;
-    s32 color;
     f32 width;      // never set: PAL passes whatever $f20 and $f21 hold
     f32 height;
     f32 size = 1.0f;
@@ -2761,11 +2754,10 @@ void DrawLetterGlyphElement(ScreenElement* self)
         PushFontScale(self->font, size, size);
         PalTextReader reader(self->wideText, self->font, 0);
         LayoutBuilder layout;
-        s32 colorBits = self->color;
+        s32 colorBits = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        color = colorBits;
-        layout.Color(&color);
+        layout.Color(colorBits);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         layout.SetVerticalPlacement(TEXT_ALIGN_START);
@@ -2778,7 +2770,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
 {
     PopCurve curve;
     LayoutBuilder layout;
-    s32 color;
+    Rgba color;
     f32 size = 1.0f;
     curve.start = g_letterGlyphScale;
     curve.none = 0;
@@ -2797,10 +2789,10 @@ void DrawLetterGlyphElement(ScreenElement* self)
         f32 width = MeasureFontString(self->font, text);
         Font* font = self->font;
         f32 height = (f32)font->height * font->sy;
-        s32 colorBits = self->color;
+        s32 colorBits = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        color = colorBits;
+        color.word = colorBits;
         layout.Color(&color);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -2871,7 +2863,7 @@ void SetSavingIconElementMode(SavingIconElement* self, s32 mode)
 void DrawSavingIconElement(SavingIconElement* self)
 {
     TextBoxLayout layout;
-    s32 color[4];
+    Rgba color;
     char text[0x20];
     f32 dropY;
     f32 age;
@@ -2904,13 +2896,13 @@ void DrawSavingIconElement(SavingIconElement* self)
             }
         }
     }
-    colorBits = self->color;
+    colorBits = self->color.word;
     width = self->w;
     height = self->h;
     layout.Pos(self->x, self->y + dropY);
     layout.Size(width, height);
-    color[0] = colorBits;
-    layout.Color(color);
+    color.word = colorBits;
+    layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
@@ -2965,31 +2957,31 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         g_framedElementStyle.paddingX = 2.0f;
         g_framedElementStyle.paddingY = 1.0f;
         g_framedElementStyle.scaleY = g_framedElementStyle.scaleX = 0.3f;
-        g_framedElementStyle.color = 0xFF7D4B00;
+        g_framedElementStyle.color.word = 0xFF7D4B00;
         FillMemory(&g_pointerCaptionStyle, 0, sizeof(FrameStyle));
         g_pointerCaptionStyle.glyph = '-';
         g_pointerCaptionStyle.paddingX = 2.0f;
         g_pointerCaptionStyle.paddingY = -4.0f;
         g_pointerCaptionStyle.scaleY = g_pointerCaptionStyle.scaleX = 0.3f;
-        g_pointerCaptionStyle.color = 0xFF7D4B00;
+        g_pointerCaptionStyle.color.word = 0xFF7D4B00;
         FillMemory(&g_copiedCaptionStyle, 0, sizeof(FrameStyle));
         g_copiedCaptionStyle.glyph = '=';
         g_copiedCaptionStyle.paddingX = 2.0f;
         g_copiedCaptionStyle.paddingY = -4.0f;
         g_copiedCaptionStyle.scaleY = g_copiedCaptionStyle.scaleX = 0.3f;
-        g_copiedCaptionStyle.color = 0xFF7D4B00;
+        g_copiedCaptionStyle.color.word = 0xFF7D4B00;
         FillMemory(&g_titleStyle, 0, sizeof(FrameStyle));
         g_titleStyle.glyph = '-';
         g_titleStyle.paddingX = 2.0f;
         g_titleStyle.paddingY = -4.0f;
         g_titleStyle.scaleY = g_titleStyle.scaleX = 0.3f;
-        g_titleStyle.color = 0xFF7D4B00;
+        g_titleStyle.color.word = 0xFF7D4B00;
         FillMemory(&g_promptStyle, 0, sizeof(FrameStyle));
         g_promptStyle.glyph = '-';
         g_promptStyle.paddingX = 2.0f;
         g_promptStyle.paddingY = -4.0f;
         g_promptStyle.scaleY = g_promptStyle.scaleX = 0.3f;
-        g_promptStyle.color = 0xFF7D4B00;
+        g_promptStyle.color.word = 0xFF7D4B00;
     }
 }
 

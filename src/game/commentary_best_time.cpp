@@ -170,7 +170,7 @@ void InitSprintCaption(SprintCaption* self)
         self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    *&self->color = CAPTION_COLOR;
+    *&self->color.word = CAPTION_COLOR;
     // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
     // commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {
@@ -400,10 +400,10 @@ struct FrameFont {
     }
 };
 
-// Scales the alpha (the top byte) of an A B G R color by blend.
-static inline void FadeAlpha(void* color, f32 blend)
+// Scales a color's alpha by blend.
+static inline void FadeAlpha(Rgba* color, f32 blend)
 {
-    u8* alpha = &ColorAlpha(color);
+    u8* alpha = &color->a;
     *alpha = (u8)((f32)*alpha * blend);
 }
 
@@ -414,32 +414,32 @@ static inline void FadeAlpha(void* color, f32 blend)
 // PAL: draws the 16-bit text with its line record set on the layout.
 void DrawSprintCaption(SprintCaption* self)
 {
-    S32P color;
+    Rgba color;
     LayoutBuilder layout;
-    S32P savedColor;
+    Rgba savedColor;
 
     if (self->wideText[0] != 0) {
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
-        color = self->colorWord;
+        color = self->color;
         FadeAlpha(&color, self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 fadedColor = color.v;
+        s32 fadedColor = color.word;
         layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
         layout.Size(width, height);
-        savedColor.v = fadedColor;
-        layout.Color(&savedColor.v);
+        savedColor.word = fadedColor;
+        layout.Color(&savedColor);
         layout.SetLines(lines);
         layout.SetVerticalAlign(0);
         layout.SetVerticalPlacement(0);
 
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            savedColor = *(S32P*)&frame->color;
+            savedColor = frame->color;
             FadeAlpha(&frame->color, self->blend);
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = savedColor;
+            self->frame->color = savedColor;
         }
         PalTextReader reader(self->wideText, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -449,31 +449,31 @@ void DrawSprintCaption(SprintCaption* self)
 #else
 void DrawSprintCaption(SprintCaption* self)
 {
-    S32P color;
+    Rgba color;
     LayoutBuilder layout;
-    S32P savedColor;
+    Rgba savedColor;
 
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        color = self->colorWord;
+        color = self->color;
         FadeAlpha(&color, self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 fadedColor = color.v;
+        s32 fadedColor = color.word;
         layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
         layout.Size(width, height);
-        savedColor.v = fadedColor;
-        layout.Color(&savedColor.v);
+        savedColor.word = fadedColor;
+        layout.Color(&savedColor);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 
         // The frame is drawn with its alpha faded too, then given its own color back.
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            savedColor = *(S32P*)&frame->color;
+            savedColor = frame->color;
             FadeAlpha(&frame->color, self->blend);
             FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = savedColor;
+            self->frame->color = savedColor;
         }
         TextReader reader(&self->text[0], self->font);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);

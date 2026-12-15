@@ -17,8 +17,6 @@
 
 #pragma interface
 
-struct __attribute__((packed)) LayoutRgba { u32 value; };
-
 // Where the text sits in the layout's rectangle on one axis (DrawFontString, DrawAlignedText):
 // against the left or top edge, centered (any value but these two centers), or against the right
 // or bottom edge.
@@ -31,7 +29,7 @@ enum TextAlign {
 struct TextBoxLayout {
     f32 x, y;               // 0x00
     f32 w, h;               // 0x08
-    LayoutRgba color;       // 0x10
+    Rgba color;             // 0x10
     s32 horizontalAlign;    // 0x14: a TextAlign
     s32 verticalAlign;      // 0x18: a TextAlign
 #ifdef VERSION_EU
@@ -41,7 +39,7 @@ struct TextBoxLayout {
 
     void Pos(f32 x_, f32 y_);
     void Size(f32 w_, f32 h_);
-    void Color(s32* value);
+    void Color(const Rgba* value);
     void SetHorizontalAlign(s32 value);
     void SetVerticalAlign(s32 value);
 };

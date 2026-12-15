@@ -1199,7 +1199,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     KeyId key;
     IdentityKey requested;
     LoadProgress progress;
-    U32P progressColor1, progressColor2, progressColor3, progressColor4;
+    Rgba progressColor1, progressColor2, progressColor3, progressColor4;
     ProgressStream stream;
     SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
     if (self->key != NULL) {
@@ -1216,10 +1216,10 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             // Read the new world under a load progress display (its four colors [inference]):
             // reset the old one, enter the level and load the world record.
             s32 isNewLevel = !SameIdentityKey::Of(&requested, currentKey);
-            progressColor1.v = 0x3F00;
-            progressColor2.v = 0x3F3F3F;
-            progressColor3.v = 0x3F3F;
-            progressColor4.v = 0x3F;
+            progressColor1.word = 0x3F00;
+            progressColor2.word = 0x3F3F3F;
+            progressColor3.word = 0x3F3F;
+            progressColor4.word = 0x3F;
             InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
             InitBufferedStream(&stream, sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
                                BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);

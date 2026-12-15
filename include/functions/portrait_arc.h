@@ -33,7 +33,7 @@ void ConstructGrayColorAtStartup(void);
 
 #include <shapes.h>
 
-extern Rgba4 g_arcGrayColor[2];
+extern Rgba g_arcGrayColor[2];
 extern f32 g_arcLightRange[2];
 
 #endif

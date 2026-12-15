@@ -522,7 +522,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
@@ -539,7 +539,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
+                    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                     SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 } else {
                     ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
@@ -563,7 +563,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
                 blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
                 u8 halfColor[4];
                 halfColor[0] = (record->gifColor[0] + 1) >> 1;
@@ -624,7 +624,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
                 entry++;
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
+                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 StartNextFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,

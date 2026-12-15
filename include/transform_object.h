@@ -85,7 +85,7 @@ struct MemberGroup : MemberObject {
 struct SpawnRecordColors {
     u8 recordFields[0x4C];  // 0x00: the spawn record's fields before its colors
     s32 colorCount;         // 0x4C: the stream's count of colors, at most 32 kept
-    U32P* colors;           // 0x50: colorCount four-byte colors from the stream
+    Rgba* colors;           // 0x50: colorCount four-byte colors from the stream
     s32 pairedColors;       // 0x54: the stream byte before the colors; set, the colors go in pairs
 };
 

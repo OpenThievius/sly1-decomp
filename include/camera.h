@@ -108,10 +108,7 @@ struct Camera : BaseObject {
                             //       thickening past it
     f32 fogStrength;        // 0x200: the fog color's share at fogFar (0: no fog, 1: the fog color
                             //       alone); a model part's fogStrength scales it
-    union {
-        u32 fogColorBits;   // 0x204: the word BuildAnimRecordGifPackets writes to GIF register 0x3D (FOGCOL)
-        Rgba4 fogColor;     // 0x204
-    };
+    Rgba fogColor;          // 0x204: BuildAnimRecordGifPackets writes its word to GIF register 0x3D (FOGCOL)
     f32 fogTerms[4];        // 0x208: ComputeCameraFogTerms' result for strength factor 1, the VU
                             //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
 

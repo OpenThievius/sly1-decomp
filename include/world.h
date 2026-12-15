@@ -154,7 +154,7 @@ struct World : BaseObject {
             u8 fillBlue;
             u8 fillAlpha;   // 0x1D67: 0x80 at load (LoadWorld)
         };
-        Rgba4 fillColor;    // 0x1D64: the color the screen is filled with at load
+        Rgba fillColor;    // 0x1D64: the color the screen is filled with at load
     };
     f32 lightingParamB;     // 0x1D68
     f32 lightingParamA;     // 0x1D6C

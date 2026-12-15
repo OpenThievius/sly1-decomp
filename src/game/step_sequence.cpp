@@ -488,9 +488,9 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         if (caption && *caption) {
             g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
             if (speaker) {
-                *(Rgba4*)&g_binocucomScreen.textColor = speaker->colorBytes;
+                g_binocucomScreen.textColor = speaker->color;
             } else {
-                g_binocucomScreen.textColor = CAPTION_DEFAULT_COLOR;
+                g_binocucomScreen.textColor.word = CAPTION_DEFAULT_COLOR;
             }
             if (self->animationPlayer) {
                 if (msg->animationId == -1) {

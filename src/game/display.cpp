@@ -266,7 +266,7 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 // that always passes (with alphaTest, an alpha test that never passes and so writes depth only),
 // a row of 32-pixel-wide sprites across the screen, then the depth test GREATER the game draws
 // with. The color is blended when its alpha is below 0x80.
-void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
+void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest)
 {
     GifWriter packet;
     s32 x;
@@ -297,8 +297,8 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
 // the images, over the z buffer's pages.
 void InitDisplay(void)
 {
-    Rgba4 black;
-    Rgba4 color;
+    Rgba black;
+    Rgba color;
 
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
     FillDisplayDoubleBuffer(&g_displayDoubleBuffer, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);

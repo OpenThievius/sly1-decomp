@@ -30,22 +30,10 @@ struct TextReader {
     Font* defaultFont;      // 0x0C: the font the reader was built with; ReadTextChar, MeasureTextHeight, MeasureText
     Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText
     s32 fontChanged;        // 0x98: RewindTextReader, ReadTextChar, DrawAlignedText
-    union {
-        u32 colorBits;      // 0x9C: the color characters are drawn in (ReadTextChar)
-        Rgba4 color;        // 0x9C
-    };
-    union {
-        u32 baseColorBits;  // 0xA0: the color a ~RRGGBB code set
-        Rgba4 baseColor;    // 0xA0
-    };
-    union {
-        u32 defaultColorBits; // 0xA4: the color ~. and the end of a code go back to
-        Rgba4 defaultColor; // 0xA4
-    };
-    union {
-        u32 inlineFontColorBits; // 0xA8: the color (with the current alpha) an inline font draws in
-        Rgba4 inlineFontColor; // 0xA8
-    };
+    Rgba color;             // 0x9C: the color characters are drawn in (ReadTextChar)
+    Rgba baseColor;         // 0xA0: the color a ~RRGGBB code set
+    Rgba defaultColor;      // 0xA4: the color ~. and the end of a code go back to
+    Rgba inlineFontColor;   // 0xA8: the color (with the current alpha) an inline font draws in
 };
 
 #endif

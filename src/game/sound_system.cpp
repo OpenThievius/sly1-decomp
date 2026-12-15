@@ -1466,7 +1466,7 @@ void PlaySoundWithWanderingPitch(void)
 void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);
-    self->color = 0x80808080;
+    self->color.word = 0x80808080;
     self->arcZoom = 0.5f;
     self->closeUpDistance = 400.0f;
     self->arcBoxU = 0.5f;

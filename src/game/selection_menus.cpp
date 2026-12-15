@@ -102,10 +102,10 @@ extern BuiltFrameStyle g_movieSelectorFrame;
 #include "functions/selection_menus.h"
 #include "functions/sine.h"
 
-// Fades a color by a blend: scales its alpha, byte 3 of its RGBA bytes.
-inline void FadeColorAlpha(void* rgba, f32 blend)
+// Fades a color by a blend: scales its alpha.
+inline void FadeColorAlpha(Rgba* color, f32 blend)
 {
-    ColorAlpha(rgba) = (u8)((f32)ColorAlpha(rgba) * blend);
+    color->a = (u8)((f32)color->a * blend);
 }
 
 // The souvenir display's start method (class 0x6A), after loading: starts the placed object and
@@ -601,7 +601,7 @@ void InitHideoutCaption(HideoutCaption* self)
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = NULL;
-    *(u32*)self->rgba.c = HIDEOUT_TEXT_COLOR;
+    *&self->color.word = HIDEOUT_TEXT_COLOR;
     self->voicePlaying = 0;
     self->lastLineTime = -g_hideoutChoiceSoundGap;
 }
@@ -741,21 +741,21 @@ struct PalCaptionLayout : LayoutBuilder {
 
 void DrawHideoutCaption(HideoutCaption* self)
 {
-    S32P boxColor;
+    Rgba boxColor;
     PalCaptionLayout layout;
-    S32P color;
+    Rgba color;
 
     if (self->hideout != NULL && self->wideText[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
-        boxColor = self->colorWord;
+        boxColor = self->color;
         FadeColorAlpha(&boxColor, self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 boxColorBits = boxColor.v;
+        s32 boxColorBits = boxColor.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        color.v = boxColorBits;
-        layout.Color(&color.v);
+        color.word = boxColorBits;
+        layout.Color(&color);
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(1);
         layout.SetVerticalPlacement(1);
@@ -763,10 +763,10 @@ void DrawHideoutCaption(HideoutCaption* self)
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            color = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            color = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = color;
+            self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
         // factor = lerp(0.9, 1, pulse).
@@ -783,31 +783,31 @@ void DrawHideoutCaption(HideoutCaption* self)
 #else
 void DrawHideoutCaption(HideoutCaption* self)
 {
-    S32P boxColor;
+    Rgba boxColor;
     LayoutBuilder layout;
-    S32P color;
+    Rgba color;
 
     if (self->hideout != NULL && self->text[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
-        boxColor = self->colorWord;
+        boxColor = self->color;
         FadeColorAlpha(&boxColor, self->blend);
         f32 width = self->w;
         f32 height = self->h;
-        s32 boxColorBits = boxColor.v;
+        s32 boxColorBits = boxColor.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        color.v = boxColorBits;
-        layout.Color(&color.v);
+        color.word = boxColorBits;
+        layout.Color(&color);
         layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
 
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            color = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            color = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = color;
+            self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
         // factor = lerp(0.9, 1, pulse).
@@ -837,7 +837,7 @@ void InitMovieSelector(MovieSelector* self)
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
-    self->color = HIDEOUT_TEXT_COLOR;
+    self->color.word = HIDEOUT_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
@@ -957,21 +957,21 @@ inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s);
 // placement (PAL's layout words).
 void DrawMovieSelector(MovieSelector* self)
 {
-    S32P boxColor;
+    Rgba boxColor;
     PalCaptionLayout layout;
 
     // The box, faded by the element's blend.
-    boxColor = self->colorWord;
+    boxColor = self->color;
     FadeColorAlpha(&boxColor, self->blend);
     f32 width = self->w;
     f32 height = self->h;
-    s32 boxColorBits = boxColor.v;
+    s32 boxColorBits = boxColor.word;
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
     {
-        S32P slot;
-        slot.v = boxColorBits;
-        s32* color = &slot.v;
+        Rgba slot;
+        slot.word = boxColorBits;
+        Rgba* color = &slot;
         layout.Color(color);
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(1);
@@ -979,10 +979,10 @@ void DrawMovieSelector(MovieSelector* self)
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            slot = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            slot = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+            self->frame->color = slot;
         }
     }
     // The title, then the grid of cells with the cursor's pulsing.
@@ -1026,37 +1026,37 @@ void DrawMovieSelector(MovieSelector* self)
     // The line under the title.
     PopFontScale(cellFont);
     s32 lineY = ScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
-    S32P lineColor = *(S32P*)&g_movieSelectorFrame.color;
+    Rgba lineColor = g_movieSelectorFrame.color;
     DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }
 #else
 void DrawMovieSelector(MovieSelector* self)
 {
-    S32P boxColor;
+    Rgba boxColor;
     LayoutBuilder layout;
 
-    boxColor = self->colorWord;
+    boxColor = self->color;
     FadeColorAlpha(&boxColor, self->blend);
     f32 width = self->w;
     f32 height = self->h;
-    s32 boxColorBits = boxColor.v;
+    s32 boxColorBits = boxColor.word;
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
     {
         // The color word, reused below for the frame's own color.
-        S32P slot;
-        slot.v = boxColorBits;
-        s32* color = &slot.v;
+        Rgba slot;
+        slot.word = boxColorBits;
+        Rgba* color = &slot;
         layout.Color(color);
         layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
-            slot = *(S32P*)&frame->color;
-            ColorAlpha(&frame->color) = (u8)((f32)ColorAlpha(&frame->color) * self->blend);
+            slot = frame->color;
+            frame->color.a = (u8)((f32)frame->color.a * self->blend);
             FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-            *(S32P*)&self->frame->color = slot;
+            self->frame->color = slot;
         }
     }
     // The title, at the top of the box.
@@ -1102,7 +1102,7 @@ void DrawMovieSelector(MovieSelector* self)
     PopFontScale(cellFont);
     // The line under the title, one unit above the title's bottom, across the box.
     s32 lineY = ScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
-    S32P lineColor = *(S32P*)&g_movieSelectorFrame.color;
+    Rgba lineColor = g_movieSelectorFrame.color;
     DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }
 #endif

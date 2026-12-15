@@ -26,6 +26,7 @@
 #define SCREEN_ELEMENT_H
 
 #include "common.h"
+#include "shapes.h"
 #ifdef VERSION_EU
 #include "pal_text_lines.h"
 #endif
@@ -51,8 +52,6 @@ struct PadRecord;   // the pad's state (include/pad_record.h)
 struct __attribute__((packed)) S32P { s32 v; };
 // A float that may sit at any address.
 struct __attribute__((packed)) F32P { f32 v; };
-// A color as four bytes (red, green, blue, alpha), copied as a whole.
-struct RgbaBytes { u8 c[4]; };
 
 // The elements' indices in g_screenElements (ScreenElement::index, ElementPlace::anchor).
 enum ScreenElementIndex {
@@ -203,11 +202,7 @@ struct ScreenElement {
 #else
     char text[0x200];                       // 0x08: the text; its first byte is the element's visible flag
 #endif
-    union {
-        u32 color;              // 0x208: 0xFF808080 is "no tint"; the alpha is the top byte
-        S32P colorWord;         // 0x208
-        RgbaBytes rgba;         // 0x208
-    };
+    Rgba color;                 // 0x208: 0xFF808080 is "no tint"
     f32 scale;                  // 0x20C: text size
     FrameStyle* frame;          // 0x210: the style of the frame drawn behind the text (its font first), or 0
     s32 index;                  // 0x214: position in g_screenElements
@@ -279,7 +274,7 @@ struct TimerElement : ScreenElement {
     s32 lastSecond;             // 0x270: the whole second StepTimer last saw (a tick plays when it changes), -1 at the start
     s32 lastTenth;              // 0x274: the tenth of that second last seen (the countdown's two ticks a second), -1 at the start
     f32 warnAt;                 // 0x278: the time to warn at, FLT_MAX for none
-    S32P warnColor;             // 0x27C: the color shown once warned
+    Rgba warnColor;             // 0x27C: the color shown once warned
     TimerElementFn onWarn;      // 0x280: called once (with 0) when the time passes warnAt
     s32 warned;                 // 0x284: 1 once warnAt is passed: the time is drawn in warnColor
     f32 limit;                  // 0x288: the time it stops at
@@ -387,8 +382,8 @@ struct PortraitArcPoint {
     f32 nextX;                  // 0x04: the next point's x (the last one's is 0, the circle's bottom)
     f32 y;                      // 0x08: i / 57 * 2 - 1
     f32 nextY;                  // 0x0C: the next point's y (the last one's is 1)
-    u32 colorA;                 // 0x10: 0x30808080 or 0x30000000, by the parity of i (InitArcPoints; no reader)
-    u32 colorB;                 // 0x14: the same color, the one its strip quad is drawn in, blended toward g_arcGrayColor by `level` (WriteArcPointVertices)
+    Rgba colorA;                // 0x10: 0x30808080 or 0x30000000, by the parity of i (InitArcPoints; no reader)
+    Rgba colorB;                // 0x14: the same color, the one its strip quad is drawn in, blended toward g_arcGrayColor by `level` (WriteArcPointVertices)
     f32 level;                  // 0x18: brightness 0 to 1, eased toward `target` (UpdateArc); it also sets the number of sparkle dots (2 to 5)
     f32 target;                 // 0x1C: a faint random level, 0 to 0.05
     f32 rateA;                  // 0x20: the RampProfile `level` eases with (three random speeds)
@@ -494,7 +489,7 @@ struct BinocucomScreen : ScreenElement {
     u8 reserved[0x40];          // 0x2B0
 #endif
     f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
-    u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
+    Rgba textColor;         // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
 #ifdef VERSION_EU
     u8 buttonGlyph;         // PAL 0x584: read unsigned
 #else

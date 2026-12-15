@@ -109,7 +109,7 @@ void InitArcPoints(PortraitArc* self, s32 kind)
         f32 y = t + t - 1.0f;
         pair->point.y = y;
         pair->point.x = sign * Fpu::Sqrt(1.0f - y * y);
-        pair->point.colorA = pair->point.colorB = (i & 1) ? darkColor : 0x30808080;
+        pair->point.colorA.word = pair->point.colorB.word = (i & 1) ? darkColor : 0x30808080;
         pair->point.level = pair->point.target = 0.0f;
         if (self->index == leftArc) {
             pair->point.rateA = RandomFloatInRange(0.6f, 0.8f);
@@ -235,19 +235,19 @@ void WriteArcPointVertices(PortraitArc* self, GifWriter* buf)
         f32 nextX = centerX + point->nextX * ARC_RADIUS;
         f32 pointY = centerY + point->y * ARC_RADIUS;
         f32 nextY = centerY + point->nextY * ARC_RADIUS;
-        Rgba4 color;
+        Rgba color;
         {
-            Rgba4 from = *(Rgba4*)&point->colorB;
-            Rgba4 to = g_arcGrayColor[0];
+            Rgba from = point->colorB;
+            Rgba to = g_arcGrayColor[0];
             f32 amount = point->level;
-            Rgba4 mixed;
+            Rgba mixed;
             mixed.r = RoundedLerp::Of(from.r, to.r, amount);
             mixed.g = RoundedLerp::Of(from.g, to.g, amount);
             mixed.b = RoundedLerp::Of(from.b, to.b, amount);
             mixed.a = RoundedLerp::Of(from.a, to.a, amount);
             color = mixed;
         }
-        AddGifRgbaEntry(buf, *(u32*)&color);
+        AddGifRgbaEntry(buf, color.word);
         s32 gsEdgeX = ScreenToGs::X(edgeX);
         s32 gsPointY = ScreenToGs::Y(pointY);
         AddGifXyzfEntry(buf, gsEdgeX, gsPointY, 0, 0);
@@ -324,7 +324,7 @@ void WriteArcTickVertices(PortraitArc* self, GifWriter* buf)
         mixed.a = RoundedLerp::Of(from.a, to.a, amount);
         tickColor = mixed;
     }
-    AddGifRgbaEntry(buf, tickColor.Word());
+    AddGifRgbaEntry(buf, tickColor.word);
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
     f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + ARC_RADIUS;
@@ -924,5 +924,5 @@ void ConstructGrayColorAtStartup(void)
     ConstructGrayColor(1, 0xFFFF);
 }
 
-Rgba4 g_arcGrayColor[2] = { 0 };
+Rgba g_arcGrayColor[2] = { 0 };
 f32 g_arcLightRange[2] = { 500.0f, 2500.0f };

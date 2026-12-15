@@ -20,11 +20,9 @@
 // state graph it finds (CreateStateWalker).
 struct StateWalker;
 struct CaptionSpeaker : PlacedObject {
-    union {
-        u32 color;          // 0x2D0: the caption text color; 0x80808080 at set-up (InitCaptionSpeaker)
-        Rgba4 colorBytes;   // 0x2D0: the same color by channel, as a caption step copies it to the
-                            //       Binocucom screen's text color when the object speaks (StartSequenceStep)
-    };
+    Rgba color;             // 0x2D0: the caption text color; 0x80808080 at set-up (InitCaptionSpeaker); a
+                            //       caption step copies it to the Binocucom screen's text color when the object
+                            //       speaks (StartSequenceStep)
     f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (QueueArcDraw)
     f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; the depth a caption arc unprojects its box point at
                             //       (QueueArcDraw); 4/9 of it is how far the camera stands from
