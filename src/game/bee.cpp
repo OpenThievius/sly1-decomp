@@ -77,15 +77,15 @@
 #define BEE_APPROACH_LOOKAHEAD 0.5f
 
 // The file's data, defined at its end.
-extern PackedFloatPair g_beeTargetRadiusRange;
-extern PackedFloatPair g_beeTargetHeightRange;
-extern PackedFloatPair g_beeTangentRadiusRange;
-extern PackedFloatPair g_beeTangentHeightRange;
-extern PackedFloatPair g_beeCheckDelayRange;
-extern PackedFloatPair g_beeHoldExtraRange;
-extern PackedFloatPair g_beeAdvanceDelayRange;
-extern PackedFloatPair g_beeWrapDelayRange;
-extern PackedFloatPair g_beeMessageIntervalRange;
+extern FloatRange g_beeTargetRadiusRange;
+extern FloatRange g_beeTargetHeightRange;
+extern FloatRange g_beeTangentRadiusRange;
+extern FloatRange g_beeTangentHeightRange;
+extern FloatRange g_beeCheckDelayRange;
+extern FloatRange g_beeHoldExtraRange;
+extern FloatRange g_beeAdvanceDelayRange;
+extern FloatRange g_beeWrapDelayRange;
+extern FloatRange g_beeMessageIntervalRange;
 extern f32 g_beeRotationRamp[6];
 extern f32 g_beeFallPositionSteer[4];
 extern f32 g_beeFallRotationSteer[4];
@@ -106,16 +106,16 @@ void InitBee(Bee* self)
 {
     InitCollider(self);
     self->state = BEE_STATE_NONE;
-    self->targetRadiusRange.pk = g_beeTargetRadiusRange;
-    self->targetHeightRange.pk = g_beeTargetHeightRange;
-    self->tangentRadiusRange.pk = g_beeTangentRadiusRange;
-    self->tangentHeightRange.pk = g_beeTangentHeightRange;
+    self->targetRadiusRange = g_beeTargetRadiusRange;
+    self->targetHeightRange = g_beeTargetHeightRange;
+    self->tangentRadiusRange = g_beeTangentRadiusRange;
+    self->tangentHeightRange = g_beeTangentHeightRange;
     self->swapKind = -1;
-    self->checkDelay.pk = g_beeCheckDelayRange;
-    self->holdExtraRange.pk = g_beeHoldExtraRange;
-    self->advanceDelayRange.pk = g_beeAdvanceDelayRange;
-    self->wrapDelayRange.pk = g_beeWrapDelayRange;
-    self->messageIntervalRange.pk = g_beeMessageIntervalRange;
+    self->checkDelay = g_beeCheckDelayRange;
+    self->holdExtraRange = g_beeHoldExtraRange;
+    self->advanceDelayRange = g_beeAdvanceDelayRange;
+    self->wrapDelayRange = g_beeWrapDelayRange;
+    self->messageIntervalRange = g_beeMessageIntervalRange;
     self->indexStep = 1;
     self->coinDropCount = COIN_DROP_ASSISTED;
     AppendToList(&self->world->bees, self);
@@ -162,7 +162,7 @@ void LoadBee(Bee* self, BufferedStream* stream)
 // bees, then restarts its loop sound in loop mode or, in other modes, leaves that list.
 void CopyBee(Bee* self, Bee* src)
 {
-    PackedFloatPair link = self->beeLink;
+    ListLink link = self->beeLink;
     CopyCollider(self, src);
     self->beeLink = link;
     if (self->mode == BEE_MODE_LOOP) {
@@ -677,15 +677,15 @@ s32 IsBeeUnsupported(Bee* self)
 }
 
 // The file's data.
-PackedFloatPair g_beeTargetRadiusRange = { 0x4348000043480000ULL };
-PackedFloatPair g_beeTargetHeightRange = { 0x42C8000042C80000ULL };
-PackedFloatPair g_beeTangentRadiusRange = { 0x4448000043FA0000ULL };
-PackedFloatPair g_beeTangentHeightRange = { 0x43960000C3960000ULL };
-PackedFloatPair g_beeCheckDelayRange = { 0x4270000041700000ULL };
-PackedFloatPair g_beeHoldExtraRange = { 0x42F0000041F00000ULL };
-PackedFloatPair g_beeAdvanceDelayRange = { 0x3E4CCCCD3D4CCCCDULL };
-PackedFloatPair g_beeWrapDelayRange = { 0x3F4CCCCD3DCCCCCDULL };
-PackedFloatPair g_beeMessageIntervalRange = { 0x4170000040A00000ULL };
+FloatRange g_beeTargetRadiusRange = { 200.0f, 200.0f };
+FloatRange g_beeTargetHeightRange = { 100.0f, 100.0f };
+FloatRange g_beeTangentRadiusRange = { 500.0f, 800.0f };
+FloatRange g_beeTangentHeightRange = { -300.0f, 300.0f };
+FloatRange g_beeCheckDelayRange = { 15.0f, 60.0f };
+FloatRange g_beeHoldExtraRange = { 30.0f, 120.0f };
+FloatRange g_beeAdvanceDelayRange = { 0.05f, 0.2f };
+FloatRange g_beeWrapDelayRange = { 0.1f, 0.8f };
+FloatRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
 ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { 2, 0x259, offsetof(Bee, messageReceiver) } };
 ObjectLink g_beeStartLinks[2] = { { 4, 0x258, offsetof(Bee, maskedObject) }, { 2, 0x25A, offsetof(Bee, messageSource) } };
 f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };

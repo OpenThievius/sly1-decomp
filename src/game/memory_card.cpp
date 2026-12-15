@@ -236,7 +236,7 @@ struct CardCallResult { s32 id; s32 value; };
 
 // A key id filled from a key record: unmasks its two words and tells whether the key is set.
 struct KeyIdFromRecord : KeyId {
-    s32 Set(KeyRecord* key)
+    s32 Set(const KeyRecord* key)
     {
         s32 isSet;
         ClearKeyId(this);
@@ -261,9 +261,9 @@ struct CardFileName {
 extern s32 g_backgroundJobThread[];
 u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
 extern u8 g_globalPointer[];
-extern const u32 g_memoryCardIconKey[8];
+extern const KeyRecord g_memoryCardIconKey;
 u8 g_cardDirectoryBuffer[0x480] __attribute__((aligned(64)));
-u8 g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
+char g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 AwaitSemaphore(s32 sema);
@@ -288,23 +288,23 @@ void SetMemoryCardState(MemoryCard* self, s32 value);
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 value);
 s32 LoadMemoryCardSaveSlots(MemoryCard* self);
 s32 SaveGameToMemoryCardSlot(MemoryCard* self);
-s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count);
-s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut);
-s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title);
+s32 ListMemoryCardDirectory(void* owner, const char* path, s32 maxCount, CardFileInfo* infos, s32* count);
+s32 CheckMemoryCardFileExists(void* owner, const char* path, void* infoOut);
+s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title);
 s32 WriteMemoryCardIcon(void* self, const char* dir);
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* key, const char* name);
-s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* info);
-s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress);
-s32 WriteMemoryCardSlot(void* owner, void* path, void* progress, void* infoOut);
+s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, const char* name);
+s32 ReadMemoryCardSlotFile(void* owner, const char* path, GameProgress* out, void* info);
+s32 WriteMemoryCardSlotFile(void* owner, const char* name, GameProgress* progress);
+s32 WriteMemoryCardSlot(void* owner, const char* path, GameProgress* progress, void* infoOut);
 s32 PollMemoryCard(MemoryCard* self);
 s32 GetMemoryCardFreeBytes(MemoryCard* owner, s32* bytesOut);
 s32 FormatMemoryCard(MemoryCard* owner);
-s32 CreateMemoryCardDirectory(MemoryCard* owner, void* path);
+s32 CreateMemoryCardDirectory(MemoryCard* owner, const char* path);
 s32 OpenMemoryCardFile(void* owner, const char* name, s32 mode, s32* fd);
 s32 CloseMemoryCardFile(void* owner, s32 fd);
 s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
 s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got);
-s32 CreateMemoryCardFile(void* self, void* path, void* data, s32 size);
+s32 CreateMemoryCardFile(void* self, const char* path, const void* data, s32 size);
 
 MemoryCard g_memoryCard = {};
 BackgroundJob g_backgroundJob = {0};
@@ -747,7 +747,7 @@ s32 RunMemoryCardFormatJob(MemoryCard* self)
 
 // The size of the data a key record names (GetKeyIdSecond of its unmasked key id), 0 for a missing
 // or unset key.
-s32 GetKeyedDataSize(KeyRecord* record)
+s32 GetKeyedDataSize(const KeyRecord* record)
 {
     KeyIdFromRecord key;
     if (key.Set(record)) {
@@ -790,25 +790,25 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
     // (two when the space call finds no free entry there), the directory's files, the icon and the
     // three slots
     s32 needBlocks = freeEntries[0] == 0 ? 2 : 1;
-    s32 iconSize = GetKeyedDataSize((KeyRecord*)g_memoryCardIconKey);
+    s32 iconSize = GetKeyedDataSize(&g_memoryCardIconKey);
     needBlocks += SAVE_FILE_BLOCKS;
     needBlocks += (iconSize + CARD_BLOCK_SIZE - 1) / CARD_BLOCK_SIZE;
     needBlocks += SAVE_SLOTS_BLOCKS;
     if (self->freeBlocks < needBlocks) return MEMORY_CARD_NO_SPACE;
     // The directory, the title, icon header and icon files, then the three slots
     const char* dir = g_saveDirectoryPath;
-    result = CreateMemoryCardDirectory(self, (void*)dir);
+    result = CreateMemoryCardDirectory(self, dir);
     if (result == MEMORY_CARD_OK) {
         const char* title = g_saveTitle;
-        result = CreateMemoryCardFile(self, (void*)g_saveFilePath, (void*)title, sizeof(SAVE_TITLE) - 1);
+        result = CreateMemoryCardFile(self, g_saveFilePath, title, sizeof(SAVE_TITLE) - 1);
         if (result == MEMORY_CARD_OK) {
-            result = WriteMemoryCardSaveHeader(self, (void*)dir, (void*)title);
+            result = WriteMemoryCardSaveHeader(self, dir, title);
             if (result == MEMORY_CARD_OK) {
                 result = WriteMemoryCardIcon(self, dir);
                 if (result == MEMORY_CARD_OK) {
                     for (s32 i = 0; i < 3; i++) {
                         FormatToString(name, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
-                        result = WriteMemoryCardSlot(self, name, &self->slots[i], &self->slots[i].info);
+                        result = WriteMemoryCardSlot(self, name, &self->slots[i].data, &self->slots[i].info);
                         if (result != MEMORY_CARD_OK) return result;
                     }
                     if (self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) self->targetState = MEMORY_CARD_STATE_SLOTS_LOADED;
@@ -843,7 +843,7 @@ s32 LoadMemoryCardSaveSlots(MemoryCard* self)
     if (result == MEMORY_CARD_OK) {
         for (; result == MEMORY_CARD_OK && slotIndex < 3; slotIndex++) {
             FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotIndex + 1);
-            ReadMemoryCardSlotFile(self, &slotPath, &self->slots[slotIndex].data, &self->slots[slotIndex].info);
+            ReadMemoryCardSlotFile(self, slotPath.path, &self->slots[slotIndex].data, &self->slots[slotIndex].info);
         }
         if (result == MEMORY_CARD_OK && self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) {
             self->targetState = MEMORY_CARD_STATE_SLOTS_LOADED;
@@ -878,7 +878,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     self->saveSlot->data = *g_saveData;
     s32 slotNumber = self->saveSlot - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
-    return WriteMemoryCardSlotFile(self, &slotPath, self->saveSlot);
+    return WriteMemoryCardSlotFile(self, slotPath.path, &self->saveSlot->data);
 }
 
 // The erase job: writes a fresh (reset) save over the slot picked on the pause menu (pickedSlot),
@@ -895,7 +895,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
     // The slot is read from the object again.
     CardSlot* slot = self->pickedSlot;
-    return WriteMemoryCardSlot(self, &slotPath, slot, &slot->info);
+    return WriteMemoryCardSlot(self, slotPath.path, &slot->data, &slot->info);
 }
 
 // The autosave: when a save slot is in use, the first time opens the pause menu's autosave notice
@@ -924,7 +924,7 @@ void StartMemoryCardSave(MemoryCard* self)
 // entries of the previous path's listing), at most maxCount of them, each converted into a record
 // at infos; *count gets their number. Gives MEMORY_CARD_TOO_MANY_ENTRIES for more entries than the
 // buffer holds and MEMORY_CARD_BAD_PATH for too long a path.
-s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count)
+s32 ListMemoryCardDirectory(void* owner, const char* path, s32 maxCount, CardFileInfo* infos, s32* count)
 {
     MemoryCard* card = (MemoryCard*)owner;
     s32 continueListing;
@@ -936,10 +936,10 @@ s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32*
         return MEMORY_CARD_TOO_MANY_ENTRIES;
     }
     if (path != NULL) {
-        if ((u32)GetStringLength((const char*)path) > CARD_DIRECTORY_PATH_MAX) {
+        if ((u32)GetStringLength(path) > CARD_DIRECTORY_PATH_MAX) {
             return MEMORY_CARD_BAD_PATH;
         }
-        CopyString(g_cardDirectoryPath, (const char*)path);
+        CopyString(g_cardDirectoryPath, path);
         continueListing = 0;
     } else {
         continueListing = 1;
@@ -947,13 +947,13 @@ s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32*
     }
     entry = g_cardDirectoryBuffer;
     FillMemory(entry, 0, CARD_DIRECTORY_MAX_ENTRIES * CARD_DIR_ENTRY_SIZE);
-    result = FinishMemoryCardCall(ReadCardDirectory(card->port, card->slot, (const char*)path, continueListing, maxCount, entry), MEMORY_CARD_CALL_READ_DIRECTORY, count);
+    result = FinishMemoryCardCall(ReadCardDirectory(card->port, card->slot, path, continueListing, maxCount, entry), MEMORY_CARD_CALL_READ_DIRECTORY, count);
     if (result != MEMORY_CARD_OK) {
         return result;
     }
     i = 0;
     if (*count > 0) {
-        info = (CardFileInfo*)infos;
+        info = infos;
         do {
             ConvertMemoryCardDirEntry((CardDirEntry*)entry, info);
             i++;
@@ -966,10 +966,10 @@ s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32*
 
 // Looks a file up by its path: MEMORY_CARD_OK when the listing finds exactly one entry (its record
 // goes to infoOut), else MEMORY_CARD_NOT_FOUND or the listing's error.
-s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut)
+s32 CheckMemoryCardFileExists(void* owner, const char* path, void* infoOut)
 {
     s32 count;
-    s32 result = ListMemoryCardDirectory(owner, (u8*)path, 1, (u8*)infoOut, &count);
+    s32 result = ListMemoryCardDirectory(owner, path, 1, (CardFileInfo*)infoOut, &count);
     if (result != MEMORY_CARD_OK)
         return result;
     return count == 1 ? MEMORY_CARD_OK : MEMORY_CARD_NOT_FOUND;
@@ -985,7 +985,7 @@ extern const char g_iconSysFileName[24] = "icon.sys";
 // record with the title (in character codes, its second line starting at character 16), the
 // background colors and alpha, the three lights and the ambient color, and the icon file shown for
 // the save in the list, while copying and while deleting (one icon for all three).
-s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
+s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title)
 {
     IconSysHeader header;
     CardFileName headerPath;
@@ -1034,22 +1034,21 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
     header.copyIconName = g_iconFileName;
     header.deleteIconName = g_iconFileName;
     FormatToString(headerPath.path, g_pathJoinFormat, dir, g_iconSysFileName);
-    return CreateMemoryCardFile(owner, &headerPath, &header, sizeof(header));
+    return CreateMemoryCardFile(owner, headerPath.path, &header, sizeof(header));
 }
 
 // Writes the icon file into the save directory, with the icon key and file name.
 s32 WriteMemoryCardIcon(void* self, const char* dir)
 {
-    return WriteMemoryCardKeyedFile(self, dir, (void*)g_memoryCardIconKey, g_iconFileName.name);
+    return WriteMemoryCardKeyedFile(self, dir, &g_memoryCardIconKey, g_iconFileName.name);
 }
 
 // Copies the file the key record names (read from the disc through a buffered stream in back
 // memory, KEYED_COPY_CHUNK bytes at a time) into a new file called name in directory dir on the
 // card. Gives MEMORY_CARD_OK or the card error (MEMORY_CARD_KEY_NOT_OPENED when the keyed file
 // cannot be opened, MEMORY_CARD_SHORT_WRITE on a short write).
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* keyRecord, const char* name)
+s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, const char* name)
 {
-    KeyRecord* key = (KeyRecord*)keyRecord;
     char path[0x50];
     BufferedStream stream;
     KeyIdFromRecord keyId;
@@ -1096,7 +1095,7 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* keyRecord, const
 // a plain file of exactly a slot's size, and hold a slot image (its type, size and checksum).
 // Gives MEMORY_CARD_OK or the error (not a save, bad save, bad checksum, short read); the file's
 // info goes to infoOut when given.
-s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* infoOut)
+s32 ReadMemoryCardSlotFile(void* owner, const char* path, GameProgress* out, void* infoOut)
 {
     CardFileInfo* info = (CardFileInfo*)infoOut;
     CardFileInfo scratchInfo;
@@ -1115,7 +1114,7 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
         return MEMORY_CARD_NOT_A_SAVE;
     size = info->size;
     if (size != SAVE_SLOT_FILE_SIZE) return MEMORY_CARD_BAD_SAVE;
-    result = OpenMemoryCardFile(owner, (const char*)path, CARD_OPEN_READ, &fd);
+    result = OpenMemoryCardFile(owner, path, CARD_OPEN_READ, &fd);
     if (result != MEMORY_CARD_OK) return result;
     result = ReadMemoryCardFile(owner, fd, &image, SAVE_SLOT_FILE_SIZE, &got);
     if (result == MEMORY_CARD_OK) {
@@ -1135,9 +1134,8 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
 
 // Stamps the progress block as a slot image (its type, size and checksum) and writes it as the
 // card file name.
-s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress)
+s32 WriteMemoryCardSlotFile(void* owner, const char* name, GameProgress* header)
 {
-    GameProgress* header = (GameProgress*)progress;
     header->type = GAME_PROGRESS_FORMAT;
     header->size = SAVE_SLOT_FILE_SIZE;
     header->sum = ChecksumGameProgress(header);
@@ -1147,10 +1145,10 @@ s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress)
 // Writes a fresh save into a slot: resets the game progress at progress, writes it as the slot
 // file and then checks that it is on the card (its record into infoOut, or a scratch one when
 // infoOut is 0); gives back the first error.
-s32 WriteMemoryCardSlot(void* owner, void* path, void* progress, void* infoOut)
+s32 WriteMemoryCardSlot(void* owner, const char* path, GameProgress* progress, void* infoOut)
 {
     u8 scratchInfo[0x60];
-    ResetGameProgress((GameProgress*)progress);
+    ResetGameProgress(progress);
     if (infoOut == NULL) infoOut = scratchInfo;
     s32 result = WriteMemoryCardSlotFile(owner, path, progress);
     if (result != MEMORY_CARD_OK) return result;
@@ -1216,9 +1214,9 @@ s32 FormatMemoryCard(MemoryCard* card)
 }
 
 // Makes a directory on the card; one that already exists counts as success.
-s32 CreateMemoryCardDirectory(MemoryCard* card, void* path)
+s32 CreateMemoryCardDirectory(MemoryCard* card, const char* path)
 {
-    s32 result = FinishMemoryCardCall(MakeCardDirectory(card->port, card->slot, (const char*)path), MEMORY_CARD_CALL_MAKE_DIRECTORY, NULL);
+    s32 result = FinishMemoryCardCall(MakeCardDirectory(card->port, card->slot, path), MEMORY_CARD_CALL_MAKE_DIRECTORY, NULL);
     return result == MEMORY_CARD_ALREADY_EXISTS ? MEMORY_CARD_OK : result;
 }
 
@@ -1249,11 +1247,11 @@ s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got)
 
 // Creates a file on the card, writes size bytes of data to it and closes it; gives back the first
 // error, or MEMORY_CARD_SHORT_WRITE when fewer bytes than that were written.
-s32 CreateMemoryCardFile(void* self, void* path, void* data, s32 size)
+s32 CreateMemoryCardFile(void* self, const char* path, const void* data, s32 size)
 {
     CardCallResult file;
     file.id = -1;
-    s32 status = OpenMemoryCardFile(self, (const char*)path, CARD_OPEN_CREATE_WRITE, &file.id);
+    s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &file.id);
     if (status != MEMORY_CARD_OK) return status;
     status = WriteMemoryCardFile(self, file.id, data, size, &file.value);
     if (status == MEMORY_CARD_OK) status = file.value == size ? MEMORY_CARD_OK : MEMORY_CARD_SHORT_WRITE;

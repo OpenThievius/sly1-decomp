@@ -10,9 +10,9 @@ typedef signed short s16;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
-// 64 bits by machine mode, not by `long`: the PS2 compiler's `long` is 64 bits and its
-// `long long` 128, while most other targets have a 32-bit `long`; DImode is 64 bits on every
-// GCC or Clang target, and the same type as `long` here, so the code is unchanged.
+// 64 bits by machine mode, not by `long`: `long` is 64 bits on the PS2 and `long long` 128,
+// while most other targets have a 32-bit `long`; DImode is 64 bits everywhere, and the same type
+// as `long` on the PS2.
 typedef signed int s64 __attribute__((mode(DI)));
 typedef unsigned int u64 __attribute__((mode(DI)));
 typedef float f32;

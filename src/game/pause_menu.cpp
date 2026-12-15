@@ -2084,7 +2084,7 @@ void DrawPauseMenu(PauseMenu* self)
         Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
-        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, (u8*)&ruleColor, 0);
+        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
     }
 }
 #endif

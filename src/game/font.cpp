@@ -878,8 +878,7 @@ TextReader::TextReader(char* string, Font* font)
 
 // Puts the reader back at the start of the text with the default font and default color.
 #ifdef VERSION_EU
-// PAL: the cursor goes back to the start for either kind of text, and the fields sit 4 to 8 bytes
-// later (pal_text_reader.h).
+// PAL: the cursor goes back to the start for either kind of text.
 void RewindTextReader(PalTextReader* self)
 {
     if (self->kind == 0) {
@@ -906,8 +905,7 @@ void RewindTextReader(TextReader* self)
 // Sets the reader's default color, which color codes in the text go back to, and the current
 // color.
 #ifdef VERSION_EU
-// PAL: the default and current colors sit at 0xAC and 0xA4 (US 0xA4, 0x9C); copied as whole
-// words, the layout's color may be unaligned.
+// PAL: the colors are copied as whole words, as the layout's color may be unaligned.
 void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color)
 {
     *(U32P*)&self->defaultColor = *(U32P*)color;

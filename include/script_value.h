@@ -5,11 +5,10 @@
 // Eight bytes. The copy constructor and the assignment copy words 0x0 and 0x4
 // and nothing else; CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold
 // one put the next field right after it (ScriptValueNode: 0xC-byte entries of g_valueNodePool, next at
-// +8; KeyedScriptValue: 0x10-byte entries of g_keyedValuePool, the value at +4, next at +0xC). A caller's
-// local takes a 16-byte stack slot, the target's biggest alignment for a two-word block; the
-// slot is the compiler's, not the value's. The lq/sq copies around the callers' values move
-// the 16- and 64-byte payloads that a tag 0x16..0x18 value points to (AcquireVectorPayload,
-// AcquireMatrixPayload, AcquireQuadraticPayload; CloneScriptValue), never a value.
+// +8; KeyedScriptValue: 0x10-byte entries of g_keyedValuePool, the value at +4, next at +0xC).
+// The 16- and 64-byte payloads that a tag 0x16..0x18 value points to (AcquireVectorPayload,
+// AcquireMatrixPayload, AcquireQuadraticPayload; CloneScriptValue) are copied whole, apart from
+// the value.
 //
 // A class: the constructor leaves the value unset (tag -1), the copy constructor and the
 // assignment take a reference on the source's payload, and the destructor releases the value's

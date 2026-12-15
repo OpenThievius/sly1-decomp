@@ -25,17 +25,11 @@ struct BufferedStream;  // buffered_stream.h
 struct Camera;          // camera.h
 struct PlayingSound;    // playing_sound.h
 
-// Two floats the level data keeps as one doubleword (a range, a pair of times): InitBee
-// sets them from tables of doublewords, UpdateBee and StartBee read each float.
-struct __attribute__((packed)) PackedFloatPair {
-    u64 v;
-};
-union FloatRange {
-    PackedFloatPair pk;
-    struct {
-        f32 a;
-        f32 b;
-    };
+// Two floats copied as one unaligned pair (a range, a pair of times): InitBee sets them from the
+// g_bee...Range tables, UpdateBee and StartBee read each float.
+struct __attribute__((packed)) FloatRange {
+    f32 a;
+    f32 b;
 };
 
 // Bee::mode.
@@ -71,7 +65,7 @@ struct Bee : Collider {
     PlacedObject* struckObject; // 0x5D0: link 0x256 (g_beeLoadLinks); drawn fading out while the bee is struck (DrawBee)
     MemberObject* group;    // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by the load method)
     PlacedObject* maskedObject; // 0x5D8: an object whose visibility mask it sets
-    PackedFloatPair beeLink; // 0x5DC: its link in the world's list of bees (World::bees' link offset), which only mode 0 stays in and nothing reads
+    ListLink beeLink; // 0x5DC: its link in the world's list of bees (World::bees' link offset), which only mode 0 stays in and nothing reads
     PlayingSound* handle;   // 0x5E4: made by StartSoundEffect in mode 0, given back with StopSoundRecord
     u8 pad5E8[0x5F0 - 0x5E8];
     Vec4 targetPos;         // 0x5F0: where states 0, 3 and 5 send it: the end of its Hermite move (SetBeeState)
